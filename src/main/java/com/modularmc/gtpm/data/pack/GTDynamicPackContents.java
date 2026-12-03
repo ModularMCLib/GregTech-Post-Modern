@@ -124,17 +124,16 @@ public class GTDynamicPackContents {
         lock.lock();
         try {
             Node node = this.root.getChild(location.getNamespace());
-            String[] pathComponents = location.getPath().split("/");
-            for (String path : pathComponents) {
-                if (node == null) {
-                    return null;
-                }
-                node = node.getChild(path);
-            }
             if (node == null) {
                 return null;
             }
-            return node.createIoSupplier();
+            for (String path : location.getPath().split("/")) {
+                node = node.getChild(path);
+                if (node == null) {
+                    return null;
+                }
+            }
+            return node.isTerminalNode() ? node.createIoSupplier() : null;
         } finally {
             lock.unlock();
         }

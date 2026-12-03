@@ -18,6 +18,8 @@ import net.minecraft.network.chat.Component;
 
 import lombok.Getter;
 
+import java.util.function.Consumer;
+
 /**
  * Opening-scoped Pattern Buffer name editor that keeps draft text local until explicit confirmation.
  */
@@ -26,12 +28,10 @@ import lombok.Getter;
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重命名样板总成"))
 public final class MEPatternBufferNameEditorElement extends UIElement {
 
-    private static final int WIDTH = 70;
-    private static final int HEIGHT = 10;
-    private static final int TEXT_WIDTH = 58;
-    private static final int BUTTON_X = 60;
+    static final int HEIGHT = 12;
 
     private final MEPatternBufferPartMachine machine;
+    private final Consumer<Boolean> onEditingChanged;
     @Getter
     private final GTTextFieldElement textField;
     @Getter
@@ -39,18 +39,22 @@ public final class MEPatternBufferNameEditorElement extends UIElement {
     @Getter
     private boolean editing;
 
-    public MEPatternBufferNameEditorElement(int x, int y, MEPatternBufferPartMachine machine) {
+    public MEPatternBufferNameEditorElement(int x, int y, int width, MEPatternBufferPartMachine machine,
+                                            Consumer<Boolean> onEditingChanged) {
         this.machine = machine;
-        UITemplate.setBounds(this, x, y, WIDTH, HEIGHT);
+        this.onEditingChanged = onEditingChanged;
+        UITemplate.setBounds(this, x, y, width, HEIGHT);
+        setAllowHitTest(false);
 
-        textField = new GTTextFieldElement(0, 0, TEXT_WIDTH, HEIGHT)
+        int buttonX = width - HEIGHT;
+        textField = new GTTextFieldElement(0, 0, buttonX - 4, HEIGHT)
                 .setAnyString()
                 .setText(machine.getCustomName(), false);
         textField.setVisible(false);
         textField.setActive(false);
         addChild(textField);
 
-        toggleButton = new GTButtonElement(BUTTON_X, 0, HEIGHT, HEIGHT,
+        toggleButton = new GTButtonElement(buttonX, 0, HEIGHT, HEIGHT,
                 editTexture(), this::toggleEditing).noText();
         toggleButton.style(style -> style.tooltips(Component.translatable("gui.gtpm.rename.desc")));
         addChild(toggleButton);
@@ -71,16 +75,20 @@ public final class MEPatternBufferNameEditorElement extends UIElement {
             }
             textField.setText(machine.getCustomName(), false);
             editing = true;
+            onEditingChanged.accept(true);
             textField.setVisible(true);
             textField.setActive(true);
             toggleButton.setButtonTexture(confirmTexture());
+            toggleButton.getStyle().tooltips(Component.translatable("gui.done"));
             return;
         }
 
         editing = false;
+        onEditingChanged.accept(false);
         textField.setVisible(false);
         textField.setActive(false);
         toggleButton.setButtonTexture(editTexture());
+        toggleButton.getStyle().tooltips(Component.translatable("gui.gtpm.rename.desc"));
         if (machine.isRemote()) {
             machine.rpcToServer("setMEPatternBufferName", textField.getText());
         }

@@ -240,7 +240,8 @@ public class GTComponentPanelElement extends UIElement {
     @OnlyIn(Dist.CLIENT)
     private void formatDisplayText() {
         Font font = Minecraft.getInstance().font;
-        int maxTextWidth = maxWidthLimit == 0 ? Integer.MAX_VALUE : maxWidthLimit;
+        // Chat wrapping adds a space to continuation lines after measuring their width.
+        int maxTextWidth = maxWidthLimit == 0 ? Integer.MAX_VALUE : Math.max(1, maxWidthLimit - font.width(" "));
         List<FormattedCharSequence> wrappedLines = new ArrayList<>();
         for (Component textComponent : lastText) {
             wrappedLines.addAll(ComponentRenderUtils.wrapComponents(textComponent, maxTextWidth, font));

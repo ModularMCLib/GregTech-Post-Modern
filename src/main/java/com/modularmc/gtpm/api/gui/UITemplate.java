@@ -23,11 +23,14 @@ import org.w3c.dom.Node;
 
 public class UITemplate {
 
+    public static final int PLAYER_INVENTORY_WIDTH = 162;
+    public static final int PLAYER_INVENTORY_HEIGHT = 76;
+
     public static UIElement bindPlayerInventory(Inventory inventoryPlayer, IGuiTexture imageLocation, int x,
                                                 int y,
                                                 boolean addHotbar) {
         UIElement root = new UIElement();
-        setBounds(root, x, y, 162, 54 + (addHotbar ? 22 : 0));
+        setBounds(root, x, y, PLAYER_INVENTORY_WIDTH, addHotbar ? PLAYER_INVENTORY_HEIGHT : 54);
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 int slotIndex = col + (row + 1) * 9;

@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
-import com.modularmc.gtpm.data.recipe.misc.RecyclingRecipes;
 import com.modularmc.gtpm.data.recipe.misc.StoneMachineRecipes;
 import com.modularmc.gtpm.data.recipe.misc.WoodMachineRecipes;
 import com.modularmc.gtpm.utils.memoization.MemoizedBlockSupplier;
@@ -19,7 +18,6 @@ import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,6 +34,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -48,8 +47,12 @@ import java.util.function.Supplier;
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "黏土锭"))
 public class ItemMaterialData {
 
-    /** Used for custom material data for items that do not fall into the normal "prefix, material" pair */
+    /** Effective custom material data, including results from the current recipe generation. */
     public static final Map<Item, ItemMaterialInfo> ITEM_MATERIAL_INFO = new Object2ObjectOpenHashMap<>();
+
+    // Declarations made outside of recipe generation seed every round.
+    private static final Map<Item, ItemMaterialInfo> REGISTERED_ITEM_MATERIAL_INFO = new Object2ObjectOpenHashMap<>();
+    private static boolean generatingRecipes;
     /** Mapping of an item to a "prefix, material" pair */
     public static final List<Pair<Supplier<? extends Item>, MaterialEntry>> ITEM_MATERIAL_ENTRY = new ArrayList<>();
     public static final Map<Item, MaterialEntry> ITEM_MATERIAL_ENTRY_COLLECTED = new Object2ObjectOpenHashMap<>();
@@ -67,7 +70,11 @@ public class ItemMaterialData {
             ItemStackStrategy.comparingAllButCount());
 
     public static void registerMaterialInfo(ItemLike item, ItemMaterialInfo materialInfo) {
-        ITEM_MATERIAL_INFO.put(item.asItem(), materialInfo);
+        Item key = item.asItem();
+        if (!generatingRecipes) {
+            REGISTERED_ITEM_MATERIAL_INFO.put(key, materialInfo);
+        }
+        ITEM_MATERIAL_INFO.put(key, materialInfo);
     }
 
     public static ItemMaterialInfo getMaterialInfo(ItemLike item) {
@@ -75,7 +82,11 @@ public class ItemMaterialData {
     }
 
     public static void clearMaterialInfo(ItemLike item) {
-        ITEM_MATERIAL_INFO.remove(item.asItem());
+        Item key = item.asItem();
+        if (!generatingRecipes) {
+            REGISTERED_ITEM_MATERIAL_INFO.remove(key);
+        }
+        ITEM_MATERIAL_INFO.remove(key);
     }
 
     /**
@@ -159,6 +170,20 @@ public class ItemMaterialData {
         return null;
     }
 
+    @ApiStatus.Internal
+    public static void beginRecipeGeneration() {
+        generatingRecipes = true;
+        ITEM_MATERIAL_INFO.clear();
+        ITEM_MATERIAL_INFO.putAll(REGISTERED_ITEM_MATERIAL_INFO);
+        UNRESOLVED_ITEM_MATERIAL_INFO.clear();
+    }
+
+    @ApiStatus.Internal
+    public static void endRecipeGeneration() {
+        UNRESOLVED_ITEM_MATERIAL_INFO.clear();
+        generatingRecipes = false;
+    }
+
     public static void reinitializeMaterialData() {
         // Clear old data
         MATERIAL_ENTRY_ITEM_MAP.clear();
@@ -196,44 +221,53 @@ public class ItemMaterialData {
     }
 
     @ApiStatus.Internal
-    public static void resolveItemMaterialInfos(RecipeOutput provider) {
-        for (var iter = UNRESOLVED_ITEM_MATERIAL_INFO.entrySet().iterator(); iter.hasNext();) {
-            var entry = iter.next();
-            var stack = entry.getKey();
-            var existingMaterialInfo = recurseFindMaterialInfo(ITEM_MATERIAL_INFO.get(stack.getItem()), stack);
-            if (existingMaterialInfo != null) {
-                RecyclingRecipes.registerRecyclingRecipes(provider, stack.copyWithCount(1),
-                        existingMaterialInfo.getMaterials(), false, null);
-            }
-            iter.remove();
+    public static void resolveItemMaterialInfos() {
+        if (UNRESOLVED_ITEM_MATERIAL_INFO.isEmpty()) return;
+
+        // The lookup ignores count, but the stored output count is needed to compute material per item.
+        var outputs = new Object2ObjectOpenCustomHashMap<ItemStack, ItemStack>(UNRESOLVED_ITEM_MATERIAL_INFO.size(),
+                ItemStackStrategy.comparingAllButCount());
+        var pending = UNRESOLVED_ITEM_MATERIAL_INFO.keySet().toArray(ItemStack[]::new);
+        for (var output : pending) {
+            outputs.put(output, output);
+        }
+        for (var output : pending) {
+            resolveMaterialInfo(output, outputs);
         }
     }
 
-    private static ItemMaterialInfo recurseFindMaterialInfo(ItemMaterialInfo info, ItemStack stack) {
-        // grab material info from each input
-        for (var input : UNRESOLVED_ITEM_MATERIAL_INFO.get(stack)) {
-            // recurse if its nested inputs, not yet resolved
-            if (UNRESOLVED_ITEM_MATERIAL_INFO.containsKey(input)) {
-                info = recurseFindMaterialInfo(info, input);
-            } else {
-                // add the info from an item that is resolved (or not in the map to begin with)
-                var singularMatInfo = getMaterialInfo(input.getItem());
-                int inputCount = input.getCount();
-                int outputCount = stack.getCount();
-                if (singularMatInfo != null) { // if that material info exists
-                    List<MaterialStack> stackList = new ArrayList<>();
-                    for (var matStack : singularMatInfo.getMaterials()) {
-                        stackList.add(matStack.multiply(inputCount).divide(outputCount));
-                    }
-                    if (info == null) { // if the info isn't set initialize it
-                        info = new ItemMaterialInfo(stackList);
-                        ITEM_MATERIAL_INFO.put(stack.getItem(), info);
-                    } else { // otherwise, add to it
-                        info.addMaterialStacks(stackList);
+    private static @Nullable ItemMaterialInfo resolveMaterialInfo(ItemStack stack, Map<ItemStack, ItemStack> outputs) {
+        ItemStack output = outputs.remove(stack);
+        if (output == null) {
+            // A pending input whose output is already being visited would close a cycle.
+            return UNRESOLVED_ITEM_MATERIAL_INFO.containsKey(stack) ? null : getMaterialInfo(stack.getItem());
+        }
+
+        ItemMaterialInfo base = getMaterialInfo(output.getItem());
+        Reference2LongOpenHashMap<Material> materials = null;
+        for (var input : UNRESOLVED_ITEM_MATERIAL_INFO.get(output)) {
+            ItemMaterialInfo inputInfo = resolveMaterialInfo(input, outputs);
+            if (inputInfo == null) continue;
+            List<MaterialStack> inputMaterials = inputInfo.getMaterials();
+            if (inputMaterials.isEmpty()) continue;
+
+            if (materials == null) {
+                materials = new Reference2LongOpenHashMap<>();
+                if (base != null) {
+                    for (var material : base.getMaterials()) {
+                        materials.addTo(material.material(), material.amount());
                     }
                 }
             }
+            for (var material : inputMaterials) {
+                materials.addTo(material.material(), material.amount() * input.getCount() / output.getCount());
+            }
         }
-        return info;
+        UNRESOLVED_ITEM_MATERIAL_INFO.remove(output);
+        if (materials != null) {
+            base = new ItemMaterialInfo(materials);
+            ITEM_MATERIAL_INFO.put(output.getItem(), base);
+        }
+        return base;
     }
 }

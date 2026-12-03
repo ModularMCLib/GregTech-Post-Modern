@@ -39,6 +39,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 
@@ -264,13 +265,15 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
                 .verticalScrollDisplay(ScrollDisplay.AUTO)
                 .horizontalScrollDisplay(ScrollDisplay.NEVER));
 
-        GTLabelElement title = new GTLabelElement(4, 5, 174, 10,
+        GTLabelElement title = new GTLabelElement(4, 5, DISPLAY_TEXT_WIDTH, 10,
                 getBlockState().getBlock().getDescriptionId(), true);
         title.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(0xE0E0E0)
                 .textShadow(false)
+                .textWrap(TextWrap.HOVER_ROLL)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
+        title.getStyle().overflowVisible(false);
         screen.addScrollViewChild(title);
         screen.addScrollViewChild(new GTComponentPanelElement(4, 17, this::getDisplay)
                 .setMaxWidthLimit(DISPLAY_TEXT_WIDTH)

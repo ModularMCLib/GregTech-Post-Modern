@@ -145,7 +145,7 @@ public class CreativeChestMachine extends QuantumChestMachine {
     }
 
     GTTextFieldElement createItemsPerCycleField() {
-        GTTextFieldElement field = new GTTextFieldElement(9, 50, 152, 10) {
+        GTTextFieldElement field = new GTTextFieldElement(9, 50, 152, 14) {
 
             @Override
             public void screenTick() {
@@ -157,9 +157,6 @@ public class CreativeChestMachine extends QuantumChestMachine {
         };
         field.setNumbersOnlyInt(1, Integer.MAX_VALUE);
         field.setText(Integer.toString(itemsPerCycle), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(value -> {
             if (!value.isEmpty()) itemsPerCycle = Integer.parseInt(value);
         });
@@ -167,7 +164,7 @@ public class CreativeChestMachine extends QuantumChestMachine {
     }
 
     GTTextFieldElement createTicksPerCycleField() {
-        GTTextFieldElement field = new GTTextFieldElement(9, 87, 152, 10) {
+        GTTextFieldElement field = new GTTextFieldElement(9, 86, 152, 14) {
 
             @Override
             public void screenTick() {
@@ -179,9 +176,6 @@ public class CreativeChestMachine extends QuantumChestMachine {
         };
         field.setNumbersOnlyInt(1, Integer.MAX_VALUE);
         field.setText(Integer.toString(ticksPerCycle), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(value -> {
             if (!value.isEmpty()) ticksPerCycle = Integer.parseInt(value);
         });

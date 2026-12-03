@@ -38,6 +38,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.ChatFormatting;
@@ -191,17 +192,18 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
     @Override
     public UI createUI(Player player, MachineUIHolder holder) {
         UIElement root = new UIElement();
-        UITemplate.setBounds(root, 0, 0, 176, 216);
+        int inventoryY = 116;
+        UITemplate.setBounds(root, 0, 0, 176, inventoryY + UITemplate.PLAYER_INVENTORY_HEIGHT + 6);
         root.style(style -> style.backgroundTexture(
                 GuiTextures.BACKGROUND_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks)));
         root.addChild(createDisplayScreen());
         root.addChild(UITemplate.bindPlayerInventory(player.getInventory(),
-                GuiTextures.SLOT_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks), 7, 134, true));
+                GuiTextures.SLOT_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks), 7, inventoryY, true));
         return UI.of(root);
     }
 
     private GTScrollerViewElement createDisplayScreen() {
-        GTScrollerViewElement screen = new GTScrollerViewElement(7, 4, 162, 121);
+        GTScrollerViewElement screen = new GTScrollerViewElement(7, 6, 162, 104);
         screen.style(style -> style.backgroundTexture(getScreenTexture()));
         screen.viewPort(viewPort -> viewPort
                 .layout(layout -> layout.paddingAll(0))
@@ -216,13 +218,15 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
     }
 
     private GTLabelElement createTitleLabel() {
-        GTLabelElement label = new GTLabelElement(4, 5, 154, 10,
+        GTLabelElement label = new GTLabelElement(4, 5, 148, 10,
                 self().getBlockState().getBlock().getDescriptionId(), true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(0xE0E0E0)
                 .textShadow(false)
+                .textWrap(TextWrap.HOVER_ROLL)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
+        label.getStyle().overflowVisible(false);
         return label;
     }
 

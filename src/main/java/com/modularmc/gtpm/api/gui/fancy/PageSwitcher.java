@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
+import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -15,6 +16,8 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.network.chat.Component;
@@ -54,7 +57,8 @@ public class PageSwitcher implements IFancyUIProvider {
     public PageSwitcher(Consumer<IFancyUIProvider> onPageSwitched) {
         this.onPageSwitched = onPageSwitched;
         this.container = UITemplate.setBounds(new UIElement(), 0, 0, WIDTH, HEIGHT);
-        this.scrollableGroup = new GTScrollerViewElement(10, 10, 156, 146);
+        this.scrollableGroup = new GTScrollerViewElement(8, 8, WIDTH - 16, HEIGHT - 16);
+        scrollableGroup.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL));
         container.addChild(scrollableGroup);
     }
 
@@ -70,7 +74,7 @@ public class PageSwitcher implements IFancyUIProvider {
     }
 
     private void rebuildPageButtons() {
-        scrollableGroup.clearAllChildren();
+        scrollableGroup.clearAllScrollViewChildren();
         var groupedPages = pages.stream().collect(Collectors.groupingBy(page -> {
             PageGroupingData groupingData = page.getPageGroupingData();
             return groupingData == null ? new PageGroupingData(null, -1) : groupingData;
@@ -85,9 +89,10 @@ public class PageSwitcher implements IFancyUIProvider {
                 label.textStyle(style -> style
                         .textColor(TEXT_COLOR)
                         .textShadow(false)
+                        .textWrap(TextWrap.HOVER_ROLL)
                         .textAlignHorizontal(Horizontal.LEFT)
                         .textAlignVertical(Vertical.CENTER));
-                scrollableGroup.addChild(label);
+                scrollableGroup.addScrollViewChild(label);
                 currentY += 12;
             }
 
@@ -96,7 +101,7 @@ public class PageSwitcher implements IFancyUIProvider {
                 IFancyUIProvider page = groupPages.get(index);
                 int x = index % MAX_COLUMNS * COLUMN_WIDTH;
                 int y = currentY + index / MAX_COLUMNS * ROW_HEIGHT;
-                scrollableGroup.addChild(createPageButton(page, x, y));
+                scrollableGroup.addScrollViewChild(createPageButton(page, x, y));
             }
             if (!groupPages.isEmpty()) {
                 currentY += ((groupPages.size() - 1) / MAX_COLUMNS + 1) * ROW_HEIGHT;
@@ -133,11 +138,8 @@ public class PageSwitcher implements IFancyUIProvider {
         UIElement pageElement = UITemplate.setBounds(new UIElement(), x, y, BUTTON_SIZE, BUTTON_SIZE);
         GTButtonElement button = new GTButtonElement(0, 0, BUTTON_SIZE, BUTTON_SIZE);
         button.noText();
-        if (page == currentPage) {
-            button.setButtonTextures(GuiTextures.BUTTON, GuiTextures.BUTTON, GuiTextures.BUTTON);
-        } else {
-            button.setButtonTexture(GuiTextures.BUTTON);
-        }
+        button.setButtonTexture(page == currentPage ?
+                GuiTextures.group(GuiTextures.BUTTON, new ColorRectTexture(0x24000000)) : GuiTextures.BUTTON);
         button.setOnClick(event -> onPageSwitched.accept(page));
         button.style(style -> style.tooltips(page.getTitle()));
         GTImageElement icon = new GTImageElement(4, 4, ICON_SIZE, ICON_SIZE, page.getTabIcon());

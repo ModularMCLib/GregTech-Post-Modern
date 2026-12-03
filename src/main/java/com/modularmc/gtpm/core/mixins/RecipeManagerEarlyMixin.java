@@ -22,6 +22,6 @@ public abstract class RecipeManagerEarlyMixin {
             at = @At("HEAD"))
     private void gtceu$removeRecipes(Map<ResourceLocation, JsonElement> map, ResourceManager pResourceManager,
                                      ProfilerFiller pProfiler, CallbackInfo ci) {
-        GTRecipes.recipeRemoval(map::remove);
+        GTRecipes.applyRecipeRemovals(pResourceManager, map);
     }
 }

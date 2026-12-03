@@ -40,8 +40,8 @@ import java.util.List;
 @TransVariants(keyPrefix = "gtpm.fluid",
                value = {
                        @Variant(id = "amount",
-                                source = "§9Amount: %d/%d mB",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9总量：%d/%d mB")),
+                                source = "§9Amount: %s/%s mB",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9总量：%s/%s mB")),
                })
 public class CokeOvenMachine extends PrimitiveWorkableMachine implements IUIMachine {
 

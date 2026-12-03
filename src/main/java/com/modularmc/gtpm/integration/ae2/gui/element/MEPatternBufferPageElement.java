@@ -8,6 +8,7 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.network.chat.Component;
@@ -24,7 +25,12 @@ import java.util.List;
 public final class MEPatternBufferPageElement extends UIElement {
 
     public static final int WIDTH = 178;
-    public static final int HEIGHT = 70;
+    public static final int HEIGHT = 86;
+
+    private static final int INSET = 8;
+    private static final int GRID_TOP = 24;
+    private static final int SLOT_SIZE = 18;
+    private static final int COLUMNS = 9;
 
     @Getter
     private final List<AEPatternViewSlotElement> patternSlots;
@@ -46,14 +52,17 @@ public final class MEPatternBufferPageElement extends UIElement {
             int patternIndex = index;
             AEPatternViewSlotElement slot = new AEPatternViewSlotElement(
                     machine.getPatternInventory(), patternIndex, level, () -> machine.onPatternChange(patternIndex));
-            UITemplate.setBounds(slot, 8 + index % 9 * 18, 14 + index / 9 * 18, 18, 18);
+            UITemplate.setBounds(slot, INSET + index % COLUMNS * SLOT_SIZE,
+                    GRID_TOP + index / COLUMNS * SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
             slots.add(slot);
             addChild(slot);
         }
         patternSlots = List.copyOf(slots);
 
-        networkStatusLabel = new GTLabelElement(8, 2, 90, 10,
-                networkStatus(machine)) {
+        int headerWidth = WIDTH - INSET * 2;
+        networkStatusLabel = new GTLabelElement(INSET, INSET,
+                headerWidth - MEPatternBufferNameEditorElement.HEIGHT - 4,
+                MEPatternBufferNameEditorElement.HEIGHT, networkStatus(machine)) {
 
             @Override
             public void screenTick() {
@@ -63,10 +72,13 @@ public final class MEPatternBufferPageElement extends UIElement {
         };
         networkStatusLabel.setId("me_network_status");
         networkStatusLabel.setTextAlignHorizontal(Horizontal.LEFT)
-                .setTextAlignVertical(Vertical.CENTER);
+                .setTextAlignVertical(Vertical.CENTER)
+                .setTextWrap(TextWrap.HOVER_ROLL);
+        networkStatusLabel.getStyle().overflowVisible(false);
         addChild(networkStatusLabel);
 
-        nameEditor = new MEPatternBufferNameEditorElement(100, 2, machine);
+        nameEditor = new MEPatternBufferNameEditorElement(INSET, INSET, headerWidth, machine,
+                editing -> networkStatusLabel.setVisible(!editing));
         addChild(nameEditor);
     }
 

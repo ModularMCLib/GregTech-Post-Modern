@@ -38,6 +38,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -67,6 +68,9 @@ import java.util.concurrent.LinkedBlockingQueue;
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已创建路径点：%s！"))
 @SuppressWarnings({ "rawtypes", "unchecked" })
 public class ProspectingMapElement extends UIElement implements SearchComponent.ISearchUI<Object> {
+
+    private static final int MAP_INSET = 4;
+    private static final int LIST_INSET = 6;
 
     private final HeldItemUIHolder holder;
     private final int chunkRadius;
@@ -107,14 +111,14 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         int imageWidth = (chunkRadius * 2 - 1) * 16;
         this.imageHeight = (chunkRadius * 2 - 1) * 16;
         int sidePanelWidth = width - (imageWidth + 10);
-        this.itemListWidth = sidePanelWidth - 8;
+        this.itemListWidth = sidePanelWidth - 2 * LIST_INSET;
 
         UITemplate.setBounds(this, x, y, width, height);
         addEventListener(UIEvents.MOUSE_DOWN, this::onMapMouseDown);
 
         UIElement mapBackground = new UIElement();
-        UITemplate.setBounds(mapBackground, 0, (height - imageHeight) / 2 - 4,
-                imageWidth + 8, imageHeight + 8);
+        UITemplate.setBounds(mapBackground, 0, (height - imageHeight) / 2 - MAP_INSET,
+                imageWidth + 2 * MAP_INSET, imageHeight + 2 * MAP_INSET);
         mapBackground.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         addChild(mapBackground);
 
@@ -123,7 +127,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         sidePanel.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         addChild(sidePanel);
 
-        itemList = new GTScrollerViewElement(4, 28, itemListWidth, height - 32);
+        itemList = new GTScrollerViewElement(LIST_INSET, 28, itemListWidth, height - 28 - LIST_INSET);
         itemList.scrollerStyle(style -> style
                 .mode(ScrollerMode.VERTICAL)
                 .verticalScrollDisplay(ScrollDisplay.AUTO)
@@ -145,8 +149,15 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
                 .maxItemCount(8)
                 .scrollerViewHeight(96)
                 .closeAfterSelect(true));
-        UITemplate.setBounds(searchComponent, 6, 6, sidePanelWidth - 12, 18);
-        sidePanel.addChild(searchComponent);
+        UITemplate.setBounds(searchComponent, LIST_INSET, LIST_INSET, itemListWidth - 22, 18);
+        GTButtonElement darkModeButton = new GTButtonElement(LIST_INSET + itemListWidth - 18, LIST_INSET, 18, 18);
+        darkModeButton.noText().setButtonTexture(darkModeTexture());
+        darkModeButton.setOnClick(event -> {
+            setDarkMode(!darkMode);
+            darkModeButton.setButtonTexture(darkModeTexture());
+            event.stopPropagation();
+        });
+        sidePanel.addChildren(searchComponent, darkModeButton);
 
         addNewItem(ProspectingTexture.SELECTED_ALL, Component.literal("all resources"), IGuiTexture.EMPTY, -1, null);
     }
@@ -162,6 +173,11 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
             GTClientCache.instance.addFluid(holder.getPlayer().level().dimension(), packet.chunkX, packet.chunkZ,
                     (ProspectorMode.FluidInfo) packet.data[0][0][0]);
         }
+    }
+
+    private IGuiTexture darkModeTexture() {
+        return GuiTextures.group(GuiTextures.BUTTON,
+                GuiTextures.buttonState(GuiTextures.PROGRESS_BAR_SOLAR_STEAM.get(true), !darkMode).copy().scale(0.8f));
     }
 
     public void setDarkMode(boolean mode) {
@@ -275,6 +291,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         UIElement iconElement = new UIElement();
         UITemplate.setBounds(iconElement, 0, 0, 15, 15);
         iconElement.style(style -> style.backgroundTexture(icon));
+        iconElement.setAllowHitTest(false);
         button.addChild(iconElement);
 
         GTLabelElement label = new GTLabelElement(15, 0, itemListWidth - 19, 15, renderingName);
@@ -282,6 +299,8 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         label.setTextAlignVertical(Vertical.CENTER);
         label.setTextShadow(false);
         label.setTextColor(color == -1 ? 0x404040 : color);
+        label.setAllowHitTest(false);
+        button.style(style -> style.tooltips(renderingName));
         button.addChild(label);
 
         itemList.addScrollViewChild(button);
@@ -330,7 +349,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         row.addChild(iconElement);
 
         GTLabelElement label = new GTLabelElement(15, 0, 100, 15, mode.getDescription(item));
-        label.layout(layout -> layout.widthPercent(100));
+        label.getLayout().widthAuto().right(3);
         label.setTextAlignHorizontal(Horizontal.LEFT);
         label.setTextAlignVertical(Vertical.CENTER);
         label.setTextShadow(false);
@@ -386,15 +405,12 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         int x = getMapX();
         int y = getMapY();
         texture.draw(guiContext.graphics, x, y);
-        int cX = (guiContext.mouseX - x) / 16;
-        int cZ = (guiContext.mouseY - y) / 16;
-        if (isInsideMap(cX, cZ)) {
-            DrawerHelper.drawSolidRect(guiContext.graphics, cX * 16 + x, cZ * 16 + y, 16, 16, 0x4B6C6C6C);
-        }
-
+        int cX = Math.floorDiv(guiContext.mouseX - x, 16);
+        int cZ = Math.floorDiv(guiContext.mouseY - y, 16);
         if (!isInsideMap(cX, cZ)) {
             return;
         }
+        DrawerHelper.drawSolidRect(guiContext.graphics, cX * 16 + x, cZ * 16 + y, 16, 16, 0x4B6C6C6C);
         List<Component> tooltips = new ArrayList<>();
         tooltips.add(Component.translatable(mode.unlocalizedName));
         List<Object[]> tooltipItems = new ArrayList<>();
@@ -415,11 +431,11 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
     }
 
     private int getMapX() {
-        return Math.round(getPositionX()) + 3;
+        return Math.round(getPositionX()) + MAP_INSET;
     }
 
     private int getMapY() {
-        return Math.round(getPositionY() + (getSizeHeight() - imageHeight) / 2 - 1);
+        return Math.round(getPositionY() + (getSizeHeight() - imageHeight) / 2);
     }
 
     private void onMapMouseDown(UIEvent event) {
@@ -448,16 +464,15 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
 
     @Nullable
     private WaypointItem getClickedVein(double mouseX, double mouseY) {
-        int x = getMapX();
-        int y = getMapY();
-
-        int cX = (int) (mouseX - x) / 16;
-        int cZ = (int) (mouseY - y) / 16;
+        int dx = Mth.floor(mouseX - getMapX());
+        int dz = Mth.floor(mouseY - getMapY());
+        int cX = Math.floorDiv(dx, 16);
+        int cZ = Math.floorDiv(dz, 16);
         if (!isInsideMap(cX, cZ)) {
             return null;
         }
-        int offsetX = Math.abs((int) (mouseX - x) % 16);
-        int offsetZ = Math.abs((int) (mouseY - y) % 16);
+        int offsetX = dx % 16;
+        int offsetZ = dz % 16;
         int xDiff = cX - (chunkRadius - 1);
         int zDiff = cZ - (chunkRadius - 1);
 

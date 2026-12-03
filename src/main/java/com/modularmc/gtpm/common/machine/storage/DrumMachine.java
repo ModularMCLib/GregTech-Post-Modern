@@ -113,11 +113,8 @@ public class DrumMachine extends MetaMachine {
 
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
-        if (!isRemote()) {
-            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), cache)) {
-                return InteractionResult.SUCCESS;
-            }
-            return InteractionResult.PASS;
+        if (!isRemote() && FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), cache)) {
+            return InteractionResult.SUCCESS;
         }
         return super.onUseWithItem(context);
     }

@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.cover.filter;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
@@ -11,6 +12,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
+import com.lowdragmc.lowdraglib2.gui.sync.rpc.RPCEventBuilder;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.network.chat.Component;
@@ -18,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -118,11 +121,29 @@ public abstract class TagFilter<T, S extends Filter<T, S>> implements Filter<T, 
 
     @Override
     public UIElement openConfigurator(int x, int y) {
+        return openConfigurator(x, y, () -> true);
+    }
+
+    @Override
+    public UIElement openConfigurator(int x, int y, BooleanSupplier canEdit) {
+        UIElement group = new UIElement();
+        var change = group.addRPCEvent(RPCEventBuilder.simple(String.class, input -> {
+            if (canEdit.getAsBoolean()) applyExpressionEdit(input);
+        }));
+        group.addChild(openConfigurator(0, 0, input -> change.send(input)));
+        return setBounds(group, x, y, 18 * 3 + 25, 18 * 3);
+    }
+
+    UIElement openConfigurator(int x, int y, Consumer<String> submit) {
         UIElement group = new UIElement();
         setBounds(group, x, y, 18 * 3 + 25, 18 * 3);
         group.addChild(createInfoIcon());
-        group.addChild(createTextField());
+        group.addChild(createTextField(submit));
         return group;
+    }
+
+    void applyExpressionEdit(String input) {
+        setFilterExpr(normalizeInput(input));
     }
 
     private UIElement createInfoIcon() {
@@ -134,20 +155,16 @@ public abstract class TagFilter<T, S extends Filter<T, S>> implements Filter<T, 
         return icon;
     }
 
-    private GTTextFieldElement createTextField() {
+    private GTTextFieldElement createTextField(Consumer<String> submit) {
         GTTextFieldElement textField = new GTTextFieldElement(0, 29, 18 * 3 + 25, 12);
         textField.setAnyString();
         textField.setText(tagFilterExpression, false);
-        textField.setTextResponder(input -> updateFilterExpr(textField, input));
+        textField.setTextResponder(input -> {
+            applyExpressionEdit(input);
+            if (!tagFilterExpression.equals(input)) textField.setText(tagFilterExpression, false);
+            if (GTPM.isClientThread()) submit.accept(input);
+        });
         return textField;
-    }
-
-    private void updateFilterExpr(GTTextFieldElement textField, String input) {
-        String normalized = normalizeInput(input);
-        if (!normalized.equals(input)) {
-            textField.setText(normalized, false);
-        }
-        setFilterExpr(normalized);
     }
 
     private static String normalizeInput(String input) {
@@ -184,7 +201,7 @@ public abstract class TagFilter<T, S extends Filter<T, S>> implements Filter<T, 
                     builder.insert(insertionIndex, ")");
                     continue;
                 }
-                if (i > 0 && builder.charAt(builder.length() - 1) == ' ') {
+                if (!builder.isEmpty() && builder.charAt(builder.length() - 1) == ' ') {
                     builder.deleteCharAt(builder.length() - 1);
                 }
             } else if ((c == '&' || c == '|' || c == '^') && last == '(') {

@@ -30,7 +30,7 @@ public class TitleBarWidget extends UIElement {
 
     private static final int BORDER_SIZE = 3;
     private static final int HORIZONTAL_MARGIN = 8;
-    private static final int HEIGHT = 16;
+    static final int HEIGHT = 16;
     private static final int BUTTON_WIDTH = 18;
     private static final int TITLE_COLOR = 0x000000;
     private static final float ROLL_SPEED = 0.7f;
@@ -50,9 +50,9 @@ public class TitleBarWidget extends UIElement {
 
     public TitleBarWidget(int parentWidth, Consumer<UIEvent> onBackClicked,
                           Consumer<UIEvent> onMenuClicked) {
-        UITemplate.setBounds(this, HORIZONTAL_MARGIN, -HEIGHT, parentWidth, HEIGHT);
-        style(style -> style.overflowVisible(true));
         this.width = parentWidth - 2 * HORIZONTAL_MARGIN;
+        UITemplate.setBounds(this, HORIZONTAL_MARGIN, -HEIGHT, width, HEIGHT);
+        style(style -> style.overflowVisible(true));
 
         this.buttonGroup = UITemplate.setBounds(new UIElement(), 0, BORDER_SIZE, width, innerHeight);
         UITemplate.setBackgroundTexture(buttonGroup, GuiTextures.TITLE_BAR_BACKGROUND);
@@ -100,7 +100,7 @@ public class TitleBarWidget extends UIElement {
 
     public void resize(int parentWidth) {
         this.width = parentWidth - 2 * HORIZONTAL_MARGIN;
-        UITemplate.setBounds(this, HORIZONTAL_MARGIN, -HEIGHT, parentWidth, HEIGHT);
+        UITemplate.setBounds(this, HORIZONTAL_MARGIN, -HEIGHT, width, HEIGHT);
 
         int hiddenButtons = 2;
         if (showBackButton) {

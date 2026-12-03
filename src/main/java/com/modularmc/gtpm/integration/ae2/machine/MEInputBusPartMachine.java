@@ -343,9 +343,9 @@ public class MEInputBusPartMachine extends MEBusPartMachine
 
         public ItemConfig(Player player) {
             this.player = player;
-            UITemplate.setBounds(this, 0, 0, 150, 88);
+            UITemplate.setBounds(this, 0, 0, getPageWidth(), getPageHeight());
             style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
-            addChild(new GTLabelElement(3, 0, 144, 10) {
+            addChild(new GTLabelElement(6, 6, 144, 10) {
 
                 @Override
                 public void screenTick() {
@@ -355,9 +355,9 @@ public class MEInputBusPartMachine extends MEBusPartMachine
                 }
             });
             for (int index = 0; index < CONFIG_SIZE; index++) {
-                addChild(new ItemConfigSlot(index, 3 + index % 8 * 18, 10 + index / 8 * 38));
+                addChild(new ItemConfigSlot(index, 6 + index % 8 * 18, 20 + index / 8 * 38));
             }
-            amountEditor = UITemplate.setBounds(new UIElement(), 35, 29, 80, 30);
+            amountEditor = UITemplate.setBounds(new UIElement(), 38, 39, 80, 30);
             amountEditor.style(style -> style.backgroundTexture(GuiTextures.NUMBER_BACKGROUND));
             amountEditor
                     .addChild(new GTLabelElement(3, 2, 74, 10, Component.translatable("gtpm.gui.config_slot.amount")));
@@ -635,12 +635,12 @@ public class MEInputBusPartMachine extends MEBusPartMachine
 
     @Override
     public int getPageWidth() {
-        return 150;
+        return 156;
     }
 
     @Override
     public int getPageHeight() {
-        return 88;
+        return 102;
     }
 
     @Override

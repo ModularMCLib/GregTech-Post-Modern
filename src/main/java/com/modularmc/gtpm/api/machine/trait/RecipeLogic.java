@@ -125,6 +125,8 @@ public class RecipeLogic extends WorkLogic {
     @Getter
     @SaveField(nbtKey = "chance_cache")
     protected final IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> chanceCaches = makeChanceCaches();
+    @SaveField
+    private boolean finishCallbackRun;
     protected @Nullable Object workingSound;
     private boolean handlingRecipeSearch;
     private boolean delayHandlerTriggeredSetup;
@@ -149,6 +151,7 @@ public class RecipeLogic extends WorkLogic {
         progress = 0;
         duration = 0;
         isActive = false;
+        finishCallbackRun = false;
         lastFailedMatches = null;
         failureReasons.clear();
         failureReasonsMap.clear();
@@ -370,7 +373,7 @@ public class RecipeLogic extends WorkLogic {
     public ActionResult handleTickRecipe(GTRecipe recipe) {
         if (!recipe.hasTick()) return ActionResult.SUCCESS;
 
-        var result = RecipeHelper.matchTickRecipe(getRLMachine(), recipe);
+        var result = matchTickRecipe(recipe);
         if (!result.isSuccess()) return result;
 
         result = handleTickRecipeIO(recipe, IO.IN);
@@ -378,6 +381,10 @@ public class RecipeLogic extends WorkLogic {
 
         result = handleTickRecipeIO(recipe, IO.OUT);
         return result;
+    }
+
+    protected ActionResult matchTickRecipe(GTRecipe recipe) {
+        return RecipeHelper.matchTickRecipe(getRLMachine(), recipe);
     }
 
     public void setupRecipe(GTRecipe recipe) {
@@ -401,6 +408,7 @@ public class RecipeLogic extends WorkLogic {
             lastRecipe = recipe;
             setStatus(Status.WORKING);
             progress = 0;
+            finishCallbackRun = false;
             duration = recipe.duration;
             if (delayHandlerTriggeredSetup) {
                 runDelay = Math.max(runDelay, 1);
@@ -495,16 +503,27 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public void onRecipeFinish() {
-        getRLMachine().afterWorking();
         if (lastRecipe != null) {
-            runAttempt = 0;
-            runDelay = 0;
-            consecutiveRecipes++;
-            ActionResult outputResult = handleRecipeIO(lastRecipe, IO.OUT);
+            ActionResult outputResult = matchRecipeOutputs(lastRecipe);
             if (!outputResult.isSuccess()) {
                 setWaiting(outputResult.reason());
                 return;
             }
+            if (!finishCallbackRun) {
+                // Machine and part callbacks run before the outputs are produced.
+                finishCallbackRun = true;
+                getRLMachine().afterWorking();
+                if (lastRecipe == null) return;
+            }
+            outputResult = handleRecipeIO(lastRecipe, IO.OUT);
+            if (!outputResult.isSuccess()) {
+                setWaiting(outputResult.reason());
+                return;
+            }
+            finishCallbackRun = false;
+            runAttempt = 0;
+            runDelay = 0;
+            consecutiveRecipes++;
             // Don't ready the next recipe after finish if suspend is set
             // so that the modifiers won't be applied until re-starting.
             if (suspendAfterFinish) {
@@ -543,6 +562,10 @@ public class RecipeLogic extends WorkLogic {
         }
     }
 
+    protected ActionResult matchRecipeOutputs(GTRecipe recipe) {
+        return RecipeHelper.matchRecipeOutputs(getRLMachine(), recipe);
+    }
+
     protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
         return RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io, this.chanceCaches);
     }
@@ -555,7 +578,10 @@ public class RecipeLogic extends WorkLogic {
      * Interrupt current recipe without io.
      */
     public void interruptRecipe() {
-        getRLMachine().afterWorking();
+        if (!finishCallbackRun) {
+            getRLMachine().afterWorking();
+        }
+        finishCallbackRun = false;
         if (lastRecipe != null) {
             setStatus(Status.IDLE);
             progress = 0;

@@ -32,24 +32,18 @@ public abstract class ReloadableServerResourcesMixin {
                                    FeatureFlagSet featureFlags, Commands.CommandSelection commands,
                                    int functionCompilationLevel, Executor backgroundExecutor, Executor gameExecutor,
                                    CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> cir) {
-        // load and loot tables recipes *before* other data so that we have the registries loaded
-        // before saving recipes to JSON.
-        // because it breaks if we don't do that.
-
-        // this doesn't have dynamic registries available, by the way.
+        // Generate before the reload listeners start, using the registries available at this stage.
         RegistryAccess.Frozen frozen = access.compositeAccess();
 
-        // Register recipes & unification data again
         long startTime = System.currentTimeMillis();
-        GTCraftingComponents.init();
-        DynamicRecipeOutput recipes = new DynamicRecipeOutput(frozen);
-        GTRecipes.recipeAddition(recipes);
-        GTPM.LOGGER.info("GregTech generated {} recipes in {}ms", recipes.getRecipeCount(),
-                System.currentTimeMillis() - startTime);
-        MixinHelpers.generateGTDynamicLoot(GTDynamicDataPack::addLootTable, frozen);
-        // Initialize dungeon loot additions
+        GTDynamicDataPack.regenerate(resourceManager, () -> {
+            GTCraftingComponents.init();
+            DynamicRecipeOutput recipes = new DynamicRecipeOutput(frozen);
+            GTRecipes.recipeAddition(recipes, GTRecipes.prepareRecipeRemovals(resourceManager));
+            MixinHelpers.generateGTDynamicLoot(GTDynamicDataPack::addLootTable, frozen);
+            GTPM.LOGGER.info("GregTech generated {} recipes and dynamic loot in {}ms", recipes.getRecipeCount(),
+                    System.currentTimeMillis() - startTime);
+        });
         DungeonLootLoader.init();
-
-        GTPM.LOGGER.info("GregTech Data loading took {}ms", System.currentTimeMillis() - startTime);
     }
 }

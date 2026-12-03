@@ -36,6 +36,9 @@ public interface HeldItemUIHolder {
      */
     ItemStack getOpenedStack();
 
+    /** Returns whether the same non-empty stack instance captured at opening is still in that hand. */
+    boolean isHoldingOpenedStack();
+
     /** Returns stack-owned annotated state for this opening, or null for items without a sync provider. */
     @Nullable
     ItemSyncHolder getSyncHolder();

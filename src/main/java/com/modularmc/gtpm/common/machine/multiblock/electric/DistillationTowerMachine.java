@@ -212,22 +212,30 @@ public class DistillationTowerMachine extends WorkableElectricMultiblockMachine
             var result = RecipeHelper.handleRecipe(getMachine(), recipe, IO.IN, recipe.inputs,
                     Collections.emptyMap(), false, true);
             if (!result.isSuccess()) return result;
+            return matchRecipeOutputs(recipe);
+        }
 
+        @Override
+        protected ActionResult matchRecipeOutputs(GTRecipe recipe) {
             var items = recipe.getOutputContents(ItemRecipeCapability.CAP);
             if (!items.isEmpty()) {
                 Map<RecipeCapability<?>, List<Content>> out = Map.of(ItemRecipeCapability.CAP, items);
-                result = RecipeHelper.handleRecipe(getMachine(), recipe, IO.OUT, out, Collections.emptyMap(), false,
-                        true);
+                var result = RecipeHelper.handleRecipe(getMachine(), recipe, IO.OUT, out, Collections.emptyMap(),
+                        false, true);
                 if (!result.isSuccess()) return result;
             }
 
             if (!applyFluidOutputs(recipe, FluidAction.SIMULATE, getMachine().getVoidingMode())) {
-                return ActionResult.fail(Component.translatable("gtpm.recipe_logic.insufficient_out")
-                        .append(": ")
-                        .append(FluidRecipeCapability.CAP.getName()), FluidRecipeCapability.CAP, IO.OUT);
+                return failFluidOutputs();
             }
 
             return ActionResult.SUCCESS;
+        }
+
+        private ActionResult failFluidOutputs() {
+            return ActionResult.fail(Component.translatable("gtpm.recipe_logic.insufficient_out")
+                    .append(": ")
+                    .append(FluidRecipeCapability.CAP.getName()), FluidRecipeCapability.CAP, IO.OUT);
         }
 
         private void updateWorkingRecipe(GTRecipe recipe) {
@@ -259,11 +267,17 @@ public class DistillationTowerMachine extends WorkableElectricMultiblockMachine
                 }
                 return handleIO;
             }
+            // Preflight all layers before touching the item bus or any fluid tank.
+            // The finish callback may have changed available output space.
+            if (!applyFluidOutputs(recipe, FluidAction.SIMULATE, getMachine().getVoidingMode())) {
+                return failFluidOutputs();
+            }
 
             var items = recipe.getOutputContents(ItemRecipeCapability.CAP);
             if (!items.isEmpty()) {
                 Map<RecipeCapability<?>, List<Content>> out = Map.of(ItemRecipeCapability.CAP, items);
-                RecipeHelper.handleRecipe(getMachine(), recipe, io, out, chanceCaches, false, false);
+                var result = RecipeHelper.handleRecipe(getMachine(), recipe, io, out, chanceCaches, false, false);
+                if (!result.isSuccess()) return result;
             }
 
             if (applyFluidOutputs(recipe, FluidAction.EXECUTE, getMachine().getVoidingMode())) {
@@ -271,9 +285,7 @@ public class DistillationTowerMachine extends WorkableElectricMultiblockMachine
                 return ActionResult.SUCCESS;
             }
 
-            return ActionResult.fail(Component.translatable("gtpm.recipe_logic.insufficient_out")
-                    .append(": ")
-                    .append(FluidRecipeCapability.CAP.getName()), FluidRecipeCapability.CAP, IO.OUT);
+            return failFluidOutputs();
         }
 
         private boolean applyFluidOutputs(GTRecipe recipe, FluidAction action, VoidingMode voidMode) {

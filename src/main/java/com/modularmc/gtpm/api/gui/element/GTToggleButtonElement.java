@@ -103,11 +103,7 @@ public class GTToggleButtonElement extends GTButtonElement {
 
     private void refreshState() {
         lastPressed = pressedSupplier.getAsBoolean();
-        IGuiTexture stateTexture = getStateTexture(lastPressed);
-        buttonStyle(style -> style
-                .baseTexture(stateTexture)
-                .hoverTexture(stateTexture)
-                .pressedTexture(stateTexture));
+        setButtonTexture(getStateTexture(lastPressed));
         updateTooltips();
     }
 

@@ -1813,6 +1813,9 @@ public final class FastutilCollections {
 
     private FastutilCollections() {}
 
+    /** Loads the factory table during mod setup, before machine data is decoded on a game thread. */
+    public static void init() {}
+
     public static Construction construction(Type type, Object current) {
         var factory = FACTORIES.get(current == null ? Types.raw(type) : current.getClass());
         if (factory == null) factory = FACTORIES.get(Types.raw(type));

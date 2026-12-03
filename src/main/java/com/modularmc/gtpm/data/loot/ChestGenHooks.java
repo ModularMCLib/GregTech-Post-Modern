@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.data.loot;
 
-import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.core.mixins.LootPoolAccessor;
 
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
@@ -12,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -43,8 +42,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 public final class ChestGenHooks {
 
-    private static final Map<ResourceLocation, List<GTLootEntryItem>> lootEntryItems = new Object2ObjectOpenHashMap<>();
-    private static final Map<ResourceLocation, NumberProvider> rollValues = new Object2ObjectOpenHashMap<>();
+    private static volatile LootChanges lootChanges = new LootChanges();
 
     private static final List<LootItemCondition> NO_CONDITIONS = List.of();
 
@@ -53,50 +51,69 @@ public final class ChestGenHooks {
     public static void init() {
         NeoForge.EVENT_BUS.register(ChestGenHooks.class);
         RandomWeightLootFunction.init();
+        AdditionalRolls.init();
     }
 
     @SubscribeEvent
     public static void onWorldLoad(@NotNull LootTableLoadEvent event) {
-        LootPool mainPool = event.getTable().getPool("main");
+        LootChanges changes = lootChanges;
+        ResourceLocation name = event.getName();
+        List<GTLootEntryItem> items = changes.items.get(name);
+        NumberProvider extraRolls = changes.extraRolls.get(name);
+        if (items == null && extraRolls == null) return;
+
+        LootPool mainPool = findMainPool(event.getTable(), name);
         if (mainPool == null) return;
 
-        ResourceLocation name = event.getName();
-        if (lootEntryItems.containsKey(name)) {
-            List<GTLootEntryItem> entryItems = lootEntryItems.get(name);
-            for (GTLootEntryItem entry : entryItems) {
-                if (GTPMConfigHolder.INSTANCE.dev.debug) {
-                    GTPM.LOGGER.info("adding {} to lootTable {}", entry, name);
-                }
-
-                try {
-                    List<LootPoolEntryContainer> entries = new ArrayList<>(((LootPoolAccessor) mainPool).getEntries());
-                    entries.add(entry);
-                    ((LootPoolAccessor) mainPool).setEntries(entries);
-                } catch (RuntimeException e) {
-                    GTPM.LOGGER.error("Couldn't add {} to lootTable {}: {}", entry, name, e.getMessage());
-                }
-            }
+        if (items != null) {
+            LootPoolAccessor accessor = (LootPoolAccessor) mainPool;
+            List<LootPoolEntryContainer> existing = accessor.getEntries();
+            List<LootPoolEntryContainer> entries = new ArrayList<>(existing.size() + items.size());
+            entries.addAll(existing);
+            entries.addAll(items);
+            accessor.setEntries(entries);
         }
 
-        if (rollValues.containsKey(event.getName())) {
-            NumberProvider rangeAdd = rollValues.get(event.getName());
-            NumberProvider range = mainPool.getRolls();
-            // mainPool.setRolls(UniformGenerator.between(range.getMin() + rangeAdd.getMin(), range.getMax() +
-            // rangeAdd.getMax())); TODO additional rolls
+        if (extraRolls != null) {
+            mainPool.setRolls(new AdditionalRolls(mainPool.getRolls(), extraRolls));
         }
     }
 
-    public static void addItem(@NotNull ResourceKey<LootTable> lootTable, @NotNull ItemStack stack, int minAmount,
-                               int maxAmount, int weight) {
-        RandomWeightLootFunction lootFunction = new RandomWeightLootFunction(stack, minAmount, maxAmount);
-        String modid = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
-        String entryName = createEntryName(stack, modid, weight, lootFunction);
-        GTLootEntryItem itemEntry = new GTLootEntryItem(stack, weight, lootFunction, entryName);
-        lootEntryItems.computeIfAbsent(lootTable.location(), $ -> new ArrayList<>()).add(itemEntry);
+    private static LootPool findMainPool(LootTable table, ResourceLocation name) {
+        LootPool pool = table.getPool("main");
+        if (pool != null) return pool;
+
+        // NeoForge names unnamed pools by index in multi-pool tables. Target food in the bonus chest
+        // and ordinary supplies in the dungeon and mineshaft, leaving their specialized pools alone.
+        if (name.equals(BuiltInLootTables.SPAWN_BONUS_CHEST.location())) {
+            pool = table.getPool("pool2");
+        } else if (name.equals(BuiltInLootTables.SIMPLE_DUNGEON.location()) ||
+                name.equals(BuiltInLootTables.ABANDONED_MINESHAFT.location())) {
+            pool = table.getPool("pool1");
+        }
+        return pool != null ? pool : table.getPool("pool0");
     }
 
-    public static void addRolls(ResourceKey<LootTable> lootTable, int minAdd, int maxAdd) {
-        rollValues.put(lootTable.location(), UniformGenerator.between(minAdd, maxAdd));
+    static void setLootChanges(LootChanges changes) {
+        lootChanges = changes;
+    }
+
+    static final class LootChanges {
+
+        private final Map<ResourceLocation, List<GTLootEntryItem>> items = new Object2ObjectOpenHashMap<>();
+        private final Map<ResourceLocation, NumberProvider> extraRolls = new Object2ObjectOpenHashMap<>();
+
+        void addItem(ResourceKey<LootTable> lootTable, ItemStack stack, int minAmount, int maxAmount, int weight) {
+            RandomWeightLootFunction lootFunction = new RandomWeightLootFunction(stack, minAmount, maxAmount);
+            String modid = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
+            String entryName = createEntryName(stack, modid, weight, lootFunction);
+            GTLootEntryItem itemEntry = new GTLootEntryItem(stack, weight, lootFunction, entryName);
+            items.computeIfAbsent(lootTable.location(), $ -> new ArrayList<>()).add(itemEntry);
+        }
+
+        void addRolls(ResourceKey<LootTable> lootTable, int minAdd, int maxAdd) {
+            extraRolls.put(lootTable.location(), UniformGenerator.between(minAdd, maxAdd));
+        }
     }
 
     private static final ItemStackStrategy HASH_STRATEGY = ItemStackStrategy.comparingAllButCount();

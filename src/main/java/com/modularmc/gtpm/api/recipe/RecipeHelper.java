@@ -226,9 +226,22 @@ public class RecipeHelper {
                 Collections.emptyMap(), tick, true);
         if (!result.isSuccess()) return result;
 
-        result = handleRecipe(holder, recipe, IO.OUT, tick ? recipe.tickOutputs : recipe.outputs,
+        return matchRecipeOutputContents(holder, recipe, tick);
+    }
+
+    public static ActionResult matchRecipeOutputs(IRecipeCapabilityHolder holder, GTRecipe recipe) {
+        if (!holder.hasCapabilityProxies()) return ActionResult.FAIL_NO_CAPABILITIES;
+        return matchRecipeOutputContents(holder, recipe, false);
+    }
+
+    public static ActionResult matchTickRecipeOutputs(IRecipeCapabilityHolder holder, GTRecipe recipe) {
+        if (!holder.hasCapabilityProxies()) return ActionResult.FAIL_NO_CAPABILITIES;
+        return matchRecipeOutputContents(holder, recipe, true);
+    }
+
+    private static ActionResult matchRecipeOutputContents(IRecipeCapabilityHolder holder, GTRecipe recipe, boolean tick) {
+        return handleRecipe(holder, recipe, IO.OUT, tick ? recipe.tickOutputs : recipe.outputs,
                 Collections.emptyMap(), tick, true);
-        return result;
     }
 
     private static RecipeHandleResult matchRecipeWithGroup(IRecipeCapabilityHolder holder, GTRecipe recipe,
@@ -324,12 +337,9 @@ public class RecipeHelper {
     public static RecipeHandleResult matchContentsWithGroup(IRecipeCapabilityHolder holder, GTRecipe recipe,
                                                             @Nullable RecipeHandlerGroup group) {
         var match = matchRecipeWithGroup(holder, recipe, false, group);
-        if (!match.result().isSuccess()) return match;
+        if (!match.result().isSuccess() || !recipe.hasTick()) return match;
 
-        var tickMatch = recipe.hasTick() ? matchRecipeWithGroup(holder, recipe, true, match.selectedGroup()) :
-                new RecipeHandleResult(ActionResult.SUCCESS, match.selectedGroup());
-        if (tickMatch.selectedGroup() == null) return match;
-        return tickMatch;
+        return matchRecipeWithGroup(holder, recipe, true, match.selectedGroup());
     }
 
     public record RecipeHandleResult(ActionResult result, @Nullable RecipeHandlerGroup selectedGroup) {}

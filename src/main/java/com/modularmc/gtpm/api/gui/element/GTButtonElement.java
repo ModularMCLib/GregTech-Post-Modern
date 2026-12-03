@@ -1,7 +1,9 @@
 package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
@@ -29,6 +31,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-button", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTButtonElement extends Button {
 
+    private static final IGuiTexture HOVER_HIGHLIGHT = new ColorRectTexture(0x24FFFFFF);
+    private static final IGuiTexture PRESS_SHADE = new ColorRectTexture(0x30000000);
+
     @Nullable
     private UIEventListener clickHandler;
 
@@ -46,11 +51,8 @@ public class GTButtonElement extends Button {
     }
 
     public GTButtonElement setButtonTexture(IGuiTexture texture) {
-        buttonStyle(style -> style
-                .baseTexture(texture)
-                .hoverTexture(texture)
-                .pressedTexture(texture));
-        return this;
+        return setButtonTextures(texture, GuiTextures.group(texture, HOVER_HIGHLIGHT),
+                GuiTextures.group(texture, PRESS_SHADE));
     }
 
     public GTButtonElement setButtonTextures(IGuiTexture baseTexture, IGuiTexture hoverTexture,
@@ -70,15 +72,22 @@ public class GTButtonElement extends Button {
 
     @Override
     protected void onMouseDown(UIEvent event) {
-        if (event.button != 0 || !isActive()) {
+        if (event.button != 0 || !isActiveInHierarchy()) {
             return;
         }
         GTPM.runOnClient(
                 () -> UISoundUtils::playButtonClickSound);
+        setButtonState(State.PRESSED);
         if (clickHandler != null) {
             clickHandler.handleEvent(event);
         }
-        setButtonState(State.PRESSED);
+    }
+
+    @Override
+    protected void onMouseUp(UIEvent event) {
+        if (event.button == 0) {
+            setButtonState(isSelfOrChildHover() ? State.HOVERED : State.DEFAULT);
+        }
     }
 
     @Override

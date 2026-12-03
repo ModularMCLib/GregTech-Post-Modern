@@ -22,10 +22,15 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-text-field", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTTextFieldElement extends TextField {
 
-    public GTTextFieldElement() {}
+    public GTTextFieldElement() {
+        getLayout().paddingHorizontal(3).paddingVertical(2);
+    }
 
     public GTTextFieldElement(int x, int y, int width, int height) {
+        this();
         UITemplate.setBounds(this, x, y, width, height);
+        // Compact controls still need room for the full Minecraft font line and caret.
+        getLayout().paddingVertical(Math.clamp((height - 9) / 2, 0, 2));
     }
 
     @Override

@@ -187,6 +187,10 @@ public class QuantumChestMachine extends TieredMachine implements IControllable,
 
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
+        if (context.getToolType().contains(GTToolType.SCREWDRIVER) &&
+                getCoverContainer().getCoverAtSide(context.getGridSide()) != null) {
+            return super.onUseWithItem(context);
+        }
         if (context.getClickedFace() == getFrontFacing() && !isRemote()) {
             var hit = context.getHitResult();
 

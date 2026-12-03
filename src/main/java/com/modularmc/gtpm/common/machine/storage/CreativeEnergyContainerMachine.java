@@ -293,9 +293,6 @@ public class CreativeEnergyContainerMachine extends TieredMachine
         };
         field.setNumbersOnlyLong(0L, Long.MAX_VALUE);
         field.setText(Long.toString(voltage), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(value -> setVoltage(player, holder, value));
         return field;
     }
@@ -313,9 +310,6 @@ public class CreativeEnergyContainerMachine extends TieredMachine
         };
         field.setNumbersOnlyInt(0, Integer.MAX_VALUE);
         field.setText(Integer.toString(amps), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(value -> {
             if (!value.isEmpty()) amps = Integer.parseInt(value);
         });

@@ -414,7 +414,7 @@ public final class PatternPreviewWidget extends UIElement {
                 pendingStructures.put(name, new BatchPlanner().normalizeChoices(definition,
                         current.withRepetitions(new IntArrayList(resized))));
             });
-            input.textFieldStyle(style -> style.fontSize(8).textColor(0xff404040).textShadow(false)
+            input.textFieldStyle(style -> style.fontSize(8).textColor(0xffeeeeee).textShadow(false)
                     .focusOverlay(IGuiTexture.EMPTY));
             input.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE).tooltips(Component.empty());
             options.addScrollViewChild(input);

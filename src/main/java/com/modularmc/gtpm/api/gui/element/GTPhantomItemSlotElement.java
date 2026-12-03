@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.gui.element;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -24,6 +25,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-phantom-item-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTPhantomItemSlotElement extends GTItemSlotElement {
 
+    private boolean copyCarriedOnClick;
     private Supplier<ItemStack> itemSupplier;
     private Consumer<ItemStack> itemConsumer;
     private IntSupplier maxStackSizeSupplier;
@@ -79,6 +81,24 @@ public class GTPhantomItemSlotElement extends GTItemSlotElement {
     public GTPhantomItemSlotElement setValue(@Nullable ItemStack value, boolean notify) {
         super.setValue(normalizeItem(value), notify);
         return this;
+    }
+
+    public GTPhantomItemSlotElement enableCursorInput() {
+        copyCarriedOnClick = true;
+        return this;
+    }
+
+    @Override
+    protected void onMouseDown(UIEvent event) {
+        var ui = getModularUI();
+        var menu = ui == null ? null : ui.getMenu();
+        if (copyCarriedOnClick && menu != null && (event.button == 0 || event.button == 1)) {
+            setItem(menu.getCarried());
+            event.stopPropagation();
+            event.hasHandler = true;
+        } else {
+            super.onMouseDown(event);
+        }
     }
 
     private ItemStack normalizeItem(@Nullable ItemStack stack) {

@@ -16,6 +16,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.conditions.ICondition;
 
@@ -23,12 +24,16 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.WeakHashMap;
 
 public class GTRecipes {
 
-    public static final Set<ResourceLocation> RECIPE_FILTERS = new ObjectOpenHashSet<>();
+    // Keep filters for the resource manager until RecipeManager applies the recipes. Failed reloads can discard theirs.
+    private static final Map<ResourceManager, Set<ResourceLocation>> PENDING_REMOVALS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     /*
      * Called on resource reload in-game.
@@ -39,7 +44,7 @@ public class GTRecipes {
      * This should also be used for recipes that need
      * to respond to a config option in GTPMConfigHolder.
      */
-    public static void recipeAddition(RecipeOutput originalConsumer) {
+    public static void recipeAddition(RecipeOutput originalConsumer, Set<ResourceLocation> removals) {
         RecipeOutput consumer = new RecipeOutput() {
 
             @Override
@@ -50,12 +55,21 @@ public class GTRecipes {
             @Override
             public void accept(@NotNull ResourceLocation id, @NotNull Recipe<?> recipe,
                                @Nullable AdvancementHolder advancement, ICondition @NotNull... conditions) {
-                if (!RECIPE_FILTERS.contains(id)) {
+                if (!removals.contains(id)) {
                     originalConsumer.accept(id, recipe, advancement, conditions);
                 }
             }
         };
 
+        ItemMaterialData.beginRecipeGeneration();
+        try {
+            generateRecipes(consumer);
+        } finally {
+            ItemMaterialData.endRecipeGeneration();
+        }
+    }
+
+    private static void generateRecipes(RecipeOutput consumer) {
         // Decomposition info loading
         ItemMaterialData.reinitializeMaterialData();
         MaterialInfoLoader.init();
@@ -73,12 +87,10 @@ public class GTRecipes {
             PipeRecipeHandler.run(consumer, material);
             PolarizingRecipeHandler.run(consumer, material);
             RecyclingRecipeHandler.run(consumer, material);
-            ToolRecipeHandler.run(consumer, material);
             WireCombiningHandler.run(consumer, material);
             WireRecipeHandler.run(consumer, material);
         }
 
-        CustomToolRecipes.init(consumer);
         AirScrubberRecipes.init(consumer);
         ChemistryRecipes.init(consumer);
         MetaTileEntityMachineRecipeLoader.init(consumer);
@@ -97,6 +109,15 @@ public class GTRecipes {
 
         CircuitRecipes.init(consumer);
         ComponentRecipes.init(consumer);
+
+        // Power units use the motors above, and the generated electric tools use those power units.
+        CustomToolRecipes.init(consumer);
+        for (Material material : GTRegistries.MATERIALS) {
+            if (!material.hasFlag(MaterialFlags.DISABLE_MATERIAL_RECIPES)) {
+                ToolRecipeHandler.run(consumer, material);
+            }
+        }
+
         MetaTileEntityLoader.init(consumer);
 
         // GCYM
@@ -108,20 +129,25 @@ public class GTRecipes {
         AddonFinder.getAddonList().forEach(addon -> addon.addRecipes(consumer));
 
         // Must run recycling recipes very last
+        ItemMaterialData.resolveItemMaterialInfos();
         RecyclingRecipes.init(consumer);
-        ItemMaterialData.resolveItemMaterialInfos(consumer);
     }
 
-    /*
-     * Called on resource reload in-game, just before the above method.
-     *
-     * This is also where any recipe removals should happen.
-     */
-    public static void recipeRemoval(Consumer<ResourceLocation> registry) {
-        final Consumer<ResourceLocation> actualConsumer = registry.andThen(RECIPE_FILTERS::add);
-        RECIPE_FILTERS.clear();
+    public static Set<ResourceLocation> prepareRecipeRemovals(ResourceManager resourceManager) {
+        Set<ResourceLocation> removals = collectRecipeRemovals();
+        PENDING_REMOVALS.put(resourceManager, removals);
+        return removals;
+    }
 
-        RecipeRemoval.init(actualConsumer);
-        AddonFinder.getAddonList().forEach(addon -> addon.removeRecipes(actualConsumer));
+    public static void applyRecipeRemovals(ResourceManager resourceManager, Map<ResourceLocation, ?> recipes) {
+        Set<ResourceLocation> removals = PENDING_REMOVALS.remove(resourceManager);
+        recipes.keySet().removeAll(removals == null ? collectRecipeRemovals() : removals);
+    }
+
+    private static Set<ResourceLocation> collectRecipeRemovals() {
+        Set<ResourceLocation> removals = new ObjectOpenHashSet<>();
+        RecipeRemoval.init(removals::add);
+        AddonFinder.getAddonList().forEach(addon -> addon.removeRecipes(removals::add));
+        return removals;
     }
 }

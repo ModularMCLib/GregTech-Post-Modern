@@ -46,6 +46,7 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.ItemTagMapIngredient
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor;
+import com.modularmc.gtpm.api.sync_system.serialization.FastutilCollections;
 import com.modularmc.gtpm.common.block.CableBlock;
 import com.modularmc.gtpm.common.block.DuctPipeBlock;
 import com.modularmc.gtpm.common.block.FluidPipeBlock;
@@ -333,6 +334,7 @@ public class CommonProxy {
 
     @SubscribeEvent
     public static void commonSetup(FMLCommonSetupEvent event) {
+        FastutilCollections.init();
         event.enqueueWork(() -> {
             BlockCategories.initialize();
             RPCPacketDistributor.init();
@@ -484,11 +486,6 @@ public class CommonProxy {
                     Pack.Position.BOTTOM,
                     GTDynamicResourcePack::new));
         } else if (event.getPackType() == PackType.SERVER_DATA) {
-            // Clear old data
-            GTDynamicDataPack.clearServer();
-
-            // LOADING MOVED TO ReloadableServerResourcesMixin
-
             event.addRepositorySource(new GTPackSource("gtpm:dynamic_data",
                     event.getPackType(),
                     Pack.Position.BOTTOM,

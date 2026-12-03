@@ -219,7 +219,7 @@ public final class GTRecipeUI {
             this.storages = storages;
             this.contents = contents;
             this.recipeUI = recipe.recipeType.getRecipeUI();
-            this.rootSize = recipeUI.getXEIRecipeUISize();
+            this.rootSize = recipeUI.getXEIRecipeContentSize();
             this.templateSize = recipeUI.getRecipeUISize(false, false);
             this.templateX = Math.max((rootSize.width() - templateSize.width()) / 2, 0);
             this.minTier = RecipeHelper.getRecipeEUtTier(recipe);
@@ -232,7 +232,7 @@ public final class GTRecipeUI {
             root.layout(layout -> {
                 layout.positionType(TaffyPosition.ABSOLUTE);
                 layout.width(rootSize.width());
-                layout.height(rootSize.height());
+                layout.height(rootSize.height() + GTRecipeTypeUI.getXEIDebugRowHeight());
             });
 
             UI template = createRecipeContent();
@@ -520,12 +520,9 @@ public final class GTRecipeUI {
             return;
         }
         String recipeId = String.valueOf(recipe.id);
-        GTButtonElement button = new GTButtonElement(rootSize.width() - 18, rootSize.height() - 30, 15, 15);
+        GTButtonElement button = new GTButtonElement(rootSize.width() - 18, rootSize.height() + 2, 15, 15);
         button.setText(Component.literal("ID"));
-        button.buttonStyle(style -> style
-                .baseTexture(GuiTextures.BUTTON)
-                .hoverTexture(GuiTextures.BUTTON)
-                .pressedTexture(GuiTextures.BUTTON));
+        button.setButtonTexture(GuiTextures.BUTTON);
         button.setOnClick(event -> Minecraft.getInstance().keyboardHandler.setClipboard(recipeId));
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
                 List.of(Component.literal("click to copy: " + recipeId)), null, null, null));

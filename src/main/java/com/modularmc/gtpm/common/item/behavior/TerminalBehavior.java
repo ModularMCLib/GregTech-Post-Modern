@@ -752,7 +752,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                             Integer.toString(pendingDimensions.getOrDefault(axis, sizes[repetition.axis().ordinal()])),
                             false);
                     input.setTextResponder(value -> pendingDimensions.put(axis, Integer.parseInt(value)));
-                    input.textFieldStyle(style -> style.fontSize(8).textColor(0xff404040).textShadow(false)
+                    input.textFieldStyle(style -> style.fontSize(8).textColor(0xffeeeeee).textShadow(false)
                             .focusOverlay(IGuiTexture.EMPTY));
                     input.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE).tooltips(Component.empty());
                     options.addScrollViewChild(input);

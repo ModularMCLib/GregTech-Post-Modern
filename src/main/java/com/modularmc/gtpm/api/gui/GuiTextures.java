@@ -247,8 +247,6 @@ public class GuiTextures {
     public static final ResourceTexture IO_CONFIG_COVER_SETTINGS = new ResourceTexture(
             "gtpm:textures/gui/icon/io_config/cover_settings.png");
 
-    public static final ResourceTexture PATTERN_OVERLAY = new ResourceTexture(
-            "gtpm:textures/gui/widget/pattern_overlay.png");
     public static final ResourceTexture REFUND_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/widget/refund_overlay.png");
     // INDICATORS & ICONS

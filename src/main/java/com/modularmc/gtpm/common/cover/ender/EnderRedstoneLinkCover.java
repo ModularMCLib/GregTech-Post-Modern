@@ -54,10 +54,7 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
 
     public EnderRedstoneLinkCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {
         super(definition, coverHolder, attachedSide);
-        if (!coverHolder.isRemote()) {
-            uuid = UUID.randomUUID();
-            setVirtualEntry();
-        } else uuid = null;
+        if (!coverHolder.isRemote()) uuid = UUID.randomUUID();
     }
 
     @Override
@@ -77,7 +74,7 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
 
     @Override
     protected void setEntry(VirtualEntry entry) {
-        if (storage != null) storage.removeMember(uuid);
+        if (storage != null && storage != entry) storage.removeMember(uuid);
         storage = (VirtualRedstone) entry;
         storage.addMember(uuid);
         syncDataHolder.markClientSyncFieldDirty("storage");
@@ -114,7 +111,7 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
 
     @Override
     public void onRemoved() {
-        storage.removeMember(uuid);
+        if (!coverHolder.isRemote() && storage != null) storage.removeMember(uuid);
         super.onRemoved();
     }
 

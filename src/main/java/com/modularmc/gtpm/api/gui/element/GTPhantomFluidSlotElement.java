@@ -10,6 +10,8 @@ import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidUtil;
 
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
@@ -25,6 +27,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-phantom-fluid-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTPhantomFluidSlotElement extends GTFluidSlotElement {
 
+    private boolean copyCarriedOnClick;
     private Supplier<FluidStack> fluidSupplier;
     private Consumer<FluidStack> fluidConsumer;
     private IntSupplier maxAmountSupplier;
@@ -79,6 +82,30 @@ public class GTPhantomFluidSlotElement extends GTFluidSlotElement {
             fluidConsumer.accept(copyFluid(normalized));
         }
         return this;
+    }
+
+    public GTPhantomFluidSlotElement enableCursorInput() {
+        copyCarriedOnClick = true;
+        return this;
+    }
+
+    @Override
+    protected void onMouseDown(UIEvent event) {
+        var ui = getModularUI();
+        var menu = ui == null ? null : ui.getMenu();
+        if (copyCarriedOnClick && menu != null && (event.button == 0 || event.button == 1)) {
+            var carried = menu.getCarried();
+            if (carried.isEmpty()) {
+                setFluid(FluidStack.EMPTY);
+            } else {
+                FluidUtil.getFluidContained(carried)
+                        .ifPresent(fluid -> setFluid(fluid.copyWithAmount(FluidType.BUCKET_VOLUME)));
+            }
+            event.stopPropagation();
+            event.hasHandler = true;
+        } else {
+            super.onMouseDown(event);
+        }
     }
 
     private void adjustFluidAmount(UIEvent event) {

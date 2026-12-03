@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.cover.CoverDefinition;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTComponentPanelElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
@@ -40,12 +41,16 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -82,6 +87,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
                        @Variant(id = "gui.computer_monitor_cover.placeholder_reference.1",
                                 source = "(hover for more info)",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "（悬停以获得更多信息）")),
+                       @Variant(id = "gui.computer_monitor_cover.placeholder_reference_details",
+                                source = "(click for details)",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "（点击查看详情）")),
                        @Variant(id = "gui.computer_monitor_cover.slot_tooltip.0",
                                 source = "A slot for items that some placeholders can reference",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可供某些占位符引用的物品槽")),
@@ -126,14 +134,22 @@ public class ComputerMonitorCover extends CoverBehavior
                                   IPlaceholderInfoProviderCover {
 
     private static final int FORMAT_LINE_COUNT = 8;
+    private static final int INSET = 8;
+    private static final int VIEWPORT_INSET = 2;
+    private static final int ROW_HEIGHT = 18;
     private static final int TEXT_FIELD_WIDTH = 160;
     private static final int TEXT_FIELD_HEIGHT = 15;
-    private static final int HORIZONTAL_PADDING = 10;
-    private static final int VERTICAL_PADDING = 2;
+    private static final int TEXT_FIELD_X = VIEWPORT_INSET + ROW_HEIGHT + 6;
+    private static final int EDITOR_WIDTH = TEXT_FIELD_X + TEXT_FIELD_WIDTH + 12;
+    private static final int EDITOR_HEIGHT = 4 * ROW_HEIGHT + 2 * VIEWPORT_INSET;
+    private static final int ACTION_ROW_Y = INSET + EDITOR_HEIGHT + 4;
+    private static final int REFERENCE_X = INSET + EDITOR_WIDTH + 6;
+    private static final int REFERENCE_WIDTH = 110;
+    private static final int REFERENCE_HEADING_HEIGHT = 22;
     private static final int UPDATE_INTERVAL_MIN = 1;
     private static final int UPDATE_INTERVAL_MAX = 60 * 20;
-    private static final int ROOT_WIDTH = 390;
-    private static final int CONTENT_HEIGHT = 195;
+    private static final int ROOT_WIDTH = REFERENCE_X + REFERENCE_WIDTH + INSET;
+    private static final int CONTENT_HEIGHT = ACTION_ROW_Y + 18 + INSET;
 
     private TickableSubscription subscription;
     private final CoverTextRenderer renderer;
@@ -153,8 +169,8 @@ public class ComputerMonitorCover extends CoverBehavior
     public CustomItemStackHandler itemStackHandler = new CustomItemStackHandler(FORMAT_LINE_COUNT);
     @Setter
     private String placeholderSearch = "";
-    @Getter
     @SaveField
+    @SyncToClient
     private int updateInterval = 100;
     @Getter
     @SaveField
@@ -211,7 +227,7 @@ public class ComputerMonitorCover extends CoverBehavior
         ensureFormatStringSlots();
 
         UIElement root = new UIElement();
-        UITemplate.setBounds(root, 0, 0, ROOT_WIDTH, CONTENT_HEIGHT + 82);
+        UITemplate.setBounds(root, 0, 0, ROOT_WIDTH, CONTENT_HEIGHT + UITemplate.PLAYER_INVENTORY_HEIGHT + INSET);
         root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
 
         UIElement mainPage = new UIElement();
@@ -220,19 +236,12 @@ public class ComputerMonitorCover extends CoverBehavior
         UITemplate.setBounds(formatStringArgsPage, 0, 0, ROOT_WIDTH, CONTENT_HEIGHT);
         formatStringArgsPage.setVisible(false);
 
-        for (int i = 0; i < FORMAT_LINE_COUNT; i++) {
-            mainPage.addChild(createFormatStringLineField(player, holder, i));
-            mainPage.addChild(createItemSlot(i));
-            formatStringArgsPage.addChild(createFormatStringArgField(player, holder, i));
-        }
-
-        mainPage.addChild(createPlaceholderReference(placeholderSearch));
+        mainPage.addChild(createFormatEditor(player, holder, false));
         mainPage.addChild(createUpdateIntervalInput(player, holder));
+        formatStringArgsPage.addChild(createFormatEditor(player, holder, true));
 
         GTButtonElement switchToFormatStringArgsPageButton = new GTButtonElement(
-                HORIZONTAL_PADDING + 50,
-                10 * (TEXT_FIELD_HEIGHT + VERTICAL_PADDING) + VERTICAL_PADDING,
-                20, 20,
+                INSET, ACTION_ROW_Y, 18, 18,
                 GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_RIGHT),
                 event -> {
                     mainPage.setVisible(false);
@@ -243,9 +252,7 @@ public class ComputerMonitorCover extends CoverBehavior
                 Component.translatable("gtpm.gui.computer_monitor_cover.edit_blank_placeholders")));
 
         GTButtonElement switchBack = new GTButtonElement(
-                HORIZONTAL_PADDING + 50,
-                10 * (TEXT_FIELD_HEIGHT + VERTICAL_PADDING) + VERTICAL_PADDING,
-                20, 20,
+                INSET, ACTION_ROW_Y, 18, 18,
                 GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_LEFT),
                 event -> {
                     formatStringArgsPage.setVisible(false);
@@ -257,11 +264,26 @@ public class ComputerMonitorCover extends CoverBehavior
 
         mainPage.addChild(switchToFormatStringArgsPageButton);
         formatStringArgsPage.addChild(switchBack);
-        root.addChild(mainPage);
-        root.addChild(formatStringArgsPage);
-        root.addChild(UITemplate.bindPlayerInventory(player.getInventory(), GuiTextures.SLOT, 7,
-                CONTENT_HEIGHT, true));
+        root.addChildren(mainPage, formatStringArgsPage, createPlaceholderReference(placeholderSearch));
+        root.addChild(UITemplate.bindPlayerInventory(player.getInventory(), GuiTextures.SLOT,
+                (ROOT_WIDTH - UITemplate.PLAYER_INVENTORY_WIDTH) / 2, CONTENT_HEIGHT, true));
         return UI.of(root);
+    }
+
+    private UIElement createFormatEditor(Player player, UICoverHolder holder, boolean editingArguments) {
+        GTScrollerViewElement editor = new GTScrollerViewElement(INSET, INSET, EDITOR_WIDTH, EDITOR_HEIGHT);
+        editor.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
+                .minScrollPixel(ROW_HEIGHT).maxScrollPixel(ROW_HEIGHT));
+        editor.viewPort.layout(layout -> layout.paddingAll(0));
+        editor.viewContainer.layout(layout -> layout.height(FORMAT_LINE_COUNT * ROW_HEIGHT + 2 * VIEWPORT_INSET));
+        for (int i = 0; i < FORMAT_LINE_COUNT; i++) {
+            if (editingArguments) {
+                editor.addScrollViewChild(createFormatStringArgField(player, holder, i));
+            } else {
+                editor.addScrollViewChildren(createItemSlot(i), createFormatStringLineField(player, holder, i));
+            }
+        }
+        return editor;
     }
 
     private GTTextFieldElement createFormatStringLineField(Player player, UICoverHolder holder, int index) {
@@ -288,48 +310,88 @@ public class ComputerMonitorCover extends CoverBehavior
 
     private static GTTextFieldElement createFormatTextField(int index) {
         GTTextFieldElement field = new GTTextFieldElement(
-                HORIZONTAL_PADDING + TEXT_FIELD_WIDTH / 2,
-                10 + VERTICAL_PADDING + index * (TEXT_FIELD_HEIGHT + VERTICAL_PADDING),
-                TEXT_FIELD_WIDTH,
-                TEXT_FIELD_HEIGHT);
+                TEXT_FIELD_X, VIEWPORT_INSET + 1 + index * ROW_HEIGHT,
+                TEXT_FIELD_WIDTH, TEXT_FIELD_HEIGHT);
         field.setAnyString();
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         return field;
     }
 
     private GTItemSlotElement createItemSlot(int index) {
         GTItemSlotElement slot = new GTItemSlotElement(itemStackHandler, index)
                 .setBackgroundTexture(GuiTextures.SLOT);
-        UITemplate.setBounds(slot, HORIZONTAL_PADDING + 50, 20 * index, 18, 18);
+        UITemplate.setBounds(slot, VIEWPORT_INSET, VIEWPORT_INSET + index * ROW_HEIGHT, 18, 18);
         slot.style(style -> style.tooltips(placeholderSlotTooltips(index + 1)));
         return slot;
     }
 
     private UIElement createPlaceholderReference(String filter) {
         UIElement root = new UIElement();
-        UITemplate.setBounds(root, 280, 0, 110, CONTENT_HEIGHT);
+        UITemplate.setBounds(root, REFERENCE_X, INSET, REFERENCE_WIDTH, CONTENT_HEIGHT - INSET * 2);
 
-        root.addChild(createLabel(0, 0, 110, 15, placeholderReferenceTitle()));
+        GTLabelElement title = createLabel(2, 0, REFERENCE_WIDTH - 4, REFERENCE_HEADING_HEIGHT,
+                Component.translatable("gtpm.gui.computer_monitor_cover.placeholder_reference.0").append("\n")
+                        .append(Component.translatable("gtpm.gui.computer_monitor_cover.placeholder_reference_details")));
+        title.setFontSize(8).setTextWrap(TextWrap.HOVER_ROLL);
+        title.getStyle().overflowVisible(false);
 
-        GTScrollerViewElement placeholderReference = new GTScrollerViewElement(0, 15, 100, CONTENT_HEIGHT - 15);
+        int listHeight = CONTENT_HEIGHT - INSET * 2 - REFERENCE_HEADING_HEIGHT;
+        GTScrollerViewElement placeholderReference = new GTScrollerViewElement(0, REFERENCE_HEADING_HEIGHT,
+                REFERENCE_WIDTH, listHeight);
+        placeholderReference.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL));
+        GTScrollerViewElement details = new GTScrollerViewElement(0, REFERENCE_HEADING_HEIGHT,
+                REFERENCE_WIDTH, listHeight);
+        details.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL));
+        details.setVisible(false);
+        GTComponentPanelElement detailText = new GTComponentPanelElement(2, 2, List.of())
+                .setMaxWidthLimit(REFERENCE_WIDTH - 16);
+        details.addScrollViewChild(detailText);
+
+        GTLabelElement detailTitle = createLabel(22, 2, REFERENCE_WIDTH - 24, 16, Component.empty());
+        detailTitle.setTextWrap(TextWrap.HOVER_ROLL);
+        detailTitle.getStyle().overflowVisible(false);
+        detailTitle.setVisible(false);
+        GTButtonElement back = new GTButtonElement(2, 2, 16, 16,
+                GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_LEFT), event -> {
+                    details.setVisible(false);
+                    detailTitle.setVisible(false);
+                    event.currentElement.setVisible(false);
+                    title.setVisible(true);
+                    placeholderReference.setVisible(true);
+                }).noText();
+        back.getStyle().tooltips(Component.translatable("gtpm.gui.title_bar.back"));
+        back.setVisible(false);
+        root.addChildren(title, placeholderReference, detailTitle, back, details);
+
         int y = 2;
         List<String> placeholders = new ArrayList<>(PlaceholderHandler.getAllPlaceholderNames());
         placeholders.removeIf(placeholder -> placeholder == null || !placeholder.contains(filter));
         placeholders.sort(Comparator.naturalOrder());
         for (String placeholder : placeholders) {
-            GTLabelElement placeholderName = createLabel(0, y, 100, 15, Component.literal(placeholder));
-            placeholderName.style(style -> style.tooltips(placeholderTooltips(placeholder)));
-            placeholderReference.addChild(placeholderName);
+            GTLabelElement placeholderName = createLabel(2, y, REFERENCE_WIDTH - 14, 15,
+                    Component.literal(placeholder));
+            placeholderName.setTextWrap(TextWrap.HOVER_ROLL).setTextColor(0xFFEEEEEE);
+            List<Component> help = List.of(placeholderTooltips(placeholder));
+            placeholderName.getStyle().overflowVisible(false).tooltips(help.getFirst());
+            placeholderName.addEventListener(UIEvents.MOUSE_DOWN, event -> {
+                if (event.button != 0) return;
+                detailTitle.setText(Component.literal(placeholder));
+                detailText.setText(help);
+                title.setVisible(false);
+                placeholderReference.setVisible(false);
+                detailTitle.setVisible(true);
+                back.setVisible(true);
+                details.setVisible(true);
+                details.verticalScroller.setValue(0f);
+                event.stopPropagation();
+            });
+            placeholderReference.addScrollViewChild(placeholderName);
             y += 15;
         }
-        root.addChild(placeholderReference);
         return root;
     }
 
     private GTIntInputElement createUpdateIntervalInput(Player player, UICoverHolder holder) {
-        GTIntInputElement input = new GTIntInputElement(0, 0, 60, 20, this::getUpdateInterval,
+        GTIntInputElement input = new GTIntInputElement(INSET + 24, ACTION_ROW_Y, 80, 18, this::getUpdateInterval,
                 value -> setUpdateInterval(player, holder, value))
                 .setMin(UPDATE_INTERVAL_MIN)
                 .setMax(UPDATE_INTERVAL_MAX);
@@ -417,7 +479,7 @@ public class ComputerMonitorCover extends CoverBehavior
 
     private void update() {
         ticksSincePlaced++;
-        if (coverHolder.getOffsetTimer() % updateInterval == 0) {
+        if (coverHolder.getOffsetTimer() % getUpdateInterval() == 0) {
             try {
                 setRedstoneSignalOutput(0);
                 text = getRenderedText();
@@ -462,14 +524,14 @@ public class ComputerMonitorCover extends CoverBehavior
 
         formatStringArgs.clear();
         formatStringArgs.addAll(config.args());
-        updateInterval = config.updateInterval();
+        setUpdateInterval(config.updateInterval());
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 
     @Override
     public InteractionResult onDataStickShiftUse(Player player, ItemStack dataStick) {
         dataStick.set(GTDataComponents.COMPUTER_MONITOR_CONFIG,
-                new ComputerMonitorConfig(formatStringLines, formatStringArgs, updateInterval));
+                new ComputerMonitorConfig(formatStringLines, formatStringArgs, getUpdateInterval()));
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 
@@ -485,7 +547,11 @@ public class ComputerMonitorCover extends CoverBehavior
         ensureListSize(formatStringArgs, FORMAT_LINE_COUNT);
     }
 
+    public int getUpdateInterval() {
+        return Mth.clamp(updateInterval, UPDATE_INTERVAL_MIN, UPDATE_INTERVAL_MAX);
+    }
+
     public void setUpdateInterval(int updateInterval) {
-        this.updateInterval = updateInterval;
+        this.updateInterval = Mth.clamp(updateInterval, UPDATE_INTERVAL_MIN, UPDATE_INTERVAL_MAX);
     }
 }

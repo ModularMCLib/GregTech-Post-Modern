@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.gui.element;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -121,9 +120,6 @@ public class GTIntInputElement extends UIElement {
     private GTTextFieldElement createTextField(int x, int y, int width, int height) {
         GTTextFieldElement field = new GTTextFieldElement(x, y, width, height);
         field.setNumbersOnlyInt(min, max);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(this::onTextChanged);
         return field;
     }
@@ -145,11 +141,14 @@ public class GTIntInputElement extends UIElement {
     }
 
     private void onTextChanged(String text) {
+        int value;
         try {
-            setValue(Integer.parseInt(text));
-        } catch (NumberFormatException e) {
-            GTPM.LOGGER.error("Invalid GTM integer input value: {}", text, e);
+            value = Integer.parseInt(text);
+        } catch (NumberFormatException ignored) {
+            // An edit may temporarily leave an empty or incomplete number.
+            return;
         }
+        setValue(value);
     }
 
     private int clamp(long value) {
@@ -162,7 +161,7 @@ public class GTIntInputElement extends UIElement {
 
     private void refreshText(boolean notify) {
         String value = Integer.toString(clamp(valueSupplier.getAsInt()));
-        if (!value.equals(textField.getText())) {
+        if (!value.equals(textField.getRawText())) {
             textField.setText(value, notify);
         }
     }

@@ -27,6 +27,7 @@ public final class HeldItemUIHolderContext implements HeldItemUIHolder, MenuProv
     private final Player player;
     private final InteractionHand hand;
     private final ItemStack openedStack;
+    private final ItemStack openedStackReference;
     @Getter
     private final @Nullable ItemSyncHolder syncHolder;
 
@@ -38,6 +39,8 @@ public final class HeldItemUIHolderContext implements HeldItemUIHolder, MenuProv
         this.player = player;
         this.hand = hand;
         this.openedStack = openedStack.copy();
+        // The decoded client snapshot is separate from the stack in the local hand.
+        this.openedStackReference = player.level().isClientSide ? player.getItemInHand(hand) : openedStack;
         this.syncHolder = ItemSyncHolder.create(openedStack, player.registryAccess());
     }
 
@@ -66,6 +69,11 @@ public final class HeldItemUIHolderContext implements HeldItemUIHolder, MenuProv
     @Override
     public ItemStack getOpenedStack() {
         return openedStack;
+    }
+
+    @Override
+    public boolean isHoldingOpenedStack() {
+        return !openedStackReference.isEmpty() && getHeld() == openedStackReference;
     }
 
     @Override

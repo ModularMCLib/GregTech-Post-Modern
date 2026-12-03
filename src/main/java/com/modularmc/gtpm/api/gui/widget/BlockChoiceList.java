@@ -332,6 +332,7 @@ public final class BlockChoiceList extends UIElement {
                 return;
             }
             if (opened.dirty) opened.rebuild();
+            opened.ui.getWidget().mouseMoved(event.getMouseX(), event.getMouseY());
             var graphics = event.getGuiGraphics();
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 400);

@@ -165,9 +165,6 @@ public class CreativeComputationProviderMachine extends MetaMachine
         };
         field.setNumbersOnlyInt(0, Integer.MAX_VALUE);
         field.setText(Integer.toString(maxCWUt), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(value -> {
             if (!value.isEmpty()) maxCWUt = Integer.parseInt(value);
         });

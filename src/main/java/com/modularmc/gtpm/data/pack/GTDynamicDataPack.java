@@ -4,8 +4,6 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.addon.AddonFinder;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.lowdragmc.lowdraglib2.Platform;
-
 import net.minecraft.SharedConstants;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -19,6 +17,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.neoforge.common.data.DataMapProvider;
@@ -46,12 +45,14 @@ public class GTDynamicDataPack implements PackResources {
 
     protected static final ObjectSet<String> SERVER_DOMAINS = new ObjectOpenHashSet<>();
     protected static final GTDynamicPackContents CONTENTS = new GTDynamicPackContents();
+    private static final ThreadLocal<GTDynamicPackContents> GENERATING = new ThreadLocal<>();
 
     private static final FileToIdConverter RECIPE_ID_CONVERTER = FileToIdConverter.json("recipe");
     private static final FileToIdConverter LOOT_TABLE_ID_CONVERTER = FileToIdConverter.json("loot_table");
     private static final FileToIdConverter ADVANCEMENT_ID_CONVERTER = FileToIdConverter.json("advancement");
 
     private final PackLocationInfo info;
+    private volatile @Nullable GTDynamicPackContents generated;
 
     static {
         SERVER_DOMAINS.addAll(Sets.newHashSet(GTPM.MOD_ID, "minecraft", "neoforge", "c"));
@@ -70,8 +71,35 @@ public class GTDynamicDataPack implements PackResources {
         SERVER_DOMAINS.add(namespace);
     }
 
-    public static void clearServer() {
-        CONTENTS.clearData();
+    /**
+     * Captures writes from synchronous reload callbacks in a new generation for this resource manager.
+     * Writes outside these callbacks are retained for the lifetime of the mod, including one-time addon registrations.
+     */
+    @ApiStatus.Internal
+    public static void regenerate(ResourceManager resourceManager, Runnable generator) {
+        GTDynamicPackContents next = new GTDynamicPackContents();
+        GTDynamicPackContents previous = GENERATING.get();
+        GENERATING.set(next);
+        try {
+            generator.run();
+        } finally {
+            if (previous == null) {
+                GENERATING.remove();
+            } else {
+                GENERATING.set(previous);
+            }
+        }
+
+        resourceManager.listPacks().forEach(pack -> {
+            if (pack instanceof GTDynamicDataPack dynamicPack) {
+                dynamicPack.generated = next;
+            }
+        });
+    }
+
+    private static GTDynamicPackContents writeContents() {
+        GTDynamicPackContents generated = GENERATING.get();
+        return generated == null ? CONTENTS : generated;
     }
 
     public static void addResource(ResourceLocation location, JsonElement obj) {
@@ -83,7 +111,7 @@ public class GTDynamicDataPack implements PackResources {
             Path parent = GTPM.GTCEU_FOLDER.resolve("dumped/data");
             writeJson(location, parent, data);
         }
-        CONTENTS.addToData(location, data);
+        writeContents().addToData(location, data);
     }
 
     public static void addRecipe(ResourceLocation recipeId, Recipe<?> recipe, @Nullable AdvancementHolder advancement,
@@ -114,7 +142,8 @@ public class GTDynamicDataPack implements PackResources {
                 .encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), table).getOrThrow();
 
         ResourceLocation fileName = LOOT_TABLE_ID_CONVERTER.idToFile(lootTableId);
-        if (CONTENTS.getResource(fileName) != null) {
+        GTDynamicPackContents target = writeContents();
+        if (target.getResource(fileName) != null || (target != CONTENTS && CONTENTS.getResource(fileName) != null)) {
             GTPM.LOGGER.error("duplicate loot table: {}", lootTableId);
         }
         addResource(fileName, lootTableJson);
@@ -122,18 +151,14 @@ public class GTDynamicDataPack implements PackResources {
 
     public static <T, R> void addDataMap(DataMapType<R, T> type, DataMapProvider.Builder<T, R> builder,
                                          HolderLookup.Provider provider) {
-        ResourceLocation dataMapId = type.id()
-                .withPrefix(DataMapLoader.getFolderLocation(type.registryKey().location()) + "/");
+        ResourceLocation dataMapId = FileToIdConverter
+                .json(DataMapLoader.PATH + "/" + DataMapLoader.getFolderLocation(type.registryKey().location()))
+                .idToFile(type.id());
 
         JsonElement dataMapJson = DataMapFile.codec(type.registryKey(), type)
                 .encodeStart(provider.createSerializationContext(JsonOps.INSTANCE), builder.build().carrier())
                 .getOrThrow();
-        byte[] dataMapBytes = dataMapJson.toString().getBytes(StandardCharsets.UTF_8);
-        Path parent = Platform.getGamePath().resolve(GTPM.MOD_ID + "/dumped/data");
-        if (GTPMConfigHolder.INSTANCE.dev.dumpRecipes) {
-            writeJson(dataMapId, parent, dataMapBytes);
-        }
-        addResource(dataMapId, dataMapBytes);
+        addResource(dataMapId, dataMapJson);
     }
 
     /**
@@ -168,18 +193,29 @@ public class GTDynamicDataPack implements PackResources {
 
     @Override
     public @Nullable IoSupplier<InputStream> getResource(PackType type, ResourceLocation location) {
-        if (type == PackType.SERVER_DATA) {
-            return CONTENTS.getResource(location);
-        } else {
-            return null;
-        }
+        if (type != PackType.SERVER_DATA) return null;
+
+        GTDynamicPackContents generated = this.generated;
+        IoSupplier<InputStream> resource = generated == null ? null : generated.getResource(location);
+        return resource == null ? CONTENTS.getResource(location) : resource;
     }
 
     @Override
     public void listResources(PackType packType, String namespace, String path, ResourceOutput resourceOutput) {
-        if (packType == PackType.SERVER_DATA) {
+        if (packType != PackType.SERVER_DATA) return;
+
+        GTDynamicPackContents generated = this.generated;
+        if (generated == null) {
             CONTENTS.listResources(namespace, path, resourceOutput);
+            return;
         }
+
+        generated.listResources(namespace, path, resourceOutput);
+        CONTENTS.listResources(namespace, path, (location, resource) -> {
+            if (generated.getResource(location) == null) {
+                resourceOutput.accept(location, resource);
+            }
+        });
     }
 
     @Override

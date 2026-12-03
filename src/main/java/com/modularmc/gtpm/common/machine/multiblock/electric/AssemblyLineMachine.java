@@ -15,10 +15,12 @@ import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupColor;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ItemBusPartMachine;
@@ -29,6 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
+import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -44,11 +47,29 @@ import static com.modularmc.gtpm.api.recipe.RecipeHelper.addToRecipeHandlerMap;
 @MethodsReturnNonnullByDefault
 public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
 
+    // Use negative longs for the two noncolor groups, leaving every int color representable.
+    private static final Codec<RecipeHandlerGroup> RECIPE_GROUP_CODEC = Codec.LONG.xmap(id -> {
+        if (id == -1) return RecipeHandlerGroupDistinctness.BUS_DISTINCT;
+        if (id == -2) return RecipeHandlerGroupDistinctness.BYPASS_DISTINCT;
+        return new RecipeHandlerGroupColor(id.intValue());
+    }, group -> {
+        if (group == RecipeHandlerGroupDistinctness.BUS_DISTINCT) return -1L;
+        if (group == RecipeHandlerGroupDistinctness.BYPASS_DISTINCT) return -2L;
+        return Integer.toUnsignedLong(((RecipeHandlerGroupColor) group).color());
+    });
+
+    static {
+        ClassSyncData.getClassData(AssemblyLineMachine.class)
+                .setCustomCodecForField("activeRecipeGroup", RECIPE_GROUP_CODEC);
+    }
+
     @Accessors(fluent = true)
     @Getter
     @SaveField
     protected boolean allowCircuitSlots;
-    private @Nullable RecipeHandlerGroup lastRecipeGroup;
+    private @Nullable RecipeHandlerGroup matchedRecipeGroup;
+    @SaveField
+    private @Nullable RecipeHandlerGroup activeRecipeGroup;
 
     public AssemblyLineMachine(BlockEntityCreationInfo info, boolean allowCircuitSlots) {
         super(info, new AsslineRecipeLogic());
@@ -70,25 +91,26 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
         return checkOrderedContents(recipe, itemInputs, ItemRecipeCapability.CAP);
     }
 
-    private ActionResult consumeItemContents(GTRecipe recipe, boolean isTick) {
-        return consumeOrderedContents(recipe, getItemInputs(recipe, isTick), ItemRecipeCapability.CAP,
-                "Assline.consumeItemContents");
-    }
-
     private ActionResult checkFluidInputs(GTRecipe recipe, boolean isTick) {
         var fluidInputs = getFluidInputs(recipe, isTick);
         if (fluidInputs.isEmpty()) return ActionResult.SUCCESS;
         return checkOrderedContents(recipe, fluidInputs, FluidRecipeCapability.CAP);
     }
 
-    private ActionResult consumeFluidContents(GTRecipe recipe, boolean isTick) {
-        return consumeOrderedContents(recipe, getFluidInputs(recipe, isTick), FluidRecipeCapability.CAP,
-                "Assline.consumeFluidContents");
-    }
-
     private ActionResult consumeAll(GTRecipe recipe, boolean isTick,
-                                    Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches) {
-        RecipeHandlerGroup group = getLastRecipeGroup();
+                                    Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
+                                    RecipeHandlerGroup group) {
+        var config = GTPMConfigHolder.INSTANCE.machines;
+        var items = config.orderedAssemblyLineItems ? getItemInputs(recipe, isTick) : List.<SizedIngredient>of();
+        var fluids = config.orderedAssemblyLineFluids ? getFluidInputs(recipe, isTick) :
+                List.<SizedFluidIngredient>of();
+        var itemHandlers = items.isEmpty() ? OrderedHandlers.EMPTY :
+                findOrderedHandlers(recipe, items, ItemRecipeCapability.CAP, group);
+        if (!items.isEmpty() && !itemHandlers.found()) return failOrderedInput(ItemRecipeCapability.CAP);
+        var fluidHandlers = fluids.isEmpty() ? OrderedHandlers.EMPTY :
+                findOrderedHandlers(recipe, fluids, FluidRecipeCapability.CAP, group);
+        if (!fluids.isEmpty() && !fluidHandlers.found()) return failOrderedInput(FluidRecipeCapability.CAP);
+
         GTRecipe copyWithItems = recipe.copy();
         copyWithItems.inputs.clear();
         copyWithItems.tickInputs.clear();
@@ -119,10 +141,9 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
                 copyWithoutItemsFluids.tickInputs.put(entry.getKey(), entry.getValue());
             }
         }
-        var config = GTPMConfigHolder.INSTANCE.machines;
         ActionResult result;
         if (config.orderedAssemblyLineItems) {
-            result = consumeItemContents(copyWithItems, isTick);
+            result = consumeOrderedContents(copyWithItems, items, ItemRecipeCapability.CAP, itemHandlers);
         } else {
             result = isTick ?
                     RecipeHelper.handleTickRecipeIO(this, copyWithItems, IO.IN, chanceCaches, group) :
@@ -131,7 +152,7 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
         if (!result.isSuccess()) return result;
 
         if (config.orderedAssemblyLineFluids) {
-            result = consumeFluidContents(copyWithFluids, isTick);
+            result = consumeOrderedContents(copyWithFluids, fluids, FluidRecipeCapability.CAP, fluidHandlers);
         } else {
             result = isTick ?
                     RecipeHelper.handleTickRecipeIO(this, copyWithFluids, IO.IN, chanceCaches, group) :
@@ -196,15 +217,17 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
         addToRecipeHandlerMap(handlerList.getGroup(), handlerList, handlerGroups);
     }
 
-    private OrderedHandlers findOrderedHandlers(GTRecipe recipe, List<?> inputs, RecipeCapability<?> capability) {
+    private OrderedHandlers findOrderedHandlers(GTRecipe recipe, List<?> inputs, RecipeCapability<?> capability,
+                                                @Nullable RecipeHandlerGroup selectedGroup) {
         Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups = getOrderedHandlerGroups(capability);
+        if (selectedGroup != null) {
+            List<IRecipeHandler<?>> handlers = getOrderedHandlers(handlerGroups, selectedGroup, capability);
+            return canHandleOrderedContents(recipe, inputs, handlers) ?
+                    new OrderedHandlers(handlers, selectedGroup) : OrderedHandlers.EMPTY;
+        }
         for (RecipeHandlerGroup group : getOrderedCandidateGroups(recipe, handlerGroups)) {
-            if (lastRecipeGroup != null && !lastRecipeGroup.equals(group)) continue;
             List<IRecipeHandler<?>> handlers = getOrderedHandlers(handlerGroups, group, capability);
-            if (!canHandleOrderedContents(recipe, inputs, handlers)) continue;
-            lastRecipeGroup = group;
-            updateRecipeGroupColor(recipe, group);
-            return new OrderedHandlers(handlers);
+            if (canHandleOrderedContents(recipe, inputs, handlers)) return new OrderedHandlers(handlers, group);
         }
         return OrderedHandlers.EMPTY;
     }
@@ -280,34 +303,31 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
     }
 
     private ActionResult checkOrderedContents(GTRecipe recipe, List<?> inputs, RecipeCapability<?> capability) {
-        if (!findOrderedHandlers(recipe, inputs, capability).found()) {
-            return failOrderedInput(capability);
-        }
+        var ordered = findOrderedHandlers(recipe, inputs, capability, matchedRecipeGroup);
+        if (!ordered.found()) return failOrderedInput(capability);
+        matchedRecipeGroup = ordered.group();
+        updateRecipeGroupColor(recipe, matchedRecipeGroup);
         return ActionResult.SUCCESS;
     }
 
     private ActionResult consumeOrderedContents(GTRecipe recipe, List<?> inputs, RecipeCapability<?> capability,
-                                                String context) {
-        if (inputs.isEmpty()) return ActionResult.SUCCESS;
-        OrderedHandlers orderedHandlers = findOrderedHandlers(recipe, inputs, capability);
-        if (!orderedHandlers.found()) {
-            return failOrderedInput(capability);
-        }
-
+                                                OrderedHandlers orderedHandlers) {
         List<IRecipeHandler<?>> handlers = orderedHandlers.handlers();
         for (int i = 0; i < inputs.size(); i++) {
             if (!handlers.get(i).handleRecipe(IO.IN, recipe, List.of(inputs.get(i)), false).isEmpty()) {
                 GTPM.LOGGER.error(
-                        "Recipe in {} was true when simulating, but false when consuming.", context);
+                        "Assembly line {} inputs matched in simulation but failed during consumption.",
+                        capability.getName());
                 return failOrderedInput(capability);
             }
         }
         return ActionResult.SUCCESS;
     }
 
-    private record OrderedHandlers(List<IRecipeHandler<?>> handlers) {
+    private record OrderedHandlers(List<IRecipeHandler<?>> handlers, RecipeHandlerGroup group) {
 
-        private static final OrderedHandlers EMPTY = new OrderedHandlers(Collections.emptyList());
+        private static final OrderedHandlers EMPTY = new OrderedHandlers(Collections.emptyList(),
+                RecipeHandlerGroupColor.UNDYED);
 
         private boolean found() {
             return this != EMPTY;
@@ -320,11 +340,60 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
                 .append(capability.getName()), capability, IO.IN);
     }
 
-    private RecipeHandlerGroup getLastRecipeGroup() {
-        if (lastRecipeGroup == null) {
-            throw new IllegalStateException("Assembly line recipe group is missing while handling recipe IO.");
+    private @Nullable RecipeHandlerGroup getActiveRecipeGroup(GTRecipe recipe) {
+        var inputs = getCapabilitiesForIO(IO.IN);
+        if (activeRecipeGroup == null) {
+            activeRecipeGroup = recoverLegacyRecipeGroup(recipe, inputs);
         }
-        return lastRecipeGroup;
+        if (activeRecipeGroup == null) return null;
+        for (var input : inputs) {
+            if (activeRecipeGroup.equals(inputGroup(input))) return activeRecipeGroup;
+        }
+        return null;
+    }
+
+    private @Nullable RecipeHandlerGroup recoverLegacyRecipeGroup(GTRecipe recipe, List<RecipeHandlerList> inputs) {
+        // The old recipe codec only saved a dye, so never rematch or repay the consumed startup inputs.
+        if (recipe.groupColor != -1) return new RecipeHandlerGroupColor(recipe.groupColor);
+
+        // With no saved dye, use the only compatible live undyed/distinct group. If startup could
+        // have used multiple groups, wait instead of choosing one based on current inventory.
+        RecipeHandlerGroup candidate = null;
+        boolean ambiguous = false;
+        Set<RecipeHandlerGroup> checked = new HashSet<>();
+        for (var input : inputs) {
+            var group = inputGroup(input);
+            if (group instanceof RecipeHandlerGroupColor color && color.color() != -1) continue;
+            if (!checked.add(group) || !supportsInputs(recipe.inputs, inputs, group) ||
+                    !supportsInputs(recipe.tickInputs, inputs, group)) continue;
+            // A bypass-only match needs no resource from any other group.
+            if (group == RecipeHandlerGroupDistinctness.BYPASS_DISTINCT) return group;
+            if (candidate != null) ambiguous = true;
+            candidate = group;
+        }
+        return ambiguous ? null : candidate;
+    }
+
+    private boolean supportsInputs(Map<RecipeCapability<?>, List<Content>> contents, List<RecipeHandlerList> inputs,
+                                  RecipeHandlerGroup group) {
+        for (var entry : contents.entrySet()) {
+            if (entry.getValue().isEmpty() || !entry.getKey().doMatchInRecipe()) continue;
+            boolean found = false;
+            for (var input : inputs) {
+                var inputGroup = inputGroup(input);
+                if ((group.equals(inputGroup) || inputGroup == RecipeHandlerGroupDistinctness.BYPASS_DISTINCT) &&
+                        input.hasCapability(entry.getKey())) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    private static RecipeHandlerGroup inputGroup(RecipeHandlerList input) {
+        return input.doesCapabilityBypassDistinct() ? RecipeHandlerGroupDistinctness.BYPASS_DISTINCT : input.getGroup();
     }
 
     private static class AsslineRecipeLogic extends RecipeLogic {
@@ -345,24 +414,33 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
 
         @Override
         protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
-            if (io.equals(IO.IN)) {
-                return getMachine().consumeAll(recipe, false, this.getChanceCaches());
+            if (io == IO.IN) {
+                var machine = getMachine();
+                var group = machine.matchedRecipeGroup;
+                if (group == null) return ActionResult.FAIL_NO_CAPABILITIES;
+                var result = machine.consumeAll(recipe, false, this.getChanceCaches(), group);
+                if (result.isSuccess()) machine.activeRecipeGroup = group;
+                return result;
             }
             return RecipeHelper.handleRecipeIO(getMachine(), recipe, io, this.chanceCaches);
         }
 
         @Override
         protected ActionResult handleTickRecipeIO(GTRecipe recipe, IO io) {
-            if (io.equals(IO.IN)) {
-                return getMachine().consumeAll(recipe, true, this.getChanceCaches());
+            if (io == IO.IN) {
+                var machine = getMachine();
+                var group = machine.activeRecipeGroup;
+                if (group == null) return ActionResult.FAIL_NO_CAPABILITIES;
+                return machine.consumeAll(recipe, true, this.getChanceCaches(), group);
             }
             return RecipeHelper.handleTickRecipeIO(getMachine(), recipe, io, this.chanceCaches);
         }
 
         @Override
         protected ActionResult matchRecipe(GTRecipe recipe) {
-            getMachine().lastRecipeGroup = null;
-            var normalMatch = RecipeHelper.matchContentsWithGroup(getMachine(), recipe, null);
+            var machine = getMachine();
+            machine.matchedRecipeGroup = null;
+            var normalMatch = RecipeHelper.matchContentsWithGroup(machine, recipe, null);
             if (!normalMatch.result().isSuccess()) return normalMatch.result();
             RecipeHandlerGroup normalGroup = normalMatch.selectedGroup();
 
@@ -380,10 +458,25 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
                 if (!fluidMatch.isSuccess()) return fluidMatch;
             }
 
-            if (getMachine().lastRecipeGroup == null) {
-                getMachine().lastRecipeGroup = normalGroup;
+            if (machine.matchedRecipeGroup == null) {
+                machine.matchedRecipeGroup = normalGroup;
+            } else if (!machine.matchedRecipeGroup.equals(normalGroup)) {
+                return RecipeHelper.matchContentsWithGroup(machine, recipe, machine.matchedRecipeGroup).result();
             }
             return ActionResult.SUCCESS;
+        }
+
+        @Override
+        protected ActionResult matchTickRecipe(GTRecipe recipe) {
+            var machine = getMachine();
+            var group = machine.getActiveRecipeGroup(recipe);
+            if (group == null) return ActionResult.FAIL_NO_CAPABILITIES;
+
+            var result = RecipeHelper.handleRecipeWithGroup(machine, recipe, IO.IN, recipe.tickInputs,
+                    Collections.emptyMap(), true, true, group).result();
+            if (!result.isSuccess()) return result;
+
+            return RecipeHelper.matchTickRecipeOutputs(machine, recipe);
         }
 
         @Override
@@ -395,14 +488,15 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
         @Override
         public void resetRecipeLogic() {
             super.resetRecipeLogic();
-            getMachine().lastRecipeGroup = null;
+            getMachine().matchedRecipeGroup = null;
+            getMachine().activeRecipeGroup = null;
         }
 
         @Override
         public void onRecipeFinish() {
             super.onRecipeFinish();
-            if (!isWorking()) {
-                getMachine().lastRecipeGroup = null;
+            if (isIdle() || (isSuspend() && getMaxProgress() == 0)) {
+                getMachine().activeRecipeGroup = null;
             }
         }
     }

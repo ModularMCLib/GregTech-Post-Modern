@@ -31,12 +31,14 @@ import java.util.stream.Stream;
  */
 public class FancyMachineUIWidget extends UIElement {
 
-    private static final int MIN_PAGE_WIDTH = 172;
+    private static final int MIN_PAGE_WIDTH = 176;
     private static final int MIN_PAGE_HEIGHT = 86;
-    private static final int PLAYER_INVENTORY_WIDTH = 162;
-    private static final int PLAYER_INVENTORY_ELEMENT_HEIGHT = 76;
-    private static final int PLAYER_INVENTORY_FRAME_HEIGHT = 82;
-    private static final int DEFAULT_BORDER = 4;
+    private static final int INVENTORY_INSET = 7;
+    private static final int PLAYER_INVENTORY_FRAME_HEIGHT = UITemplate.PLAYER_INVENTORY_HEIGHT + INVENTORY_INSET * 2;
+    private static final int DEFAULT_BORDER = 6;
+    private static final int SIDEBAR_WIDTH = 26;
+    private static final int SCREEN_INSET = 4;
+    private static final int SEARCH_BAR_INSET = 20;
 
     private final IFancyUIProvider mainPage;
     /**
@@ -66,6 +68,8 @@ public class FancyMachineUIWidget extends UIElement {
     @Nullable
     private final UIElement playerInventory;
     private int border = DEFAULT_BORDER;
+    private int contentWidth;
+    private int rootHeight;
     private IFancyUIProvider currentPage;
     private IFancyUIProvider currentHomePage;
     private List<IFancyUIProvider> allPages = List.of();
@@ -105,11 +109,23 @@ public class FancyMachineUIWidget extends UIElement {
         this.titleBar = new TitleBarWidget(width, event -> navigateBack(), event -> openPageSwitcher());
         this.sideTabsElement = new TabsWidget(this::navigate, inventory.player, holder, -20, 0, 24, height, true);
         this.tooltipsPanel = new TooltipsPanel(width + 2, 2);
-        this.configuratorPanel = new ConfiguratorPanel(inventory.player, holder, -26, height);
+        this.configuratorPanel = new ConfiguratorPanel(inventory.player, holder, -SIDEBAR_WIDTH, height);
         this.pageSwitcher = new PageSwitcher(this::switchPage);
         addChildren(titleBar, sideTabsElement, tooltipsPanel, configuratorPanel);
 
         initializePages();
+    }
+
+    @Override
+    public void initScreen(int width, int height) {
+        super.initScreen(width, height);
+        // Center the title and keep the hotbar above the recipe viewer's search bar on small windows.
+        float scaleX = (float) Math.max(1, width - 2 * SCREEN_INSET) / (contentWidth + 2 * SIDEBAR_WIDTH);
+        float scaleY = (float) Math.max(1, height - SCREEN_INSET - SEARCH_BAR_INSET) /
+                (rootHeight + TitleBarWidget.HEIGHT);
+        float scale = Math.min(1f, Math.min(scaleX, scaleY));
+        float offsetY = (SCREEN_INSET - SEARCH_BAR_INSET + TitleBarWidget.HEIGHT * scale) / 2;
+        transform(pose -> pose.pivot(0.5f, 0.5f).scale(scale).translate(0, offsetY));
     }
 
     /**
@@ -212,14 +228,13 @@ public class FancyMachineUIWidget extends UIElement {
         UIElement page = getOrCreatePage(fancyUI);
         int pageWidth = fancyUI.getPageWidth();
         int pageHeight = fancyUI.getPageHeight();
-        int contentWidth = Math.max(MIN_PAGE_WIDTH, pageWidth + border * 2);
+        contentWidth = Math.max(MIN_PAGE_WIDTH, pageWidth + border * 2);
         int contentHeight = Math.max(MIN_PAGE_HEIGHT, pageHeight + border * 2);
-        int rootHeight = contentHeight + (showInventory && playerInventory != null ? PLAYER_INVENTORY_FRAME_HEIGHT : 0);
+        rootHeight = contentHeight + (showInventory && playerInventory != null ? PLAYER_INVENTORY_FRAME_HEIGHT : 0);
 
         // The machine screen owns root positioning; page rebuilds only update the shell dimensions.
         getLayout().width(contentWidth).height(rootHeight);
         UITemplate.setBounds(pageContainer, 0, 0, contentWidth, contentHeight);
-        UITemplate.setBackgroundTexture(pageContainer, GuiTextures.BACKGROUND);
         UITemplate.setBounds(sideTabsElement, -20, 0, 24, contentHeight);
         tooltipsPanel.moveTo(contentWidth + 2, 2);
         titleBar.resize(contentWidth);
@@ -235,7 +250,7 @@ public class FancyMachineUIWidget extends UIElement {
 
         configuratorPanel.setHolder(fancyUI instanceof MetaMachine machine ? getHolder(machine) : holder);
         fancyUI.attachConfigurators(configuratorPanel);
-        configuratorPanel.moveTo(-26, rootHeight - configuratorPanel.getPanelContentHeight() - border);
+        configuratorPanel.moveTo(-SIDEBAR_WIDTH, rootHeight - configuratorPanel.getPanelContentHeight() - border);
         fancyUI.attachTooltips(tooltipsPanel);
 
         if (openingPlayer.level().isClientSide) {
@@ -288,8 +303,8 @@ public class FancyMachineUIWidget extends UIElement {
         if (playerInventory == null) {
             return;
         }
-        UITemplate.setBounds(playerInventory, (contentWidth - PLAYER_INVENTORY_WIDTH) / 2, contentHeight,
-                PLAYER_INVENTORY_WIDTH, PLAYER_INVENTORY_ELEMENT_HEIGHT);
+        UITemplate.setBounds(playerInventory, (contentWidth - UITemplate.PLAYER_INVENTORY_WIDTH) / 2,
+                contentHeight + INVENTORY_INSET, UITemplate.PLAYER_INVENTORY_WIDTH, UITemplate.PLAYER_INVENTORY_HEIGHT);
         playerInventory.setVisible(showInventory);
         playerInventory.setActive(showInventory);
     }

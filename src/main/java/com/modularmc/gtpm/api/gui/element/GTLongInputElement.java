@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.gui.element;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -108,9 +107,6 @@ public class GTLongInputElement extends UIElement {
     private GTTextFieldElement createTextField(int x, int y, int width, int height) {
         GTTextFieldElement field = new GTTextFieldElement(x, y, width, height);
         field.setNumbersOnlyLong(min, max);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
         field.setTextResponder(this::onTextChanged);
         return field;
     }
@@ -131,11 +127,14 @@ public class GTLongInputElement extends UIElement {
     }
 
     private void onTextChanged(String text) {
+        long value;
         try {
-            setValue(Long.parseLong(text));
-        } catch (NumberFormatException e) {
-            GTPM.LOGGER.error("Invalid GTM long input value: {}", text, e);
+            value = Long.parseLong(text);
+        } catch (NumberFormatException ignored) {
+            // An edit may temporarily leave an empty or incomplete number.
+            return;
         }
+        setValue(value);
     }
 
     private long addClamped(long value, long delta) {
@@ -150,7 +149,7 @@ public class GTLongInputElement extends UIElement {
 
     private void refreshText(boolean notify) {
         String value = Long.toString(MathUtils.clamp(valueSupplier.getAsLong(), min, max));
-        if (!value.equals(textField.getText())) {
+        if (!value.equals(textField.getRawText())) {
             textField.setText(value, notify);
         }
     }
