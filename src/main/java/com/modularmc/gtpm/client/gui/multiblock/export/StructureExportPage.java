@@ -13,7 +13,6 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
@@ -202,7 +201,8 @@ public final class StructureExportPage extends UIElement {
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
         preview.setActions(menu -> {
             if (scanning && !saving && draft != null)
-                menu.item(PreviewMenu.text("edit"), () -> edit(preview.primaryCell()));
+                menu.item(preview.primaryCell() == null ? Component.translatable("gtpm.multiblock.editor.edit") :
+                        PreviewMenu.text("edit"), this::edit);
         });
         export.textStyle(style -> style.textColor(SUCCESS));
         folder.setActive(false);
@@ -238,7 +238,7 @@ public final class StructureExportPage extends UIElement {
         title.getLayout().width(layout.previewWidth() - 4);
     }
 
-    private void edit(@Nullable Cell cell) {
+    private void edit() {
         if (!scanning || saving || draft == null || scan == null) return;
         if (editor == null) {
             editor = new PatternEditor(scan.definition(), draft.definition(), definition -> {
@@ -254,7 +254,7 @@ public final class StructureExportPage extends UIElement {
             addChild(editor);
         }
         if (!editing) setEditing(true);
-        if (cell != null) editor.pick(draft.locate(scan, cell));
+        if (preview.primaryCell() != null) editor.pick(draft.locate(scan, preview.selectedCells()));
     }
 
     private void setEditing(boolean active) {
@@ -270,6 +270,7 @@ public final class StructureExportPage extends UIElement {
 
     private void switchTab(boolean scanMode) {
         if (scanning == scanMode || saving) return;
+        preview.clearSelection();
         scanning = scanMode;
         inputTicks = 0;
         confirmTicks = 0;
@@ -361,7 +362,7 @@ public final class StructureExportPage extends UIElement {
                     !expanded.getModuleChoices().isEmpty() ||
                     pattern.getRepeatDescriptors().stream().anyMatch(repeat -> repeat.minimum() != repeat.maximum());
         } else options.caption(original).getStyle().tooltips(tr("snapshot"));
-        options.row(Component.translatable("gtpm.multiblock.editor.edit"), () -> edit(null))
+        options.row(Component.translatable("gtpm.multiblock.editor.edit"), this::edit)
                 .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
         if (editor == null || !editor.modified()) {
             var recent = RecentScanDraft.find(scan);
@@ -386,7 +387,8 @@ public final class StructureExportPage extends UIElement {
                 editor = null;
             }
             draft = restored;
-            edit(null);
+            preview.clearSelection();
+            edit();
         } catch (RuntimeException failure) {
             GTPM.LOGGER.warn("Cannot restore scan draft for {}", selection, failure);
             feedback(tr("unavailable", failure.getMessage()), DANGER);
@@ -411,6 +413,7 @@ public final class StructureExportPage extends UIElement {
             var captured = StructureScan.capture(Minecraft.getInstance().level, selection);
             var resolved = DraftPreview.compile(captured, captured.definition());
             if (scan != null && editor != null && editor.modified()) RecentScanDraft.discard(scan);
+            preview.clearSelection();
             scan = captured;
             draft = resolved;
             if (editor != null) {

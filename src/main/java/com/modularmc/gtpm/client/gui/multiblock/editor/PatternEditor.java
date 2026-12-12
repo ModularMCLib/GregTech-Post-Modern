@@ -94,7 +94,7 @@ public final class PatternEditor extends UIElement {
     private @Nullable RuleForm form;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
     private char symbol;
-    private @Nullable PatternLayoutCell picked;
+    private ObjectList<PatternLayoutCell> picked = ObjectList.of();
     private boolean dirty;
 
     public PatternEditor(PatternDefinition source, PatternDefinition initial, Consumer<PatternDefinition> validate,
@@ -142,22 +142,26 @@ public final class PatternEditor extends UIElement {
         else form.arrange();
     }
 
-    public void pick(PatternLayoutCell cell) {
-        char token = cell.token().charAt(0);
-        if (token == '~' || token == '@') {
+    public void pick(ObjectList<PatternLayoutCell> cells) {
+        var editable = new ObjectArrayList<PatternLayoutCell>(cells.size());
+        for (var cell : cells) {
+            char token = cell.token().charAt(0);
+            if (token != '~' && token != '@') editable.add(cell);
+        }
+        if (editable.isEmpty()) {
             message(tr("locked"), INK);
             return;
         }
-        select(token, cell);
+        select(editable.getFirst().token().charAt(0), editable);
     }
 
-    private void select(char token, @Nullable PatternLayoutCell cell) {
+    private void select(char token, ObjectList<PatternLayoutCell> cells) {
         if (dirty) {
             message(tr("dirty"), DANGER);
             return;
         }
         symbol = token;
-        picked = cell;
+        picked = cells;
         open("predicate", -1);
     }
 
@@ -167,7 +171,7 @@ public final class PatternEditor extends UIElement {
             return;
         }
         section = page;
-        if (!section.equals("predicate")) picked = null;
+        if (!section.equals("predicate")) picked = ObjectList.of();
         rule = index;
         options.verticalScroller.setNormalizedValue(0);
         refresh();
@@ -182,7 +186,8 @@ public final class PatternEditor extends UIElement {
         for (int i = 0; i < tabs.size(); i++) selected(tabs.get(i), SECTIONS.get(i).equals(section));
         form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
-            case "predicate" -> PredicateForm.show(form, source, draft, symbol, picked, key -> select(key, null));
+            case "predicate" -> PredicateForm.show(form, source, draft, symbol, picked,
+                    key -> select(key, ObjectList.of()));
             case "repeat" -> RepeatForm.show(form, draft, rule);
             case "measure" -> MeasurementForm.show(form, draft, rule);
             case "count" -> CountForm.show(form, draft, rule);
@@ -232,10 +237,14 @@ public final class PatternEditor extends UIElement {
                 if (undo.size() == 16) undo.removeFirst();
                 undo.push(draft);
                 redo.clear();
-                if (picked != null && value.getPredicates().size() > draft.getPredicates().size())
-                    for (char key : value.getPredicates().keySet())
+                if (!picked.isEmpty() && value.getPredicates().size() > draft.getPredicates().size()) {
+                    var keys = value.getPredicates().keySet().iterator();
+                    while (keys.hasNext()) {
+                        char key = keys.nextChar();
                         if (!draft.getPredicates().containsKey(key)) symbol = key;
-                picked = null;
+                    }
+                }
+                picked = ObjectList.of();
                 draft = value;
                 if (update != pending) rule = -1;
             }
@@ -257,7 +266,7 @@ public final class PatternEditor extends UIElement {
         }
         to.push(draft);
         draft = from.pop();
-        picked = null;
+        picked = ObjectList.of();
         rule = -1;
         refresh();
     }

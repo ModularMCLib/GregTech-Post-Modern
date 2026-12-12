@@ -3309,6 +3309,7 @@
     "gtpm.multiblock.editor.back": "返回導出",
     "gtpm.multiblock.editor.back_dir": "後",
     "gtpm.multiblock.editor.backtrack": "允許回溯",
+    "gtpm.multiblock.editor.batch": "批量編輯 %s 格 · 以 %s 為準",
     "gtpm.multiblock.editor.block": "方塊",
     "gtpm.multiblock.editor.block_state": "方塊狀態",
     "gtpm.multiblock.editor.block_tag": "方塊標籤",

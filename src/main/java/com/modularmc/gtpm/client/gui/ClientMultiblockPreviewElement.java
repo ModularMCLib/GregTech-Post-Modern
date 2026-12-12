@@ -624,6 +624,25 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         return selection.positions().isEmpty() ? null : sceneCells.get(selection.primary());
     }
 
+    /** Snapshot only on command, preserving the most recently picked block as the edit source. */
+    public ObjectList<Cell> selectedCells() {
+        var first = primaryCell();
+        if (first == null) return ObjectList.of();
+        var cells = new ObjectArrayList<Cell>(selection.positions().size());
+        cells.add(first);
+        var positions = selection.positions().iterator();
+        while (positions.hasNext()) {
+            long pos = positions.nextLong();
+            if (pos != selection.primary()) cells.add(sceneCells.get(pos));
+        }
+        return cells;
+    }
+
+    public void clearSelection() {
+        selection.clear();
+        selectionChanged();
+    }
+
     private void addCellTooltips(UIEvent event) {
         BlockPosFace hovered = scene.getLastHoverPosFace();
         if (hovered == null) return;

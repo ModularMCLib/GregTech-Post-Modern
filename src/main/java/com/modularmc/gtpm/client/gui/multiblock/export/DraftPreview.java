@@ -79,22 +79,32 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         return resolve(scan, definition, pattern, options);
     }
 
-    PatternLayoutCell locate(StructureScan scan, StructurePreview.Cell selected) {
+    /** Resolve every hit in one pass over the packed layout. Keep the primary selection first. */
+    ObjectList<PatternLayoutCell> locate(StructureScan scan, ObjectList<StructurePreview.Cell> selected) {
+        if (selected.isEmpty()) return ObjectList.of();
         var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
-        // Invert the three orthogonal axes once. A packed layout only materializes the matched cell.
-        var local = StructureScan.project(selected.relativePos(),
-                pattern.getActualRelativeOffset(1, 0, 0, scan.front(), scan.up(), request.flipMode()),
-                pattern.getActualRelativeOffset(0, 1, 0, scan.front(), scan.up(), request.flipMode()),
-                pattern.getActualRelativeOffset(0, 0, 1, scan.front(), scan.up(), request.flipMode()));
-        for (int layer = 0; layer < expanded.getLayerCount(); layer++) {
-            int start = expanded.layerStart(layer);
-            if (expanded.depth(start) != local.getZ()) continue;
-            for (int i = start, end = expanded.layerEnd(layer); i < end; i++) {
-                if (expanded.width(i) == local.getX() && expanded.height(i) == local.getY())
-                    return expanded.getCells().get(i);
-            }
+        var width = pattern.getActualRelativeOffset(1, 0, 0, scan.front(), scan.up(), request.flipMode());
+        var height = pattern.getActualRelativeOffset(0, 1, 0, scan.front(), scan.up(), request.flipMode());
+        var depth = pattern.getActualRelativeOffset(0, 0, 1, scan.front(), scan.up(), request.flipMode());
+        var hits = new LongOpenHashSet(selected.size());
+        long primary = 0;
+        for (int i = 0; i < selected.size(); i++) {
+            var local = StructureScan.project(selected.get(i).relativePos(), width, height, depth);
+            long key = SectionPos.asLong(local.getX(), local.getY(), local.getZ());
+            if (i == 0) primary = key;
+            hits.add(key);
         }
-        throw new IllegalStateException("No source cell at " + selected.relativePos());
+        var result = new ObjectArrayList<PatternLayoutCell>(hits.size());
+        for (int i = 0; i < expanded.getCells().size() && !hits.isEmpty(); i++) {
+            long key = SectionPos.asLong(expanded.width(i), expanded.height(i), expanded.depth(i));
+            if (!hits.remove(key)) continue;
+            var cell = expanded.getCells().get(i);
+            if (key == primary) result.addFirst(cell);
+            else result.add(cell);
+        }
+        if (!hits.isEmpty())
+            throw new IllegalArgumentException(Component.translatable("gtpm.multiblock.editor.stale").getString());
+        return result;
     }
 
     private static DraftPreview resolve(StructureScan scan, PatternDefinition definition, MultiBlockPattern pattern,

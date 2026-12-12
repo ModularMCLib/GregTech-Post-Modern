@@ -3309,6 +3309,7 @@
     "gtpm.multiblock.editor.back": "Back to export",
     "gtpm.multiblock.editor.back_dir": "Back",
     "gtpm.multiblock.editor.backtrack": "Allow backtracking",
+    "gtpm.multiblock.editor.batch": "%s cells · start from %s",
     "gtpm.multiblock.editor.block": "Block",
     "gtpm.multiblock.editor.block_state": "Block state",
     "gtpm.multiblock.editor.block_tag": "Block tag",

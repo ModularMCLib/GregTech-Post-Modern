@@ -16,7 +16,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.function.Consumer;
@@ -86,33 +85,43 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
                        @Variant(id = "stale",
                                 source = "Select the block again in the updated preview.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请在更新后的预览中重新选择方块。")),
+                       @Variant(id = "batch",
+                                source = "%s cells · start from %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "批量编辑 %s 格 · 以 %s 为准")),
                })
 final class PredicateForm {
 
     private PredicateForm() {}
 
     static Supplier<PatternDefinition> show(RuleForm form, PatternDefinition source, PatternDefinition draft,
-                                            char selected, @Nullable PatternLayoutCell picked,
+                                            char selected, ObjectList<PatternLayoutCell> picked,
                                             Consumer<Character> select) {
         var symbols = new ObjectArrayList<Character>(draft.getPredicates().keySet());
         if (!symbols.contains('#')) symbols.add(Character.valueOf('#'));
         char token = symbols.contains(selected) ? selected : symbols.getFirst();
         var air = new PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(), ObjectList.of());
         var current = draft.getPredicates().getOrDefault(token, air);
-        var picker = form.select(tr(picked == null ? "symbol" : "selected_symbol"), symbols, token,
-                key -> label(draft, key));
-        picker.setOnValueChanged(key -> {
-            picker.setValue(token, false);
-            select.accept(key);
-        });
-        var scope = picked == null ? null : form.choice(tr("apply_to"), ObjectList.of(true, false), true,
-                single -> single ? tr("cell", picked.width(), picked.height(), picked.depth()) :
+        boolean group = picked.size() > 1;
+        if (group) {
+            form.notice(tr("batch", picked.size(), Character.toString(token)));
+        } else {
+            var picker = form.select(tr(picked.isEmpty() ? "symbol" : "selected_symbol"), symbols, token,
+                    key -> label(draft, key));
+            picker.setOnValueChanged(key -> {
+                picker.setValue(token, false);
+                select.accept(key);
+            });
+        }
+        var scope = picked.size() != 1 ? null : form.choice(tr("apply_to"), ObjectList.of(true, false), true,
+                single -> single ?
+                        tr("cell", picked.getFirst().width(), picked.getFirst().height(), picked.getFirst().depth()) :
                         tr("all_cells", Character.toString(token)));
         if (scope != null) scope.getStyle().tooltips(tr("template_tip"));
         var part = PartRule.read(current);
         var modes = ObjectArrayList.of("block", "block_state", "block_tag", "part", "casing_part", "coil", "air",
                 "any");
-        if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
+        if (!group && (source.getPredicates().containsKey(token) || token == '#')) modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
         if (part != null && !part.casings().isEmpty()) type = "casing_part";
         if (!modes.contains(type) || type.equals("part") && part == null) {
@@ -139,9 +148,9 @@ final class PredicateForm {
                 default -> predicate(mode.getValue(), id.getText().strip());
             };
             var edited = value.copy(value.getType(), current.getName(), value.getProperties(), aliases);
-            if (edited.equals(current)) return draft;
+            if (!group && edited.equals(current)) return draft;
             return DraftPalette.edit(draft, token, edited,
-                    scope != null && scope.getValue() ? ObjectList.of(picked) : ObjectList.of());
+                    scope != null && !scope.getValue() ? ObjectList.of() : picked);
         };
     }
 
