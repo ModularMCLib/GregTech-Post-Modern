@@ -19,7 +19,6 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry;
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
-import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
@@ -205,9 +204,8 @@ public final class StructureExportPage extends UIElement {
             if (editing) editor.followSelection();
         });
         preview.setActions(menu -> {
-            if (scanning && !saving && draft != null)
-                menu.item(preview.primaryCell() == null ? Component.translatable("gtpm.multiblock.editor.edit") :
-                        PreviewMenu.text("edit"), this::edit);
+            if (scanning && !saving && draft != null && scan != null)
+                editor().actions(menu, this::revealEditor);
             spaces.actions(menu);
         });
         export.textStyle(style -> style.textColor(SUCCESS));
@@ -245,8 +243,7 @@ public final class StructureExportPage extends UIElement {
         title.getLayout().width(layout.previewWidth() - 4);
     }
 
-    private void edit() {
-        if (!scanning || saving || draft == null || scan == null) return;
+    private PatternEditor editor() {
         if (editor == null) {
             editor = new PatternEditor(scan.definition(), draft.definition(), preview,
                     () -> draft.locate(scan, preview.selectedCells()), definition -> {
@@ -256,13 +253,24 @@ public final class StructureExportPage extends UIElement {
                         draft = resolved;
                         RecentScanDraft.remember(scan, draft);
                     }, () -> {
-                        setEditing(false);
+                        if (editing) setEditing(false);
                         reload();
                     });
+            editor.setDisplay(false);
             addChild(editor);
         }
+        return editor;
+    }
+
+    private void revealEditor() {
         if (!editing) setEditing(true);
-        editor.pick(draft.locate(scan, preview.selectedCells()));
+    }
+
+    private void edit() {
+        if (!scanning || saving || draft == null || scan == null) return;
+        var current = editor();
+        revealEditor();
+        current.pick(draft.locate(scan, preview.selectedCells()));
     }
 
     private void setEditing(boolean active) {

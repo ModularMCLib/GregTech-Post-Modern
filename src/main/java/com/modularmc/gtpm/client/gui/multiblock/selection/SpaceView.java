@@ -104,7 +104,7 @@ public final class SpaceView {
     }
 
     public void actions(PreviewMenu menu) {
-        if (spaces != null) menu.item(textFor(active ? "close" : "open"), this::toggle);
+        if (spaces != null && toggle.isActive()) menu.item(textFor(active ? "close" : "open"), this::toggle);
     }
 
     private void toggle() {

@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -71,6 +72,12 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
                        @Variant(id = "confirm_scan",
                                 source = "Discard edits and rescan?",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "放弃编辑并重新扫描？")),
+                       @Variant(id = "require_air",
+                                source = "Require air here",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所选设为必须空气")),
+                       @Variant(id = "allow_any",
+                                source = "Allow anything here",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所选改为任意")),
                })
 public final class PatternEditor extends UIElement {
 
@@ -115,7 +122,7 @@ public final class PatternEditor extends UIElement {
         apply.textStyle(style -> style.textColor(SUCCESS));
         addChildren(options, previous, next, status, back, apply);
         for (var page : SECTIONS) {
-            var tab = action(0, GAP, 50, tr(page), () -> open(page, -1));
+            var tab = action(0, GAP, 50, tr(page), () -> showSection(page));
             addChild(tab);
             tabs.add(tab);
         }
@@ -147,6 +154,57 @@ public final class PatternEditor extends UIElement {
         UITemplate.setBounds(apply, layout.sideX() + half + GAP, footer, layout.sidebar() - GAP - half, ROW);
         if (form == null) refresh();
         else form.arrange();
+    }
+
+    public void actions(PreviewMenu menu, Runnable reveal) {
+        if (dirty) {
+            menu.item(tr("apply"), this::apply);
+            menu.item(tr("discard"), this::back);
+            return;
+        }
+        var cell = preview.primaryCell();
+        if (cell != null) {
+            if (cell.renderState().isAir()) {
+                menu.item(tr("require_air"), () -> changeVoids(true, reveal));
+                menu.item(tr("allow_any"), () -> changeVoids(false, reveal));
+            }
+            menu.item(PreviewMenu.text("edit"), () -> {
+                reveal.run();
+                showSection("predicate");
+            });
+        }
+        menu.more(tr("edit"), rules -> {
+            for (var page : SECTIONS) rules.item(tr(page), () -> {
+                reveal.run();
+                showSection(page);
+            });
+        });
+        if (!undo.isEmpty()) menu.item(tr("undo"), () -> afterAction(move(undo, redo), reveal));
+        if (!redo.isEmpty()) menu.item(tr("redo"), () -> afterAction(move(redo, undo), reveal));
+    }
+
+    private void changeVoids(boolean requireAir, Runnable reveal) {
+        afterAction(apply(() -> {
+            var cells = selection.get();
+            if (cells.isEmpty()) throw new IllegalArgumentException(tr("stale").getString());
+            return DraftPalette.edit(draft, cells.getFirst().token().charAt(0),
+                    requireAir ? DraftPalette.AIR : DraftPalette.ANY, cells);
+        }), reveal);
+    }
+
+    private void afterAction(boolean success, Runnable reveal) {
+        if (isDisplayed()) return;
+        if (success) close.run();
+        else {
+            var problem = status.getValue();
+            reveal.run();
+            message(problem, DANGER);
+        }
+    }
+
+    private void showSection(String page) {
+        if (page.equals("predicate")) pick(selection.get());
+        else open(page, -1);
     }
 
     public void followSelection() {
@@ -252,7 +310,7 @@ public final class PatternEditor extends UIElement {
         apply(removal);
     }
 
-    private void apply(Supplier<PatternDefinition> update) {
+    private boolean apply(Supplier<PatternDefinition> update) {
         try {
             var value = update.get();
             if (!value.equals(draft)) {
@@ -268,25 +326,30 @@ public final class PatternEditor extends UIElement {
             }
         } catch (RuntimeException failure) {
             error(failure);
-            return;
+            return false;
         }
-        refresh();
-        message(tr("applied"), SUCCESS);
+        if (isDisplayed()) {
+            refresh();
+            message(tr("applied"), SUCCESS);
+        } else form = null;
+        return true;
     }
 
-    private void move(ObjectArrayList<PatternDefinition> from, ObjectArrayList<PatternDefinition> to) {
-        if (dirty || from.isEmpty()) return;
+    private boolean move(ObjectArrayList<PatternDefinition> from, ObjectArrayList<PatternDefinition> to) {
+        if (dirty || from.isEmpty()) return false;
         try {
             validate.accept(from.top());
         } catch (RuntimeException failure) {
             error(failure);
-            return;
+            return false;
         }
         to.push(draft);
         draft = from.pop();
         if (section.equals("predicate")) bind(selection.get());
         rule = -1;
-        refresh();
+        if (isDisplayed()) refresh();
+        else form = null;
+        return true;
     }
 
     private void error(RuntimeException failure) {

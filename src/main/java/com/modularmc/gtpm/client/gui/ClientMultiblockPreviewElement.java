@@ -717,11 +717,11 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     private void openMenu(Vector2f point) {
-        if (scene.isSelectionLocked()) return;
         var title = selection.positions().isEmpty() ? PreviewMenu.text("actions") :
                 Component.translatable("gtpm.multiblock.preview.selected", selection.positions().size());
         menu.open(scene, point.x, point.y, title, list -> {
             if (actions != null) actions.accept(list);
+            if (scene.isSelectionLocked()) return;
             var cell = primaryCell();
             if (cell != null) {
                 list.item(spacesOnly ? SpaceView.textFor("same") : PreviewMenu.text("same"), () -> selectSame(cell));
