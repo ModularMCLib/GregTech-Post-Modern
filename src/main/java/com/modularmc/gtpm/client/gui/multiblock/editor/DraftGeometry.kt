@@ -47,9 +47,12 @@ internal object DraftGeometry {
 
 	/** Replace by identity so equal slices in different parts of the tree remain independent. */
 	@JvmStatic
-	fun replace(draft: PatternDefinition, target: PatternNode, replacement: PatternNode): PatternDefinition {
+	fun replace(draft: PatternDefinition, target: PatternNode, replacement: PatternNode): PatternDefinition = rewrite(draft) { if (it === target) replacement else null }
+
+	/** A batch of template edits rebuilds the tree and module bindings just once. */
+	fun rewrite(draft: PatternDefinition, replace: (PatternNode) -> PatternNode?): PatternDefinition {
 		fun rewrite(node: PatternNode): PatternNode {
-			if (node === target) return replacement
+			replace(node)?.let { return it }
 			return when (node) {
 				is PatternNode.Sequence -> node.copy(children = node.children.mapTo(ObjectArrayList(), ::rewrite))
 				is PatternNode.Choice -> node.copy(alternatives = node.alternatives.mapTo(ObjectArrayList()) { it.copy(node = rewrite(it.node)) })

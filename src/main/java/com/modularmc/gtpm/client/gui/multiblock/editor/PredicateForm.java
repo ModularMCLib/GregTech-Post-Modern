@@ -140,7 +140,8 @@ final class PredicateForm {
             };
             var edited = value.copy(value.getType(), current.getName(), value.getProperties(), aliases);
             if (edited.equals(current)) return draft;
-            return DraftPalette.edit(draft, token, edited, scope != null && scope.getValue() ? picked : null);
+            return DraftPalette.edit(draft, token, edited,
+                    scope != null && scope.getValue() ? ObjectList.of(picked) : ObjectList.of());
         };
     }
 
