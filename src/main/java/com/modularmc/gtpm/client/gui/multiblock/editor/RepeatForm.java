@@ -120,13 +120,7 @@ final class RepeatForm {
             };
         }
         var id = form.field(tr("name"), "repeat_" + (repeats.size() + 1));
-        var indices = new ObjectArrayList<Integer>(sections.size());
-        for (int i = 0; i < sections.size(); i++) indices.add(i);
-        var part = form.choice(tr("section"), indices, 0, i -> {
-            var block = sections.get(i);
-            return Component
-                    .literal((i + 1) + "  ·  " + block.width() + " × " + block.height() + " × " + block.depth());
-        });
+        var part = form.section(sections);
         var axis = form.choice(tr("axis"), ObjectList.of(PatternDirection.UP, PatternDirection.FRONT,
                 PatternDirection.LEFT), PatternDirection.UP,
                 value -> tr(value.isHeight() ? "height" :
@@ -140,7 +134,7 @@ final class RepeatForm {
             if (names.contains(name)) throw new IllegalArgumentException(tr("duplicate", name).getString());
             int[] slices = span.read(1, 128);
             int[] times = range.read(0, 128);
-            return DraftGeometry.repeat(draft, sections.get(part.getValue().intValue()), axis.getValue(),
+            return DraftGeometry.repeat(draft, part.get(), axis.getValue(),
                     slices[0], slices[1], name, times[0], times[1], count.get());
         };
     }

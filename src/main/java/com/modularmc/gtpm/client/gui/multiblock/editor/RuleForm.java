@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin.Offset;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 
@@ -97,6 +98,17 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
                 Consumer<Supplier<PatternDefinition>> remove) {
 
     private static final Pattern IDENTIFIER = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}");
+
+    Supplier<Fixed> section(ObjectList<Fixed> sections) {
+        var indices = new ObjectArrayList<Integer>(sections.size());
+        for (int i = 0; i < sections.size(); i++) indices.add(i);
+        var part = choice(tr("section"), indices, 0, i -> {
+            var block = sections.get(i);
+            return Component.literal((i + 1) + "  ·  " + block.width() + " × " + block.height() + " × " +
+                    block.depth() + "  ·  " + block.getLayers().getFirst().getFirst());
+        });
+        return () -> sections.get(part.getValue().intValue());
+    }
 
     void target(ObjectList<String> ids, int index) {
         if (ids.isEmpty()) return;
