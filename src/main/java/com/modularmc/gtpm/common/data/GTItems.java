@@ -3884,6 +3884,14 @@ public class GTItems {
             .properties(p -> p.stacksTo(1))
             .onRegister(attach(new TerminalBehavior()))
             .register();
+    public static final ItemEntry<ComponentItem> STRUCTURE_EXPORTER = REGISTRATE
+            .item("structure_exporter", ComponentItem::new)
+            .localization(text -> text.source("Structure Exporter")
+                    .translation(MinecraftLocale.ZH_CN, "结构导出器"))
+            .properties(p -> p.stacksTo(1))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/terminal")))
+            .onRegister(attach(new StructureExporterBehavior()))
+            .register();
     public static ItemEntry<ComponentItem> MACHINE_MEMORY_CARD = REGISTRATE
             .item("machine_memory_card", ComponentItem::new)
             .localization(text -> text
