@@ -226,7 +226,7 @@ public final class StructureExportPage extends UIElement {
     private void place(int width, int height) {
         int sidebar = editing ? Math.min(width - 188, 192) : Math.clamp(width / 3, 116, 148);
         layout = new MultiblockLayout(width, height - STEP, false, sidebar);
-        layout.placePreview(preview);
+        layout.placePreview(preview, true, 0);
         spaces.resize(layout.previewWidth(), layout.contentHeight());
         if (editing) {
             editor.resize(layout);

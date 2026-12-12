@@ -37,6 +37,7 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -535,8 +536,15 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private final ClientMultiblockPreviewElement preview;
             private final BlockChoiceList blocks;
             private final MultiblockOptions options = new MultiblockOptions();
+            private boolean optionsOpen;
             private final Reference2IntMap<PatternAxis> pendingDimensions = new Enum2IntMap<>(PatternAxis.class);
+            private final GTButtonElement parameters = action(0, 0, 44, text("parameters"), this::toggleOptions);
+            private final GTButtonElement build = action(0, 0, 42, text("mode.build"),
+                    () -> setMode(StructureOperation.BUILD));
+            private final GTButtonElement demolish = action(0, 0, 42, text("mode.demolish"),
+                    () -> setMode(StructureOperation.DEMOLISH));
             private final GTButtonElement execute;
+            private boolean required;
             private final GTButtonElement fullscreen;
             private final GTButtonElement edit;
             private final GTLabelElement title;
@@ -564,15 +572,18 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 title = label(6, 6, 244, definition.getBlock().getName());
                 title.getStyle().tooltips(Component.literal(dimension + " @ " + position.toShortString()));
                 preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(empty), true);
-                visibility = action(0, 0, 40, text("hidden"),
-                        () -> MultiblockInWorldPreviewRenderer.togglePreview(position, TerminalBehavior.this.preview,
-                                structureName(), GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20));
+                visibility = action(0, 0, 40, text("hidden"), this::toggleProjection);
                 visibility.getStyle().tooltips(text("world_preview")).zIndex(1);
                 visibility.setDisplay(definition.isRenderWorldPreview());
                 execute = action(0, 0, layout.sidebar(), Component.empty(), this::executeBatch);
                 edit = button(0, 0, 60, text("edit"));
                 blocks = new BlockChoiceList(preview, edit, (group, id) -> change(() -> tierChoices.put(group, id)));
-                preview.setActions(blocks::actions);
+                preview.setActions(menu -> {
+                    if (TerminalBehavior.this.preview == null) return;
+                    blocks.actions(menu);
+                    menu.more(text("title"), this::settings);
+                });
+                options.setDisplay(false);
                 fullscreen = button(0, 0, 40, text("fullscreen"));
                 fullscreen.getStyle().tooltips(text("fullscreen"));
                 fullscreen.setOnClick(event -> {
@@ -584,7 +595,9 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     ((ModularUIContainerScreen) ui.getScreen()).init();
                     event.stopPropagation();
                 });
-                main.addChildren(title, preview, options, result, visibility, execute, edit, fullscreen);
+                main.addChildren(title, preview, options, result, build, demolish, visibility, execute, edit,
+                        parameters, fullscreen);
+                parameters.getStyle().zIndex(1);
                 title.getStyle().zIndex(1);
                 options.getStyle().zIndex(1);
                 result.getStyle().zIndex(1);
@@ -597,7 +610,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
 
             private Size resize(Size screen) {
                 layout = MultiblockLayout.fit(screen, expanded);
-                layout.placePage(main, preview);
+                layout.placePage(main, preview, optionsOpen, STEP);
                 rebuildOptions();
                 return Size.of(layout.width(), layout.height());
             }
@@ -606,11 +619,63 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 return definition.getStructureOrder().get(selectedStructure);
             }
 
+            private void toggleOptions() {
+                optionsOpen = !optionsOpen;
+                options.setDisplay(optionsOpen);
+                parameterButton(parameters, optionsOpen);
+                layout.placePreview(preview, optionsOpen, STEP);
+            }
+
+            private void setMode(StructureOperation target) {
+                if (!required && mode != target) change(() -> mode = target);
+            }
+
+            private void toggleProjection() {
+                if (displayedPreview != null && settingsSettled())
+                    MultiblockInWorldPreviewRenderer.togglePreview(position, displayedPreview, structureName(),
+                            GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20);
+            }
+
+            private void toggleReplacement() {
+                replaceMode = !replaceMode;
+                settingsChanged();
+            }
+
+            private void toggleCasings() {
+                noHatchMode = !noHatchMode;
+                settingsChanged();
+            }
+
+            private void flip() {
+                change(() -> flipMode = !flipMode);
+            }
+
+            private void settings(PreviewMenu menu) {
+                menu.item(text(optionsOpen ? "collapse" : "parameters"), this::toggleOptions);
+                if (mode == StructureOperation.BUILD) {
+                    menu.toggle(text("replace"), replaceMode, this::toggleReplacement);
+                    menu.toggle(text("casings"), noHatchMode, this::toggleCasings);
+                }
+                if (definition.isAllowFlip()) menu.toggle(text("flip_name"), flipMode, this::flip);
+                if (definition.isRenderWorldPreview() && settingsSettled())
+                    menu.item(text(worldVisible ? "visible" : "hidden"), this::toggleProjection);
+                if (definition.getStructureOrder().size() > 1) {
+                    int index = 0;
+                    for (var name : definition.getStructureOrder()) {
+                        int delta = index++ - selectedStructure;
+                        menu.item(displayName(name), null, delta == 0, () -> {
+                            switchStructure(delta);
+                            if (!optionsOpen) toggleOptions();
+                        });
+                    }
+                }
+            }
+
             private void rebuildOptions() {
                 options.begin(layout.sidebar(), expanded);
                 String name = structureName();
                 var structure = structures.get(name);
-                boolean required = included.stream()
+                required = included.stream()
                         .anyMatch(entry -> structures.get(entry).mode() == StructureOperation.BUILD &&
                                 definition.getRequiredStructures(entry).contains(name));
                 if (definition.getStructureOrder().size() > 1) {
@@ -624,24 +689,11 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                         }));
                     }
                 }
-                options.pair(text("mode.build"), text("mode.demolish"), structure.mode() == StructureOperation.DEMOLISH,
-                        () -> change(() -> mode = mode == StructureOperation.BUILD ?
-                                StructureOperation.DEMOLISH : StructureOperation.BUILD),
-                        required);
                 if (mode == StructureOperation.BUILD) {
-                    options.toggle(text("replace"), replaceMode, () -> {
-                        replaceMode = !replaceMode;
-                        settingsChanged();
-                    });
-                    options.casings(noHatchMode, () -> {
-                        noHatchMode = !noHatchMode;
-                        settingsChanged();
-                    });
+                    options.toggle(text("replace"), replaceMode, this::toggleReplacement);
+                    options.casings(noHatchMode, this::toggleCasings);
                 }
-                if (definition.isAllowFlip()) {
-                    options.row(text("flip", text(structure.flipMode() ? "on" : "off")),
-                            () -> change(() -> flipMode = !flipMode));
-                }
+                if (definition.isAllowFlip()) options.toggle(text("flip_name"), structure.flipMode(), this::flip);
                 options.parameters(definition.getPattern(name), structure.repetitions().toIntArray(),
                         structure.choices(), pendingDimensions,
                         (dimension, value) -> pendingDimensions.put(dimension.axis(), value),
@@ -651,29 +703,34 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                             updateAction();
                             updateInteractivity();
                         });
-                int bottom = layout.height() - layout.inset();
-                int footer = bottom - ROW - GAP - 10;
-                UITemplate.setBounds(result, layout.sideX(), footer, layout.sidebar(), 10);
-                int normal = expanded ? 0xffffffff : INK;
-                int warning = expanded ? 0xffff9388 : DANGER;
-                result.textStyle(style -> style.textColor(firstProblem == null ? normal : warning)
-                        .textShadow(expanded));
-                int actionX = layout.sideX();
-                if (definition.isRenderWorldPreview()) {
-                    worldVisible = MultiblockInWorldPreviewRenderer.isPreviewVisible(position, name);
-                    visibility.setText(text(worldVisible ? "visible" : "hidden"));
-                    UITemplate.setBounds(visibility, actionX, bottom - ROW, 40, ROW);
-                    actionX += 40 + GAP;
-                }
-                UITemplate.setBounds(execute, actionX, bottom - ROW, layout.right() - actionX, ROW);
-                updateAction();
+                arrangeFooter(name);
                 var tiers = structure.mode() == StructureOperation.BUILD ?
                         new BatchPlanner().activeTierChoiceOptions(definition, structure) :
                         Object2ObjectMaps.<String, ObjectList<ResourceLocation>>emptyMap();
-                layout.placeHeader(title, edit, fullscreen, false, !tiers.isEmpty());
-                options.finish(layout.sideX(), layout.top(), footer - GAP - layout.top());
+                options.finish(layout.sideX(), layout.top(), layout.contentHeight() - STEP);
                 blocks.configure(tiers, structure.tierChoices());
+                layout.placeHeader(title, edit, parameters, fullscreen, false, optionsOpen, !tiers.isEmpty());
                 updateInteractivity();
+            }
+
+            private void arrangeFooter(String name) {
+                var row = layout.terminalRow(definition.isRenderWorldPreview());
+                UITemplate.setBounds(build, layout.inset(), row.top(), row.modeWidth(), ROW);
+                UITemplate.setBounds(demolish, layout.inset() + row.modeWidth() + GAP, row.top(), row.modeWidth(), ROW);
+                selected(build, mode == StructureOperation.BUILD);
+                selected(demolish, mode == StructureOperation.DEMOLISH);
+                UITemplate.setBounds(execute, row.executeX(), row.top(), layout.right() - row.executeX(), ROW);
+                if (definition.isRenderWorldPreview()) {
+                    worldVisible = MultiblockInWorldPreviewRenderer.isPreviewVisible(position, name);
+                    visibility.setText(text(worldVisible ? "visible" : "hidden"));
+                    UITemplate.setBounds(visibility, row.projectionX(), row.top(), 40, ROW);
+                }
+                UITemplate.setBounds(result, row.summaryX(), row.top() + 3, row.summaryWidth(), 10);
+                int normal = expanded ? 0xffffffff : INK;
+                int warning = expanded ? 0xffff9388 : DANGER;
+                result.textStyle(
+                        style -> style.textColor(firstProblem == null ? normal : warning).textShadow(expanded));
+                updateAction();
             }
 
             private void executeBatch() {
@@ -773,6 +830,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 boolean ready = TerminalBehavior.this.preview != null;
                 options.interactive(ready);
                 edit.setActive(ready);
+                build.setActive(ready && !required && mode != StructureOperation.BUILD);
+                demolish.setActive(ready && !required && mode != StructureOperation.DEMOLISH);
                 boolean settled = ready && settingsSettled();
                 execute.setActive(settled);
                 visibility.setActive(settled);

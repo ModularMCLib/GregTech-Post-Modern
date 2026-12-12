@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -157,6 +158,11 @@ public final class PreviewMenu extends UIElement {
             close();
             run.run();
         }));
+    }
+
+    public void toggle(Component label, boolean enabled, Runnable run) {
+        item(MultiblockWidgets.text("toggle", label, MultiblockWidgets.text(enabled ? "on" : "off")), null, enabled,
+                run);
     }
 
     public void more(Component label, Consumer<PreviewMenu> fill) {

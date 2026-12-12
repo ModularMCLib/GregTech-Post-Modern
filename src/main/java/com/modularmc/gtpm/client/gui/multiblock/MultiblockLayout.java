@@ -53,27 +53,46 @@ public record MultiblockLayout(int width, int height, boolean expanded, int side
         return sideX() - GAP - inset();
     }
 
-    public void placePreview(ClientMultiblockPreviewElement preview) {
+    public record TerminalRow(int top, int modeWidth, int summaryX, int summaryWidth, int projectionX, int executeX) {}
+
+    /** Reserve room for the result even on small screens at a large GUI scale. */
+    public TerminalRow terminalRow(boolean projection) {
+        int available = right() - inset();
+        int modeWidth = Math.clamp(available / 8, 36, 54);
+        int summaryX = inset() + 2 * (modeWidth + GAP);
+        int executeX = right() - Math.clamp(available * 2 / 9, 64, 92);
+        int projectionX = projection ? executeX - 40 - GAP : executeX;
+        return new TerminalRow(height - inset() - ROW, modeWidth, summaryX, projectionX - GAP - summaryX,
+                projectionX, executeX);
+    }
+
+    public int previewWidth(boolean parameters) {
+        return parameters ? previewWidth() : right() - inset();
+    }
+
+    public void placePreview(ClientMultiblockPreviewElement preview, boolean parameters, int footer) {
         preview.setFullscreen(expanded);
         preview.getLayout().left(inset()).top(top());
-        preview.resize(previewWidth(), contentHeight());
+        preview.resize(previewWidth(parameters), contentHeight() - footer);
     }
 
-    public void placePage(UIElement main, ClientMultiblockPreviewElement preview) {
+    public void placePage(UIElement main, ClientMultiblockPreviewElement preview, boolean parameters, int footer) {
         UITemplate.setBounds(main, 0, 0, width, height);
         main.getStyle().backgroundTexture(expanded ? IGuiTexture.EMPTY : GuiTextures.BACKGROUND);
-        placePreview(preview);
+        placePreview(preview, parameters, footer);
     }
 
-    public void placeHeader(GTLabelElement title, GTButtonElement edit, GTButtonElement fullscreen,
-                            boolean recipe, boolean hasChoices) {
+    public void placeHeader(GTLabelElement title, GTButtonElement edit, GTButtonElement parameters,
+                            GTButtonElement fullscreen, boolean recipe, boolean opened, boolean hasChoices) {
         // Both recipe viewers can put a native button at the top-right of the recipe.
         int end = right() - (recipe && !expanded ? STEP : 0);
-        int start = end - 40 - (hasChoices ? 60 + GAP : 0);
-        edit.setDisplay(hasChoices);
+        int settingsX = end - 40 - GAP - 44;
+        int start = settingsX - (hasChoices ? 60 + GAP : 0);
         title.getLayout().left(inset() + 2).top(inset() + 3).width(start - inset() - 2 - GAP);
         title.textStyle(style -> style.textColor(expanded ? 0xffffffff : MultiblockWidgets.INK).textShadow(expanded));
         UITemplate.setBounds(edit, start, inset(), 60, ROW);
+        UITemplate.setBounds(parameters, settingsX, inset(), 44, ROW);
+        MultiblockWidgets.parameterButton(parameters, opened);
         UITemplate.setBounds(fullscreen, end - 40, inset(), 40, ROW);
     }
 }

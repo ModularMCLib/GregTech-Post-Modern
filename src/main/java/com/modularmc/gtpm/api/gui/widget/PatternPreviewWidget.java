@@ -58,9 +58,15 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
 @NullMarked
 @TransVariants(keyPrefix = "gtpm.multiblock.configuration",
                value = {
-                       @Variant(id = "close_blocks",
-                                source = "Close blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "收起方块")),
+                       @Variant(id = "parameters",
+                                source = "Options",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "参数")),
+                       @Variant(id = "collapse",
+                                source = "Close",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "收起")),
+                       @Variant(id = "flip_name",
+                                source = "Flip",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转")),
                        @Variant(id = "measure.left",
                                 source = "Left radius",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "左侧距离")),
@@ -104,9 +110,6 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                        @Variant(id = "edit",
                                 source = "Choose blocks",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择方块")),
-                       @Variant(id = "flip",
-                                source = "Flip: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转：%s")),
                        @Variant(id = "fullscreen",
                                 source = "Expand",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "全屏")),
@@ -183,9 +186,11 @@ public final class PatternPreviewWidget extends UIElement {
     private final ClientMultiblockPreviewElement preview;
     private final BlockChoiceList blocks;
     private final MultiblockOptions options = new MultiblockOptions();
+    private boolean optionsOpen;
     private final Object2ObjectMap<String, StructureRequest> pendingStructures = new Object2ObjectLinkedOpenHashMap<>();
     private final GTLabelElement title;
     private final GTButtonElement edit;
+    private final GTButtonElement parameters = action(0, 0, 44, text("parameters"), this::toggleOptions);
     private final GTButtonElement fullscreen;
     private final boolean expanded;
     private int selectedStructure;
@@ -216,8 +221,11 @@ public final class PatternPreviewWidget extends UIElement {
         preview.setActions(menu -> {
             var cell = preview.primaryCell();
             if (cell != null) menu.item(PreviewMenu.text("inspect"), () -> showCandidates(cell));
+            if (!edit.isActive()) return;
             blocks.actions(menu);
+            menu.more(text("title"), this::settings);
         });
+        options.setDisplay(false);
         main.addChild(options);
         fullscreen = button(0, 0, 40, text(expanded ? "compact" : "fullscreen"));
         fullscreen.getStyle().tooltips(text(expanded ? "compact" : "fullscreen"));
@@ -226,7 +234,8 @@ public final class PatternPreviewWidget extends UIElement {
             else openFullscreen();
             event.stopPropagation();
         });
-        main.addChildren(edit, fullscreen);
+        main.addChildren(edit, parameters, fullscreen);
+        parameters.getStyle().zIndex(1);
         title.getStyle().zIndex(1);
         options.getStyle().zIndex(1);
         edit.getStyle().zIndex(1);
@@ -247,17 +256,20 @@ public final class PatternPreviewWidget extends UIElement {
         dimensionTicks = 0;
         refreshOptions = false;
         selectedStructure = 0;
+        optionsOpen = false;
+        options.setDisplay(false);
         options.verticalScroller.setNormalizedValue(0);
         var resolved = info.resolvePreview();
         observedGeneration = resolved.generation();
         preview.reset(resolved.value());
+        layout.placePreview(preview, false, 0);
         rebuildOptions();
         edit.setActive(true);
     }
 
     private Size resize(Size screen) {
         layout = MultiblockLayout.fit(screen, expanded);
-        layout.placePage(main, preview);
+        layout.placePage(main, preview, optionsOpen, 0);
         rebuildOptions();
         return Size.of(layout.width(), layout.height());
     }
@@ -294,10 +306,47 @@ public final class PatternPreviewWidget extends UIElement {
         }
     }
 
+    private void toggleOptions() {
+        optionsOpen = !optionsOpen;
+        options.setDisplay(optionsOpen);
+        parameterButton(parameters, optionsOpen);
+        layout.placePreview(preview, optionsOpen, 0);
+    }
+
+    private void settings(PreviewMenu menu) {
+        menu.item(text(optionsOpen ? "collapse" : "parameters"), this::toggleOptions);
+        menu.toggle(text("casings"), info.isNoHatchMode(), this::toggleCasings);
+        if (definition.isAllowFlip())
+            menu.toggle(text("flip_name"), structure().flipMode(), this::flip);
+        if (definition.getStructureOrder().size() > 1) {
+            int index = 0;
+            for (var name : definition.getStructureOrder()) {
+                int delta = index++ - selectedStructure;
+                menu.item(displayName(name), null, delta == 0, () -> {
+                    switchStructure(delta);
+                    if (!optionsOpen) toggleOptions();
+                });
+            }
+        }
+    }
+
+    private StructureRequest structure() {
+        String name = structureName();
+        return pendingStructures.getOrDefault(name, info.getStructures().get(name));
+    }
+
+    private void toggleCasings() {
+        applyChange(() -> info.setNoHatchMode(!info.isNoHatchMode()));
+    }
+
+    private void flip() {
+        changeStructure(value -> value.withFlipMode(!value.flipMode()));
+    }
+
     private void rebuildOptions() {
         options.begin(layout.sidebar(), expanded);
         String name = structureName();
-        var structure = pendingStructures.getOrDefault(name, info.getStructures().get(name));
+        var structure = structure();
         var order = definition.getStructureOrder();
         if (order.size() > 1) {
             options.step(displayName(name), () -> switchStructure(-1), () -> switchStructure(1), true, true);
@@ -309,11 +358,9 @@ public final class PatternPreviewWidget extends UIElement {
             options.row(text(locked ? "required" : selected ? "selected" : "unselected"),
                     () -> applyChange(() -> info.setIncluded(name, !selected))).setActive(!locked);
         }
-        options.casings(info.isNoHatchMode(),
-                () -> applyChange(() -> info.setNoHatchMode(!info.isNoHatchMode())));
+        options.casings(info.isNoHatchMode(), this::toggleCasings);
         if (definition.isAllowFlip()) {
-            options.row(text("flip", text(structure.flipMode() ? "on" : "off")),
-                    () -> changeStructure(value -> value.withFlipMode(!value.flipMode())));
+            options.toggle(text("flip_name"), structure.flipMode(), this::flip);
         }
         var pattern = definition.getPattern(name);
         options.parameters(pattern, structure.repetitions().toIntArray(), structure.choices(),
@@ -326,9 +373,9 @@ public final class PatternPreviewWidget extends UIElement {
                 }, (key, value) -> changeStructure(current -> current.withChoice(key, value)),
                 () -> dimensionTicks = 5);
         var choices = new BatchPlanner().activeTierChoiceOptions(definition, info.getStructures().get(name));
-        layout.placeHeader(title, edit, fullscreen, true, !choices.isEmpty());
         options.finish(layout.sideX(), layout.top(), layout.contentHeight());
         blocks.configure(choices, structure.tierChoices());
+        layout.placeHeader(title, edit, parameters, fullscreen, true, optionsOpen, !choices.isEmpty());
     }
 
     private void switchStructure(int delta) {
@@ -342,6 +389,8 @@ public final class PatternPreviewWidget extends UIElement {
         var parent = client.screen;
         var root = new PatternPreviewWidget(info, true);
         root.selectedStructure = selectedStructure;
+        root.optionsOpen = optionsOpen;
+        root.options.setDisplay(optionsOpen);
         root.preview.copyNavigationFrom(preview);
         root.pendingStructures.putAll(pendingStructures);
         root.dimensionTicks = dimensionTicks;
@@ -353,6 +402,8 @@ public final class PatternPreviewWidget extends UIElement {
             @Override
             public void onClose() {
                 selectedStructure = root.selectedStructure;
+                optionsOpen = root.optionsOpen;
+                options.setDisplay(optionsOpen);
                 preview.copyNavigationFrom(root.preview);
                 pendingStructures.putAll(root.pendingStructures);
                 dimensionTicks = root.dimensionTicks;

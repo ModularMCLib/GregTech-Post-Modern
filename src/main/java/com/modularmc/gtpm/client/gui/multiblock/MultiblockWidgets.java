@@ -71,6 +71,13 @@ public final class MultiblockWidgets {
         button.setButtonTexture(selected ? PRESSED : RELEASED);
     }
 
+    public static void parameterButton(GTButtonElement button, boolean open) {
+        var caption = text(open ? "collapse" : "parameters");
+        button.setText(caption);
+        button.getStyle().tooltips(caption, Component.translatable("gtpm.multiblock.menu.help"));
+        selected(button, open);
+    }
+
     public static void tab(GTButtonElement button, boolean selected) {
         button.setButtonTexture(selected ? ACTIVE_TAB : TAB);
     }
