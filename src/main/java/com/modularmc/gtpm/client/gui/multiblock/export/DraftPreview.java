@@ -72,10 +72,18 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
 
     PatternLayoutCell locate(StructureScan scan, StructurePreview.Cell selected) {
         var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
-        for (var cell : expanded.getCells()) {
-            var offset = pattern.getActualRelativeOffset(cell.width(), cell.height(), cell.depth(),
-                    scan.front(), scan.up(), request.flipMode());
-            if (offset.equals(selected.relativePos())) return cell;
+        // Invert the three orthogonal axes once. A packed layout only materializes the matched cell.
+        var local = StructureScan.project(selected.relativePos(),
+                pattern.getActualRelativeOffset(1, 0, 0, scan.front(), scan.up(), request.flipMode()),
+                pattern.getActualRelativeOffset(0, 1, 0, scan.front(), scan.up(), request.flipMode()),
+                pattern.getActualRelativeOffset(0, 0, 1, scan.front(), scan.up(), request.flipMode()));
+        for (int layer = 0; layer < expanded.getLayerCount(); layer++) {
+            int start = expanded.layerStart(layer);
+            if (expanded.depth(start) != local.getZ()) continue;
+            for (int i = start, end = expanded.layerEnd(layer); i < end; i++) {
+                if (expanded.width(i) == local.getX() && expanded.height(i) == local.getY())
+                    return expanded.getCells().get(i);
+            }
         }
         throw new IllegalStateException("No source cell at " + selected.relativePos());
     }
@@ -85,12 +93,16 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         options = BatchPlanner.normalizeChoices(pattern, options);
         if (definition.getBody() instanceof PatternNode.Assembly) {
             var layout = pattern.expandLayout(options.repetitions().toIntArray(), options.choices());
-            var positions = new LongOpenHashSet(layout.getCells().size());
-            for (var cell : layout.getCells()) {
+            int size = layout.getCells().size();
+            var positions = new LongOpenHashSet(size);
+            for (int i = 0; i < size; i++) {
                 // These are local coordinates. SectionPos packs more vertical bits than BlockPos.
-                if (!positions.add(SectionPos.asLong(cell.width(), cell.height(), cell.depth())))
+                int x = layout.width(i);
+                int y = layout.height(i);
+                int z = layout.depth(i);
+                if (!positions.add(SectionPos.asLong(x, y, z)))
                     throw new IllegalArgumentException(Component.translatable("gtpm.multiblock.editor.overlap",
-                            cell.width(), cell.height(), cell.depth()).getString());
+                            x, y, z).getString());
             }
         }
         var context = new BatchPlanner.ResolutionContext(null, null, null, BlockPos.ZERO, scan.front(), scan.up(),

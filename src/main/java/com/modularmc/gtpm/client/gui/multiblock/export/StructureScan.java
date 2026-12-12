@@ -163,7 +163,7 @@ record StructureScan(MultiblockMachineDefinition owner, BlockPos origin, Pattern
         return selected;
     }
 
-    private static BlockPos project(BlockPos v, BlockPos x, BlockPos y, BlockPos z) {
+    static BlockPos project(BlockPos v, BlockPos x, BlockPos y, BlockPos z) {
         return new BlockPos(dot(v, x), dot(v, y), dot(v, z));
     }
 
