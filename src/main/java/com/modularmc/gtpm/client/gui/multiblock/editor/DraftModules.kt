@@ -58,6 +58,12 @@ internal object DraftModules {
 		} else {
 			modules[index] = value
 		}
+		return assemble(draft, modules)
+	}
+
+	fun rebind(draft: PatternDefinition): PatternDefinition = if (draft.body is Assembly) assemble(draft, entries(draft)) else draft
+
+	private fun assemble(draft: PatternDefinition, modules: ObjectList<Attachment>): PatternDefinition {
 		val root = if (draft.body is Assembly) draft.fragments.getValue(HOST).body else draft.body
 		if (modules.isEmpty()) return draft.copy(body = root, fragments = Object2ObjectMaps.emptyMap())
 

@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrientation;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
+import com.modularmc.gtpm.client.gui.multiblock.editor.DraftPalette;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
 
@@ -69,7 +70,6 @@ record StructureScan(MultiblockMachineDefinition owner, BlockPos origin, Pattern
 
     static final int MAX_CELLS = 65536;
     private static final int MAX_SIDE = 128;
-    private static final String TOKENS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final StructureDir AXES = new StructureDir(RelativeDirection.LEFT, RelativeDirection.UP,
             RelativeDirection.FRONT);
 
@@ -127,7 +127,7 @@ record StructureScan(MultiblockMachineDefinition owner, BlockPos origin, Pattern
                     } else {
                         char token = symbols.getChar(state);
                         if (token == 0) {
-                            token = symbol(symbols.size());
+                            token = DraftPalette.symbol(symbols.size());
                             symbols.put(state, token);
                             predicates.put(token, predicate(state));
                         }
@@ -169,14 +169,6 @@ record StructureScan(MultiblockMachineDefinition owner, BlockPos origin, Pattern
 
     private static int dot(BlockPos a, BlockPos b) {
         return a.getX() * b.getX() + a.getY() * b.getY() + a.getZ() * b.getZ();
-    }
-
-    private static char symbol(int index) {
-        if (index < TOKENS.length()) return TOKENS.charAt(index);
-        // Additional BMP letters remain single UTF-16 tokens and cannot collide with the built-in symbols.
-        int code = 0x4e00 + index - TOKENS.length();
-        if (code > 0x9fff) throw invalid("states");
-        return (char) code;
     }
 
     private static PatternPredicateDefinition predicate(BlockState state) {

@@ -94,6 +94,7 @@ public final class PatternEditor extends UIElement {
     private @Nullable RuleForm form;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
     private char symbol;
+    private @Nullable PatternLayoutCell picked;
     private boolean dirty;
 
     public PatternEditor(PatternDefinition source, Consumer<PatternDefinition> validate, Runnable close) {
@@ -145,15 +146,16 @@ public final class PatternEditor extends UIElement {
             message(tr("locked"), INK);
             return;
         }
-        select(token);
+        select(token, cell);
     }
 
-    private void select(char token) {
+    private void select(char token, @Nullable PatternLayoutCell cell) {
         if (dirty) {
             message(tr("dirty"), DANGER);
             return;
         }
         symbol = token;
+        picked = cell;
         open("predicate", -1);
     }
 
@@ -163,6 +165,7 @@ public final class PatternEditor extends UIElement {
             return;
         }
         section = page;
+        if (!section.equals("predicate")) picked = null;
         rule = index;
         options.verticalScroller.setNormalizedValue(0);
         refresh();
@@ -177,7 +180,7 @@ public final class PatternEditor extends UIElement {
         for (int i = 0; i < tabs.size(); i++) selected(tabs.get(i), SECTIONS.get(i).equals(section));
         form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
-            case "predicate" -> PredicateForm.show(form, source, draft, symbol, this::select);
+            case "predicate" -> PredicateForm.show(form, source, draft, symbol, picked, key -> select(key, null));
             case "repeat" -> RepeatForm.show(form, draft, rule);
             case "measure" -> MeasurementForm.show(form, draft, rule);
             case "count" -> CountForm.show(form, draft, rule);
@@ -227,6 +230,10 @@ public final class PatternEditor extends UIElement {
                 if (undo.size() == 16) undo.removeFirst();
                 undo.push(draft);
                 redo.clear();
+                if (picked != null && value.getPredicates().size() > draft.getPredicates().size())
+                    for (char key : value.getPredicates().keySet())
+                        if (!draft.getPredicates().containsKey(key)) symbol = key;
+                picked = null;
                 draft = value;
                 if (update != pending) rule = -1;
             }
@@ -248,6 +255,7 @@ public final class PatternEditor extends UIElement {
         }
         to.push(draft);
         draft = from.pop();
+        picked = null;
         rule = -1;
         refresh();
     }

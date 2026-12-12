@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.client.gui.multiblock.editor;
 
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition;
 
@@ -10,12 +11,12 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.network.chat.Component;
 
-import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.function.Consumer;
@@ -65,23 +66,49 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
                        @Variant(id = "empty_id",
                                 source = "Enter an ID for this rule.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请填写该规则所需的 ID。")),
+                       @Variant(id = "selected_symbol",
+                                source = "Selected symbol",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选中的符号")),
+                       @Variant(id = "apply_to",
+                                source = "Apply to",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "作用范围")),
+                       @Variant(id = "cell",
+                                source = "Template cell · %s, %s, %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "模板此格 · %s, %s, %s")),
+                       @Variant(id = "all_cells",
+                                source = "All cells marked %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所有标为 %s 的位置")),
+                       @Variant(id = "template_tip",
+                                source = "W / H / D relative to the controller. Repeated instances share this cell.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "坐标为相对主机的宽 / 高 / 深。重复段和链式模块中的同一模板格会一起改变。")),
+                       @Variant(id = "stale",
+                                source = "Select the block again in the updated preview.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请在更新后的预览中重新选择方块。")),
                })
 final class PredicateForm {
 
     private PredicateForm() {}
 
     static Supplier<PatternDefinition> show(RuleForm form, PatternDefinition source, PatternDefinition draft,
-                                            char selected, Consumer<Character> select) {
+                                            char selected, @Nullable PatternLayoutCell picked,
+                                            Consumer<Character> select) {
         var symbols = new ObjectArrayList<Character>(draft.getPredicates().keySet());
         if (!symbols.contains('#')) symbols.add(Character.valueOf('#'));
         char token = symbols.contains(selected) ? selected : symbols.getFirst();
         var air = new PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(), ObjectList.of());
         var current = draft.getPredicates().getOrDefault(token, air);
-        var picker = form.select(tr("symbol"), symbols, token, key -> label(draft, key));
+        var picker = form.select(tr(picked == null ? "symbol" : "selected_symbol"), symbols, token,
+                key -> label(draft, key));
         picker.setOnValueChanged(key -> {
             picker.setValue(token, false);
             select.accept(key);
         });
+        var scope = picked == null ? null : form.choice(tr("apply_to"), ObjectList.of(true, false), true,
+                single -> single ? tr("cell", picked.width(), picked.height(), picked.depth()) :
+                        tr("all_cells", Character.toString(token)));
+        if (scope != null) scope.getStyle().tooltips(tr("template_tip"));
         var modes = ObjectArrayList.of("block", "block_tag", "part", "coil", "air", "any");
         if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
@@ -103,11 +130,9 @@ final class PredicateForm {
                 case "keep" -> current;
                 default -> predicate(mode.getValue(), id.getText().strip());
             };
-            var predicates = new Char2ObjectLinkedOpenHashMap<>(draft.getPredicates());
-            predicates.put(token, value.copy(value.getType(), current.getName(), value.getProperties(), aliases));
-            return draft.copy(draft.getKey(), draft.getAxes(), draft.getOrientation(), draft.getOrigin(),
-                    draft.getParameters(), draft.getFragments(), predicates, draft.getBody(), draft.getConstraints(),
-                    draft.getMeasurements(), draft.getSizeConstraints());
+            var edited = value.copy(value.getType(), current.getName(), value.getProperties(), aliases);
+            if (edited.equals(current)) return draft;
+            return DraftPalette.edit(draft, token, edited, scope != null && scope.getValue() ? picked : null);
         };
     }
 
