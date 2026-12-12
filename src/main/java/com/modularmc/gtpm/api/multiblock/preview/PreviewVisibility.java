@@ -93,10 +93,31 @@ public final class PreviewVisibility {
      * Cycles through controller-relative Y layers and then returns to the all-layer view.
      */
     public void layerNext() {
-        int index = allLayers ? 0 : layers.indexOf(visibleLayer) + 1;
-        allLayers = index == layers.size();
-        if (!allLayers) visibleLayer = layers.getInt(index);
+        stepLayer(1);
+    }
+
+    /** Move through ordered, possibly sparse Y coordinates. The all-layer view sits between both ends. */
+    public void stepLayer(int delta) {
+        int current = allLayers ? 0 : layers.indexOf(visibleLayer) + 1;
+        int next = Math.floorMod((long) current + delta, layers.size() + 1);
+        allLayers = next == 0;
+        if (!allLayers) visibleLayer = layers.getInt(next - 1);
         viewRevision++;
+    }
+
+    /** Return to the overview without discarding the selected structure or hatch highlighting. */
+    public void showAllLayers() {
+        allLayers = true;
+        viewRevision++;
+    }
+
+    /** Carry view filters between the compact and full-screen views without changing the build request. */
+    public void copyNavigationFrom(PreviewVisibility other) {
+        focusedStructure = other.focusedStructure;
+        highlightHatches = other.highlightHatches;
+        visibleLayer = other.visibleLayer;
+        allLayers = other.allLayers;
+        setPreview(preview);
     }
 
     /**

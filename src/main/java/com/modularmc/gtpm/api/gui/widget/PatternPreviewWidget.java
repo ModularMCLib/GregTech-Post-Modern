@@ -358,6 +358,7 @@ public final class PatternPreviewWidget extends UIElement {
         var parent = client.screen;
         var root = new PatternPreviewWidget(info, true);
         root.selectedStructure = selectedStructure;
+        root.preview.copyNavigationFrom(preview);
         root.pendingStructures.putAll(pendingStructures);
         root.dimensionTicks = dimensionTicks;
         pendingStructures.clear();
@@ -368,6 +369,7 @@ public final class PatternPreviewWidget extends UIElement {
             @Override
             public void onClose() {
                 selectedStructure = root.selectedStructure;
+                preview.copyNavigationFrom(root.preview);
                 pendingStructures.putAll(root.pendingStructures);
                 dimensionTicks = root.dimensionTicks;
                 root.pendingStructures.clear();

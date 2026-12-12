@@ -17,6 +17,7 @@ import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets;
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
@@ -246,20 +247,32 @@ import java.util.function.Consumer;
                                 source = "Main structure",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "主体结构")),
                        @Variant(id = "preview.button.hatches",
-                                source = "H",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "舱")),
+                                source = "Ports",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "舱位")),
                        @Variant(id = "preview.button.layer",
-                                source = "L:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层:%s")),
+                                source = "Y %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层 %s")),
                        @Variant(id = "preview.button.layer_all",
-                                source = "L:*",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层:*")),
+                                source = "All",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "全部层")),
                        @Variant(id = "preview.button.structure",
-                                source = "S",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "构")),
+                                source = "One",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "聚焦")),
                        @Variant(id = "preview.button.structure_all",
-                                source = "S:*",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "构:*")),
+                                source = "All",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合并")),
+                       @Variant(id = "preview.button.reset",
+                                source = "Reset",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "复位")),
+                       @Variant(id = "preview.tooltip.previous",
+                                source = "Previous layer",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上一层")),
+                       @Variant(id = "preview.tooltip.next",
+                                source = "Next layer",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下一层")),
+                       @Variant(id = "preview.tooltip.reset",
+                                source = "Reset camera and show all layers",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重置视角并显示全部层")),
                        @Variant(id = "preview.cell.conflict",
                                 source = "Conflicting structure targets",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构目标冲突")),
@@ -298,8 +311,8 @@ import java.util.function.Consumer;
                                 source = "Highlight positions that accept hatches",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "高亮可以替换为舱室的位置")),
                        @Variant(id = "preview.tooltip.layer",
-                                source = "Cycle visible layers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换可见层")),
+                                source = "Show all layers or start from the bottom",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示全部层或从底层开始查看")),
                        @Variant(id = "preview.tooltip.next_materials",
                                 source = "Next materials",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下一页材料")),
@@ -311,6 +324,7 @@ import java.util.function.Consumer;
 @NullMarked
 public final class ClientMultiblockPreviewElement extends UIElement {
 
+    private static final int TOOLBAR_HEIGHT = 22;
     private static final int MATERIAL_BAR_HEIGHT = 24;
 
     private PreviewVisibility state;
@@ -328,6 +342,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final GTButtonElement focusButton;
     private final GTButtonElement layerButton;
     private final GTButtonElement hatchButton;
+    private final GTButtonElement resetButton;
     private final GTLabelElement diagnosticLabel;
     private final boolean showAvailability;
     @Setter
@@ -362,9 +377,9 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         sourceLevel = clientLevel;
         previewLevel = new MultiblockPreviewLevel(clientLevel);
 
-        int sceneHeight = height - MATERIAL_BAR_HEIGHT;
+        int sceneHeight = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT;
         sceneAspect = (float) width / sceneHeight;
-        scene = new PreviewScene(0, 0, width, sceneHeight);
+        scene = new PreviewScene(0, TOOLBAR_HEIGHT, width, sceneHeight);
         scene.setAllowXEILookup(false);
         scene.setRenderFacing(false);
         scene.setRenderSelect(false);
@@ -403,34 +418,35 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         }
         addChild(materialViewport);
 
-        focusButton = navigationButton(width - 22, 4, "gtpm.multiblock.preview.tooltip.focus");
-        focusButton.setOnClick(event -> {
+        var previous = navigationButton(4, 16, "previous", () -> moveLayer(-1));
+        previous.setText("<", false);
+        layerButton = navigationButton(22, 38, "layer", () -> moveLayer(state.isAllLayers() ? 1 : 0));
+        var next = navigationButton(62, 16, "next", () -> moveLayer(1));
+        next.setText(">", false);
+        focusButton = navigationButton(width - 94, 24, "focus", () -> {
             state.focusNext();
             rebuildRenderedCore(false);
             updateNavigationText();
-            event.stopPropagation();
         });
-        addChild(focusButton);
-
-        layerButton = navigationButton(width - 22, 24, "gtpm.multiblock.preview.tooltip.layer");
-        layerButton.setOnClick(event -> {
-            state.layerNext();
-            rebuildRenderedCore(false);
-            updateNavigationText();
-            event.stopPropagation();
-        });
-        addChild(layerButton);
-
-        hatchButton = navigationButton(width - 22, 44, "gtpm.multiblock.preview.tooltip.hatches");
-        hatchButton.setText(Component.translatable("gtpm.multiblock.preview.button.hatches"));
-        hatchButton.setOnClick(event -> {
+        hatchButton = navigationButton(width - 68, 31, "hatches", () -> {
             state.setHighlightHatches(!state.isHighlightHatches());
             updateNavigationText();
-            event.stopPropagation();
         });
-        addChild(hatchButton);
+        hatchButton.setText(Component.translatable("gtpm.multiblock.preview.button.hatches"));
+        resetButton = navigationButton(width - 35, 31, "reset", () -> {
+            if (cameraControllerState != null) orientCamera(cameraControllerState);
+            state.showAllLayers();
+            clearCandidates();
+            rebuildRenderedCore(true);
+            updateNavigationText();
+        });
+        resetButton.setText(Component.translatable("gtpm.multiblock.preview.button.reset"));
+        resetButton.getStyle().tooltips(Component.translatable("gtpm.multiblock.preview.tooltip.reset"),
+                Component.translatable("gtpm.multiblock.preview.rotate"),
+                Component.translatable("gtpm.multiblock.preview.zoom"));
+        addChildren(previous, layerButton, next, focusButton, hatchButton, resetButton);
 
-        diagnosticLabel = new GTLabelElement(8, sceneHeight - 14, width - 16, 10, Component.empty());
+        diagnosticLabel = new GTLabelElement(8, height - MATERIAL_BAR_HEIGHT - 14, width - 16, 10, Component.empty());
         diagnosticLabel.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8));
         diagnosticLabel.setTextColor(0xffff6060);
         diagnosticLabel.setTextShadow(true);
@@ -439,7 +455,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         addChild(diagnosticLabel);
 
         predicateViewport.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                .left(4).top(4).width(18).height(sceneHeight - 8));
+                .left(4).top(TOOLBAR_HEIGHT + 4).width(18).height(sceneHeight - 8));
         predicateViewport.setOverflowVisible(false);
         predicateViewport.setAllowHitTest(false);
         predicateViewport.setDisplay(false);
@@ -450,13 +466,13 @@ public final class ClientMultiblockPreviewElement extends UIElement {
 
     public void resize(int width, int height) {
         getLayout().width(width).height(height);
-        int sceneHeight = height - (fullscreen ? 0 : MATERIAL_BAR_HEIGHT);
+        int sceneHeight = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT;
         sceneAspect = (float) width / sceneHeight;
         scene.getLayout().width(width).height(sceneHeight);
         materialViewport.getLayout().top(height - MATERIAL_BAR_HEIGHT + 1).width(width - 6);
-        focusButton.getLayout().left(width - (fullscreen ? 108 : 22)).top(fullscreen ? 8 : 4);
-        layerButton.getLayout().left(width - (fullscreen ? 88 : 22)).top(fullscreen ? 8 : 24);
-        hatchButton.getLayout().left(width - (fullscreen ? 68 : 22)).top(fullscreen ? 8 : 44);
+        focusButton.getLayout().left(width - 94);
+        hatchButton.getLayout().left(width - 68);
+        resetButton.getLayout().left(width - 35);
         diagnosticLabel.getLayout().top(height - MATERIAL_BAR_HEIGHT - 14).width(width - 16);
         layoutCandidates(height);
         fitCamera();
@@ -606,13 +622,13 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     private void layoutCandidates(int previewHeight) {
-        int rows = Math.max(1, (previewHeight - MATERIAL_BAR_HEIGHT - (fullscreen ? 38 : 8)) / 18);
+        int rows = Math.max(1, (previewHeight - MATERIAL_BAR_HEIGHT - TOOLBAR_HEIGHT - 8) / 18);
         int index = 0;
         for (var slot : predicateItems.keySet()) {
             slot.getLayout().left(index / rows * 18).top(index % rows * 18);
             index++;
         }
-        predicateViewport.getLayout().left(fullscreen ? 8 : 4).top(fullscreen ? 34 : 4)
+        predicateViewport.getLayout().left(4).top(TOOLBAR_HEIGHT + 4)
                 .width(Math.ceilDiv(index, rows) * 18).height(Math.min(index, rows) * 18);
     }
 
@@ -737,7 +753,22 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         if (onSelected != null) onSelected.accept(cell);
     }
 
+    private void moveLayer(int delta) {
+        if (delta == 0) state.showAllLayers();
+        else state.stepLayer(delta);
+        clearCandidates();
+        rebuildRenderedCore(false);
+        updateNavigationText();
+    }
+
+    public void copyNavigationFrom(ClientMultiblockPreviewElement other) {
+        state.copyNavigationFrom(other.state);
+        rebuildRenderedCore(false);
+        updateNavigationText();
+    }
+
     private void updateNavigationText() {
+        focusButton.setDisplay(state.getPreview().structures().size() > 1);
         String focus = state.getFocusedStructure();
         focusButton.setText(focus == null ?
                 Component.translatable("gtpm.multiblock.preview.button.structure_all") :
@@ -748,7 +779,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         layerButton.setText(state.isAllLayers() ?
                 Component.translatable("gtpm.multiblock.preview.button.layer_all") :
                 Component.translatable("gtpm.multiblock.preview.button.layer", state.getVisibleLayer()));
-        hatchButton.textStyle(style -> style.textColor(state.isHighlightHatches() ? 0xff167129 : 0xff404040));
+        MultiblockWidgets.selected(hatchButton, state.isHighlightHatches());
     }
 
     private static Component structureName(String name) {
@@ -832,14 +863,9 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         super.onRemoved();
     }
 
-    private static GTButtonElement navigationButton(int x, int y, String tooltipKey) {
-        GTButtonElement button = new GTButtonElement(x, y, 18, 18);
-        button.getLayout().paddingAll(1);
-        button.text.getLayout().marginAll(0).widthPercent(100).minWidth(0);
-        button.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8)
-                .textColor(0xff404040).textShadow(false).textWrap(TextWrap.HIDE));
-        button.setButtonTexture(GuiTextures.BUTTON);
-        button.style(style -> style.tooltips(Component.translatable(tooltipKey)));
+    private static GTButtonElement navigationButton(int x, int width, String key, Runnable click) {
+        var button = MultiblockWidgets.action(x, 4, width, Component.empty(), click);
+        button.getStyle().tooltips(Component.translatable("gtpm.multiblock.preview.tooltip." + key));
         return button;
     }
 
