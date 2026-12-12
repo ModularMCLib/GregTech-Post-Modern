@@ -121,7 +121,8 @@ final class PredicateForm {
         var part = PartRule.read(current);
         var modes = ObjectArrayList.of("block", "block_state", "block_tag", "part", "casing_part", "coil", "air",
                 "any");
-        if (!group && (source.getPredicates().containsKey(token) || token == '#' || token == ' ')) modes.add("scanned");
+        // Only named scan symbols have an original block state. A reserved void can have several origins.
+        if (!group && source.getPredicates().containsKey(token)) modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
         if (part != null && !part.casings().isEmpty()) type = "casing_part";
         if (!modes.contains(type) || type.equals("part") && part == null) {

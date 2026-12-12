@@ -106,7 +106,7 @@ public final class PatternEditor extends UIElement {
     private char symbol;
     private ObjectList<PatternLayoutCell> picked = ObjectList.of();
     private boolean dirty;
-    private boolean controllerOnly;
+    private boolean includesController;
 
     public PatternEditor(PatternDefinition source, PatternDefinition initial, ClientMultiblockPreviewElement preview,
                          Supplier<ObjectList<PatternLayoutCell>> selection, Consumer<PatternDefinition> validate,
@@ -164,10 +164,8 @@ public final class PatternEditor extends UIElement {
         }
         var cell = preview.primaryCell();
         if (cell != null) {
-            if (cell.renderState().isAir()) {
-                menu.item(tr("require_air"), () -> changeVoids(true, reveal));
-                menu.item(tr("allow_any"), () -> changeVoids(false, reveal));
-            }
+            if (preview.hasSelectedVoid(true)) menu.item(tr("require_air"), () -> changeVoids(true, reveal));
+            if (preview.hasSelectedVoid(false)) menu.item(tr("allow_any"), () -> changeVoids(false, reveal));
             menu.item(PreviewMenu.text("edit"), () -> {
                 reveal.run();
                 showSection("predicate");
@@ -226,7 +224,7 @@ public final class PatternEditor extends UIElement {
             char token = cell.token().charAt(0);
             if (token != '~' && token != '@') editable.add(cell);
         }
-        controllerOnly = !cells.isEmpty() && editable.isEmpty();
+        includesController = cells.size() != editable.size();
         picked = editable;
         if (!picked.isEmpty()) symbol = picked.getFirst().token().charAt(0);
     }
@@ -264,7 +262,7 @@ public final class PatternEditor extends UIElement {
         form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
             case "predicate" -> {
-                if (controllerOnly) {
+                if (includesController && picked.isEmpty()) {
                     form.notice(tr("locked"));
                     yield null;
                 }
@@ -280,7 +278,7 @@ public final class PatternEditor extends UIElement {
         };
         form.arrange();
         apply.setActive(pending != null);
-        message(tr("pick"), INK);
+        message(tr(includesController && !picked.isEmpty() ? "locked" : "pick"), INK);
     }
 
     private void changed() {

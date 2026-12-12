@@ -676,6 +676,16 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         return cells;
     }
 
+    /** Query a void action without copying a potentially volume-sized list of selected cells. */
+    public boolean hasSelectedVoid(boolean unrestricted) {
+        if (!spacesOnly) return false;
+        var positions = selection.positions().iterator();
+        while (positions.hasNext()) {
+            if (SpaceView.unrestricted(sceneCells.get(positions.nextLong())) == unrestricted) return true;
+        }
+        return false;
+    }
+
     public void clearSelection() {
         selection.clear();
         selectionChanged();
