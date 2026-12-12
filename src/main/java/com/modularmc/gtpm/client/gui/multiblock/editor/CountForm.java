@@ -93,6 +93,11 @@ final class CountForm {
         for (var entry : draft.getPredicates().char2ObjectEntrySet()) {
             keys.add("token:" + entry.getCharKey());
             keys.addAll(entry.getValue().getFacts());
+            var part = PartRule.read(entry.getValue());
+            if (part != null) {
+                keys.add("part");
+                keys.add("part." + part.ability());
+            }
         }
         keys.add("token:#");
         keys.add("token:~");

@@ -55,8 +55,8 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
                                 source = "Any block",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "任意方块")),
                        @Variant(id = "id",
-                                source = "Block, tag or ability ID",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块、标签或能力 ID")),
+                                source = "Block or tag ID",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块或标签 ID")),
                        @Variant(id = "facts",
                                 source = "Fact names (comma-separated)",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "事实标签（用逗号分隔）")),
@@ -109,19 +109,23 @@ final class PredicateForm {
                 single -> single ? tr("cell", picked.width(), picked.height(), picked.depth()) :
                         tr("all_cells", Character.toString(token)));
         if (scope != null) scope.getStyle().tooltips(tr("template_tip"));
-        var modes = ObjectArrayList.of("block", "block_state", "block_tag", "part", "coil", "air", "any");
+        var part = PartRule.read(current);
+        var modes = ObjectArrayList.of("block", "block_state", "block_tag", "part", "casing_part", "coil", "air",
+                "any");
         if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
-        if (!modes.contains(type)) {
+        if (part != null && !part.casing().isEmpty()) type = "casing_part";
+        if (!modes.contains(type) || type.equals("part") && part == null) {
             type = "keep";
             modes.addFirst(type);
         }
         var mode = form.choice(tr("test"), modes, type, RuleForm::tr);
-        var id = form.field(tr("id"), argument(current));
+        var id = form.field(tr("id"), part == null ? argument(current) : part.casing());
         form.visibleWhen(() -> needsId(mode.getValue()) || mode.getValue().equals("keep"));
         id.setActive(needsId(type));
         mode.setOnValueChanged(value -> id.setActive(needsId(value)));
         var facts = form.field(tr("facts"), String.join(", ", current.getFacts()));
+        var partFields = PartRule.show(form, mode, id, part);
         var state = new BlockStateFields(form, current, mode, id);
         return () -> {
             var aliases = Arrays.stream(facts.getText().split(",")).map(String::strip).filter(s -> !s.isEmpty())
@@ -129,6 +133,7 @@ final class PredicateForm {
             var value = switch (mode.getValue()) {
                 case "scanned" -> source.getPredicates().getOrDefault(token, air);
                 case "keep" -> current;
+                case "part", "casing_part" -> partFields.get();
                 case "block_state" -> state.predicate();
                 default -> predicate(mode.getValue(), id.getText().strip());
             };
@@ -151,7 +156,8 @@ final class PredicateForm {
     static Component label(PatternDefinition draft, char symbol) {
         var predicate = draft.getPredicates().get(symbol);
         if (predicate == null) return tr(symbol == '#' ? "air" : "any");
-        var value = argument(predicate);
+        var part = PartRule.read(predicate);
+        var value = part == null ? argument(predicate) : part.ability();
         return Component.literal(symbol + "  ·  " + (value.isEmpty() ? predicate.getType() : value));
     }
 
@@ -163,7 +169,8 @@ final class PredicateForm {
     }
 
     private static boolean needsId(String type) {
-        return type.equals("block") || type.equals("block_state") || type.equals("block_tag") || type.equals("part");
+        return type.equals("block") || type.equals("block_state") || type.equals("block_tag") ||
+                type.equals("casing_part");
     }
 
     private static PatternPredicateDefinition predicate(String type, String id) {
@@ -171,7 +178,6 @@ final class PredicateForm {
         Object2ObjectMap<String, Object> properties = switch (type) {
             case "block" -> Object2ObjectMaps.singleton("ids", id);
             case "block_tag" -> Object2ObjectMaps.singleton("tag", id);
-            case "part" -> Object2ObjectMaps.singleton("abilities", id);
             default -> Object2ObjectMaps.emptyMap();
         };
         return new PatternPredicateDefinition("gtpm:" + type, "", properties, ObjectList.of());
