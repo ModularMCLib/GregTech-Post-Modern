@@ -84,7 +84,7 @@ public final class PatternEditor extends UIElement {
     private final GTButtonElement back = action(0, 0, 60, tr("back"), this::back);
     private final GTButtonElement apply = action(0, 0, 60, tr("apply"), this::apply);
     private final GTLabelElement status = label(0, 0, 160, tr("pick")).setFontSize(8);
-    private static final ObjectList<String> SECTIONS = ObjectList.of("predicate", "repeat");
+    private static final ObjectList<String> SECTIONS = ObjectList.of("predicate", "repeat", "measure");
     private final ObjectList<GTButtonElement> tabs = new ObjectArrayList<>();
     private String section = "predicate";
     private int rule = -1;
@@ -172,6 +172,7 @@ public final class PatternEditor extends UIElement {
         pending = switch (section) {
             case "predicate" -> PredicateForm.show(form, source, draft, symbol, this::select);
             case "repeat" -> RepeatForm.show(form, draft, rule);
+            case "measure" -> MeasurementForm.show(form, draft, rule);
             default -> throw new IllegalStateException(section);
         };
         options.finish(layout.sideX(), layout.top(), layout.contentHeight());

@@ -122,6 +122,25 @@ final class PredicateForm {
         };
     }
 
+    static Supplier<Character> symbol(RuleForm form, Component label, PatternDefinition draft, char initial,
+                                      boolean allowAir) {
+        var values = new ObjectArrayList<>(draft.getPredicates().keySet());
+        if (allowAir && !values.contains('#')) values.add('#');
+        if (initial == 0) values.addFirst(Character.valueOf((char) 0));
+        char selected = values.contains(initial) ? initial : values.getFirst();
+        if (values.size() > 128) {
+            var input = form.field(label, Character.toString(selected));
+            return () -> {
+                var text = input.getText();
+                if (text.length() != 1 || !values.contains(text.charAt(0)))
+                    throw new IllegalArgumentException(tr("symbol").getString());
+                return text.charAt(0);
+            };
+        }
+        var picker = form.choice(label, values, selected, key -> key == 0 ? tr("keep") : label(draft, key));
+        return picker::getValue;
+    }
+
     static Component label(PatternDefinition draft, char symbol) {
         var predicate = draft.getPredicates().get(symbol);
         if (predicate == null) return tr(symbol == '#' ? "air" : "any");

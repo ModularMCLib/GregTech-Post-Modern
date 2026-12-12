@@ -5,6 +5,8 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin.Offset;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -22,6 +24,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -64,6 +67,31 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleIn
                        @Variant(id = "max",
                                 source = "Maximum",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")),
+                       @Variant(id = "dir",
+                                source = "Direction",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方向")),
+                       @Variant(id = "front",
+                                source = "Front",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "前")),
+                       @Variant(id = "back_dir",
+                                source = "Back",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "后")),
+                       @Variant(id = "up",
+                                source = "Up",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上")),
+                       @Variant(id = "down",
+                                source = "Down",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下")),
+                       @Variant(id = "left",
+                                source = "Left",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "左")),
+                       @Variant(id = "right",
+                                source = "Right",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右")),
+                       @Variant(id = "integer",
+                                source = "Enter an integer between %s and %s.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "请输入 %s 到 %s 之间的整数。")),
                })
 record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
                 Consumer<Supplier<PatternDefinition>> remove) {
@@ -97,19 +125,38 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
         return picker;
     }
 
+    static int integer(GTTextFieldElement input, int min, int max) {
+        try {
+            int value = Integer.parseInt(input.getText().strip());
+            if (value >= min && value <= max) return value;
+        } catch (NumberFormatException failure) {
+            throw new IllegalArgumentException(tr("integer", min, max).getString(), failure);
+        }
+        throw new IllegalArgumentException(tr("integer", min, max).getString());
+    }
+
+    Selector<PatternDirection> direction(Component label, PatternDirection value) {
+        return choice(label, ObjectList.of(PatternDirection.values()), value,
+                direction -> tr(direction == PatternDirection.BACK ? "back_dir" :
+                        direction.name().toLowerCase(Locale.ROOT)));
+    }
+
+    Supplier<Offset> offset(Component label, Offset value) {
+        panel.caption(label);
+        int y = panel.nextRow(ROW);
+        int step = (panel.rowWidth() + GAP) / 3;
+        var width = input(0, y, step - GAP, tr("width"), Integer.toString(value.getWidth()));
+        var height = input(step, y, step - GAP, tr("height"), Integer.toString(value.getHeight()));
+        var depth = input(2 * step, y, panel.rowWidth() - 2 * step, tr("depth"), Integer.toString(value.getDepth()));
+        return () -> new Offset(integer(depth, -128, 128), integer(height, -128, 128), integer(width, -128, 128));
+    }
+
     record Bounds(GTTextFieldElement lower, GTTextFieldElement upper) {
 
         int[] read(int min, int max) {
-            int first;
-            int last;
-            var error = tr("range", min, max);
-            try {
-                first = Integer.parseInt(lower.getText().strip());
-                last = Integer.parseInt(upper.getText().strip());
-            } catch (NumberFormatException invalid) {
-                throw new IllegalArgumentException(error.getString(), invalid);
-            }
-            if (first < min || last < first || last > max) throw new IllegalArgumentException(error.getString());
+            int first = integer(lower, min, max);
+            int last = integer(upper, min, max);
+            if (last < first) throw new IllegalArgumentException(tr("range", min, max).getString());
             return new int[] { first, last };
         }
     }
