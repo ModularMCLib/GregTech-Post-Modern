@@ -44,6 +44,7 @@ public final class StructurePlanner {
             materials.applyPlan(plan);
             return plan;
         }
+        if (!context.canonical()) observedCells = retainMatchingStates(pending, context, observedCells);
         CandidateSearch solver = new CandidateSearch(
                 noHatchMode && buildMode, materials, buildMode, context.canonical());
         int worldProblems = problems.size();
@@ -96,6 +97,40 @@ public final class StructurePlanner {
                 pending.options().mode(),
                 pending.repetitions(), pending.options().flipMode(), planned, materialCounts, problems);
         materials.applyPlan(result);
+        return result;
+    }
+
+    /** Keep the installed state's unbound properties (e.g. a bus facing) when the original rule accepts them. */
+    private static ObjectList<UnresolvedCell> retainMatchingStates(PendingStructure pending, ResolutionContext context,
+                                                                   ObjectList<UnresolvedCell> cells) {
+        var options = pending.options();
+        ObjectList<UnresolvedCell> result = cells;
+        try (var matcher = new StructureCellMatcher(context.controller(), options.structureName(),
+                options.flipMode())) {
+            for (int i = 0; i < cells.size(); i++) {
+                var cell = cells.get(i);
+                var observed = cell.observedState();
+                if (observed == null || observed.isAir() || cell.relativePos().equals(BlockPos.ZERO)) continue;
+                int match = -1;
+                for (int j = 0; j < cell.candidates().size(); j++) {
+                    var candidate = cell.candidates().get(j);
+                    if (observed.equals(candidate.state())) {
+                        match = -1;
+                        break;
+                    }
+                    if (match < 0 && observed.is(candidate.state().getBlock())) match = j;
+                }
+                if (match < 0 || !matcher.matches(cell.worldPos(), cell.predicate())) continue;
+                // Preserve the candidate's solver constraints and tier domain. Only its concrete state changes.
+                var candidates = new ObjectArrayList<>(cell.candidates());
+                var candidate = candidates.get(match);
+                candidates.set(match, new ResolvedCandidate(observed, candidate.blockInfo().withState(observed),
+                        candidate.limits(), candidate.hatch(), candidate.tierGroups(), candidate.order(),
+                        candidate.materialKey(), false, candidate.observation()));
+                if (result == cells) result = new ObjectArrayList<>(cells);
+                result.set(i, cell.withCandidates(candidates));
+            }
+        }
         return result;
     }
 

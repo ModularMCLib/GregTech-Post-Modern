@@ -108,12 +108,21 @@ public final class CandidateSearch {
                                                             ReferenceSet<Object> excludedLimits) {
         return cells.stream().map(cell -> {
             ObjectList<ResolvedCandidate> candidates = new ObjectArrayList<>();
+            ResolvedCandidate installed = null;
             for (ResolvedCandidate candidate : cell.candidates()) {
                 if (candidate.hatch()) {
                     for (ConstraintLimit limit : candidate.limits()) excludedLimits.add(limit.key());
+                    if (cell.observedState() != null && matchesCandidateDomain(cell, candidate, cell.observedState()))
+                        installed = candidate;
                 } else {
                     candidates.add(candidate);
                 }
+            }
+            // Skipping hatch placement must never convert an installed port back to a casing.
+            if (installed != null) {
+                return cell.withCandidates(ObjectList.of(new ResolvedCandidate(installed.state(), installed.blockInfo(),
+                        ObjectList.of(), true, installed.tierGroups(), installed.order(), null, false,
+                        installed.observation())));
             }
             // Skip positions with no non-hatch candidates without clearing occupied blocks.
             if (candidates.isEmpty()) candidates.add(ResolvedCandidate.wildcard());
