@@ -4,7 +4,6 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -21,7 +20,7 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.ROW;
 @NullMarked
 public final class MultiblockWidgets {
 
-    public static final int INK = 0xff32383e;
+    public static final int INK = 0xff181d23;
     public static final int ACCENT = 0xff075c72;
     public static final int SUCCESS = 0xff14632b;
     public static final int DANGER = 0xff982520;
@@ -67,9 +66,11 @@ public final class MultiblockWidgets {
     }
 
     public static void styleInput(GTTextFieldElement input) {
-        input.textFieldStyle(style -> style.fontSize(8).textColor(INK).textShadow(false)
-                .focusOverlay(IGuiTexture.EMPTY));
-        input.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
+        input.getLayout().paddingHorizontal(5).paddingVertical(2);
+        input.textFieldStyle(style -> style.fontSize(8).textColor(0xffffffff).textShadow(true)
+                .focusOverlay(GuiTextures.colorRect(0x303ac8ed)));
+        input.getStyle().backgroundTexture(GuiTextures.group(GuiTextures.BACKGROUND_INVERSE,
+                GuiTextures.colorRect(0x50000000)));
     }
 
     public static Component text(String key, Object... arguments) {

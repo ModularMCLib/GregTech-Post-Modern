@@ -43,7 +43,6 @@ public final class MultiblockOptions extends GTScrollerViewElement {
     private final ObjectList<GTTextFieldElement> inputs = new ObjectArrayList<>();
     private int width;
     private int y;
-    private boolean expanded;
 
     public MultiblockOptions() {
         getLayout().paddingAll(GAP);
@@ -68,7 +67,6 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         clearAllScrollViewChildren();
         controls.clear();
         inputs.clear();
-        this.expanded = expanded;
         width = panelWidth - 2 * GAP - SCROLL - 2;
         y = 0;
         getStyle().backgroundTexture(expanded ? new ColorRectTexture(0xb020252b) : GuiTextures.BACKGROUND_INVERSE);
@@ -103,8 +101,7 @@ public final class MultiblockOptions extends GTScrollerViewElement {
     }
 
     public GTLabelElement caption(Component value) {
-        var title = label(0, y, width, value).setFontSize(8).setTextColor(expanded ? 0xffffffff : INK);
-        title.setTextShadow(expanded);
+        var title = label(0, y, width, value).setFontSize(8).setTextColor(0xffffffff).setTextShadow(true);
         addScrollViewChild(title);
         y += 12;
         return title;
@@ -138,8 +135,7 @@ public final class MultiblockOptions extends GTScrollerViewElement {
     public void step(Component value, Runnable previous, Runnable next, boolean canGoBack, boolean canGoForward) {
         int top = nextRow(ROW);
         var name = label(ROW + 2, top + 3, width - 2 * (ROW + 2), value).setFontSize(8)
-                .setTextAlignHorizontal(Horizontal.CENTER).setTextColor(expanded ? 0xffffffff : INK);
-        name.setTextShadow(expanded);
+                .setTextAlignHorizontal(Horizontal.CENTER).setTextColor(0xffffffff).setTextShadow(true);
         addScrollViewChild(name);
         stepButton(0, top, "<", previous, canGoBack, value);
         stepButton(width - ROW, top, ">", next, canGoForward, value);
@@ -231,20 +227,28 @@ public final class MultiblockOptions extends GTScrollerViewElement {
                             repeat.minimum(), repeat.maximum())),
                     value -> resize.accept(dimension, value), editing);
         }
+        var measurements = pattern.getMeasurementValues(choices);
         for (var measurement : pattern.getMeasurements()) {
             String parameter = measurement.getParameter();
-            int value = choices.containsKey("@measure:" + parameter) ?
-                    Integer.parseInt(choices.get("@measure:" + parameter)) :
-                    measurement.getMinimum();
+            int value = measurements.getInt(parameter);
             int min = measurement.getMinimum();
             int max = measurement.getMaximum();
             var title = parameter.equals(measurement.getDirection().name().toLowerCase(Locale.ROOT)) ?
                     text("measure." + parameter) : Component.literal(parameter);
-            caption(title).getStyle().tooltips(title, text("repeat_range", min, max));
-            step(Component.literal(Integer.toString(value)),
-                    () -> choose.accept("@measure:" + parameter, Integer.toString(value - 1)),
-                    () -> choose.accept("@measure:" + parameter, Integer.toString(value + 1)), value > min,
-                    value < max);
+            var range = text("repeat_range", min, max);
+            int top = nextRow(ROW);
+            int split = width - 54;
+            var name = label(0, top + 3, split - 2, title).setFontSize(8).setTextColor(0xffffffff).setTextShadow(true);
+            name.getStyle().tooltips(title, range);
+            var number = label(split + ROW, top + 3, 22, Component.literal(Integer.toString(value)))
+                    .setFontSize(8).setTextColor(0xffffffff).setTextShadow(true)
+                    .setTextAlignHorizontal(Horizontal.CENTER);
+            number.getStyle().tooltips(title, range);
+            addScrollViewChildren(name, number);
+            stepButton(split, top, "-", () -> choose.accept("@measure:" + parameter, Integer.toString(value - 1)),
+                    value > min, range);
+            stepButton(width - ROW, top, "+", () -> choose.accept("@measure:" + parameter, Integer.toString(value + 1)),
+                    value < max, range);
         }
         for (var choice : pattern.getChoiceDescriptors()) {
             var values = choice.alternatives();
