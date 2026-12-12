@@ -10,10 +10,12 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
+import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
@@ -145,6 +147,9 @@ public final class StructureExportPage extends UIElement {
     private @Nullable StructureScan scan;
     private @Nullable DraftPreview draft;
     private boolean scanning;
+    private @Nullable PatternEditor editor;
+    private boolean editing;
+    private int confirmTicks;
     private final ClientMultiblockPreviewElement preview;
     private StructureDefinitionType format = StructureDefinitionType.BINARY_ZSTD;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
@@ -171,6 +176,7 @@ public final class StructureExportPage extends UIElement {
         var empty = new StructurePreview(GTPM.id("structure_exporter"), "export", false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of());
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
+        preview.setOnSelected(this::edit);
         export.textStyle(style -> style.textColor(SUCCESS));
         folder.setActive(false);
         guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
@@ -181,8 +187,19 @@ public final class StructureExportPage extends UIElement {
     private Size resize(Size screen) {
         int width = Math.min(456, screen.getWidth() - 8);
         int height = Math.min(270, screen.getHeight() - 8);
-        layout = new MultiblockLayout(width, height - STEP, false, Math.clamp(width / 3, 116, 148));
+        place(width, height);
+        reload();
+        return Size.of(width, height);
+    }
+
+    private void place(int width, int height) {
+        int sidebar = editing ? Math.min(width - 188, 192) : Math.clamp(width / 3, 116, 148);
+        layout = new MultiblockLayout(width, height - STEP, false, sidebar);
         layout.placePreview(preview);
+        if (editing) {
+            editor.resize(layout);
+            return;
+        }
         int footer = height - STEP;
         int half = (layout.sidebar() - GAP) / 2;
         UITemplate.setBounds(folder, layout.sideX(), footer, half, ROW);
@@ -192,20 +209,55 @@ public final class StructureExportPage extends UIElement {
         UITemplate.setBounds(definitionTab, layout.sideX() + half + GAP, GAP, layout.sidebar() - half - GAP, ROW);
         UITemplate.setBounds(guide, GAP, layout.top(), layout.previewWidth(), layout.contentHeight());
         title.getLayout().width(layout.previewWidth() - 4);
-        reload();
-        return Size.of(width, height);
+    }
+
+    private void edit(@Nullable Cell cell) {
+        if (!scanning || saving || draft == null || scan == null) return;
+        if (editor == null) {
+            editor = new PatternEditor(scan.definition(), definition -> {
+                var resolved = DraftPreview.compile(scan, definition);
+                showPreview(resolved.preview());
+                draft = resolved;
+            }, () -> {
+                setEditing(false);
+                reload();
+            });
+            addChild(editor);
+        }
+        if (!editing) setEditing(true);
+        if (cell != null) editor.pick(draft.locate(scan, cell));
+    }
+
+    private void setEditing(boolean active) {
+        editing = active;
+        confirmTicks = 0;
+        for (var element : ObjectList.of(title, scanTab, definitionTab, options, status, folder, export))
+            element.setDisplay(!active);
+        editor.setDisplay(active);
+        place(layout.width(), layout.height() + STEP);
     }
 
     private void switchTab(boolean scanMode) {
         if (scanning == scanMode || saving) return;
         scanning = scanMode;
         inputTicks = 0;
+        confirmTicks = 0;
         options.verticalScroller.setNormalizedValue(0);
         reload();
     }
 
     private void reload() {
         generation = StructurePatternRegistry.generation();
+        if (editing) {
+            try {
+                draft = DraftPreview.compile(scan, editor.definition());
+                showPreview(draft.preview());
+                return;
+            } catch (RuntimeException failure) {
+                GTPM.LOGGER.error("Cannot restore structure editor for {}", selection, failure);
+                setEditing(false);
+            }
+        }
         options.begin(layout.sidebar(), false);
         selected(scanTab, scanning);
         selected(definitionTab, !scanning);
@@ -251,11 +303,9 @@ public final class StructureExportPage extends UIElement {
             showGuide(tr("select_help"));
             return;
         }
-        options.row(tr("rescan"), () -> {
-            scan = null;
-            draft = null;
-            reload();
-        }).getStyle().tooltips(tr("markers", selection.first().toShortString(), selection.second().toShortString()));
+        options.row(confirmTicks > 0 ? Component.translatable("gtpm.multiblock.editor.confirm_scan") : tr("rescan"),
+                this::rescan).getStyle().tooltips(tr("markers", selection.first().toShortString(),
+                        selection.second().toShortString()));
         if (scan == null) {
             scan = StructureScan.capture(Minecraft.getInstance().level, selection);
             if (owner == null) {
@@ -263,13 +313,38 @@ public final class StructureExportPage extends UIElement {
                 info = new MultiblockInfo(owner);
             }
         }
-        if (draft == null) draft = DraftPreview.compile(scan, scan.definition());
+        if (draft == null) draft = DraftPreview.compile(scan, editor == null ? scan.definition() : editor.definition());
         heading(scan.owner());
         options.caption(tr("anchor", scan.origin().toShortString()));
         options.caption(tr("blocks", scan.blocks(), scan.definition().getPredicates().size())).getStyle()
                 .tooltips(tr("snapshot"));
+        options.row(Component.translatable("gtpm.multiblock.editor.edit"), () -> edit(null))
+                .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
         formatOptions(draft.definition().getKey(), true);
         showPreview(draft.preview());
+    }
+
+    private void rescan() {
+        if (saving) return;
+        if (editor != null && editor.modified() && confirmTicks == 0) {
+            confirmTicks = 60;
+            reload();
+            return;
+        }
+        try {
+            var captured = StructureScan.capture(Minecraft.getInstance().level, selection);
+            var resolved = DraftPreview.compile(captured, captured.definition());
+            scan = captured;
+            draft = resolved;
+            if (editor != null) {
+                removeChild(editor);
+                editor = null;
+            }
+            confirmTicks = 0;
+            reload();
+        } catch (RuntimeException failure) {
+            feedback(tr("unavailable", failure.getMessage()), DANGER);
+        }
     }
 
     private void showPreview(StructurePreview resolved) {
@@ -354,7 +429,8 @@ public final class StructureExportPage extends UIElement {
         if (generation != StructurePatternRegistry.generation()) {
             draft = null;
             reload();
-        } else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0) reload();
+        } else if (confirmTicks > 0 && --confirmTicks == 0) reload();
+        else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0) reload();
     }
 
     private void write() {

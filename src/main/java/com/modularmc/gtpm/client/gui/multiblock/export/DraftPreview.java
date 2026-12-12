@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.MaterialAllocation;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlanAssembly;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner;
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
@@ -36,6 +37,16 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         var options = new StructureRequest(key.structureName(), repetitions, Object2ObjectMaps.emptyMap(),
                 false, StructureOperation.BUILD, Object2ObjectMaps.emptyMap());
         return resolve(scan, definition, pattern, options);
+    }
+
+    PatternLayoutCell locate(StructureScan scan, StructurePreview.Cell selected) {
+        var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
+        for (var cell : expanded.getCells()) {
+            var offset = pattern.getActualRelativeOffset(cell.width(), cell.height(), cell.depth(),
+                    scan.front(), scan.up(), request.flipMode());
+            if (offset.equals(selected.relativePos())) return cell;
+        }
+        throw new IllegalStateException("No source cell at " + selected.relativePos());
     }
 
     private static DraftPreview resolve(StructureScan scan, PatternDefinition definition, MultiBlockPattern pattern,

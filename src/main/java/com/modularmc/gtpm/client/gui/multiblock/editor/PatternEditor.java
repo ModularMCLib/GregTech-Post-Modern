@@ -1,0 +1,208 @@
+package com.modularmc.gtpm.client.gui.multiblock.editor;
+
+import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.Variant;
+
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.math.Size;
+
+import net.minecraft.network.chat.Component;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
+import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
+
+/** Edits only the local source. Every history transition must produce a valid preview before it takes effect. */
+@NullMarked
+@TransVariants(keyPrefix = "gtpm.multiblock.editor",
+               value = {
+                       @Variant(id = "predicate",
+                                source = "Predicates",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "谓词")),
+                       @Variant(id = "edit",
+                                source = "Edit rules",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "编辑规则")),
+                       @Variant(id = "undo",
+                                source = "Undo",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "撤销")),
+                       @Variant(id = "redo",
+                                source = "Redo",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重做")),
+                       @Variant(id = "back",
+                                source = "Back to export",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "返回导出")),
+                       @Variant(id = "apply",
+                                source = "Apply",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "应用")),
+                       @Variant(id = "discard",
+                                source = "Discard input",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "放弃输入")),
+                       @Variant(id = "dirty",
+                                source = "Apply or discard the current input first.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请先应用或放弃当前输入。")),
+                       @Variant(id = "applied",
+                                source = "Updated the preview.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已更新预览。")),
+                       @Variant(id = "pick",
+                                source = "Click a block to select its symbol.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "点击预览中的方块可选中对应符号。")),
+                       @Variant(id = "locked",
+                                source = "The controller is the fixed origin.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "主机是结构原点，不能替换。")),
+                       @Variant(id = "confirm_scan",
+                                source = "Discard edits and rescan?",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "放弃编辑并重新扫描？")),
+               })
+public final class PatternEditor extends UIElement {
+
+    private final PatternDefinition source;
+    private final Consumer<PatternDefinition> validate;
+    private final Runnable close;
+    private final ObjectArrayList<PatternDefinition> undo = new ObjectArrayList<>();
+    private final ObjectArrayList<PatternDefinition> redo = new ObjectArrayList<>();
+    private final MultiblockOptions options = new MultiblockOptions();
+    private final GTButtonElement previous = action(0, 0, 36, tr("undo"), () -> move(undo, redo));
+    private final GTButtonElement next = action(0, 0, 36, tr("redo"), () -> move(redo, undo));
+    private final GTButtonElement back = action(0, 0, 60, tr("back"), this::back);
+    private final GTButtonElement apply = action(0, 0, 60, tr("apply"), this::apply);
+    private final GTLabelElement status = label(0, 0, 160, tr("pick")).setFontSize(8);
+    private final GTLabelElement title = label(6, 7, 160, tr("predicate"));
+    private PatternDefinition draft;
+    private @Nullable Supplier<PatternDefinition> pending;
+    private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
+    private char symbol;
+    private boolean dirty;
+
+    public PatternEditor(PatternDefinition source, Consumer<PatternDefinition> validate, Runnable close) {
+        this.source = source;
+        draft = source;
+        this.validate = validate;
+        this.close = close;
+        setAllowHitTest(false);
+        apply.textStyle(style -> style.textColor(SUCCESS));
+        addChildren(title, options, previous, next, status, back, apply);
+    }
+
+    public PatternDefinition definition() {
+        return draft;
+    }
+
+    public boolean modified() {
+        return draft != source;
+    }
+
+    public void resize(MultiblockLayout layout) {
+        this.layout = layout;
+        int footer = layout.height();
+        UITemplate.setBounds(this, 0, 0, layout.width(), footer + STEP);
+        UITemplate.setBounds(previous, GAP, footer, 36, ROW);
+        UITemplate.setBounds(next, GAP + 40, footer, 36, ROW);
+        UITemplate.setBounds(status, 86, footer + 3, layout.previewWidth() - 84, 10);
+        int half = (layout.sidebar() - GAP) / 2;
+        UITemplate.setBounds(back, layout.sideX(), footer, half, ROW);
+        UITemplate.setBounds(apply, layout.sideX() + half + GAP, footer, layout.sidebar() - GAP - half, ROW);
+        refresh();
+    }
+
+    public void pick(PatternLayoutCell cell) {
+        char token = cell.token().charAt(0);
+        if (token == '~' || token == '@') {
+            message(tr("locked"), INK);
+            return;
+        }
+        select(token);
+    }
+
+    private void select(char token) {
+        if (dirty) {
+            message(tr("dirty"), DANGER);
+            return;
+        }
+        symbol = token;
+        refresh();
+    }
+
+    private void refresh() {
+        dirty = false;
+        back.setText(tr("back"));
+        previous.setActive(!undo.isEmpty());
+        next.setActive(!redo.isEmpty());
+        options.begin(layout.sidebar(), false);
+        var form = new RuleForm(options, this::changed);
+        pending = PredicateForm.show(form, source, draft, symbol, this::select);
+        options.finish(layout.sideX(), layout.top(), layout.contentHeight());
+        message(tr("pick"), INK);
+    }
+
+    private void changed() {
+        if (dirty) return;
+        dirty = true;
+        previous.setActive(false);
+        next.setActive(false);
+        back.setText(tr("discard"));
+        message(tr("dirty"), ACCENT);
+    }
+
+    private void back() {
+        if (dirty) refresh();
+        else close.run();
+    }
+
+    private void apply() {
+        if (pending == null) return;
+        try {
+            var value = pending.get();
+            if (!value.equals(draft)) {
+                validate.accept(value);
+                if (undo.size() == 16) undo.removeFirst();
+                undo.push(draft);
+                redo.clear();
+                draft = value;
+            }
+        } catch (RuntimeException failure) {
+            error(failure);
+            return;
+        }
+        refresh();
+        message(tr("applied"), SUCCESS);
+    }
+
+    private void move(ObjectArrayList<PatternDefinition> from, ObjectArrayList<PatternDefinition> to) {
+        if (dirty || from.isEmpty()) return;
+        try {
+            validate.accept(from.top());
+        } catch (RuntimeException failure) {
+            error(failure);
+            return;
+        }
+        to.push(draft);
+        draft = from.pop();
+        refresh();
+    }
+
+    private void error(RuntimeException failure) {
+        message(Component.literal(failure.getMessage() == null ? failure.toString() : failure.getMessage()), DANGER);
+    }
+
+    private void message(Component text, int color) {
+        status.setValue(text).setTextColor(color);
+        status.getStyle().tooltips(text);
+    }
+}

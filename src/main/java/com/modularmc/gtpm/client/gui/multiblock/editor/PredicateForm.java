@@ -1,0 +1,153 @@
+package com.modularmc.gtpm.client.gui.multiblock.editor;
+
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition;
+
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.Variant;
+
+import net.minecraft.network.chat.Component;
+
+import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+import org.jspecify.annotations.NullMarked;
+
+import java.util.Arrays;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
+
+@NullMarked
+@TransVariants(keyPrefix = "gtpm.multiblock.editor",
+               value = {
+                       @Variant(id = "symbol",
+                                source = "Symbol · all matching cells",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "符号 · 所有同符号方块")),
+                       @Variant(id = "test",
+                                source = "Match by",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "匹配方式")),
+                       @Variant(id = "block",
+                                source = "Block",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块")),
+                       @Variant(id = "scanned",
+                                source = "Original scan",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "扫描时的方块状态")),
+                       @Variant(id = "block_tag",
+                                source = "Block tag",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块标签")),
+                       @Variant(id = "part",
+                                source = "Part ability",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "部件能力")),
+                       @Variant(id = "coil",
+                                source = "Heating coil",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈")),
+                       @Variant(id = "air",
+                                source = "Air",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空气")),
+                       @Variant(id = "any",
+                                source = "Any block",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "任意方块")),
+                       @Variant(id = "id",
+                                source = "Block, tag or ability ID",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块、标签或能力 ID")),
+                       @Variant(id = "facts",
+                                source = "Fact names (comma-separated)",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "事实标签（用逗号分隔）")),
+                       @Variant(id = "keep",
+                                source = "Keep current rule",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "保留当前规则")),
+                       @Variant(id = "empty_id",
+                                source = "Enter an ID for this rule.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请填写该规则所需的 ID。")),
+               })
+final class PredicateForm {
+
+    private PredicateForm() {}
+
+    static Supplier<PatternDefinition> show(RuleForm form, PatternDefinition source, PatternDefinition draft,
+                                            char selected, Consumer<Character> select) {
+        var symbols = new ObjectArrayList<Character>(draft.getPredicates().keySet());
+        if (!symbols.contains('#')) symbols.add(Character.valueOf('#'));
+        char token = symbols.contains(selected) ? selected : symbols.getFirst();
+        var air = new PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(), ObjectList.of());
+        var current = draft.getPredicates().getOrDefault(token, air);
+        if (symbols.size() <= 128) {
+            var picker = form.select(tr("symbol"), symbols, token, key -> label(draft, key));
+            picker.setOnValueChanged(key -> {
+                picker.setValue(token, false);
+                select.accept(key);
+            });
+        } else {
+            int index = symbols.indexOf(token);
+            form.panel().caption(tr("symbol"));
+            form.panel().step(label(draft, token), () -> select.accept(symbols.get(index - 1)),
+                    () -> select.accept(symbols.get(index + 1)), index > 0, index + 1 < symbols.size());
+        }
+        var modes = ObjectArrayList.of("block", "block_tag", "part", "coil", "air", "any");
+        if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
+        String type = current.getType().substring(current.getType().indexOf(':') + 1);
+        if (!modes.contains(type)) {
+            type = "keep";
+            modes.addFirst(type);
+        }
+        var mode = form.select(tr("test"), modes, type, RuleForm::tr);
+        var id = form.field(tr("id"), argument(current));
+        var facts = form.field(tr("facts"), String.join(", ", current.getFacts()));
+        mode.setOnValueChanged(value -> {
+            form.changed().run();
+            id.setActive(needsId(value));
+            if (!needsId(value)) id.setText("", false);
+            else if (id.getText().isBlank()) id.setText(argument(current), false);
+        });
+        id.setActive(needsId(type));
+        return () -> {
+            var aliases = Arrays.stream(facts.getText().split(",")).map(String::strip).filter(s -> !s.isEmpty())
+                    .distinct().collect(ObjectArrayList.toList());
+            var value = switch (mode.getValue()) {
+                case "scanned" -> source.getPredicates().getOrDefault(token, air);
+                case "keep" -> current;
+                default -> predicate(mode.getValue(), id.getText().strip());
+            };
+            var predicates = new Char2ObjectLinkedOpenHashMap<>(draft.getPredicates());
+            predicates.put(token, value.copy(value.getType(), current.getName(), value.getProperties(), aliases));
+            return draft.copy(draft.getKey(), draft.getAxes(), draft.getOrientation(), draft.getOrigin(),
+                    draft.getParameters(), draft.getFragments(), predicates, draft.getBody(), draft.getConstraints(),
+                    draft.getMeasurements(), draft.getSizeConstraints());
+        };
+    }
+
+    static Component label(PatternDefinition draft, char symbol) {
+        var predicate = draft.getPredicates().get(symbol);
+        if (predicate == null) return tr(symbol == '#' ? "air" : "any");
+        var value = argument(predicate);
+        return Component.literal(symbol + "  ·  " + (value.isEmpty() ? predicate.getType() : value));
+    }
+
+    private static String argument(PatternPredicateDefinition predicate) {
+        for (var field : ObjectList.of("ids", "block", "tag", "abilities")) {
+            if (predicate.getProperties().get(field) instanceof String value) return value;
+        }
+        return "";
+    }
+
+    private static boolean needsId(String type) {
+        return type.equals("block") || type.equals("block_tag") || type.equals("part");
+    }
+
+    private static PatternPredicateDefinition predicate(String type, String id) {
+        if (needsId(type) && id.isEmpty()) throw new IllegalArgumentException(tr("empty_id").getString());
+        Object2ObjectMap<String, Object> properties = switch (type) {
+            case "block" -> Object2ObjectMaps.singleton("ids", id);
+            case "block_tag" -> Object2ObjectMaps.singleton("tag", id);
+            case "part" -> Object2ObjectMaps.singleton("abilities", id);
+            default -> Object2ObjectMaps.emptyMap();
+        };
+        return new PatternPredicateDefinition("gtpm:" + type, "", properties, ObjectList.of());
+    }
+}
