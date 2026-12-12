@@ -111,8 +111,8 @@ public final class PreviewRenderer extends ImmediateWorldSceneRenderer {
     }
 
     /** Read-only camera for screen-space selection during this frame on the render thread. */
-    public Matrix4fc viewProjection() {
-        return transform;
+    public Matrix4fc inverseViewProjection() {
+        return inverse;
     }
 
     /** Picks against the viewport and camera from the last rendered frame. */

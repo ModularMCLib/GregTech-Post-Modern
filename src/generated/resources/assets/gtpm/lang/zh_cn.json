@@ -3608,7 +3608,7 @@
     "gtpm.multiblock.power_substation.time_to_fill": "§7预计充满时间：%s",
     "gtpm.multiblock.power_substation.time_years": "%s年",
     "gtpm.multiblock.power_substation.under_one_hour_left": "不到一小时就会完全耗光！",
-    "gtpm.multiblock.preview.box": "左键框选，Shift 追加，Ctrl 切换选中。",
+    "gtpm.multiblock.preview.box": "拖动选择两个角，滚轮调整深度。Shift 追加，Ctrl 切换。",
     "gtpm.multiblock.preview.button.hatches": "舱位",
     "gtpm.multiblock.preview.button.layer": "层 %s",
     "gtpm.multiblock.preview.button.layer_all": "全部层",

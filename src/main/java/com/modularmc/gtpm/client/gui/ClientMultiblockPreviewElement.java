@@ -21,6 +21,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewOutlines;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
+import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume;
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
@@ -124,9 +125,9 @@ import java.util.function.Consumer;
                                 source = "Drag with the right button to rotate",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住右键拖动以旋转")),
                        @Variant(id = "preview.box",
-                                source = "Drag to select. Shift adds and Ctrl toggles blocks.",
+                                source = "Drag between blocks. Scroll to adjust depth. Shift adds and Ctrl toggles.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "左键框选，Shift 追加，Ctrl 切换选中。")),
+                                                            text = "拖动选择两个角，滚轮调整深度。Shift 追加，Ctrl 切换。")),
                        @Variant(id = "preview.selected",
                                 source = "%s selected",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已选 %s 格")),
@@ -236,6 +237,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final LongList loadedPositions = new LongArrayList();
     private final PreviewSelection selection = new PreviewSelection();
     private final PreviewOutlines outlines = new PreviewOutlines();
+    private @Nullable SelectionVolume dragSize;
     private final GTLabelElement selectedCount = new GTLabelElement(7, TOOLBAR_HEIGHT + 4, 92, 10, Component.empty());
     private LongList renderedPositions = LongList.of();
     private final PreviewCellRenderHook renderHook = new PreviewCellRenderHook();
@@ -270,7 +272,8 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         scene.setAllowXEILookup(false);
         scene.setRenderFacing(false);
         scene.setRenderSelect(false);
-        scene.setAfterWorldRender(ignored -> outlines.draw(selection, state.isHighlightHatches()));
+        scene.setAfterWorldRender(ignored -> outlines.draw(selection, state.isHighlightHatches(), scene.activeVolume(),
+                scene.selectionMode()));
         scene.addEventListener(UIEvents.HOVER_TOOLTIPS, this::addCellTooltips);
         addChild(scene);
         selectedCount.setFontSize(8).setTextColor(0xff8effbb).setTextShadow(true);
@@ -665,6 +668,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private void updateSelectionCount() {
         int size = selection.positions().size();
         selectedCount.setDisplay(size > 0);
+        selectedCount.setTextColor(0xff8effbb);
         if (size > 0) selectedCount.setValue(Component.translatable("gtpm.multiblock.preview.selected", size));
     }
 
@@ -733,7 +737,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     public void copyNavigationFrom(ClientMultiblockPreviewElement other) {
-        selection.select(other.selection.positions(), PreviewSelection.Mode.REPLACE);
+        selection.copyFrom(other.selection);
         state.copyNavigationFrom(other.state);
         if (removed) return;
         rebuildRenderedCore(false);
@@ -803,6 +807,17 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     @Override
     public void drawBackgroundAdditional(GUIContext context) {
         if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(false);
+        var volume = scene.activeVolume();
+        if (volume != dragSize) {
+            dragSize = volume;
+            if (volume == null) updateSelectionCount();
+            else {
+                selectedCount.setDisplay(true);
+                selectedCount.setTextColor(0xffffffff);
+                selectedCount
+                        .setValue(Component.literal(volume.width() + " × " + volume.height() + " × " + volume.depth()));
+            }
+        }
         if (updateJEIMaterial != null) updateJEIMaterial.accept(getHoveredItem(materialViewport));
         if (updateJEIPredicate != null) updateJEIPredicate.accept(getHoveredItem(predicateViewport));
         super.drawBackgroundAdditional(context);

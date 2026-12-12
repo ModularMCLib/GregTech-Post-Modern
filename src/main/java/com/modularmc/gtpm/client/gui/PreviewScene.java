@@ -1,10 +1,11 @@
 package com.modularmc.gtpm.client.gui;
 
 import com.modularmc.gtpm.api.gui.element.GTSceneElement;
-import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection.Mode;
+import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume;
+import com.modularmc.gtpm.client.gui.multiblock.selection.VolumeDrag;
 import com.modularmc.gtpm.client.renderer.preview.PreviewRenderer;
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook;
@@ -35,8 +36,6 @@ import java.util.function.Consumer;
 @NullMarked
 public final class PreviewScene extends GTSceneElement {
 
-    private static final ColorRectTexture BOX = new ColorRectTexture(0x3237dc98);
-    private static final ColorRectTexture EDGE = new ColorRectTexture(0xff6df5b2);
     private static final float DRAG_THRESHOLD = 3;
 
     private final PreviewSelection selection;
@@ -48,6 +47,9 @@ public final class PreviewScene extends GTSceneElement {
     private Mode mode = Mode.REPLACE;
     private int pressed = -1;
     private boolean moved;
+    private SelectionVolume bounds = new SelectionVolume(BlockPos.ZERO, BlockPos.ZERO);
+    private @Nullable VolumeDrag volumeDrag;
+    private @Nullable SelectionVolume activeVolume;
 
     public PreviewScene(int x, int y, int width, int height, PreviewSelection selection, Runnable selectionChanged,
                         Consumer<Vector2f> contextMenu) {
@@ -96,6 +98,8 @@ public final class PreviewScene extends GTSceneElement {
                 new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
         ((PreviewRenderer) renderer).setBlocks(positions, bounds, hook);
         this.positions = positions;
+        if (!positions.isEmpty()) this.bounds = new SelectionVolume(new BlockPos(minX, minY, minZ),
+                new BlockPos(maxX, maxY, maxZ));
         cancelGesture();
         lastHoverPosFace = null;
         if (resetCamera) {
@@ -117,17 +121,6 @@ public final class PreviewScene extends GTSceneElement {
         super.drawBackgroundAdditional(context);
         // LDLib finishes the trace after drawing the world and its overlays.
         lastHoverPosFace = isHover() && !dragging && renderer != null ? faceOf(renderer.getLastTraceResult()) : null;
-        if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) {
-            float x = getContentX() + Math.min(start.x, end.x);
-            float y = getContentY() + Math.min(start.y, end.y);
-            float width = Math.max(1, Math.abs(start.x - end.x));
-            float height = Math.max(1, Math.abs(start.y - end.y));
-            context.drawTexture(BOX, x, y, width, height);
-            context.drawTexture(EDGE, x, y, width, 1);
-            context.drawTexture(EDGE, x, y + height - 1, width, 1);
-            context.drawTexture(EDGE, x, y, 1, height);
-            context.drawTexture(EDGE, x + width - 1, y, 1, height);
-        }
     }
 
     @Override
@@ -142,6 +135,11 @@ public final class PreviewScene extends GTSceneElement {
             lastClickPosFace = pickFace(event);
             track(event);
             start.set(end);
+            if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && !positions.isEmpty() &&
+                    renderer instanceof PreviewRenderer preview) {
+                volumeDrag = new VolumeDrag(bounds, preview.inverseViewProjection(),
+                        start.x / getContentWidth(), start.y / getPaddingHeight(), lastClickPosFace);
+            }
             dragging = true;
             startDrag(this, null);
         }
@@ -161,7 +159,11 @@ public final class PreviewScene extends GTSceneElement {
         } else {
             track(event);
             if (start.distanceSquared(end) >= DRAG_THRESHOLD * DRAG_THRESHOLD) moved = true;
-            if (moved && pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            if (moved && volumeDrag != null && renderer instanceof PreviewRenderer preview) {
+                volumeDrag.move(preview.inverseViewProjection(), end.x / getContentWidth(), end.y / getPaddingHeight(),
+                        pickFace(event));
+                activeVolume = SelectionVolume.between(volumeDrag.getOrigin(), volumeDrag.getTarget());
+            } else if (moved && pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 var delta = getLocalMouseNormal(event.deltaX, event.deltaY);
                 setCameraYawAndPitch((rotationYaw + delta.x + 360) % 360,
                         Math.clamp(rotationPitch + delta.y, -89.9f, 89.9f));
@@ -170,16 +172,40 @@ public final class PreviewScene extends GTSceneElement {
         event.hasHandler = true;
     }
 
+    @Override
+    protected void onMouseWheel(UIEvent event) {
+        if (volumeDrag == null) {
+            super.onMouseWheel(event);
+            return;
+        }
+        if (event.deltaY == 0) return;
+        moved = true;
+        volumeDrag.step(event.deltaY > 0 ? 1 : -1);
+        activeVolume = SelectionVolume.between(volumeDrag.getOrigin(), volumeDrag.getTarget());
+        event.stopPropagation();
+        event.hasHandler = true;
+    }
+
+    public @Nullable SelectionVolume activeVolume() {
+        return activeVolume;
+    }
+
+    public Mode selectionMode() {
+        return mode;
+    }
+
     private void selectBox() {
-        if (!(renderer instanceof PreviewRenderer preview) || getContentWidth() <= 0 || getPaddingHeight() <= 0) return;
-        selection.box(preview.viewProjection(), positions, start.x / getContentWidth(), start.y / getPaddingHeight(),
-                end.x / getContentWidth(), end.y / getPaddingHeight(), mode);
+        if (activeVolume == null || volumeDrag == null) return;
+        selection.box(activeVolume, volumeDrag.getTarget().asLong(), positions, mode);
+        activeVolume = null;
         selectionChanged.run();
     }
 
     private void cancelGesture() {
         dragging = false;
         pressed = -1;
+        activeVolume = null;
+        volumeDrag = null;
         lastClickPosFace = null;
         moved = false;
     }

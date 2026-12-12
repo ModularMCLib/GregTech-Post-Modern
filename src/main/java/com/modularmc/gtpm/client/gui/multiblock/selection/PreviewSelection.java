@@ -1,15 +1,12 @@
 package com.modularmc.gtpm.client.gui.multiblock.selection;
 
-import net.minecraft.core.BlockPos;
-
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
-import org.joml.Matrix4fc;
-import org.joml.Vector4f;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /** One preview's selection, in packed scene coordinates. The last selected block anchors contextual actions. */
 @NullMarked
@@ -23,6 +20,16 @@ public final class PreviewSelection {
 
     private final LongLinkedOpenHashSet positions = new LongLinkedOpenHashSet();
     private final LongSet view = LongSets.unmodifiable(positions);
+    private @Nullable SelectionVolume volume;
+
+    public @Nullable SelectionVolume volume() {
+        return volume;
+    }
+
+    public void copyFrom(PreviewSelection other) {
+        select(other.positions(), Mode.REPLACE);
+        volume = other.volume();
+    }
 
     public LongSet positions() {
         return view;
@@ -33,6 +40,7 @@ public final class PreviewSelection {
     }
 
     public void clear() {
+        volume = null;
         positions.clear();
     }
 
@@ -43,10 +51,14 @@ public final class PreviewSelection {
             long pos = visible.getLong(i);
             if (positions.contains(pos)) retained.add(pos);
         }
-        if (retained.size() < positions.size()) positions.retainAll(retained);
+        if (retained.size() < positions.size()) {
+            positions.retainAll(retained);
+            volume = null;
+        }
     }
 
     public void select(LongCollection hits, Mode mode) {
+        volume = null;
         if (mode == Mode.REPLACE) positions.clear();
         var iterator = hits.iterator();
         while (iterator.hasNext()) include(iterator.nextLong(), mode);
@@ -54,7 +66,7 @@ public final class PreviewSelection {
 
     /** Right-click inside a group moves its anchor without losing the rest of the selection. */
     public void focus(long pos) {
-        if (!positions.contains(pos)) positions.clear();
+        if (!positions.contains(pos)) clear();
         positions.addAndMoveToLast(pos);
     }
 
@@ -63,21 +75,14 @@ public final class PreviewSelection {
         positions.addAndMoveToLast(pos);
     }
 
-    /** Top-left normalized viewport coordinates. A box selects projected centers on all currently visible layers. */
-    public void box(Matrix4fc camera, LongList visible, float x0, float y0, float x1, float y1, Mode mode) {
-        float left = 2 * Math.max(0, Math.min(x0, x1)) - 1;
-        float right = 2 * Math.min(1, Math.max(x0, x1)) - 1;
-        float bottom = 1 - 2 * Math.min(1, Math.max(y0, y1));
-        float top = 1 - 2 * Math.max(0, Math.min(y0, y1));
+    /** Test actual scene coordinates, including the depth interval, only once on release. */
+    public void box(SelectionVolume bounds, long anchor, LongList visible, Mode mode) {
         if (mode == Mode.REPLACE) positions.clear();
-        var clip = new Vector4f();
         for (int i = 0; i < visible.size(); i++) {
             long pos = visible.getLong(i);
-            camera.transform(BlockPos.getX(pos) + 0.5f, BlockPos.getY(pos) + 0.5f, BlockPos.getZ(pos) + 0.5f, 1, clip);
-            if (clip.w <= 0 || Math.abs(clip.z) > clip.w) continue;
-            if (clip.x >= left * clip.w && clip.x <= right * clip.w &&
-                    clip.y >= bottom * clip.w && clip.y <= top * clip.w)
-                include(pos, mode);
+            if (bounds.contains(pos)) include(pos, mode);
         }
+        if (positions.contains(anchor)) positions.addAndMoveToLast(anchor);
+        volume = mode == Mode.REPLACE && !positions.isEmpty() ? bounds : null;
     }
 }

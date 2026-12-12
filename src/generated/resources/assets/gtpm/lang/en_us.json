@@ -3608,7 +3608,7 @@
     "gtpm.multiblock.power_substation.time_to_fill": "§7Time to fill: %s",
     "gtpm.multiblock.power_substation.time_years": "%s Years",
     "gtpm.multiblock.power_substation.under_one_hour_left": "Less than 1 hour until fully drained!",
-    "gtpm.multiblock.preview.box": "Drag to select. Shift adds and Ctrl toggles blocks.",
+    "gtpm.multiblock.preview.box": "Drag between blocks. Scroll to adjust depth. Shift adds and Ctrl toggles.",
     "gtpm.multiblock.preview.button.hatches": "Ports",
     "gtpm.multiblock.preview.button.layer": "Y %s",
     "gtpm.multiblock.preview.button.layer_all": "All",
