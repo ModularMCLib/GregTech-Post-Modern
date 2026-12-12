@@ -96,7 +96,7 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleIn
 record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
                 Consumer<Supplier<PatternDefinition>> remove) {
 
-    private static final Pattern IDENTIFIER = Pattern.compile("[a-zA-Z0-9_.-]{1,64}");
+    private static final Pattern IDENTIFIER = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}");
 
     void target(ObjectList<String> ids, int index) {
         if (ids.isEmpty()) return;
@@ -174,7 +174,7 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
         return input(0, panel.nextRow(ROW), panel.rowWidth(), caption, value);
     }
 
-    private GTTextFieldElement input(int x, int y, int width, Component caption, String value) {
+    GTTextFieldElement input(int x, int y, int width, Component caption, String value) {
         var input = new GTTextFieldElement(x, y, width, ROW);
         input.setAnyString().setText(value, false).setTextResponder(raw -> changed.run());
         input.getStyle().tooltips(caption);

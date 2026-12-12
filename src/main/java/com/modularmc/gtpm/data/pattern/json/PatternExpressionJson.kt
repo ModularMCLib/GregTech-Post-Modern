@@ -11,8 +11,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 
 internal object PatternExpressionJson {
-	private val comparisons = mapOf("==" to Comparison.EQUAL, "!=" to Comparison.NOT_EQUAL, "<" to Comparison.LESS, "<=" to Comparison.LESS_OR_EQUAL, ">" to Comparison.GREATER, ">=" to Comparison.GREATER_OR_EQUAL)
-
 	fun decode(element: JsonElement, path: String): PatternIntegerExpression {
 		if (element.isJsonPrimitive) {
 			if (element.asJsonPrimitive.isNumber) return PatternIntegerExpression.Constant(element.int(path))
@@ -55,12 +53,12 @@ internal object PatternExpressionJson {
 	fun size(element: JsonElement, path: String): PatternSizeConstraint {
 		val rule = element.fields(path)
 		val key = rule.keySet().singleOrNull { it != "message" }
-		val comparison = comparisons[key] ?: throw IllegalArgumentException("Expected a single comparison at $path")
+		val comparison = Comparison.entries.firstOrNull { it.symbol == key } ?: throw IllegalArgumentException("Expected a single comparison at $path")
 		val pair = rule[key].array("$path.$key", 2)
 		return PatternSizeConstraint(decode(pair[0], "$path.$key[0]"), comparison, decode(pair[1], "$path.$key[1]"), rule["message"]?.text("$path.message").orEmpty())
 	}
 
-	fun size(value: PatternSizeConstraint): JsonObject = pair(comparisons.entries.first { it.value == value.comparison }.key, value.left, value.right).apply {
+	fun size(value: PatternSizeConstraint): JsonObject = pair(value.comparison.symbol, value.left, value.right).apply {
 		if (value.message.isNotEmpty()) addProperty("message", value.message)
 	}
 }
