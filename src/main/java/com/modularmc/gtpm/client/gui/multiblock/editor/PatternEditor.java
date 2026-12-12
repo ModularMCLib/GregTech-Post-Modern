@@ -85,7 +85,7 @@ public final class PatternEditor extends UIElement {
     private final GTButtonElement apply = action(0, 0, 60, tr("apply"), this::apply);
     private final GTLabelElement status = label(0, 0, 160, tr("pick")).setFontSize(8);
     private static final ObjectList<String> SECTIONS = ObjectList.of("predicate", "repeat", "measure", "count", "size",
-            "branch");
+            "branch", "module");
     private final ObjectList<GTButtonElement> tabs = new ObjectArrayList<>();
     private String section = "predicate";
     private int rule = -1;
@@ -181,6 +181,7 @@ public final class PatternEditor extends UIElement {
             case "count" -> CountForm.show(form, draft, rule);
             case "size" -> SizeForm.show(form, draft, rule);
             case "branch" -> ChoiceForm.show(form, draft, rule);
+            case "module" -> ModuleForm.show(form, source, draft, rule);
             default -> throw new IllegalStateException(section);
         };
         options.finish(layout.sideX(), layout.top(), layout.contentHeight());

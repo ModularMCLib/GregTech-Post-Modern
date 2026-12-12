@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
+import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot.*
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -68,6 +69,17 @@ internal object DraftGeometry {
 		return replace(draft, section, if (parts.size == 1) parts.first() else PatternNode.Sequence(axis, parts))
 	}
 
+	@JvmStatic
+	fun face(section: Fixed, direction: PatternDirection): Fixed {
+		val last = when {
+			direction.isDepth() -> section.depth()
+			direction.isHeight() -> section.height()
+			else -> section.width()
+		}
+		val start = if (direction.ordinal % 2 == 0) last - 1 else 0
+		return slice(section, direction, start, start + 1)
+	}
+
 	private fun slice(section: Fixed, axis: PatternDirection, start: Int, end: Int): Fixed {
 		val layers = ObjectArrayList<ObjectList<String>>()
 		val depth = if (axis.isDepth()) start until end else section.layers.indices
@@ -113,7 +125,17 @@ internal object DraftGeometry {
 
 				is PatternNode.Fragment -> cells(draft.fragments.getValue(node.id).body, depth + 1)
 
-				is PatternNode.Assembly -> cells(node.root, depth + 1)
+				is PatternNode.Assembly -> {
+					fun fragment(key: String) = cells(draft.fragments.getValue(key).body, depth + 1)
+					cells(node.root, depth + 1) + node.slots.sumOf { slot ->
+						when (slot) {
+							is One -> fragment(slot.module.fragment)
+							is Optional -> fragment(slot.module.fragment)
+							is Chain -> fragment(slot.module.fragment) * slot.maximum
+							is OrderedChoice -> slot.alternatives.maxOf { fragment(it.module.fragment) }
+						}
+					}
+				}
 			}
 			require(count <= limit) { RuleForm.tr("cells_limit", limit).string }
 			return count

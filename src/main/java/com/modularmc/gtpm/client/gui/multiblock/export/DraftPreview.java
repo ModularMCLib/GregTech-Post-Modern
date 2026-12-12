@@ -12,12 +12,16 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
@@ -56,6 +60,16 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
     private static DraftPreview resolve(StructureScan scan, PatternDefinition definition, MultiBlockPattern pattern,
                                         StructureRequest options) {
         options = BatchPlanner.normalizeChoices(pattern, options);
+        if (definition.getBody() instanceof PatternNode.Assembly) {
+            var layout = pattern.expandLayout(options.repetitions().toIntArray(), options.choices());
+            var positions = new LongOpenHashSet(layout.getCells().size());
+            for (var cell : layout.getCells()) {
+                // These are local coordinates. SectionPos packs more vertical bits than BlockPos.
+                if (!positions.add(SectionPos.asLong(cell.width(), cell.height(), cell.depth())))
+                    throw new IllegalArgumentException(Component.translatable("gtpm.multiblock.editor.overlap",
+                            cell.width(), cell.height(), cell.depth()).getString());
+            }
+        }
         var context = new BatchPlanner.ResolutionContext(null, null, null, BlockPos.ZERO, scan.front(), scan.up(),
                 true, true);
         var problems = new ObjectArrayList<BuildProblem>();
