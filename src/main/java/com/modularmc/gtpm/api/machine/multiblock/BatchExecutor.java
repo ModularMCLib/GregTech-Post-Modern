@@ -17,6 +17,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureResult;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedCell;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructureCellMatcher;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlan;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
@@ -219,7 +220,7 @@ public final class BatchExecutor {
                 return failed(structure, work.problems());
             }
 
-            int removed = clearBlocks(player, level, work);
+            int removed = clearBlocks(controller, player, level, structure, work);
             if (!work.problems().isEmpty()) {
                 refundCommitted(controller.getBlockPos(), work, 0);
                 return new StructureResult(structure.structureName(), structure.mode(), false, 0, removed,
@@ -291,7 +292,7 @@ public final class BatchExecutor {
                         work.problems().add(clearProblem);
                         return work;
                     }
-                    work.clears().add(pos);
+                    work.clears().add(cell);
                 }
                 continue;
             }
@@ -307,7 +308,7 @@ public final class BatchExecutor {
                         work.problems().add(clearProblem);
                         return work;
                     }
-                    work.clears().add(pos);
+                    work.clears().add(cell);
                 }
                 continue;
             }
@@ -334,7 +335,7 @@ public final class BatchExecutor {
                     work.problems().add(clearProblem);
                     return work;
                 }
-                work.clears().add(pos);
+                work.clears().add(cell);
             }
             MaterialKey materialKey = cell.materialKey();
             if (materialKey == null || !(materialKey.prototype().getItem() instanceof BlockItem)) {
@@ -378,8 +379,13 @@ public final class BatchExecutor {
     }
 
     private static boolean approveClears(ServerPlayer player, ServerLevel level, StructureWork work) {
-        for (BlockPos pos : work.clears()) {
+        for (PlannedCell cell : work.clears()) {
+            BlockPos pos = cell.worldPos();
             BlockState state = level.getBlockState(pos);
+            if (!state.equals(cell.observedState())) {
+                work.problems().add(problem(pos, "gtpm.multiblock.autobuild.stale_plan"));
+                return false;
+            }
             if (!state.isAir() && CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player,
                     pos, state).isCanceled()) {
                 work.problems().add(problem(pos,
@@ -412,20 +418,31 @@ public final class BatchExecutor {
         return true;
     }
 
-    private static int clearBlocks(ServerPlayer player, ServerLevel level, StructureWork work) {
+    private static int clearBlocks(MultiblockControllerMachine controller, ServerPlayer player, ServerLevel level,
+                                   StructurePlan structure, StructureWork work) {
+        if (work.clears().isEmpty()) return 0;
         int removed = 0;
-        for (BlockPos pos : work.clears()) {
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) continue;
-            var drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player,
-                    player.getMainHandItem());
-            if (!level.destroyBlock(pos, false, player)) {
-                work.problems().add(problem(pos,
-                        "gtpm.multiblock.autobuild.demolition_failed", position(pos)));
-                return removed;
+        try (var matcher = structure.mode() == StructureOperation.DEMOLISH ?
+                new StructureCellMatcher(controller, structure.structureName(), structure.flipped()) : null) {
+            for (PlannedCell cell : work.clears()) {
+                BlockPos pos = cell.worldPos();
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir()) continue;
+                // Break callbacks and earlier removals can change a later position after preflight.
+                if (!state.equals(cell.observedState()) || matcher != null && !matcher.matches(pos, cell.predicate())) {
+                    work.problems().add(problem(pos, "gtpm.multiblock.autobuild.stale_plan"));
+                    return removed;
+                }
+                var drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player,
+                        player.getMainHandItem());
+                if (!level.destroyBlock(pos, false, player)) {
+                    work.problems().add(problem(pos,
+                            "gtpm.multiblock.autobuild.demolition_failed", position(pos)));
+                    return removed;
+                }
+                drops.forEach(drop -> insertOrDrop(work, drop, null));
+                removed++;
             }
-            drops.forEach(drop -> insertOrDrop(work, drop, null));
-            removed++;
         }
         return removed;
     }
@@ -730,7 +747,7 @@ public final class BatchExecutor {
 
         private final ServerPlayer player;
         private final ObjectList<MaterialSource.Session> sessions;
-        private final ObjectList<BlockPos> clears = new ObjectArrayList<>();
+        private final ObjectList<PlannedCell> clears = new ObjectArrayList<>();
         private final ObjectList<StateCorrection> stateCorrections = new ObjectArrayList<>();
         private final ObjectList<Placement> placements = new ObjectArrayList<>();
         private final ObjectList<BuildProblem> problems = new ObjectArrayList<>();
@@ -748,7 +765,7 @@ public final class BatchExecutor {
             return sessions;
         }
 
-        private ObjectList<BlockPos> clears() {
+        private ObjectList<PlannedCell> clears() {
             return clears;
         }
 

@@ -38,9 +38,14 @@ public final class StructurePlanner {
                     problems);
         }
         boolean buildMode = pending.options().mode() == StructureOperation.BUILD;
+        ObjectList<UnresolvedCell> observedCells = materials.applyVirtualWorld(pending.cells());
+        if (!buildMode && !context.canonical()) {
+            var plan = demolition(pending, observedCells, context, problems);
+            materials.applyPlan(plan);
+            return plan;
+        }
         CandidateSearch solver = new CandidateSearch(
                 noHatchMode && buildMode, materials, buildMode, context.canonical());
-        ObjectList<UnresolvedCell> observedCells = materials.applyVirtualWorld(pending.cells());
         int worldProblems = problems.size();
         ObjectList<SelectedCell> selected = solver.solve(observedCells, pending.requirements(), problems);
         if (problems.size() != worldProblems) {
@@ -57,7 +62,7 @@ public final class StructurePlanner {
             ResolvedCandidate candidate = selectedCell.candidate();
             BlockState observed = cell.observedState();
             CellAction action = resolveAction(definition, pending.options().mode(), cell, candidate,
-                    observed, context);
+                    observed);
             BlockState targetState = candidate.state();
             if (observed != null && (buildMode || action == CellAction.CONTROLLER)) {
                 if (action == CellAction.KEEP || action == CellAction.CONTROLLER) {
@@ -94,18 +99,40 @@ public final class StructurePlanner {
         return result;
     }
 
-    public static CellAction resolveAction(MultiblockMachineDefinition definition, StructureOperation mode,
-                                           UnresolvedCell cell, ResolvedCandidate candidate,
-                                           @Nullable BlockState observed, ResolutionContext context) {
+    private static StructurePlan demolition(PendingStructure pending, ObjectList<UnresolvedCell> observedCells,
+                                            ResolutionContext context, ObjectList<BuildProblem> problems) {
+        var options = pending.options();
+        var planned = new ObjectArrayList<PlannedCell>(observedCells.size());
+        // Use the original cell rule even when the player chose a different tier or disabled hatch placement.
+        try (var matcher = new StructureCellMatcher(context.controller(), options.structureName(),
+                options.flipMode())) {
+            for (var cell : observedCells) {
+                var observed = cell.observedState();
+                if (observed == null || observed.isAir()) continue;
+                var action = CellAction.CONTROLLER;
+                if (!cell.relativePos().equals(BlockPos.ZERO)) {
+                    if (!matcher.matches(cell.worldPos(), cell.predicate())) continue;
+                    action = CellAction.DEMOLISH_CANDIDATE;
+                }
+                planned.add(new PlannedCell(cell.structureName(), cell.cellKey(), cell.relativePos(), cell.worldPos(),
+                        observed, observed, PlannedBlockInfo.from(observed), action, cell.predicate(),
+                        ObjectList.of(observed), cell.requiredDirection(), ObjectList.of(), null, ObjectList.of(),
+                        ObjectList.of(), observed.hasBlockEntity() && isHatch(observed.getBlock())));
+            }
+        }
+        return new StructurePlan(options.structureName(), options.mode(), pending.repetitions(), options.flipMode(),
+                planned, Object2LongMaps.emptyMap(), problems);
+    }
+
+    private static CellAction resolveAction(MultiblockMachineDefinition definition, StructureOperation mode,
+                                            UnresolvedCell cell, ResolvedCandidate candidate,
+                                            @Nullable BlockState observed) {
         if (candidate.any()) return CellAction.IGNORE_ANY;
         boolean controllerCell = cell.relativePos().equals(BlockPos.ZERO) &&
                 candidate.state().is(definition.getBlock());
         if (controllerCell) return CellAction.CONTROLLER;
-        if (mode == StructureOperation.DEMOLISH) {
-            if (candidate.state().isAir()) return CellAction.KEEP;
-            return context.canonical() || observed != null && !observed.isAir() ?
-                    CellAction.DEMOLISH_CANDIDATE : CellAction.KEEP;
-        }
+        if (mode == StructureOperation.DEMOLISH)
+            return candidate.state().isAir() ? CellAction.KEEP : CellAction.DEMOLISH_CANDIDATE;
         if (candidate.state().isAir()) {
             return observed == null || observed.isAir() ? CellAction.KEEP :
                     CellAction.CLEAR_FOR_AIR;

@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo;
 import com.modularmc.gtpm.api.multiblock.autobuild.BlockCategories;
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialKey;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.pattern.constraint.PatternConstraintEvaluator;
 import com.modularmc.gtpm.api.multiblock.pattern.constraint.PatternRequirement;
@@ -135,16 +136,20 @@ public final class CandidateExpansion {
                     options.structureName(), rejection.getMessage()));
         }
         if (!problems.isEmpty()) return cells;
-        for (PatternRequirement requirement : PatternConstraintEvaluator.requirements(pattern.getSourceDefinition(),
-                layout)) {
-            ConstraintLimit limit = new ConstraintLimit(requirement, constraintIds.id(requirement),
-                    requirement.minimum(), requirement.maximum(), -1, -1, -1);
-            requirements.add(limit);
+        boolean dismantling = !context.canonical() && options.mode() == StructureOperation.DEMOLISH;
+        if (!dismantling) {
+            for (PatternRequirement requirement : PatternConstraintEvaluator.requirements(pattern.getSourceDefinition(),
+                    layout)) {
+                ConstraintLimit limit = new ConstraintLimit(requirement, constraintIds.id(requirement),
+                        requirement.minimum(), requirement.maximum(), -1, -1, -1);
+                requirements.add(limit);
+            }
         }
         int minimumDepth = layout.minimum(PatternAxis.DEPTH);
         BuildProblem unavailable = null;
         for (var cell : layout.getCells()) {
             PatternPredicate predicate = cell.predicate();
+            if (dismantling && (predicate.isAny() || predicate.isAir())) continue;
             PatternCellKey cellKey = new PatternCellKey(cell.unit(), cell.repetition(), cell.inner(), cell.row(),
                     cell.column());
             BlockPos relativePos = pattern.getActualRelativeOffset(cell.width(), cell.height(), cell.depth(),
@@ -172,9 +177,11 @@ public final class CandidateExpansion {
                             observed = level.getBlockState(worldPos);
                         }
             }
-            ObjectList<ResolvedCandidate> candidates = resolveCandidates(definition, predicate,
-                    context.frontFacing(), context.upwardsFacing(), options.flipMode(), constraintIds, problems,
-                    worldPos, layout);
+            if (dismantling && (observed == null || observed.isAir())) continue;
+            ObjectList<ResolvedCandidate> candidates = dismantling ? ObjectList.of() :
+                    resolveCandidates(definition, predicate,
+                            context.frontFacing(), context.upwardsFacing(), options.flipMode(), constraintIds, problems,
+                            worldPos, layout);
             for (ResolvedCandidate candidate : candidates) {
                 PatternObservation observation = candidate.observation();
                 for (ConstraintLimit limit : requirements) {

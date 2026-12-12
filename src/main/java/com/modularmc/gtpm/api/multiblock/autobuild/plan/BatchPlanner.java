@@ -312,7 +312,8 @@ public final class BatchPlanner {
             if (pattern != null && problems.isEmpty()) {
                 cells = expandStructure(definition, pattern, options, context, constraintIds, requirements,
                         problems);
-                validateTierChoices(definition, options, cells, problems, context.worldPos());
+                if (context.canonical() || options.mode() == StructureOperation.BUILD)
+                    validateTierChoices(definition, options, cells, problems, context.worldPos());
             }
             pending.add(new PendingStructure(options, repetitions, cells, requirements, problems));
         }
