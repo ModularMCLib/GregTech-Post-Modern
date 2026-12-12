@@ -1,0 +1,60 @@
+package com.modularmc.gtpm.client.gui.multiblock.export;
+
+import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.MaterialAllocation;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlanAssembly;
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner;
+import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
+import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
+import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
+
+import net.minecraft.core.BlockPos;
+
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+import org.jspecify.annotations.NullMarked;
+
+/** Resolves an isolated pattern with the real planner, without replacing the registered machine or its caches. */
+@NullMarked
+record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, StructureRequest request,
+                    StructurePreview preview) {
+
+    static DraftPreview compile(StructureScan scan, PatternDefinition definition) {
+        var key = definition.getKey();
+        var pattern = StructurePatternResolver.rebuildPattern(scan.owner(), key,
+                scan.owner().getPattern(key.structureName()), definition);
+        var repetitions = new IntArrayList();
+        for (var repeat : pattern.getRepeatDescriptors()) repetitions.add(repeat.minimum());
+        var options = new StructureRequest(key.structureName(), repetitions, Object2ObjectMaps.emptyMap(),
+                false, StructureOperation.BUILD, Object2ObjectMaps.emptyMap());
+        return resolve(scan, definition, pattern, options);
+    }
+
+    private static DraftPreview resolve(StructureScan scan, PatternDefinition definition, MultiBlockPattern pattern,
+                                        StructureRequest options) {
+        var context = new BatchPlanner.ResolutionContext(null, null, null, BlockPos.ZERO, scan.front(), scan.up(),
+                true, true);
+        var problems = new ObjectArrayList<BuildProblem>();
+        var requirements = new ObjectArrayList<CandidateExpansion.ConstraintLimit>();
+        var cells = CandidateExpansion.expandStructure(scan.owner(), pattern, options, context,
+                new CandidateExpansion.ConstraintIds(), requirements, problems);
+        var pending = new BatchPlanner.PendingStructure(options, options.repetitions(), cells, requirements, problems);
+        var materials = MaterialAllocation.create(ObjectList.of(), ObjectList.of(), context, true);
+        var result = StructurePlanner.resolveStructure(scan.owner(), pending, false, context, materials);
+        if (!result.valid()) throw new IllegalArgumentException(result.problems().getFirst().message().getString());
+        var builds = ObjectList.of(result);
+        var merged = PlanAssembly.mergeCells(ObjectList.of(), builds);
+        var plan = new BatchPlan(ObjectList.of(), builds, merged, ObjectList.of(),
+                PlanAssembly.fingerprint(ObjectList.of(), builds, merged, materials.sourceFingerprints(),
+                        Object2ObjectMaps.emptyMap()));
+        return new DraftPreview(definition, pattern, options, StructurePreview.canonical(scan.owner().getId(), plan));
+    }
+}

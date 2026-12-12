@@ -192,6 +192,6 @@ public final class StructureExporterBehavior extends ItemSyncHolder
     @Override
     public UI createUI(HeldItemUIHolder holder, Player player) {
         if (player instanceof ServerPlayer) return UI.of(UITemplate.setBounds(new UIElement(), 0, 0, 300, 200));
-        return StructureExportPage.create(machineId);
+        return StructureExportPage.create(machineId, selection());
     }
 }

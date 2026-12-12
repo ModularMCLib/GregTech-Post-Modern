@@ -14,6 +14,7 @@ import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
@@ -27,6 +28,8 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.math.Size;
 
 import net.minecraft.Util;
@@ -53,6 +56,33 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
 @NullMarked
 @TransVariants(keyPrefix = "gtpm.multiblock.export",
                value = {
+                       @Variant(id = "scan",
+                                source = "Scan area",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选区扫描")),
+                       @Variant(id = "rescan",
+                                source = "Scan again",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重新扫描")),
+                       @Variant(id = "anchor",
+                                source = "Controller  %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "主机  %s")),
+                       @Variant(id = "blocks",
+                                source = "%s blocks · %s states",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")),
+                       @Variant(id = "snapshot",
+                                source = "Includes block states and air. Inventories are excluded.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "记录方块状态和空气，忽略容器内容。")),
+                       @Variant(id = "ready",
+                                source = "Select the source above to begin.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")),
+                       @Variant(id = "markers",
+                                source = "A  %s   /   B  %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "A  %s   /   B  %s")),
+                       @Variant(id = "select_help",
+                                source = "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。")),
                        @Variant(id = "definition",
                                 source = "Definition",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "主机定义")),
@@ -105,8 +135,16 @@ public final class StructureExportPage extends UIElement {
     private final GTLabelElement status = label(6, 0, 180, Component.empty()).setFontSize(8);
     private final GTButtonElement export = action(0, 0, 60, tr("write"), this::write);
     private final GTButtonElement folder = action(0, 0, 60, tr("folder"), this::openFolder);
-    private final @Nullable MultiblockMachineDefinition owner;
-    private final @Nullable MultiblockInfo info;
+    private final Selection selection;
+    private final GTButtonElement scanTab = action(0, 0, 56, tr("scan"), () -> switchTab(true));
+    private final GTButtonElement definitionTab = action(0, 0, 56, tr("definition"), () -> switchTab(false));
+    private final GTLabelElement guide = label(0, 0, 180, Component.empty()).setTextWrap(TextWrap.WRAP)
+            .setTextAlignHorizontal(Horizontal.CENTER).setTextColor(0xffffffff).setTextShadow(true);
+    private @Nullable MultiblockMachineDefinition owner;
+    private @Nullable MultiblockInfo info;
+    private @Nullable StructureScan scan;
+    private @Nullable DraftPreview draft;
+    private boolean scanning;
     private final ClientMultiblockPreviewElement preview;
     private StructureDefinitionType format = StructureDefinitionType.BINARY_ZSTD;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
@@ -118,12 +156,14 @@ public final class StructureExportPage extends UIElement {
     private @Nullable StructurePreview displayed;
     private int inputTicks;
 
-    public static UI create(@Nullable ResourceLocation machine) {
-        var root = new StructureExportPage(machine);
+    public static UI create(@Nullable ResourceLocation machine, Selection selection) {
+        var root = new StructureExportPage(machine, selection);
         return UI.of(root, root::resize);
     }
 
-    private StructureExportPage(@Nullable ResourceLocation machine) {
+    private StructureExportPage(@Nullable ResourceLocation machine, Selection selection) {
+        this.selection = selection;
+        scanning = selection.scanSelected() || machine == null;
         owner = machine != null && GTRegistries.MACHINES.get(machine) instanceof MultiblockMachineDefinition def ? def :
                 null;
         info = owner == null ? null : new MultiblockInfo(owner);
@@ -133,7 +173,9 @@ public final class StructureExportPage extends UIElement {
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
         export.textStyle(style -> style.textColor(SUCCESS));
         folder.setActive(false);
-        addChildren(title, preview, options, status, folder, export);
+        guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
+        guide.getLayout().paddingAll(10);
+        addChildren(title, scanTab, definitionTab, preview, guide, options, status, folder, export);
     }
 
     private Size resize(Size screen) {
@@ -146,33 +188,114 @@ public final class StructureExportPage extends UIElement {
         UITemplate.setBounds(folder, layout.sideX(), footer, half, ROW);
         UITemplate.setBounds(export, layout.sideX() + half + GAP, footer, layout.sidebar() - half - GAP, ROW);
         UITemplate.setBounds(status, 6, footer + 3, layout.previewWidth() - 4, 10);
-        title.getLayout().width(width - 12);
+        UITemplate.setBounds(scanTab, layout.sideX(), GAP, half, ROW);
+        UITemplate.setBounds(definitionTab, layout.sideX() + half + GAP, GAP, layout.sidebar() - half - GAP, ROW);
+        UITemplate.setBounds(guide, GAP, layout.top(), layout.previewWidth(), layout.contentHeight());
+        title.getLayout().width(layout.previewWidth() - 4);
         reload();
         return Size.of(width, height);
+    }
+
+    private void switchTab(boolean scanMode) {
+        if (scanning == scanMode || saving) return;
+        scanning = scanMode;
+        inputTicks = 0;
+        options.verticalScroller.setNormalizedValue(0);
+        reload();
     }
 
     private void reload() {
         generation = StructurePatternRegistry.generation();
         options.begin(layout.sidebar(), false);
+        selected(scanTab, scanning);
+        selected(definitionTab, !scanning);
         export.setActive(false);
-        if (owner == null) {
-            preview.setDisplay(false);
-            feedback(tr("bind"), DANGER);
-        } else {
-            try {
-                title.setValue(Component.translatable("item.gtpm.structure_exporter").append("  /  ")
-                        .append(owner.getBlock().getName()));
-                title.getStyle().tooltips(Component.literal(owner.getId().toString()));
-                definitionOptions();
-            } catch (RuntimeException failure) {
-                GTPM.LOGGER.error("Cannot preview structure export for {}", owner.getId(), failure);
-                feedback(tr("unavailable", failure.getMessage()), DANGER);
-            }
+        var heading = Component.translatable("item.gtpm.structure_exporter");
+        title.setValue(heading);
+        title.getStyle().tooltips(heading);
+        guide.setDisplay(false);
+        preview.setDisplay(true);
+        try {
+            if (scanning) scanOptions();
+            else if (owner == null) showGuide(tr("bind"));
+            else definitionOptions();
+        } catch (IllegalArgumentException failure) {
+            showGuide(Component.literal(failure.getMessage() == null ? failure.toString() : failure.getMessage()));
+        } catch (RuntimeException failure) {
+            GTPM.LOGGER.error("Cannot preview structure export for {}", selection, failure);
+            showGuide(tr("unavailable", failure.toString()));
         }
         options.finish(layout.sideX(), layout.top(), layout.contentHeight());
     }
 
+    private void showGuide(Component message) {
+        preview.setDisplay(false);
+        guide.setDisplay(true);
+        guide.setValue(message);
+        guide.getStyle().tooltips(message);
+        export.setActive(false);
+        feedback(tr("ready"), INK);
+    }
+
+    private void heading(MultiblockMachineDefinition machine) {
+        title.setValue(Component.translatable("item.gtpm.structure_exporter").append("  /  ")
+                .append(machine.getBlock().getName()));
+        title.getStyle().tooltips(Component.literal(machine.getId().toString()));
+    }
+
+    private void scanOptions() {
+        if (selection.first() == null || selection.second() == null) {
+            options.caption(tr("scan"));
+            if (selection.first() != null)
+                options.caption(Component.literal("A  " + selection.first().toShortString()));
+            showGuide(tr("select_help"));
+            return;
+        }
+        options.row(tr("rescan"), () -> {
+            scan = null;
+            draft = null;
+            reload();
+        }).getStyle().tooltips(tr("markers", selection.first().toShortString(), selection.second().toShortString()));
+        if (scan == null) {
+            scan = StructureScan.capture(Minecraft.getInstance().level, selection);
+            if (owner == null) {
+                owner = scan.owner();
+                info = new MultiblockInfo(owner);
+            }
+        }
+        if (draft == null) draft = DraftPreview.compile(scan, scan.definition());
+        heading(scan.owner());
+        options.caption(tr("anchor", scan.origin().toShortString()));
+        options.caption(tr("blocks", scan.blocks(), scan.definition().getPredicates().size())).getStyle()
+                .tooltips(tr("snapshot"));
+        formatOptions(draft.definition().getKey(), true);
+        showPreview(draft.preview());
+    }
+
+    private void showPreview(StructurePreview resolved) {
+        if (displayed == resolved) return;
+        displayed = resolved;
+        preview.setPreview(resolved);
+    }
+
+    private void formatOptions(StructurePatternKey key, boolean available) {
+        options.caption(tr("format"));
+        options.pair(Component.literal("JSON"), tr("binary"), format == StructureDefinitionType.BINARY_ZSTD, () -> {
+            format = format == StructureDefinitionType.JSON ? StructureDefinitionType.BINARY_ZSTD :
+                    StructureDefinitionType.JSON;
+            reload();
+        }, false);
+        export.setActive(!saving && available);
+        if (!available) feedback(tr("runtime"), DANGER);
+        else if (!saving) {
+            var path = Component.literal(format.file(Path.of("multiblock"), key).toString().replace('\\', '/'));
+            feedback(path, INK);
+            status.getStyle().tooltips(tr("path"), path, tr(scanning ? "snapshot" : "rules"));
+        }
+    }
+
     private void definitionOptions() {
+        heading(owner);
         var order = owner.getStructureOrder();
         String name = order.get(index);
         if (order.size() > 1) {
@@ -182,26 +305,9 @@ public final class StructureExportPage extends UIElement {
                 reload();
             });
         }
-        options.caption(tr("format"));
-        options.pair(Component.literal("JSON"), tr("binary"), format == StructureDefinitionType.BINARY_ZSTD, () -> {
-            format = format == StructureDefinitionType.JSON ? StructureDefinitionType.BINARY_ZSTD :
-                    StructureDefinitionType.JSON;
-            reload();
-        }, false);
-        var key = new StructurePatternKey(owner.getId(), name);
-        boolean available = all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null;
-        export.setActive(!saving && available);
-        if (!available) feedback(tr("runtime"), DANGER);
-        else if (!saving) {
-            var path = Component.literal(format.file(Path.of("multiblock"), key).toString().replace('\\', '/'));
-            feedback(path, INK);
-            status.getStyle().tooltips(tr("path"), path, tr("rules"));
-        }
-        var resolved = info.resolvePreview().value();
-        if (displayed != resolved) {
-            displayed = resolved;
-            preview.setPreview(resolved);
-        }
+        formatOptions(new StructurePatternKey(owner.getId(), name),
+                all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null);
+        showPreview(info.resolvePreview().value());
         var request = info.getStructures().get(name);
         var pattern = owner.getPattern(name);
         options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
@@ -245,27 +351,34 @@ public final class StructureExportPage extends UIElement {
     @Override
     public void screenTick() {
         super.screenTick();
-        if (generation != StructurePatternRegistry.generation() ||
-                inputTicks > 0 && !options.hasError() && --inputTicks == 0)
+        if (generation != StructurePatternRegistry.generation()) {
+            draft = null;
             reload();
+        } else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0) reload();
     }
 
     private void write() {
-        if (saving || owner == null) return;
+        if (saving) return;
         if (generation != StructurePatternRegistry.generation()) {
             reload();
             return;
         }
         var definitions = new ObjectArrayList<PatternDefinition>();
-        var order = owner.getStructureOrder();
-        for (String name : order) {
-            if (!all && !name.equals(order.get(index))) continue;
-            var source = source(name);
-            if (source == null) {
-                feedback(tr("runtime"), DANGER);
-                return;
+        if (scanning) {
+            if (draft == null) return;
+            definitions.add(draft.definition());
+        } else {
+            if (owner == null) return;
+            var order = owner.getStructureOrder();
+            for (String name : order) {
+                if (!all && !name.equals(order.get(index))) continue;
+                var source = source(name);
+                if (source == null) {
+                    feedback(tr("runtime"), DANGER);
+                    return;
+                }
+                definitions.add(source);
             }
-            definitions.add(source);
         }
         saving = true;
         export.setActive(false);
@@ -286,7 +399,7 @@ public final class StructureExportPage extends UIElement {
             }
             reload();
             if (failure != null) {
-                GTPM.LOGGER.error("Cannot export {} to {}", owner.getId(), directory, failure);
+                GTPM.LOGGER.error("Cannot export {} to {}", definitions.getFirst().getKey(), directory, failure);
                 var cause = failure.getCause() == null ? failure : failure.getCause();
                 feedback(tr("failed", cause.getMessage()), DANGER);
             } else {
