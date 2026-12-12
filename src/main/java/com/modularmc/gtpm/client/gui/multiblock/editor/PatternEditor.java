@@ -19,6 +19,7 @@ import com.lowdragmc.lowdraglib2.math.Size;
 import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -83,7 +84,10 @@ public final class PatternEditor extends UIElement {
     private final GTButtonElement back = action(0, 0, 60, tr("back"), this::back);
     private final GTButtonElement apply = action(0, 0, 60, tr("apply"), this::apply);
     private final GTLabelElement status = label(0, 0, 160, tr("pick")).setFontSize(8);
-    private final GTLabelElement title = label(6, 7, 160, tr("predicate"));
+    private static final ObjectList<String> SECTIONS = ObjectList.of("predicate", "repeat");
+    private final ObjectList<GTButtonElement> tabs = new ObjectArrayList<>();
+    private String section = "predicate";
+    private int rule = -1;
     private PatternDefinition draft;
     private @Nullable Supplier<PatternDefinition> pending;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
@@ -97,7 +101,12 @@ public final class PatternEditor extends UIElement {
         this.close = close;
         setAllowHitTest(false);
         apply.textStyle(style -> style.textColor(SUCCESS));
-        addChildren(title, options, previous, next, status, back, apply);
+        addChildren(options, previous, next, status, back, apply);
+        for (var page : SECTIONS) {
+            var tab = action(0, GAP, 50, tr(page), () -> open(page, -1));
+            addChild(tab);
+            tabs.add(tab);
+        }
     }
 
     public PatternDefinition definition() {
@@ -112,6 +121,8 @@ public final class PatternEditor extends UIElement {
         this.layout = layout;
         int footer = layout.height();
         UITemplate.setBounds(this, 0, 0, layout.width(), footer + STEP);
+        int step = Math.min(78, (layout.width() - GAP) / tabs.size());
+        for (int i = 0; i < tabs.size(); i++) UITemplate.setBounds(tabs.get(i), GAP + i * step, GAP, step - GAP, ROW);
         UITemplate.setBounds(previous, GAP, footer, 36, ROW);
         UITemplate.setBounds(next, GAP + 40, footer, 36, ROW);
         UITemplate.setBounds(status, 86, footer + 3, layout.previewWidth() - 84, 10);
@@ -136,6 +147,17 @@ public final class PatternEditor extends UIElement {
             return;
         }
         symbol = token;
+        open("predicate", -1);
+    }
+
+    private void open(String page, int index) {
+        if (dirty) {
+            message(tr("dirty"), DANGER);
+            return;
+        }
+        section = page;
+        rule = index;
+        options.verticalScroller.setNormalizedValue(0);
         refresh();
     }
 
@@ -145,8 +167,13 @@ public final class PatternEditor extends UIElement {
         previous.setActive(!undo.isEmpty());
         next.setActive(!redo.isEmpty());
         options.begin(layout.sidebar(), false);
-        var form = new RuleForm(options, this::changed);
-        pending = PredicateForm.show(form, source, draft, symbol, this::select);
+        for (int i = 0; i < tabs.size(); i++) selected(tabs.get(i), SECTIONS.get(i).equals(section));
+        var form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule);
+        pending = switch (section) {
+            case "predicate" -> PredicateForm.show(form, source, draft, symbol, this::select);
+            case "repeat" -> RepeatForm.show(form, draft, rule);
+            default -> throw new IllegalStateException(section);
+        };
         options.finish(layout.sideX(), layout.top(), layout.contentHeight());
         message(tr("pick"), INK);
     }
@@ -166,15 +193,27 @@ public final class PatternEditor extends UIElement {
     }
 
     private void apply() {
-        if (pending == null) return;
+        if (pending != null) apply(pending);
+    }
+
+    private void removeRule(Supplier<PatternDefinition> removal) {
+        if (dirty) {
+            message(tr("dirty"), DANGER);
+            return;
+        }
+        apply(removal);
+    }
+
+    private void apply(Supplier<PatternDefinition> update) {
         try {
-            var value = pending.get();
+            var value = update.get();
             if (!value.equals(draft)) {
                 validate.accept(value);
                 if (undo.size() == 16) undo.removeFirst();
                 undo.push(draft);
                 redo.clear();
                 draft = value;
+                if (update != pending) rule = -1;
             }
         } catch (RuntimeException failure) {
             error(failure);
@@ -194,6 +233,7 @@ public final class PatternEditor extends UIElement {
         }
         to.push(draft);
         draft = from.pop();
+        rule = -1;
         refresh();
     }
 

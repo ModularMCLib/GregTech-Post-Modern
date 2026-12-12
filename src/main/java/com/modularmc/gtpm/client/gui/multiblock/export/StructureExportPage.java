@@ -17,6 +17,7 @@ import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry;
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
@@ -218,6 +219,7 @@ public final class StructureExportPage extends UIElement {
         if (!scanning || saving || draft == null || scan == null) return;
         if (editor == null) {
             editor = new PatternEditor(scan.definition(), definition -> {
+                DraftGeometry.validate(definition, StructureScan.MAX_CELLS);
                 var resolved = DraftPreview.compile(scan, definition);
                 showPreview(resolved.preview());
                 draft = resolved;

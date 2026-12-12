@@ -1,0 +1,104 @@
+package com.modularmc.gtpm.client.gui.multiblock.editor
+
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Argument
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectList
+
+/** A section is one declaration. All instances of a repeat share its source cells. */
+internal object DraftGeometry {
+	@JvmStatic
+	fun nodes(draft: PatternDefinition): ObjectList<PatternNode> {
+		val result = ObjectArrayList<PatternNode>()
+		fun visit(node: PatternNode) {
+			result.add(node)
+			when (node) {
+				is PatternNode.Sequence -> node.children.forEach(::visit)
+				is PatternNode.Choice -> node.alternatives.forEach { visit(it.node) }
+				is Repeat -> visit(node.body)
+				is PatternNode.Placed -> visit(node.body)
+				is Fixed, is PatternNode.Fragment, is PatternNode.Assembly -> Unit
+			}
+		}
+		visit(draft.body)
+		draft.fragments.values.forEach { visit(it.body) }
+		return result
+	}
+
+	/** Replace by identity so equal slices in different parts of the tree remain independent. */
+	@JvmStatic
+	fun replace(draft: PatternDefinition, target: PatternNode, replacement: PatternNode): PatternDefinition {
+		fun rewrite(node: PatternNode): PatternNode {
+			if (node === target) return replacement
+			return when (node) {
+				is PatternNode.Sequence -> node.copy(children = node.children.mapTo(ObjectArrayList(), ::rewrite))
+				is PatternNode.Choice -> node.copy(alternatives = node.alternatives.mapTo(ObjectArrayList()) { it.copy(node = rewrite(it.node)) })
+				is Repeat -> node.copy(body = rewrite(node.body))
+				is PatternNode.Placed -> node.copy(body = rewrite(node.body))
+				is Fixed, is PatternNode.Fragment, is PatternNode.Assembly -> node
+			}
+		}
+		val fragments = Object2ObjectLinkedOpenHashMap(draft.fragments)
+		for ((key, fragment) in draft.fragments) fragments[key] = fragment.copy(body = rewrite(fragment.body))
+		return draft.copy(body = rewrite(draft.body), fragments = fragments)
+	}
+
+	@JvmStatic
+	fun repeat(draft: PatternDefinition, section: Fixed, axis: PatternDirection, first: Int, last: Int, id: String, minimum: Int, maximum: Int): PatternDefinition {
+		val extent = when {
+			axis.isDepth() -> section.depth()
+			axis.isHeight() -> section.height()
+			else -> section.width()
+		}
+		require(first in 1..last && last <= extent) { RuleForm.tr("slice_bounds", extent).string }
+		val body = slice(section, axis, first - 1, last)
+		require(body.layers.none { rows -> rows.any { '~' in it || '@' in it } }) { RuleForm.tr("repeat_origin").string }
+		val parts = ObjectArrayList<PatternNode>(3)
+		if (first > 1) parts.add(slice(section, axis, 0, first - 1))
+		parts.add(Repeat(id, axis, PatternRepeatDirection.POSITIVE, minimum, maximum, body))
+		if (last < extent) parts.add(slice(section, axis, last, extent))
+		return replace(draft, section, if (parts.size == 1) parts.first() else PatternNode.Sequence(axis, parts))
+	}
+
+	private fun slice(section: Fixed, axis: PatternDirection, start: Int, end: Int): Fixed {
+		val layers = ObjectArrayList<ObjectList<String>>()
+		val depth = if (axis.isDepth()) start until end else section.layers.indices
+		for (d in depth) {
+			val rows = section.layers[d]
+			layers.add(
+				when {
+					axis.isWidth() -> rows.mapTo(ObjectArrayList()) { it.substring(start, end) }
+					axis.isHeight() -> ObjectArrayList(rows.subList(start, end))
+					else -> rows
+				},
+			)
+		}
+		return Fixed(layers)
+	}
+
+	@JvmStatic
+	fun validate(draft: PatternDefinition, limit: Int) {
+		fun cells(node: PatternNode, depth: Int): Long {
+			require(depth <= 24) { RuleForm.tr("depth_limit").string }
+			val count = when (node) {
+				is Fixed -> node.depth().toLong() * node.height() * node.width()
+				is PatternNode.Sequence -> node.children.sumOf { cells(it, depth + 1) }
+				is Repeat -> cells(node.body, depth + 1) * (node.maximum as Argument.Constant).value
+				is PatternNode.Choice -> node.alternatives.maxOf { cells(it.node, depth + 1) }
+				is PatternNode.Placed -> cells(node.body, depth + 1)
+				is PatternNode.Fragment -> cells(draft.fragments.getValue(node.id).body, depth + 1)
+				is PatternNode.Assembly -> cells(node.root, depth + 1)
+			}
+			require(count <= limit) { RuleForm.tr("cells_limit", limit).string }
+			return count
+		}
+		cells(draft.body, 0)
+	}
+}

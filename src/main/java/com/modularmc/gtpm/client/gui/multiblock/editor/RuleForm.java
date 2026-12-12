@@ -4,7 +4,13 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
@@ -12,20 +18,117 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector;
 
 import net.minecraft.network.chat.Component;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
 
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
-import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.ROW;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.DANGER;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput;
 
 @NullMarked
-record RuleForm(MultiblockOptions panel, Runnable changed) {
+@TransVariants(keyPrefix = "gtpm.multiblock.editor",
+               value = {
+                       @Variant(id = "new",
+                                source = "+ New rule",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")),
+                       @Variant(id = "rule",
+                                source = "Rule",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "规则")),
+                       @Variant(id = "remove",
+                                source = "Remove rule",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")),
+                       @Variant(id = "name",
+                                source = "Rule ID",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")),
+                       @Variant(id = "invalid_name",
+                                source = "Use letters, numbers, dots, underscores or hyphens.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "请用字母、数字、点、下划线或短横线填写 ID。")),
+                       @Variant(id = "duplicate",
+                                source = "Duplicate rule ID %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")),
+                       @Variant(id = "range",
+                                source = "Enter two integers between %s and %s, in ascending order.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。")),
+                       @Variant(id = "min",
+                                source = "Minimum",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")),
+                       @Variant(id = "max",
+                                source = "Maximum",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")),
+               })
+record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
+                Consumer<Supplier<PatternDefinition>> remove) {
+
+    private static final Pattern IDENTIFIER = Pattern.compile("[a-zA-Z0-9_.-]{1,64}");
+
+    void target(ObjectList<String> ids, int index) {
+        if (ids.isEmpty()) return;
+        var entries = new ObjectArrayList<Integer>(ids.size() + 1);
+        for (int i = -1; i < ids.size(); i++) entries.add(i);
+        var picker = select(tr("rule"), entries, index, i -> i < 0 ? tr("new") : Component.literal(ids.get(i)));
+        picker.setOnValueChanged(value -> {
+            picker.setValue(index, false);
+            focus.accept(value);
+        });
+    }
+
+    void removeRule(Supplier<PatternDefinition> action) {
+        panel.row(tr("remove"), () -> remove.accept(action)).textStyle(style -> style.textColor(DANGER));
+    }
+
+    static String identifier(GTTextFieldElement input) {
+        String id = input.getText().strip();
+        if (!IDENTIFIER.matcher(id).matches()) throw new IllegalArgumentException(tr("invalid_name").getString());
+        return id;
+    }
+
+    <T> Selector<T> choice(Component caption, ObjectList<T> values, T selected, Function<T, Component> label) {
+        var picker = select(caption, values, selected, label);
+        picker.setOnValueChanged(value -> changed.run());
+        return picker;
+    }
+
+    record Bounds(GTTextFieldElement lower, GTTextFieldElement upper) {
+
+        int[] read(int min, int max) {
+            int first;
+            int last;
+            var error = tr("range", min, max);
+            try {
+                first = Integer.parseInt(lower.getText().strip());
+                last = Integer.parseInt(upper.getText().strip());
+            } catch (NumberFormatException invalid) {
+                throw new IllegalArgumentException(error.getString(), invalid);
+            }
+            if (first < min || last < first || last > max) throw new IllegalArgumentException(error.getString());
+            return new int[] { first, last };
+        }
+    }
+
+    Bounds bounds(Component caption, int first, int last) {
+        panel.caption(caption);
+        int y = panel.nextRow(ROW);
+        int half = (panel.rowWidth() - GAP) / 2;
+        return new Bounds(input(0, y, half, tr("min"), Integer.toString(first)),
+                input(half + GAP, y, panel.rowWidth() - GAP - half, tr("max"), Integer.toString(last)));
+    }
 
     GTTextFieldElement field(Component caption, String value) {
         panel.caption(caption);
-        var input = new GTTextFieldElement(0, panel.nextRow(ROW), panel.rowWidth(), ROW);
+        return input(0, panel.nextRow(ROW), panel.rowWidth(), caption, value);
+    }
+
+    private GTTextFieldElement input(int x, int y, int width, Component caption, String value) {
+        var input = new GTTextFieldElement(x, y, width, ROW);
         input.setAnyString().setText(value, false).setTextResponder(raw -> changed.run());
         input.getStyle().tooltips(caption);
         styleInput(input);
