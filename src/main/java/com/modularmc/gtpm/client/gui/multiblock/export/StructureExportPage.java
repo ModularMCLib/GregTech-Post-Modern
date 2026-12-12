@@ -190,6 +190,7 @@ public final class StructureExportPage extends UIElement {
 
     private StructureExportPage(@Nullable ResourceLocation machine, Selection selection) {
         this.selection = selection;
+        setOverflowVisible(true);
         scanning = selection.scanSelected() || machine == null;
         owner = machine != null && GTRegistries.MACHINES.get(machine) instanceof MultiblockMachineDefinition def ? def :
                 null;

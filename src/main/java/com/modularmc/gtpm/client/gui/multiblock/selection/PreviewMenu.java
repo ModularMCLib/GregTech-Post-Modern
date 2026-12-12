@@ -24,7 +24,7 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label;
 
-/** A context menu confined to one preview, including nested pages in small JEI and EMI layouts. */
+/** A floating menu owned by the UI root, so the 3D viewport and scrolling panels cannot clip it. */
 @NullMarked
 @TransVariants(keyPrefix = "gtpm.multiblock.menu",
                value = {
@@ -78,7 +78,7 @@ public final class PreviewMenu extends UIElement {
 
     public PreviewMenu() {
         setDisplay(false);
-        getStyle().zIndex(50);
+        getStyle().zIndex(500);
         panel.getStyle().backgroundTexture(GuiTextures.BACKGROUND);
         addChild(panel);
         setEnforceFocus(event -> close());
@@ -102,13 +102,22 @@ public final class PreviewMenu extends UIElement {
         return Component.translatable("gtpm.multiblock.menu." + key);
     }
 
-    public void open(int x, int y, int width, int height, Component title, Consumer<PreviewMenu> fill) {
-        anchorX = x;
-        anchorY = y;
-        this.width = width;
-        this.height = height;
-        UITemplate.setBounds(this, 0, 0, width, height);
-        history.clear();
+    public void open(UIElement source, float x, float y, Component title, Consumer<PreviewMenu> fill) {
+        var ui = source.getModularUI();
+        if (ui == null) return;
+        close();
+        var root = ui.ui.rootElement;
+        var cursor = root
+                .worldToLocalLayoutOffset(source.getWorldMouse(source.getContentX() + x, source.getContentY() + y));
+        // The root is centered in item screens. Recipe viewers provide their own local UI dimensions.
+        int left = -Math.round(root.getPositionX());
+        int top = -Math.round(root.getPositionY());
+        width = ui.getScreenWidth();
+        height = ui.getScreenHeight();
+        anchorX = Math.round(cursor.x) - left;
+        anchorY = Math.round(cursor.y) - top;
+        UITemplate.setBounds(this, left, top, width, height);
+        root.addChild(this);
         setDisplay(true);
         enter(title, fill);
         focus();
@@ -117,6 +126,8 @@ public final class PreviewMenu extends UIElement {
     public void close() {
         if (!isDisplayed()) return;
         setDisplay(false);
+        var root = getParent();
+        if (root != null) root.removeChild(this);
         history.clear();
         commands.clear();
         panel.clearAllChildren();
@@ -185,7 +196,7 @@ public final class PreviewMenu extends UIElement {
     }
 
     private static int place(int cursor, int size, int extent) {
-        int start = cursor + size + GAP <= extent ? cursor : cursor - size;
+        int start = cursor + size + 2 * GAP <= extent ? cursor + GAP : cursor - size - GAP;
         return Math.clamp(start, GAP, Math.max(GAP, extent - size - GAP));
     }
 

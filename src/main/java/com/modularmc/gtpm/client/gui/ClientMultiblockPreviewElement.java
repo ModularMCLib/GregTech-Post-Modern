@@ -351,7 +351,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         predicateViewport.setOverflowVisible(false);
         predicateViewport.setAllowHitTest(false);
         predicateViewport.setDisplay(false);
-        addChildren(predicateViewport, menu);
+        addChild(predicateViewport);
 
         rebuildPreview(true);
     }
@@ -671,24 +671,23 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private void openMenu(Vector2f point) {
         var title = selection.positions().isEmpty() ? PreviewMenu.text("actions") :
                 Component.translatable("gtpm.multiblock.preview.selected", selection.positions().size());
-        menu.open(Math.round(point.x), Math.round(point.y) + TOOLBAR_HEIGHT, Math.round(getContentWidth()),
-                Math.round(getPaddingHeight()), title, list -> {
-                    if (actions != null) actions.accept(list);
-                    var cell = primaryCell();
-                    if (cell != null) {
-                        list.item(PreviewMenu.text("same"), () -> selectSame(cell));
-                        if (state.isAllLayers()) list.item(PreviewMenu.text("only_layer"), () -> {
-                            state.showLayer(cell.relativePos().getY());
-                            selectionChanged();
-                            rebuildRenderedCore(false);
-                            updateNavigationText();
-                        });
-                    }
-                    if (!state.isAllLayers())
-                        list.item(Component.translatable("gtpm.multiblock.preview.button.layer_all"),
-                                () -> moveLayer(0));
-                    list.more(PreviewMenu.text("select"), this::selectionActions);
+        menu.open(scene, point.x, point.y, title, list -> {
+            if (actions != null) actions.accept(list);
+            var cell = primaryCell();
+            if (cell != null) {
+                list.item(PreviewMenu.text("same"), () -> selectSame(cell));
+                if (state.isAllLayers()) list.item(PreviewMenu.text("only_layer"), () -> {
+                    state.showLayer(cell.relativePos().getY());
+                    selectionChanged();
+                    rebuildRenderedCore(false);
+                    updateNavigationText();
                 });
+            }
+            if (!state.isAllLayers())
+                list.item(Component.translatable("gtpm.multiblock.preview.button.layer_all"),
+                        () -> moveLayer(0));
+            list.more(PreviewMenu.text("select"), this::selectionActions);
+        });
     }
 
     private void selectionActions(PreviewMenu list) {
