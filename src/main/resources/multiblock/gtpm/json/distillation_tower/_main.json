@@ -83,5 +83,11 @@
 		{
 			"fixed": [["XXX", "XXX", "XXX"]]
 		}
+	],
+	"constraints": [
+		{
+			"fact": "part.export_fluids_1x",
+			"min": 1
+		}
 	]
 }
