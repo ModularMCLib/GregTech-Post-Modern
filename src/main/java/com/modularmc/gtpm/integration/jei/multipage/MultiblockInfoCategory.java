@@ -121,18 +121,18 @@ public class MultiblockInfoCategory extends ModularUIRecipeCategory<MultiblockIn
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MultiblockInfo recipe, IFocusGroup focuses) {
-        var ui = getUIForRecipe(recipe);
-        ui.init(getWidth(), getHeight());
-        ((PatternPreviewWidget) ui.ui.rootElement).reset();
+        // JEI also calls setRecipe from its history writer. Lookups use our material index, never the live UI.
+        var output = builder.addSlot(RecipeIngredientRole.OUTPUT).addItemStacks(recipe.getOutputs());
+        if (!Minecraft.getInstance().isSameThread()) return;
+        output.setPosition(getWidth() - STEP, GAP);
+        getUIForRecipe(recipe).init(getWidth(), getHeight());
         super.setRecipe(builder, recipe, focuses);
-        builder.addSlot(RecipeIngredientRole.OUTPUT)
-                .addItemStacks(recipe.getOutputs())
-                .setPosition(getWidth() - STEP, GAP);
     }
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, MultiblockInfo recipe, IFocusGroup focuses) {
         var ui = getUIForRecipe(recipe);
+        ((PatternPreviewWidget) ui.ui.rootElement).reset();
         var widget = new ModularUIJEIWidget(ui) {
 
             private final Matrix4f localToScreen = new Matrix4f();
