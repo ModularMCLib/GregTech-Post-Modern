@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
@@ -139,6 +140,14 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                                 source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "恢复本次进入世界后为同一选区应用的规则和预览参数。")),
+                       @Variant(id = "preview_size",
+                                source = "Preview  %s × %s × %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "当前预览  %s × %s × %s")),
+                       @Variant(id = "size_hint",
+                                source = "Width × height × depth. Original scan below.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "宽 × 高 × 深。下方为原始选区统计。")),
                })
 public final class StructureExportPage extends UIElement {
 
@@ -335,8 +344,18 @@ public final class StructureExportPage extends UIElement {
         refreshDraft();
         heading(scan.owner());
         options.caption(tr("anchor", scan.origin().toShortString()));
-        options.caption(tr("blocks", scan.blocks(), scan.definition().getPredicates().size())).getStyle()
-                .tooltips(tr("snapshot"));
+        var original = tr("blocks", scan.blocks(), scan.definition().getPredicates().size());
+        boolean adjustable = false;
+        if (editor != null && editor.modified()) {
+            var pattern = draft.pattern();
+            var request = draft.request();
+            var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
+            options.caption(tr("preview_size", expanded.size(PatternAxis.WIDTH), expanded.size(PatternAxis.HEIGHT),
+                    expanded.size(PatternAxis.DEPTH))).getStyle().tooltips(tr("size_hint"), original, tr("rules"));
+            adjustable = !pattern.getMeasurements().isEmpty() || !pattern.getChoiceDescriptors().isEmpty() ||
+                    !expanded.getModuleChoices().isEmpty() ||
+                    pattern.getRepeatDescriptors().stream().anyMatch(repeat -> repeat.minimum() != repeat.maximum());
+        } else options.caption(original).getStyle().tooltips(tr("snapshot"));
         options.row(Component.translatable("gtpm.multiblock.editor.edit"), () -> edit(null))
                 .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
         if (editor == null || !editor.modified()) {
@@ -346,7 +365,7 @@ public final class StructureExportPage extends UIElement {
         }
         formatOptions(draft.definition().getKey(), true);
         showPreview(draft.preview());
-        if (editor != null && editor.modified()) {
+        if (adjustable) {
             options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
             previewOptions(draft.pattern(), draft.request());
         }

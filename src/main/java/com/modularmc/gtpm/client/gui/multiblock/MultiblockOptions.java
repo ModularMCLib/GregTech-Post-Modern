@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis;
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternModuleDescriptor;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -155,6 +156,7 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         var button = action(x, top, ROW, Component.literal(icon), move);
         button.getStyle().tooltips(tip);
         button.setActive(enabled);
+        if (!enabled) button.textStyle(style -> style.textColor(0xff626262));
         addScrollViewChild(button);
         if (enabled) controls.add(button);
     }
@@ -269,9 +271,16 @@ public final class MultiblockOptions extends GTScrollerViewElement {
                     () -> choose.accept(choice.path(), values.get(index + 1)), index > 0, index + 1 < values.size());
         }
         for (var instance : pattern.expandLayout(repetitions, choices).getModuleChoices()) {
-            var candidates = instance.getDescriptor().getCandidates();
+            var descriptor = instance.getDescriptor();
+            var name = Component.literal(descriptor.getId());
+            if (descriptor.getKind() == PatternModuleDescriptor.Kind.OPTIONAL) {
+                boolean present = instance.getSelection().equals("present");
+                toggle(name, present, () -> choose.accept(instance.getPath(), present ? "absent" : "present"));
+                continue;
+            }
+            var candidates = descriptor.getCandidates();
             int index = candidates.indexOf(instance.getSelection());
-            caption(Component.literal(instance.getDescriptor().getId()));
+            caption(name);
             step(Component.literal(instance.getSelection()),
                     () -> choose.accept(instance.getPath(), candidates.get(index - 1)),
                     () -> choose.accept(instance.getPath(), candidates.get(index + 1)), index > 0,
