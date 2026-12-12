@@ -74,9 +74,10 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selecte
                })
 public final class PreviewMenu extends UIElement {
 
-    private record Page(Component title, Consumer<PreviewMenu> fill) {}
+    private record Page(Component title, Consumer<PreviewMenu> fill, int parentPage) {}
 
-    private record Command(Component text, @Nullable ResourceLocation block, boolean current, Runnable run) {}
+    private record Command(Component text, @Nullable ResourceLocation block, boolean current, boolean submenu,
+                           Runnable run) {}
 
     private final ObjectArrayList<Page> history = new ObjectArrayList<>();
     private final ObjectArrayList<Command> commands = new ObjectArrayList<>();
@@ -86,6 +87,8 @@ public final class PreviewMenu extends UIElement {
     private int width;
     private int height;
     private boolean closeScreenOnEscape;
+    private int currentPage;
+    private int lastPage;
 
     public PreviewMenu() {
         setDisplay(false);
@@ -100,6 +103,14 @@ public final class PreviewMenu extends UIElement {
                 event.hasHandler = true;
             }
         });
+        addEventListener(UIEvents.MOUSE_WHEEL, event -> {
+            if (event.target != this) {
+                if (event.deltaY < 0 && currentPage < lastPage) drawPage(currentPage + 1);
+                else if (event.deltaY > 0 && currentPage > 0) drawPage(currentPage - 1);
+            }
+            event.stopPropagation();
+            event.hasHandler = true;
+        }, true);
         addEventListener(UIEvents.KEY_DOWN, event -> {
             if (event.keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 back();
@@ -138,12 +149,12 @@ public final class PreviewMenu extends UIElement {
     }
 
     public void close() {
-        if (!isDisplayed()) return;
+        var root = getParent();
+        if (root == null) return;
         var ui = getModularUI();
         if (ui != null) ui.shouldCloseOnEsc(closeScreenOnEscape);
         setDisplay(false);
-        var root = getParent();
-        if (root != null) root.removeChild(this);
+        root.removeChild(this);
         history.clear();
         commands.clear();
         panel.clearAllChildren();
@@ -154,7 +165,7 @@ public final class PreviewMenu extends UIElement {
     }
 
     public void item(Component label, @Nullable ResourceLocation block, boolean current, Runnable run) {
-        commands.add(new Command(label, block, current, () -> {
+        commands.add(new Command(label, block, current, false, () -> {
             close();
             run.run();
         }));
@@ -166,26 +177,23 @@ public final class PreviewMenu extends UIElement {
     }
 
     public void more(Component label, Consumer<PreviewMenu> fill) {
-        commands.add(new Command(label.copy().append("  >"), null, false, () -> enter(label, fill)));
+        commands.add(new Command(label, null, false, true, () -> enter(label, fill)));
     }
 
     private void enter(Component title, Consumer<PreviewMenu> fill) {
-        history.push(new Page(title, fill));
-        populate();
+        history.push(new Page(title, fill, currentPage));
+        populate(0);
     }
 
     private void back() {
         if (history.size() < 2) close();
-        else {
-            history.pop();
-            populate();
-        }
+        else populate(history.pop().parentPage());
     }
 
-    private void populate() {
+    private void populate(int page) {
         commands.clear();
         history.top().fill().accept(this);
-        drawPage(0);
+        drawPage(page);
     }
 
     private void drawPage(int page) {
@@ -193,16 +201,22 @@ public final class PreviewMenu extends UIElement {
         var font = Minecraft.getInstance().font;
         int span = Math.max(104, font.width(history.top().title()) + STEP + 3 * GAP);
         for (var entry : commands) {
-            int iconWidth = entry.block() != null ? 2 * STEP : 0;
+            int iconWidth = entry.block() != null || entry.submenu() ? 2 * STEP : 0;
             span = Math.max(span, font.width(entry.text()) + 4 * GAP + iconWidth);
         }
         span = Math.min(span, width - 2 * GAP);
         int capacity = Math.max(2, (height - 3 * GAP) / STEP - 1);
         boolean paged = commands.size() > capacity;
-        if (paged) capacity--;
-        int start = page * capacity;
+        // Keep the panel and its navigation buttons still when the final page is shorter.
+        if (paged) {
+            int pages = Math.ceilDiv(commands.size(), capacity - 1);
+            capacity = Math.ceilDiv(commands.size(), pages);
+        }
+        lastPage = paged ? (commands.size() - 1) / capacity : 0;
+        currentPage = Math.clamp(page, 0, lastPage);
+        int start = currentPage * capacity;
         int end = Math.min(start + capacity, commands.size());
-        int size = (end - start + (paged ? 2 : 1)) * STEP + GAP;
+        int size = (paged ? capacity + 2 : end + 1) * STEP + GAP;
         UITemplate.setBounds(panel, place(anchorX, span, width), place(anchorY, size, height), span, size);
         int inner = span - 2 * GAP;
         var title = label(GAP + 2, GAP + 3, inner - STEP - 2, history.top().title());
@@ -216,7 +230,12 @@ public final class PreviewMenu extends UIElement {
             var entry = commands.get(i);
             var button = row(GAP, y, inner, entry.text(), entry.run());
             if (entry.current()) selected(button, true);
-            if (entry.block() != null) {
+            if (entry.submenu()) {
+                button.getLayout().paddingHorizontal(ROW);
+                var arrow = new GTImageElement(inner - ROW, 2, ROW - 4, ROW - 4, GuiTextures.BUTTON_RIGHT);
+                arrow.setAllowHitTest(false);
+                button.addChild(arrow);
+            } else if (entry.block() != null) {
                 var block = BuiltInRegistries.BLOCK.get(entry.block());
                 button.getLayout().paddingLeft(STEP).paddingRight(STEP);
                 button.textStyle(style -> style.textAlignHorizontal(Horizontal.LEFT));
@@ -233,11 +252,16 @@ public final class PreviewMenu extends UIElement {
             }
         }
         if (paged) {
-            int last = (commands.size() - 1) / capacity;
-            int half = (inner - GAP) / 2;
-            row(GAP, y, half, Component.literal("<"), () -> drawPage(page == 0 ? last : page - 1));
-            row(2 * GAP + half, y, inner - GAP - half, Component.literal(">"),
-                    () -> drawPage(page == last ? 0 : page + 1));
+            int bottom = size - STEP;
+            var previous = row(GAP, bottom, ROW, Component.empty(), () -> drawPage(currentPage - 1));
+            var next = row(span - STEP, bottom, ROW, Component.empty(), () -> drawPage(currentPage + 1));
+            icon(previous, GuiTextures.BUTTON_LEFT).setActive(currentPage > 0);
+            icon(next, GuiTextures.BUTTON_RIGHT).setActive(currentPage < lastPage);
+            var counter = label(GAP + STEP, bottom + 3, inner - STEP * 2,
+                    Component.literal((currentPage + 1) + " / " + (lastPage + 1)));
+            counter.textStyle(style -> style.textAlignHorizontal(Horizontal.CENTER));
+            counter.setAllowHitTest(false);
+            panel.addChild(counter);
         }
     }
 
