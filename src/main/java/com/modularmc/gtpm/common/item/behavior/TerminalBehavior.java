@@ -29,6 +29,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
+import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer;
 import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder;
 import com.modularmc.gtpm.api.sync_system.managed.SyncItem;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
@@ -276,6 +277,11 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @Getter
     @SyncToClient
     private int removed;
+    // A changed selection may resolve to the same preview, in which case field sync omits its payload.
+    @SyncToServer
+    private int settingsRevision;
+    @SyncToClient
+    private int acceptedRevision;
     private boolean refreshUI;
     private @Nullable MultiblockControllerMachine openedController;
     private @Nullable ServerPlayer openedPlayer;
@@ -292,10 +298,15 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     }
 
     @ClientFieldChangeListener(fieldName = { "replaceMode", "noHatchMode", "structures", "included",
-            "preview",
+            "preview", "acceptedRevision",
             "status", "firstProblem", "placed", "removed" })
     public void onTerminalChanged() {
         refreshUI = true;
+    }
+
+    @ServerFieldChangeListener(fieldName = "settingsRevision")
+    private void acknowledgeSettings() {
+        acceptedRevision = settingsRevision;
     }
 
     @ServerFieldChangeListener(fieldName = { "flipMode", "mode", "tierChoices", "dimensions", "choices",
@@ -534,7 +545,6 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private @Nullable StructurePreview displayedPreview;
             private boolean expanded;
             private boolean worldVisible;
-            private boolean awaitingPreview;
             private int confirmTicks;
             private Component summary = Component.empty();
             private int dimensionTicks;
@@ -619,11 +629,11 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 if (mode == StructureOperation.BUILD) {
                     options.toggle(text("replace"), replaceMode, () -> {
                         replaceMode = !replaceMode;
-                        rebuildOptions();
+                        settingsChanged();
                     });
                     options.casings(noHatchMode, () -> {
                         noHatchMode = !noHatchMode;
-                        rebuildOptions();
+                        settingsChanged();
                     });
                 }
                 if (definition.isAllowFlip()) {
@@ -662,7 +672,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             }
 
             private void executeBatch() {
-                if (displayedPreview == null || displayedPreview != TerminalBehavior.this.preview) return;
+                if (displayedPreview == null || !settingsSettled()) return;
                 if (mode == StructureOperation.DEMOLISH && confirmTicks == 0) {
                     confirmTicks = 60;
                     updateAction();
@@ -714,15 +724,18 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private void change(Runnable update) {
                 confirmTicks = 0;
                 update.run();
-                awaitingPreview = true;
                 initialize(definition);
+                settingsChanged();
+            }
+
+            private void settingsChanged() {
+                settingsRevision++;
                 rebuildOptions();
             }
 
             private void updateDisplay() {
                 if (dimensionTicks == 0 && TerminalBehavior.this.preview != null &&
                         TerminalBehavior.this.preview != displayedPreview) {
-                    awaitingPreview = false;
                     if (confirmTicks > 0 && (displayedPreview == null ||
                             !displayedPreview.fingerprint().equals(TerminalBehavior.this.preview.fingerprint()))) {
                         confirmTicks = 0;
@@ -747,11 +760,16 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 updateInteractivity();
             }
 
+            private boolean settingsSettled() {
+                return displayedPreview == TerminalBehavior.this.preview &&
+                        dimensionTicks == 0 && acceptedRevision == settingsRevision;
+            }
+
             private void updateInteractivity() {
                 boolean ready = TerminalBehavior.this.preview != null;
                 options.interactive(ready);
                 blocks.setInteractive(ready);
-                boolean settled = ready && dimensionTicks == 0 && !awaitingPreview;
+                boolean settled = ready && settingsSettled();
                 execute.setActive(settled);
                 visibility.setActive(settled);
             }
@@ -765,8 +783,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     if (!pendingDimensions.isEmpty()) {
                         dimensions.putAll(pendingDimensions);
                         pendingDimensions.clear();
-                        awaitingPreview = true;
-                        displayedPreview = TerminalBehavior.this.preview;
+                        settingsRevision++;
                         initialize(definition);
                         refreshUI = true;
                     }
