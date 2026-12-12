@@ -11,7 +11,6 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo;
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
@@ -22,6 +21,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewOutlines;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume;
+import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
@@ -245,6 +245,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private @Nullable BlockState cameraControllerState;
     private boolean removed;
     private boolean fullscreen;
+    private boolean spacesOnly;
     private long iconCycle = -1;
 
     public ClientMultiblockPreviewElement(int width, int height, PreviewVisibility state,
@@ -388,7 +389,17 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     public void setPreview(StructurePreview preview) {
+        setPreview(preview, false);
+    }
+
+    public void setPreview(StructurePreview preview, boolean spacesOnly) {
         menu.close();
+        if (this.spacesOnly != spacesOnly) {
+            selection.clear();
+            this.spacesOnly = spacesOnly;
+            materialViewport.setDisplay(!spacesOnly);
+            hatchButton.setDisplay(!spacesOnly);
+        }
         clearCandidates();
         state.setPreview(preview);
         rebuildPreview(true);
@@ -420,10 +431,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
             BlockState controllerState = null;
             var scenePos = new BlockPos.MutableBlockPos();
             for (StructurePreview.Cell cell : state.getPreview().cells()) {
-                if (cell.renderState().isAir()) continue;
+                if (cell.renderState().isAir() != spacesOnly) continue;
                 long packedPos = BlockPos.offset(cell.relativePos().asLong(), 0, 64, 0);
                 scenePos.set(packedPos);
-                MultiblockBlockInfo blockInfo = cell.renderInfo().createBlockInfo();
+                var blockInfo = spacesOnly ? SpaceView.marker(cell) : cell.renderInfo().createBlockInfo();
                 previewLevel.addBlock(scenePos, blockInfo);
                 if (cell.worldPos() != null) {
                     previewLevel.copyMachineAppearance(sourceLevel, cell.worldPos(), scenePos);
@@ -468,7 +479,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         outlines.clear();
         var rendered = new LongArrayList(visible.size());
         for (var cell : visible) {
-            if (cell.renderState().isAir()) continue;
+            if (cell.renderState().isAir() != spacesOnly) continue;
             long pos = BlockPos.offset(cell.relativePos().asLong(), 0, 64, 0);
             rendered.add(pos);
             outlines.add(pos, cell);
@@ -649,7 +660,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         Cell cell = sceneCells.get(hovered.pos().asLong());
         if (cell == null) return;
         ObjectList<Component> tooltips = new ObjectArrayList<>();
-        tooltips.add(cell.renderState().getBlock().getName());
+        tooltips.add(spacesOnly ? SpaceView.labelFor(cell) : cell.renderState().getBlock().getName());
         tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.position",
                 cell.relativePos().getX(), cell.relativePos().getY(), cell.relativePos().getZ()));
         for (StructurePreview.Contribution contribution : cell.contributions()) {
@@ -698,7 +709,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
             if (actions != null) actions.accept(list);
             var cell = primaryCell();
             if (cell != null) {
-                list.item(PreviewMenu.text("same"), () -> selectSame(cell));
+                list.item(spacesOnly ? SpaceView.textFor("same") : PreviewMenu.text("same"), () -> selectSame(cell));
                 if (state.isAllLayers()) list.item(PreviewMenu.text("only_layer"), () -> {
                     state.showLayer(cell.relativePos().getY());
                     selectionChanged();
@@ -739,7 +750,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         var matches = new LongArrayList();
         for (int i = 0; i < renderedPositions.size(); i++) {
             long pos = renderedPositions.getLong(i);
-            if (sceneCells.get(pos).renderState().is(block)) matches.add(pos);
+            var candidate = sceneCells.get(pos);
+            if (spacesOnly ? SpaceView.unrestricted(candidate) == SpaceView.unrestricted(cell) :
+                    candidate.renderState().is(block))
+                matches.add(pos);
         }
         long anchor = selection.primary();
         selection.select(matches, PreviewSelection.Mode.REPLACE);

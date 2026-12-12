@@ -20,6 +20,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry;
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
+import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
@@ -75,9 +76,9 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                                 source = "%s blocks · %s states",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")),
                        @Variant(id = "snapshot",
-                                source = "Includes block states and air. Inventories are excluded.",
+                                source = "Saves block states, without inventories. Empty cells accept anything by default.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "记录方块状态和空气，忽略容器内容。")),
+                                                            text = "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。")),
                        @Variant(id = "ready",
                                 source = "Select the source above to begin.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")),
@@ -178,7 +179,7 @@ public final class StructureExportPage extends UIElement {
     private boolean saving;
     private long generation;
     private @Nullable Path saved;
-    private @Nullable StructurePreview displayed;
+    private final SpaceView spaces;
     private int inputTicks;
     private @Nullable StructureRequest pendingSize;
 
@@ -199,10 +200,12 @@ public final class StructureExportPage extends UIElement {
         var empty = new StructurePreview(GTPM.id("structure_exporter"), "export", false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of());
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
+        spaces = new SpaceView(preview, empty);
         preview.setActions(menu -> {
             if (scanning && !saving && draft != null)
                 menu.item(preview.primaryCell() == null ? Component.translatable("gtpm.multiblock.editor.edit") :
                         PreviewMenu.text("edit"), this::edit);
+            spaces.actions(menu);
         });
         export.textStyle(style -> style.textColor(SUCCESS));
         folder.setActive(false);
@@ -223,6 +226,7 @@ public final class StructureExportPage extends UIElement {
         int sidebar = editing ? Math.min(width - 188, 192) : Math.clamp(width / 3, 116, 148);
         layout = new MultiblockLayout(width, height - STEP, false, sidebar);
         layout.placePreview(preview);
+        spaces.resize(layout.previewWidth(), layout.contentHeight());
         if (editing) {
             editor.resize(layout);
             return;
@@ -428,9 +432,7 @@ public final class StructureExportPage extends UIElement {
     }
 
     private void showPreview(StructurePreview resolved) {
-        if (displayed == resolved) return;
-        displayed = resolved;
-        preview.setPreview(resolved);
+        spaces.show(resolved, scanning);
     }
 
     private void formatOptions(StructurePatternKey key, boolean available) {
