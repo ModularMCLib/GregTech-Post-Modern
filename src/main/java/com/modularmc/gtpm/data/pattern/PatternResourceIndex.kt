@@ -6,19 +6,21 @@ import com.modularmc.gtpm.data.pattern.json.PatternJsonCodec
 
 import net.minecraft.resources.ResourceLocation
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.objects.ObjectSet
 
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.security.MessageDigest
-import java.util.Collections
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 
 /** A published mod file owns its key. A disk mirror is never scanned for definitions or promoted to a source. */
-internal class PatternResourceIndex(private val roots: List<Path>, private val mirror: Path, private val executor: Executor) {
+internal class PatternResourceIndex(private val roots: ObjectSet<Path>, private val mirror: Path, private val executor: Executor) {
 	class Entry(val type: StructureDefinitionType, val source: Path, val definition: PatternDefinition, val digest: ByteArray)
 
 	data class Selection(val type: StructureDefinitionType? = null, val machine: ResourceLocation? = null, val key: StructurePatternKey? = null) {
@@ -27,7 +29,7 @@ internal class PatternResourceIndex(private val roots: List<Path>, private val m
 
 	private data class Resource(val type: StructureDefinitionType, val file: Path)
 
-	fun load(previous: Map<StructurePatternKey, Entry>, selection: Selection): Map<StructurePatternKey, Entry> {
+	fun load(previous: Object2ObjectMap<StructurePatternKey, Entry>, selection: Selection): Object2ObjectMap<StructurePatternKey, Entry> {
 		val resources = Object2ObjectOpenHashMap<StructurePatternKey, Resource>()
 		val entries = Object2ObjectOpenHashMap<StructurePatternKey, Entry>()
 		for ((key, entry) in previous) {
@@ -47,10 +49,13 @@ internal class PatternResourceIndex(private val roots: List<Path>, private val m
 		}
 
 		// Finish all I/O before publication. Failed loads leave the previous definitions and matchers usable.
-		val tasks = resources.map { (key, resource) ->
+		val iterator = Object2ObjectMaps.fastIterator(resources)
+		val tasks = Array(resources.size) {
+			// Capture both values before advancing the reusable FastUtil entry.
+			val (key, resource) = iterator.next()
 			CompletableFuture.supplyAsync({ read(key, resource, previous[key]) }, executor)
 		}
-		CompletableFuture.allOf(*tasks.toTypedArray()).join()
+		CompletableFuture.allOf(*tasks).join()
 		for (task in tasks) {
 			val entry = task.join()
 			entries[entry.definition.key] = entry
@@ -58,7 +63,7 @@ internal class PatternResourceIndex(private val roots: List<Path>, private val m
 		for ((key, entry) in previous) {
 			if (entries[key]?.type != entry.type) removeMirror(key, entry)
 		}
-		return Collections.unmodifiableMap(entries)
+		return Object2ObjectMaps.unmodifiable(entries)
 	}
 
 	private fun index(root: Path, selection: Selection, accept: (StructurePatternKey, Resource) -> Unit) {
