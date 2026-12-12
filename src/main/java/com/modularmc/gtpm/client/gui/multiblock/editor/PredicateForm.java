@@ -114,16 +114,17 @@ final class PredicateForm {
                 "any");
         if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
-        if (part != null && !part.casing().isEmpty()) type = "casing_part";
+        if (part != null && !part.casings().isEmpty()) type = "casing_part";
         if (!modes.contains(type) || type.equals("part") && part == null) {
             type = "keep";
             modes.addFirst(type);
         }
         var mode = form.choice(tr("test"), modes, type, RuleForm::tr);
-        var id = form.field(tr("id"), part == null ? argument(current) : part.casing());
+        var id = form.field(tr("id"), part == null ? argument(current) : String.join(", ", part.casings()));
         form.visibleWhen(() -> needsId(mode.getValue()) || mode.getValue().equals("keep"));
         id.setActive(needsId(type));
         mode.setOnValueChanged(value -> id.setActive(needsId(value)));
+        CandidateBlocks.show(form, source, mode, id);
         var facts = form.field(tr("facts"), String.join(", ", current.getFacts()));
         var partFields = PartRule.show(form, mode, id, part);
         var state = new BlockStateFields(form, current, mode, id);
@@ -162,7 +163,9 @@ final class PredicateForm {
     }
 
     private static String argument(PatternPredicateDefinition predicate) {
-        for (var field : ObjectList.of("ids", "block", "tag", "abilities")) {
+        if (predicate.getProperties().containsKey("ids"))
+            return String.join(", ", CandidateBlocks.read(predicate.getProperties().get("ids")));
+        for (var field : ObjectList.of("block", "tag", "abilities")) {
             if (predicate.getProperties().get(field) instanceof String value) return value;
         }
         return "";
@@ -176,7 +179,7 @@ final class PredicateForm {
     private static PatternPredicateDefinition predicate(String type, String id) {
         if (needsId(type) && id.isEmpty()) throw new IllegalArgumentException(tr("empty_id").getString());
         Object2ObjectMap<String, Object> properties = switch (type) {
-            case "block" -> Object2ObjectMaps.singleton("ids", id);
+            case "block" -> Object2ObjectMaps.singleton("ids", CandidateBlocks.encode(CandidateBlocks.parse(id)));
             case "block_tag" -> Object2ObjectMaps.singleton("tag", id);
             default -> Object2ObjectMaps.emptyMap();
         };

@@ -42,25 +42,26 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
                                 source = "Check the per-layer and total limits.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请检查每层数量和总数上限。")),
                })
-record PartRule(String ability, String casing, int min, int max, int layerMin, int layerMax, int preview) {
+record PartRule(String ability, ObjectList<String> casings, int min, int max, int layerMin, int layerMax, int preview) {
 
     private static final int LIMIT = 65536;
 
     static @Nullable PartRule read(PatternPredicateDefinition rule) {
-        String casing = "";
+        ObjectList<String> casings = ObjectList.of();
         Object2ObjectMap<?, ?> part = rule.getProperties();
         if (rule.getType().equals("gtpm:concatenated")) {
             if (!(part.get("predicates") instanceof ObjectList<?> items) || items.size() != 2 ||
                     !(items.getFirst() instanceof Object2ObjectMap<?, ?> block) ||
-                    !"gtpm:block".equals(block.get("type")) || !(block.get("ids") instanceof String id) ||
+                    !"gtpm:block".equals(block.get("type")) ||
                     !(items.getLast() instanceof Object2ObjectMap<?, ?> other) ||
                     !"gtpm:part".equals(other.get("type")))
                 return null;
-            casing = id;
+            casings = CandidateBlocks.read(block.get("ids"));
+            if (casings.isEmpty()) return null;
             part = other;
         } else if (!rule.getType().equals("gtpm:part")) return null;
         if (!(part.get("abilities") instanceof String ability)) return null;
-        return new PartRule(ability, casing, count(part, "minCount", 0), count(part, "maxCount", LIMIT),
+        return new PartRule(ability, casings, count(part, "minCount", 0), count(part, "maxCount", LIMIT),
                 count(part, "minCountByLayer", 0), count(part, "maxCountByLayer", LIMIT),
                 count(part, "previewCount", 0));
     }
@@ -75,7 +76,8 @@ record PartRule(String ability, String casing, int min, int max, int layerMin, i
         for (var ability : PartAbility.values()) {
             if (!ability.getAllBlocks().isEmpty()) abilities.add(ability.getName());
         }
-        var initial = current == null ? new PartRule(abilities.getFirst(), "", 0, LIMIT, 0, LIMIT, 0) : current;
+        var initial = current == null ? new PartRule(abilities.getFirst(), ObjectList.of(), 0, LIMIT, 0, LIMIT, 0) :
+                current;
         BooleanSupplier visible = () -> mode.getValue().equals("part") || mode.getValue().equals("casing_part");
         var part = form.choice(tr("part"), abilities, initial.ability,
                 id -> Component.translatableWithFallback("gtpm.multiblock.ability." + id, id));
@@ -87,14 +89,13 @@ record PartRule(String ability, String casing, int min, int max, int layerMin, i
         var preview = form.field(tr("part_preview"), Integer.toString(initial.preview));
         form.visibleWhen(visible);
         return () -> {
-            String id = mode.getValue().equals("casing_part") ? block.getText().strip() : "";
-            if (id.isEmpty() && mode.getValue().equals("casing_part"))
-                throw new IllegalArgumentException(tr("empty_id").getString());
+            ObjectList<String> ids = mode.getValue().equals("casing_part") ?
+                    CandidateBlocks.parse(block.getText()) : ObjectList.of();
             int[] counts = total.read(0, LIMIT);
             int[] slice = layer.read(0, LIMIT);
             if (slice[0] > counts[1] || counts[0] > 0 && slice[1] == 0)
                 throw new IllegalArgumentException(tr("part_counts").getString());
-            return new PartRule(part.getValue(), id, counts[0], counts[1], slice[0], slice[1],
+            return new PartRule(part.getValue(), ids, counts[0], counts[1], slice[0], slice[1],
                     RuleForm.integer(preview, 0, counts[1])).predicate();
         };
     }
@@ -107,10 +108,10 @@ record PartRule(String ability, String casing, int min, int max, int layerMin, i
         if (layerMin > 0) fields.put("minCountByLayer", layerMin);
         if (layerMax < LIMIT) fields.put("maxCountByLayer", layerMax);
         if (preview > 0) fields.put("previewCount", preview);
-        if (casing.isEmpty()) return new PatternPredicateDefinition("gtpm:part", "", fields, ObjectList.of());
+        if (casings.isEmpty()) return new PatternPredicateDefinition("gtpm:part", "", fields, ObjectList.of());
         var block = new Object2ObjectLinkedOpenHashMap<String, Object>();
         block.put("type", "gtpm:block");
-        block.put("ids", casing);
+        block.put("ids", CandidateBlocks.encode(casings));
         fields.put("type", "gtpm:part");
         return new PatternPredicateDefinition("gtpm:concatenated", "",
                 Object2ObjectMaps.singleton("predicates", ObjectList.of(block, fields)), ObjectList.of());

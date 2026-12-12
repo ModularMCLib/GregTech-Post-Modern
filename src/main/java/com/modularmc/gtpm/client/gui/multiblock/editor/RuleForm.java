@@ -279,7 +279,8 @@ final class RuleForm {
         return input;
     }
 
-    <T> Selector<T> select(Component caption, ObjectList<T> values, T selected, Function<T, Component> label) {
+    <T> Selector<T> select(@Nullable Component caption, ObjectList<T> values, T selected,
+                           Function<T, Component> label) {
         var picker = new Selector<T>() {
 
             private int page = values.size() > PAGE ? values.indexOf(selected) / PAGE : 0;
