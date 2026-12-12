@@ -38,12 +38,12 @@ import net.neoforged.api.distmarker.OnlyIn;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jspecify.annotations.NullMarked;
 
@@ -324,7 +324,7 @@ public final class PatternPreviewWidget extends UIElement {
         }
         var pattern = definition.getPattern(name);
         options.parameters(pattern, structure.repetitions().toIntArray(), structure.choices(),
-                Object2IntMaps.emptyMap(), (dimension, value) -> {
+                Reference2IntMaps.emptyMap(), (dimension, value) -> {
                     var current = pendingStructures.getOrDefault(name, info.getStructures().get(name));
                     int[] resized = pattern.resizeLayout(current.repetitions().toIntArray(), current.choices(),
                             dimension.index(), value);

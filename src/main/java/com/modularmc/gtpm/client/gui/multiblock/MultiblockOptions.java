@@ -19,13 +19,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 
 import net.minecraft.network.chat.Component;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
@@ -197,8 +197,8 @@ public final class MultiblockOptions extends GTScrollerViewElement {
     public record Dimension(int index, PatternAxis axis) {}
 
     /** Resolve steps in repetition space so a two-block section is never stuck between attainable sizes. */
-    public void parameters(MultiBlockPattern pattern, int[] repetitions, Map<String, String> choices,
-                           Object2IntMap<PatternAxis> pending, ObjIntConsumer<Dimension> resize,
+    public void parameters(MultiBlockPattern pattern, int[] repetitions, Object2ObjectMap<String, String> choices,
+                           Reference2IntMap<PatternAxis> pending, ObjIntConsumer<Dimension> resize,
                            BiConsumer<String, String> choose, Runnable editing) {
         var axes = pattern.getSourceDefinition().getAxes();
         int[] sizes = pattern.getDimensions(repetitions, choices);

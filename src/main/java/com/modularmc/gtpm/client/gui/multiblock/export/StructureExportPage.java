@@ -40,9 +40,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -390,7 +390,7 @@ public final class StructureExportPage extends UIElement {
             info.setNoHatchMode(!info.isNoHatchMode());
             reload();
         });
-        options.parameters(pattern, request.repetitions().toIntArray(), request.choices(), Object2IntMaps.emptyMap(),
+        options.parameters(pattern, request.repetitions().toIntArray(), request.choices(), Reference2IntMaps.emptyMap(),
                 (dimension, value) -> {
                     var current = info.getStructures().get(name);
                     int[] resized = pattern.resizeLayout(current.repetitions().toIntArray(), current.choices(),

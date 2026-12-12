@@ -334,11 +334,11 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final PreviewScene scene;
     private final GTScrollerViewElement materialViewport;
     private final UIElement predicateViewport = new UIElement();
-    private final Object2ObjectMap<GTItemSlotElement, List<ItemStack>> predicateItems = new Object2ObjectLinkedOpenHashMap<>();
+    private final Object2ObjectMap<GTItemSlotElement, ObjectList<ItemStack>> predicateItems = new Object2ObjectLinkedOpenHashMap<>();
     private @Nullable Consumer<ItemStack> updateJEIMaterial;
     private @Nullable Consumer<ItemStack> updateJEIPredicate;
     private final ObjectList<GTItemSlotElement> materialSlots = new ObjectArrayList<>();
-    private ObjectList<List<ItemStack>> materialCandidates = ObjectList.of();
+    private ObjectList<ObjectList<ItemStack>> materialCandidates = ObjectList.of();
     private final GTButtonElement focusButton;
     private final GTButtonElement layerButton;
     private final GTButtonElement hatchButton;
@@ -615,7 +615,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         predicateViewport.setDisplay(false);
     }
 
-    public void addCandidates(List<ItemStack> items, List<Component> tooltips) {
+    public void addCandidates(ObjectList<ItemStack> items, ObjectList<Component> tooltips) {
         if (items.isEmpty()) return;
         var slot = new GTItemSlotElement();
         slot.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).width(18).height(18));
@@ -644,7 +644,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         materialViewport.clearAllScrollViewChildren();
         materialSlots.clear();
         materialCandidates = state.getPreview().materials().stream()
-                .<List<ItemStack>>map(material -> material.candidates().stream()
+                .<ObjectList<ItemStack>>map(material -> material.candidates().stream()
                         .map(candidate -> candidate
                                 .copyWithCount((int) Math.min(material.required(), Integer.MAX_VALUE)))
                         .collect(ObjectImmutableList.toList()))

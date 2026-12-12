@@ -41,6 +41,7 @@ import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -67,14 +68,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.NullMarked;
@@ -260,7 +260,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     private final Object2ObjectMap<String, ResourceLocation> tierChoices = new Object2ObjectLinkedOpenHashMap<>();
     @SaveField
     @SyncBoth
-    private final Object2IntMap<PatternAxis> dimensions = new Object2IntOpenHashMap<>();
+    private final Reference2IntMap<PatternAxis> dimensions = new Enum2IntMap<>(PatternAxis.class);
     @SaveField
     @SyncBoth
     private final Object2ObjectMap<String, String> choices = new Object2ObjectLinkedOpenHashMap<>();
@@ -518,7 +518,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private final ClientMultiblockPreviewElement preview;
             private final BlockChoiceList blocks;
             private final MultiblockOptions options = new MultiblockOptions();
-            private final Object2IntMap<PatternAxis> pendingDimensions = new Object2IntOpenHashMap<>();
+            private final Reference2IntMap<PatternAxis> pendingDimensions = new Enum2IntMap<>(PatternAxis.class);
             private final GTButtonElement execute;
             private final GTButtonElement fullscreen;
             private final GTButtonElement edit;
