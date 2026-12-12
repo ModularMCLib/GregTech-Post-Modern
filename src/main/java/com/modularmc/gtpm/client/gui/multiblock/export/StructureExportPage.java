@@ -19,6 +19,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry;
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
@@ -152,6 +153,10 @@ public final class StructureExportPage extends UIElement {
     private final MultiblockOptions options = new MultiblockOptions();
     private final GTLabelElement title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"));
     private final ExportBar bar = new ExportBar(this::write);
+    private final GTButtonElement parameters = action(0, 0, 44, text("parameters"), this::toggleOptions);
+    private final GTButtonElement scanAction = action(0, 0, 64, Component.empty(), this::openScan);
+    private boolean optionsOpen;
+    private @Nullable RecentScanDraft recent;
     private final Selection selection;
     private final boolean bound;
     private final GTButtonElement scanTab = action(0, 0, 56, tr("scan"), () -> switchTab(true));
@@ -201,10 +206,12 @@ public final class StructureExportPage extends UIElement {
             if (scanning && !saving && draft != null && scan != null)
                 editor().actions(menu, this::revealEditor);
             spaces.actions(menu);
+            if (!editing && !saving) menu.more(text("title"), this::settings);
         });
         guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
         guide.getLayout().paddingAll(10);
-        addChildren(title, scanTab, definitionTab, preview, guide, options, bar);
+        options.setDisplay(false);
+        addChildren(title, scanTab, definitionTab, scanAction, parameters, preview, guide, options, bar);
     }
 
     private Size resize(Size screen) {
@@ -218,18 +225,71 @@ public final class StructureExportPage extends UIElement {
     private void place(int width, int height) {
         int sidebar = editing ? Math.min(width - 188, 192) : Math.clamp(width / 3, 116, 148);
         layout = new MultiblockLayout(width, height - STEP, false, sidebar);
-        layout.placePreview(preview, true, 0);
-        spaces.resize(layout.previewWidth(), layout.contentHeight());
+        boolean panel = editing || optionsOpen;
+        layout.placePreview(preview, panel, 0);
+        spaces.resize(layout.previewWidth(panel), layout.contentHeight());
         if (editing) {
             editor.resize(layout);
             return;
         }
         bar.place(layout);
-        int half = (layout.sidebar() - GAP) / 2;
-        UITemplate.setBounds(scanTab, layout.sideX(), GAP, half, ROW);
-        UITemplate.setBounds(definitionTab, layout.sideX() + half + GAP, GAP, layout.sidebar() - half - GAP, ROW);
-        UITemplate.setBounds(guide, GAP, layout.top(), layout.previewWidth(), layout.contentHeight());
-        title.getLayout().width(layout.previewWidth() - 4);
+        UITemplate.setBounds(guide, GAP, layout.top(), layout.previewWidth(panel), layout.contentHeight());
+        arrangeHeader();
+    }
+
+    private void arrangeHeader() {
+        int right = layout.right() - 44;
+        UITemplate.setBounds(parameters, right, GAP, 44, ROW);
+        parameterButton(parameters, optionsOpen);
+        int tabWidth = Math.clamp(layout.width() / 7, 52, 72);
+        right -= tabWidth + GAP;
+        UITemplate.setBounds(definitionTab, right, GAP, tabWidth, ROW);
+        right -= tabWidth + GAP;
+        UITemplate.setBounds(scanTab, right, GAP, tabWidth, ROW);
+        boolean hasScan = scanning && draft != null;
+        scanAction.setDisplay(hasScan);
+        if (hasScan) {
+            int width = recent == null ? 56 : 82;
+            right -= width + GAP;
+            UITemplate.setBounds(scanAction, right, GAP, width, ROW);
+            scanAction.setText(recent == null ? Component.translatable("gtpm.multiblock.editor.edit") : tr("restore"));
+            scanAction.getStyle().tooltips(recent == null ? Component.translatable("gtpm.multiblock.editor.pick") :
+                    tr("restore_tip"));
+        }
+        title.getLayout().width(right - GAP - 6);
+    }
+
+    private void openScan() {
+        if (recent != null) restore(recent);
+        else edit();
+    }
+
+    private void toggleOptions() {
+        optionsOpen = !optionsOpen;
+        options.setDisplay(optionsOpen);
+        place(layout.width(), layout.height() + STEP);
+    }
+
+    private void settings(PreviewMenu menu) {
+        menu.item(text(optionsOpen ? "collapse" : "parameters"), this::toggleOptions);
+        if (scanning) {
+            if (recent != null) menu.item(tr("restore"), this::openScan);
+            menu.item(rescanLabel(), this::rescan);
+        } else if (owner != null && info != null) {
+            menu.toggle(text("casings"), info.isNoHatchMode(), this::toggleCasings);
+            var order = owner.getStructureOrder();
+            if (order.size() > 1) {
+                menu.toggle(tr("all"), all, this::toggleAll);
+                for (int i = 0; i < order.size(); i++) {
+                    int delta = i - index;
+                    menu.item(displayName(order.get(i)), null, delta == 0, () -> select(delta));
+                }
+            }
+        }
+    }
+
+    private Component rescanLabel() {
+        return confirmTicks > 0 ? Component.translatable("gtpm.multiblock.editor.confirm_scan") : tr("rescan");
     }
 
     private PatternEditor editor() {
@@ -267,8 +327,9 @@ public final class StructureExportPage extends UIElement {
         inputTicks = 0;
         pendingSize = null;
         confirmTicks = 0;
-        for (var element : ObjectList.of(title, scanTab, definitionTab, options, bar))
+        for (var element : ObjectList.of(title, scanTab, definitionTab, scanAction, parameters, bar))
             element.setDisplay(!active);
+        options.setDisplay(!active && optionsOpen);
         editor.setDisplay(active);
         place(layout.width(), layout.height() + STEP);
     }
@@ -297,6 +358,7 @@ public final class StructureExportPage extends UIElement {
                 setEditing(false);
             }
         }
+        recent = null;
         options.begin(layout.sidebar(), false);
         tab(scanTab, scanning);
         tab(definitionTab, !scanning);
@@ -317,6 +379,7 @@ public final class StructureExportPage extends UIElement {
             showGuide(tr("unavailable", failure.toString()));
         }
         options.finish(layout.sideX(), layout.top(), layout.contentHeight());
+        arrangeHeader();
     }
 
     private void showGuide(Component message) {
@@ -342,9 +405,8 @@ public final class StructureExportPage extends UIElement {
             showGuide(tr("select_help"));
             return;
         }
-        options.row(confirmTicks > 0 ? Component.translatable("gtpm.multiblock.editor.confirm_scan") : tr("rescan"),
-                this::rescan).getStyle().tooltips(tr("markers", selection.first().toShortString(),
-                        selection.second().toShortString()));
+        options.row(rescanLabel(), this::rescan).getStyle().tooltips(tr("markers", selection.first().toShortString(),
+                selection.second().toShortString()));
         if (scan == null) scan = StructureScan.capture(Minecraft.getInstance().level, selection);
         if (!bound && owner != scan.owner()) {
             owner = scan.owner();
@@ -367,12 +429,11 @@ public final class StructureExportPage extends UIElement {
                     !expanded.getModuleChoices().isEmpty() ||
                     pattern.getRepeatDescriptors().stream().anyMatch(repeat -> repeat.minimum() != repeat.maximum());
         } else options.caption(original).getStyle().tooltips(tr("snapshot"));
-        options.row(Component.translatable("gtpm.multiblock.editor.edit"), this::edit)
-                .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
-        if (editor == null || !editor.modified()) {
-            var recent = RecentScanDraft.find(scan);
-            if (recent != null)
-                options.row(tr("restore"), () -> restore(recent)).getStyle().tooltips(tr("restore_tip"));
+        if (editor == null || !editor.modified()) recent = RecentScanDraft.find(scan);
+        if (recent != null) {
+            // Restoring a previous session never prevents starting from the current scan.
+            options.row(Component.translatable("gtpm.multiblock.editor.edit"), this::edit)
+                    .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
         }
         bar.destination(draft.definition().getKey(), editor == null || !editor.modified(), saving);
         showPreview(draft.preview());
@@ -411,6 +472,7 @@ public final class StructureExportPage extends UIElement {
         if (saving) return;
         if (editor != null && editor.modified() && confirmTicks == 0) {
             confirmTicks = 60;
+            if (!optionsOpen) toggleOptions();
             reload();
             return;
         }
@@ -442,10 +504,7 @@ public final class StructureExportPage extends UIElement {
         String name = order.get(index);
         if (order.size() > 1) {
             options.step(displayName(name), () -> select(-1), () -> select(1), true, true);
-            options.toggle(tr("all"), all, () -> {
-                all = !all;
-                reload();
-            });
+            options.toggle(tr("all"), all, this::toggleAll);
         }
         if (all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null)
             bar.destination(new StructurePatternKey(owner.getId(), name), false, saving);
@@ -454,10 +513,7 @@ public final class StructureExportPage extends UIElement {
         var request = info.getStructures().get(name);
         var pattern = owner.getPattern(name);
         options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
-        options.casings(info.isNoHatchMode(), () -> {
-            info.setNoHatchMode(!info.isNoHatchMode());
-            reload();
-        });
+        options.casings(info.isNoHatchMode(), this::toggleCasings);
         previewOptions(pattern, request);
     }
 
@@ -498,6 +554,16 @@ public final class StructureExportPage extends UIElement {
                 predicate -> predicate.getType().equals("java") || predicate.getType().equals("gtpm:java")))
             return null;
         return declared;
+    }
+
+    private void toggleAll() {
+        all = !all;
+        reload();
+    }
+
+    private void toggleCasings() {
+        info.setNoHatchMode(!info.isNoHatchMode());
+        reload();
     }
 
     private void select(int delta) {
