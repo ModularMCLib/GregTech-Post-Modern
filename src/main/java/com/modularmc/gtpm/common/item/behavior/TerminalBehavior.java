@@ -174,45 +174,6 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                                 source = "The multiblock pattern changed incompatibly. Reopen the terminal.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "多方块结构样式发生了不兼容变更，请重新打开终端。")),
-                       @Variant(id = "terminal.flip",
-                                source = "Flip: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转：%s")),
-                       @Variant(id = "terminal.mode.build",
-                                source = "Build",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搭建")),
-                       @Variant(id = "terminal.mode.demolish",
-                                source = "Demolish",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "拆除")),
-                       @Variant(id = "terminal.no_hatch",
-                                source = "No hatch: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱室：%s")),
-                       @Variant(id = "terminal.no_result",
-                                source = "No batch result yet",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "暂无批次结果")),
-                       @Variant(id = "terminal.off",
-                                source = "Off",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "关")),
-                       @Variant(id = "terminal.on",
-                                source = "On",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开")),
-                       @Variant(id = "terminal.repeat",
-                                source = "Repeat section %s: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重复段%s：%s")),
-                       @Variant(id = "terminal.replace",
-                                source = "Replace: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替换：%s")),
-                       @Variant(id = "terminal.structure_locked",
-                                source = "[Locked] %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[锁定] %s")),
-                       @Variant(id = "terminal.structure_selected",
-                                source = "[Selected] %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[已选] %s")),
-                       @Variant(id = "terminal.structure_unselected",
-                                source = "[Unselected] %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[未选] %s")),
-                       @Variant(id = "terminal.tier",
-                                source = "%s: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s")),
                        @Variant(id = "execution_failed",
                                 source = "Automatic building failed; the bound terminal session was closed.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -223,9 +184,32 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                        @Variant(id = "terminal.bound",
                                 source = "Bound to %s at %s.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定至 %s，坐标：%s。")),
-                       @Variant(id = "terminal.execute",
-                                source = "Execute",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "执行")),
+                       @Variant(id = "terminal.build_now",
+                                source = "Build now",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开始搭建")),
+                       @Variant(id = "terminal.dismantle",
+                                source = "Dismantle",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "执行拆除")),
+                       @Variant(id = "terminal.confirm",
+                                source = "Confirm",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "确认拆除")),
+                       @Variant(id = "terminal.confirm_hint",
+                                source = "Click again within three seconds to dismantle the selected structures.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "请在三秒内再次点击，确认拆除所选结构。")),
+                       @Variant(id = "terminal.materials",
+                                source = "Need %s · Short %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需 %s · 缺 %s")),
+                       @Variant(id = "terminal.targets",
+                                source = "Remove %s blocks",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "待拆 %s 个方块")),
+                       @Variant(id = "terminal.build_hint",
+                                source = "Build the selected structures using the current settings.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按当前设置搭建所选结构。")),
+                       @Variant(id = "terminal.demolish_hint",
+                                source = "Review the selected structures before confirming removal.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "点击后核对所选结构，再次点击确认拆除。")),
                        @Variant(id = "terminal.result",
                                 source = "%s · P:%s R:%s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s · 放置:%s 拆除:%s")),
@@ -315,6 +299,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @ServerFieldChangeListener(fieldName = { "flipMode", "mode", "tierChoices", "dimensions", "choices",
             "selectedStructures" })
     public void onSelectionChanged() {
+        status = null;
         initialize(openedController.getDefinition());
         refresh();
     }
@@ -417,6 +402,11 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     }
 
     @ServerFieldChangeListener(fieldName = { "replaceMode", "noHatchMode" })
+    public void onBuildOptionsChanged() {
+        status = null;
+        refresh();
+    }
+
     public void refresh() {
         var definition = openedController.getDefinition();
         if (patternGeneration != StructurePatternRegistry.generation()) initialize(definition);
@@ -535,6 +525,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private boolean editing;
             private boolean worldVisible;
             private boolean awaitingPreview;
+            private int confirmTicks;
+            private Component summary = Component.empty();
             private int dimensionTicks;
             private int selectedStructure;
             private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
@@ -558,11 +550,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                                 structureName(), GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20));
                 visibility.getStyle().tooltips(text("world_preview")).zIndex(1);
                 visibility.setDisplay(definition.isRenderWorldPreview());
-                execute = button(0, 0, layout.sidebar(), text("mode.build"));
-                execute.setOnClick(event -> {
-                    rpcToServer("execute", Long.parseUnsignedLong(TerminalBehavior.this.preview.fingerprint(), 16));
-                    event.stopPropagation();
-                });
+                execute = action(0, 0, layout.sidebar(), Component.empty(), this::executeBatch);
                 edit = button(0, 0, 60, text("edit"));
                 edit.getStyle().tooltips(text("edit"));
                 edit.setOnClick(event -> {
@@ -630,10 +618,12 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                                 StructureOperation.DEMOLISH : StructureOperation.BUILD),
                         required);
                 options.toggle(text("replace"), replaceMode, () -> {
+                    confirmTicks = 0;
                     replaceMode = !replaceMode;
                     rebuildOptions();
                 });
                 options.toggle(text("casings"), noHatchMode, () -> {
+                    confirmTicks = 0;
                     noHatchMode = !noHatchMode;
                     rebuildOptions();
                 });
@@ -645,7 +635,9 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                         structure.choices(), pendingDimensions,
                         (dimension, value) -> pendingDimensions.put(dimension.axis(), value),
                         (key, value) -> change(() -> choices.put(key, value)), () -> {
+                            confirmTicks = 0;
                             dimensionTicks = 5;
+                            updateAction();
                             updateInteractivity();
                         });
                 int bottom = layout.height() - layout.inset();
@@ -660,9 +652,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     actionX += 40 + GAP;
                 }
                 UITemplate.setBounds(execute, actionX, bottom - ROW, layout.right() - actionX, ROW);
-                execute.setText(text(mode == StructureOperation.BUILD ? "mode.build" : "mode.demolish"));
-                execute.getStyle().tooltips(Component.translatable("gtpm.multiblock.autobuild.terminal.execute"));
-                execute.textStyle(style -> style.textColor(mode == StructureOperation.BUILD ? SUCCESS : DANGER));
+                updateAction();
                 options.finish(layout.sideX(), layout.top(), footer - GAP - layout.top());
                 var tiers = new BatchPlanner().activeTierChoiceOptions(definition, structure);
                 blocks.setChoices(tiers, structure.tierChoices());
@@ -678,7 +668,50 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 updateInteractivity();
             }
 
+            private void executeBatch() {
+                if (displayedPreview == null || displayedPreview != TerminalBehavior.this.preview) return;
+                if (mode == StructureOperation.DEMOLISH && confirmTicks == 0) {
+                    confirmTicks = 60;
+                    updateAction();
+                    return;
+                }
+                confirmTicks = 0;
+                updateAction();
+                rpcToServer("execute", Long.parseUnsignedLong(displayedPreview.fingerprint(), 16));
+            }
+
+            private void updateAction() {
+                boolean build = mode == StructureOperation.BUILD;
+                boolean confirm = confirmTicks > 0;
+                execute.setText(terminal(confirm ? "confirm" : build ? "build_now" : "dismantle"));
+                execute.getStyle()
+                        .tooltips(terminal(confirm ? "confirm_hint" : build ? "build_hint" : "demolish_hint"));
+                execute.textStyle(style -> style.textColor(build ? SUCCESS : DANGER));
+            }
+
+            private Component terminal(String key, Object... values) {
+                return Component.translatable("gtpm.multiblock.autobuild.terminal." + key, values);
+            }
+
+            private Component describe(StructurePreview plan) {
+                if (mode == StructureOperation.DEMOLISH) {
+                    int count = 0;
+                    for (var cell : plan.cells()) {
+                        if (cell.demolitionTarget()) count++;
+                    }
+                    return terminal("targets", count);
+                }
+                long total = 0;
+                long missing = 0;
+                for (var material : plan.materials()) {
+                    total += material.required();
+                    missing += material.missing();
+                }
+                return terminal("materials", total, missing);
+            }
+
             private void switchStructure(int delta) {
+                confirmTicks = 0;
                 selectedStructure = Math.floorMod(selectedStructure + delta, definition.getStructureOrder().size());
                 blocks.close();
                 options.verticalScroller.setNormalizedValue(0);
@@ -686,6 +719,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             }
 
             private void change(Runnable update) {
+                confirmTicks = 0;
                 update.run();
                 awaitingPreview = true;
                 initialize(definition);
@@ -696,13 +730,19 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 if (dimensionTicks == 0 && TerminalBehavior.this.preview != null &&
                         TerminalBehavior.this.preview != displayedPreview) {
                     awaitingPreview = false;
+                    if (confirmTicks > 0 && (displayedPreview == null ||
+                            !displayedPreview.fingerprint().equals(TerminalBehavior.this.preview.fingerprint()))) {
+                        confirmTicks = 0;
+                        updateAction();
+                    }
                     displayedPreview = TerminalBehavior.this.preview;
+                    summary = describe(displayedPreview);
                     preview.setPreview(displayedPreview);
                     MultiblockInWorldPreviewRenderer.updatePreview(position, displayedPreview,
                             GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20);
                 }
-                var feedback = status == null ? Component.empty() :
-                        Component.translatable("gtpm.multiblock.autobuild.terminal.result",
+                var feedback = status == null ? summary :
+                        terminal("result",
                                 Component.translatable("gtpm.multiblock.autobuild.status." +
                                         status.name().toLowerCase(Locale.ROOT)),
                                 placed, removed);
@@ -723,6 +763,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             @Override
             public void screenTick() {
                 super.screenTick();
+                if (confirmTicks > 0 && --confirmTicks == 0) updateAction();
                 if (dimensionTicks > 0 && !options.hasError() &&
                         --dimensionTicks == 0) {
                     if (!pendingDimensions.isEmpty()) {
