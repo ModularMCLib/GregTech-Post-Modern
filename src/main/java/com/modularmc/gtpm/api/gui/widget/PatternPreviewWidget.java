@@ -209,15 +209,16 @@ public final class PatternPreviewWidget extends UIElement {
         title = label(6, 6, 246, definition.getBlock().getName());
         main.addChild(title);
         preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(initial.value()), false);
+        main.addChild(preview);
+        edit = button(0, 0, 60, text("edit"));
+        blocks = new BlockChoiceList(preview, edit,
+                (group, id) -> changeStructure(structure -> structure.withTierChoice(group, id)));
         preview.setActions(menu -> {
             var cell = preview.primaryCell();
             if (cell != null) menu.item(PreviewMenu.text("inspect"), () -> showCandidates(cell));
+            blocks.actions(menu);
         });
-        main.addChild(preview);
-        edit = button(0, 0, 60, text("edit"));
-        blocks = new BlockChoiceList(options, edit,
-                (group, id) -> changeStructure(structure -> structure.withTierChoice(group, id)));
-        main.addChildren(options, blocks.view());
+        main.addChild(options);
         fullscreen = button(0, 0, 40, text(expanded ? "compact" : "fullscreen"));
         fullscreen.getStyle().tooltips(text(expanded ? "compact" : "fullscreen"));
         fullscreen.setOnClick(event -> {
@@ -247,12 +248,11 @@ public final class PatternPreviewWidget extends UIElement {
         refreshOptions = false;
         selectedStructure = 0;
         options.verticalScroller.setNormalizedValue(0);
-        blocks.close();
         var resolved = info.resolvePreview();
         observedGeneration = resolved.generation();
         preview.reset(resolved.value());
         rebuildOptions();
-        blocks.setInteractive(true);
+        edit.setActive(true);
     }
 
     private Size resize(Size screen) {
@@ -327,12 +327,12 @@ public final class PatternPreviewWidget extends UIElement {
                 () -> dimensionTicks = 5);
         var choices = new BatchPlanner().activeTierChoiceOptions(definition, info.getStructures().get(name));
         layout.placeHeader(title, edit, fullscreen, true, !choices.isEmpty());
-        blocks.configure(layout, layout.contentHeight(), choices, structure.tierChoices());
+        options.finish(layout.sideX(), layout.top(), layout.contentHeight());
+        blocks.configure(choices, structure.tierChoices());
     }
 
     private void switchStructure(int delta) {
         selectedStructure = Math.floorMod(selectedStructure + delta, definition.getStructureOrder().size());
-        blocks.close();
         options.verticalScroller.setNormalizedValue(0);
         rebuildOptions();
     }
@@ -348,7 +348,6 @@ public final class PatternPreviewWidget extends UIElement {
         pendingStructures.clear();
         dimensionTicks = 0;
         root.rebuildOptions();
-        root.blocks.copyNavigationFrom(blocks);
         client.setScreen(new ModularUIScreen(ModularUI.of(UI.of(root, root::resize)), definition.getBlock().getName()) {
 
             @Override
@@ -361,7 +360,6 @@ public final class PatternPreviewWidget extends UIElement {
                 root.dimensionTicks = 0;
                 if (dimensionTicks == 0) publishPreview();
                 else rebuildOptions();
-                blocks.copyNavigationFrom(root.blocks);
                 info.setResuming(true);
                 try {
                     client.setScreen(parent);
@@ -405,7 +403,7 @@ public final class PatternPreviewWidget extends UIElement {
         preview.setPreview(resolved.value());
         if (options.editing()) refreshOptions = true;
         else rebuildOptions();
-        blocks.setInteractive(true);
+        edit.setActive(true);
     }
 
     private void showFailure(RuntimeException exception) {
@@ -413,7 +411,7 @@ public final class PatternPreviewWidget extends UIElement {
         GTPM.LOGGER.error("Failed to resolve multiblock preview for {}", definition.getId(), exception);
         preview.setPreview(new StructurePreview(definition.getId(), "reload-" + observedGeneration, false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of()));
-        blocks.setInteractive(false);
+        edit.setActive(false);
         options.interactive(false);
     }
 

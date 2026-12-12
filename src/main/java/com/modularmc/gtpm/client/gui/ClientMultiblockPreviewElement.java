@@ -627,6 +627,11 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     /** Invoked on the client thread when the menu opens, so actions see the current selection and page. */
+    /** Open the same floating command surface from an explicit toolbar shortcut. */
+    public void openActions(UIElement anchor, Component title, Consumer<PreviewMenu> actions) {
+        menu.open(anchor, 0, anchor.getContentHeight(), title, actions);
+    }
+
     public void setActions(Consumer<PreviewMenu> actions) {
         this.actions = actions;
     }

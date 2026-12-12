@@ -71,6 +71,7 @@ import net.minecraft.world.phys.Vec3;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectList;
@@ -570,7 +571,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 visibility.setDisplay(definition.isRenderWorldPreview());
                 execute = action(0, 0, layout.sidebar(), Component.empty(), this::executeBatch);
                 edit = button(0, 0, 60, text("edit"));
-                blocks = new BlockChoiceList(options, edit, (group, id) -> change(() -> tierChoices.put(group, id)));
+                blocks = new BlockChoiceList(preview, edit, (group, id) -> change(() -> tierChoices.put(group, id)));
+                preview.setActions(blocks::actions);
                 fullscreen = button(0, 0, 40, text("fullscreen"));
                 fullscreen.getStyle().tooltips(text("fullscreen"));
                 fullscreen.setOnClick(event -> {
@@ -582,7 +584,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     ((ModularUIContainerScreen) ui.getScreen()).init();
                     event.stopPropagation();
                 });
-                main.addChildren(title, preview, options, blocks.view(), result, visibility, execute, edit, fullscreen);
+                main.addChildren(title, preview, options, result, visibility, execute, edit, fullscreen);
                 title.getStyle().zIndex(1);
                 options.getStyle().zIndex(1);
                 result.getStyle().zIndex(1);
@@ -665,9 +667,12 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 }
                 UITemplate.setBounds(execute, actionX, bottom - ROW, layout.right() - actionX, ROW);
                 updateAction();
-                var tiers = new BatchPlanner().activeTierChoiceOptions(definition, structure);
+                var tiers = structure.mode() == StructureOperation.BUILD ?
+                        new BatchPlanner().activeTierChoiceOptions(definition, structure) :
+                        Object2ObjectMaps.<String, ObjectList<ResourceLocation>>emptyMap();
                 layout.placeHeader(title, edit, fullscreen, false, !tiers.isEmpty());
-                blocks.configure(layout, footer - GAP - layout.top(), tiers, structure.tierChoices());
+                options.finish(layout.sideX(), layout.top(), footer - GAP - layout.top());
+                blocks.configure(tiers, structure.tierChoices());
                 updateInteractivity();
             }
 
@@ -716,7 +721,6 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private void switchStructure(int delta) {
                 confirmTicks = 0;
                 selectedStructure = Math.floorMod(selectedStructure + delta, definition.getStructureOrder().size());
-                blocks.close();
                 options.verticalScroller.setNormalizedValue(0);
                 rebuildOptions();
             }
@@ -768,7 +772,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private void updateInteractivity() {
                 boolean ready = TerminalBehavior.this.preview != null;
                 options.interactive(ready);
-                blocks.setInteractive(ready);
+                edit.setActive(ready);
                 boolean settled = ready && settingsSettled();
                 execute.setActive(settled);
                 visibility.setActive(settled);

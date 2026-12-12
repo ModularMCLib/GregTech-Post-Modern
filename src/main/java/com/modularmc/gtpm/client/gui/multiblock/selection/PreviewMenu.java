@@ -2,6 +2,9 @@ package com.modularmc.gtpm.client.gui.multiblock.selection;
 
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTImageElement;
+import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -9,13 +12,17 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
@@ -24,6 +31,7 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected;
 
 /** A floating menu owned by the UI root, so the 3D viewport and scrolling panels cannot clip it. */
 @NullMarked
@@ -67,7 +75,7 @@ public final class PreviewMenu extends UIElement {
 
     private record Page(Component title, Consumer<PreviewMenu> fill) {}
 
-    private record Command(Component text, Runnable run) {}
+    private record Command(Component text, @Nullable ResourceLocation block, boolean current, Runnable run) {}
 
     private final ObjectArrayList<Page> history = new ObjectArrayList<>();
     private final ObjectArrayList<Command> commands = new ObjectArrayList<>();
@@ -135,14 +143,18 @@ public final class PreviewMenu extends UIElement {
     }
 
     public void item(Component label, Runnable run) {
-        commands.add(new Command(label, () -> {
+        item(label, null, false, run);
+    }
+
+    public void item(Component label, @Nullable ResourceLocation block, boolean current, Runnable run) {
+        commands.add(new Command(label, block, current, () -> {
             close();
             run.run();
         }));
     }
 
     public void more(Component label, Consumer<PreviewMenu> fill) {
-        commands.add(new Command(label.copy().append("  >"), () -> enter(label, fill)));
+        commands.add(new Command(label.copy().append("  >"), null, false, () -> enter(label, fill)));
     }
 
     private void enter(Component title, Consumer<PreviewMenu> fill) {
@@ -168,7 +180,10 @@ public final class PreviewMenu extends UIElement {
         panel.clearAllChildren();
         var font = Minecraft.getInstance().font;
         int span = Math.max(104, font.width(history.top().title()) + STEP + 3 * GAP);
-        for (var entry : commands) span = Math.max(span, font.width(entry.text()) + 4 * GAP);
+        for (var entry : commands) {
+            int iconWidth = entry.block() != null ? 2 * STEP : 0;
+            span = Math.max(span, font.width(entry.text()) + 4 * GAP + iconWidth);
+        }
         span = Math.min(span, width - 2 * GAP);
         int capacity = Math.max(2, (height - 3 * GAP) / STEP - 1);
         boolean paged = commands.size() > capacity;
@@ -187,7 +202,23 @@ public final class PreviewMenu extends UIElement {
         int y = GAP + STEP;
         for (int i = start; i < end; i++, y += STEP) {
             var entry = commands.get(i);
-            row(GAP, y, inner, entry.text(), entry.run());
+            var button = row(GAP, y, inner, entry.text(), entry.run());
+            if (entry.current()) selected(button, true);
+            if (entry.block() != null) {
+                var block = BuiltInRegistries.BLOCK.get(entry.block());
+                button.getLayout().paddingLeft(STEP).paddingRight(STEP);
+                button.textStyle(style -> style.textAlignHorizontal(Horizontal.LEFT));
+                button.getStyle().tooltips(block.getName(), Component.literal(entry.block().toString()));
+                var item = new GTImageElement(1, 1, ROW - 2, ROW - 2,
+                        new ItemStackTexture(block.asItem().getDefaultInstance()));
+                item.setAllowHitTest(false);
+                button.addChild(item);
+                if (entry.current()) {
+                    var check = new GTImageElement(inner - ROW, 1, ROW - 2, ROW - 2, GuiTextures.BUTTON_CHECK);
+                    check.setAllowHitTest(false);
+                    button.addChild(check);
+                }
+            }
         }
         if (paged) {
             int last = (commands.size() - 1) / capacity;
@@ -203,9 +234,10 @@ public final class PreviewMenu extends UIElement {
         return Math.clamp(start, GAP, Math.max(GAP, extent - size - GAP));
     }
 
-    private void row(int x, int y, int span, Component label, Runnable command) {
+    private GTButtonElement row(int x, int y, int span, Component label, Runnable command) {
         var button = action(x, y, span, label, command);
         if (Minecraft.getInstance().font.width(label) + 10 <= span) button.getStyle().tooltips(new String[0]);
         panel.addChild(button);
+        return button;
     }
 }
