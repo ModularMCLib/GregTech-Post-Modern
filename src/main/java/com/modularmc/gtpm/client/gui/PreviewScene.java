@@ -234,7 +234,8 @@ public final class PreviewScene extends GTSceneElement {
             var face = pickFace(event);
             if (face == null ? lastClickPosFace != null : !face.equals(lastClickPosFace)) return;
             if (pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                if (face != null && !selectionLocked) {
+                if (face != null && !selectionLocked &&
+                        (selection.positions().isEmpty() || selection.primary() != face.pos().asLong())) {
                     selection.focus(face.pos().asLong());
                     selectionChanged.run();
                 }

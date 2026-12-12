@@ -9,9 +9,7 @@ import net.minecraft.core.BlockPos;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongCollection;
-import it.unimi.dsi.fastutil.longs.LongList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -19,15 +17,21 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class PreviewOutlines {
 
-    private final LongList hatches = new LongArrayList();
-    private final LongList removals = new LongArrayList();
-    private final LongList conflicts = new LongArrayList();
+    private final OutlineBoxes selected = new OutlineBoxes();
+    private final OutlineBoxes hatches = new OutlineBoxes();
+    private final OutlineBoxes removals = new OutlineBoxes();
+    private final OutlineBoxes conflicts = new OutlineBoxes();
     private final PoseStack pose = new PoseStack();
 
     public void clear() {
+        selected.clear();
         hatches.clear();
         removals.clear();
         conflicts.clear();
+    }
+
+    public void select(LongCollection positions) {
+        selected.set(positions);
     }
 
     public void add(long pos, Cell cell) {
@@ -73,8 +77,8 @@ public final class PreviewOutlines {
         boxes(lines, removals, 0xff564b, 0.003);
         boxes(lines, conflicts, 0xff48cc, 0.003);
         if (!selection.positions().isEmpty()) {
-            boxes(lines, selection.positions(), 0x54f79d, 0.009);
-            box(lines, selection.primary(), 0xffca4f, 0.016);
+            boxes(lines, selected, 0x54f79d, 0.009);
+            box(lines, selection.primary(), selection.primary(), 0xffca4f, 0.016);
         }
         if (volume != null) {
             var min = volume.min();
@@ -85,15 +89,15 @@ public final class PreviewOutlines {
         buffers.endBatch(RenderType.lines());
     }
 
-    private void boxes(VertexConsumer lines, LongCollection positions, int color, double offset) {
-        var iterator = positions.iterator();
-        while (iterator.hasNext()) box(lines, iterator.nextLong(), color, offset);
+    private void boxes(VertexConsumer lines, OutlineBoxes group, int color, double offset) {
+        group.prepare();
+        for (int i = 0; i < group.size(); i++) box(lines, group.min(i), group.max(i), color, offset);
     }
 
-    private void box(VertexConsumer lines, long pos, int color, double offset) {
-        double x = BlockPos.getX(pos), y = BlockPos.getY(pos), z = BlockPos.getZ(pos);
-        LevelRenderer.renderLineBox(pose, lines, x - offset, y - offset, z - offset,
-                x + 1 + offset, y + 1 + offset, z + 1 + offset,
+    private void box(VertexConsumer lines, long min, long max, int color, double offset) {
+        LevelRenderer.renderLineBox(pose, lines, BlockPos.getX(min) - offset, BlockPos.getY(min) - offset,
+                BlockPos.getZ(min) - offset, BlockPos.getX(max) + 1 + offset, BlockPos.getY(max) + 1 + offset,
+                BlockPos.getZ(max) + 1 + offset,
                 (color >> 16) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1);
     }
 }

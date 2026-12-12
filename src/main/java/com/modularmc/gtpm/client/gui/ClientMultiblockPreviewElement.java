@@ -487,6 +487,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         }
         renderedPositions = rendered;
         selection.retainVisible(rendered);
+        outlines.select(selection.positions());
         updateSelectionCount();
         scene.setBlocks(rendered, renderHook, resetCamera);
         if (resetCamera) fitCamera();
@@ -711,6 +712,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
 
     private void selectionChanged() {
         clearCandidates();
+        outlines.select(selection.positions());
         updateSelectionCount();
         if (onSelectionChanged != null) onSelectionChanged.run();
     }
