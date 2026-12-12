@@ -5,6 +5,8 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Argument.Constant;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count;
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count.Dimension;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -64,6 +66,27 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.*;
                        @Variant(id = "depth_limit",
                                 source = "Too many nested rules.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "规则嵌套过深。")),
+                       @Variant(id = "count_source",
+                                source = "Repeat count",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "次数来源")),
+                       @Variant(id = "auto",
+                                source = "Automatic",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自动匹配")),
+                       @Variant(id = "adjust",
+                                source = "Offset / divisor",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "偏移量 / 除数")),
+                       @Variant(id = "formula",
+                                source = "Round (measurement + offset) / divisor down.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "次数为（测量值 + 偏移量）÷ 除数，向下取整。")),
+                       @Variant(id = "in_use",
+                                source = "%s is still used by %s.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "%s 仍被 %s 引用，先解除关联。")),
+                       @Variant(id = "count_bounds",
+                                source = "Counts for %s must stay between %s and %s.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "%s 的计算次数应始终在 %s 到 %s 之间。")),
                })
 final class RepeatForm {
 
@@ -87,12 +110,13 @@ final class RepeatForm {
             var min = (Constant<Integer>) repeat.getMinimum();
             var max = (Constant<Integer>) repeat.getMaximum();
             var range = form.bounds(tr("counts"), min.getValue(), max.getValue());
+            var count = count(form, draft, repeat.getCount());
             form.removeRule(() -> DraftGeometry.replace(draft, repeat, repeat.getBody()));
             return () -> {
                 var times = range.read(0, 128);
                 return DraftGeometry.replace(draft, repeat, repeat.copy(repeat.getId(), repeat.getAxis(),
                         repeat.getDirection(), new Constant<>(times[0]), new Constant<>(times[1]), repeat.getBody(),
-                        repeat.getCount()));
+                        count.get()));
             };
         }
         var id = form.field(tr("name"), "repeat_" + (repeats.size() + 1));
@@ -110,13 +134,37 @@ final class RepeatForm {
         int layer = Math.min(2, sections.getFirst().height());
         var span = form.bounds(tr("slice"), layer, layer);
         var range = form.bounds(tr("counts"), 1, 4);
+        var count = count(form, draft, Count.Auto.INSTANCE);
         return () -> {
             String name = identifier(id);
             if (names.contains(name)) throw new IllegalArgumentException(tr("duplicate", name).getString());
             int[] slices = span.read(1, 128);
             int[] times = range.read(0, 128);
             return DraftGeometry.repeat(draft, sections.get(part.getValue().intValue()), axis.getValue(),
-                    slices[0], slices[1], name, times[0], times[1]);
+                    slices[0], slices[1], name, times[0], times[1], count.get());
         };
+    }
+
+    private static Supplier<Count> count(RuleForm form, PatternDefinition draft, Count current) {
+        if (draft.getMeasurements().isEmpty()) return () -> Count.Auto.INSTANCE;
+        var parameters = new ObjectArrayList<String>();
+        parameters.add("");
+        for (var measurement : draft.getMeasurements()) parameters.add(measurement.getParameter());
+        var binding = current instanceof Dimension dimension ? dimension : null;
+        var parameter = form.choice(tr("count_source"), parameters, binding == null ? "" : binding.getParameter(),
+                name -> name.isEmpty() ? tr("auto") : Component.literal(name));
+        var fields = form.bounds(tr("adjust"), binding == null ? 0 : binding.getOffset(),
+                binding == null ? 1 : binding.getDivisor());
+        fields.lower().getStyle().tooltips(tr("formula"));
+        fields.upper().getStyle().tooltips(tr("formula"));
+        fields.lower().setActive(binding != null);
+        fields.upper().setActive(binding != null);
+        parameter.setOnValueChanged(value -> {
+            fields.lower().setActive(!value.isEmpty());
+            fields.upper().setActive(!value.isEmpty());
+        });
+        return () -> parameter.getValue().isEmpty() ? Count.Auto.INSTANCE :
+                new Dimension(parameter.getValue(), integer(fields.lower(), -128, 128),
+                        integer(fields.upper(), 1, 128));
     }
 }

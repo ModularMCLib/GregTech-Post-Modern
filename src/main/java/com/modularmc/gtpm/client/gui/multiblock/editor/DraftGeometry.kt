@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Argument
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
@@ -51,7 +52,7 @@ internal object DraftGeometry {
 	}
 
 	@JvmStatic
-	fun repeat(draft: PatternDefinition, section: Fixed, axis: PatternDirection, first: Int, last: Int, id: String, minimum: Int, maximum: Int): PatternDefinition {
+	fun repeat(draft: PatternDefinition, section: Fixed, axis: PatternDirection, first: Int, last: Int, id: String, minimum: Int, maximum: Int, count: Count): PatternDefinition {
 		val extent = when {
 			axis.isDepth() -> section.depth()
 			axis.isHeight() -> section.height()
@@ -62,7 +63,7 @@ internal object DraftGeometry {
 		require(body.layers.none { rows -> rows.any { '~' in it || '@' in it } }) { RuleForm.tr("repeat_origin").string }
 		val parts = ObjectArrayList<PatternNode>(3)
 		if (first > 1) parts.add(slice(section, axis, 0, first - 1))
-		parts.add(Repeat(id, axis, PatternRepeatDirection.POSITIVE, minimum, maximum, body))
+		parts.add(Repeat(id, axis, PatternRepeatDirection.POSITIVE, minimum, maximum, body, count))
 		if (last < extent) parts.add(slice(section, axis, last, extent))
 		return replace(draft, section, if (parts.size == 1) parts.first() else PatternNode.Sequence(axis, parts))
 	}
@@ -89,11 +90,29 @@ internal object DraftGeometry {
 			require(depth <= 24) { RuleForm.tr("depth_limit").string }
 			val count = when (node) {
 				is Fixed -> node.depth().toLong() * node.height() * node.width()
+
 				is PatternNode.Sequence -> node.children.sumOf { cells(it, depth + 1) }
-				is Repeat -> cells(node.body, depth + 1) * (node.maximum as Argument.Constant).value
+
+				is Repeat -> {
+					val max = (node.maximum as Argument.Constant).value
+					val rule = node.count
+					if (rule is Count.Dimension) {
+						val measurement = draft.measurements.firstOrNull { it.parameter == rule.parameter }
+						requireNotNull(measurement) { RuleForm.tr("in_use", rule.parameter, node.id).string }
+						val min = (node.minimum as Argument.Constant).value
+						require(rule.resolve(measurement.minimum) >= min && rule.resolve(measurement.maximum) <= max) {
+							RuleForm.tr("count_bounds", node.id, min, max).string
+						}
+					}
+					cells(node.body, depth + 1) * max
+				}
+
 				is PatternNode.Choice -> node.alternatives.maxOf { cells(it.node, depth + 1) }
+
 				is PatternNode.Placed -> cells(node.body, depth + 1)
+
 				is PatternNode.Fragment -> cells(draft.fragments.getValue(node.id).body, depth + 1)
+
 				is PatternNode.Assembly -> cells(node.root, depth + 1)
 			}
 			require(count <= limit) { RuleForm.tr("cells_limit", limit).string }
