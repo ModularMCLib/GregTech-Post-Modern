@@ -84,6 +84,7 @@ public final class PreviewMenu extends UIElement {
     private int anchorY;
     private int width;
     private int height;
+    private boolean closeScreenOnEscape;
 
     public PreviewMenu() {
         setDisplay(false);
@@ -127,6 +128,9 @@ public final class PreviewMenu extends UIElement {
         anchorY = Math.round(cursor.y) - top;
         UITemplate.setBounds(this, left, top, width, height);
         root.addChild(this);
+        // Vanilla handles Esc before dispatching a key press to the focused widget.
+        closeScreenOnEscape = ui.shouldCloseOnEsc();
+        ui.shouldCloseOnEsc(false);
         setDisplay(true);
         enter(title, fill);
         focus();
@@ -134,6 +138,8 @@ public final class PreviewMenu extends UIElement {
 
     public void close() {
         if (!isDisplayed()) return;
+        var ui = getModularUI();
+        if (ui != null) ui.shouldCloseOnEsc(closeScreenOnEscape);
         setDisplay(false);
         var root = getParent();
         if (root != null) root.removeChild(this);
