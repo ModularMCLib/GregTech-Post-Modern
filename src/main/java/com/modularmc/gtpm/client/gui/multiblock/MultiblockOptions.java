@@ -130,19 +130,6 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         return control;
     }
 
-    public void pair(Component first, Component second, boolean rightSelected, Runnable change, boolean locked) {
-        int top = nextRow(ROW);
-        int half = (width - 2) / 2;
-        var left = action(0, top, half, first, change);
-        var right = action(half + 2, top, width - half - 2, second, change);
-        selected(left, !rightSelected);
-        selected(right, rightSelected);
-        addScrollViewChildren(left, right);
-        left.setActive(rightSelected && !locked);
-        right.setActive(!rightSelected && !locked);
-        if (!locked) controls.add(rightSelected ? left : right);
-    }
-
     public void step(Component value, Runnable previous, Runnable next, boolean canGoBack, boolean canGoForward) {
         int top = nextRow(ROW);
         var name = label(ROW + 2, top + 3, width - 2 * (ROW + 2), value).setFontSize(8)

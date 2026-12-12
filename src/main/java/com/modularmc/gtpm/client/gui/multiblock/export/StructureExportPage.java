@@ -22,7 +22,6 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
-import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo;
@@ -52,7 +51,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
@@ -153,9 +151,7 @@ public final class StructureExportPage extends UIElement {
 
     private final MultiblockOptions options = new MultiblockOptions();
     private final GTLabelElement title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"));
-    private final GTLabelElement status = label(6, 0, 180, Component.empty()).setFontSize(8);
-    private final GTButtonElement export = action(0, 0, 60, tr("write"), this::write);
-    private final GTButtonElement folder = action(0, 0, 60, tr("folder"), this::openFolder);
+    private final ExportBar bar = new ExportBar(this::write);
     private final Selection selection;
     private final boolean bound;
     private final GTButtonElement scanTab = action(0, 0, 56, tr("scan"), () -> switchTab(true));
@@ -171,13 +167,11 @@ public final class StructureExportPage extends UIElement {
     private boolean editing;
     private int confirmTicks;
     private final ClientMultiblockPreviewElement preview;
-    private StructureDefinitionType format = StructureDefinitionType.BINARY_ZSTD;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
     private int index;
     private boolean all;
     private boolean saving;
     private long generation;
-    private @Nullable Path saved;
     private final SpaceView spaces;
     private int inputTicks;
     private @Nullable StructureRequest pendingSize;
@@ -208,11 +202,9 @@ public final class StructureExportPage extends UIElement {
                 editor().actions(menu, this::revealEditor);
             spaces.actions(menu);
         });
-        export.textStyle(style -> style.textColor(SUCCESS));
-        folder.setActive(false);
         guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
         guide.getLayout().paddingAll(10);
-        addChildren(title, scanTab, definitionTab, preview, guide, options, status, folder, export);
+        addChildren(title, scanTab, definitionTab, preview, guide, options, bar);
     }
 
     private Size resize(Size screen) {
@@ -232,11 +224,8 @@ public final class StructureExportPage extends UIElement {
             editor.resize(layout);
             return;
         }
-        int footer = height - STEP;
+        bar.place(layout);
         int half = (layout.sidebar() - GAP) / 2;
-        UITemplate.setBounds(folder, layout.sideX(), footer, half, ROW);
-        UITemplate.setBounds(export, layout.sideX() + half + GAP, footer, layout.sidebar() - half - GAP, ROW);
-        UITemplate.setBounds(status, 6, footer + 3, layout.previewWidth() - 4, 10);
         UITemplate.setBounds(scanTab, layout.sideX(), GAP, half, ROW);
         UITemplate.setBounds(definitionTab, layout.sideX() + half + GAP, GAP, layout.sidebar() - half - GAP, ROW);
         UITemplate.setBounds(guide, GAP, layout.top(), layout.previewWidth(), layout.contentHeight());
@@ -278,7 +267,7 @@ public final class StructureExportPage extends UIElement {
         inputTicks = 0;
         pendingSize = null;
         confirmTicks = 0;
-        for (var element : ObjectList.of(title, scanTab, definitionTab, options, status, folder, export))
+        for (var element : ObjectList.of(title, scanTab, definitionTab, options, bar))
             element.setDisplay(!active);
         editor.setDisplay(active);
         place(layout.width(), layout.height() + STEP);
@@ -311,7 +300,7 @@ public final class StructureExportPage extends UIElement {
         options.begin(layout.sidebar(), false);
         tab(scanTab, scanning);
         tab(definitionTab, !scanning);
-        export.setActive(false);
+        bar.disable();
         var heading = Component.translatable("item.gtpm.structure_exporter");
         title.setValue(heading);
         title.getStyle().tooltips(heading);
@@ -335,8 +324,8 @@ public final class StructureExportPage extends UIElement {
         guide.setDisplay(true);
         guide.setValue(message);
         guide.getStyle().tooltips(message);
-        export.setActive(false);
-        feedback(tr("ready"), INK);
+        bar.disable();
+        bar.feedback(tr("ready"), INK);
     }
 
     private void heading(MultiblockMachineDefinition machine) {
@@ -385,7 +374,7 @@ public final class StructureExportPage extends UIElement {
             if (recent != null)
                 options.row(tr("restore"), () -> restore(recent)).getStyle().tooltips(tr("restore_tip"));
         }
-        formatOptions(draft.definition().getKey(), true);
+        bar.destination(draft.definition().getKey(), editor == null || !editor.modified(), saving);
         showPreview(draft.preview());
         if (adjustable) {
             options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
@@ -407,7 +396,7 @@ public final class StructureExportPage extends UIElement {
             edit();
         } catch (RuntimeException failure) {
             GTPM.LOGGER.warn("Cannot restore scan draft for {}", selection, failure);
-            feedback(tr("unavailable", failure.getMessage()), DANGER);
+            bar.feedback(tr("unavailable", failure.getMessage()), DANGER);
         }
     }
 
@@ -439,29 +428,12 @@ public final class StructureExportPage extends UIElement {
             confirmTicks = 0;
             reload();
         } catch (RuntimeException failure) {
-            feedback(tr("unavailable", failure.getMessage()), DANGER);
+            bar.feedback(tr("unavailable", failure.getMessage()), DANGER);
         }
     }
 
     private void showPreview(StructurePreview resolved) {
         spaces.show(resolved, scanning);
-    }
-
-    private void formatOptions(StructurePatternKey key, boolean available) {
-        options.caption(tr("format"));
-        options.pair(Component.literal("JSON"), tr("binary"), format == StructureDefinitionType.BINARY_ZSTD, () -> {
-            format = format == StructureDefinitionType.JSON ? StructureDefinitionType.BINARY_ZSTD :
-                    StructureDefinitionType.JSON;
-            reload();
-        }, false);
-        export.setActive(!saving && available);
-        if (!available) feedback(tr("runtime"), DANGER);
-        else if (!saving) {
-            var path = Component.literal(format.file(Path.of("multiblock"), key).toString().replace('\\', '/'));
-            feedback(path, INK);
-            boolean snapshot = scanning && (editor == null || !editor.modified());
-            status.getStyle().tooltips(tr("path"), path, tr(snapshot ? "snapshot" : "rules"));
-        }
     }
 
     private void definitionOptions() {
@@ -475,8 +447,9 @@ public final class StructureExportPage extends UIElement {
                 reload();
             });
         }
-        formatOptions(new StructurePatternKey(owner.getId(), name),
-                all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null);
+        if (all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null)
+            bar.destination(new StructurePatternKey(owner.getId(), name), false, saving);
+        else bar.feedback(tr("runtime"), DANGER);
         showPreview(info.resolvePreview().value());
         var request = info.getStructures().get(name);
         var pattern = owner.getPattern(name);
@@ -509,7 +482,7 @@ public final class StructureExportPage extends UIElement {
             } else info.setStructure(BatchPlanner.normalizeChoices(owner.getPattern(options.structureName()), options));
         } catch (RuntimeException failure) {
             reload();
-            feedback(tr("unavailable", failure.getMessage()), DANGER);
+            bar.feedback(tr("unavailable", failure.getMessage()), DANGER);
             return;
         }
         reload();
@@ -562,16 +535,15 @@ public final class StructureExportPage extends UIElement {
                 if (!all && !name.equals(order.get(index))) continue;
                 var source = source(name);
                 if (source == null) {
-                    feedback(tr("runtime"), DANGER);
+                    bar.feedback(tr("runtime"), DANGER);
                     return;
                 }
                 definitions.add(source);
             }
         }
         saving = true;
-        export.setActive(false);
-        feedback(tr("saving"), INK);
-        var target = format;
+        bar.saving();
+        var target = bar.format();
         var directory = GTPM.GTCEU_FOLDER.resolve("exports");
         CompletableFuture.supplyAsync(() -> {
             try {
@@ -589,26 +561,14 @@ public final class StructureExportPage extends UIElement {
             if (failure != null) {
                 GTPM.LOGGER.error("Cannot export {} to {}", definitions.getFirst().getKey(), directory, failure);
                 var cause = failure.getCause() == null ? failure : failure.getCause();
-                feedback(tr("failed", cause.getMessage()), DANGER);
+                bar.feedback(tr("failed", cause.getMessage()), DANGER);
             } else {
-                saved = path;
-                folder.setActive(true);
-                folder.getStyle().tooltips(Component.literal(path.toString()));
-                feedback(tr("saved", definitions.size()), SUCCESS);
+                bar.saved(path, definitions.size());
             }
         }, Minecraft.getInstance());
     }
 
-    private void openFolder() {
-        if (saved != null) Util.getPlatform().openPath(saved);
-    }
-
-    private void feedback(Component message, int color) {
-        status.setValue(message).setTextColor(color);
-        status.getStyle().tooltips(message);
-    }
-
-    private static Component tr(String key, Object... args) {
+    static Component tr(String key, Object... args) {
         return Component.translatable("gtpm.multiblock.export." + key, args);
     }
 }
