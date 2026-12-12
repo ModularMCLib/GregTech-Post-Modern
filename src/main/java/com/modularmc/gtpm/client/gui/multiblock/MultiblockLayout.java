@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.widget.BlockChoiceList;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -22,6 +21,7 @@ public record MultiblockLayout(int width, int height, boolean expanded, int side
     public static final int GAP = 4;
     public static final int ROW = 16;
     public static final int STEP = ROW + GAP;
+    public static final MultiblockLayout COMPACT = fit(Size.of(WIDTH, HEIGHT), false);
 
     public static MultiblockLayout fit(Size screen, boolean expanded) {
         int width = expanded ? screen.getWidth() : Math.min(WIDTH, screen.getWidth());
@@ -59,19 +59,21 @@ public record MultiblockLayout(int width, int height, boolean expanded, int side
         preview.resize(previewWidth(), contentHeight());
     }
 
-    public void placePage(UIElement main, GTLabelElement title, GTButtonElement edit, GTButtonElement fullscreen,
-                          ClientMultiblockPreviewElement preview, BlockChoiceList blocks, boolean recipe) {
+    public void placePage(UIElement main, ClientMultiblockPreviewElement preview) {
         UITemplate.setBounds(main, 0, 0, width, height);
         main.getStyle().backgroundTexture(expanded ? IGuiTexture.EMPTY : GuiTextures.BACKGROUND);
+        placePreview(preview);
+    }
+
+    public void placeHeader(GTLabelElement title, GTButtonElement edit, GTButtonElement fullscreen,
+                            boolean recipe, boolean hasChoices) {
         // Both recipe viewers can put a native button at the top-right of the recipe.
         int end = right() - (recipe && !expanded ? STEP : 0);
-        int start = end - 60 - GAP - 40;
+        int start = end - 40 - (hasChoices ? 60 + GAP : 0);
+        edit.setDisplay(hasChoices);
         title.getLayout().left(inset() + 2).top(inset() + 3).width(start - inset() - 2 - GAP);
         title.textStyle(style -> style.textColor(expanded ? 0xffffffff : MultiblockWidgets.INK).textShadow(expanded));
         UITemplate.setBounds(edit, start, inset(), 60, ROW);
         UITemplate.setBounds(fullscreen, end - 40, inset(), 40, ROW);
-        placePreview(preview);
-        blocks.setFullscreen(expanded);
-        blocks.resize(expanded ? sideX() - GAP - BlockChoiceList.WIDTH : width + GAP, top(), contentHeight());
     }
 }

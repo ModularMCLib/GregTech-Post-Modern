@@ -187,9 +187,8 @@ public final class PatternPreviewWidget extends UIElement {
     private final GTButtonElement edit;
     private final GTButtonElement fullscreen;
     private final boolean expanded;
-    private boolean editing;
     private int selectedStructure;
-    private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
+    private MultiblockLayout layout = MultiblockLayout.COMPACT;
     private long observedGeneration;
     private int dimensionTicks;
     private boolean refreshOptions;
@@ -211,20 +210,10 @@ public final class PatternPreviewWidget extends UIElement {
         preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(initial.value()), false);
         preview.setOnSelected(this::showCandidates);
         main.addChild(preview);
-        blocks = new BlockChoiceList((group, id) -> changeStructure(structure -> structure.withTierChoice(group, id)));
-        blocks.setDisplay(false);
-        addChild(blocks);
-        main.addChild(options);
         edit = button(0, 0, 60, text("edit"));
-        edit.getStyle().tooltips(text("edit"));
-        edit.setOnClick(event -> {
-            editing = !editing;
-            edit.setText(text(editing ? "close_blocks" : "edit"));
-            edit.getStyle().tooltips(text(editing ? "close_blocks" : "edit"));
-            blocks.setDisplay(editing);
-            if (!editing) blocks.close();
-            event.stopPropagation();
-        });
+        blocks = new BlockChoiceList(options, edit,
+                (group, id) -> changeStructure(structure -> structure.withTierChoice(group, id)));
+        main.addChildren(options, blocks.view());
         fullscreen = button(0, 0, 40, text(expanded ? "compact" : "fullscreen"));
         fullscreen.getStyle().tooltips(text(expanded ? "compact" : "fullscreen"));
         fullscreen.setOnClick(event -> {
@@ -253,11 +242,7 @@ public final class PatternPreviewWidget extends UIElement {
         dimensionTicks = 0;
         refreshOptions = false;
         selectedStructure = 0;
-        editing = false;
-        edit.setText(text("edit"));
-        edit.getStyle().tooltips(text("edit"));
         options.verticalScroller.setNormalizedValue(0);
-        blocks.setDisplay(false);
         blocks.close();
         var resolved = info.resolvePreview();
         observedGeneration = resolved.generation();
@@ -268,7 +253,7 @@ public final class PatternPreviewWidget extends UIElement {
 
     private Size resize(Size screen) {
         layout = MultiblockLayout.fit(screen, expanded);
-        layout.placePage(main, title, edit, fullscreen, preview, blocks, true);
+        layout.placePage(main, preview);
         rebuildOptions();
         return Size.of(layout.width(), layout.height());
     }
@@ -336,18 +321,9 @@ public final class PatternPreviewWidget extends UIElement {
                             current.withRepetitions(new IntArrayList(resized))));
                 }, (key, value) -> changeStructure(current -> current.withChoice(key, value)),
                 () -> dimensionTicks = 5);
-        options.finish(layout.sideX(), layout.top(), layout.contentHeight());
         var choices = new BatchPlanner().activeTierChoiceOptions(definition, info.getStructures().get(name));
-        blocks.setChoices(choices, structure.tierChoices());
-        boolean available = !choices.isEmpty();
-        edit.setActive(available);
-        if (!available) {
-            editing = false;
-            edit.setText(text("edit"));
-            edit.getStyle().tooltips(text("edit"));
-            blocks.setDisplay(false);
-            blocks.close();
-        }
+        layout.placeHeader(title, edit, fullscreen, true, !choices.isEmpty());
+        blocks.configure(layout, layout.contentHeight(), choices, structure.tierChoices());
     }
 
     private void switchStructure(int delta) {
@@ -368,6 +344,7 @@ public final class PatternPreviewWidget extends UIElement {
         pendingStructures.clear();
         dimensionTicks = 0;
         root.rebuildOptions();
+        root.blocks.copyNavigationFrom(blocks);
         client.setScreen(new ModularUIScreen(ModularUI.of(UI.of(root, root::resize)), definition.getBlock().getName()) {
 
             @Override
@@ -380,6 +357,7 @@ public final class PatternPreviewWidget extends UIElement {
                 root.dimensionTicks = 0;
                 if (dimensionTicks == 0) publishPreview();
                 else rebuildOptions();
+                blocks.copyNavigationFrom(root.blocks);
                 info.setResuming(true);
                 try {
                     client.setScreen(parent);

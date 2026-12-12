@@ -533,14 +533,13 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private final GTButtonElement visibility;
             private @Nullable StructurePreview displayedPreview;
             private boolean expanded;
-            private boolean editing;
             private boolean worldVisible;
             private boolean awaitingPreview;
             private int confirmTicks;
             private Component summary = Component.empty();
             private int dimensionTicks;
             private int selectedStructure;
-            private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
+            private MultiblockLayout layout = MultiblockLayout.COMPACT;
 
             Page() {
                 var empty = new StructurePreview(definition.getId(), "awaiting-server", false,
@@ -554,8 +553,6 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 title = label(6, 6, 244, definition.getBlock().getName());
                 title.getStyle().tooltips(Component.literal(dimension + " @ " + position.toShortString()));
                 preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(empty), true);
-                blocks = new BlockChoiceList((group, id) -> change(() -> tierChoices.put(group, id)));
-                blocks.setDisplay(false);
                 visibility = action(0, 0, 40, text("hidden"),
                         () -> MultiblockInWorldPreviewRenderer.togglePreview(position, TerminalBehavior.this.preview,
                                 structureName(), GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20));
@@ -563,15 +560,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 visibility.setDisplay(definition.isRenderWorldPreview());
                 execute = action(0, 0, layout.sidebar(), Component.empty(), this::executeBatch);
                 edit = button(0, 0, 60, text("edit"));
-                edit.getStyle().tooltips(text("edit"));
-                edit.setOnClick(event -> {
-                    editing = !editing;
-                    edit.setText(text(editing ? "close_blocks" : "edit"));
-                    edit.getStyle().tooltips(text(editing ? "close_blocks" : "edit"));
-                    blocks.setDisplay(editing);
-                    if (!editing) blocks.close();
-                    event.stopPropagation();
-                });
+                blocks = new BlockChoiceList(options, edit, (group, id) -> change(() -> tierChoices.put(group, id)));
                 fullscreen = button(0, 0, 40, text("fullscreen"));
                 fullscreen.getStyle().tooltips(text("fullscreen"));
                 fullscreen.setOnClick(event -> {
@@ -583,21 +572,20 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     ((ModularUIContainerScreen) ui.getScreen()).init();
                     event.stopPropagation();
                 });
-                main.addChildren(title, preview, options, result, visibility, execute, edit, fullscreen);
+                main.addChildren(title, preview, options, blocks.view(), result, visibility, execute, edit, fullscreen);
                 title.getStyle().zIndex(1);
                 options.getStyle().zIndex(1);
                 result.getStyle().zIndex(1);
                 execute.getStyle().zIndex(1);
                 edit.getStyle().zIndex(1);
                 fullscreen.getStyle().zIndex(1);
-                addChild(blocks);
                 rebuildOptions();
                 updateDisplay();
             }
 
             private Size resize(Size screen) {
                 layout = MultiblockLayout.fit(screen, expanded);
-                layout.placePage(main, title, edit, fullscreen, preview, blocks, false);
+                layout.placePage(main, preview);
                 rebuildOptions();
                 return Size.of(layout.width(), layout.height());
             }
@@ -667,18 +655,9 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 }
                 UITemplate.setBounds(execute, actionX, bottom - ROW, layout.right() - actionX, ROW);
                 updateAction();
-                options.finish(layout.sideX(), layout.top(), footer - GAP - layout.top());
                 var tiers = new BatchPlanner().activeTierChoiceOptions(definition, structure);
-                blocks.setChoices(tiers, structure.tierChoices());
-                boolean available = !tiers.isEmpty();
-                edit.setActive(available);
-                if (!available) {
-                    editing = false;
-                    edit.setText(text("edit"));
-                    edit.getStyle().tooltips(text("edit"));
-                    blocks.setDisplay(false);
-                    blocks.close();
-                }
+                layout.placeHeader(title, edit, fullscreen, false, !tiers.isEmpty());
+                blocks.configure(layout, footer - GAP - layout.top(), tiers, structure.tierChoices());
                 updateInteractivity();
             }
 
