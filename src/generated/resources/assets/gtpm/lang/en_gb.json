@@ -3639,6 +3639,7 @@
     "gtpm.multiblock.preview.direction.south": "South",
     "gtpm.multiblock.preview.direction.up": "Up",
     "gtpm.multiblock.preview.direction.west": "West",
+    "gtpm.multiblock.preview.linked": "%s more linked",
     "gtpm.multiblock.preview.material.missing": "Missing: %s",
     "gtpm.multiblock.preview.material.required": "Required: %s",
     "gtpm.multiblock.preview.material.structure": "  %s: %s",

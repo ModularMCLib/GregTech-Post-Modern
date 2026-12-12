@@ -21,6 +21,7 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry;
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
+import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
@@ -298,7 +299,7 @@ public final class StructureExportPage extends UIElement {
                     () -> draft.locate(scan, preview.selectedCells()), definition -> {
                         DraftGeometry.validate(definition, StructureScan.MAX_CELLS);
                         var resolved = DraftPreview.compile(scan, definition, draft);
-                        showPreview(resolved.preview());
+                        showPreview(resolved);
                         draft = resolved;
                         RecentScanDraft.remember(scan, draft);
                     }, () -> {
@@ -351,7 +352,7 @@ public final class StructureExportPage extends UIElement {
         if (editing) {
             try {
                 refreshDraft();
-                showPreview(draft.preview());
+                showPreview(draft);
                 return;
             } catch (RuntimeException failure) {
                 GTPM.LOGGER.error("Cannot restore structure editor for {}", selection, failure);
@@ -436,7 +437,7 @@ public final class StructureExportPage extends UIElement {
                     .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
         }
         bar.destination(draft.definition().getKey(), editor == null || !editor.modified(), saving);
-        showPreview(draft.preview());
+        showPreview(draft);
         if (adjustable) {
             options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
             previewOptions(draft.pattern(), draft.request());
@@ -447,7 +448,7 @@ public final class StructureExportPage extends UIElement {
         if (saving || scan == null || RecentScanDraft.find(scan) != recent) return;
         try {
             var restored = DraftPreview.restore(scan, recent);
-            showPreview(restored.preview());
+            showPreview(restored);
             if (editor != null) {
                 removeChild(editor);
                 editor = null;
@@ -494,8 +495,8 @@ public final class StructureExportPage extends UIElement {
         }
     }
 
-    private void showPreview(StructurePreview resolved) {
-        spaces.show(resolved, scanning);
+    private void showPreview(DraftPreview resolved) {
+        spaces.show(resolved.preview(), true, resolved.links());
     }
 
     private void definitionOptions() {
@@ -509,7 +510,7 @@ public final class StructureExportPage extends UIElement {
         if (all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null)
             bar.destination(new StructurePatternKey(owner.getId(), name), false, saving);
         else bar.feedback(tr("runtime"), DANGER);
-        showPreview(info.resolvePreview().value());
+        spaces.show(info.resolvePreview().value(), false, TemplateLinks.EMPTY);
         var request = info.getStructures().get(name);
         var pattern = owner.getPattern(name);
         options.caption(tr("preview")).getStyle().tooltips(tr("rules"));

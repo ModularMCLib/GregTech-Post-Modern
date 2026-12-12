@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.client.gui.multiblock.selection;
 
+import net.minecraft.core.BlockPos;
+
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongList;
@@ -21,6 +23,10 @@ public final class PreviewSelection {
     private final LongLinkedOpenHashSet positions = new LongLinkedOpenHashSet();
     private final LongSet view = LongSets.unmodifiable(positions);
     private @Nullable SelectionVolume volume;
+
+    public static long scenePosition(BlockPos relative) {
+        return BlockPos.offset(relative.asLong(), 0, 64, 0);
+    }
 
     public @Nullable SelectionVolume volume() {
         return volume;

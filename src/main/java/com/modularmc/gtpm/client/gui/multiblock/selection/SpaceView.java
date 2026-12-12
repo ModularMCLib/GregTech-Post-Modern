@@ -64,6 +64,7 @@ public final class SpaceView {
     private StructurePreview source;
     private @Nullable StructurePreview spaces;
     private boolean active;
+    private TemplateLinks links = TemplateLinks.EMPTY;
 
     public SpaceView(ClientMultiblockPreviewElement preview, StructurePreview empty) {
         this.preview = preview;
@@ -77,8 +78,9 @@ public final class SpaceView {
         UITemplate.setBounds(legend, 7, height - 17, width - 14, 10);
     }
 
-    public void show(StructurePreview resolved, boolean scanning) {
-        if (source == resolved) return;
+    public void show(StructurePreview resolved, boolean scanning, TemplateLinks links) {
+        if (source == resolved && this.links == links) return;
+        this.links = links;
         source = resolved;
         spaces = null;
         if (scanning) {
@@ -116,7 +118,7 @@ public final class SpaceView {
         toggle.setText(textFor(active ? "hide" : "show"));
         selected(toggle, active);
         legend.setDisplay(active);
-        preview.setPreview(markers != null ? markers : source, active);
+        preview.setPreview(markers != null ? markers : source, active, links);
     }
 
     public static boolean unrestricted(Cell cell) {

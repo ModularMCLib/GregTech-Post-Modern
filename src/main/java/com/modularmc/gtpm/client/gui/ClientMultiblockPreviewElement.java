@@ -22,6 +22,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewOutlines;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
+import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks;
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
@@ -131,6 +132,9 @@ import java.util.function.Consumer;
                        @Variant(id = "preview.selected",
                                 source = "%s selected",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已选 %s 格")),
+                       @Variant(id = "preview.linked",
+                                source = "%s more linked",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "另有 %s 格联动")),
                        @Variant(id = "preview.zoom",
                                 source = "Scroll to zoom, or middle-click and drag to pan",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "滚轮缩放，中键拖动以平移")),
@@ -237,6 +241,8 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final Long2ObjectMap<StructurePreview.Cell> sceneCells = new Long2ObjectOpenHashMap<>();
     private final LongList loadedPositions = new LongArrayList();
     private final PreviewSelection selection = new PreviewSelection();
+    private TemplateLinks links = TemplateLinks.EMPTY;
+    private final GTLabelElement linkedCount = new GTLabelElement(7, TOOLBAR_HEIGHT + 14, 110, 10, Component.empty());
     private final PreviewOutlines outlines = new PreviewOutlines();
     private @Nullable SelectionVolume dragSize;
     private final GTLabelElement selectedCount = new GTLabelElement(7, TOOLBAR_HEIGHT + 4, 92, 10, Component.empty());
@@ -282,7 +288,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         selectedCount.setFontSize(8).setTextColor(0xff8effbb).setTextShadow(true);
         selectedCount.setAllowHitTest(false);
         selectedCount.setDisplay(false);
-        addChild(selectedCount);
+        linkedCount.setFontSize(8).setTextColor(0xffd2a8ff).setTextShadow(true);
+        linkedCount.setAllowHitTest(false);
+        linkedCount.setDisplay(false);
+        addChildren(selectedCount, linkedCount);
 
         materialViewport = new GTScrollerViewElement(3, height - MATERIAL_BAR_HEIGHT + 1, width - 6, 22);
         materialViewport.scrollerStyle(style -> style.mode(ScrollerMode.HORIZONTAL)
@@ -390,11 +399,12 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     public void setPreview(StructurePreview preview) {
-        setPreview(preview, false);
+        setPreview(preview, false, TemplateLinks.EMPTY);
     }
 
-    public void setPreview(StructurePreview preview, boolean spacesOnly) {
+    public void setPreview(StructurePreview preview, boolean spacesOnly, TemplateLinks links) {
         menu.close();
+        this.links = links;
         if (this.spacesOnly != spacesOnly) {
             clearSelection();
             this.spacesOnly = spacesOnly;
@@ -410,6 +420,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         menu.close();
         clearCandidates();
         selection.clear();
+        links = TemplateLinks.EMPTY;
         state = new PreviewVisibility(preview);
         materialViewport.horizontalScroller.setNormalizedValue(0);
         rebuildPreview(true);
@@ -433,7 +444,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
             var scenePos = new BlockPos.MutableBlockPos();
             for (StructurePreview.Cell cell : state.getPreview().cells()) {
                 if (cell.renderState().isAir() != spacesOnly) continue;
-                long packedPos = BlockPos.offset(cell.relativePos().asLong(), 0, 64, 0);
+                long packedPos = PreviewSelection.scenePosition(cell.relativePos());
                 scenePos.set(packedPos);
                 var blockInfo = spacesOnly ? SpaceView.marker(cell) : cell.renderInfo().createBlockInfo();
                 previewLevel.addBlock(scenePos, blockInfo);
@@ -481,14 +492,13 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         var rendered = new LongArrayList(visible.size());
         for (var cell : visible) {
             if (cell.renderState().isAir() != spacesOnly) continue;
-            long pos = BlockPos.offset(cell.relativePos().asLong(), 0, 64, 0);
+            long pos = PreviewSelection.scenePosition(cell.relativePos());
             rendered.add(pos);
             outlines.add(pos, cell);
         }
         renderedPositions = rendered;
         selection.retainVisible(rendered);
-        outlines.select(selection.positions());
-        updateSelectionCount();
+        updateSelection();
         scene.setBlocks(rendered, renderHook, resetCamera);
         if (resetCamera) fitCamera();
         renderedViewRevision = state.getViewRevision();
@@ -712,9 +722,24 @@ public final class ClientMultiblockPreviewElement extends UIElement {
 
     private void selectionChanged() {
         clearCandidates();
-        outlines.select(selection.positions());
-        updateSelectionCount();
+        updateSelection();
         if (onSelectionChanged != null) onSelectionChanged.run();
+    }
+
+    private void updateSelection() {
+        outlines.select(selection.positions());
+        var linked = links.related(selection.positions());
+        for (int i = 0; i < linked.size(); i++) {
+            long pos = linked.getLong(i);
+            var cell = sceneCells.get(pos);
+            if (cell != null && (state.isAllLayers() || cell.relativePos().getY() == state.getVisibleLayer()))
+                outlines.link(pos);
+        }
+        // Hidden layers are affected too. Keep their count visible while the user inspects a slice.
+        linkedCount.setDisplay(!linked.isEmpty());
+        if (!linked.isEmpty())
+            linkedCount.setValue(Component.translatable("gtpm.multiblock.preview.linked", linked.size()));
+        updateSelectionCount();
     }
 
     private void updateSelectionCount() {

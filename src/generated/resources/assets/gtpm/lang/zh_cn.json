@@ -3639,6 +3639,7 @@
     "gtpm.multiblock.preview.direction.south": "南",
     "gtpm.multiblock.preview.direction.up": "上",
     "gtpm.multiblock.preview.direction.west": "西",
+    "gtpm.multiblock.preview.linked": "另有 %s 格联动",
     "gtpm.multiblock.preview.material.missing": "缺少：%s",
     "gtpm.multiblock.preview.material.required": "需求：%s",
     "gtpm.multiblock.preview.material.structure": "  %s：%s",

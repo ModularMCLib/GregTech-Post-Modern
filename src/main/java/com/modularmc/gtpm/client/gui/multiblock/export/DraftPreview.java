@@ -9,12 +9,14 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.MaterialAllocation;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlanAssembly;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner;
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayout;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
+import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
 
@@ -34,7 +36,7 @@ import org.jspecify.annotations.Nullable;
 /** Resolves an isolated pattern with the real planner, without replacing the registered machine or its caches. */
 @NullMarked
 record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, StructureRequest request,
-                    StructurePreview preview, long generation) {
+                    StructurePreview preview, PatternLayout expanded, TemplateLinks links, long generation) {
 
     static DraftPreview compile(StructureScan scan, PatternDefinition definition) {
         return compile(scan, definition, null);
@@ -82,7 +84,6 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
     /** Resolve every hit in one pass over the packed layout. Keep the primary selection first. */
     ObjectList<PatternLayoutCell> locate(StructureScan scan, ObjectList<StructurePreview.Cell> selected) {
         if (selected.isEmpty()) return ObjectList.of();
-        var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
         var width = pattern.getActualRelativeOffset(1, 0, 0, scan.front(), scan.up(), request.flipMode());
         var height = pattern.getActualRelativeOffset(0, 1, 0, scan.front(), scan.up(), request.flipMode());
         var depth = pattern.getActualRelativeOffset(0, 0, 1, scan.front(), scan.up(), request.flipMode());
@@ -110,8 +111,8 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
     private static DraftPreview resolve(StructureScan scan, PatternDefinition definition, MultiBlockPattern pattern,
                                         StructureRequest options) {
         options = BatchPlanner.normalizeChoices(pattern, options);
+        var layout = pattern.expandLayout(options.repetitions().toIntArray(), options.choices());
         if (definition.getBody() instanceof PatternNode.Assembly) {
-            var layout = pattern.expandLayout(options.repetitions().toIntArray(), options.choices());
             int size = layout.getCells().size();
             var positions = new LongOpenHashSet(size);
             for (int i = 0; i < size; i++) {
@@ -139,7 +140,10 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         var plan = new BatchPlan(ObjectList.of(), builds, merged, ObjectList.of(),
                 PlanAssembly.fingerprint(ObjectList.of(), builds, merged, materials.sourceFingerprints(),
                         Object2ObjectMaps.emptyMap()));
+        boolean flipped = options.flipMode();
+        var links = TemplateLinks.of(layout, index -> pattern.getActualRelativeOffset(layout.width(index),
+                layout.height(index), layout.depth(index), scan.front(), scan.up(), flipped));
         return new DraftPreview(definition, pattern, options, StructurePreview.canonical(scan.owner().getId(), plan),
-                StructurePatternRegistry.generation());
+                layout, links, StructurePatternRegistry.generation());
     }
 }

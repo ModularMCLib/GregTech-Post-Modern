@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 public final class PreviewOutlines {
 
     private final OutlineBoxes selected = new OutlineBoxes();
+    private final OutlineBoxes linked = new OutlineBoxes();
     private final OutlineBoxes hatches = new OutlineBoxes();
     private final OutlineBoxes removals = new OutlineBoxes();
     private final OutlineBoxes conflicts = new OutlineBoxes();
@@ -25,6 +26,7 @@ public final class PreviewOutlines {
 
     public void clear() {
         selected.clear();
+        linked.clear();
         hatches.clear();
         removals.clear();
         conflicts.clear();
@@ -32,6 +34,11 @@ public final class PreviewOutlines {
 
     public void select(LongCollection positions) {
         selected.set(positions);
+        linked.clear();
+    }
+
+    public void link(long pos) {
+        linked.add(pos);
     }
 
     public void add(long pos, Cell cell) {
@@ -77,6 +84,7 @@ public final class PreviewOutlines {
         boxes(lines, removals, 0xff564b, 0.003);
         boxes(lines, conflicts, 0xff48cc, 0.003);
         if (!selection.positions().isEmpty()) {
+            boxes(lines, linked, 0xc28aff, 0.008);
             boxes(lines, selected, 0x54f79d, 0.009);
             box(lines, selection.primary(), selection.primary(), 0xffca4f, 0.016);
         }
