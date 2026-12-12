@@ -40,10 +40,18 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         return compile(scan, definition, null);
     }
 
-    static DraftPreview compile(StructureScan scan, PatternDefinition definition, @Nullable DraftPreview previous) {
+    private static MultiBlockPattern rebuild(StructureScan scan, PatternDefinition definition) {
         var key = definition.getKey();
-        var pattern = StructurePatternResolver.rebuildPattern(scan.owner(), key,
-                scan.owner().getPattern(key.structureName()), definition);
+        return StructurePatternResolver.rebuildPattern(scan.owner(), key, scan.owner().getPattern(key.structureName()),
+                definition);
+    }
+
+    static DraftPreview restore(StructureScan scan, RecentScanDraft saved) {
+        return resolve(scan, saved.definition(), rebuild(scan, saved.definition()), saved.request());
+    }
+
+    static DraftPreview compile(StructureScan scan, PatternDefinition definition, @Nullable DraftPreview previous) {
+        var pattern = rebuild(scan, definition);
         var counts = new Object2IntOpenHashMap<String>();
         var choices = PatternSelections.empty();
         if (previous != null) {
@@ -61,7 +69,8 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
             int count = counts.getOrDefault(repeat.id(), repeat.minimum());
             repetitions.add(Math.clamp(count, repeat.minimum(), repeat.maximum()));
         }
-        var options = new StructureRequest(key.structureName(), repetitions, Object2ObjectMaps.emptyMap(),
+        var options = new StructureRequest(definition.getKey().structureName(), repetitions,
+                Object2ObjectMaps.emptyMap(),
                 false, StructureOperation.BUILD, choices);
         return resolve(scan, definition, pattern, options);
     }

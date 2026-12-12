@@ -3450,6 +3450,8 @@
     "gtpm.multiblock.export.preview": "Preview only",
     "gtpm.multiblock.export.ready": "Select the source above to begin.",
     "gtpm.multiblock.export.rescan": "Scan again",
+    "gtpm.multiblock.export.restore": "Restore last draft",
+    "gtpm.multiblock.export.restore_tip": "Restore the last applied rules and preview for this unchanged scan in the current world.",
     "gtpm.multiblock.export.rules": "Exports all branches and dynamic rules.",
     "gtpm.multiblock.export.runtime": "Runtime-only predicates cannot be exported. Scan the built structure instead.",
     "gtpm.multiblock.export.saved": "Saved %s file(s)",

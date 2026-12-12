@@ -3450,6 +3450,8 @@
     "gtpm.multiblock.export.preview": "预览参数",
     "gtpm.multiblock.export.ready": "从上方选择要导出的来源。",
     "gtpm.multiblock.export.rescan": "重新扫描",
+    "gtpm.multiblock.export.restore": "恢复上次草稿",
+    "gtpm.multiblock.export.restore_tip": "恢复本次进入世界后为同一选区应用的规则和预览参数。",
     "gtpm.multiblock.export.rules": "导出完整定义，保留所有分支和动态规则。",
     "gtpm.multiblock.export.runtime": "运行时谓词无法导出，可改用选区扫描。",
     "gtpm.multiblock.export.saved": "已保存 %s 个文件",

@@ -3450,6 +3450,8 @@
     "gtpm.multiblock.export.preview": "預覽引數",
     "gtpm.multiblock.export.ready": "從上方選擇要匯出的來源。",
     "gtpm.multiblock.export.rescan": "重新掃描",
+    "gtpm.multiblock.export.restore": "恢復上次草稿",
+    "gtpm.multiblock.export.restore_tip": "恢復本次進入世界後為同一選區應用的規則和預覽引數。",
     "gtpm.multiblock.export.rules": "匯出完整定義，保留所有分支和動態規則。",
     "gtpm.multiblock.export.runtime": "執行時謂詞無法匯出，可改用選區掃描。",
     "gtpm.multiblock.export.saved": "已儲存 %s 個檔案",

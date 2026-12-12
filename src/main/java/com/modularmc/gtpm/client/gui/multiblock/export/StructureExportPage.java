@@ -132,6 +132,13 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                        @Variant(id = "path",
                                 source = "Path inside the export folder",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "导出目录下的相对路径")),
+                       @Variant(id = "restore",
+                                source = "Restore last draft",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "恢复上次草稿")),
+                       @Variant(id = "restore_tip",
+                                source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "恢复本次进入世界后为同一选区应用的规则和预览参数。")),
                })
 public final class StructureExportPage extends UIElement {
 
@@ -220,11 +227,12 @@ public final class StructureExportPage extends UIElement {
     private void edit(@Nullable Cell cell) {
         if (!scanning || saving || draft == null || scan == null) return;
         if (editor == null) {
-            editor = new PatternEditor(scan.definition(), definition -> {
+            editor = new PatternEditor(scan.definition(), draft.definition(), definition -> {
                 DraftGeometry.validate(definition, StructureScan.MAX_CELLS);
                 var resolved = DraftPreview.compile(scan, definition, draft);
                 showPreview(resolved.preview());
                 draft = resolved;
+                RecentScanDraft.remember(scan, draft);
             }, () -> {
                 setEditing(false);
                 reload();
@@ -331,11 +339,33 @@ public final class StructureExportPage extends UIElement {
                 .tooltips(tr("snapshot"));
         options.row(Component.translatable("gtpm.multiblock.editor.edit"), () -> edit(null))
                 .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
+        if (editor == null || !editor.modified()) {
+            var recent = RecentScanDraft.find(scan);
+            if (recent != null)
+                options.row(tr("restore"), () -> restore(recent)).getStyle().tooltips(tr("restore_tip"));
+        }
         formatOptions(draft.definition().getKey(), true);
         showPreview(draft.preview());
         if (editor != null && editor.modified()) {
             options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
             previewOptions(draft.pattern(), draft.request());
+        }
+    }
+
+    private void restore(RecentScanDraft recent) {
+        if (saving || scan == null || RecentScanDraft.find(scan) != recent) return;
+        try {
+            var restored = DraftPreview.restore(scan, recent);
+            showPreview(restored.preview());
+            if (editor != null) {
+                removeChild(editor);
+                editor = null;
+            }
+            draft = restored;
+            edit(null);
+        } catch (RuntimeException failure) {
+            GTPM.LOGGER.warn("Cannot restore scan draft for {}", selection, failure);
+            feedback(tr("unavailable", failure.getMessage()), DANGER);
         }
     }
 
@@ -356,6 +386,7 @@ public final class StructureExportPage extends UIElement {
         try {
             var captured = StructureScan.capture(Minecraft.getInstance().level, selection);
             var resolved = DraftPreview.compile(captured, captured.definition());
+            if (scan != null && editor != null && editor.modified()) RecentScanDraft.discard(scan);
             scan = captured;
             draft = resolved;
             if (editor != null) {
@@ -431,8 +462,10 @@ public final class StructureExportPage extends UIElement {
 
     private void updatePreview(StructureRequest options) {
         try {
-            if (scanning) draft = draft.withOptions(scan, options);
-            else info.setStructure(BatchPlanner.normalizeChoices(owner.getPattern(options.structureName()), options));
+            if (scanning) {
+                draft = draft.withOptions(scan, options);
+                RecentScanDraft.remember(scan, draft);
+            } else info.setStructure(BatchPlanner.normalizeChoices(owner.getPattern(options.structureName()), options));
         } catch (RuntimeException failure) {
             reload();
             feedback(tr("unavailable", failure.getMessage()), DANGER);

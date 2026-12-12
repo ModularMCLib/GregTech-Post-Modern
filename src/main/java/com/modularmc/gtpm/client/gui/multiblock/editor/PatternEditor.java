@@ -97,9 +97,11 @@ public final class PatternEditor extends UIElement {
     private @Nullable PatternLayoutCell picked;
     private boolean dirty;
 
-    public PatternEditor(PatternDefinition source, Consumer<PatternDefinition> validate, Runnable close) {
+    public PatternEditor(PatternDefinition source, PatternDefinition initial, Consumer<PatternDefinition> validate,
+                         Runnable close) {
         this.source = source;
-        draft = source;
+        draft = initial;
+        if (modified()) undo.push(source);
         this.validate = validate;
         this.close = close;
         setAllowHitTest(false);
