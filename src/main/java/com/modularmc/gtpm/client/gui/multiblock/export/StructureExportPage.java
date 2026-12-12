@@ -20,6 +20,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry;
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
@@ -198,6 +199,10 @@ public final class StructureExportPage extends UIElement {
         var empty = new StructurePreview(GTPM.id("structure_exporter"), "export", false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of());
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
+        preview.setActions(menu -> {
+            if (scanning && !saving && draft != null)
+                menu.item(PreviewMenu.text("edit"), () -> edit(preview.primaryCell()));
+        });
         export.textStyle(style -> style.textColor(SUCCESS));
         folder.setActive(false);
         guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
@@ -286,7 +291,6 @@ public final class StructureExportPage extends UIElement {
             }
         }
         options.begin(layout.sidebar(), false);
-        preview.setOnSelected(this::edit, scanning ? Component.translatable("gtpm.multiblock.editor.pick") : null);
         selected(scanTab, scanning);
         selected(definitionTab, !scanning);
         export.setActive(false);

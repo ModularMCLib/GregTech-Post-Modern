@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo;
 
@@ -32,7 +33,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.math.Size;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -209,7 +209,10 @@ public final class PatternPreviewWidget extends UIElement {
         title = label(6, 6, 246, definition.getBlock().getName());
         main.addChild(title);
         preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(initial.value()), false);
-        preview.setOnSelected(this::showCandidates, Component.translatable("gtpm.multiblock.preview.select"));
+        preview.setActions(menu -> {
+            var cell = preview.primaryCell();
+            if (cell != null) menu.item(PreviewMenu.text("inspect"), () -> showCandidates(cell));
+        });
         main.addChild(preview);
         edit = button(0, 0, 60, text("edit"));
         blocks = new BlockChoiceList(options, edit,

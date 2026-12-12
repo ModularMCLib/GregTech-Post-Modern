@@ -105,6 +105,14 @@ public final class PreviewVisibility {
         viewRevision++;
     }
 
+    /** Isolate a layer chosen directly from a currently visible block. */
+    public void showLayer(int y) {
+        if (!layers.contains(y)) throw new IllegalArgumentException("Unknown preview layer " + y);
+        visibleLayer = y;
+        allLayers = false;
+        viewRevision++;
+    }
+
     /** Return to the overview without discarding the selected structure or hatch highlighting. */
     public void showAllLayers() {
         allLayers = true;

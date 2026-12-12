@@ -18,6 +18,7 @@ import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewOutlines;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
@@ -65,6 +66,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -121,9 +123,6 @@ import java.util.function.Consumer;
                        @Variant(id = "preview.rotate",
                                 source = "Drag with the right button to rotate",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住右键拖动以旋转")),
-                       @Variant(id = "preview.select",
-                                source = "Right-click to inspect alternatives.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右键查看该位置的候选。")),
                        @Variant(id = "preview.box",
                                 source = "Drag to select. Shift adds and Ctrl toggles blocks.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -230,8 +229,8 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final GTButtonElement resetButton;
     private final GTLabelElement diagnosticLabel;
     private final boolean showAvailability;
-    private @Nullable Consumer<Cell> onSelected;
-    private @Nullable Component selectionHint;
+    private final PreviewMenu menu = new PreviewMenu();
+    private @Nullable Consumer<PreviewMenu> actions;
     private float sceneAspect;
     private final Long2ObjectMap<StructurePreview.Cell> sceneCells = new Long2ObjectOpenHashMap<>();
     private final LongList loadedPositions = new LongArrayList();
@@ -267,7 +266,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         int sceneHeight = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT;
         sceneAspect = (float) width / sceneHeight;
         scene = new PreviewScene(0, TOOLBAR_HEIGHT, width, sceneHeight, selection, this::selectionChanged,
-                point -> selectCell());
+                this::openMenu);
         scene.setAllowXEILookup(false);
         scene.setRenderFacing(false);
         scene.setRenderSelect(false);
@@ -352,12 +351,13 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         predicateViewport.setOverflowVisible(false);
         predicateViewport.setAllowHitTest(false);
         predicateViewport.setDisplay(false);
-        addChild(predicateViewport);
+        addChildren(predicateViewport, menu);
 
         rebuildPreview(true);
     }
 
     public void resize(int width, int height) {
+        menu.close();
         getLayout().width(width).height(height);
         int sceneHeight = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT;
         sceneAspect = (float) width / sceneHeight;
@@ -385,12 +385,14 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     public void setPreview(StructurePreview preview) {
+        menu.close();
         clearCandidates();
         state.setPreview(preview);
         rebuildPreview(true);
     }
 
     public void reset(StructurePreview preview) {
+        menu.close();
         clearCandidates();
         selection.clear();
         state = new PreviewVisibility(preview);
@@ -610,10 +612,13 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         }
     }
 
-    /** The page supplies a hint for its active action. Read-only pages only focus the selected structure. */
-    public void setOnSelected(Consumer<Cell> onSelected, @Nullable Component hint) {
-        this.onSelected = onSelected;
-        selectionHint = hint;
+    /** Invoked on the client thread when the menu opens, so actions see the current selection and page. */
+    public void setActions(Consumer<PreviewMenu> actions) {
+        this.actions = actions;
+    }
+
+    public @Nullable Cell primaryCell() {
+        return selection.positions().isEmpty() ? null : sceneCells.get(selection.primary());
     }
 
     private void addCellTooltips(UIEvent event) {
@@ -648,7 +653,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         if (cell.contributions().stream().anyMatch(StructurePreview.Contribution::hatchReplaceable)) {
             tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hatch_replaceable"));
         }
-        if (selectionHint != null) tooltips.add(selectionHint);
+        tooltips.add(PreviewMenu.text("help"));
         event.hoverTooltips = new HoverTooltips(tooltips, null, null, ItemStack.EMPTY);
     }
 
@@ -663,10 +668,61 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         if (size > 0) selectedCount.setValue(Component.translatable("gtpm.multiblock.preview.selected", size));
     }
 
-    private void selectCell() {
-        if (selection.positions().isEmpty()) return;
-        var cell = sceneCells.get(selection.primary());
-        if (onSelected != null) onSelected.accept(cell);
+    private void openMenu(Vector2f point) {
+        var title = selection.positions().isEmpty() ? PreviewMenu.text("actions") :
+                Component.translatable("gtpm.multiblock.preview.selected", selection.positions().size());
+        menu.open(Math.round(point.x), Math.round(point.y) + TOOLBAR_HEIGHT, Math.round(getContentWidth()),
+                Math.round(getPaddingHeight()), title, list -> {
+                    if (actions != null) actions.accept(list);
+                    var cell = primaryCell();
+                    if (cell != null) {
+                        list.item(PreviewMenu.text("same"), () -> selectSame(cell));
+                        if (state.isAllLayers()) list.item(PreviewMenu.text("only_layer"), () -> {
+                            state.showLayer(cell.relativePos().getY());
+                            selectionChanged();
+                            rebuildRenderedCore(false);
+                            updateNavigationText();
+                        });
+                    }
+                    if (!state.isAllLayers())
+                        list.item(Component.translatable("gtpm.multiblock.preview.button.layer_all"),
+                                () -> moveLayer(0));
+                    list.more(PreviewMenu.text("select"), this::selectionActions);
+                });
+    }
+
+    private void selectionActions(PreviewMenu list) {
+        list.item(PreviewMenu.text("all"), () -> {
+            selection.select(renderedPositions, PreviewSelection.Mode.REPLACE);
+            selectionChanged();
+        });
+        list.item(PreviewMenu.text("invert"), () -> {
+            selection.select(renderedPositions, PreviewSelection.Mode.TOGGLE);
+            selectionChanged();
+        });
+        list.item(PreviewMenu.text("clear"), () -> {
+            selection.clear();
+            selectionChanged();
+        });
+        var cell = primaryCell();
+        if (cell != null && state.getPreview().structures().size() > 1) list.item(PreviewMenu.text("focus"), () -> {
+            state.setFocusedStructure(cell.representative().structureName());
+            rebuildRenderedCore(false);
+            updateNavigationText();
+        });
+    }
+
+    private void selectSame(Cell cell) {
+        var block = cell.renderState().getBlock();
+        var matches = new LongArrayList();
+        for (int i = 0; i < renderedPositions.size(); i++) {
+            long pos = renderedPositions.getLong(i);
+            if (sceneCells.get(pos).renderState().is(block)) matches.add(pos);
+        }
+        long anchor = selection.primary();
+        selection.select(matches, PreviewSelection.Mode.REPLACE);
+        selection.focus(anchor);
+        selectionChanged();
     }
 
     private void moveLayer(int delta) {
@@ -773,6 +829,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     @Override
     protected void onRemoved() {
         if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(true);
+        menu.close();
         removed = true;
         releaseLoadedBlocks();
         sourceLevel = null;
