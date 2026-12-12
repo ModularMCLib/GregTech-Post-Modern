@@ -124,8 +124,14 @@ public class MultiblockInfoCategory extends ModularUIRecipeCategory<MultiblockIn
         // JEI also calls setRecipe from its history writer. Lookups use our material index, never the live UI.
         var output = builder.addSlot(RecipeIngredientRole.OUTPUT).addItemStacks(recipe.getOutputs());
         if (!Minecraft.getInstance().isSameThread()) return;
-        output.setPosition(getWidth() - STEP, GAP);
-        getUIForRecipe(recipe).init(getWidth(), getHeight());
+        int width = getWidth();
+        int height = getHeight();
+        output.setPosition(width - STEP, GAP);
+        // LDLib initializes new cache entries. Querying ingredients on an open recipe must not resize
+        // it, since a resize closes the floating menu and discards unfinished parameter input.
+        var ui = getUIForRecipe(recipe);
+        if (ui.isRemoved() || ui.getScreenWidth() != width || ui.getScreenHeight() != height)
+            ui.init(width, height);
         super.setRecipe(builder, recipe, focuses);
     }
 
