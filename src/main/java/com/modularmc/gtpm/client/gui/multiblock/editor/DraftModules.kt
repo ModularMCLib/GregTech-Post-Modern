@@ -90,8 +90,17 @@ internal object DraftModules {
 				val local = Object2ObjectLinkedOpenHashMap<String, Port>()
 				local["in"] = port(PatternDirection.entries[face.ordinal xor 1], zero)
 				if (kind == Kind.CHAIN) local["out"] = port(face, zero)
-				fragments[key] = PatternFragment(parameters, Object2ObjectMaps.emptyMap(), local, shape)
-				return PatternModule(key, "in", if (kind == Kind.CHAIN) "out" else "", bindings)
+				// A unit binds only its own symbols. The host supplies the whole palette to every attachment.
+				val inputs = Object2ObjectLinkedOpenHashMap<String, PatternParameter>()
+				val arguments = Object2ObjectLinkedOpenHashMap<String, PatternBinding>()
+				for (symbol in DraftGeometry.symbols(shape)) {
+					val name = symbol.toString()
+					val parameter = parameters[name] ?: continue
+					inputs[name] = parameter
+					arguments[name] = bindings.getValue(name)
+				}
+				fragments[key] = PatternFragment(inputs, Object2ObjectMaps.emptyMap(), local, shape)
+				return PatternModule(key, "in", if (kind == Kind.CHAIN) "out" else "", arguments)
 			}
 			val unit = module("unit.$id", body)
 			slots.add(

@@ -10,28 +10,39 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot.*
 
+import it.unimi.dsi.fastutil.chars.CharLinkedOpenHashSet
+import it.unimi.dsi.fastutil.chars.CharSet
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** A section is one declaration. All instances of a repeat share its source cells. */
 internal object DraftGeometry {
+	private fun walk(node: PatternNode, visit: (PatternNode) -> Unit) {
+		visit(node)
+		when (node) {
+			is PatternNode.Sequence -> node.children.forEach { walk(it, visit) }
+			is PatternNode.Choice -> node.alternatives.forEach { walk(it.node, visit) }
+			is Repeat -> walk(node.body, visit)
+			is PatternNode.Placed -> walk(node.body, visit)
+			is Fixed, is PatternNode.Fragment, is PatternNode.Assembly -> Unit
+		}
+	}
+
 	@JvmStatic
 	fun nodes(draft: PatternDefinition): ObjectList<PatternNode> {
 		val result = ObjectArrayList<PatternNode>()
-		fun visit(node: PatternNode) {
-			result.add(node)
-			when (node) {
-				is PatternNode.Sequence -> node.children.forEach(::visit)
-				is PatternNode.Choice -> node.alternatives.forEach { visit(it.node) }
-				is Repeat -> visit(node.body)
-				is PatternNode.Placed -> visit(node.body)
-				is Fixed, is PatternNode.Fragment, is PatternNode.Assembly -> Unit
-			}
-		}
-		visit(draft.body)
-		draft.fragments.values.forEach { visit(it.body) }
+		walk(draft.body, result::add)
+		draft.fragments.values.forEach { walk(it.body, result::add) }
 		return result
+	}
+
+	fun symbols(body: PatternNode): CharSet {
+		val tokens = CharLinkedOpenHashSet()
+		walk(body) { node ->
+			if (node is Fixed) for (layer in node.layers) for (row in layer) for (symbol in row) tokens.add(symbol)
+		}
+		return tokens
 	}
 
 	/** Replace by identity so equal slices in different parts of the tree remain independent. */
@@ -49,7 +60,7 @@ internal object DraftGeometry {
 		}
 		val fragments = Object2ObjectLinkedOpenHashMap(draft.fragments)
 		for ((key, fragment) in draft.fragments) fragments[key] = fragment.copy(body = rewrite(fragment.body))
-		return draft.copy(body = rewrite(draft.body), fragments = fragments)
+		return DraftModules.rebind(draft.copy(body = rewrite(draft.body), fragments = fragments))
 	}
 
 	@JvmStatic

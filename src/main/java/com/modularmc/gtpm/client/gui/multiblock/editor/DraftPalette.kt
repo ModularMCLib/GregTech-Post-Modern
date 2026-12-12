@@ -28,26 +28,24 @@ internal object DraftPalette {
 		require(token != '~' && token != '@') { RuleForm.tr("locked").string }
 		if (value == draft.predicates[token]) return draft
 		val predicates = Char2ObjectLinkedOpenHashMap(draft.predicates)
-		val changed = if (cell == null) {
+		if (cell == null) {
 			predicates[token] = value
-			draft
-		} else {
-			val fixed = section(draft, cell.declarationPath)
-			val layers = ObjectArrayList(fixed.layers)
-			val rows = ObjectArrayList(layers[cell.inner])
-			val row = StringBuilder(rows[cell.row])
-			require(row[cell.column] == token) { RuleForm.tr("stale").string }
-			var index = predicates.size - if ('#' in predicates) 1 else 0
-			while (symbol(index) in predicates || symbol(index).toString() in draft.parameters) index++
-			val replacement = symbol(index)
-			predicates[replacement] = value
-			row[cell.column] = replacement
-			rows[cell.row] = row.toString()
-			layers[cell.inner] = rows
-			DraftGeometry.replace(draft, fixed, Fixed(layers))
+			val result = draft.copy(predicates = predicates)
+			return if (predicates.size == draft.predicates.size) result else DraftModules.rebind(result)
 		}
-		val result = changed.copy(predicates = predicates)
-		return if (predicates.size == draft.predicates.size) result else DraftModules.rebind(result)
+		val fixed = section(draft, cell.declarationPath)
+		val layers = ObjectArrayList(fixed.layers)
+		val rows = ObjectArrayList(layers[cell.inner])
+		val row = StringBuilder(rows[cell.row])
+		require(row[cell.column] == token) { RuleForm.tr("stale").string }
+		var index = predicates.size - if ('#' in predicates) 1 else 0
+		while (symbol(index) in predicates || symbol(index).toString() in draft.parameters) index++
+		val replacement = symbol(index)
+		predicates[replacement] = value
+		row[cell.column] = replacement
+		rows[cell.row] = row.toString()
+		layers[cell.inner] = rows
+		return DraftGeometry.replace(draft.copy(predicates = predicates), fixed, Fixed(layers))
 	}
 
 	/** A runtime instance may be repeated, rotated or attached. Its declaration always names the local template. */
