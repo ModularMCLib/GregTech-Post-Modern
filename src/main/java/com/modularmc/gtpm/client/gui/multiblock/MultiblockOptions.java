@@ -148,17 +148,19 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         var name = label(ROW + 2, top + 3, width - 2 * (ROW + 2), value).setFontSize(8)
                 .setTextAlignHorizontal(Horizontal.CENTER).setTextColor(0xffffffff).setTextShadow(true);
         addScrollViewChild(name);
-        stepButton(0, top, "<", previous, canGoBack, value);
-        stepButton(width - ROW, top, ">", next, canGoForward, value);
+        stepButton(0, top, GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_LEFT), previous, canGoBack,
+                value);
+        stepButton(width - ROW, top, GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_RIGHT), next,
+                canGoForward, value);
     }
 
-    private void stepButton(int x, int top, String icon, Runnable move, boolean enabled, Component tip) {
-        var button = action(x, top, ROW, Component.literal(icon), move);
+    private void stepButton(int x, int top, IGuiTexture texture, Runnable move, boolean enabled, Component tip) {
+        if (!enabled) return;
+        var button = action(x, top, ROW, Component.empty(), move);
+        button.noText().setButtonTexture(texture);
         button.getStyle().tooltips(tip);
-        button.setActive(enabled);
-        if (!enabled) button.textStyle(style -> style.textColor(0xff626262));
         addScrollViewChild(button);
-        if (enabled) controls.add(button);
+        controls.add(button);
     }
 
     private void number(Component name, int value, int min, int max, IntUnaryOperator decrement,
@@ -202,8 +204,8 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         inputs.add(input);
         controls.add(input);
         addScrollViewChild(input);
-        stepButton(0, top, "-", () -> input.move(decrement), true, range);
-        stepButton(width - ROW, top, "+", () -> input.move(increment), true, range);
+        stepButton(0, top, GuiTextures.BUTTON_INT_CIRCUIT_MINUS, () -> input.move(decrement), true, range);
+        stepButton(width - ROW, top, GuiTextures.BUTTON_INT_CIRCUIT_PLUS, () -> input.move(increment), true, range);
     }
 
     public record Dimension(int index, PatternAxis axis) {}
@@ -257,9 +259,11 @@ public final class MultiblockOptions extends GTScrollerViewElement {
                     .setTextAlignHorizontal(Horizontal.CENTER);
             number.getStyle().tooltips(title, range);
             addScrollViewChildren(name, number);
-            stepButton(split, top, "-", () -> choose.accept("@measure:" + parameter, Integer.toString(value - 1)),
+            stepButton(split, top, GuiTextures.BUTTON_INT_CIRCUIT_MINUS,
+                    () -> choose.accept("@measure:" + parameter, Integer.toString(value - 1)),
                     value > min, range);
-            stepButton(width - ROW, top, "+", () -> choose.accept("@measure:" + parameter, Integer.toString(value + 1)),
+            stepButton(width - ROW, top, GuiTextures.BUTTON_INT_CIRCUIT_PLUS,
+                    () -> choose.accept("@measure:" + parameter, Integer.toString(value + 1)),
                     value < max, range);
         }
         for (var choice : pattern.getChoiceDescriptors()) {

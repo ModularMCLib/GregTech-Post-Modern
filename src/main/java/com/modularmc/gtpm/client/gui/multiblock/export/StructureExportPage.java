@@ -293,8 +293,8 @@ public final class StructureExportPage extends UIElement {
             }
         }
         options.begin(layout.sidebar(), false);
-        selected(scanTab, scanning);
-        selected(definitionTab, !scanning);
+        tab(scanTab, scanning);
+        tab(definitionTab, !scanning);
         export.setActive(false);
         var heading = Component.translatable("item.gtpm.structure_exporter");
         title.setValue(heading);

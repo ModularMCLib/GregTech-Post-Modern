@@ -183,7 +183,7 @@ public final class PatternEditor extends UIElement {
         previous.setActive(!undo.isEmpty());
         next.setActive(!redo.isEmpty());
         options.begin(layout.sidebar(), false);
-        for (int i = 0; i < tabs.size(); i++) selected(tabs.get(i), SECTIONS.get(i).equals(section));
+        for (int i = 0; i < tabs.size(); i++) tab(tabs.get(i), SECTIONS.get(i).equals(section));
         form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
             case "predicate" -> PredicateForm.show(form, source, draft, symbol, picked,

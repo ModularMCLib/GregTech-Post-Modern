@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label;
 
 /** A floating menu owned by the UI root, so the 3D viewport and scrolling panels cannot clip it. */
@@ -180,7 +181,9 @@ public final class PreviewMenu extends UIElement {
         var title = label(GAP + 2, GAP + 3, inner - STEP - 2, history.top().title());
         title.setAllowHitTest(false);
         panel.addChild(title);
-        row(span - STEP, GAP, ROW, Component.literal(history.size() > 1 ? "<" : "×"), this::back);
+        var back = action(span - STEP, GAP, ROW, Component.empty(), this::back);
+        back.getStyle().tooltips(new String[0]);
+        panel.addChild(icon(back, history.size() > 1 ? GuiTextures.BUTTON_LEFT : GuiTextures.CLOSE_ICON));
         int y = GAP + STEP;
         for (int i = start; i < end; i++, y += STEP) {
             var entry = commands.get(i);

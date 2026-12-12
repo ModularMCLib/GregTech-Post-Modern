@@ -312,10 +312,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         addChild(materialViewport);
 
         var previous = navigationButton(4, 16, "previous", () -> moveLayer(-1));
-        previous.setText("<", false);
+        MultiblockWidgets.icon(previous, GuiTextures.BUTTON_LEFT);
         layerButton = navigationButton(22, 38, "layer", () -> moveLayer(state.isAllLayers() ? 1 : 0));
         var next = navigationButton(62, 16, "next", () -> moveLayer(1));
-        next.setText(">", false);
+        MultiblockWidgets.icon(next, GuiTextures.BUTTON_RIGHT);
         focusButton = navigationButton(width - 94, 24, "focus", () -> {
             state.focusNext();
             rebuildRenderedCore(false);
