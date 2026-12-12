@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component
 
 import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
@@ -18,6 +19,19 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 /** Scan symbols are single UTF-16 code units. Keep air, wildcard and controller markers out of the allocator. */
 internal object DraftPalette {
 	private const val LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+	@JvmField
+	val ANY = PatternPredicateDefinition("gtpm:any", "", Object2ObjectMaps.emptyMap(), ObjectList.of())
+
+	@JvmField
+	val AIR = PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(), ObjectList.of())
+
+	@JvmStatic
+	fun predicate(draft: PatternDefinition, token: Char): PatternPredicateDefinition = when (token) {
+		' ' -> ANY
+		'#' -> AIR
+		else -> draft.predicates.getValue(token)
+	}
 
 	@JvmStatic
 	fun symbol(index: Int): Char {
@@ -30,16 +44,41 @@ internal object DraftPalette {
 	@JvmStatic
 	fun edit(draft: PatternDefinition, token: Char, value: PatternPredicateDefinition, cells: ObjectList<PatternLayoutCell>): PatternDefinition {
 		require(token != '~' && token != '@') { RuleForm.tr("locked").string }
-		if (cells.isEmpty()) {
-			if (value == draft.predicates[token]) return draft
+		if (cells.isEmpty() && token != ' ' && token != '#') {
+			if (value == predicate(draft, token)) return draft
 			val predicates = Char2ObjectLinkedOpenHashMap(draft.predicates)
 			predicates[token] = value
-			val result = draft.copy(predicates = predicates)
-			return if (predicates.size == draft.predicates.size) result else DraftModules.rebind(result)
+			return draft.copy(predicates = predicates)
 		}
-		var index = draft.predicates.size - if ('#' in draft.predicates) 1 else 0
-		while (symbol(index) in draft.predicates || symbol(index).toString() in draft.parameters) index++
-		val replacement = symbol(index)
+		// Built-ins are local to each fragment and cannot be rebound through the host palette.
+		val replacement = when (value) {
+			ANY -> ' '
+
+			AIR -> '#'
+
+			else -> {
+				var index = draft.predicates.size
+				while (symbol(index) in draft.predicates || symbol(index).toString() in draft.parameters) index++
+				symbol(index)
+			}
+		}
+		val updated = if (replacement == ' ' || replacement == '#') {
+			draft
+		} else {
+			val predicates = Char2ObjectLinkedOpenHashMap(draft.predicates)
+			predicates[replacement] = value
+			draft.copy(predicates = predicates)
+		}
+		if (cells.isEmpty()) {
+			if (token == replacement) return draft
+			var changed = false
+			val result = DraftGeometry.rewrite(updated) { node ->
+				if (node !is Fixed || node.layers.none { layer -> layer.any { token in it } }) return@rewrite null
+				changed = true
+				Fixed(node.layers.mapTo(ObjectArrayList()) { layer -> layer.mapTo(ObjectArrayList()) { it.replace(token, replacement) } })
+			}
+			return if (changed) result else draft
+		}
 		val byPath = Object2ObjectOpenHashMap<String, Fixed>()
 		val edits = Reference2ObjectOpenHashMap<Fixed, Edits>()
 		var changed = false
@@ -48,12 +87,10 @@ internal object DraftPalette {
 			require(source != '~' && source != '@') { RuleForm.tr("locked").string }
 			val fixed = byPath.getOrPut(cell.declarationPath) { section(draft, cell.declarationPath) }
 			edits.getOrPut(fixed) { Edits(fixed) }.include(cell, source, replacement)
-			if (draft.predicates[source] != value) changed = true
+			if (predicate(draft, source) != value) changed = true
 		}
 		if (!changed) return draft
-		val predicates = Char2ObjectLinkedOpenHashMap(draft.predicates)
-		predicates[replacement] = value
-		return DraftGeometry.rewrite(draft.copy(predicates = predicates)) { node ->
+		return DraftGeometry.rewrite(updated) { node ->
 			if (node is Fixed) edits[node]?.finish() else null
 		}
 	}

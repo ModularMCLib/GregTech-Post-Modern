@@ -48,11 +48,11 @@ import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
                                 source = "Heating coil",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈")),
                        @Variant(id = "air",
-                                source = "Air",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空气")),
+                                source = "Must be air",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "必须空气")),
                        @Variant(id = "any",
-                                source = "Any block",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "任意方块")),
+                                source = "Any (including air)",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "任意（含空气）")),
                        @Variant(id = "id",
                                 source = "Block or tag ID",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块或标签 ID")),
@@ -97,14 +97,14 @@ final class PredicateForm {
     static Supplier<PatternDefinition> show(RuleForm form, PatternDefinition source, PatternDefinition draft,
                                             char selected, ObjectList<PatternLayoutCell> picked,
                                             Consumer<Character> select) {
-        var symbols = new ObjectArrayList<Character>(draft.getPredicates().keySet());
-        if (!symbols.contains('#')) symbols.add(Character.valueOf('#'));
+        var symbols = symbols(draft, true);
         char token = symbols.contains(selected) ? selected : symbols.getFirst();
-        var air = new PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(), ObjectList.of());
-        var current = draft.getPredicates().getOrDefault(token, air);
+        var current = DraftPalette.predicate(draft, token);
+        var sourceLabel = token == ' ' || token == '#' ? label(draft, token) :
+                Component.literal(Character.toString(token));
         boolean group = picked.size() > 1;
         if (group) {
-            form.notice(tr("batch", picked.size(), Character.toString(token)));
+            form.notice(tr("batch", picked.size(), sourceLabel));
         } else {
             var picker = form.select(tr(picked.isEmpty() ? "symbol" : "selected_symbol"), symbols, token,
                     key -> label(draft, key));
@@ -116,12 +116,12 @@ final class PredicateForm {
         var scope = picked.size() != 1 ? null : form.choice(tr("apply_to"), ObjectList.of(true, false), true,
                 single -> single ?
                         tr("cell", picked.getFirst().width(), picked.getFirst().height(), picked.getFirst().depth()) :
-                        tr("all_cells", Character.toString(token)));
+                        tr("all_cells", sourceLabel));
         if (scope != null) scope.getStyle().tooltips(tr("template_tip"));
         var part = PartRule.read(current);
         var modes = ObjectArrayList.of("block", "block_state", "block_tag", "part", "casing_part", "coil", "air",
                 "any");
-        if (!group && (source.getPredicates().containsKey(token) || token == '#')) modes.add("scanned");
+        if (!group && (source.getPredicates().containsKey(token) || token == '#' || token == ' ')) modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
         if (part != null && !part.casings().isEmpty()) type = "casing_part";
         if (!modes.contains(type) || type.equals("part") && part == null) {
@@ -141,7 +141,7 @@ final class PredicateForm {
             var aliases = Arrays.stream(facts.getText().split(",")).map(String::strip).filter(s -> !s.isEmpty())
                     .distinct().collect(ObjectArrayList.toList());
             var value = switch (mode.getValue()) {
-                case "scanned" -> source.getPredicates().getOrDefault(token, air);
+                case "scanned" -> DraftPalette.predicate(source, token);
                 case "keep" -> current;
                 case "part", "casing_part" -> partFields.get();
                 case "block_state" -> state.predicate();
@@ -154,10 +154,16 @@ final class PredicateForm {
         };
     }
 
+    private static ObjectArrayList<Character> symbols(PatternDefinition draft, boolean allowAny) {
+        var values = new ObjectArrayList<Character>(draft.getPredicates().keySet());
+        if (allowAny) values.add(Character.valueOf(' '));
+        values.add(Character.valueOf('#'));
+        return values;
+    }
+
     static Supplier<Character> symbol(RuleForm form, Component label, PatternDefinition draft, char initial,
-                                      boolean allowAir) {
-        var values = new ObjectArrayList<>(draft.getPredicates().keySet());
-        if (allowAir && !values.contains('#')) values.add('#');
+                                      boolean allowAny) {
+        var values = symbols(draft, allowAny);
         if (initial == 0) values.addFirst(Character.valueOf((char) 0));
         char selected = values.contains(initial) ? initial : values.getFirst();
         var picker = form.choice(label, values, selected, key -> key == 0 ? tr("keep") : label(draft, key));

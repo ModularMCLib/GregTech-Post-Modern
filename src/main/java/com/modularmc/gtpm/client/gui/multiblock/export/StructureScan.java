@@ -120,7 +120,8 @@ record StructureScan(MultiblockMachineDefinition owner, BlockPos origin, Pattern
                             origin.getZ() + width.getZ() * x + height.getZ() * y + depth.getZ() * z);
                     var state = level.getBlockState(pos);
                     if (state.isAir()) {
-                        row.append('#');
+                        // The built-in space is unrestricted. Only explicitly reserved voids use '#'.
+                        row.append(' ');
                     } else if (pos.equals(origin)) {
                         row.append('~');
                         blocks++;

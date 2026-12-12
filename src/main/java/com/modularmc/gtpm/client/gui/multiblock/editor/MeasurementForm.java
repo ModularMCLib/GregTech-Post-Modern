@@ -4,7 +4,6 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin.Offset;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternParameter;
-import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.PatternMeasurement;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -13,9 +12,7 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -73,7 +70,7 @@ final class MeasurementForm {
                 }
             }
         }
-        var boundary = PredicateForm.symbol(form, tr("until"), draft, initial, true);
+        var boundary = PredicateForm.symbol(form, tr("until"), draft, initial, false);
         if (current != null) form.removeRule(() -> change(draft, selected, null));
         return () -> {
             String id = identifier(name);
@@ -81,10 +78,7 @@ final class MeasurementForm {
                 throw new IllegalArgumentException(tr("duplicate", id).getString());
             int[] limits = range.read(0, 128);
             char key = boundary.get();
-            var predicate = key == 0 ? current.getBoundary() : draft.getPredicates().get(key);
-            if (predicate == null)
-                predicate = new PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(),
-                        ObjectList.of());
+            var predicate = key == 0 ? current.getBoundary() : DraftPalette.predicate(draft, key);
             return change(draft, selected, new PatternMeasurement(id, id, start.get(), direction.getValue(),
                     limits[0], limits[1], predicate));
         };
