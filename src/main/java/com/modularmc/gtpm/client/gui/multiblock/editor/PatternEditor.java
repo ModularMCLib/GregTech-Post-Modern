@@ -91,6 +91,7 @@ public final class PatternEditor extends UIElement {
     private int rule = -1;
     private PatternDefinition draft;
     private @Nullable Supplier<PatternDefinition> pending;
+    private @Nullable RuleForm form;
     private MultiblockLayout layout = MultiblockLayout.fit(Size.of(WIDTH, HEIGHT), false);
     private char symbol;
     private boolean dirty;
@@ -134,7 +135,8 @@ public final class PatternEditor extends UIElement {
         int half = (layout.sidebar() - GAP) / 2;
         UITemplate.setBounds(back, layout.sideX(), footer, half, ROW);
         UITemplate.setBounds(apply, layout.sideX() + half + GAP, footer, layout.sidebar() - GAP - half, ROW);
-        refresh();
+        if (form == null) refresh();
+        else form.arrange();
     }
 
     public void pick(PatternLayoutCell cell) {
@@ -173,7 +175,7 @@ public final class PatternEditor extends UIElement {
         next.setActive(!redo.isEmpty());
         options.begin(layout.sidebar(), false);
         for (int i = 0; i < tabs.size(); i++) selected(tabs.get(i), SECTIONS.get(i).equals(section));
-        var form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule);
+        form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
             case "predicate" -> PredicateForm.show(form, source, draft, symbol, this::select);
             case "repeat" -> RepeatForm.show(form, draft, rule);
@@ -184,7 +186,8 @@ public final class PatternEditor extends UIElement {
             case "module" -> ModuleForm.show(form, source, draft, rule);
             default -> throw new IllegalStateException(section);
         };
-        options.finish(layout.sideX(), layout.top(), layout.contentHeight());
+        form.arrange();
+        apply.setActive(pending != null);
         message(tr("pick"), INK);
     }
 

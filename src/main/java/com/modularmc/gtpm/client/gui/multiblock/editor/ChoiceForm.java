@@ -106,12 +106,16 @@ final class ChoiceForm {
         var source = current == null ? null : form.choice(tr("branch_source"), current.getAlternatives(),
                 current.getAlternatives().getFirst(), item -> Component.literal(item.getId()));
         var id = form.field(tr("variant"), "variant_" + (current == null ? 1 : current.getAlternatives().size()));
+        form.visibleWhen(() -> action == null || action.getValue().equals("append"));
         var from = PredicateForm.symbol(form, tr("from"), draft, 'A', true);
+        form.visibleWhen(
+                () -> action == null || action.getValue().equals("append") || action.getValue().equals("modify"));
         var to = PredicateForm.symbol(form, tr("to"), draft, '#', true);
+        form.visibleWhen(
+                () -> action == null || action.getValue().equals("append") || action.getValue().equals("modify"));
         var order = current ==
                 null ? form.choice(tr("order"), ObjectList.of("auto_order", "original_first", "new_first"),
                         "auto_order", RuleForm::tr) : null;
-        if (action != null) action.setOnValueChanged(value -> id.setActive(value.equals("append")));
         return () -> {
             if (current != null) {
                 String op = action.getValue();

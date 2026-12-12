@@ -67,9 +67,14 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         clearAllScrollViewChildren();
         controls.clear();
         inputs.clear();
+        startRows(panelWidth);
+        getStyle().backgroundTexture(expanded ? new ColorRectTexture(0xb020252b) : GuiTextures.BACKGROUND_INVERSE);
+    }
+
+    /** Reposition existing inputs without losing their values or keyboard focus. */
+    public void startRows(int panelWidth) {
         width = panelWidth - 2 * GAP - SCROLL - 2;
         y = 0;
-        getStyle().backgroundTexture(expanded ? new ColorRectTexture(0xb020252b) : GuiTextures.BACKGROUND_INVERSE);
     }
 
     public void finish(int x, int top, int height) {

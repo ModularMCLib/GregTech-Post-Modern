@@ -151,12 +151,7 @@ final class RepeatForm {
                 binding == null ? 1 : binding.getDivisor());
         fields.lower().getStyle().tooltips(tr("formula"));
         fields.upper().getStyle().tooltips(tr("formula"));
-        fields.lower().setActive(binding != null);
-        fields.upper().setActive(binding != null);
-        parameter.setOnValueChanged(value -> {
-            fields.lower().setActive(!value.isEmpty());
-            fields.upper().setActive(!value.isEmpty());
-        });
+        form.visibleWhen(() -> !parameter.getValue().isEmpty());
         return () -> parameter.getValue().isEmpty() ? Count.Auto.INSTANCE :
                 new Dimension(parameter.getValue(), integer(fields.lower(), -128, 128),
                         integer(fields.upper(), 1, 128));

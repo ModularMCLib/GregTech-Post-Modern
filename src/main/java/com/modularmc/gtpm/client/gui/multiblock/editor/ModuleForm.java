@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -99,8 +100,8 @@ final class ModuleForm {
 
     private record Template(Component title, Supplier<PatternNode> build) {}
 
-    static Supplier<PatternDefinition> show(RuleForm form, PatternDefinition source, PatternDefinition draft,
-                                            int index) {
+    static @Nullable Supplier<PatternDefinition> show(RuleForm form, PatternDefinition source, PatternDefinition draft,
+                                                      int index) {
         var modules = DraftModules.entries(draft);
         int selected = index < modules.size() ? index : -1;
         form.target(modules.stream().map(item -> item.mount().id()).collect(ObjectArrayList.toList()), selected);
@@ -115,8 +116,8 @@ final class ModuleForm {
         var port = form.offset(tr("port"), current == null ? new Offset(0, 0, 0) : current.mount().offset());
         var templates = templates(source, draft);
         if (templates.isEmpty()) {
-            form.panel().caption(tr("no_template"));
-            return () -> { throw new IllegalArgumentException(tr("no_template").getString()); };
+            form.notice(tr("no_template"));
+            return null;
         }
         if (current != null) templates.addFirst(new Template(tr("template"), current::body));
         var unit = form.choice(tr("unit"), templates, templates.getFirst(), Template::title);
@@ -125,25 +126,22 @@ final class ModuleForm {
             variants.addFirst(new Template(tr("alternate"), current::alternate));
         var other = form.choice(tr("alternate"), variants,
                 variants.size() > 1 && current == null ? variants.get(1) : variants.getFirst(), Template::title);
+        form.visibleWhen(() -> kind.getValue() == Kind.ORDERED_CHOICE);
         var length = current == null || current.length() == null ? new Length(1, 3, true) : current.length();
         var range = form.bounds(tr("length"), length.minimum(), length.maximum());
+        form.visibleWhen(() -> kind.getValue() == Kind.CHAIN);
         var search = form.choice(tr("search"), ObjectList.of(true, false), length.backtrack(),
                 enabled -> tr(enabled ? "backtrack" : "greedy"));
-        Runnable update = () -> {
-            boolean chain = kind.getValue() == Kind.CHAIN;
-            range.lower().setActive(chain);
-            range.upper().setActive(chain);
-            search.setActive(chain);
-            other.setActive(kind.getValue() == Kind.ORDERED_CHOICE);
-        };
-        kind.setOnValueChanged(value -> update.run());
-        update.run();
+        form.visibleWhen(() -> kind.getValue() == Kind.CHAIN);
         if (current != null) form.removeRule(() -> DraftModules.change(draft, selected, null));
         return () -> {
             var mount = new Mount(identifier(id), face.getValue(), port.get());
             var type = kind.getValue();
-            int[] bounds = range.read(0, 128);
-            var chain = type == Kind.CHAIN ? new Length(bounds[0], bounds[1], search.getValue()) : null;
+            Length chain = null;
+            if (type == Kind.CHAIN) {
+                int[] bounds = range.read(0, 128);
+                chain = new Length(bounds[0], bounds[1], search.getValue());
+            }
             var alternate = type == Kind.ORDERED_CHOICE ? other.getValue().build().get() : null;
             var module = new Attachment(mount, type, unit.getValue().build().get(), chain, alternate);
             return DraftModules.change(draft, selected, module);

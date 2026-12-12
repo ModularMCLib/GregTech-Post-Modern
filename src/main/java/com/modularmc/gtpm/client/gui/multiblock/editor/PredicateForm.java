@@ -77,18 +77,11 @@ final class PredicateForm {
         char token = symbols.contains(selected) ? selected : symbols.getFirst();
         var air = new PatternPredicateDefinition("gtpm:air", "", Object2ObjectMaps.emptyMap(), ObjectList.of());
         var current = draft.getPredicates().getOrDefault(token, air);
-        if (symbols.size() <= 128) {
-            var picker = form.select(tr("symbol"), symbols, token, key -> label(draft, key));
-            picker.setOnValueChanged(key -> {
-                picker.setValue(token, false);
-                select.accept(key);
-            });
-        } else {
-            int index = symbols.indexOf(token);
-            form.panel().caption(tr("symbol"));
-            form.panel().step(label(draft, token), () -> select.accept(symbols.get(index - 1)),
-                    () -> select.accept(symbols.get(index + 1)), index > 0, index + 1 < symbols.size());
-        }
+        var picker = form.select(tr("symbol"), symbols, token, key -> label(draft, key));
+        picker.setOnValueChanged(key -> {
+            picker.setValue(token, false);
+            select.accept(key);
+        });
         var modes = ObjectArrayList.of("block", "block_tag", "part", "coil", "air", "any");
         if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
@@ -96,16 +89,12 @@ final class PredicateForm {
             type = "keep";
             modes.addFirst(type);
         }
-        var mode = form.select(tr("test"), modes, type, RuleForm::tr);
+        var mode = form.choice(tr("test"), modes, type, RuleForm::tr);
         var id = form.field(tr("id"), argument(current));
-        var facts = form.field(tr("facts"), String.join(", ", current.getFacts()));
-        mode.setOnValueChanged(value -> {
-            form.changed().run();
-            id.setActive(needsId(value));
-            if (!needsId(value)) id.setText("", false);
-            else if (id.getText().isBlank()) id.setText(argument(current), false);
-        });
+        form.visibleWhen(() -> needsId(mode.getValue()) || mode.getValue().equals("keep"));
         id.setActive(needsId(type));
+        mode.setOnValueChanged(value -> id.setActive(needsId(value)));
+        var facts = form.field(tr("facts"), String.join(", ", current.getFacts()));
         return () -> {
             var aliases = Arrays.stream(facts.getText().split(",")).map(String::strip).filter(s -> !s.isEmpty())
                     .distinct().collect(ObjectArrayList.toList());
@@ -128,15 +117,6 @@ final class PredicateForm {
         if (allowAir && !values.contains('#')) values.add('#');
         if (initial == 0) values.addFirst(Character.valueOf((char) 0));
         char selected = values.contains(initial) ? initial : values.getFirst();
-        if (values.size() > 128) {
-            var input = form.field(label, Character.toString(selected));
-            return () -> {
-                var text = input.getText();
-                if (text.length() != 1 || !values.contains(text.charAt(0)))
-                    throw new IllegalArgumentException(tr("symbol").getString());
-                return text.charAt(0);
-            };
-        }
         var picker = form.choice(label, values, selected, key -> key == 0 ? tr("keep") : label(draft, key));
         return picker::getValue;
     }

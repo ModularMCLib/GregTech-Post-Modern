@@ -19,7 +19,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 
-import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.ROW;
 import static com.modularmc.gtpm.client.gui.multiblock.editor.RuleForm.tr;
 
 @NullMarked
@@ -83,11 +82,10 @@ final class SizeForm {
                                                  String text) {
         var picker = form.select(label, values, values.contains(text) ? text : "",
                 name -> name.isEmpty() ? tr("expression") : name.startsWith("[") ? Component.literal(name) : tr(name));
-        var panel = form.panel();
-        var input = form.input(0, panel.nextRow(ROW), panel.rowWidth(), tr("expression_tip"), text);
+        var input = form.field(null, text);
         input.setTextResponder(value -> {
             picker.setValue(values.contains(value) ? value : "", false);
-            form.changed().run();
+            form.edited();
         });
         picker.setOnValueChanged(value -> {
             if (!value.isEmpty()) input.setText(value, true);

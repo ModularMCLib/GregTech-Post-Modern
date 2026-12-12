@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin.Offset;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -15,6 +16,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector;
@@ -23,10 +25,13 @@ import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import lombok.RequiredArgsConstructor;
 import org.joml.Vector2f;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -35,6 +40,7 @@ import java.util.regex.Pattern;
 
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.DANGER;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput;
 
 @NullMarked
@@ -95,8 +101,69 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleIn
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "请输入 %s 到 %s 之间的整数。")),
                })
-record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
-                Consumer<Supplier<PatternDefinition>> remove) {
+@RequiredArgsConstructor
+final class RuleForm {
+
+    private static final int PAGE = 64;
+
+    private record Line(@Nullable GTLabelElement caption, UIElement[] fields, BooleanSupplier visible) {}
+
+    private final MultiblockOptions panel;
+    private final Runnable changed;
+    private final IntConsumer focus;
+    private final Consumer<Supplier<PatternDefinition>> remove;
+    private final Supplier<MultiblockLayout> layout;
+    private final ObjectList<Line> lines = new ObjectArrayList<>();
+
+    void notice(Component caption) {
+        line(caption);
+    }
+
+    void edited() {
+        changed.run();
+    }
+
+    void visibleWhen(BooleanSupplier condition) {
+        var last = lines.removeLast();
+        lines.add(new Line(last.caption, last.fields, condition));
+    }
+
+    private void line(@Nullable Component caption, UIElement... fields) {
+        lines.add(new Line(caption == null ? null : panel.caption(caption), fields, () -> true));
+        panel.addScrollViewChildren(fields);
+    }
+
+    void arrange() {
+        var area = layout.get();
+        panel.startRows(area.sidebar());
+        int width = panel.rowWidth();
+        for (var row : lines) {
+            boolean visible = row.visible.getAsBoolean();
+            if (row.caption != null) {
+                row.caption.setDisplay(visible);
+                if (visible) UITemplate.setBounds(row.caption, 0, panel.nextRow(8), width, 10);
+            }
+            if (row.fields.length == 0) continue;
+            int y = visible ? panel.nextRow(ROW) : 0;
+            if (row.fields.length == 3 && row.fields[1] instanceof Selector<?>) {
+                for (var field : row.fields) field.setDisplay(visible);
+                UITemplate.setBounds(row.fields[0], 0, y, ROW, ROW);
+                UITemplate.setBounds(row.fields[1], STEP, y, width - 2 * STEP, ROW);
+                UITemplate.setBounds(row.fields[2], width - ROW, y, ROW, ROW);
+                continue;
+            }
+            int columns = row.fields.length;
+            for (int i = 0; i < columns; i++) {
+                var field = row.fields[i];
+                field.setDisplay(visible);
+                if (!visible) continue;
+                int left = i * (width + GAP) / columns;
+                int right = (i + 1) * (width + GAP) / columns - GAP;
+                UITemplate.setBounds(field, left, y, right - left, ROW);
+            }
+        }
+        panel.finish(area.sideX(), area.top(), area.contentHeight());
+    }
 
     private static final Pattern IDENTIFIER = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}");
 
@@ -123,7 +190,9 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
     }
 
     void removeRule(Supplier<PatternDefinition> action) {
-        panel.row(tr("remove"), () -> remove.accept(action)).textStyle(style -> style.textColor(DANGER));
+        var button = action(0, 0, 60, tr("remove"), () -> remove.accept(action));
+        button.textStyle(style -> style.textColor(DANGER));
+        line(null, button);
     }
 
     static String identifier(GTTextFieldElement input) {
@@ -134,7 +203,10 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
 
     <T> Selector<T> choice(Component caption, ObjectList<T> values, T selected, Function<T, Component> label) {
         var picker = select(caption, values, selected, label);
-        picker.setOnValueChanged(value -> changed.run());
+        picker.setOnValueChanged(value -> {
+            changed.run();
+            arrange();
+        });
         return picker;
     }
 
@@ -155,12 +227,10 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
     }
 
     Supplier<Offset> offset(Component label, Offset value) {
-        panel.caption(label);
-        int y = panel.nextRow(ROW);
-        int step = (panel.rowWidth() + GAP) / 3;
-        var width = input(0, y, step - GAP, tr("width"), Integer.toString(value.getWidth()));
-        var height = input(step, y, step - GAP, tr("height"), Integer.toString(value.getHeight()));
-        var depth = input(2 * step, y, panel.rowWidth() - 2 * step, tr("depth"), Integer.toString(value.getDepth()));
+        var width = input(tr("width"), Integer.toString(value.getWidth()));
+        var height = input(tr("height"), Integer.toString(value.getHeight()));
+        var depth = input(tr("depth"), Integer.toString(value.getDepth()));
+        line(label, width, height, depth);
         return () -> new Offset(integer(depth, -128, 128), integer(height, -128, 128), integer(width, -128, 128));
     }
 
@@ -175,30 +245,36 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
     }
 
     Bounds bounds(Component caption, int first, int last) {
-        panel.caption(caption);
-        int y = panel.nextRow(ROW);
-        int half = (panel.rowWidth() - GAP) / 2;
-        return new Bounds(input(0, y, half, tr("min"), Integer.toString(first)),
-                input(half + GAP, y, panel.rowWidth() - GAP - half, tr("max"), Integer.toString(last)));
+        var bounds = new Bounds(input(tr("min"), Integer.toString(first)), input(tr("max"), Integer.toString(last)));
+        line(caption, bounds.lower(), bounds.upper());
+        return bounds;
     }
 
-    GTTextFieldElement field(Component caption, String value) {
-        panel.caption(caption);
-        return input(0, panel.nextRow(ROW), panel.rowWidth(), caption, value);
+    GTTextFieldElement field(@Nullable Component caption, String value) {
+        var input = input(caption == null ? tr("expression_tip") : caption, value);
+        line(caption, input);
+        return input;
     }
 
-    GTTextFieldElement input(int x, int y, int width, Component caption, String value) {
-        var input = new GTTextFieldElement(x, y, width, ROW);
+    private GTTextFieldElement input(Component caption, String value) {
+        var input = new GTTextFieldElement(0, 0, 60, ROW);
         input.setAnyString().setText(value, false).setTextResponder(raw -> changed.run());
         input.getStyle().tooltips(caption);
         styleInput(input);
-        panel.addScrollViewChild(input);
         return input;
     }
 
     <T> Selector<T> select(Component caption, ObjectList<T> values, T selected, Function<T, Component> label) {
-        panel.caption(caption);
         var picker = new Selector<T>() {
+
+            private int page = values.size() > PAGE ? values.indexOf(selected) / PAGE : 0;
+
+            void showPage(int delta) {
+                page = Math.floorMod(page + delta, Math.ceilDiv(values.size(), PAGE));
+                int start = page * PAGE;
+                setCandidates(values.subList(start, Math.min(start + PAGE, values.size())));
+                if (delta != 0) show();
+            }
 
             @Override
             protected void updateDialogPosition() {
@@ -225,9 +301,15 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
             row.getStyle().tooltips(text);
             return row;
         });
-        picker.setCandidates(values);
-        UITemplate.setBounds(picker, 0, panel.nextRow(ROW), panel.rowWidth(), ROW);
-        panel.addScrollViewChild(picker);
+        if (values.size() > PAGE) {
+            // LDLib creates one widget tree per candidate. Bound that work for large block palettes.
+            picker.showPage(0);
+            line(caption, action(0, 0, ROW, Component.literal("<"), () -> picker.showPage(-1)), picker,
+                    action(0, 0, ROW, Component.literal(">"), () -> picker.showPage(1)));
+        } else {
+            picker.setCandidates(values);
+            line(caption, picker);
+        }
         return picker;
     }
 
