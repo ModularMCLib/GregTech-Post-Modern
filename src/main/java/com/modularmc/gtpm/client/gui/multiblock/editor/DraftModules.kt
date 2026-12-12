@@ -76,7 +76,8 @@ internal object DraftModules {
 			bindings[key] = PatternBinding.Token(key)
 		}
 		token('~')
-		draft.predicates.keys.forEach { token(it) }
+		val palette = draft.predicates.keys.iterator()
+		while (palette.hasNext()) token(palette.nextChar())
 
 		val fragments = Object2ObjectLinkedOpenHashMap<String, PatternFragment>()
 		val ports = Object2ObjectLinkedOpenHashMap<String, Port>()
@@ -93,8 +94,9 @@ internal object DraftModules {
 				// A unit binds only its own symbols. The host supplies the whole palette to every attachment.
 				val inputs = Object2ObjectLinkedOpenHashMap<String, PatternParameter>()
 				val arguments = Object2ObjectLinkedOpenHashMap<String, PatternBinding>()
-				for (symbol in DraftGeometry.symbols(shape)) {
-					val name = symbol.toString()
+				val symbols = DraftGeometry.symbols(shape).iterator()
+				while (symbols.hasNext()) {
+					val name = symbols.nextChar().toString()
 					val parameter = parameters[name] ?: continue
 					inputs[name] = parameter
 					arguments[name] = bindings.getValue(name)
