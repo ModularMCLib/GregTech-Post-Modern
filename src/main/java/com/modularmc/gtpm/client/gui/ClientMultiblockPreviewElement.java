@@ -44,7 +44,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -171,10 +173,18 @@ import java.util.function.Consumer;
                        @Variant(id = "preview.cell.conflict",
                                 source = "Conflicting structure targets",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构目标冲突")),
-                       @Variant(id = "preview.cell.contribution",
-                                source = "%s -> %s [%s], cell %s/%s/%s/%s/%s",
+                       @Variant(id = "preview.cell.hint",
+                                source = "Right-click · Shift for details",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s → %s［%s］，单元 %s/%s/%s/%s/%s")),
+                                                            text = "右键操作 · Shift 查看详情")),
+                       @Variant(id = "preview.cell.contribution",
+                                source = "%s → %s [%s]",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "%s → %s［%s］")),
+                       @Variant(id = "preview.cell.address",
+                                source = "Section %s · Repeat %s · Slice %s · Row %s · Column %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "第 %s 段 · 第 %s 次 · 第 %s 层 · %s 行 %s 列")),
                        @Variant(id = "preview.cell.demolition",
                                 source = "Demolition target",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "拆除目标")),
@@ -673,38 +683,50 @@ public final class ClientMultiblockPreviewElement extends UIElement {
 
     private void addCellTooltips(UIEvent event) {
         BlockPosFace hovered = scene.getLastHoverPosFace();
-        if (hovered == null) return;
+        if (hovered == null || menu.getParent() != null) return;
         Cell cell = sceneCells.get(hovered.pos().asLong());
         if (cell == null) return;
-        ObjectList<Component> tooltips = new ObjectArrayList<>();
-        tooltips.add(spacesOnly ? SpaceView.labelFor(cell) : cell.renderState().getBlock().getName());
-        tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.position",
-                cell.relativePos().getX(), cell.relativePos().getY(), cell.relativePos().getZ()));
-        for (StructurePreview.Contribution contribution : cell.contributions()) {
-            StructurePreview.CellKey key = contribution.cellKey();
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.contribution",
-                    structureName(contribution.structureName()),
-                    contribution.targetState().getBlock().getName(),
-                    Component.translatable("gtpm.multiblock.preview.cell.action." +
-                            contribution.action().name().toLowerCase(Locale.ROOT)),
-                    key.unitIndex(), key.repetition(), key.innerSlice(), key.row(), key.column()));
-            Direction requiredDirection = contribution.requiredDirection();
-            if (requiredDirection != null) {
-                tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.direction",
-                        Component.translatable("gtpm.multiblock.preview.direction." + requiredDirection.getName())));
+        var tooltips = new ObjectArrayList<Component>();
+        boolean detail = Screen.hasShiftDown();
+        boolean demolition = cell.demolitionTarget();
+        Component name = spacesOnly ? SpaceView.labelFor(cell) : cell.renderState().getBlock().getName();
+        if (!detail && state.getPreview().availabilityKnown() && !cell.conflict() && !demolition)
+            name = name.copy().append(" · ").append(actionName(cell.representative()));
+        tooltips.add(name);
+        var pos = cell.relativePos();
+        tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.position", pos.getX(), pos.getY(), pos.getZ())
+                .withStyle(ChatFormatting.GRAY));
+        if (cell.conflict())
+            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.conflict").withStyle(ChatFormatting.RED));
+        if (demolition)
+            tooltips.add(
+                    Component.translatable("gtpm.multiblock.preview.cell.demolition").withStyle(ChatFormatting.RED));
+        if (detail) {
+            for (var contribution : cell.contributions()) {
+                tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.contribution",
+                        structureName(contribution.structureName()), contribution.targetState().getBlock().getName(),
+                        actionName(contribution)));
+                var key = contribution.cellKey();
+                tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.address", key.unitIndex() + 1,
+                        key.repetition() + 1, key.innerSlice() + 1, key.row() + 1, key.column() + 1)
+                        .withStyle(ChatFormatting.GRAY));
+                Direction direction = contribution.requiredDirection();
+                if (direction != null)
+                    tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.direction",
+                            Component.translatable("gtpm.multiblock.preview.direction." + direction.getName())));
+                if (contribution.hatchReplaceable())
+                    tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hatch_replaceable"));
             }
+            tooltips.add(PreviewMenu.text("help"));
+        } else {
+            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hint").withStyle(ChatFormatting.GRAY));
         }
-        if (cell.conflict()) {
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.conflict"));
-        }
-        if (cell.demolitionTarget()) {
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.demolition"));
-        }
-        if (cell.contributions().stream().anyMatch(StructurePreview.Contribution::hatchReplaceable)) {
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hatch_replaceable"));
-        }
-        tooltips.add(PreviewMenu.text("help"));
         event.hoverTooltips = new HoverTooltips(tooltips, null, null, ItemStack.EMPTY);
+    }
+
+    private static Component actionName(StructurePreview.Contribution contribution) {
+        return Component.translatable("gtpm.multiblock.preview.cell.action." +
+                contribution.action().name().toLowerCase(Locale.ROOT));
     }
 
     public void setOnSelectionChanged(Runnable changed) {
