@@ -475,7 +475,14 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         resetButton.getLayout().left(width - 35);
         diagnosticLabel.getLayout().top(height - MATERIAL_BAR_HEIGHT - 14).width(width - 16);
         layoutCandidates(height);
-        fitCamera();
+        // LDLib reinitializes the cached recipe UI when returning from full screen. Its children
+        // keep their view state, but onRemoved has already disposed the preview world and renderer.
+        if (removed && getModularUI() != null && !getModularUI().isRemoved()) {
+            removed = false;
+            rebuildForLevel(Minecraft.getInstance().level);
+        } else if (!removed) {
+            fitCamera();
+        }
     }
 
     public void setFullscreen(boolean fullscreen) {
@@ -763,6 +770,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
 
     public void copyNavigationFrom(ClientMultiblockPreviewElement other) {
         state.copyNavigationFrom(other.state);
+        if (removed) return;
         rebuildRenderedCore(false);
         updateNavigationText();
     }
