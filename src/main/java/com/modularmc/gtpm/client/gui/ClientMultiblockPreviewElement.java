@@ -249,9 +249,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private boolean spacesOnly;
     private long iconCycle = -1;
 
-    public ClientMultiblockPreviewElement(int width, int height, PreviewVisibility state,
+    public ClientMultiblockPreviewElement(int width, int height, PreviewVisibility initial,
                                           boolean showAvailability) {
-        this.state = state;
+        // Cached recipe pages replace state on reset. All callbacks must read the live field.
+        state = initial;
         this.showAvailability = showAvailability;
         getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
         layout(layout -> {
