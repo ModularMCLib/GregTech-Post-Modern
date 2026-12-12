@@ -50,6 +50,9 @@ import java.util.Optional;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.GAP;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.STEP;
+
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class MultiblockInfoCategory extends ModularUIRecipeCategory<MultiblockInfo>
@@ -124,7 +127,7 @@ public class MultiblockInfoCategory extends ModularUIRecipeCategory<MultiblockIn
         super.setRecipe(builder, recipe, focuses);
         builder.addSlot(RecipeIngredientRole.OUTPUT)
                 .addItemStacks(recipe.getOutputs())
-                .setPosition(getWidth() - 26, 4);
+                .setPosition(getWidth() - STEP, GAP);
     }
 
     @Override
