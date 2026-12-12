@@ -3,7 +3,6 @@ package com.modularmc.gtpm.common.item.behavior;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHelper;
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHolder;
-import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.item.component.IItemUIFactory;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
@@ -20,7 +19,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -30,16 +28,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import java.util.List;
 
 /** The held stack remembers the selected source. Resource files are written only by the local player's UI. */
 @NullMarked
@@ -70,7 +64,7 @@ import java.util.List;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "对空右键打开导出器。")),
                })
 public final class StructureExporterBehavior extends ItemSyncHolder
-                                             implements IItemUIFactory, IAddInformation, SyncItem {
+                                             implements IItemUIFactory, SyncItem {
 
     @SaveField
     private @Nullable ResourceLocation machineId;
@@ -104,14 +98,6 @@ public final class StructureExporterBehavior extends ItemSyncHolder
     @Override
     public StructureExporterBehavior createSyncHolder(ItemStack stack, RegistryAccess registries) {
         return new StructureExporterBehavior(stack, registries);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tips, TooltipFlag flag) {
-        tips.add(Component.translatable("gtpm.multiblock.export.bind").withStyle(ChatFormatting.GRAY));
-        tips.add(Component.translatable("gtpm.multiblock.export.corners").withStyle(ChatFormatting.GRAY));
-        tips.add(Component.translatable("gtpm.multiblock.export.open").withStyle(ChatFormatting.GRAY));
-        tips.add(Component.translatable("gtpm.multiblock.export.clear").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override
