@@ -133,6 +133,21 @@ final class RuleForm {
         panel.addScrollViewChildren(fields);
     }
 
+    /** Rebuild only the trailing controls for the current selection. Earlier inputs keep their focus and values. */
+    Runnable tail(Runnable build) {
+        int start = lines.size();
+        build.run();
+        return () -> {
+            while (lines.size() > start) {
+                var row = lines.removeLast();
+                if (row.caption != null) panel.removeScrollViewChild(row.caption);
+                for (var field : row.fields) panel.removeScrollViewChild(field);
+            }
+            build.run();
+            arrange();
+        };
+    }
+
     void arrange() {
         var area = layout.get();
         panel.startRows(area.sidebar());

@@ -109,7 +109,7 @@ final class PredicateForm {
                 single -> single ? tr("cell", picked.width(), picked.height(), picked.depth()) :
                         tr("all_cells", Character.toString(token)));
         if (scope != null) scope.getStyle().tooltips(tr("template_tip"));
-        var modes = ObjectArrayList.of("block", "block_tag", "part", "coil", "air", "any");
+        var modes = ObjectArrayList.of("block", "block_state", "block_tag", "part", "coil", "air", "any");
         if (source.getPredicates().containsKey(token) || token == '#') modes.add("scanned");
         String type = current.getType().substring(current.getType().indexOf(':') + 1);
         if (!modes.contains(type)) {
@@ -122,12 +122,14 @@ final class PredicateForm {
         id.setActive(needsId(type));
         mode.setOnValueChanged(value -> id.setActive(needsId(value)));
         var facts = form.field(tr("facts"), String.join(", ", current.getFacts()));
+        var state = new BlockStateFields(form, current, mode, id);
         return () -> {
             var aliases = Arrays.stream(facts.getText().split(",")).map(String::strip).filter(s -> !s.isEmpty())
                     .distinct().collect(ObjectArrayList.toList());
             var value = switch (mode.getValue()) {
                 case "scanned" -> source.getPredicates().getOrDefault(token, air);
                 case "keep" -> current;
+                case "block_state" -> state.predicate();
                 default -> predicate(mode.getValue(), id.getText().strip());
             };
             var edited = value.copy(value.getType(), current.getName(), value.getProperties(), aliases);
@@ -161,7 +163,7 @@ final class PredicateForm {
     }
 
     private static boolean needsId(String type) {
-        return type.equals("block") || type.equals("block_tag") || type.equals("part");
+        return type.equals("block") || type.equals("block_state") || type.equals("block_tag") || type.equals("part");
     }
 
     private static PatternPredicateDefinition predicate(String type, String id) {
