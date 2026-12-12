@@ -1,8 +1,10 @@
 package com.modularmc.gtpm.client.gui;
 
 import com.modularmc.gtpm.api.gui.element.GTSceneElement;
-import com.modularmc.gtpm.api.gui.fancy.DirectionalFaceClickTracker;
+import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection.Mode;
 import com.modularmc.gtpm.client.renderer.preview.PreviewRenderer;
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook;
@@ -12,6 +14,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace;
 
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -20,26 +23,47 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.longs.LongList;
+import org.joml.Vector2f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.function.Consumer;
 
 /** Preview-only scene: LDLib camera controls with packed positions and cached geometry. */
 @OnlyIn(Dist.CLIENT)
 @NullMarked
 public final class PreviewScene extends GTSceneElement {
 
-    private final DirectionalFaceClickTracker clickTracker = new DirectionalFaceClickTracker();
+    private static final ColorRectTexture BOX = new ColorRectTexture(0x3237dc98);
+    private static final ColorRectTexture EDGE = new ColorRectTexture(0xff6df5b2);
+    private static final float DRAG_THRESHOLD = 3;
 
-    public PreviewScene(int x, int y, int width, int height) {
+    private final PreviewSelection selection;
+    private final Runnable selectionChanged;
+    private final Consumer<Vector2f> contextMenu;
+    private LongList positions = LongList.of();
+    private final Vector2f start = new Vector2f();
+    private final Vector2f end = new Vector2f();
+    private Mode mode = Mode.REPLACE;
+    private int pressed = -1;
+    private boolean moved;
+
+    public PreviewScene(int x, int y, int width, int height, PreviewSelection selection, Runnable selectionChanged,
+                        Consumer<Vector2f> contextMenu) {
         super(x, y, width, height);
+        this.selection = selection;
+        this.selectionChanged = selectionChanged;
+        this.contextMenu = contextMenu;
         setTickWorld(false);
-        addEventListener(UIEvents.MOUSE_LEAVE, event -> {
-            clickTracker.cancel();
-            lastHoverPosFace = null;
-        });
+        addEventListener(UIEvents.MOUSE_LEAVE, event -> lastHoverPosFace = null);
         addEventListener(UIEvents.DRAG_END, event -> {
             dragging = false;
-            if (event.relatedTarget != this) clickTracker.cancel();
+            // LDLib sends mouse-up to the element under the pointer, even when the drag began in this scene.
+            if (event.relatedTarget != this) {
+                if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) selectBox();
+                cancelGesture();
+            }
         });
     }
 
@@ -71,7 +95,8 @@ public final class PreviewScene extends GTSceneElement {
         var bounds = positions.isEmpty() ? new AABB(0, 0, 0, 0, 0, 0) :
                 new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
         ((PreviewRenderer) renderer).setBlocks(positions, bounds, hook);
-        clickTracker.cancel();
+        this.positions = positions;
+        cancelGesture();
         lastHoverPosFace = null;
         if (resetCamera) {
             center = bounds.getCenter().toVector3f();
@@ -92,35 +117,98 @@ public final class PreviewScene extends GTSceneElement {
         super.drawBackgroundAdditional(context);
         // LDLib finishes the trace after drawing the world and its overlays.
         lastHoverPosFace = isHover() && !dragging && renderer != null ? faceOf(renderer.getLastTraceResult()) : null;
+        if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) {
+            float x = getContentX() + Math.min(start.x, end.x);
+            float y = getContentY() + Math.min(start.y, end.y);
+            float width = Math.max(1, Math.abs(start.x - end.x));
+            float height = Math.max(1, Math.abs(start.y - end.y));
+            context.drawTexture(BOX, x, y, width, height);
+            context.drawTexture(EDGE, x, y, width, 1);
+            context.drawTexture(EDGE, x, y + height - 1, width, 1);
+            context.drawTexture(EDGE, x, y, 1, height);
+            context.drawTexture(EDGE, x + width - 1, y, 1, height);
+        }
     }
 
     @Override
     protected void onMouseDown(UIEvent event) {
         if (event.target != this || !intractable) return;
-        clickTracker.press(event.button, pickFace(event));
-        super.onMouseDown(event);
+        if (event.button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            super.onMouseDown(event);
+        } else if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            pressed = event.button;
+            moved = false;
+            mode = Screen.hasControlDown() ? Mode.TOGGLE : Screen.hasShiftDown() ? Mode.ADD : Mode.REPLACE;
+            lastClickPosFace = pickFace(event);
+            track(event);
+            start.set(end);
+            dragging = true;
+            startDrag(this, null);
+        }
         event.hasHandler = true;
+    }
+
+    private void track(UIEvent event) {
+        var mouse = getLocalMouse(event.x, event.y);
+        end.set(Math.clamp(mouse.x - getContentX(), 0, getContentWidth()),
+                Math.clamp(mouse.y - getContentY(), 0, getPaddingHeight()));
     }
 
     @Override
     protected void onDragSourceUpdate(UIEvent event) {
-        if (event.deltaX != 0 || event.deltaY != 0) clickTracker.cancel();
-        super.onDragSourceUpdate(event);
+        if (pressed < 0) {
+            super.onDragSourceUpdate(event);
+        } else {
+            track(event);
+            if (start.distanceSquared(end) >= DRAG_THRESHOLD * DRAG_THRESHOLD) moved = true;
+            if (moved && pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                var delta = getLocalMouseNormal(event.deltaX, event.deltaY);
+                setCameraYawAndPitch((rotationYaw + delta.x + 360) % 360,
+                        Math.clamp(rotationPitch + delta.y, -89.9f, 89.9f));
+            }
+        }
         event.hasHandler = true;
+    }
+
+    private void selectBox() {
+        if (!(renderer instanceof PreviewRenderer preview) || getContentWidth() <= 0 || getPaddingHeight() <= 0) return;
+        selection.box(preview.viewProjection(), positions, start.x / getContentWidth(), start.y / getPaddingHeight(),
+                end.x / getContentWidth(), end.y / getPaddingHeight(), mode);
+        selectionChanged.run();
+    }
+
+    private void cancelGesture() {
+        dragging = false;
+        pressed = -1;
+        lastClickPosFace = null;
+        moved = false;
     }
 
     @Override
     protected void onMouseUp(UIEvent event) {
-        dragging = false;
-        lastClickPosFace = null;
-        var ui = getModularUI();
-        if (ui == null || event.target != this || !intractable) return;
-        var click = clickTracker.release(event.button, pickFace(event), ui.getLastMouseDownElement() == this);
-        if (click != null && onSelected != null) {
-            lastSelectedPosFace = click.face();
-            onSelected.accept(click.face().pos(), click.face().facing());
+        try {
+            if (event.target != this || pressed != event.button || !intractable) return;
+            event.hasHandler = true;
+            track(event);
+            if (moved) {
+                if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT) selectBox();
+                return;
+            }
+            var face = pickFace(event);
+            if (face == null ? lastClickPosFace != null : !face.equals(lastClickPosFace)) return;
+            if (pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                if (face != null) {
+                    selection.focus(face.pos().asLong());
+                    selectionChanged.run();
+                }
+                contextMenu.accept(new Vector2f(end));
+            } else {
+                selection.select(face == null ? LongList.of() : LongList.of(face.pos().asLong()), mode);
+                selectionChanged.run();
+            }
+        } finally {
+            cancelGesture();
         }
-        event.hasHandler = true;
     }
 
     private @Nullable BlockPosFace pickFace(UIEvent event) {
