@@ -65,7 +65,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import lombok.Setter;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -80,72 +79,6 @@ import java.util.function.Consumer;
  */
 @TransVariants(keyPrefix = "gtpm.multiblock",
                value = {
-                       @Variant(id = "preview.button.flip.false",
-                                source = "F-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻-")),
-                       @Variant(id = "preview.button.flip.true",
-                                source = "F+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻+")),
-                       @Variant(id = "preview.button.me.false",
-                                source = "A-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "AE-")),
-                       @Variant(id = "preview.button.me.true",
-                                source = "A+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "AE+")),
-                       @Variant(id = "preview.button.mode.build",
-                                source = "B",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搭")),
-                       @Variant(id = "preview.button.mode.demolish",
-                                source = "D",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "拆")),
-                       @Variant(id = "preview.button.mode.locked",
-                                source = "B!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搭!")),
-                       @Variant(id = "preview.button.no_hatch.false",
-                                source = "H-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱-")),
-                       @Variant(id = "preview.button.no_hatch.true",
-                                source = "H+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱+")),
-                       @Variant(id = "preview.button.repeat",
-                                source = "R:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重:%s")),
-                       @Variant(id = "preview.button.repeat_none",
-                                source = "R:-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重:-")),
-                       @Variant(id = "preview.button.repeat_unit",
-                                source = "U:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "段:%s")),
-                       @Variant(id = "preview.button.replace.false",
-                                source = "X-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替-")),
-                       @Variant(id = "preview.button.replace.true",
-                                source = "X+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替+")),
-                       @Variant(id = "preview.button.selected.false",
-                                source = "-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "-")),
-                       @Variant(id = "preview.button.selected.locked",
-                                source = "Lock",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锁")),
-                       @Variant(id = "preview.button.selected.true",
-                                source = "+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "+")),
-                       @Variant(id = "preview.button.tier_group",
-                                source = "T:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "组:%s")),
-                       @Variant(id = "preview.button.tier_group_none",
-                                source = "T:-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "组:-")),
-                       @Variant(id = "preview.button.tier_value",
-                                source = "V:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "级:%s")),
-                       @Variant(id = "preview.button.tier_value_none",
-                                source = "V:-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "级:-")),
-                       @Variant(id = "preview.button.unavailable",
-                                source = "!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "!")),
                        @Variant(id = "preview.cell.action.clear_for_air",
                                 source = "clear for air",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "清空为空气")),
@@ -189,57 +122,8 @@ import java.util.function.Consumer;
                                 source = "Click and drag to rotate",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "左键拖拽以旋转")),
                        @Variant(id = "preview.select",
-                                source = "Right-click to check candidates",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击方块以查看其他可选方块")),
-                       @Variant(id = "preview.tooltip.flip",
-                                source = "Flip this structure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转此结构")),
-                       @Variant(id = "preview.tooltip.me",
-                                source = "Real execution uses ME first, then player inventory; XEI does not query the network",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "实际执行优先使用 AE，再使用玩家物品栏；XEI 不查询网络")),
-                       @Variant(id = "preview.tooltip.mode",
-                                source = "Switch between build and demolition",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换搭建或拆除模式")),
-                       @Variant(id = "preview.tooltip.mode_locked",
-                                source = "Required by a selected build structure and locked to build mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "此结构是已选搭建结构的必需依赖，已锁定为搭建模式")),
-                       @Variant(id = "preview.tooltip.no_hatch",
-                                source = "Exclude all hatches and fill with original non-hatch candidates; skip hatch-only positions",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "排除所有舱室，使用原有非舱室候选补位；仅含舱室的位置跳过")),
-                       @Variant(id = "preview.tooltip.repeat",
-                                source = "Change this unit's repetition count",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "调整此结构段的重复次数")),
-                       @Variant(id = "preview.tooltip.repeat_unit",
-                                source = "Select a repeatable pattern unit",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择可重复结构段")),
-                       @Variant(id = "preview.tooltip.replace",
-                                source = "Allow replacing occupied targets",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许替换已占用目标")),
-                       @Variant(id = "preview.tooltip.selected",
-                                source = "Include or exclude this structure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加入或移除此结构")),
-                       @Variant(id = "preview.tooltip.selected_locked",
-                                source = "Required by a selected build structure and cannot be removed",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "此结构是已选搭建结构的必需依赖，无法移除")),
-                       @Variant(id = "preview.tooltip.structure",
-                                source = "Select the structure to configure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择要配置的结构")),
-                       @Variant(id = "preview.tooltip.tier_group",
-                                source = "Select a tiered block group",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择等级方块组")),
-                       @Variant(id = "preview.tooltip.tier_group_selected",
-                                source = "Tier group: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "等级组：%s")),
-                       @Variant(id = "preview.tooltip.tier_value",
-                                source = "Select an exact legal tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择严格合法等级")),
-                       @Variant(id = "preview.tooltip.tier_value_selected",
-                                source = "Exact tier candidate: %s (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精确等级候选：%s（%s）")),
+                                source = "Click a block to see its alternatives.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "点击方块查看该位置的候选。")),
                        @Variant(id = "preview.zoom",
                                 source = "Scroll to zoom, or middle-click and drag to pan",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "滚轮缩放，中键拖动以平移")),
@@ -313,12 +197,6 @@ import java.util.function.Consumer;
                        @Variant(id = "preview.tooltip.layer",
                                 source = "Show all layers or start from the bottom",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示全部层或从底层开始查看")),
-                       @Variant(id = "preview.tooltip.next_materials",
-                                source = "Next materials",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下一页材料")),
-                       @Variant(id = "preview.tooltip.previous_materials",
-                                source = "Previous materials",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上一页材料")),
                })
 @OnlyIn(Dist.CLIENT)
 @NullMarked
@@ -345,8 +223,8 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final GTButtonElement resetButton;
     private final GTLabelElement diagnosticLabel;
     private final boolean showAvailability;
-    @Setter
     private @Nullable Consumer<Cell> onSelected;
+    private @Nullable Component selectionHint;
     private float sceneAspect;
     private final Long2ObjectMap<StructurePreview.Cell> sceneCells = new Long2ObjectOpenHashMap<>();
     private final LongList loadedPositions = new LongArrayList();
@@ -717,6 +595,12 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         }
     }
 
+    /** The page supplies a hint for its active action. Read-only pages only focus the selected structure. */
+    public void setOnSelected(Consumer<Cell> onSelected, @Nullable Component hint) {
+        this.onSelected = onSelected;
+        selectionHint = hint;
+    }
+
     private void addCellTooltips(UIEvent event) {
         BlockPosFace hovered = scene.getLastHoverPosFace();
         if (hovered == null) return;
@@ -749,6 +633,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         if (cell.contributions().stream().anyMatch(StructurePreview.Contribution::hatchReplaceable)) {
             tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hatch_replaceable"));
         }
+        if (selectionHint != null) tooltips.add(selectionHint);
         event.hoverTooltips = new HoverTooltips(tooltips, null, null, ItemStack.EMPTY);
     }
 

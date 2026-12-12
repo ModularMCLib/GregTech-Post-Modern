@@ -32,6 +32,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.math.Size;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -208,7 +209,7 @@ public final class PatternPreviewWidget extends UIElement {
         title = label(6, 6, 246, definition.getBlock().getName());
         main.addChild(title);
         preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(initial.value()), false);
-        preview.setOnSelected(this::showCandidates);
+        preview.setOnSelected(this::showCandidates, Component.translatable("gtpm.multiblock.preview.select"));
         main.addChild(preview);
         edit = button(0, 0, 60, text("edit"));
         blocks = new BlockChoiceList(options, edit,

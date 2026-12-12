@@ -198,7 +198,6 @@ public final class StructureExportPage extends UIElement {
         var empty = new StructurePreview(GTPM.id("structure_exporter"), "export", false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of());
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
-        preview.setOnSelected(this::edit);
         export.textStyle(style -> style.textColor(SUCCESS));
         folder.setActive(false);
         guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
@@ -287,6 +286,7 @@ public final class StructureExportPage extends UIElement {
             }
         }
         options.begin(layout.sidebar(), false);
+        preview.setOnSelected(this::edit, scanning ? Component.translatable("gtpm.multiblock.editor.pick") : null);
         selected(scanTab, scanning);
         selected(definitionTab, !scanning);
         export.setActive(false);
