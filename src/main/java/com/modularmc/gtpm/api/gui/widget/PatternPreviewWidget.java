@@ -328,7 +328,7 @@ public final class PatternPreviewWidget extends UIElement {
                     var current = pendingStructures.getOrDefault(name, info.getStructures().get(name));
                     int[] resized = pattern.resizeLayout(current.repetitions().toIntArray(), current.choices(),
                             dimension.index(), value);
-                    pendingStructures.put(name, new BatchPlanner().normalizeChoices(definition,
+                    pendingStructures.put(name, BatchPlanner.normalizeChoices(pattern,
                             current.withRepetitions(new IntArrayList(resized))));
                 }, (key, value) -> changeStructure(current -> current.withChoice(key, value)),
                 () -> dimensionTicks = 5);
@@ -390,13 +390,13 @@ public final class PatternPreviewWidget extends UIElement {
         if (dimensionTicks > 0) {
             String name = structureName();
             pendingStructures.put(name,
-                    new BatchPlanner().normalizeChoices(definition,
+                    BatchPlanner.normalizeChoices(definition.getPattern(name),
                             update.apply(pendingStructures.getOrDefault(name, info.getStructures().get(name)))));
             dimensionTicks = 5;
             rebuildOptions();
             return;
         }
-        applyChange(() -> info.setStructure(new BatchPlanner().normalizeChoices(definition,
+        applyChange(() -> info.setStructure(BatchPlanner.normalizeChoices(definition.getPattern(structureName()),
                 update.apply(info.getStructures().get(structureName())))));
     }
 

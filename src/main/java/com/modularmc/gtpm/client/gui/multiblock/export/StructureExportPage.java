@@ -6,7 +6,9 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
+import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
@@ -160,6 +162,7 @@ public final class StructureExportPage extends UIElement {
     private @Nullable Path saved;
     private @Nullable StructurePreview displayed;
     private int inputTicks;
+    private @Nullable StructureRequest pendingSize;
 
     public static UI create(@Nullable ResourceLocation machine, Selection selection) {
         var root = new StructureExportPage(machine, selection);
@@ -230,6 +233,8 @@ public final class StructureExportPage extends UIElement {
 
     private void setEditing(boolean active) {
         editing = active;
+        inputTicks = 0;
+        pendingSize = null;
         confirmTicks = 0;
         for (var element : ObjectList.of(title, scanTab, definitionTab, options, status, folder, export))
             element.setDisplay(!active);
@@ -248,6 +253,8 @@ public final class StructureExportPage extends UIElement {
 
     private void reload() {
         generation = StructurePatternRegistry.generation();
+        pendingSize = null;
+        inputTicks = 0;
         if (editing) {
             try {
                 draft = DraftPreview.compile(scan, editor.definition());
@@ -322,6 +329,10 @@ public final class StructureExportPage extends UIElement {
                 .getStyle().tooltips(Component.translatable("gtpm.multiblock.editor.pick"));
         formatOptions(draft.definition().getKey(), true);
         showPreview(draft.preview());
+        if (editor != null && editor.modified()) {
+            options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
+            previewOptions(draft.pattern(), draft.request());
+        }
     }
 
     private void rescan() {
@@ -365,7 +376,8 @@ public final class StructureExportPage extends UIElement {
         else if (!saving) {
             var path = Component.literal(format.file(Path.of("multiblock"), key).toString().replace('\\', '/'));
             feedback(path, INK);
-            status.getStyle().tooltips(tr("path"), path, tr(scanning ? "snapshot" : "rules"));
+            boolean snapshot = scanning && (editor == null || !editor.modified());
+            status.getStyle().tooltips(tr("path"), path, tr(snapshot ? "snapshot" : "rules"));
         }
     }
 
@@ -390,17 +402,32 @@ public final class StructureExportPage extends UIElement {
             info.setNoHatchMode(!info.isNoHatchMode());
             reload();
         });
+        previewOptions(pattern, request);
+    }
+
+    private void previewOptions(MultiBlockPattern pattern, StructureRequest request) {
         options.parameters(pattern, request.repetitions().toIntArray(), request.choices(), Reference2IntMaps.emptyMap(),
                 (dimension, value) -> {
-                    var current = info.getStructures().get(name);
+                    var current = pendingSize == null ? request : pendingSize;
                     int[] resized = pattern.resizeLayout(current.repetitions().toIntArray(), current.choices(),
                             dimension.index(), value);
-                    info.setStructure(new BatchPlanner().normalizeChoices(owner,
-                            current.withRepetitions(new IntArrayList(resized))));
-                }, (keyName, value) -> {
-                    info.setStructure(new BatchPlanner().normalizeChoices(owner, request.withChoice(keyName, value)));
-                    reload();
+                    pendingSize = current.withRepetitions(IntArrayList.wrap(resized));
+                }, (key, value) -> {
+                    var current = pendingSize == null ? request : pendingSize;
+                    updatePreview(current.withChoice(key, value));
                 }, () -> inputTicks = 5);
+    }
+
+    private void updatePreview(StructureRequest options) {
+        try {
+            if (scanning) draft = draft.withOptions(scan, options);
+            else info.setStructure(BatchPlanner.normalizeChoices(owner.getPattern(options.structureName()), options));
+        } catch (RuntimeException failure) {
+            reload();
+            feedback(tr("unavailable", failure.getMessage()), DANGER);
+            return;
+        }
+        reload();
     }
 
     private @Nullable PatternDefinition source(String name) {
@@ -430,7 +457,8 @@ public final class StructureExportPage extends UIElement {
             draft = null;
             reload();
         } else if (confirmTicks > 0 && --confirmTicks == 0) reload();
-        else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0) reload();
+        else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0 && pendingSize != null)
+            updatePreview(pendingSize);
     }
 
     private void write() {

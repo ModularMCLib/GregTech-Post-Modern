@@ -350,7 +350,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             var restored = PatternSelections.of(request.choices());
             for (var entry : choices.object2ObjectEntrySet())
                 restored = restored.with(entry.getKey(), entry.getValue());
-            request = planner.normalizeChoices(definition, new StructureRequest(name, request.repetitions(),
+            request = BatchPlanner.normalizeChoices(pattern, new StructureRequest(name, request.repetitions(),
                     request.tierChoices(), request.flipMode(), request.mode(), restored));
             int[] repetitions = request.repetitions().toIntArray();
             var axes = pattern.getSourceDefinition().getAxes();
@@ -387,7 +387,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     }
 
     private StructureRequest normalize(MultiblockMachineDefinition definition, StructureRequest request) {
-        request = new BatchPlanner().normalizeChoices(definition, request);
+        request = BatchPlanner.normalizeChoices(definition.getPattern(request.structureName()), request);
         var domains = new BatchPlanner().activeTierChoiceOptions(definition, request);
         var tiers = new Object2ObjectLinkedOpenHashMap<String, ResourceLocation>();
         for (var entry : domains.object2ObjectEntrySet()) {

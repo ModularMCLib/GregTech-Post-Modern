@@ -39,6 +39,10 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         return resolve(scan, definition, pattern, options);
     }
 
+    DraftPreview withOptions(StructureScan scan, StructureRequest options) {
+        return resolve(scan, definition, pattern, options);
+    }
+
     PatternLayoutCell locate(StructureScan scan, StructurePreview.Cell selected) {
         var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
         for (var cell : expanded.getCells()) {
@@ -51,6 +55,7 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
 
     private static DraftPreview resolve(StructureScan scan, PatternDefinition definition, MultiBlockPattern pattern,
                                         StructureRequest options) {
+        options = BatchPlanner.normalizeChoices(pattern, options);
         var context = new BatchPlanner.ResolutionContext(null, null, null, BlockPos.ZERO, scan.front(), scan.up(),
                 true, true);
         var problems = new ObjectArrayList<BuildProblem>();
