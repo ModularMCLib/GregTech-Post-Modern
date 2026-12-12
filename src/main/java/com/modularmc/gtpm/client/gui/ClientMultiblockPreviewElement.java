@@ -232,6 +232,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final boolean showAvailability;
     private final PreviewMenu menu = new PreviewMenu();
     private @Nullable Consumer<PreviewMenu> actions;
+    private @Nullable Runnable onSelectionChanged;
     private float sceneAspect;
     private final Long2ObjectMap<StructurePreview.Cell> sceneCells = new Long2ObjectOpenHashMap<>();
     private final LongList loadedPositions = new LongArrayList();
@@ -330,8 +331,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         resetButton = navigationButton(width - 35, 31, "reset", () -> {
             if (cameraControllerState != null) orientCamera(cameraControllerState);
             state.showAllLayers();
-            selection.clear();
-            clearCandidates();
+            clearSelection();
             rebuildRenderedCore(true);
             updateNavigationText();
         });
@@ -395,7 +395,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     public void setPreview(StructurePreview preview, boolean spacesOnly) {
         menu.close();
         if (this.spacesOnly != spacesOnly) {
-            selection.clear();
+            clearSelection();
             this.spacesOnly = spacesOnly;
             materialViewport.setDisplay(!spacesOnly);
             hatchButton.setDisplay(!spacesOnly);
@@ -690,9 +690,23 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         event.hoverTooltips = new HoverTooltips(tooltips, null, null, ItemStack.EMPTY);
     }
 
+    public void setOnSelectionChanged(Runnable changed) {
+        onSelectionChanged = changed;
+    }
+
+    /** An uncommitted predicate must keep its target. Orbit and zoom remain available. */
+    public void setSelectionLocked(boolean locked) {
+        if (scene.isSelectionLocked() == locked) return;
+        scene.setSelectionLocked(locked);
+        for (var control : getChildren()) {
+            if (control instanceof GTButtonElement button && button != hatchButton) button.setActive(!locked);
+        }
+    }
+
     private void selectionChanged() {
         clearCandidates();
         updateSelectionCount();
+        if (onSelectionChanged != null) onSelectionChanged.run();
     }
 
     private void updateSelectionCount() {
@@ -703,6 +717,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     private void openMenu(Vector2f point) {
+        if (scene.isSelectionLocked()) return;
         var title = selection.positions().isEmpty() ? PreviewMenu.text("actions") :
                 Component.translatable("gtpm.multiblock.preview.selected", selection.positions().size());
         menu.open(scene, point.x, point.y, title, list -> {
@@ -712,8 +727,8 @@ public final class ClientMultiblockPreviewElement extends UIElement {
                 list.item(spacesOnly ? SpaceView.textFor("same") : PreviewMenu.text("same"), () -> selectSame(cell));
                 if (state.isAllLayers()) list.item(PreviewMenu.text("only_layer"), () -> {
                     state.showLayer(cell.relativePos().getY());
-                    selectionChanged();
                     rebuildRenderedCore(false);
+                    selectionChanged();
                     updateNavigationText();
                 });
             }
@@ -764,8 +779,8 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private void moveLayer(int delta) {
         if (delta == 0) state.showAllLayers();
         else state.stepLayer(delta);
-        clearCandidates();
         rebuildRenderedCore(false);
+        selectionChanged();
         updateNavigationText();
     }
 

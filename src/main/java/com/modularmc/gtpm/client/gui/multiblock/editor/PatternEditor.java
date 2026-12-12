@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
+import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
 
@@ -76,6 +77,8 @@ public final class PatternEditor extends UIElement {
     private final PatternDefinition source;
     private final Consumer<PatternDefinition> validate;
     private final Runnable close;
+    private final ClientMultiblockPreviewElement preview;
+    private final Supplier<ObjectList<PatternLayoutCell>> selection;
     private final ObjectArrayList<PatternDefinition> undo = new ObjectArrayList<>();
     private final ObjectArrayList<PatternDefinition> redo = new ObjectArrayList<>();
     private final MultiblockOptions options = new MultiblockOptions();
@@ -96,10 +99,14 @@ public final class PatternEditor extends UIElement {
     private char symbol;
     private ObjectList<PatternLayoutCell> picked = ObjectList.of();
     private boolean dirty;
+    private boolean controllerOnly;
 
-    public PatternEditor(PatternDefinition source, PatternDefinition initial, Consumer<PatternDefinition> validate,
+    public PatternEditor(PatternDefinition source, PatternDefinition initial, ClientMultiblockPreviewElement preview,
+                         Supplier<ObjectList<PatternLayoutCell>> selection, Consumer<PatternDefinition> validate,
                          Runnable close) {
         this.source = source;
+        this.preview = preview;
+        this.selection = selection;
         draft = initial;
         if (modified()) undo.push(source);
         this.validate = validate;
@@ -142,27 +149,38 @@ public final class PatternEditor extends UIElement {
         else form.arrange();
     }
 
+    public void followSelection() {
+        if (!dirty && section.equals("predicate")) pick(selection.get());
+    }
+
     public void pick(ObjectList<PatternLayoutCell> cells) {
+        if (dirty) {
+            message(tr("dirty"), DANGER);
+            return;
+        }
+        bind(cells);
+        open("predicate", -1);
+    }
+
+    private void bind(ObjectList<PatternLayoutCell> cells) {
         var editable = new ObjectArrayList<PatternLayoutCell>(cells.size());
         for (var cell : cells) {
             char token = cell.token().charAt(0);
             if (token != '~' && token != '@') editable.add(cell);
         }
-        if (editable.isEmpty()) {
-            message(tr("locked"), INK);
-            return;
-        }
-        select(editable.getFirst().token().charAt(0), editable);
+        controllerOnly = !cells.isEmpty() && editable.isEmpty();
+        picked = editable;
+        if (!picked.isEmpty()) symbol = picked.getFirst().token().charAt(0);
     }
 
-    private void select(char token, ObjectList<PatternLayoutCell> cells) {
+    private void selectSymbol(char token) {
         if (dirty) {
             message(tr("dirty"), DANGER);
             return;
         }
         symbol = token;
-        picked = cells;
-        open("predicate", -1);
+        if (preview.primaryCell() != null) preview.clearSelection();
+        else pick(ObjectList.of());
     }
 
     private void open(String page, int index) {
@@ -171,7 +189,7 @@ public final class PatternEditor extends UIElement {
             return;
         }
         section = page;
-        if (!section.equals("predicate")) picked = ObjectList.of();
+        if (!section.equals("predicate")) bind(ObjectList.of());
         rule = index;
         options.verticalScroller.setNormalizedValue(0);
         refresh();
@@ -179,6 +197,7 @@ public final class PatternEditor extends UIElement {
 
     private void refresh() {
         dirty = false;
+        preview.setSelectionLocked(false);
         back.setText(tr("back"));
         previous.setActive(!undo.isEmpty());
         next.setActive(!redo.isEmpty());
@@ -186,8 +205,13 @@ public final class PatternEditor extends UIElement {
         for (int i = 0; i < tabs.size(); i++) tab(tabs.get(i), SECTIONS.get(i).equals(section));
         form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
-            case "predicate" -> PredicateForm.show(form, source, draft, symbol, picked,
-                    key -> select(key, ObjectList.of()));
+            case "predicate" -> {
+                if (controllerOnly) {
+                    form.notice(tr("locked"));
+                    yield null;
+                }
+                yield PredicateForm.show(form, source, draft, symbol, picked, this::selectSymbol);
+            }
             case "repeat" -> RepeatForm.show(form, draft, rule);
             case "measure" -> MeasurementForm.show(form, draft, rule);
             case "count" -> CountForm.show(form, draft, rule);
@@ -204,6 +228,7 @@ public final class PatternEditor extends UIElement {
     private void changed() {
         if (dirty) return;
         dirty = true;
+        if (section.equals("predicate")) preview.setSelectionLocked(true);
         previous.setActive(false);
         next.setActive(false);
         back.setText(tr("discard"));
@@ -237,15 +262,8 @@ public final class PatternEditor extends UIElement {
                 if (undo.size() == 16) undo.removeFirst();
                 undo.push(draft);
                 redo.clear();
-                if (!picked.isEmpty() && value.getPredicates().size() > draft.getPredicates().size()) {
-                    var keys = value.getPredicates().keySet().iterator();
-                    while (keys.hasNext()) {
-                        char key = keys.nextChar();
-                        if (!draft.getPredicates().containsKey(key)) symbol = key;
-                    }
-                }
-                picked = ObjectList.of();
                 draft = value;
+                if (!picked.isEmpty()) bind(selection.get());
                 if (update != pending) rule = -1;
             }
         } catch (RuntimeException failure) {
@@ -266,7 +284,7 @@ public final class PatternEditor extends UIElement {
         }
         to.push(draft);
         draft = from.pop();
-        picked = ObjectList.of();
+        if (section.equals("predicate")) bind(selection.get());
         rule = -1;
         refresh();
     }

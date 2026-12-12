@@ -47,6 +47,7 @@ public final class PreviewScene extends GTSceneElement {
     private Mode mode = Mode.REPLACE;
     private int pressed = -1;
     private boolean moved;
+    private boolean selectionLocked;
     private SelectionVolume bounds = new SelectionVolume(BlockPos.ZERO, BlockPos.ZERO);
     private @Nullable VolumeDrag volumeDrag;
     private @Nullable SelectionVolume activeVolume;
@@ -125,7 +126,8 @@ public final class PreviewScene extends GTSceneElement {
 
     @Override
     protected void onMouseDown(UIEvent event) {
-        if (event.target != this || !intractable) return;
+        if (event.target != this || !intractable || selectionLocked && event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
+            return;
         if (event.button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
             super.onMouseDown(event);
         } else if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -144,6 +146,15 @@ public final class PreviewScene extends GTSceneElement {
             startDrag(this, null);
         }
         event.hasHandler = true;
+    }
+
+    void setSelectionLocked(boolean locked) {
+        selectionLocked = locked;
+        if (locked) cancelGesture();
+    }
+
+    boolean isSelectionLocked() {
+        return selectionLocked;
     }
 
     private void track(UIEvent event) {
@@ -223,7 +234,7 @@ public final class PreviewScene extends GTSceneElement {
             var face = pickFace(event);
             if (face == null ? lastClickPosFace != null : !face.equals(lastClickPosFace)) return;
             if (pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                if (face != null) {
+                if (face != null && !selectionLocked) {
                     selection.focus(face.pos().asLong());
                     selectionChanged.run();
                 }

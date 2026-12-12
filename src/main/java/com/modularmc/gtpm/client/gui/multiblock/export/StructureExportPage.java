@@ -201,6 +201,9 @@ public final class StructureExportPage extends UIElement {
                 ObjectList.of(), ObjectList.of(), ObjectList.of());
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
         spaces = new SpaceView(preview, empty);
+        preview.setOnSelectionChanged(() -> {
+            if (editing) editor.followSelection();
+        });
         preview.setActions(menu -> {
             if (scanning && !saving && draft != null)
                 menu.item(preview.primaryCell() == null ? Component.translatable("gtpm.multiblock.editor.edit") :
@@ -245,20 +248,21 @@ public final class StructureExportPage extends UIElement {
     private void edit() {
         if (!scanning || saving || draft == null || scan == null) return;
         if (editor == null) {
-            editor = new PatternEditor(scan.definition(), draft.definition(), definition -> {
-                DraftGeometry.validate(definition, StructureScan.MAX_CELLS);
-                var resolved = DraftPreview.compile(scan, definition, draft);
-                showPreview(resolved.preview());
-                draft = resolved;
-                RecentScanDraft.remember(scan, draft);
-            }, () -> {
-                setEditing(false);
-                reload();
-            });
+            editor = new PatternEditor(scan.definition(), draft.definition(), preview,
+                    () -> draft.locate(scan, preview.selectedCells()), definition -> {
+                        DraftGeometry.validate(definition, StructureScan.MAX_CELLS);
+                        var resolved = DraftPreview.compile(scan, definition, draft);
+                        showPreview(resolved.preview());
+                        draft = resolved;
+                        RecentScanDraft.remember(scan, draft);
+                    }, () -> {
+                        setEditing(false);
+                        reload();
+                    });
             addChild(editor);
         }
         if (!editing) setEditing(true);
-        if (preview.primaryCell() != null) editor.pick(draft.locate(scan, preview.selectedCells()));
+        editor.pick(draft.locate(scan, preview.selectedCells()));
     }
 
     private void setEditing(boolean active) {
