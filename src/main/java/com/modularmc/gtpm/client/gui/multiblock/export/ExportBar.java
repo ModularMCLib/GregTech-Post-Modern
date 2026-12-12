@@ -38,6 +38,8 @@ final class ExportBar extends UIElement {
     private @Nullable StructurePatternKey key;
     private boolean snapshot;
     private int statusWidth;
+    private int fullWidth;
+    private int left;
 
     ExportBar(Runnable write) {
         export = action(0, 0, 56, tr("write"), write);
@@ -52,7 +54,8 @@ final class ExportBar extends UIElement {
     void place(MultiblockLayout layout) {
         UITemplate.setBounds(this, 0, layout.height(), layout.width(), ROW);
         int actionWidth = Math.clamp(layout.width() / 7, 48, 64);
-        int left = GAP;
+        fullWidth = layout.width();
+        left = GAP;
         UITemplate.setBounds(json, left, 0, 40, ROW);
         UITemplate.setBounds(binary, left + 40 + GAP, 0, 48, ROW);
         left += 40 + 48 + 2 * GAP + 2;
@@ -60,7 +63,17 @@ final class ExportBar extends UIElement {
         UITemplate.setBounds(folder, right, 0, actionWidth, ROW);
         UITemplate.setBounds(export, right + actionWidth + GAP, 0, actionWidth, ROW);
         statusWidth = right - left - GAP;
-        UITemplate.setBounds(status, left, 3, statusWidth, 10);
+        arrangeActions();
+    }
+
+    private void arrangeActions() {
+        boolean ready = key != null;
+        json.setDisplay(ready);
+        binary.setDisplay(ready);
+        export.setDisplay(ready);
+        folder.setDisplay(ready || saved != null);
+        int width = saved == null ? fullWidth - 2 * GAP : left + statusWidth - GAP;
+        UITemplate.setBounds(status, ready ? left : GAP, 3, ready ? statusWidth : width, 10);
     }
 
     StructureDefinitionType format() {
@@ -73,6 +86,7 @@ final class ExportBar extends UIElement {
     }
 
     private void setAvailable(boolean available) {
+        if (fullWidth > 0) arrangeActions();
         boolean asJson = format == StructureDefinitionType.JSON;
         selected(json, asJson);
         selected(binary, !asJson);
@@ -109,6 +123,7 @@ final class ExportBar extends UIElement {
     void saved(Path path, int count) {
         saved = path;
         folder.setActive(true);
+        arrangeActions();
         folder.getStyle().tooltips(Component.literal(path.toString()));
         feedback(tr("saved", count), SUCCESS);
     }

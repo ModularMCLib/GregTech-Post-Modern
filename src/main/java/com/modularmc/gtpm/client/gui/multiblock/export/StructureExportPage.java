@@ -4,7 +4,9 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
@@ -22,6 +24,7 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor;
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
 import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks;
+import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior.Selection;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
@@ -157,12 +160,16 @@ public final class StructureExportPage extends UIElement {
     private final GTButtonElement parameters = action(0, 0, 44, text("parameters"), this::toggleOptions);
     private final GTButtonElement scanAction = action(0, 0, 64, Component.empty(), this::openScan);
     private boolean optionsOpen;
+    private boolean showingGuide;
     private @Nullable RecentScanDraft recent;
     private final Selection selection;
     private final boolean bound;
     private final GTButtonElement scanTab = action(0, 0, 56, tr("scan"), () -> switchTab(true));
     private final GTButtonElement definitionTab = action(0, 0, 56, tr("definition"), () -> switchTab(false));
-    private final GTLabelElement guide = label(0, 0, 180, Component.empty()).setTextWrap(TextWrap.WRAP)
+    private final UIElement guide = new UIElement();
+    private final GTImageElement exporter = new GTImageElement(
+            new ItemStackTexture(GTItems.STRUCTURE_EXPORTER.asStack()));
+    private final GTLabelElement instructions = label(0, 0, 180, Component.empty()).setTextWrap(TextWrap.WRAP)
             .setTextAlignHorizontal(Horizontal.CENTER).setTextColor(0xffffffff).setTextShadow(true);
     private @Nullable MultiblockMachineDefinition owner;
     private @Nullable MultiblockInfo info;
@@ -210,7 +217,10 @@ public final class StructureExportPage extends UIElement {
             if (!editing && !saving) menu.more(text("title"), this::settings);
         });
         guide.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
-        guide.getLayout().paddingAll(10);
+        guide.setAllowHitTest(false);
+        exporter.setAllowHitTest(false);
+        instructions.setAllowHitTest(false);
+        guide.addChildren(exporter, instructions);
         options.setDisplay(false);
         addChildren(title, scanTab, definitionTab, scanAction, parameters, preview, guide, options, bar);
     }
@@ -226,7 +236,8 @@ public final class StructureExportPage extends UIElement {
     private void place(int width, int height) {
         int sidebar = editing ? Math.min(width - 188, 192) : Math.clamp(width / 3, 116, 148);
         layout = new MultiblockLayout(width, height - STEP, false, sidebar);
-        boolean panel = editing || optionsOpen;
+        boolean panel = editing || optionsOpen && canConfigure();
+        options.setDisplay(panel && !editing);
         layout.placePreview(preview, panel, 0);
         spaces.resize(layout.previewWidth(panel), layout.contentHeight());
         if (editing) {
@@ -234,20 +245,32 @@ public final class StructureExportPage extends UIElement {
             return;
         }
         bar.place(layout);
-        UITemplate.setBounds(guide, GAP, layout.top(), layout.previewWidth(panel), layout.contentHeight());
+        int area = layout.previewWidth(panel);
+        int center = layout.contentHeight() / 2;
+        UITemplate.setBounds(guide, GAP, layout.top(), area, layout.contentHeight());
+        UITemplate.setBounds(exporter, (area - 32) / 2, center - 42, 32, 32);
+        UITemplate.setBounds(instructions, 10, center - 5, area - 20, 50);
         arrangeHeader();
     }
 
+    private boolean canConfigure() {
+        return scanning ? selection.first() != null && selection.second() != null : owner != null;
+    }
+
     private void arrangeHeader() {
-        int right = layout.right() - 44;
-        UITemplate.setBounds(parameters, right, GAP, 44, ROW);
-        parameterButton(parameters, optionsOpen);
+        boolean configurable = canConfigure();
+        int right = layout.right() - (configurable ? 44 : 0);
+        parameters.setDisplay(configurable);
+        if (configurable) {
+            UITemplate.setBounds(parameters, right, GAP, 44, ROW);
+            parameterButton(parameters, optionsOpen);
+        }
         int tabWidth = Math.clamp(layout.width() / 7, 52, 72);
         right -= tabWidth + GAP;
         UITemplate.setBounds(definitionTab, right, GAP, tabWidth, ROW);
         right -= tabWidth + GAP;
         UITemplate.setBounds(scanTab, right, GAP, tabWidth, ROW);
-        boolean hasScan = scanning && draft != null;
+        boolean hasScan = scanning && !showingGuide && draft != null;
         scanAction.setDisplay(hasScan);
         if (hasScan) {
             int width = recent == null ? 56 : 82;
@@ -267,7 +290,6 @@ public final class StructureExportPage extends UIElement {
 
     private void toggleOptions() {
         optionsOpen = !optionsOpen;
-        options.setDisplay(optionsOpen);
         place(layout.width(), layout.height() + STEP);
     }
 
@@ -317,7 +339,7 @@ public final class StructureExportPage extends UIElement {
     }
 
     private void edit() {
-        if (!scanning || saving || draft == null || scan == null) return;
+        if (!scanning || saving || showingGuide || draft == null || scan == null) return;
         var current = editor();
         revealEditor();
         current.pick(draft.locate(scan, preview.selectedCells()));
@@ -330,7 +352,6 @@ public final class StructureExportPage extends UIElement {
         confirmTicks = 0;
         for (var element : ObjectList.of(title, scanTab, definitionTab, scanAction, parameters, bar))
             element.setDisplay(!active);
-        options.setDisplay(!active && optionsOpen);
         editor.setDisplay(active);
         place(layout.width(), layout.height() + STEP);
     }
@@ -339,6 +360,7 @@ public final class StructureExportPage extends UIElement {
         if (scanning == scanMode || saving) return;
         preview.clearSelection();
         scanning = scanMode;
+        place(layout.width(), layout.height() + STEP);
         inputTicks = 0;
         confirmTicks = 0;
         options.verticalScroller.setNormalizedValue(0);
@@ -367,6 +389,7 @@ public final class StructureExportPage extends UIElement {
         var heading = Component.translatable("item.gtpm.structure_exporter");
         title.setValue(heading);
         title.getStyle().tooltips(heading);
+        showingGuide = false;
         guide.setDisplay(false);
         preview.setDisplay(true);
         try {
@@ -384,10 +407,10 @@ public final class StructureExportPage extends UIElement {
     }
 
     private void showGuide(Component message) {
+        showingGuide = true;
         preview.setDisplay(false);
         guide.setDisplay(true);
-        guide.setValue(message);
-        guide.getStyle().tooltips(message);
+        instructions.setValue(message);
         bar.disable();
         bar.feedback(tr("ready"), INK);
     }
@@ -400,10 +423,11 @@ public final class StructureExportPage extends UIElement {
 
     private void scanOptions() {
         if (selection.first() == null || selection.second() == null) {
-            options.caption(tr("scan"));
-            if (selection.first() != null)
-                options.caption(Component.literal("A  " + selection.first().toShortString()));
-            showGuide(tr("select_help"));
+            if (selection.first() == null) showGuide(tr("select_help"));
+            else {
+                showGuide(tr("first", selection.first().toShortString()));
+                bar.feedback(tr("clear"), INK);
+            }
             return;
         }
         options.row(rescanLabel(), this::rescan).getStyle().tooltips(tr("markers", selection.first().toShortString(),
@@ -422,8 +446,7 @@ public final class StructureExportPage extends UIElement {
         boolean adjustable = false;
         if (editor != null && editor.modified()) {
             var pattern = draft.pattern();
-            var request = draft.request();
-            var expanded = pattern.expandLayout(request.repetitions().toIntArray(), request.choices());
+            var expanded = draft.expanded();
             options.caption(tr("preview_size", expanded.size(PatternAxis.WIDTH), expanded.size(PatternAxis.HEIGHT),
                     expanded.size(PatternAxis.DEPTH))).getStyle().tooltips(tr("size_hint"), original, tr("rules"));
             adjustable = !pattern.getMeasurements().isEmpty() || !pattern.getChoiceDescriptors().isEmpty() ||
