@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import org.joml.Vector2f;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Locale;
@@ -197,7 +198,21 @@ record RuleForm(MultiblockOptions panel, Runnable changed, IntConsumer focus,
 
     <T> Selector<T> select(Component caption, ObjectList<T> values, T selected, Function<T, Component> label) {
         panel.caption(caption);
-        var picker = new Selector<T>();
+        var picker = new Selector<T>() {
+
+            @Override
+            protected void updateDialogPosition() {
+                super.updateDialogPosition();
+                var ui = getModularUI();
+                if (ui == null) return;
+                var anchor = localToWorld(new Vector2f(getPositionX(), getPositionY()));
+                int height = getCandidates().size() > 5 ? 80 : getCandidates().size() * (ROW - 2) + GAP;
+                if (anchor.y + ROW + height > ui.getScreenHeight() - GAP) {
+                    float y = ui.ui.rootElement.worldToLocalLayoutOffset(anchor).y;
+                    dialog.getLayout().top(y - height);
+                }
+            }
+        };
         picker.selectorStyle(style -> style.maxItemCount(5).scrollerViewHeight(80));
         picker.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
         picker.setValue(selected, false);

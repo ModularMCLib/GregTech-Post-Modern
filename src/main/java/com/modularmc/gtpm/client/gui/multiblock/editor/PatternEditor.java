@@ -122,8 +122,12 @@ public final class PatternEditor extends UIElement {
         this.layout = layout;
         int footer = layout.height();
         UITemplate.setBounds(this, 0, 0, layout.width(), footer + STEP);
-        int step = Math.min(78, (layout.width() - GAP) / tabs.size());
-        for (int i = 0; i < tabs.size(); i++) UITemplate.setBounds(tabs.get(i), GAP + i * step, GAP, step - GAP, ROW);
+        int span = layout.width() - GAP;
+        for (int i = 0; i < tabs.size(); i++) {
+            int start = i * span / tabs.size();
+            int end = (i + 1) * span / tabs.size();
+            UITemplate.setBounds(tabs.get(i), GAP + start, GAP, end - start - GAP, ROW);
+        }
         UITemplate.setBounds(previous, GAP, footer, 36, ROW);
         UITemplate.setBounds(next, GAP + 40, footer, 36, ROW);
         UITemplate.setBounds(status, 86, footer + 3, layout.previewWidth() - 84, 10);

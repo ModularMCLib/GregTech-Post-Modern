@@ -30,7 +30,7 @@ public final class MultiblockWidgets {
     public static GTButtonElement button(int x, int y, int width, Component text) {
         var button = new GTButtonElement(x, y, width, ROW);
         var base = GuiTextures.VANILLA_BUTTON;
-        button.setButtonTextures(base, GuiTextures.group(base, GuiTextures.colorRect(0x3825bbdc)),
+        button.setButtonTextures(base, GuiTextures.group(base, GuiTextures.colorRect(0x36ffffff)),
                 GuiTextures.group(base, GuiTextures.colorRect(0x40004455))).setText(text);
         button.getLayout().paddingAll(0);
         button.text.getLayout().widthPercent(100).heightPercent(100).marginAll(0).minWidth(0);
@@ -50,8 +50,9 @@ public final class MultiblockWidgets {
 
     public static void selected(GTButtonElement button, boolean selected) {
         var base = GuiTextures.VANILLA_BUTTON;
-        var active = GuiTextures.group(base, GuiTextures.colorRect(0x5025bbdc));
-        button.setButtonTextures(selected ? active : base, GuiTextures.group(base, GuiTextures.colorRect(0x6825bbdc)),
+        var active = GuiTextures.group(base, GuiTextures.colorRect(0x6625bbdc));
+        var hover = GuiTextures.group(base, GuiTextures.colorRect(selected ? 0x8225bbdc : 0x36ffffff));
+        button.setButtonTextures(selected ? active : base, hover,
                 GuiTextures.group(base, GuiTextures.colorRect(0x40004455)));
         button.textStyle(style -> style.textColor(selected ? ACCENT : INK));
     }
