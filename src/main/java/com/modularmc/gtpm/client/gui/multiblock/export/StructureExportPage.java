@@ -141,6 +141,7 @@ public final class StructureExportPage extends UIElement {
     private final GTButtonElement export = action(0, 0, 60, tr("write"), this::write);
     private final GTButtonElement folder = action(0, 0, 60, tr("folder"), this::openFolder);
     private final Selection selection;
+    private final boolean bound;
     private final GTButtonElement scanTab = action(0, 0, 56, tr("scan"), () -> switchTab(true));
     private final GTButtonElement definitionTab = action(0, 0, 56, tr("definition"), () -> switchTab(false));
     private final GTLabelElement guide = label(0, 0, 180, Component.empty()).setTextWrap(TextWrap.WRAP)
@@ -175,6 +176,7 @@ public final class StructureExportPage extends UIElement {
         scanning = selection.scanSelected() || machine == null;
         owner = machine != null && GTRegistries.MACHINES.get(machine) instanceof MultiblockMachineDefinition def ? def :
                 null;
+        bound = owner != null;
         info = owner == null ? null : new MultiblockInfo(owner);
         getStyle().backgroundTexture(GuiTextures.BACKGROUND);
         var empty = new StructurePreview(GTPM.id("structure_exporter"), "export", false,
@@ -220,7 +222,7 @@ public final class StructureExportPage extends UIElement {
         if (editor == null) {
             editor = new PatternEditor(scan.definition(), definition -> {
                 DraftGeometry.validate(definition, StructureScan.MAX_CELLS);
-                var resolved = DraftPreview.compile(scan, definition);
+                var resolved = DraftPreview.compile(scan, definition, draft);
                 showPreview(resolved.preview());
                 draft = resolved;
             }, () -> {
@@ -259,7 +261,7 @@ public final class StructureExportPage extends UIElement {
         inputTicks = 0;
         if (editing) {
             try {
-                draft = DraftPreview.compile(scan, editor.definition());
+                refreshDraft();
                 showPreview(draft.preview());
                 return;
             } catch (RuntimeException failure) {
@@ -315,14 +317,14 @@ public final class StructureExportPage extends UIElement {
         options.row(confirmTicks > 0 ? Component.translatable("gtpm.multiblock.editor.confirm_scan") : tr("rescan"),
                 this::rescan).getStyle().tooltips(tr("markers", selection.first().toShortString(),
                         selection.second().toShortString()));
-        if (scan == null) {
-            scan = StructureScan.capture(Minecraft.getInstance().level, selection);
-            if (owner == null) {
-                owner = scan.owner();
-                info = new MultiblockInfo(owner);
-            }
+        if (scan == null) scan = StructureScan.capture(Minecraft.getInstance().level, selection);
+        if (!bound && owner != scan.owner()) {
+            owner = scan.owner();
+            info = new MultiblockInfo(owner);
+            index = 0;
+            all = false;
         }
-        if (draft == null) draft = DraftPreview.compile(scan, editor == null ? scan.definition() : editor.definition());
+        refreshDraft();
         heading(scan.owner());
         options.caption(tr("anchor", scan.origin().toShortString()));
         options.caption(tr("blocks", scan.blocks(), scan.definition().getPredicates().size())).getStyle()
@@ -334,6 +336,13 @@ public final class StructureExportPage extends UIElement {
         if (editor != null && editor.modified()) {
             options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
             previewOptions(draft.pattern(), draft.request());
+        }
+    }
+
+    private void refreshDraft() {
+        if (draft == null || draft.generation() != generation) {
+            var source = editor == null ? scan.definition() : editor.definition();
+            draft = DraftPreview.compile(scan, source, draft);
         }
     }
 
@@ -456,7 +465,6 @@ public final class StructureExportPage extends UIElement {
     public void screenTick() {
         super.screenTick();
         if (generation != StructurePatternRegistry.generation()) {
-            draft = null;
             reload();
         } else if (confirmTicks > 0 && --confirmTicks == 0) reload();
         else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0 && pendingSize != null)

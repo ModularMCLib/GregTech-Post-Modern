@@ -11,9 +11,11 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlanAssembly;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
+import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
+import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
 
 import net.minecraft.core.BlockPos;
@@ -22,24 +24,45 @@ import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /** Resolves an isolated pattern with the real planner, without replacing the registered machine or its caches. */
 @NullMarked
 record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, StructureRequest request,
-                    StructurePreview preview) {
+                    StructurePreview preview, long generation) {
 
     static DraftPreview compile(StructureScan scan, PatternDefinition definition) {
+        return compile(scan, definition, null);
+    }
+
+    static DraftPreview compile(StructureScan scan, PatternDefinition definition, @Nullable DraftPreview previous) {
         var key = definition.getKey();
         var pattern = StructurePatternResolver.rebuildPattern(scan.owner(), key,
                 scan.owner().getPattern(key.structureName()), definition);
-        var repetitions = new IntArrayList();
-        for (var repeat : pattern.getRepeatDescriptors()) repetitions.add(repeat.minimum());
+        var counts = new Object2IntOpenHashMap<String>();
+        var choices = PatternSelections.empty();
+        if (previous != null) {
+            // Inserting a section renumbers repeats. An assembly also changes the paths of its host's branches.
+            for (var repeat : previous.pattern.getRepeatDescriptors())
+                counts.put(repeat.id(), previous.request.repetitions().getInt(repeat.index()));
+            choices = PatternSelections.of(previous.request.choices());
+            for (var branch : previous.pattern.getChoiceDescriptors()) {
+                String value = choices.get(branch.path());
+                if (value != null) choices = choices.with(branch.id(), value);
+            }
+        }
+        var repetitions = new IntArrayList(pattern.getRepeatDescriptors().size());
+        for (var repeat : pattern.getRepeatDescriptors()) {
+            int count = counts.getOrDefault(repeat.id(), repeat.minimum());
+            repetitions.add(Math.clamp(count, repeat.minimum(), repeat.maximum()));
+        }
         var options = new StructureRequest(key.structureName(), repetitions, Object2ObjectMaps.emptyMap(),
-                false, StructureOperation.BUILD, Object2ObjectMaps.emptyMap());
+                false, StructureOperation.BUILD, choices);
         return resolve(scan, definition, pattern, options);
     }
 
@@ -85,6 +108,7 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
         var plan = new BatchPlan(ObjectList.of(), builds, merged, ObjectList.of(),
                 PlanAssembly.fingerprint(ObjectList.of(), builds, merged, materials.sourceFingerprints(),
                         Object2ObjectMaps.emptyMap()));
-        return new DraftPreview(definition, pattern, options, StructurePreview.canonical(scan.owner().getId(), plan));
+        return new DraftPreview(definition, pattern, options, StructurePreview.canonical(scan.owner().getId(), plan),
+                StructurePatternRegistry.generation());
     }
 }
