@@ -9,7 +9,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.client.Minecraft;
@@ -23,6 +22,7 @@ import java.util.function.Consumer;
 
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label;
 
 /** A context menu confined to one preview, including nested pages in small JEI and EMI layouts. */
 @NullMarked
@@ -68,7 +68,6 @@ public final class PreviewMenu extends UIElement {
 
     private record Command(Component text, Runnable run) {}
 
-    private static final int SPACING = ROW + 1;
     private final ObjectArrayList<Page> history = new ObjectArrayList<>();
     private final ObjectArrayList<Command> commands = new ObjectArrayList<>();
     private final UIElement panel = new UIElement();
@@ -80,7 +79,7 @@ public final class PreviewMenu extends UIElement {
     public PreviewMenu() {
         setDisplay(false);
         getStyle().zIndex(50);
-        panel.getStyle().backgroundTexture(GuiTextures.colorRect(0xf51a222a));
+        panel.getStyle().backgroundTexture(GuiTextures.BACKGROUND);
         addChild(panel);
         setEnforceFocus(event -> close());
         addEventListener(UIEvents.MOUSE_DOWN, event -> {
@@ -156,29 +155,32 @@ public final class PreviewMenu extends UIElement {
     private void drawPage(int page) {
         panel.clearAllChildren();
         var font = Minecraft.getInstance().font;
-        int span = Math.max(96, font.width(history.top().title()) + 28);
-        for (var entry : commands) span = Math.max(span, font.width(entry.text()) + 16);
+        int span = Math.max(104, font.width(history.top().title()) + STEP + 3 * GAP);
+        for (var entry : commands) span = Math.max(span, font.width(entry.text()) + 4 * GAP);
         span = Math.min(span, width - 2 * GAP);
-        int capacity = Math.max(2, (height - 3 * GAP) / SPACING - 1);
+        int capacity = Math.max(2, (height - 3 * GAP) / STEP - 1);
         boolean paged = commands.size() > capacity;
         if (paged) capacity--;
         int start = page * capacity;
         int end = Math.min(start + capacity, commands.size());
-        int size = (end - start + (paged ? 2 : 1)) * SPACING + GAP - 1;
+        int size = (end - start + (paged ? 2 : 1)) * STEP + GAP;
         UITemplate.setBounds(panel, place(anchorX, span, width), place(anchorY, size, height), span, size);
-        var title = Component.literal(history.size() > 1 ? "<  " : "").append(history.top().title());
-        row(2, 2, span - GAP, title, this::back, true);
-        int y = 2 + SPACING;
-        for (int i = start; i < end; i++, y += SPACING) {
+        int inner = span - 2 * GAP;
+        var title = label(GAP + 2, GAP + 3, inner - STEP - 2, history.top().title());
+        title.setAllowHitTest(false);
+        panel.addChild(title);
+        row(span - STEP, GAP, ROW, Component.literal(history.size() > 1 ? "<" : "×"), this::back);
+        int y = GAP + STEP;
+        for (int i = start; i < end; i++, y += STEP) {
             var entry = commands.get(i);
-            row(2, y, span - GAP, entry.text(), entry.run(), false);
+            row(GAP, y, inner, entry.text(), entry.run());
         }
         if (paged) {
             int last = (commands.size() - 1) / capacity;
-            int half = (span - GAP - 1) / 2;
-            row(2, y, half, Component.literal("<"), () -> drawPage(page == 0 ? last : page - 1), false);
-            row(3 + half, y, span - 5 - half, Component.literal(">"), () -> drawPage(page == last ? 0 : page + 1),
-                    false);
+            int half = (inner - GAP) / 2;
+            row(GAP, y, half, Component.literal("<"), () -> drawPage(page == 0 ? last : page - 1));
+            row(2 * GAP + half, y, inner - GAP - half, Component.literal(">"),
+                    () -> drawPage(page == last ? 0 : page + 1));
         }
     }
 
@@ -187,12 +189,8 @@ public final class PreviewMenu extends UIElement {
         return Math.clamp(start, GAP, Math.max(GAP, extent - size - GAP));
     }
 
-    private void row(int x, int y, int span, Component label, Runnable command, boolean header) {
-        var button = action(x, y, span, Component.literal("  ").append(label), command);
-        button.setButtonTextures(GuiTextures.colorRect(header ? 0xff235968 : 0xff303c47),
-                GuiTextures.colorRect(0xff396e83), GuiTextures.colorRect(0xff245161));
-        button.textStyle(style -> style.textAlignHorizontal(Horizontal.LEFT)
-                .textColor(header ? 0xffa6f3fc : 0xffffffff));
+    private void row(int x, int y, int span, Component label, Runnable command) {
+        var button = action(x, y, span, label, command);
         if (Minecraft.getInstance().font.width(label) + 10 <= span) button.getStyle().tooltips(new String[0]);
         panel.addChild(button);
     }
