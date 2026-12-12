@@ -190,6 +190,13 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                        @Variant(id = "terminal.build_now",
                                 source = "Build now",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开始搭建")),
+                       @Variant(id = "terminal.replace_now",
+                                source = "Replace",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替换搭建")),
+                       @Variant(id = "terminal.replace_hint",
+                                source = "Fill gaps and replace mismatches. Keep matching blocks and hatches.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。")),
                        @Variant(id = "terminal.dismantle",
                                 source = "Dismantle",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "执行拆除")),
@@ -207,12 +214,13 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                                 source = "Remove %s blocks",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "待拆 %s 个方块")),
                        @Variant(id = "terminal.build_hint",
-                                source = "Build the selected structures using the current settings.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按当前设置搭建所选结构。")),
-                       @Variant(id = "terminal.demolish_hint",
-                                source = "Review the selected structures before confirming removal.",
+                                source = "Fill gaps. An occupied, mismatched position blocks construction.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "点击后核对所选结构，再次点击确认拆除。")),
+                                                            text = "补齐缺格。遇到已占用且不匹配的位置时，停止搭建。")),
+                       @Variant(id = "terminal.demolish_hint",
+                                source = "Only remove matching blocks. Skip the controller, air and wildcard positions.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。")),
                        @Variant(id = "terminal.result",
                                 source = "%s · P:%s R:%s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s · 放置:%s 拆除:%s")),
@@ -690,7 +698,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     }
                 }
                 if (mode == StructureOperation.BUILD) {
-                    options.toggle(text("replace"), replaceMode, this::toggleReplacement);
+                    options.toggle(text("replace"), replaceMode, this::toggleReplacement)
+                            .getStyle().tooltips(terminal("replace_hint"));
                     options.casings(noHatchMode, this::toggleCasings);
                 }
                 if (definition.isAllowFlip()) options.toggle(text("flip_name"), structure.flipMode(), this::flip);
@@ -748,9 +757,15 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private void updateAction() {
                 boolean build = mode == StructureOperation.BUILD;
                 boolean confirm = confirmTicks > 0;
-                execute.setText(terminal(confirm ? "confirm" : build ? "build_now" : "dismantle"));
-                execute.getStyle()
-                        .tooltips(terminal(confirm ? "confirm_hint" : build ? "build_hint" : "demolish_hint"));
+                if (build) {
+                    execute.setText(terminal(replaceMode ? "replace_now" : "build_now"));
+                    var hint = terminal(replaceMode ? "replace_hint" : "build_hint");
+                    if (noHatchMode) execute.getStyle().tooltips(hint, text("casings_hint"));
+                    else execute.getStyle().tooltips(hint);
+                } else {
+                    execute.setText(terminal(confirm ? "confirm" : "dismantle"));
+                    execute.getStyle().tooltips(terminal(confirm ? "confirm_hint" : "demolish_hint"));
+                }
                 execute.textStyle(style -> style.textColor(build ? SUCCESS : DANGER));
             }
 
