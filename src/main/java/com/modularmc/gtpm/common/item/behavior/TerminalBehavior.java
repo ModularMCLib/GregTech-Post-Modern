@@ -268,6 +268,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @Getter
     @SyncToClient
     private @Nullable BatchStatus status;
+    @SyncToClient
+    private @Nullable Component firstProblem;
     @Getter
     @SyncToClient
     private int placed;
@@ -291,7 +293,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
 
     @ClientFieldChangeListener(fieldName = { "replaceMode", "noHatchMode", "structures", "included",
             "preview",
-            "status", "placed", "removed" })
+            "status", "firstProblem", "placed", "removed" })
     public void onTerminalChanged() {
         refreshUI = true;
     }
@@ -300,6 +302,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             "selectedStructures" })
     public void onSelectionChanged() {
         status = null;
+        firstProblem = null;
         initialize(openedController.getDefinition());
         refresh();
     }
@@ -313,6 +316,13 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             status = result.status();
             placed = result.placed();
             removed = result.removed();
+            firstProblem = null;
+            for (var structure : result.structures()) {
+                if (!structure.problems().isEmpty()) {
+                    firstProblem = structure.problems().getFirst().message();
+                    break;
+                }
+            }
             player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_result",
                     Component
                             .translatable("gtpm.multiblock.autobuild.status." + status.name().toLowerCase(Locale.ROOT)),
@@ -404,6 +414,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @ServerFieldChangeListener(fieldName = { "replaceMode", "noHatchMode" })
     public void onBuildOptionsChanged() {
         status = null;
+        firstProblem = null;
         refresh();
     }
 
@@ -617,16 +628,16 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                         () -> change(() -> mode = mode == StructureOperation.BUILD ?
                                 StructureOperation.DEMOLISH : StructureOperation.BUILD),
                         required);
-                options.toggle(text("replace"), replaceMode, () -> {
-                    confirmTicks = 0;
-                    replaceMode = !replaceMode;
-                    rebuildOptions();
-                });
-                options.toggle(text("casings"), noHatchMode, () -> {
-                    confirmTicks = 0;
-                    noHatchMode = !noHatchMode;
-                    rebuildOptions();
-                });
+                if (mode == StructureOperation.BUILD) {
+                    options.toggle(text("replace"), replaceMode, () -> {
+                        replaceMode = !replaceMode;
+                        rebuildOptions();
+                    });
+                    options.casings(noHatchMode, () -> {
+                        noHatchMode = !noHatchMode;
+                        rebuildOptions();
+                    });
+                }
                 if (definition.isAllowFlip()) {
                     options.row(text("flip", text(structure.flipMode() ? "on" : "off")),
                             () -> change(() -> flipMode = !flipMode));
@@ -643,7 +654,10 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 int bottom = layout.height() - layout.inset();
                 int footer = bottom - ROW - GAP - 10;
                 UITemplate.setBounds(result, layout.sideX(), footer, layout.sidebar(), 10);
-                result.textStyle(style -> style.textColor(expanded ? 0xffffffff : INK).textShadow(expanded));
+                int normal = expanded ? 0xffffffff : INK;
+                int warning = expanded ? 0xffff9388 : DANGER;
+                result.textStyle(style -> style.textColor(firstProblem == null ? normal : warning)
+                        .textShadow(expanded));
                 int actionX = layout.sideX();
                 if (definition.isRenderWorldPreview()) {
                     worldVisible = MultiblockInWorldPreviewRenderer.isPreviewVisible(position, name);
@@ -747,7 +761,10 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                                         status.name().toLowerCase(Locale.ROOT)),
                                 placed, removed);
                 result.setValue(feedback);
-                result.getStyle().tooltips(feedback);
+                if (firstProblem == null) result.getStyle().tooltips(feedback);
+                else if (mode == StructureOperation.BUILD && noHatchMode)
+                    result.getStyle().tooltips(feedback, firstProblem, text("casings_hint"));
+                else result.getStyle().tooltips(feedback, firstProblem);
                 updateInteractivity();
             }
 

@@ -119,9 +119,14 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         return button;
     }
 
-    public void toggle(Component name, boolean enabled, Runnable click) {
+    public void casings(boolean enabled, Runnable click) {
+        toggle(text("casings"), enabled, click).getStyle().tooltips(text("casings_hint"));
+    }
+
+    public GTButtonElement toggle(Component name, boolean enabled, Runnable click) {
         var control = row(text("toggle", name, text(enabled ? "on" : "off")), click);
         selected(control, enabled);
+        return control;
     }
 
     public void pair(Component first, Component second, boolean rightSelected, Runnable change, boolean locked) {

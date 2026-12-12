@@ -409,7 +409,7 @@ public final class StructureExportPage extends UIElement {
         var request = info.getStructures().get(name);
         var pattern = owner.getPattern(name);
         options.caption(tr("preview")).getStyle().tooltips(tr("rules"));
-        options.toggle(text("casings"), info.isNoHatchMode(), () -> {
+        options.casings(info.isNoHatchMode(), () -> {
             info.setNoHatchMode(!info.isNoHatchMode());
             reload();
         });

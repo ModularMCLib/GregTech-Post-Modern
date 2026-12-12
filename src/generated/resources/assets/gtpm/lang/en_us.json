@@ -3249,6 +3249,7 @@
     "gtpm.multiblock.configuration.axis.height": "Height",
     "gtpm.multiblock.configuration.axis.width": "Width",
     "gtpm.multiblock.configuration.casings": "No hatches",
+    "gtpm.multiblock.configuration.casings_hint": "Skips hatches. Install required hatches by hand or turn this off before building.",
     "gtpm.multiblock.configuration.close_blocks": "Close blocks",
     "gtpm.multiblock.configuration.compact": "Back",
     "gtpm.multiblock.configuration.dimension": "%s: %s",

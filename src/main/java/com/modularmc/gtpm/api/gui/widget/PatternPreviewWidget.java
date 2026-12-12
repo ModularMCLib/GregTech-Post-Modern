@@ -90,6 +90,10 @@ import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
                        @Variant(id = "casings",
                                 source = "No hatches",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱室")),
+                       @Variant(id = "casings_hint",
+                                source = "Skips hatches. Install required hatches by hand or turn this off before building.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "跳过舱室。请手动补齐所需舱室，或关闭此选项再搭建。")),
                        @Variant(id = "compact",
                                 source = "Back",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "返回")),
@@ -316,7 +320,7 @@ public final class PatternPreviewWidget extends UIElement {
             options.row(text(locked ? "required" : selected ? "selected" : "unselected"),
                     () -> applyChange(() -> info.setIncluded(name, !selected))).setActive(!locked);
         }
-        options.toggle(text("casings"), info.isNoHatchMode(),
+        options.casings(info.isNoHatchMode(),
                 () -> applyChange(() -> info.setNoHatchMode(!info.isNoHatchMode())));
         if (definition.isAllowFlip()) {
             options.row(text("flip", text(structure.flipMode() ? "on" : "off")),
