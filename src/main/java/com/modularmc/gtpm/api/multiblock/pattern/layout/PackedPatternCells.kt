@@ -2,6 +2,8 @@ package com.modularmc.gtpm.api.multiblock.pattern.layout
 
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate
 
+import net.minecraft.core.SectionPos
+
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.objects.AbstractObjectList
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
@@ -174,6 +176,11 @@ class PackedPatternCells internal constructor(source: ObjectList<PatternLayoutCe
 	fun height(index: Int): Int = if (coordinates == null) heights!![index] else coordinate(index, 1, coordinateBits[0])
 
 	fun width(index: Int): Int = if (coordinates == null) widths!![index] else coordinate(index, 2, coordinateBits[0] + coordinateBits[1])
+
+	/** Address inside the source template, independent of the instantiated repeat or module transform. */
+	fun templatePosition(index: Int): Long = SectionPos.asLong(columns[index], rows[index], innerCoordinates[index])
+
+	fun declarationPath(index: Int): String = strings[declarationPathIds[index]]
 
 	fun predicate(index: Int): PatternPredicate {
 		val id = when {

@@ -5,21 +5,18 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
-import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
-import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo;
 
@@ -32,15 +29,10 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIScreen;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
-import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.math.Size;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -52,18 +44,47 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jspecify.annotations.NullMarked;
 
-import java.util.Locale;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
+
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
 
 /** A recipe-viewer page owns its local choices, controls and client scene. */
 @OnlyIn(Dist.CLIENT)
 @NullMarked
 @TransVariants(keyPrefix = "gtpm.multiblock.configuration",
                value = {
+                       @Variant(id = "parameters",
+                                source = "Options",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "参数")),
+                       @Variant(id = "collapse",
+                                source = "Close",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "收起")),
+                       @Variant(id = "flip_name",
+                                source = "Flip",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转")),
+                       @Variant(id = "measure.left",
+                                source = "Left radius",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "左侧距离")),
+                       @Variant(id = "measure.right",
+                                source = "Right radius",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右侧距离")),
+                       @Variant(id = "measure.front",
+                                source = "Front radius",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "前侧距离")),
+                       @Variant(id = "measure.back",
+                                source = "Back radius",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "后侧距离")),
+                       @Variant(id = "measure.up",
+                                source = "Ceiling height",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上方距离")),
+                       @Variant(id = "measure.down",
+                                source = "Floor depth",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下方距离")),
                        @Variant(id = "axis.depth",
                                 source = "Depth",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "深度")),
@@ -76,27 +97,28 @@ import java.util.stream.Stream;
                        @Variant(id = "casings",
                                 source = "No hatches",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱室")),
+                       @Variant(id = "casings_hint",
+                                source = "Skips hatches. Install required hatches by hand or turn this off before building.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "跳过舱室。请手动补齐所需舱室，或关闭此选项再搭建。")),
                        @Variant(id = "compact",
-                                source = "Compact view",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "紧凑视图")),
+                                source = "Back",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "返回")),
                        @Variant(id = "dimension",
                                 source = "%s: %s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s")),
                        @Variant(id = "edit",
                                 source = "Choose blocks",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择方块")),
-                       @Variant(id = "flip",
-                                source = "Flip: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转：%s")),
                        @Variant(id = "fullscreen",
-                                source = "Full screen",
+                                source = "Expand",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "全屏")),
                        @Variant(id = "hatch_tier",
                                 source = "Hatch tier",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "舱室等级")),
                        @Variant(id = "hidden",
-                                source = "Show",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示")),
+                                source = "Project",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "投影")),
                        @Variant(id = "me",
                                 source = "ME",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ME")),
@@ -155,26 +177,24 @@ import java.util.stream.Stream;
                })
 public final class PatternPreviewWidget extends UIElement {
 
-    public static final int WIDTH = 300;
-    public static final int HEIGHT = 200;
+    public static final int WIDTH = MultiblockLayout.WIDTH;
+    public static final int HEIGHT = MultiblockLayout.HEIGHT;
 
     private final MultiblockMachineDefinition definition;
     private final MultiblockInfo info;
     private final UIElement main = new UIElement();
     private final ClientMultiblockPreviewElement preview;
     private final BlockChoiceList blocks;
-    private final GTScrollerViewElement options = new GTScrollerViewElement();
-    private final ObjectList<UIElement> controls = new ObjectArrayList<>();
-    private final ObjectList<GTTextFieldElement> dimensionInputs = new ObjectArrayList<>();
+    private final MultiblockOptions options = new MultiblockOptions();
+    private boolean optionsOpen;
     private final Object2ObjectMap<String, StructureRequest> pendingStructures = new Object2ObjectLinkedOpenHashMap<>();
     private final GTLabelElement title;
     private final GTButtonElement edit;
+    private final GTButtonElement parameters = action(0, 0, 44, text("parameters"), this::toggleOptions);
     private final GTButtonElement fullscreen;
     private final boolean expanded;
-    private boolean editing;
     private int selectedStructure;
-    private int pageWidth = WIDTH;
-    private int pageHeight = HEIGHT;
+    private MultiblockLayout layout = MultiblockLayout.COMPACT;
     private long observedGeneration;
     private int dimensionTicks;
     private boolean refreshOptions;
@@ -194,36 +214,28 @@ public final class PatternPreviewWidget extends UIElement {
         title = label(6, 6, 246, definition.getBlock().getName());
         main.addChild(title);
         preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(initial.value()), false);
-        preview.setOnSelected(this::showCandidates);
         main.addChild(preview);
-        blocks = new BlockChoiceList((group, id) -> changeStructure(structure -> structure.withTierChoice(group, id)));
-        blocks.setDisplay(false);
-        addChild(blocks);
-        options.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
-                .verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
-                .scrollerViewStyle(0));
-        options.viewPort(port -> {
-            port.getLayout().paddingAll(4);
-            port.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
+        edit = button(0, 0, 60, text("edit"));
+        blocks = new BlockChoiceList(preview, edit,
+                (group, id) -> changeStructure(structure -> structure.withTierChoice(group, id)));
+        preview.setActions(menu -> {
+            var cell = preview.primaryCell();
+            if (cell != null) menu.item(PreviewMenu.text("inspect"), () -> showCandidates(cell));
+            if (!edit.isActive()) return;
+            blocks.actions(menu);
+            menu.more(text("title"), this::settings);
         });
+        options.setDisplay(false);
         main.addChild(options);
-        edit = button(238, 4, 16, Component.literal("✎"));
-        edit.getStyle().tooltips(text("edit"));
-        edit.setOnClick(event -> {
-            editing = !editing;
-            edit.setText(Component.literal(editing ? "✘" : "✎"));
-            blocks.setDisplay(editing);
-            if (!editing) blocks.close();
-            event.stopPropagation();
-        });
-        fullscreen = button(256, 4, 16, Component.literal(expanded ? "↙" : "↗"));
+        fullscreen = button(0, 0, 40, text(expanded ? "compact" : "fullscreen"));
         fullscreen.getStyle().tooltips(text(expanded ? "compact" : "fullscreen"));
         fullscreen.setOnClick(event -> {
             if (expanded) Minecraft.getInstance().screen.onClose();
             else openFullscreen();
             event.stopPropagation();
         });
-        main.addChildren(edit, fullscreen);
+        main.addChildren(edit, parameters, fullscreen);
+        parameters.getStyle().zIndex(1);
         title.getStyle().zIndex(1);
         options.getStyle().zIndex(1);
         edit.getStyle().zIndex(1);
@@ -244,43 +256,22 @@ public final class PatternPreviewWidget extends UIElement {
         dimensionTicks = 0;
         refreshOptions = false;
         selectedStructure = 0;
-        editing = false;
-        edit.setText(Component.literal("✎"));
-        blocks.setDisplay(false);
-        blocks.close();
+        optionsOpen = false;
+        options.setDisplay(false);
+        options.verticalScroller.setNormalizedValue(0);
         var resolved = info.resolvePreview();
         observedGeneration = resolved.generation();
         preview.reset(resolved.value());
+        layout.placePreview(preview, false, 0);
         rebuildOptions();
-        blocks.setInteractive(true);
+        edit.setActive(true);
     }
 
     private Size resize(Size screen) {
-        pageWidth = expanded ? screen.getWidth() : Math.min(WIDTH, screen.getWidth());
-        pageHeight = expanded ? screen.getHeight() : Math.min(HEIGHT, screen.getHeight());
-        int headerRight = pageWidth - (expanded ? 4 : 22);
-        title.getLayout().left(expanded ? 8 : 6).top(expanded ? 10 : 6)
-                .width(expanded ? Math.min(220, pageWidth - 130) : headerRight - 48);
-        title.textStyle(style -> style.textColor(expanded ? 0xffffffff : 0xff404040).textShadow(expanded));
-        edit.getLayout().left(headerRight - 40).top(expanded ? 8 : 4);
-        fullscreen.getLayout().left(headerRight - 22).top(expanded ? 8 : 4);
+        layout = MultiblockLayout.fit(screen, expanded);
+        layout.placePage(main, preview, optionsOpen, 0);
         rebuildOptions();
-        return Size.of(pageWidth, pageHeight);
-    }
-
-    private void layoutContent(int optionHeight) {
-        UITemplate.setBounds(main, 0, 0, pageWidth, pageHeight);
-        main.getStyle().backgroundTexture(expanded ? IGuiTexture.EMPTY : GuiTextures.BACKGROUND);
-        preview.setFullscreen(expanded);
-        preview.getLayout().left(expanded ? 0 : 4).top(expanded ? 0 : 20);
-        preview.resize(expanded ? pageWidth : pageWidth - 66, expanded ? pageHeight : pageHeight - 24);
-        options.viewPort(port -> port.getStyle().backgroundTexture(expanded ?
-                new ColorRectTexture(0xA0202020) : GuiTextures.BACKGROUND_INVERSE));
-        UITemplate.setBounds(options, pageWidth - (expanded ? 62 : 58), expanded ? 34 : 20, 54,
-                expanded ? Math.min(optionHeight + 8, pageHeight - 72) : pageHeight - 24);
-        blocks.setFullscreen(expanded);
-        blocks.resize(expanded ? pageWidth - BlockChoiceList.WIDTH - 66 : pageWidth + 4,
-                expanded ? 34 : 20, pageHeight - (expanded ? 38 : 24));
+        return Size.of(layout.width(), layout.height());
     }
 
     private String structureName() {
@@ -315,180 +306,92 @@ public final class PatternPreviewWidget extends UIElement {
         }
     }
 
-    private void rebuildOptions() {
-        options.clearAllScrollViewChildren();
-        controls.clear();
-        dimensionInputs.clear();
-        int width = 44;
-        String name = structureName();
-        var structure = pendingStructures.getOrDefault(name, info.getStructures().get(name));
-        var noHatches = button(0, 0, width, text("casings"));
-        noHatches.textStyle(style -> style.textColor(info.isNoHatchMode() ? 0xff167129 : 0xff404040));
-        noHatches.setOnClick(event -> {
-            applyChange(() -> info.setNoHatchMode(!info.isNoHatchMode()));
-            event.stopPropagation();
-        });
-        options.addScrollViewChild(noHatches);
-        controls.add(noHatches);
-        int y = 20;
-        if (definition.isAllowFlip()) {
-            var flip = button(0, y, width, text("flip", text(structure.flipMode() ? "on" : "off")));
-            flip.setOnClick(event -> {
-                changeStructure(value -> value.withFlipMode(!value.flipMode()));
-                event.stopPropagation();
-            });
-            options.addScrollViewChild(flip);
-            controls.add(flip);
-            y += 20;
+    private void toggleOptions() {
+        optionsOpen = !optionsOpen;
+        options.setDisplay(optionsOpen);
+        parameterButton(parameters, optionsOpen);
+        layout.placePreview(preview, optionsOpen, 0);
+    }
+
+    private void settings(PreviewMenu menu) {
+        menu.item(text(optionsOpen ? "collapse" : "parameters"), this::toggleOptions);
+        menu.toggle(text("casings"), info.isNoHatchMode(), this::toggleCasings);
+        if (definition.isAllowFlip())
+            menu.toggle(text("flip_name"), structure().flipMode(), this::flip);
+        if (definition.getStructureOrder().size() > 1) {
+            int index = 0;
+            for (var name : definition.getStructureOrder()) {
+                int delta = index++ - selectedStructure;
+                menu.item(displayName(name), null, delta == 0, () -> {
+                    switchStructure(delta);
+                    if (!optionsOpen) toggleOptions();
+                });
+            }
         }
+    }
+
+    private StructureRequest structure() {
+        String name = structureName();
+        return pendingStructures.getOrDefault(name, info.getStructures().get(name));
+    }
+
+    private void toggleCasings() {
+        applyChange(() -> info.setNoHatchMode(!info.isNoHatchMode()));
+    }
+
+    private void flip() {
+        changeStructure(value -> value.withFlipMode(!value.flipMode()));
+    }
+
+    private void rebuildOptions() {
+        options.begin(layout.sidebar(), expanded);
+        String name = structureName();
+        var structure = structure();
         var order = definition.getStructureOrder();
         if (order.size() > 1) {
-            addStep(y, width, displayName(name), () -> {
-                selectedStructure = (selectedStructure + order.size() - 1) % order.size();
-                blocks.close();
-                rebuildOptions();
-            }, () -> {
-                selectedStructure = (selectedStructure + 1) % order.size();
-                blocks.close();
-                rebuildOptions();
-            }, true, true);
-            y += 30;
+            options.step(displayName(name), () -> switchStructure(-1), () -> switchStructure(1), true, true);
             boolean selected = info.getIncluded().contains(name);
             boolean required = info.getIncluded().stream()
                     .anyMatch(included -> info.getStructures().get(included).mode() == StructureOperation.BUILD &&
                             definition.getRequiredStructures(included).contains(name));
-            if (!required && (!selected || info.getIncluded().size() > 1)) {
-                var included = button(0, y, width, text(selected ? "selected" : "unselected"));
-                included.setOnClick(event -> {
-                    applyChange(() -> info.setIncluded(name, !selected));
-                    event.stopPropagation();
-                });
-                options.addScrollViewChild(included);
-                controls.add(included);
-                y += 20;
-            }
+            boolean locked = required || selected && info.getIncluded().size() == 1;
+            options.row(text(locked ? "required" : selected ? "selected" : "unselected"),
+                    () -> applyChange(() -> info.setIncluded(name, !selected))).setActive(!locked);
+        }
+        options.casings(info.isNoHatchMode(), this::toggleCasings);
+        if (definition.isAllowFlip()) {
+            options.toggle(text("flip_name"), structure.flipMode(), this::flip);
         }
         var pattern = definition.getPattern(name);
-        var axes = pattern.getSourceDefinition().getAxes();
-        int[] repetitions = structure.repetitions().toIntArray();
-        int[] sizes = pattern.getDimensions(repetitions, structure.choices());
-        for (var repetition : pattern.getRepeatDescriptors()) {
-            if (repetition.minimum() == repetition.maximum()) continue;
-            int index = repetition.index();
-            var axis = PatternAxis.of(switch (repetition.axis()) {
-                case DEPTH -> axes.getDepth();
-                case HEIGHT -> axes.getHeight();
-                case WIDTH -> axes.getWidth();
-            });
-            int[] bounds = repetitions.clone();
-            bounds[index] = repetition.minimum();
-            int minimum = pattern.getDimensions(bounds, structure.choices())[repetition.axis().ordinal()];
-            bounds[index] = repetition.maximum();
-            int maximum = pattern.getDimensions(bounds, structure.choices())[repetition.axis().ordinal()];
-            if (minimum == maximum) continue;
-            var title = text("axis." + axis.name().toLowerCase(Locale.ROOT));
-            options.addScrollViewChild(label(0, y, width, title));
-            var input = new GTTextFieldElement(0, y + 10, width, 12) {
-
-                @Override
-                protected void onRawTextUpdate() {
-                    super.onRawTextUpdate();
-                    dimensionTicks = 5;
-                }
-
-                @Override
-                protected void onMouseWheel(UIEvent event) {
-                    if (isEditable() && !isError()) {
-                        setRawText(Integer.toString(Math.clamp((long) Integer.parseInt(getText()) +
-                                (event.deltaY > 0 ? 1 : -1), minimum, maximum)));
-                        event.stopPropagation();
-                    }
-                }
-            };
-            input.setNumbersOnlyInt(minimum, maximum);
-            input.setText(Integer.toString(sizes[repetition.axis().ordinal()]), false);
-            input.setTextResponder(value -> {
-                var current = pendingStructures.getOrDefault(name, info.getStructures().get(name));
-                int[] resized = pattern.resizeLayout(current.repetitions().toIntArray(), current.choices(), index,
-                        Integer.parseInt(value));
-                pendingStructures.put(name, new BatchPlanner().normalizeChoices(definition,
-                        current.withRepetitions(new IntArrayList(resized))));
-            });
-            input.textFieldStyle(style -> style.fontSize(8).textColor(0xff404040).textShadow(false)
-                    .focusOverlay(IGuiTexture.EMPTY));
-            input.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE).tooltips(Component.empty());
-            options.addScrollViewChild(input);
-            dimensionInputs.add(input);
-            controls.add(input);
-            y += 30;
-        }
-        for (var choice : pattern.getChoiceDescriptors()) {
-            var values = choice.alternatives();
-            int index = values.indexOf(structure.choices().getOrDefault(choice.path(), values.getFirst()));
-            addStep(y, width, text("variant_index", index + 1, values.size()),
-                    () -> changeStructure(value -> value.withChoice(choice.path(), values.get(index - 1))),
-                    () -> changeStructure(value -> value.withChoice(choice.path(), values.get(index + 1))),
-                    index > 0, index + 1 < values.size());
-            y += 30;
-        }
-        var measurementValues = pattern.getMeasurementValues(structure.choices());
-        for (var measurement : pattern.getMeasurements()) {
-            String key = "@measure:" + measurement.getParameter();
-            int value = measurementValues.getInt(measurement.getParameter());
-            addStep(y, width, Component.literal(measurement.getParameter() + ": " + value),
-                    () -> changeStructure(current -> current.withChoice(key, Integer.toString(value - 1))),
-                    () -> changeStructure(current -> current.withChoice(key, Integer.toString(value + 1))),
-                    value > measurement.getMinimum(), value < measurement.getMaximum());
-            y += 30;
-        }
-        var layout = pattern.expandLayout(repetitions, structure.choices());
-        for (var instance : layout.getModuleChoices()) {
-            var candidates = instance.getDescriptor().getCandidates();
-            int index = candidates.indexOf(instance.getSelection());
-            addStep(y, width, Component.literal(instance.getDescriptor().getId() + ": " + instance.getSelection()),
-                    () -> changeStructure(current -> current.withChoice(instance.getPath(), candidates.get(index - 1))),
-                    () -> changeStructure(current -> current.withChoice(instance.getPath(), candidates.get(index + 1))),
-                    index > 0, index + 1 < candidates.size());
-            y += 30;
-        }
-        options.viewContainer.getLayout().width(width).height(y);
+        options.parameters(pattern, structure.repetitions().toIntArray(), structure.choices(),
+                Reference2IntMaps.emptyMap(), (dimension, value) -> {
+                    var current = pendingStructures.getOrDefault(name, info.getStructures().get(name));
+                    int[] resized = pattern.resizeLayout(current.repetitions().toIntArray(), current.choices(),
+                            dimension.index(), value);
+                    pendingStructures.put(name, BatchPlanner.normalizeChoices(pattern,
+                            current.withRepetitions(new IntArrayList(resized))));
+                }, (key, value) -> changeStructure(current -> current.withChoice(key, value)),
+                () -> dimensionTicks = 5);
         var choices = new BatchPlanner().activeTierChoiceOptions(definition, info.getStructures().get(name));
-        blocks.setChoices(choices, structure.tierChoices());
-        boolean available = !choices.isEmpty();
-        edit.setActive(available);
-        if (!available) {
-            editing = false;
-            edit.setText(Component.literal("✎"));
-            blocks.setDisplay(false);
-            blocks.close();
-        }
-        layoutContent(y);
+        options.finish(layout.sideX(), layout.top(), layout.contentHeight());
+        blocks.configure(choices, structure.tierChoices());
+        layout.placeHeader(title, edit, parameters, fullscreen, true, optionsOpen, !choices.isEmpty());
     }
 
-    private void addStep(int y, int width, Component name, Runnable previous, Runnable next, boolean hasPrevious,
-                         boolean hasNext) {
-        options.addScrollViewChild(label(0, y, width, name));
-        var back = button(0, y + 10, 16, Component.literal("◀"));
-        back.setActive(hasPrevious);
-        back.setOnClick(event -> {
-            previous.run();
-            event.stopPropagation();
-        });
-        var forward = button(width - 16, y + 10, 16, Component.literal("▶"));
-        forward.setActive(hasNext);
-        forward.setOnClick(event -> {
-            next.run();
-            event.stopPropagation();
-        });
-        options.addScrollViewChildren(back, forward);
-        if (hasPrevious) controls.add(back);
-        if (hasNext) controls.add(forward);
+    private void switchStructure(int delta) {
+        selectedStructure = Math.floorMod(selectedStructure + delta, definition.getStructureOrder().size());
+        options.verticalScroller.setNormalizedValue(0);
+        rebuildOptions();
     }
 
     private void openFullscreen() {
         var client = Minecraft.getInstance();
         var parent = client.screen;
         var root = new PatternPreviewWidget(info, true);
+        root.selectedStructure = selectedStructure;
+        root.optionsOpen = optionsOpen;
+        root.options.setDisplay(optionsOpen);
+        root.preview.copyNavigationFrom(preview);
         root.pendingStructures.putAll(pendingStructures);
         root.dimensionTicks = dimensionTicks;
         pendingStructures.clear();
@@ -498,6 +401,10 @@ public final class PatternPreviewWidget extends UIElement {
 
             @Override
             public void onClose() {
+                selectedStructure = root.selectedStructure;
+                optionsOpen = root.optionsOpen;
+                options.setDisplay(optionsOpen);
+                preview.copyNavigationFrom(root.preview);
                 pendingStructures.putAll(root.pendingStructures);
                 dimensionTicks = root.dimensionTicks;
                 root.pendingStructures.clear();
@@ -518,13 +425,13 @@ public final class PatternPreviewWidget extends UIElement {
         if (dimensionTicks > 0) {
             String name = structureName();
             pendingStructures.put(name,
-                    new BatchPlanner().normalizeChoices(definition,
+                    BatchPlanner.normalizeChoices(definition.getPattern(name),
                             update.apply(pendingStructures.getOrDefault(name, info.getStructures().get(name)))));
             dimensionTicks = 5;
             rebuildOptions();
             return;
         }
-        applyChange(() -> info.setStructure(new BatchPlanner().normalizeChoices(definition,
+        applyChange(() -> info.setStructure(BatchPlanner.normalizeChoices(definition.getPattern(structureName()),
                 update.apply(info.getStructures().get(structureName())))));
     }
 
@@ -545,9 +452,9 @@ public final class PatternPreviewWidget extends UIElement {
         var resolved = info.resolvePreview();
         observedGeneration = resolved.generation();
         preview.setPreview(resolved.value());
-        if (dimensionInputs.stream().anyMatch(GTTextFieldElement::isFocused)) refreshOptions = true;
+        if (options.editing()) refreshOptions = true;
         else rebuildOptions();
-        blocks.setInteractive(true);
+        edit.setActive(true);
     }
 
     private void showFailure(RuntimeException exception) {
@@ -555,48 +462,21 @@ public final class PatternPreviewWidget extends UIElement {
         GTPM.LOGGER.error("Failed to resolve multiblock preview for {}", definition.getId(), exception);
         preview.setPreview(new StructurePreview(definition.getId(), "reload-" + observedGeneration, false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of()));
-        blocks.setInteractive(false);
-        controls.forEach(button -> button.setActive(false));
-    }
-
-    private static GTButtonElement button(int x, int y, int width, Component text) {
-        var button = new GTButtonElement(x, y, width, 16);
-        button.setButtonTexture(GuiTextures.VANILLA_BUTTON).setText(text);
-        button.getLayout().paddingAll(0);
-        button.text.getLayout().widthPercent(100).heightPercent(100).marginAll(0).minWidth(0);
-        button.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8)
-                .textColor(0xff404040).textShadow(false).textWrap(TextWrap.HIDE));
-        button.getStyle().tooltips(text);
-        return button;
-    }
-
-    private static GTLabelElement label(int x, int y, int width, Component text) {
-        var label = new GTLabelElement(x, y, width, 10, text);
-        label.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(9)
-                .textColor(0xff404040).textShadow(false).textWrap(TextWrap.HIDE));
-        label.getStyle().tooltips(text);
-        return label;
-    }
-
-    private static Component text(String key, Object... arguments) {
-        return Component.translatable("gtpm.multiblock.configuration." + key, arguments);
-    }
-
-    private static Component displayName(String name) {
-        return name.equals(MultiblockControllerMachine.DEFAULT_STRUCTURE) ? text("main") : Component.translatable(name);
+        edit.setActive(false);
+        options.interactive(false);
     }
 
     @Override
     public void screenTick() {
         super.screenTick();
-        if (dimensionTicks > 0 && dimensionInputs.stream().noneMatch(GTTextFieldElement::isError) &&
+        if (dimensionTicks > 0 && !options.hasError() &&
                 --dimensionTicks == 0) {
             applyChange(() -> {
                 pendingStructures.values().forEach(info::setStructure);
                 pendingStructures.clear();
             });
         }
-        if (refreshOptions && dimensionInputs.stream().noneMatch(GTTextFieldElement::isFocused)) {
+        if (refreshOptions && !options.editing()) {
             refreshOptions = false;
             rebuildOptions();
         }

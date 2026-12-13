@@ -11,12 +11,18 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo;
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel;
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview;
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewOutlines;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection;
+import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume;
+import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView;
+import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks;
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
@@ -38,8 +44,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +59,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -64,7 +70,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import lombok.Setter;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -79,72 +85,6 @@ import java.util.function.Consumer;
  */
 @TransVariants(keyPrefix = "gtpm.multiblock",
                value = {
-                       @Variant(id = "preview.button.flip.false",
-                                source = "F-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻-")),
-                       @Variant(id = "preview.button.flip.true",
-                                source = "F+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻+")),
-                       @Variant(id = "preview.button.me.false",
-                                source = "A-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "AE-")),
-                       @Variant(id = "preview.button.me.true",
-                                source = "A+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "AE+")),
-                       @Variant(id = "preview.button.mode.build",
-                                source = "B",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搭")),
-                       @Variant(id = "preview.button.mode.demolish",
-                                source = "D",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "拆")),
-                       @Variant(id = "preview.button.mode.locked",
-                                source = "B!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搭!")),
-                       @Variant(id = "preview.button.no_hatch.false",
-                                source = "H-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱-")),
-                       @Variant(id = "preview.button.no_hatch.true",
-                                source = "H+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱+")),
-                       @Variant(id = "preview.button.repeat",
-                                source = "R:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重:%s")),
-                       @Variant(id = "preview.button.repeat_none",
-                                source = "R:-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重:-")),
-                       @Variant(id = "preview.button.repeat_unit",
-                                source = "U:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "段:%s")),
-                       @Variant(id = "preview.button.replace.false",
-                                source = "X-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替-")),
-                       @Variant(id = "preview.button.replace.true",
-                                source = "X+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替+")),
-                       @Variant(id = "preview.button.selected.false",
-                                source = "-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "-")),
-                       @Variant(id = "preview.button.selected.locked",
-                                source = "Lock",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锁")),
-                       @Variant(id = "preview.button.selected.true",
-                                source = "+",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "+")),
-                       @Variant(id = "preview.button.tier_group",
-                                source = "T:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "组:%s")),
-                       @Variant(id = "preview.button.tier_group_none",
-                                source = "T:-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "组:-")),
-                       @Variant(id = "preview.button.tier_value",
-                                source = "V:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "级:%s")),
-                       @Variant(id = "preview.button.tier_value_none",
-                                source = "V:-",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "级:-")),
-                       @Variant(id = "preview.button.unavailable",
-                                source = "!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "!")),
                        @Variant(id = "preview.cell.action.clear_for_air",
                                 source = "clear for air",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "清空为空气")),
@@ -185,60 +125,18 @@ import java.util.function.Consumer;
                                 source = "West",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "西")),
                        @Variant(id = "preview.rotate",
-                                source = "Click and drag to rotate",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "左键拖拽以旋转")),
-                       @Variant(id = "preview.select",
-                                source = "Right-click to check candidates",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击方块以查看其他可选方块")),
-                       @Variant(id = "preview.tooltip.flip",
-                                source = "Flip this structure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转此结构")),
-                       @Variant(id = "preview.tooltip.me",
-                                source = "Real execution uses ME first, then player inventory; XEI does not query the network",
+                                source = "Drag with the right button to rotate",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住右键拖动以旋转")),
+                       @Variant(id = "preview.box",
+                                source = "Drag between blocks. Scroll to adjust depth. Shift adds and Ctrl toggles.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "实际执行优先使用 AE，再使用玩家物品栏；XEI 不查询网络")),
-                       @Variant(id = "preview.tooltip.mode",
-                                source = "Switch between build and demolition",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换搭建或拆除模式")),
-                       @Variant(id = "preview.tooltip.mode_locked",
-                                source = "Required by a selected build structure and locked to build mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "此结构是已选搭建结构的必需依赖，已锁定为搭建模式")),
-                       @Variant(id = "preview.tooltip.no_hatch",
-                                source = "Exclude all hatches and fill with original non-hatch candidates; skip hatch-only positions",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "排除所有舱室，使用原有非舱室候选补位；仅含舱室的位置跳过")),
-                       @Variant(id = "preview.tooltip.repeat",
-                                source = "Change this unit's repetition count",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "调整此结构段的重复次数")),
-                       @Variant(id = "preview.tooltip.repeat_unit",
-                                source = "Select a repeatable pattern unit",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择可重复结构段")),
-                       @Variant(id = "preview.tooltip.replace",
-                                source = "Allow replacing occupied targets",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许替换已占用目标")),
-                       @Variant(id = "preview.tooltip.selected",
-                                source = "Include or exclude this structure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加入或移除此结构")),
-                       @Variant(id = "preview.tooltip.selected_locked",
-                                source = "Required by a selected build structure and cannot be removed",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "此结构是已选搭建结构的必需依赖，无法移除")),
-                       @Variant(id = "preview.tooltip.structure",
-                                source = "Select the structure to configure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择要配置的结构")),
-                       @Variant(id = "preview.tooltip.tier_group",
-                                source = "Select a tiered block group",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择等级方块组")),
-                       @Variant(id = "preview.tooltip.tier_group_selected",
-                                source = "Tier group: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "等级组：%s")),
-                       @Variant(id = "preview.tooltip.tier_value",
-                                source = "Select an exact legal tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择严格合法等级")),
-                       @Variant(id = "preview.tooltip.tier_value_selected",
-                                source = "Exact tier candidate: %s (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精确等级候选：%s（%s）")),
+                                                            text = "拖动选择两个角，滚轮调整深度。Shift 追加，Ctrl 切换。")),
+                       @Variant(id = "preview.selected",
+                                source = "%s selected",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已选 %s 格")),
+                       @Variant(id = "preview.linked",
+                                source = "%s more linked",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "另有 %s 格联动")),
                        @Variant(id = "preview.zoom",
                                 source = "Scroll to zoom, or middle-click and drag to pan",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "滚轮缩放，中键拖动以平移")),
@@ -246,27 +144,47 @@ import java.util.function.Consumer;
                                 source = "Main structure",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "主体结构")),
                        @Variant(id = "preview.button.hatches",
-                                source = "H",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "舱")),
+                                source = "Ports",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "舱位")),
                        @Variant(id = "preview.button.layer",
-                                source = "L:%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层:%s")),
+                                source = "Y %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层 %s")),
                        @Variant(id = "preview.button.layer_all",
-                                source = "L:*",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层:*")),
+                                source = "All",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "全部层")),
                        @Variant(id = "preview.button.structure",
-                                source = "S",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "构")),
+                                source = "One",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "聚焦")),
                        @Variant(id = "preview.button.structure_all",
-                                source = "S:*",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "构:*")),
+                                source = "All",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合并")),
+                       @Variant(id = "preview.button.reset",
+                                source = "Reset",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "复位")),
+                       @Variant(id = "preview.tooltip.previous",
+                                source = "Previous layer",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上一层")),
+                       @Variant(id = "preview.tooltip.next",
+                                source = "Next layer",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下一层")),
+                       @Variant(id = "preview.tooltip.reset",
+                                source = "Reset camera and show all layers",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重置视角并显示全部层")),
                        @Variant(id = "preview.cell.conflict",
                                 source = "Conflicting structure targets",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构目标冲突")),
-                       @Variant(id = "preview.cell.contribution",
-                                source = "%s -> %s [%s], cell %s/%s/%s/%s/%s",
+                       @Variant(id = "preview.cell.hint",
+                                source = "Right-click · Shift for details",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s → %s［%s］，单元 %s/%s/%s/%s/%s")),
+                                                            text = "右键操作 · Shift 查看详情")),
+                       @Variant(id = "preview.cell.contribution",
+                                source = "%s → %s [%s]",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "%s → %s［%s］")),
+                       @Variant(id = "preview.cell.address",
+                                source = "Section %s · Repeat %s · Slice %s · Row %s · Column %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "第 %s 段 · 第 %s 次 · 第 %s 层 · %s 行 %s 列")),
                        @Variant(id = "preview.cell.demolition",
                                 source = "Demolition target",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "拆除目标")),
@@ -298,19 +216,14 @@ import java.util.function.Consumer;
                                 source = "Highlight positions that accept hatches",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "高亮可以替换为舱室的位置")),
                        @Variant(id = "preview.tooltip.layer",
-                                source = "Cycle visible layers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换可见层")),
-                       @Variant(id = "preview.tooltip.next_materials",
-                                source = "Next materials",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下一页材料")),
-                       @Variant(id = "preview.tooltip.previous_materials",
-                                source = "Previous materials",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上一页材料")),
+                                source = "Show all layers or start from the bottom",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示全部层或从底层开始查看")),
                })
 @OnlyIn(Dist.CLIENT)
 @NullMarked
 public final class ClientMultiblockPreviewElement extends UIElement {
 
+    private static final int TOOLBAR_HEIGHT = 22;
     private static final int MATERIAL_BAR_HEIGHT = 24;
 
     private PreviewVisibility state;
@@ -320,33 +233,42 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     private final PreviewScene scene;
     private final GTScrollerViewElement materialViewport;
     private final UIElement predicateViewport = new UIElement();
-    private final Object2ObjectMap<GTItemSlotElement, List<ItemStack>> predicateItems = new Object2ObjectLinkedOpenHashMap<>();
+    private final Object2ObjectMap<GTItemSlotElement, ObjectList<ItemStack>> predicateItems = new Object2ObjectLinkedOpenHashMap<>();
     private @Nullable Consumer<ItemStack> updateJEIMaterial;
     private @Nullable Consumer<ItemStack> updateJEIPredicate;
     private final ObjectList<GTItemSlotElement> materialSlots = new ObjectArrayList<>();
-    private ObjectList<List<ItemStack>> materialCandidates = ObjectList.of();
+    private ObjectList<ObjectList<ItemStack>> materialCandidates = ObjectList.of();
     private final GTButtonElement focusButton;
     private final GTButtonElement layerButton;
     private final GTButtonElement hatchButton;
+    private final GTButtonElement resetButton;
     private final GTLabelElement diagnosticLabel;
     private final boolean showAvailability;
-    @Setter
-    private @Nullable Consumer<Cell> onSelected;
+    private final PreviewMenu menu = new PreviewMenu();
+    private @Nullable Consumer<PreviewMenu> actions;
+    private @Nullable Runnable onSelectionChanged;
     private float sceneAspect;
     private final Long2ObjectMap<StructurePreview.Cell> sceneCells = new Long2ObjectOpenHashMap<>();
     private final LongList loadedPositions = new LongArrayList();
-    private final LongList hatchPositions = new LongArrayList();
+    private final PreviewSelection selection = new PreviewSelection();
+    private TemplateLinks links = TemplateLinks.EMPTY;
+    private final GTLabelElement linkedCount = new GTLabelElement(7, TOOLBAR_HEIGHT + 14, 110, 10, Component.empty());
+    private final PreviewOutlines outlines = new PreviewOutlines();
+    private @Nullable SelectionVolume dragSize;
+    private final GTLabelElement selectedCount = new GTLabelElement(7, TOOLBAR_HEIGHT + 4, 92, 10, Component.empty());
     private LongList renderedPositions = LongList.of();
     private final PreviewCellRenderHook renderHook = new PreviewCellRenderHook();
     private long renderedViewRevision;
     private @Nullable BlockState cameraControllerState;
     private boolean removed;
     private boolean fullscreen;
+    private boolean spacesOnly;
     private long iconCycle = -1;
 
-    public ClientMultiblockPreviewElement(int width, int height, PreviewVisibility state,
+    public ClientMultiblockPreviewElement(int width, int height, PreviewVisibility initial,
                                           boolean showAvailability) {
-        this.state = state;
+        // Cached recipe pages replace state on reset. All callbacks must read the live field.
+        state = initial;
         this.showAvailability = showAvailability;
         getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
         layout(layout -> {
@@ -362,16 +284,24 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         sourceLevel = clientLevel;
         previewLevel = new MultiblockPreviewLevel(clientLevel);
 
-        int sceneHeight = height - MATERIAL_BAR_HEIGHT;
+        int sceneHeight = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT;
         sceneAspect = (float) width / sceneHeight;
-        scene = new PreviewScene(0, 0, width, sceneHeight);
+        scene = new PreviewScene(0, TOOLBAR_HEIGHT, width, sceneHeight, selection, this::selectionChanged,
+                this::openMenu);
         scene.setAllowXEILookup(false);
         scene.setRenderFacing(false);
         scene.setRenderSelect(false);
-        scene.setAfterWorldRender(ignored -> renderHatchOutlines());
-        scene.setOnSelected((pos, facing) -> selectCell(pos));
+        scene.setAfterWorldRender(ignored -> outlines.draw(selection, state.isHighlightHatches(), scene.activeVolume(),
+                scene.selectionMode()));
         scene.addEventListener(UIEvents.HOVER_TOOLTIPS, this::addCellTooltips);
         addChild(scene);
+        selectedCount.setFontSize(8).setTextColor(0xff8effbb).setTextShadow(true);
+        selectedCount.setAllowHitTest(false);
+        selectedCount.setDisplay(false);
+        linkedCount.setFontSize(8).setTextColor(0xffd2a8ff).setTextShadow(true);
+        linkedCount.setAllowHitTest(false);
+        linkedCount.setDisplay(false);
+        addChildren(selectedCount, linkedCount);
 
         materialViewport = new GTScrollerViewElement(3, height - MATERIAL_BAR_HEIGHT + 1, width - 6, 22);
         materialViewport.scrollerStyle(style -> style.mode(ScrollerMode.HORIZONTAL)
@@ -403,34 +333,36 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         }
         addChild(materialViewport);
 
-        focusButton = navigationButton(width - 22, 4, "gtpm.multiblock.preview.tooltip.focus");
-        focusButton.setOnClick(event -> {
+        var previous = navigationButton(4, 16, "previous", () -> moveLayer(-1));
+        MultiblockWidgets.icon(previous, GuiTextures.BUTTON_LEFT);
+        layerButton = navigationButton(22, 38, "layer", () -> moveLayer(state.isAllLayers() ? 1 : 0));
+        var next = navigationButton(62, 16, "next", () -> moveLayer(1));
+        MultiblockWidgets.icon(next, GuiTextures.BUTTON_RIGHT);
+        focusButton = navigationButton(width - 94, 24, "focus", () -> {
             state.focusNext();
             rebuildRenderedCore(false);
             updateNavigationText();
-            event.stopPropagation();
         });
-        addChild(focusButton);
-
-        layerButton = navigationButton(width - 22, 24, "gtpm.multiblock.preview.tooltip.layer");
-        layerButton.setOnClick(event -> {
-            state.layerNext();
-            rebuildRenderedCore(false);
-            updateNavigationText();
-            event.stopPropagation();
-        });
-        addChild(layerButton);
-
-        hatchButton = navigationButton(width - 22, 44, "gtpm.multiblock.preview.tooltip.hatches");
-        hatchButton.setText(Component.translatable("gtpm.multiblock.preview.button.hatches"));
-        hatchButton.setOnClick(event -> {
+        hatchButton = navigationButton(width - 68, 31, "hatches", () -> {
             state.setHighlightHatches(!state.isHighlightHatches());
             updateNavigationText();
-            event.stopPropagation();
         });
-        addChild(hatchButton);
+        hatchButton.setText(Component.translatable("gtpm.multiblock.preview.button.hatches"));
+        resetButton = navigationButton(width - 35, 31, "reset", () -> {
+            if (cameraControllerState != null) orientCamera(cameraControllerState);
+            state.showAllLayers();
+            clearSelection();
+            rebuildRenderedCore(true);
+            updateNavigationText();
+        });
+        resetButton.setText(Component.translatable("gtpm.multiblock.preview.button.reset"));
+        resetButton.getStyle().tooltips(Component.translatable("gtpm.multiblock.preview.tooltip.reset"),
+                Component.translatable("gtpm.multiblock.preview.box"),
+                Component.translatable("gtpm.multiblock.preview.rotate"),
+                Component.translatable("gtpm.multiblock.preview.zoom"));
+        addChildren(previous, layerButton, next, focusButton, hatchButton, resetButton);
 
-        diagnosticLabel = new GTLabelElement(8, sceneHeight - 14, width - 16, 10, Component.empty());
+        diagnosticLabel = new GTLabelElement(8, height - MATERIAL_BAR_HEIGHT - 14, width - 16, 10, Component.empty());
         diagnosticLabel.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8));
         diagnosticLabel.setTextColor(0xffff6060);
         diagnosticLabel.setTextShadow(true);
@@ -439,7 +371,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         addChild(diagnosticLabel);
 
         predicateViewport.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
-                .left(4).top(4).width(18).height(sceneHeight - 8));
+                .left(4).top(TOOLBAR_HEIGHT + 4).width(18).height(sceneHeight - 8));
         predicateViewport.setOverflowVisible(false);
         predicateViewport.setAllowHitTest(false);
         predicateViewport.setDisplay(false);
@@ -449,17 +381,25 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     public void resize(int width, int height) {
+        menu.close();
         getLayout().width(width).height(height);
-        int sceneHeight = height - (fullscreen ? 0 : MATERIAL_BAR_HEIGHT);
+        int sceneHeight = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT;
         sceneAspect = (float) width / sceneHeight;
         scene.getLayout().width(width).height(sceneHeight);
         materialViewport.getLayout().top(height - MATERIAL_BAR_HEIGHT + 1).width(width - 6);
-        focusButton.getLayout().left(width - (fullscreen ? 108 : 22)).top(fullscreen ? 8 : 4);
-        layerButton.getLayout().left(width - (fullscreen ? 88 : 22)).top(fullscreen ? 8 : 24);
-        hatchButton.getLayout().left(width - (fullscreen ? 68 : 22)).top(fullscreen ? 8 : 44);
+        focusButton.getLayout().left(width - 94);
+        hatchButton.getLayout().left(width - 68);
+        resetButton.getLayout().left(width - 35);
         diagnosticLabel.getLayout().top(height - MATERIAL_BAR_HEIGHT - 14).width(width - 16);
         layoutCandidates(height);
-        fitCamera();
+        // LDLib reinitializes the cached recipe UI when returning from full screen. Its children
+        // keep their view state, but onRemoved has already disposed the preview world and renderer.
+        if (removed && getModularUI() != null && !getModularUI().isRemoved()) {
+            removed = false;
+            rebuildForLevel(Minecraft.getInstance().level);
+        } else if (!removed) {
+            fitCamera();
+        }
     }
 
     public void setFullscreen(boolean fullscreen) {
@@ -469,13 +409,28 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     public void setPreview(StructurePreview preview) {
+        setPreview(preview, false, TemplateLinks.EMPTY);
+    }
+
+    public void setPreview(StructurePreview preview, boolean spacesOnly, TemplateLinks links) {
+        menu.close();
+        this.links = links;
+        if (this.spacesOnly != spacesOnly) {
+            clearSelection();
+            this.spacesOnly = spacesOnly;
+            materialViewport.setDisplay(!spacesOnly);
+            hatchButton.setDisplay(!spacesOnly);
+        }
         clearCandidates();
         state.setPreview(preview);
         rebuildPreview(true);
     }
 
     public void reset(StructurePreview preview) {
+        menu.close();
         clearCandidates();
+        selection.clear();
+        links = TemplateLinks.EMPTY;
         state = new PreviewVisibility(preview);
         materialViewport.horizontalScroller.setNormalizedValue(0);
         rebuildPreview(true);
@@ -498,10 +453,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
             BlockState controllerState = null;
             var scenePos = new BlockPos.MutableBlockPos();
             for (StructurePreview.Cell cell : state.getPreview().cells()) {
-                if (cell.renderState().isAir()) continue;
-                long packedPos = BlockPos.offset(cell.relativePos().asLong(), 0, 64, 0);
+                if (cell.renderState().isAir() != spacesOnly) continue;
+                long packedPos = PreviewSelection.scenePosition(cell.relativePos());
                 scenePos.set(packedPos);
-                MultiblockBlockInfo blockInfo = cell.renderInfo().createBlockInfo();
+                var blockInfo = spacesOnly ? SpaceView.marker(cell) : cell.renderInfo().createBlockInfo();
                 previewLevel.addBlock(scenePos, blockInfo);
                 if (cell.worldPos() != null) {
                     previewLevel.copyMachineAppearance(sourceLevel, cell.worldPos(), scenePos);
@@ -543,18 +498,17 @@ public final class ClientMultiblockPreviewElement extends UIElement {
 
     private void rebuildRenderedCore(boolean resetCamera) {
         var visible = state.visibleCells();
-        hatchPositions.clear();
+        outlines.clear();
         var rendered = new LongArrayList(visible.size());
         for (var cell : visible) {
-            if (cell.renderState().isAir()) continue;
-            long pos = BlockPos.offset(cell.relativePos().asLong(), 0, 64, 0);
+            if (cell.renderState().isAir() != spacesOnly) continue;
+            long pos = PreviewSelection.scenePosition(cell.relativePos());
             rendered.add(pos);
-            if (cell.contributions().stream()
-                    .anyMatch(StructurePreview.Contribution::hatchReplaceable)) {
-                hatchPositions.add(pos);
-            }
+            outlines.add(pos, cell);
         }
         renderedPositions = rendered;
+        selection.retainVisible(rendered);
+        updateSelection();
         scene.setBlocks(rendered, renderHook, resetCamera);
         if (resetCamera) fitCamera();
         renderedViewRevision = state.getViewRevision();
@@ -592,7 +546,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         predicateViewport.setDisplay(false);
     }
 
-    public void addCandidates(List<ItemStack> items, List<Component> tooltips) {
+    public void addCandidates(ObjectList<ItemStack> items, ObjectList<Component> tooltips) {
         if (items.isEmpty()) return;
         var slot = new GTItemSlotElement();
         slot.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).width(18).height(18));
@@ -606,13 +560,13 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     private void layoutCandidates(int previewHeight) {
-        int rows = Math.max(1, (previewHeight - MATERIAL_BAR_HEIGHT - (fullscreen ? 38 : 8)) / 18);
+        int rows = Math.max(1, (previewHeight - MATERIAL_BAR_HEIGHT - TOOLBAR_HEIGHT - 8) / 18);
         int index = 0;
         for (var slot : predicateItems.keySet()) {
             slot.getLayout().left(index / rows * 18).top(index % rows * 18);
             index++;
         }
-        predicateViewport.getLayout().left(fullscreen ? 8 : 4).top(fullscreen ? 34 : 4)
+        predicateViewport.getLayout().left(4).top(TOOLBAR_HEIGHT + 4)
                 .width(Math.ceilDiv(index, rows) * 18).height(Math.min(index, rows) * 18);
     }
 
@@ -621,7 +575,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         materialViewport.clearAllScrollViewChildren();
         materialSlots.clear();
         materialCandidates = state.getPreview().materials().stream()
-                .<List<ItemStack>>map(material -> material.candidates().stream()
+                .<ObjectList<ItemStack>>map(material -> material.candidates().stream()
                         .map(candidate -> candidate
                                 .copyWithCount((int) Math.min(material.required(), Integer.MAX_VALUE)))
                         .collect(ObjectImmutableList.toList()))
@@ -694,50 +648,217 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         }
     }
 
+    /** Invoked on the client thread when the menu opens, so actions see the current selection and page. */
+    /** Open the same floating command surface from an explicit toolbar shortcut. */
+    public void openActions(UIElement anchor, Component title, Consumer<PreviewMenu> actions) {
+        menu.open(anchor, 0, anchor.getContentHeight(), title, actions);
+    }
+
+    public void setActions(Consumer<PreviewMenu> actions) {
+        this.actions = actions;
+    }
+
+    public @Nullable Cell primaryCell() {
+        return selection.positions().isEmpty() ? null : sceneCells.get(selection.primary());
+    }
+
+    /** Snapshot only on command, preserving the most recently picked block as the edit source. */
+    public ObjectList<Cell> selectedCells() {
+        var first = primaryCell();
+        if (first == null) return ObjectList.of();
+        var cells = new ObjectArrayList<Cell>(selection.positions().size());
+        cells.add(first);
+        var positions = selection.positions().iterator();
+        while (positions.hasNext()) {
+            long pos = positions.nextLong();
+            if (pos != selection.primary()) cells.add(sceneCells.get(pos));
+        }
+        return cells;
+    }
+
+    /** Query a void action without copying a potentially volume-sized list of selected cells. */
+    public boolean hasSelectedVoid(boolean unrestricted) {
+        if (!spacesOnly) return false;
+        var positions = selection.positions().iterator();
+        while (positions.hasNext()) {
+            if (SpaceView.unrestricted(sceneCells.get(positions.nextLong())) == unrestricted) return true;
+        }
+        return false;
+    }
+
+    public void clearSelection() {
+        selection.clear();
+        selectionChanged();
+    }
+
     private void addCellTooltips(UIEvent event) {
         BlockPosFace hovered = scene.getLastHoverPosFace();
-        if (hovered == null) return;
+        if (hovered == null || menu.getParent() != null) return;
         Cell cell = sceneCells.get(hovered.pos().asLong());
         if (cell == null) return;
-        ObjectList<Component> tooltips = new ObjectArrayList<>();
-        tooltips.add(cell.renderState().getBlock().getName());
-        tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.position",
-                cell.relativePos().getX(), cell.relativePos().getY(), cell.relativePos().getZ()));
-        for (StructurePreview.Contribution contribution : cell.contributions()) {
-            StructurePreview.CellKey key = contribution.cellKey();
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.contribution",
-                    structureName(contribution.structureName()),
-                    contribution.targetState().getBlock().getName(),
-                    Component.translatable("gtpm.multiblock.preview.cell.action." +
-                            contribution.action().name().toLowerCase(Locale.ROOT)),
-                    key.unitIndex(), key.repetition(), key.innerSlice(), key.row(), key.column()));
-            Direction requiredDirection = contribution.requiredDirection();
-            if (requiredDirection != null) {
-                tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.direction",
-                        Component.translatable("gtpm.multiblock.preview.direction." + requiredDirection.getName())));
+        var tooltips = new ObjectArrayList<Component>();
+        boolean detail = Screen.hasShiftDown();
+        boolean demolition = cell.demolitionTarget();
+        Component name = spacesOnly ? SpaceView.labelFor(cell) : cell.renderState().getBlock().getName();
+        if (!detail && state.getPreview().availabilityKnown() && !cell.conflict() && !demolition)
+            name = name.copy().append(" · ").append(actionName(cell.representative()));
+        tooltips.add(name);
+        var pos = cell.relativePos();
+        tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.position", pos.getX(), pos.getY(), pos.getZ())
+                .withStyle(ChatFormatting.GRAY));
+        if (cell.conflict())
+            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.conflict").withStyle(ChatFormatting.RED));
+        if (demolition)
+            tooltips.add(
+                    Component.translatable("gtpm.multiblock.preview.cell.demolition").withStyle(ChatFormatting.RED));
+        if (detail) {
+            for (var contribution : cell.contributions()) {
+                tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.contribution",
+                        structureName(contribution.structureName()), contribution.targetState().getBlock().getName(),
+                        actionName(contribution)));
+                var key = contribution.cellKey();
+                tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.address", key.unitIndex() + 1,
+                        key.repetition() + 1, key.innerSlice() + 1, key.row() + 1, key.column() + 1)
+                        .withStyle(ChatFormatting.GRAY));
+                Direction direction = contribution.requiredDirection();
+                if (direction != null)
+                    tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.direction",
+                            Component.translatable("gtpm.multiblock.preview.direction." + direction.getName())));
+                if (contribution.hatchReplaceable())
+                    tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hatch_replaceable"));
             }
-        }
-        if (cell.conflict()) {
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.conflict"));
-        }
-        if (cell.demolitionTarget()) {
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.demolition"));
-        }
-        if (cell.contributions().stream().anyMatch(StructurePreview.Contribution::hatchReplaceable)) {
-            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hatch_replaceable"));
+            tooltips.add(PreviewMenu.text("help"));
+        } else {
+            tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hint").withStyle(ChatFormatting.GRAY));
         }
         event.hoverTooltips = new HoverTooltips(tooltips, null, null, ItemStack.EMPTY);
     }
 
-    private void selectCell(BlockPos scenePos) {
-        Cell cell = sceneCells.get(scenePos.asLong());
-        state.setFocusedStructure(cell.representative().structureName());
+    private static Component actionName(StructurePreview.Contribution contribution) {
+        return Component.translatable("gtpm.multiblock.preview.cell.action." +
+                contribution.action().name().toLowerCase(Locale.ROOT));
+    }
+
+    public void setOnSelectionChanged(Runnable changed) {
+        onSelectionChanged = changed;
+    }
+
+    /** An uncommitted predicate must keep its target. Orbit and zoom remain available. */
+    public void setSelectionLocked(boolean locked) {
+        if (scene.isSelectionLocked() == locked) return;
+        scene.setSelectionLocked(locked);
+        for (var control : getChildren()) {
+            if (control instanceof GTButtonElement button && button != hatchButton) button.setActive(!locked);
+        }
+    }
+
+    private void selectionChanged() {
+        clearCandidates();
+        updateSelection();
+        if (onSelectionChanged != null) onSelectionChanged.run();
+    }
+
+    private void updateSelection() {
+        outlines.select(selection.positions());
+        var linked = links.related(selection.positions());
+        for (int i = 0; i < linked.size(); i++) {
+            long pos = linked.getLong(i);
+            var cell = sceneCells.get(pos);
+            if (cell != null && (state.isAllLayers() || cell.relativePos().getY() == state.getVisibleLayer()))
+                outlines.link(pos);
+        }
+        // Hidden layers are affected too. Keep their count visible while the user inspects a slice.
+        linkedCount.setDisplay(!linked.isEmpty());
+        if (!linked.isEmpty())
+            linkedCount.setValue(Component.translatable("gtpm.multiblock.preview.linked", linked.size()));
+        updateSelectionCount();
+    }
+
+    private void updateSelectionCount() {
+        int size = selection.positions().size();
+        selectedCount.setDisplay(size > 0);
+        selectedCount.setTextColor(0xff8effbb);
+        if (size > 0) selectedCount.setValue(Component.translatable("gtpm.multiblock.preview.selected", size));
+    }
+
+    private void openMenu(Vector2f point) {
+        var title = selection.positions().isEmpty() ? PreviewMenu.text("actions") :
+                Component.translatable("gtpm.multiblock.preview.selected", selection.positions().size());
+        menu.open(scene, point.x, point.y, title, list -> {
+            if (actions != null) actions.accept(list);
+            if (scene.isSelectionLocked()) return;
+            var cell = primaryCell();
+            if (cell != null) {
+                list.item(spacesOnly ? SpaceView.textFor("same") : PreviewMenu.text("same"), () -> selectSame(cell));
+                if (state.isAllLayers()) list.item(PreviewMenu.text("only_layer"), () -> {
+                    state.showLayer(cell.relativePos().getY());
+                    rebuildRenderedCore(false);
+                    selectionChanged();
+                    updateNavigationText();
+                });
+            }
+            if (!state.isAllLayers())
+                list.item(Component.translatable("gtpm.multiblock.preview.button.layer_all"),
+                        () -> moveLayer(0));
+            list.more(PreviewMenu.text("select"), this::selectionActions);
+        });
+    }
+
+    private void selectionActions(PreviewMenu list) {
+        list.item(PreviewMenu.text("all"), () -> {
+            selection.select(renderedPositions, PreviewSelection.Mode.REPLACE);
+            selectionChanged();
+        });
+        list.item(PreviewMenu.text("invert"), () -> {
+            selection.select(renderedPositions, PreviewSelection.Mode.TOGGLE);
+            selectionChanged();
+        });
+        list.item(PreviewMenu.text("clear"), () -> {
+            selection.clear();
+            selectionChanged();
+        });
+        var cell = primaryCell();
+        if (cell != null && state.getPreview().structures().size() > 1) list.item(PreviewMenu.text("focus"), () -> {
+            state.setFocusedStructure(cell.representative().structureName());
+            rebuildRenderedCore(false);
+            updateNavigationText();
+        });
+    }
+
+    private void selectSame(Cell cell) {
+        var block = cell.renderState().getBlock();
+        var matches = new LongArrayList();
+        for (int i = 0; i < renderedPositions.size(); i++) {
+            long pos = renderedPositions.getLong(i);
+            var candidate = sceneCells.get(pos);
+            if (spacesOnly ? SpaceView.unrestricted(candidate) == SpaceView.unrestricted(cell) :
+                    candidate.renderState().is(block))
+                matches.add(pos);
+        }
+        long anchor = selection.primary();
+        selection.select(matches, PreviewSelection.Mode.REPLACE);
+        selection.focus(anchor);
+        selectionChanged();
+    }
+
+    private void moveLayer(int delta) {
+        if (delta == 0) state.showAllLayers();
+        else state.stepLayer(delta);
+        rebuildRenderedCore(false);
+        selectionChanged();
+        updateNavigationText();
+    }
+
+    public void copyNavigationFrom(ClientMultiblockPreviewElement other) {
+        selection.copyFrom(other.selection);
+        state.copyNavigationFrom(other.state);
+        if (removed) return;
         rebuildRenderedCore(false);
         updateNavigationText();
-        if (onSelected != null) onSelected.accept(cell);
     }
 
     private void updateNavigationText() {
+        focusButton.setDisplay(state.getPreview().structures().size() > 1);
         String focus = state.getFocusedStructure();
         focusButton.setText(focus == null ?
                 Component.translatable("gtpm.multiblock.preview.button.structure_all") :
@@ -748,7 +869,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         layerButton.setText(state.isAllLayers() ?
                 Component.translatable("gtpm.multiblock.preview.button.layer_all") :
                 Component.translatable("gtpm.multiblock.preview.button.layer", state.getVisibleLayer()));
-        hatchButton.textStyle(style -> style.textColor(state.isHighlightHatches() ? 0xff167129 : 0xff404040));
+        MultiblockWidgets.selected(hatchButton, state.isHighlightHatches());
     }
 
     private static Component structureName(String name) {
@@ -772,7 +893,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
             previewLevel.removeBlock(pos, false);
         }
         loadedPositions.clear();
-        hatchPositions.clear();
+        outlines.clear();
     }
 
     @Override
@@ -799,6 +920,17 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     @Override
     public void drawBackgroundAdditional(GUIContext context) {
         if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(false);
+        var volume = scene.activeVolume();
+        if (volume != dragSize) {
+            dragSize = volume;
+            if (volume == null) updateSelectionCount();
+            else {
+                selectedCount.setDisplay(true);
+                selectedCount.setTextColor(0xffffffff);
+                selectedCount
+                        .setValue(Component.literal(volume.width() + " × " + volume.height() + " × " + volume.depth()));
+            }
+        }
         if (updateJEIMaterial != null) updateJEIMaterial.accept(getHoveredItem(materialViewport));
         if (updateJEIPredicate != null) updateJEIPredicate.accept(getHoveredItem(predicateViewport));
         super.drawBackgroundAdditional(context);
@@ -824,6 +956,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     @Override
     protected void onRemoved() {
         if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(true);
+        menu.close();
         removed = true;
         releaseLoadedBlocks();
         sourceLevel = null;
@@ -832,14 +965,9 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         super.onRemoved();
     }
 
-    private static GTButtonElement navigationButton(int x, int y, String tooltipKey) {
-        GTButtonElement button = new GTButtonElement(x, y, 18, 18);
-        button.getLayout().paddingAll(1);
-        button.text.getLayout().marginAll(0).widthPercent(100).minWidth(0);
-        button.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8)
-                .textColor(0xff404040).textShadow(false).textWrap(TextWrap.HIDE));
-        button.setButtonTexture(GuiTextures.BUTTON);
-        button.style(style -> style.tooltips(Component.translatable(tooltipKey)));
+    private static GTButtonElement navigationButton(int x, int width, String key, Runnable click) {
+        var button = MultiblockWidgets.action(x, 4, width, Component.empty(), click);
+        button.getStyle().tooltips(Component.translatable("gtpm.multiblock.preview.tooltip." + key));
         return button;
     }
 
@@ -849,20 +977,6 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         if (count >= 10_000) return 6;
         if (count >= 1_000) return 3;
         return 0;
-    }
-
-    private void renderHatchOutlines() {
-        if (!state.isHighlightHatches() || hatchPositions.isEmpty()) return;
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        var lines = buffers.getBuffer(RenderType.lines());
-        var pose = new PoseStack();
-        for (int i = 0; i < hatchPositions.size(); i++) {
-            long pos = hatchPositions.getLong(i);
-            double x = BlockPos.getX(pos), y = BlockPos.getY(pos), z = BlockPos.getZ(pos);
-            LevelRenderer.renderLineBox(pose, lines, x - 0.002, y - 0.002, z - 0.002,
-                    x + 1.002, y + 1.002, z + 1.002, 0.2f, 0.85f, 1.0f, 1.0f);
-        }
-        buffers.endBatch(RenderType.lines());
     }
 
     private static void runOnRenderThread(Runnable action) {

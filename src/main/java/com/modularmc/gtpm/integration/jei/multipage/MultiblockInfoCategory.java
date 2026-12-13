@@ -50,6 +50,9 @@ import java.util.Optional;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.GAP;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.STEP;
+
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class MultiblockInfoCategory extends ModularUIRecipeCategory<MultiblockInfo>
@@ -118,18 +121,24 @@ public class MultiblockInfoCategory extends ModularUIRecipeCategory<MultiblockIn
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MultiblockInfo recipe, IFocusGroup focuses) {
+        // JEI also calls setRecipe from its history writer. Lookups use our material index, never the live UI.
+        var output = builder.addSlot(RecipeIngredientRole.OUTPUT).addItemStacks(recipe.getOutputs());
+        if (!Minecraft.getInstance().isSameThread()) return;
+        int width = getWidth();
+        int height = getHeight();
+        output.setPosition(width - STEP, GAP);
+        // LDLib initializes new cache entries. Querying ingredients on an open recipe must not resize
+        // it, since a resize closes the floating menu and discards unfinished parameter input.
         var ui = getUIForRecipe(recipe);
-        ui.init(getWidth(), getHeight());
-        ((PatternPreviewWidget) ui.ui.rootElement).reset();
+        if (ui.isRemoved() || ui.getScreenWidth() != width || ui.getScreenHeight() != height)
+            ui.init(width, height);
         super.setRecipe(builder, recipe, focuses);
-        builder.addSlot(RecipeIngredientRole.OUTPUT)
-                .addItemStacks(recipe.getOutputs())
-                .setPosition(getWidth() - 26, 4);
     }
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, MultiblockInfo recipe, IFocusGroup focuses) {
         var ui = getUIForRecipe(recipe);
+        ((PatternPreviewWidget) ui.ui.rootElement).reset();
         var widget = new ModularUIJEIWidget(ui) {
 
             private final Matrix4f localToScreen = new Matrix4f();

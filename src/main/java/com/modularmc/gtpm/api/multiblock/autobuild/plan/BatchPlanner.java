@@ -131,13 +131,12 @@ public final class BatchPlanner {
             choices = choices.with("@measure:" + measurement.getParameter(),
                     Integer.toString(measurement.getMinimum()));
         }
-        return normalizeChoices(definition,
+        return normalizeChoices(pattern,
                 new StructureRequest(structureName, repetitions, tiers, false, StructureOperation.BUILD, choices));
     }
 
     /** Restores active instance selections and drops paths removed by an enclosing slot or chain change. */
-    public StructureRequest normalizeChoices(MultiblockMachineDefinition definition, StructureRequest request) {
-        var pattern = definition.getPattern(request.structureName());
+    public static StructureRequest normalizeChoices(MultiBlockPattern pattern, StructureRequest request) {
         var saved = request.choices();
         var selected = PatternSelections.empty();
         for (var measurement : pattern.getMeasurements()) {
@@ -313,7 +312,8 @@ public final class BatchPlanner {
             if (pattern != null && problems.isEmpty()) {
                 cells = expandStructure(definition, pattern, options, context, constraintIds, requirements,
                         problems);
-                validateTierChoices(definition, options, cells, problems, context.worldPos());
+                if (context.canonical() || options.mode() == StructureOperation.BUILD)
+                    validateTierChoices(definition, options, cells, problems, context.worldPos());
             }
             pending.add(new PendingStructure(options, repetitions, cells, requirements, problems));
         }

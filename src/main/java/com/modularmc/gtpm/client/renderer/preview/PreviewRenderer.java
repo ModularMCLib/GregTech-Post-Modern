@@ -20,6 +20,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.longs.LongList;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -107,6 +108,11 @@ public final class PreviewRenderer extends ImmediateWorldSceneRenderer {
         hit = world.clip(new ClipContext((inside ? from : entry.orElseThrow()).subtract(direction),
                 exit.orElse(to).add(direction), clipBlock, clipFluid, cameraEntity));
         return hit;
+    }
+
+    /** Read-only camera for screen-space selection during this frame on the render thread. */
+    public Matrix4fc inverseViewProjection() {
+        return inverse;
     }
 
     /** Picks against the viewport and camera from the last rendered frame. */

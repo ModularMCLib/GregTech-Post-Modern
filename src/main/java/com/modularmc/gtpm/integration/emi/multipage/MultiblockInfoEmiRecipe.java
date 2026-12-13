@@ -31,7 +31,8 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.GAP;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.STEP;
 
 @NullMarked
 public class MultiblockInfoEmiRecipe extends ModularUIEMIRecipe {
@@ -90,8 +91,8 @@ public class MultiblockInfoEmiRecipe extends ModularUIEMIRecipe {
             widgets.add(slot);
         }
         widgets.add(widget);
-        widgets.add(new SlotWidget(EmiIngredient.of(getOutputs()),
-                getDisplayWidth() - 26, 4)
+        // EMI centers its 16px icon in an 18px slot, including when the background is hidden.
+        widgets.add(new SlotWidget(EmiIngredient.of(getOutputs()), getDisplayWidth() - STEP - 1, GAP - 1)
                 .recipeContext(this)
                 .drawBack(false));
     }
@@ -112,13 +113,13 @@ public class MultiblockInfoEmiRecipe extends ModularUIEMIRecipe {
     }
 
     @Override
-    public List<EmiIngredient> getInputs() {
+    public ObjectList<EmiIngredient> getInputs() {
         // EMI reads this list again when filtering uses after the bake.
         return getIndexedIngredients().inputs();
     }
 
     @Override
-    public List<EmiIngredient> getCatalysts() {
+    public ObjectList<EmiIngredient> getCatalysts() {
         return ObjectList.of();
     }
 

@@ -5,12 +5,8 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHelper;
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHolder;
-import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.widget.BlockChoiceList;
 import com.modularmc.gtpm.api.item.component.IItemUIFactory;
 import com.modularmc.gtpm.api.machine.MetaMachine;
@@ -33,16 +29,21 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
+import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer;
 import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder;
 import com.modularmc.gtpm.api.sync_system.managed.SyncItem;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout;
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions;
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -51,10 +52,7 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
-import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.math.Size;
 
 import net.minecraft.core.BlockPos;
@@ -72,20 +70,23 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*;
 
 @TransVariants(keyPrefix = "gtpm.multiblock.autobuild",
                value = {
@@ -144,6 +145,10 @@ import java.util.Locale;
                        @Variant(id = "terminal.controller_missing",
                                 source = "The bound controller is missing or has been replaced.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机不存在或已被替换。")),
+                       @Variant(id = "terminal.open",
+                                source = "Right-click in the air to preview, build or dismantle.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "对空右键打开预览，选择搭建或拆除。")),
                        @Variant(id = "terminal.open_failed",
                                 source = "Could not open the terminal interface.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无法打开终端界面。")),
@@ -172,45 +177,6 @@ import java.util.Locale;
                                 source = "The multiblock pattern changed incompatibly. Reopen the terminal.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "多方块结构样式发生了不兼容变更，请重新打开终端。")),
-                       @Variant(id = "terminal.flip",
-                                source = "Flip: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "翻转：%s")),
-                       @Variant(id = "terminal.mode.build",
-                                source = "Build",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搭建")),
-                       @Variant(id = "terminal.mode.demolish",
-                                source = "Demolish",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "拆除")),
-                       @Variant(id = "terminal.no_hatch",
-                                source = "No hatch: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无舱室：%s")),
-                       @Variant(id = "terminal.no_result",
-                                source = "No batch result yet",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "暂无批次结果")),
-                       @Variant(id = "terminal.off",
-                                source = "Off",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "关")),
-                       @Variant(id = "terminal.on",
-                                source = "On",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开")),
-                       @Variant(id = "terminal.repeat",
-                                source = "Repeat section %s: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重复段%s：%s")),
-                       @Variant(id = "terminal.replace",
-                                source = "Replace: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替换：%s")),
-                       @Variant(id = "terminal.structure_locked",
-                                source = "[Locked] %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[锁定] %s")),
-                       @Variant(id = "terminal.structure_selected",
-                                source = "[Selected] %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[已选] %s")),
-                       @Variant(id = "terminal.structure_unselected",
-                                source = "[Unselected] %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[未选] %s")),
-                       @Variant(id = "terminal.tier",
-                                source = "%s: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s")),
                        @Variant(id = "execution_failed",
                                 source = "Automatic building failed; the bound terminal session was closed.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -221,9 +187,40 @@ import java.util.Locale;
                        @Variant(id = "terminal.bound",
                                 source = "Bound to %s at %s.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定至 %s，坐标：%s。")),
-                       @Variant(id = "terminal.execute",
-                                source = "Execute",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "执行")),
+                       @Variant(id = "terminal.build_now",
+                                source = "Build now",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开始搭建")),
+                       @Variant(id = "terminal.replace_now",
+                                source = "Replace",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "替换搭建")),
+                       @Variant(id = "terminal.replace_hint",
+                                source = "Fill gaps and replace mismatches. Keep matching blocks and hatches.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。")),
+                       @Variant(id = "terminal.dismantle",
+                                source = "Dismantle",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "执行拆除")),
+                       @Variant(id = "terminal.confirm",
+                                source = "Confirm",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "确认拆除")),
+                       @Variant(id = "terminal.confirm_hint",
+                                source = "Click again within three seconds to dismantle the selected structures.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "请在三秒内再次点击，确认拆除所选结构。")),
+                       @Variant(id = "terminal.materials",
+                                source = "Need %s · Short %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需 %s · 缺 %s")),
+                       @Variant(id = "terminal.targets",
+                                source = "Remove %s blocks",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "待拆 %s 个方块")),
+                       @Variant(id = "terminal.build_hint",
+                                source = "Fill gaps. An occupied, mismatched position blocks construction.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "补齐缺格。遇到已占用且不匹配的位置时，停止搭建。")),
+                       @Variant(id = "terminal.demolish_hint",
+                                source = "Only remove matching blocks. Skip the controller, air and wildcard positions.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。")),
                        @Variant(id = "terminal.result",
                                 source = "%s · P:%s R:%s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s · 放置:%s 拆除:%s")),
@@ -262,7 +259,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     private final Object2ObjectMap<String, ResourceLocation> tierChoices = new Object2ObjectLinkedOpenHashMap<>();
     @SaveField
     @SyncBoth
-    private final Object2IntMap<PatternAxis> dimensions = new Object2IntOpenHashMap<>();
+    private final Reference2IntMap<PatternAxis> dimensions = new Enum2IntMap<>(PatternAxis.class);
     @SaveField
     @SyncBoth
     private final Object2ObjectMap<String, String> choices = new Object2ObjectLinkedOpenHashMap<>();
@@ -282,12 +279,19 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @Getter
     @SyncToClient
     private @Nullable BatchStatus status;
+    @SyncToClient
+    private @Nullable Component firstProblem;
     @Getter
     @SyncToClient
     private int placed;
     @Getter
     @SyncToClient
     private int removed;
+    // A changed selection may resolve to the same preview, in which case field sync omits its payload.
+    @SyncToServer
+    private int settingsRevision;
+    @SyncToClient
+    private int acceptedRevision;
     private boolean refreshUI;
     private @Nullable MultiblockControllerMachine openedController;
     private @Nullable ServerPlayer openedPlayer;
@@ -304,15 +308,22 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     }
 
     @ClientFieldChangeListener(fieldName = { "replaceMode", "noHatchMode", "structures", "included",
-            "preview",
-            "status", "placed", "removed" })
+            "preview", "acceptedRevision",
+            "status", "firstProblem", "placed", "removed" })
     public void onTerminalChanged() {
         refreshUI = true;
+    }
+
+    @ServerFieldChangeListener(fieldName = "settingsRevision")
+    private void acknowledgeSettings() {
+        acceptedRevision = settingsRevision;
     }
 
     @ServerFieldChangeListener(fieldName = { "flipMode", "mode", "tierChoices", "dimensions", "choices",
             "selectedStructures" })
     public void onSelectionChanged() {
+        status = null;
+        firstProblem = null;
         initialize(openedController.getDefinition());
         refresh();
     }
@@ -326,6 +337,13 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             status = result.status();
             placed = result.placed();
             removed = result.removed();
+            firstProblem = null;
+            for (var structure : result.structures()) {
+                if (!structure.problems().isEmpty()) {
+                    firstProblem = structure.problems().getFirst().message();
+                    break;
+                }
+            }
             player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_result",
                     Component
                             .translatable("gtpm.multiblock.autobuild.status." + status.name().toLowerCase(Locale.ROOT)),
@@ -352,7 +370,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             var restored = PatternSelections.of(request.choices());
             for (var entry : choices.object2ObjectEntrySet())
                 restored = restored.with(entry.getKey(), entry.getValue());
-            request = planner.normalizeChoices(definition, new StructureRequest(name, request.repetitions(),
+            request = BatchPlanner.normalizeChoices(pattern, new StructureRequest(name, request.repetitions(),
                     request.tierChoices(), request.flipMode(), request.mode(), restored));
             int[] repetitions = request.repetitions().toIntArray();
             var axes = pattern.getSourceDefinition().getAxes();
@@ -389,7 +407,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     }
 
     private StructureRequest normalize(MultiblockMachineDefinition definition, StructureRequest request) {
-        request = new BatchPlanner().normalizeChoices(definition, request);
+        request = BatchPlanner.normalizeChoices(definition.getPattern(request.structureName()), request);
         var domains = new BatchPlanner().activeTierChoiceOptions(definition, request);
         var tiers = new Object2ObjectLinkedOpenHashMap<String, ResourceLocation>();
         for (var entry : domains.object2ObjectEntrySet()) {
@@ -415,6 +433,12 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     }
 
     @ServerFieldChangeListener(fieldName = { "replaceMode", "noHatchMode" })
+    public void onBuildOptionsChanged() {
+        status = null;
+        firstProblem = null;
+        refresh();
+    }
+
     public void refresh() {
         var definition = openedController.getDefinition();
         if (patternGeneration != StructurePatternRegistry.generation()) initialize(definition);
@@ -510,7 +534,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     super.onRemoved();
                 }
             };
-            UITemplate.setBounds(root, 0, 0, 300, 200);
+            UITemplate.setBounds(root, 0, 0, WIDTH, HEIGHT);
             return UI.of(root);
         }
 
@@ -519,31 +543,36 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             private final UIElement main = new UIElement();
             private final ClientMultiblockPreviewElement preview;
             private final BlockChoiceList blocks;
-            private final GTScrollerViewElement options = new GTScrollerViewElement();
-            private final ObjectList<UIElement> controls = new ObjectArrayList<>();
-            private final ObjectList<GTTextFieldElement> dimensionInputs = new ObjectArrayList<>();
-            private final Object2IntMap<PatternAxis> pendingDimensions = new Object2IntOpenHashMap<>();
+            private final MultiblockOptions options = new MultiblockOptions();
+            private boolean optionsOpen;
+            private final Reference2IntMap<PatternAxis> pendingDimensions = new Enum2IntMap<>(PatternAxis.class);
+            private final GTButtonElement parameters = action(0, 0, 44, text("parameters"), this::toggleOptions);
+            private final GTButtonElement build = action(0, 0, 42, text("mode.build"),
+                    () -> setMode(StructureOperation.BUILD));
+            private final GTButtonElement demolish = action(0, 0, 42, text("mode.demolish"),
+                    () -> setMode(StructureOperation.DEMOLISH));
             private final GTButtonElement execute;
+            private boolean required;
             private final GTButtonElement fullscreen;
             private final GTButtonElement edit;
             private final GTLabelElement title;
-            private final GTLabelElement result = label(192, 167, 100, Component.empty());
-            private @Nullable GTButtonElement visibility;
+            private final GTLabelElement result = label(0, 0, 104, Component.empty())
+                    .setFontSize(8).setTextAlignHorizontal(Horizontal.CENTER);
+            private final GTButtonElement visibility;
             private @Nullable StructurePreview displayedPreview;
             private boolean expanded;
-            private boolean editing;
             private boolean worldVisible;
-            private boolean awaitingPreview;
+            private int confirmTicks;
+            private Component summary = Component.empty();
             private int dimensionTicks;
             private int selectedStructure;
-            private int width = 300;
-            private int height = 200;
+            private MultiblockLayout layout = MultiblockLayout.COMPACT;
 
             Page() {
                 var empty = new StructurePreview(definition.getId(), "awaiting-server", false,
                         ObjectList.of(), ObjectList.of(), ObjectList.of());
 
-                UITemplate.setBounds(this, 0, 0, width, height);
+                UITemplate.setBounds(this, 0, 0, WIDTH, HEIGHT);
                 setOverflowVisible(true);
                 main.getStyle().backgroundTexture(GuiTextures.BACKGROUND);
                 main.setOverflowVisible(false);
@@ -551,355 +580,301 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 title = label(6, 6, 244, definition.getBlock().getName());
                 title.getStyle().tooltips(Component.literal(dimension + " @ " + position.toShortString()));
                 preview = new ClientMultiblockPreviewElement(180, 176, new PreviewVisibility(empty), true);
-                blocks = new BlockChoiceList((group, id) -> change(() -> tierChoices.put(group, id)));
-                blocks.setDisplay(false);
-                options.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
-                        .verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
-                        .scrollerViewStyle(0));
-                options.viewPort(port -> {
-                    port.getLayout().paddingAll(4);
-                    port.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
+                visibility = action(0, 0, 40, text("hidden"), this::toggleProjection);
+                visibility.getStyle().tooltips(text("world_preview")).zIndex(1);
+                visibility.setDisplay(definition.isRenderWorldPreview());
+                execute = action(0, 0, layout.sidebar(), Component.empty(), this::executeBatch);
+                edit = button(0, 0, 60, text("edit"));
+                blocks = new BlockChoiceList(preview, edit, (group, id) -> change(() -> tierChoices.put(group, id)));
+                preview.setActions(menu -> {
+                    if (TerminalBehavior.this.preview == null) return;
+                    blocks.actions(menu);
+                    menu.more(text("title"), this::settings);
                 });
-                execute = button(242, 180, 54, Component.translatable("gtpm.multiblock.autobuild.terminal.execute"));
-                execute.setOnClick(event -> {
-                    rpcToServer("execute", Long.parseUnsignedLong(TerminalBehavior.this.preview.fingerprint(), 16));
-                    event.stopPropagation();
-                });
-                edit = button(260, 4, 16, Component.literal("✎"));
-                edit.getStyle().tooltips(text("edit"));
-                edit.setOnClick(event -> {
-                    editing = !editing;
-                    edit.setText(Component.literal(editing ? "✘" : "✎"));
-                    blocks.setDisplay(editing);
-                    if (!editing) blocks.close();
-                    event.stopPropagation();
-                });
-                fullscreen = button(278, 4, 16, Component.literal("↗"));
+                options.setDisplay(false);
+                fullscreen = button(0, 0, 40, text("fullscreen"));
                 fullscreen.getStyle().tooltips(text("fullscreen"));
                 fullscreen.setOnClick(event -> {
                     expanded = !expanded;
-                    fullscreen.setText(Component.literal(expanded ? "↙" : "↗"));
+                    fullscreen.setText(text(expanded ? "compact" : "fullscreen"));
                     fullscreen.getStyle().tooltips(text(expanded ? "compact" : "fullscreen"));
                     var ui = getModularUI();
                     ui.init(ui.getScreenWidth(), ui.getScreenHeight());
                     ((ModularUIContainerScreen) ui.getScreen()).init();
                     event.stopPropagation();
                 });
-                main.addChildren(title, preview, options, result, execute, edit, fullscreen);
+                main.addChildren(title, preview, options, result, build, demolish, visibility, execute, edit,
+                        parameters, fullscreen);
+                parameters.getStyle().zIndex(1);
                 title.getStyle().zIndex(1);
                 options.getStyle().zIndex(1);
                 result.getStyle().zIndex(1);
                 execute.getStyle().zIndex(1);
                 edit.getStyle().zIndex(1);
                 fullscreen.getStyle().zIndex(1);
-                addChild(blocks);
                 rebuildOptions();
                 updateDisplay();
             }
 
             private Size resize(Size screen) {
-                width = expanded ? screen.getWidth() : Math.min(300, screen.getWidth());
-                height = expanded ? screen.getHeight() : Math.min(200, screen.getHeight());
-                UITemplate.setBounds(main, 0, 0, width, height);
-                main.getStyle().backgroundTexture(expanded ? IGuiTexture.EMPTY : GuiTextures.BACKGROUND);
-                title.getLayout().left(expanded ? 8 : 6).top(expanded ? 10 : 6)
-                        .width(expanded ? Math.min(220, width - 130) : width - 48);
-                title.textStyle(style -> style.textColor(expanded ? 0xffffffff : 0xff404040).textShadow(expanded));
-                edit.getLayout().left(width - (expanded ? 44 : 40)).top(expanded ? 8 : 4);
-                fullscreen.getLayout().left(width - (expanded ? 26 : 22)).top(expanded ? 8 : 4);
+                layout = MultiblockLayout.fit(screen, expanded);
+                layout.placePage(main, preview, optionsOpen, STEP);
                 rebuildOptions();
-                return Size.of(width, height);
+                return Size.of(layout.width(), layout.height());
             }
 
             private String structureName() {
                 return definition.getStructureOrder().get(selectedStructure);
             }
 
-            private void rebuildOptions() {
-                options.clearAllScrollViewChildren();
-                controls.clear();
-                dimensionInputs.clear();
-                visibility = null;
-                int contentWidth = 44;
-                var requests = structures;
-                var selected = included;
-                String name = structureName();
-                var structure = requests.get(name);
-                var replace = button(0, 0, contentWidth, text("replace"));
-                replace.textStyle(style -> style.textColor(replaceMode ? 0xff167129 : 0xff404040));
-                replace.setOnClick(event -> {
-                    replaceMode = !replaceMode;
-                    rebuildOptions();
-                    event.stopPropagation();
-                });
-                var casings = button(0, 20, contentWidth, text("casings"));
-                casings.textStyle(style -> style.textColor(noHatchMode ? 0xff167129 : 0xff404040));
-                casings.setOnClick(event -> {
-                    noHatchMode = !noHatchMode;
-                    rebuildOptions();
-                    event.stopPropagation();
-                });
-                options.addScrollViewChildren(replace, casings);
-                controls.add(replace);
-                controls.add(casings);
-                int y = 40;
-                var order = definition.getStructureOrder();
-                if (order.size() > 1) {
-                    addStep(y, contentWidth, displayName(name), () -> {
-                        selectedStructure = (selectedStructure + order.size() - 1) % order.size();
-                        blocks.close();
-                        rebuildOptions();
-                    }, () -> {
-                        selectedStructure = (selectedStructure + 1) % order.size();
-                        blocks.close();
-                        rebuildOptions();
-                    }, true, true);
-                    y += 30;
+            private void toggleOptions() {
+                optionsOpen = !optionsOpen;
+                options.setDisplay(optionsOpen);
+                parameterButton(parameters, optionsOpen);
+                layout.placePreview(preview, optionsOpen, STEP);
+            }
+
+            private void setMode(StructureOperation target) {
+                if (!required && mode != target) change(() -> mode = target);
+            }
+
+            private void toggleProjection() {
+                if (displayedPreview != null && settingsSettled())
+                    MultiblockInWorldPreviewRenderer.togglePreview(position, displayedPreview, structureName(),
+                            GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20);
+            }
+
+            private void toggleReplacement() {
+                replaceMode = !replaceMode;
+                settingsChanged();
+            }
+
+            private void toggleCasings() {
+                noHatchMode = !noHatchMode;
+                settingsChanged();
+            }
+
+            private void flip() {
+                change(() -> flipMode = !flipMode);
+            }
+
+            private void settings(PreviewMenu menu) {
+                menu.item(text(optionsOpen ? "collapse" : "parameters"), this::toggleOptions);
+                if (mode == StructureOperation.BUILD) {
+                    menu.toggle(text("replace"), replaceMode, this::toggleReplacement);
+                    menu.toggle(text("casings"), noHatchMode, this::toggleCasings);
                 }
-                boolean required = selected.stream()
-                        .anyMatch(entry -> requests.get(entry).mode() == StructureOperation.BUILD &&
-                                definition.getRequiredStructures(entry).contains(name));
-                boolean locked = required || selected.contains(name) && selected.size() == 1;
-                if (!locked) {
-                    var included = button(0, y, contentWidth,
-                            text(selected.contains(name) ? "selected" : "unselected"));
-                    included.setOnClick(event -> {
-                        change(() -> {
-                            if (!selectedStructures.remove(name)) selectedStructures.add(name);
+                if (definition.isAllowFlip()) menu.toggle(text("flip_name"), flipMode, this::flip);
+                if (definition.isRenderWorldPreview() && settingsSettled())
+                    menu.item(text(worldVisible ? "visible" : "hidden"), this::toggleProjection);
+                if (definition.getStructureOrder().size() > 1) {
+                    int index = 0;
+                    for (var name : definition.getStructureOrder()) {
+                        int delta = index++ - selectedStructure;
+                        menu.item(displayName(name), null, delta == 0, () -> {
+                            switchStructure(delta);
+                            if (!optionsOpen) toggleOptions();
                         });
-                        event.stopPropagation();
-                    });
-                    options.addScrollViewChild(included);
-                    controls.add(included);
-                    y += 20;
+                    }
                 }
-                if (definition.isRenderWorldPreview()) {
-                    worldVisible = MultiblockInWorldPreviewRenderer.isPreviewVisible(position, name);
-                    visibility = button(0, y, contentWidth,
-                            text(worldVisible ? "visible" : "hidden"));
-                    visibility.getStyle().tooltips(text("world_preview"));
-                    visibility.setOnClick(event -> {
-                        MultiblockInWorldPreviewRenderer.togglePreview(position, TerminalBehavior.this.preview,
-                                structureName(),
-                                GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20);
-                        event.stopPropagation();
-                    });
-                    options.addScrollViewChild(visibility);
-                    y += 20;
-                }
-                var mode = button(0, y, contentWidth,
-                        text("mode." + structure.mode().name().toLowerCase(Locale.ROOT)));
-                mode.setActive(!required);
-                mode.setOnClick(event -> {
-                    change(() -> TerminalBehavior.this.mode = TerminalBehavior.this.mode == StructureOperation.BUILD ?
-                            StructureOperation.DEMOLISH : StructureOperation.BUILD);
-                    event.stopPropagation();
-                });
-                options.addScrollViewChild(mode);
-                if (!required) controls.add(mode);
-                y += 20;
-                if (definition.isAllowFlip()) {
-                    var flip = button(0, y, contentWidth,
-                            text("flip", text(structure.flipMode() ? "on" : "off")));
-                    flip.setOnClick(event -> {
-                        change(() -> flipMode = !flipMode);
-                        event.stopPropagation();
-                    });
-                    options.addScrollViewChild(flip);
-                    controls.add(flip);
-                    y += 20;
-                }
-                var pattern = definition.getPattern(name);
-                var axes = pattern.getSourceDefinition().getAxes();
-                int[] repetitions = structure.repetitions().toIntArray();
-                int[] sizes = pattern.getDimensions(repetitions, structure.choices());
-                for (var repetition : pattern.getRepeatDescriptors()) {
-                    if (repetition.minimum() == repetition.maximum()) continue;
-                    int index = repetition.index();
-                    var axis = PatternAxis.of(switch (repetition.axis()) {
-                        case DEPTH -> axes.getDepth();
-                        case HEIGHT -> axes.getHeight();
-                        case WIDTH -> axes.getWidth();
-                    });
-                    int[] bounds = repetitions.clone();
-                    bounds[index] = repetition.minimum();
-                    int minimum = pattern.getDimensions(bounds, structure.choices())[repetition.axis().ordinal()];
-                    bounds[index] = repetition.maximum();
-                    int maximum = pattern.getDimensions(bounds, structure.choices())[repetition.axis().ordinal()];
-                    if (minimum == maximum) continue;
-                    var title = text("axis." + axis.name().toLowerCase(Locale.ROOT));
-                    options.addScrollViewChild(label(0, y, contentWidth, title));
-                    var input = new GTTextFieldElement(0, y + 10, contentWidth, 12) {
+            }
 
-                        @Override
-                        protected void onRawTextUpdate() {
-                            super.onRawTextUpdate();
+            private void rebuildOptions() {
+                options.begin(layout.sidebar(), expanded);
+                String name = structureName();
+                var structure = structures.get(name);
+                required = included.stream()
+                        .anyMatch(entry -> structures.get(entry).mode() == StructureOperation.BUILD &&
+                                definition.getRequiredStructures(entry).contains(name));
+                if (definition.getStructureOrder().size() > 1) {
+                    options.step(displayName(name), () -> switchStructure(-1), () -> switchStructure(1), true, true);
+                    boolean locked = required || included.contains(name) && included.size() == 1;
+                    if (locked) {
+                        options.caption(text("required"));
+                    } else {
+                        options.row(text(included.contains(name) ? "selected" : "unselected"), () -> change(() -> {
+                            if (!selectedStructures.remove(name)) selectedStructures.add(name);
+                        }));
+                    }
+                }
+                if (mode == StructureOperation.BUILD) {
+                    options.toggle(text("replace"), replaceMode, this::toggleReplacement)
+                            .getStyle().tooltips(terminal("replace_hint"));
+                    options.casings(noHatchMode, this::toggleCasings);
+                }
+                if (definition.isAllowFlip()) options.toggle(text("flip_name"), structure.flipMode(), this::flip);
+                options.parameters(definition.getPattern(name), structure.repetitions().toIntArray(),
+                        structure.choices(), pendingDimensions,
+                        (dimension, value) -> pendingDimensions.put(dimension.axis(), value),
+                        (key, value) -> change(() -> choices.put(key, value)), () -> {
+                            confirmTicks = 0;
                             dimensionTicks = 5;
+                            updateAction();
                             updateInteractivity();
-                        }
-
-                        @Override
-                        protected void onMouseWheel(UIEvent event) {
-                            if (isEditable() && !isError()) {
-                                setRawText(Integer.toString(Math.clamp((long) Integer.parseInt(getText()) +
-                                        (event.deltaY > 0 ? 1 : -1), minimum, maximum)));
-                                event.stopPropagation();
-                            }
-                        }
-                    };
-                    input.setNumbersOnlyInt(minimum, maximum);
-                    input.setText(
-                            Integer.toString(pendingDimensions.getOrDefault(axis, sizes[repetition.axis().ordinal()])),
-                            false);
-                    input.setTextResponder(value -> pendingDimensions.put(axis, Integer.parseInt(value)));
-                    input.textFieldStyle(style -> style.fontSize(8).textColor(0xff404040).textShadow(false)
-                            .focusOverlay(IGuiTexture.EMPTY));
-                    input.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE).tooltips(Component.empty());
-                    options.addScrollViewChild(input);
-                    dimensionInputs.add(input);
-                    controls.add(input);
-                    y += 30;
-                }
-                for (var choice : pattern.getChoiceDescriptors()) {
-                    var values = choice.alternatives();
-                    int index = values.indexOf(structure.choices().getOrDefault(choice.path(), values.getFirst()));
-                    addStep(y, contentWidth, text("variant_index", index + 1, values.size()),
-                            () -> change(() -> TerminalBehavior.this.choices.put(choice.path(), values.get(index - 1))),
-                            () -> change(() -> TerminalBehavior.this.choices.put(choice.path(), values.get(index + 1))),
-                            index > 0, index + 1 < values.size());
-                    y += 30;
-                }
-                var measurementValues = pattern.getMeasurementValues(structure.choices());
-                for (var measurement : pattern.getMeasurements()) {
-                    String key = "@measure:" + measurement.getParameter();
-                    int value = measurementValues.getInt(measurement.getParameter());
-                    addStep(y, contentWidth, Component.literal(measurement.getParameter() + ": " + value),
-                            () -> change(() -> TerminalBehavior.this.choices.put(key, Integer.toString(value - 1))),
-                            () -> change(() -> TerminalBehavior.this.choices.put(key, Integer.toString(value + 1))),
-                            value > measurement.getMinimum(), value < measurement.getMaximum());
-                    y += 30;
-                }
-                var layout = pattern.expandLayout(repetitions, structure.choices());
-                for (var instance : layout.getModuleChoices()) {
-                    var candidates = instance.getDescriptor().getCandidates();
-                    int index = candidates.indexOf(instance.getSelection());
-                    addStep(y, contentWidth,
-                            Component.literal(instance.getDescriptor().getId() + ": " + instance.getSelection()),
-                            () -> change(() -> TerminalBehavior.this.choices.put(instance.getPath(),
-                                    candidates.get(index - 1))),
-                            () -> change(() -> TerminalBehavior.this.choices.put(instance.getPath(),
-                                    candidates.get(index + 1))),
-                            index > 0, index + 1 < candidates.size());
-                    y += 30;
-                }
-                options.viewContainer.getLayout().width(contentWidth).height(y);
-                int optionHeight = expanded ? Math.min(y + 8, height - 96) : height - 56;
-                options.viewPort(port -> port.getStyle().backgroundTexture(expanded ?
-                        new ColorRectTexture(0xA0202020) : GuiTextures.BACKGROUND_INVERSE));
-                UITemplate.setBounds(options, width - (expanded ? 62 : 58), expanded ? 34 : 20, 54, optionHeight);
-                preview.setFullscreen(expanded);
-                preview.getLayout().left(expanded ? 0 : 4).top(expanded ? 0 : 20);
-                preview.resize(expanded ? width : width - 66, expanded ? height : height - 24);
-                execute.getLayout().left(width - (expanded ? 62 : 58))
-                        .top(expanded ? optionHeight + 42 : height - 20);
-                result.getLayout().left(width - (expanded ? 62 : 58))
-                        .top(expanded ? optionHeight + 62 : height - 33).width(54);
-                result.textStyle(style -> style.textColor(expanded ? 0xffffffff : 0xff404040).textShadow(expanded));
-                blocks.setFullscreen(expanded);
-                blocks.resize(expanded ? width - BlockChoiceList.WIDTH - 66 : width + 4,
-                        expanded ? 34 : 20, height - (expanded ? 38 : 24));
-                var choices = new BatchPlanner().activeTierChoiceOptions(definition, structure);
-                blocks.setChoices(choices, structure.tierChoices());
-                boolean available = !choices.isEmpty();
-                edit.setActive(available);
-                if (!available) {
-                    editing = false;
-                    edit.setText(Component.literal("✎"));
-                    blocks.setDisplay(false);
-                    blocks.close();
-                }
+                        });
+                arrangeFooter(name);
+                var tiers = structure.mode() == StructureOperation.BUILD ?
+                        new BatchPlanner().activeTierChoiceOptions(definition, structure) :
+                        Object2ObjectMaps.<String, ObjectList<ResourceLocation>>emptyMap();
+                options.finish(layout.sideX(), layout.top(), layout.contentHeight() - STEP);
+                blocks.configure(tiers, structure.tierChoices());
+                layout.placeHeader(title, edit, parameters, fullscreen, false, optionsOpen, !tiers.isEmpty());
                 updateInteractivity();
             }
 
-            private void addStep(int y, int width, Component name, Runnable previous, Runnable next,
-                                 boolean hasPrevious, boolean hasNext) {
-                options.addScrollViewChild(label(0, y, width, name));
-                var back = button(0, y + 10, 16, Component.literal("◀"));
-                back.setOnClick(event -> {
-                    previous.run();
-                    event.stopPropagation();
-                });
-                back.setActive(hasPrevious);
-                var forward = button(width - 16, y + 10, 16, Component.literal("▶"));
-                forward.setOnClick(event -> {
-                    next.run();
-                    event.stopPropagation();
-                });
-                forward.setActive(hasNext);
-                options.addScrollViewChildren(back, forward);
-                if (hasPrevious) controls.add(back);
-                if (hasNext) controls.add(forward);
+            private void arrangeFooter(String name) {
+                var row = layout.terminalRow(definition.isRenderWorldPreview());
+                UITemplate.setBounds(build, layout.inset(), row.top(), row.modeWidth(), ROW);
+                UITemplate.setBounds(demolish, layout.inset() + row.modeWidth() + GAP, row.top(), row.modeWidth(), ROW);
+                selected(build, mode == StructureOperation.BUILD);
+                selected(demolish, mode == StructureOperation.DEMOLISH);
+                UITemplate.setBounds(execute, row.executeX(), row.top(), layout.right() - row.executeX(), ROW);
+                if (definition.isRenderWorldPreview()) {
+                    worldVisible = MultiblockInWorldPreviewRenderer.isPreviewVisible(position, name);
+                    visibility.setText(text(worldVisible ? "visible" : "hidden"));
+                    UITemplate.setBounds(visibility, row.projectionX(), row.top(), 40, ROW);
+                }
+                UITemplate.setBounds(result, row.summaryX(), row.top() + 3, row.summaryWidth(), 10);
+                int normal = expanded ? 0xffffffff : INK;
+                int warning = expanded ? 0xffff9388 : DANGER;
+                result.textStyle(
+                        style -> style.textColor(firstProblem == null ? normal : warning).textShadow(expanded));
+                updateAction();
+            }
+
+            private void executeBatch() {
+                if (displayedPreview == null || !settingsSettled()) return;
+                if (mode == StructureOperation.DEMOLISH && confirmTicks == 0) {
+                    confirmTicks = 60;
+                    updateAction();
+                    return;
+                }
+                confirmTicks = 0;
+                updateAction();
+                rpcToServer("execute", Long.parseUnsignedLong(displayedPreview.fingerprint(), 16));
+            }
+
+            private void updateAction() {
+                boolean build = mode == StructureOperation.BUILD;
+                boolean confirm = confirmTicks > 0;
+                if (build) {
+                    execute.setText(terminal(replaceMode ? "replace_now" : "build_now"));
+                    var hint = terminal(replaceMode ? "replace_hint" : "build_hint");
+                    if (noHatchMode) execute.getStyle().tooltips(hint, text("casings_hint"));
+                    else execute.getStyle().tooltips(hint);
+                } else {
+                    execute.setText(terminal(confirm ? "confirm" : "dismantle"));
+                    execute.getStyle().tooltips(terminal(confirm ? "confirm_hint" : "demolish_hint"));
+                }
+                execute.textStyle(style -> style.textColor(build ? SUCCESS : DANGER));
+            }
+
+            private Component terminal(String key, Object... values) {
+                return Component.translatable("gtpm.multiblock.autobuild.terminal." + key, values);
+            }
+
+            private Component describe(StructurePreview plan) {
+                if (mode == StructureOperation.DEMOLISH) {
+                    int count = 0;
+                    for (var cell : plan.cells()) {
+                        if (cell.demolitionTarget()) count++;
+                    }
+                    return terminal("targets", count);
+                }
+                long total = 0;
+                long missing = 0;
+                for (var material : plan.materials()) {
+                    total += material.required();
+                    missing += material.missing();
+                }
+                return terminal("materials", total, missing);
+            }
+
+            private void switchStructure(int delta) {
+                confirmTicks = 0;
+                selectedStructure = Math.floorMod(selectedStructure + delta, definition.getStructureOrder().size());
+                options.verticalScroller.setNormalizedValue(0);
+                rebuildOptions();
             }
 
             private void change(Runnable update) {
+                confirmTicks = 0;
                 update.run();
-                awaitingPreview = true;
                 initialize(definition);
+                settingsChanged();
+            }
+
+            private void settingsChanged() {
+                settingsRevision++;
                 rebuildOptions();
             }
 
             private void updateDisplay() {
                 if (dimensionTicks == 0 && TerminalBehavior.this.preview != null &&
                         TerminalBehavior.this.preview != displayedPreview) {
-                    awaitingPreview = false;
+                    if (confirmTicks > 0 && (displayedPreview == null ||
+                            !displayedPreview.fingerprint().equals(TerminalBehavior.this.preview.fingerprint()))) {
+                        confirmTicks = 0;
+                        updateAction();
+                    }
                     displayedPreview = TerminalBehavior.this.preview;
+                    summary = describe(displayedPreview);
                     preview.setPreview(displayedPreview);
                     MultiblockInWorldPreviewRenderer.updatePreview(position, displayedPreview,
                             GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20);
                 }
-                result.setValue(status == null ? Component.empty() :
-                        Component.translatable("gtpm.multiblock.autobuild.status." +
-                                status.name().toLowerCase(Locale.ROOT)));
-                result.getStyle().tooltips(status == null ? Component.empty() :
-                        Component.translatable("gtpm.multiblock.autobuild.terminal.result",
+                var feedback = status == null ? summary :
+                        terminal("result",
                                 Component.translatable("gtpm.multiblock.autobuild.status." +
                                         status.name().toLowerCase(Locale.ROOT)),
-                                placed, removed));
+                                placed, removed);
+                result.setValue(feedback);
+                if (firstProblem == null) result.getStyle().tooltips(feedback);
+                else if (mode == StructureOperation.BUILD && noHatchMode)
+                    result.getStyle().tooltips(feedback, firstProblem, text("casings_hint"));
+                else result.getStyle().tooltips(feedback, firstProblem);
                 updateInteractivity();
+            }
+
+            private boolean settingsSettled() {
+                return displayedPreview == TerminalBehavior.this.preview &&
+                        dimensionTicks == 0 && acceptedRevision == settingsRevision;
             }
 
             private void updateInteractivity() {
                 boolean ready = TerminalBehavior.this.preview != null;
-                controls.forEach(button -> button.setActive(ready));
-                blocks.setInteractive(ready);
-                boolean settled = ready && dimensionTicks == 0 && !awaitingPreview;
+                options.interactive(ready);
+                edit.setActive(ready);
+                build.setActive(ready && !required && mode != StructureOperation.BUILD);
+                demolish.setActive(ready && !required && mode != StructureOperation.DEMOLISH);
+                boolean settled = ready && settingsSettled();
                 execute.setActive(settled);
-                if (visibility != null) visibility.setActive(settled);
+                visibility.setActive(settled);
             }
 
             @Override
             public void screenTick() {
                 super.screenTick();
-                if (dimensionTicks > 0 && dimensionInputs.stream().noneMatch(GTTextFieldElement::isError) &&
+                if (confirmTicks > 0 && --confirmTicks == 0) updateAction();
+                if (dimensionTicks > 0 && !options.hasError() &&
                         --dimensionTicks == 0) {
                     if (!pendingDimensions.isEmpty()) {
                         dimensions.putAll(pendingDimensions);
                         pendingDimensions.clear();
-                        awaitingPreview = true;
-                        displayedPreview = TerminalBehavior.this.preview;
+                        settingsRevision++;
                         initialize(definition);
                         refreshUI = true;
                     }
                     updateInteractivity();
                 }
                 if (refreshUI) {
-                    if (dimensionTicks == 0 && dimensionInputs.stream().noneMatch(GTTextFieldElement::isFocused)) {
+                    if (dimensionTicks == 0 && !options.editing()) {
                         refreshUI = false;
                         rebuildOptions();
                     }
                     updateDisplay();
                 }
-                if (visibility != null) {
+                if (definition.isRenderWorldPreview()) {
                     boolean visible = MultiblockInWorldPreviewRenderer.isPreviewVisible(position,
                             structureName());
                     if (worldVisible != visible) {
@@ -912,33 +887,6 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
 
         var root = new Page();
         return UI.of(root, root::resize);
-    }
-
-    private static GTButtonElement button(int x, int y, int width, Component text) {
-        var button = new GTButtonElement(x, y, width, 16);
-        button.setButtonTexture(GuiTextures.VANILLA_BUTTON).setText(text);
-        button.getLayout().paddingAll(0);
-        button.text.getLayout().widthPercent(100).heightPercent(100).marginAll(0).minWidth(0);
-        button.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8)
-                .textColor(0xff404040).textShadow(false).textWrap(TextWrap.HIDE));
-        button.getStyle().tooltips(text);
-        return button;
-    }
-
-    private static GTLabelElement label(int x, int y, int width, Component text) {
-        var label = new GTLabelElement(x, y, width, 10, text);
-        label.textStyle(style -> style.adaptiveWidth(false).adaptiveHeight(false).fontSize(9)
-                .textColor(0xff404040).textShadow(false).textWrap(TextWrap.HIDE));
-        label.getStyle().tooltips(text);
-        return label;
-    }
-
-    private static Component text(String key, Object... arguments) {
-        return Component.translatable("gtpm.multiblock.configuration." + key, arguments);
-    }
-
-    private static Component displayName(String name) {
-        return name.equals(MultiblockControllerMachine.DEFAULT_STRUCTURE) ? text("main") : Component.translatable(name);
     }
 
     private static boolean bind(MultiblockControllerMachine controller, ServerPlayer player, InteractionHand hand,
