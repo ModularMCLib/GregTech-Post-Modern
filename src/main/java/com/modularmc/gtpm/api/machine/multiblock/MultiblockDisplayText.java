@@ -8,8 +8,7 @@ import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
-import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
-import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
+import com.modularmc.gtpm.api.recipe.delivery.OutputEstimate;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -24,8 +23,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -571,7 +568,7 @@ public class MultiblockDisplayText {
             return this;
         }
 
-        public Builder addTotalRunsLine(int totalRuns) {
+        public Builder addTotalRunsLine(long totalRuns) {
             if (totalRuns > 1) {
                 Component runs = Component.literal(NumberUtils.formatGrouped(totalRuns))
                         .withStyle(ChatFormatting.DARK_PURPLE);
@@ -583,107 +580,32 @@ public class MultiblockDisplayText {
         }
 
         public Builder addOutputLines(GTRecipe recipe) {
-            if (!isStructureFormed || !isActive)
-                return this;
-            if (recipe != null) {
-                int recipeTier = RecipeHelper.getPreOCRecipeEuTier(recipe);
-                int chanceTier = recipeTier + recipe.ocLevel;
-                var function = recipe.getType().getChanceFunction();
-                double maxDurationSec = (double) recipe.duration / 20.0;
-                var itemOutputs = recipe.getOutputContents(ItemRecipeCapability.CAP);
-                var fluidOutputs = recipe.getOutputContents(FluidRecipeCapability.CAP);
-                int runs = recipe.getTotalRuns();
-
-                for (var item : itemOutputs) {
-                    boolean rounded = false;
-                    ItemStack stack;
-                    // number of items output by a non-ranged ingredient
-                    int count = 0;
-                    // number of items output, but stored as a double. Used for accurate items/second display.
-                    double countD = 1;
-                    // number of items output which is actually displayed. Can be either a number, or a range.
-                    Component displaycount;
-                    if (item.content instanceof IntProviderIngredient provider) {
-                        rounded = true;
-                        stack = provider.getMaxSizeStack();
-                        displaycount = Component.translatable("gtpm.gui.content.range",
-                                provider.getCountProvider().getMinValue(),
-                                provider.getCountProvider().getMaxValue());
-                        if (item.chance < item.maxChance) {
-                            countD = countD * runs * function.getBoostedChance(item, recipeTier, chanceTier) /
-                                    item.maxChance;
-                        }
-                        countD = countD * provider.getMidRoll();
-                    } else {
-                        var stacks = ItemRecipeCapability.CAP.of(item.content).getItems();
-                        if (stacks.length == 0) continue;
-                        stack = stacks[0];
-                        count = stack.getCount();
-                        countD *= count;
-                        if (item.chance < item.maxChance) {
-                            rounded = true;
-                            countD = countD * runs * function.getBoostedChance(item, recipeTier, chanceTier) /
-                                    item.maxChance;
-                        }
-                        count = Math.max(1, (int) Math.round(countD));
-                        displaycount = Component.literal(String.valueOf(count));
-                    }
-                    if (countD < maxDurationSec) {
-                        String key = "gtpm.multiblock.output_line." + (rounded ? "2" : "0");
-                        textList.add(Component.translatable(key, stack.getHoverName(), displaycount,
-                                FormattingUtil.formatNumber2Places(maxDurationSec / countD)));
-                    } else {
-                        String key = "gtpm.multiblock.output_line." + (rounded ? "3" : "1");
-                        textList.add(Component.translatable(key, stack.getHoverName(), displaycount,
-                                FormattingUtil.formatNumber2Places(countD / maxDurationSec)));
-                    }
-                }
-                for (var fluid : fluidOutputs) {
-                    boolean rounded = false;
-                    FluidStack stack;
-                    // amount of fluid output by a non-ranged ingredient
-                    int amount = 0;
-                    // amount of fluid output, but stored as a double. Used for accurate fluid/second display.
-                    double amountD = 1;
-                    // amount of fluid output which is actually displayed. Can be either a number, or a range.
-                    Component displaycount;
-                    if (fluid.content instanceof IntProviderFluidIngredient provider) {
-                        rounded = true;
-                        stack = provider.getMaxSizeStack();
-                        displaycount = Component.translatable("gtpm.gui.content.range",
-                                provider.getCountProvider().getMinValue(),
-                                provider.getCountProvider().getMaxValue());
-                        if (fluid.chance < fluid.maxChance) {
-                            amountD = amountD * runs * function.getBoostedChance(fluid, recipeTier, chanceTier) /
-                                    fluid.maxChance;
-                        }
-                        amountD = amountD * provider.getMidRoll();
-                    } else {
-                        var stacks = FluidRecipeCapability.CAP.of(fluid.content).getFluids();
-                        if (stacks.length == 0) continue;
-                        stack = stacks[0];
-                        amount = stack.getAmount();
-                        amountD *= amount;
-                        if (fluid.chance < fluid.maxChance) {
-                            rounded = true;
-                            amountD = amountD * runs * function.getBoostedChance(fluid, recipeTier, chanceTier) /
-                                    fluid.maxChance;
-                        }
-                        amount = Math.max(1, (int) Math.round(amountD));
-                        displaycount = Component.literal(String.valueOf(amount));
-                    }
-                    if (amountD < maxDurationSec) {
-                        String key = "gtpm.multiblock.output_line." + (rounded ? "2" : "0");
-                        textList.add(Component.translatable(key, stack.getHoverName(), displaycount,
-                                FormattingUtil.formatNumber2Places(maxDurationSec / amountD)));
-                    } else {
-                        String key = "gtpm.multiblock.output_line." + (rounded ? "3" : "1");
-                        textList.add(Component.translatable(key, stack.getHoverName(), displaycount,
-                                FormattingUtil.formatNumber2Places(amountD / maxDurationSec)));
-                    }
-                }
+            if (!isStructureFormed || !isActive || recipe == null) return this;
+            int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
+            double seconds = recipe.duration / 20.0;
+            for (var item : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
+                var stack = OutputEstimate.item(item);
+                if (!stack.isEmpty())
+                    addOutputLine(stack.getHoverName(), OutputEstimate.of(item, recipe, tier), seconds);
+            }
+            for (var fluid : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
+                var stack = OutputEstimate.fluid(fluid);
+                if (!stack.isEmpty())
+                    addOutputLine(stack.getHoverName(), OutputEstimate.of(fluid, recipe, tier), seconds);
             }
             return this;
+        }
+
+        private void addOutputLine(Component name, OutputEstimate output, double seconds) {
+            double average = output.expected();
+            if (average <= 0 || seconds <= 0) return;
+            Component count = output.minimum() == output.maximum() ?
+                    Component.literal(Long.toString(output.maximum())) :
+                    Component.translatable("gtpm.gui.content.range", output.minimum(), output.maximum());
+            boolean perSecond = average >= seconds;
+            String key = "gtpm.multiblock.output_line." + ((output.approximate() ? 2 : 0) + (perSecond ? 1 : 0));
+            String rate = FormattingUtil.formatNumber2Places(perSecond ? average / seconds : seconds / average);
+            textList.add(Component.translatable(key, name, count, rate));
         }
 
         /**

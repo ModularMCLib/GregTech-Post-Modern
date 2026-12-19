@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
@@ -63,7 +64,7 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
             } else {
                 int batch = data.getInt("batch");
                 int subtickParallel = data.getInt("subtickParallel");
-                int totalRuns = parallel * batch * subtickParallel;
+                long totalRuns = MathUtils.saturatedMultiplyNonNegative((long) parallel * batch, subtickParallel);
                 if (totalRuns == 1) return;
                 Component runs = Component.literal(NumberUtils.formatGrouped(totalRuns))
                         .withStyle(ChatFormatting.DARK_PURPLE);

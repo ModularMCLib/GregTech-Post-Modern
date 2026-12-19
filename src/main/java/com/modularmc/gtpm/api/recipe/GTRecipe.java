@@ -11,6 +11,8 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
+import com.modularmc.mmclutils.utils.MathUtils;
+
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.resources.ResourceLocation;
@@ -295,8 +297,8 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
         return eut;
     }
 
-    public int getTotalRuns() {
-        return parallels * subtickParallels * batchParallels;
+    public long getTotalRuns() {
+        return MathUtils.saturatedMultiplyNonNegative((long) parallels * subtickParallels, batchParallels);
     }
 
     // Just check id as there *should* only ever be 1 instance of a recipe with this id.

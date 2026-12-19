@@ -4,8 +4,8 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 
 import net.minecraft.network.chat.Component;
@@ -14,12 +14,12 @@ import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -39,7 +39,7 @@ public abstract class ChanceLogic {
         public @Unmodifiable List<@NotNull Content> roll(RecipeCapability<?> cap,
                                                          @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                          @NotNull ChanceBoostFunction boostFunction, int recipeTier,
-                                                         int chanceTier, @Nullable Object2IntMap<?> cache, int times) {
+                                                         int chanceTier, @Nullable Object2IntMap<?> cache, long times) {
             ImmutableList.Builder<Content> builder = ImmutableList.builder();
             for (Content entry : chancedEntries) {
                 int maxChance = entry.maxChance;
@@ -48,10 +48,9 @@ public abstract class ChanceLogic {
                 // If a large batch is being done we can calculate how many we expect to get.
                 // Add the guaranteed part of that to the list, then roll for the remaining chanced part.
                 int newChance = getChance(entry, boostFunction, recipeTier, chanceTier);
-                int totalChance = times * newChance;
-                int guaranteed = totalChance / maxChance;
-                if (guaranteed > 0) builder.add(entry.copyChanced(cap, ContentModifier.multiplier(guaranteed)));
-                newChance = totalChance % maxChance;
+                long guaranteed = guaranteedRolls(times, newChance, maxChance);
+                if (guaranteed > 0) builder.add(entry.repeated(cap, guaranteed));
+                newChance = (int) ((times % maxChance) * newChance % maxChance);
 
                 int cached = getCachedChance(entry, cache);
                 int chance = newChance + cached;
@@ -85,9 +84,9 @@ public abstract class ChanceLogic {
         public @Unmodifiable List<@NotNull Content> roll(RecipeCapability<?> cap,
                                                          @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                          @NotNull ChanceBoostFunction boostFunction, int recipeTier,
-                                                         int chanceTier, @Nullable Object2IntMap<?> cache, int times) {
+                                                         int chanceTier, @Nullable Object2IntMap<?> cache, long times) {
             ImmutableList.Builder<Content> builder = ImmutableList.builder();
-            for (int i = 0; i < times; ++i) {
+            for (long i = 0; i < times; ++i) {
                 boolean failed = false;
                 for (Content entry : chancedEntries) {
                     int newChance = getChance(entry, boostFunction, recipeTier, chanceTier);
@@ -125,9 +124,9 @@ public abstract class ChanceLogic {
         public @Unmodifiable List<@NotNull Content> roll(RecipeCapability<?> cap,
                                                          @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                          @NotNull ChanceBoostFunction boostFunction, int recipeTier,
-                                                         int chanceTier, @Nullable Object2IntMap<?> cache, int times) {
+                                                         int chanceTier, @Nullable Object2IntMap<?> cache, long times) {
             ImmutableList.Builder<Content> builder = ImmutableList.builder();
-            for (int i = 0; i < times; ++i) {
+            for (long i = 0; i < times; ++i) {
                 Content selected = null;
                 for (Content entry : chancedEntries) {
                     int newChance = getChance(entry, boostFunction, recipeTier, chanceTier);
@@ -165,7 +164,7 @@ public abstract class ChanceLogic {
         public @Unmodifiable List<@NotNull Content> roll(RecipeCapability<?> cap,
                                                          @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                          @NotNull ChanceBoostFunction boostFunction, int recipeTier,
-                                                         int chanceTier, @Nullable Object2IntMap<?> cache, int times) {
+                                                         int chanceTier, @Nullable Object2IntMap<?> cache, long times) {
             // Have to set up a system where all chances are set to be out of 10000
             IntList chancesOutOfTenThousand = new IntArrayList();
 
@@ -199,29 +198,28 @@ public abstract class ChanceLogic {
             }
 
             // Finally, generate a new Content list with the changes
-            List<Content> normalizedEntries = new ArrayList<>();
+            List<Content> normalizedEntries = new ObjectArrayList<>(chancedEntries.size());
             for (int i = 0; i < chancesOutOfTenThousand.size(); i++) {
-                normalizedEntries.add(new Content(chancedEntries.get(i).content, chancesOutOfTenThousand.getInt(i),
-                        getMaxChancedValue(), chancedEntries.get(i).tierChanceBoost));
+                normalizedEntries.add(chancedEntries.get(i).withChance(chancesOutOfTenThousand.getInt(i),
+                        getMaxChancedValue()));
             }
 
             // Use the new, normalized list for the logic
             ImmutableList.Builder<Content> builder = ImmutableList.builder();
             // for high run counts: calculate guaranteed rolls
-            int nonGuaranteedTimes = times;
+            long nonGuaranteedTimes = times;
             if (times > 1) {
                 for (Content entry : normalizedEntries) {
                     int newChance = getChance(entry, boostFunction, recipeTier, chanceTier);
-                    int totalChance = times * newChance;
-                    int guaranteed = totalChance / 10000;
+                    long guaranteed = guaranteedRolls(times, newChance, getMaxChancedValue());
                     if (guaranteed > 0) {
-                        builder.add(entry.copyChanced(cap, ContentModifier.multiplier(guaranteed)));
+                        builder.add(entry.repeated(cap, guaranteed));
                         nonGuaranteedTimes -= guaranteed;
                     }
                 }
             }
             // roll for non-guaranteed
-            for (int i = 0; i < nonGuaranteedTimes; ++i) {
+            for (long i = 0; i < nonGuaranteedTimes; ++i) {
                 Content selected = null;
                 int maxChance = getMaxChancedValue();
                 for (Content entry : normalizedEntries) {
@@ -261,7 +259,7 @@ public abstract class ChanceLogic {
         public @Unmodifiable List<@NotNull Content> roll(RecipeCapability<?> cap,
                                                          @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                          @NotNull ChanceBoostFunction boostFunction, int recipeTier,
-                                                         int chanceTier, @Nullable Object2IntMap<?> cache, int times) {
+                                                         int chanceTier, @Nullable Object2IntMap<?> cache, long times) {
             return Collections.emptyList();
         }
 
@@ -296,9 +294,13 @@ public abstract class ChanceLogic {
         return chance >= maxChance;
     }
 
-    /**
-     * @return the upper bound for rolling chances
-     */
+    /** Divide first so a large run count never overflows the chance numerator. */
+    private static long guaranteedRolls(long times, int chance, int maximum) {
+        if (chance <= 0) return 0;
+        long whole = MathUtils.saturatedMultiplyNonNegative(times / maximum, chance);
+        return MathUtils.saturatedAddNonNegative(whole, (times % maximum) * chance / maximum);
+    }
+
     public static int getMaxChancedValue() {
         return 10_000;
     }
@@ -342,7 +344,7 @@ public abstract class ChanceLogic {
                                                               @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                               @NotNull ChanceBoostFunction boostFunction,
                                                               int recipeTier, int chanceTier,
-                                                              @Nullable Object2IntMap<?> cache, int times);
+                                                              @Nullable Object2IntMap<?> cache, long times);
 
     /**
      * Roll the chance and attempt to produce the output
@@ -358,7 +360,7 @@ public abstract class ChanceLogic {
     public List<@NotNull Content> roll(RecipeCapability<?> cap,
                                        @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                        @NotNull ChanceBoostFunction boostFunction, int recipeTier, int chanceTier,
-                                       int times) {
+                                       long times) {
         return roll(cap, chancedEntries, boostFunction, recipeTier, chanceTier, null, times);
     }
 

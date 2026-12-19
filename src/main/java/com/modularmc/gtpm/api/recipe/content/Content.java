@@ -113,6 +113,17 @@ public class Content {
         return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost, units);
     }
 
+    /** Scales guaranteed rolls with an integer count even when it cannot be represented exactly as a double. */
+    public Content repeated(RecipeCapability<?> capability, long times) {
+        if (times == 1) return this;
+        if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
+            if (range() == null) return withAmount(MathUtils.saturatedMultiplyNonNegative(amount(), times));
+            if (times > Integer.MAX_VALUE) return new Content(content, chance, maxChance, tierChanceBoost,
+                    MathUtils.saturatedMultiplyNonNegative(units, times));
+        }
+        return copyChanced(capability, ContentModifier.multiplier(times));
+    }
+
     /** Unscaled provider, or null for a fixed product. Does not advance the random source. */
     public @Nullable IntProvider range() {
         if (content instanceof SizedIngredient item &&
@@ -146,6 +157,10 @@ public class Content {
             scaled = new SizedFluidIngredient(ingredient, size);
         }
         return new Content(scaled, chance, maxChance, tierChanceBoost, amount > Integer.MAX_VALUE ? amount : 1);
+    }
+
+    public Content withChance(int newChance, int maximum) {
+        return new Content(content, newChance, maximum, tierChanceBoost, units);
     }
 
     public boolean isChanced() {

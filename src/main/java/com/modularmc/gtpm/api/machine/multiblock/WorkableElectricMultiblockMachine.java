@@ -144,7 +144,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         int numParallels;
         int subtickParallels;
         int batchParallels;
-        int totalRuns;
+        long totalRuns;
         boolean exact = false;
         if (workLogic.isActive() && recipeLogic.getLastRecipe() != null) {
             numParallels = recipeLogic.getLastRecipe().parallels;
