@@ -49,7 +49,7 @@ public final class RecipeDB {
      * @return the recipe
      */
     public @Nullable GTRecipe find(@NotNull IRecipeCapabilityHolder holder) {
-        return find(holder, r -> RecipeHelper.matchRecipe(holder, r.copy()).isSuccess());
+        return find(holder, r -> RecipeHelper.matchRecipe(holder, r.derive()).isSuccess());
     }
 
     /**

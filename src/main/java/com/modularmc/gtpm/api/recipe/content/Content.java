@@ -109,32 +109,25 @@ public class Content {
     }
 
     /**
-     * Directly copies a Content.
-     */
-    public Content copy(RecipeCapability<?> capability) {
-        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost, units, outputLayer,
-                group);
-    }
-
-    /**
      * Applies a {@link ContentModifier} to a Content. Does not apply the Modifier if the Content has a Chance.
      */
     public Content copy(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        return group != null || chance < maxChance ? copy(capability) : copyChanced(capability, modifier);
+        return group != null || chance < maxChance ? this : copyChanced(capability, modifier);
     }
 
     /** Scales a resolved chance result. Ranged counts are sampled once when delivery begins. */
-    public Content copyChanced(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        if (modifier == ContentModifier.IDENTITY) return copy(capability);
+    private Content copyChanced(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
+        if (modifier == ContentModifier.IDENTITY) return this;
         if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
             var range = range();
             if (range == null) {
-                long amount = modifier.apply(amount());
-                if (amount > Integer.MAX_VALUE || units > 1) return withAmount(amount);
+                long current = amount();
+                long scaled = modifier.apply(current);
+                return current == scaled ? this : withAmount(scaled);
             } else if (modifier.addition() == 0 && modifier.multiplier() >= 1 &&
                     modifier.multiplier() == (long) modifier.multiplier() &&
                     (units > 1 || modifier.apply((long) range.getMaxValue()) > Integer.MAX_VALUE)) {
-                        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost,
+                        return new Content(content, chance, maxChance, tierChanceBoost,
                                 modifier.apply(units), outputLayer, group);
                     }
         }

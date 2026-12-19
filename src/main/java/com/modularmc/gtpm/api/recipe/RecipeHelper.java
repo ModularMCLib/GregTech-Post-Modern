@@ -26,10 +26,11 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -313,75 +314,42 @@ public class RecipeHelper {
         return ActionResult.SUCCESS;
     }
 
-    /**
-     * Creates a copy of the recipe matching the trim limits -
-     * Returns the recipe itself if no valid trim limits are passed
-     */
+    /** Limit products without changing the original order or allocating a copy for an unrestricted machine. */
     @Contract(pure = true)
-    public static GTRecipe trimRecipeOutputs(GTRecipe recipe, Reference2IntMap<RecipeCapability<?>> trimLimits) {
-        // Fast return early if no trimming desired
-        if (trimLimits.isEmpty() || trimLimits.values().intStream().allMatch(integer -> integer == -1)) {
-            return recipe;
-        }
-
-        GTRecipe copy = recipe.copy();
-
-        copy.outputs.clear();
-        copy.outputs.putAll(doTrim(recipe.outputs, trimLimits));
-        copy.tickOutputs.clear();
-        copy.tickOutputs.putAll(doTrim(recipe.tickOutputs, trimLimits));
-
-        return copy;
+    public static GTRecipe trimRecipeOutputs(GTRecipe recipe, Reference2IntMap<RecipeCapability<?>> limits) {
+        if (limits.isEmpty()) return recipe;
+        return recipe.withOutputs(trim(recipe.outputs, limits), trim(recipe.tickOutputs, limits));
     }
 
-    /**
-     * Returns the maximum possible recipe outputs from a recipe, divided into regular and chanced outputs
-     * Takes into account any specific output limiters, ie macerator slots, to trim down the output list
-     * Trims from chanced outputs first, then regular outputs
-     *
-     * @param trimLimits The limit(s) on the number of outputs
-     * @return All recipe outputs, limited by some factor(s)
-     */
-    @Contract(pure = true)
-    public static Reference2ObjectMap<RecipeCapability<?>, List<Content>> doTrim(Reference2ObjectMap<RecipeCapability<?>, List<Content>> current,
-                                                                                 Reference2IntMap<RecipeCapability<?>> trimLimits) {
-        Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs = new Reference2ObjectOpenHashMap<>(
-                current.size());
-
-        for (var entry : current.entrySet()) {
+    private static Reference2ObjectMap<RecipeCapability<?>, List<Content>> trim(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                                                                Reference2IntMap<RecipeCapability<?>> limits) {
+        var result = contents;
+        for (var it = Reference2ObjectMaps.fastIterator(contents); it.hasNext();) {
+            var entry = it.next();
             var cap = entry.getKey();
-            var contents = entry.getValue();
-            if (contents.isEmpty()) continue;
-            int N = trimLimits.getOrDefault(cap, -1);
-            if (N == 0) continue; // Skip this cap if limit is 0
-
-            List<Content> list = outputs.computeIfAbsent(cap, c -> new ArrayList<>());
-            if (N == -1) { // Add all if limit is -1/not in map
-                list.addAll(contents);
+            var products = entry.getValue();
+            int limit = limits.getOrDefault(cap, -1);
+            if (limit < 0 || limit >= products.size()) continue;
+            if (result == contents) result = new Reference2ObjectArrayMap<>(contents);
+            if (limit == 0) {
+                result.remove(cap);
                 continue;
             }
-
-            int added = 0;
-            List<Content> chanced = new ArrayList<>();
-            // Add non-chanced contents with priority and store chanced contents for later
-            for (var content : contents) {
-                if (added == N) break;
-                if (content.isChanced()) {
-                    chanced.add(content);
-                } else {
-                    list.add(content);
-                    added++;
+            // Reserve space for guaranteed products first. Keep the original order within each priority.
+            var kept = new ObjectArrayList<Content>(limit);
+            for (var product : products) {
+                if (!product.isChanced()) kept.add(product);
+                if (kept.size() == limit) break;
+            }
+            if (kept.size() < limit) {
+                for (var product : products) {
+                    if (product.isChanced()) kept.add(product);
+                    if (kept.size() == limit) break;
                 }
             }
-
-            // Add as many chanced contents as needed
-            if (added < N) {
-                int rem = Math.min(chanced.size(), N - added);
-                list.addAll(chanced.subList(0, rem));
-            }
+            result.put(cap, kept);
         }
-
-        return outputs;
+        return result;
     }
 
     public static int getRatioForDistillery(SizedFluidIngredient fluidInput, SizedFluidIngredient fluidOutput,

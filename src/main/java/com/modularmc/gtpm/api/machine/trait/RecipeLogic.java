@@ -536,7 +536,7 @@ public class RecipeLogic extends WorkLogic {
             }
             if (getRLMachine().alwaysTryModifyRecipe()) {
                 if (lastOriginRecipe != null) {
-                    var modified = getRLMachine().fullModifyRecipe(lastOriginRecipe.copy());
+                    var modified = getRLMachine().fullModifyRecipe(lastOriginRecipe.derive());
                     if (modified == null) {
                         markLastRecipeDirty();
                     } else {

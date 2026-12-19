@@ -46,7 +46,7 @@ final class RecipeThread extends RecipeLogic {
         if (requested != null) {
             if (!prepared) return checkMatchedRecipeAvailable(requested);
             if (!owner.canStart(this, requested)) return false;
-            var job = requested.copy();
+            var job = requested.derive();
             if (!checkRecipe(job).isSuccess()) return false;
             lastOriginRecipe = null;
             setupRecipe(job);

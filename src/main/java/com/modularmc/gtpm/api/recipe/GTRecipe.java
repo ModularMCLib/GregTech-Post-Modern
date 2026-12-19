@@ -106,7 +106,7 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     }
 
     public GTRecipe copyFor(InputRoute route) {
-        var copy = copy();
+        var copy = derive();
         copy.bindInput(route);
         return copy;
     }
@@ -127,26 +127,6 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
 
     public long getOutputEUt() {
         return RecipeHelper.calculateEUt(tickOutputs);
-    }
-
-    public GTRecipe(GTRecipeType recipeType,
-                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
-                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
-                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs,
-                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs,
-                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
-                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
-                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
-                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
-                    List<RecipeCondition<?>> conditions,
-                    @NotNull DataComponentMap data,
-                    int tier,
-                    int duration,
-                    @NotNull GTRecipeCategory recipeCategory,
-                    int groupColor) {
-        this(recipeType, null, inputs, outputs, tickInputs, tickOutputs,
-                inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
-                conditions, data, tier, duration, recipeCategory, groupColor);
     }
 
     public GTRecipe(GTRecipeType recipeType,
@@ -185,33 +165,46 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
         this.groupColor = groupColor;
     }
 
-    public GTRecipe copy() {
-        return copy(ContentModifier.IDENTITY, false);
+    /** A private execution state with borrowed, read-only recipe data. Safe to bind to a different route. */
+    public GTRecipe derive() {
+        return derive(inputs, outputs, tickInputs, tickOutputs, conditions);
     }
 
-    public GTRecipe copy(ContentModifier modifier) {
-        return copy(modifier, true);
+    /** Only replace the product tables when trimming or binding physical output layers actually changes them. */
+    public GTRecipe withOutputs(Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
+                                Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs) {
+        return outputs == this.outputs && tickOutputs == this.tickOutputs ? this :
+                derive(inputs, outputs, tickInputs, tickOutputs, conditions);
+    }
+
+    /** The caller owns changed contents. Unchanged tables, conditions and components are read-only. */
+    public GTRecipe derive(Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
+                           Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
+                           Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs,
+                           Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs,
+                           List<RecipeCondition<?>> conditions) {
+        var result = new GTRecipe(recipeType, id, inputs, outputs, tickInputs, tickOutputs,
+                inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
+                conditions, data, tier, duration, recipeCategory, groupColor);
+        result.inputRoute = inputRoute;
+        result.ocLevel = ocLevel;
+        result.parallels = parallels;
+        result.batchParallels = batchParallels;
+        result.subtickParallels = subtickParallels;
+        return result;
+    }
+
+    /** Explicitly detach the four material indices for callers that replace whole capability lists. */
+    public GTRecipe copy() {
+        return derive(new Reference2ObjectArrayMap<>(inputs), new Reference2ObjectArrayMap<>(outputs),
+                new Reference2ObjectArrayMap<>(tickInputs), new Reference2ObjectArrayMap<>(tickOutputs), conditions);
     }
 
     public GTRecipe copy(ContentModifier modifier, boolean modifyDuration) {
-        var copied = new GTRecipe(recipeType, id,
-                modifier.applyContents(inputs), modifier.applyContents(outputs),
-                modifier.applyContents(tickInputs), modifier.applyContents(tickOutputs),
-                new Reference2ObjectArrayMap<>(inputChanceLogics),
-                new Reference2ObjectArrayMap<>(outputChanceLogics),
-                new Reference2ObjectArrayMap<>(tickInputChanceLogics),
-                new Reference2ObjectArrayMap<>(tickOutputChanceLogics),
-                new ObjectArrayList<>(conditions),
-                RecipeData.copy(data), tier, duration, recipeCategory, groupColor);
-        if (modifyDuration) {
-            copied.duration = modifier.apply(this.duration);
-        }
-        copied.inputRoute = inputRoute;
-        copied.ocLevel = ocLevel;
-        copied.parallels = parallels;
-        copied.batchParallels = batchParallels;
-        copied.subtickParallels = subtickParallels;
-        return copied;
+        var result = derive(modifier.applyContents(inputs), modifier.applyContents(outputs),
+                modifier.applyContents(tickInputs), modifier.applyContents(tickOutputs), conditions);
+        if (modifyDuration) result.duration = modifier.apply(duration);
+        return result;
     }
 
     @Override

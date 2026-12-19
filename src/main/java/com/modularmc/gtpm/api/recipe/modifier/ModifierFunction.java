@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.recipe.modifier;
 
-import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.RecipeData;
@@ -15,7 +14,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.Contract;
@@ -50,7 +48,7 @@ public interface ModifierFunction {
     /**
      * Use this static to denote that the recipe doesn't get modified
      */
-    ModifierFunction IDENTITY = ModifierFunction.builder().build();
+    ModifierFunction IDENTITY = recipe -> recipe;
 
     static ModifierFunction cancel(Component reason) {
         return new ModifierFunction() {
@@ -178,21 +176,21 @@ public interface ModifierFunction {
         public ModifierFunction build() {
             if (parallels == 0) return NULL;
             return recipe -> {
-                var newConditions = new ObjectArrayList<>(recipe.conditions);
-                newConditions.addAll(addedConditions);
-                var copied = new GTRecipe(recipe.recipeType, recipe.id,
+                var conditions = recipe.conditions;
+                if (!addedConditions.isEmpty()) {
+                    conditions = new ObjectArrayList<>(recipe.conditions.size() + addedConditions.size());
+                    conditions.addAll(recipe.conditions);
+                    conditions.addAll(addedConditions);
+                }
+                long power = eutModifier == ContentModifier.IDENTITY ? 0 : RecipeHelper.getRealEUtWithIO(recipe);
+                var copied = recipe.derive(
                         inputModifier.applyContents(recipe.inputs),
                         outputModifier.applyContents(recipe.outputs),
-                        tickInputModifier.applyContents(recipe.tickInputs, true),
-                        tickOutputModifier.applyContents(recipe.tickOutputs, true),
-                        new Reference2ObjectOpenHashMap<>(recipe.inputChanceLogics),
-                        new Reference2ObjectOpenHashMap<>(recipe.outputChanceLogics),
-                        new Reference2ObjectOpenHashMap<>(recipe.tickInputChanceLogics),
-                        new Reference2ObjectOpenHashMap<>(recipe.tickOutputChanceLogics),
-                        newConditions,
-                        RecipeData.copy(recipe.data), recipe.tier, recipe.duration, recipe.recipeCategory,
-                        recipe.groupColor);
-                if (recipe.getInputRoute() != null) copied.bindInput(recipe.getInputRoute());
+                        tickInputModifier.applyTickContents(recipe.tickInputs,
+                                power > 0 ? eutModifier.apply(power) : null),
+                        tickOutputModifier.applyTickContents(recipe.tickOutputs,
+                                power < 0 ? eutModifier.apply(-power) : null),
+                        conditions);
                 copied.parallels = MathUtils.saturatedCast((long) recipe.parallels * parallels);
                 copied.subtickParallels = MathUtils.saturatedCast((long) recipe.subtickParallels * subtickParallels);
                 copied.ocLevel = recipe.ocLevel + addOCs;
@@ -201,13 +199,6 @@ public interface ModifierFunction {
                     copied.duration = (int) Math.max(1, (recipe.duration * (1f - 0.025f * addOCs)));
                 } else {
                     copied.duration = Math.max(1, durationModifier.apply(recipe.duration));
-                }
-                if (eutModifier != ContentModifier.IDENTITY) {
-                    var preEUt = RecipeHelper.getRealEUtWithIO(recipe);
-                    if (preEUt != 0) {
-                        long eut = EURecipeCapability.CAP.copyWithModifier(Math.abs(preEUt), eutModifier);
-                        EURecipeCapability.putEUContent(preEUt > 0 ? copied.tickInputs : copied.tickOutputs, eut);
-                    }
                 }
                 return copied;
             };

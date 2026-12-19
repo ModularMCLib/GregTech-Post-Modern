@@ -6,7 +6,9 @@ import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -34,17 +36,22 @@ public interface LayeredRecipeOutput {
      * Shared recipe definitions stay untouched. Calling this again on a bound job preserves its original indices.
      */
     default GTRecipe bindLayers(GTRecipe recipe) {
-        var bound = recipe.copy();
-        bindLayers(bound, bound.outputs);
-        bindLayers(bound, bound.tickOutputs);
-        return bound;
+        return recipe.withOutputs(bindLayers(recipe, recipe.outputs), bindLayers(recipe, recipe.tickOutputs));
     }
 
-    private void bindLayers(GTRecipe recipe, Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs) {
-        for (var entry : outputs.entrySet()) {
+    private Reference2ObjectMap<RecipeCapability<?>, List<Content>> bindLayers(GTRecipe recipe,
+                                                                               Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs) {
+        var result = outputs;
+        for (var it = Reference2ObjectMaps.fastIterator(outputs); it.hasNext();) {
+            var entry = it.next();
             var layers = outputLayers(recipe, entry.getKey());
-            if (layers != null) outputs.put(entry.getKey(), bind(entry.getValue(), layers));
+            if (layers == null) continue;
+            var bound = bind(entry.getValue(), layers);
+            if (bound == entry.getValue()) continue;
+            if (result == outputs) result = new Reference2ObjectArrayMap<>(outputs);
+            result.put(entry.getKey(), bound);
         }
+        return result;
     }
 
     /** Retains product positions through omitted layers and chance rolls. Empty tables may recover on re-formation. */

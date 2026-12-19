@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
@@ -303,8 +302,8 @@ public class GTRecipeModifiers {
         int duration = (int) (128 * 2.0 * parallels / maxParallel);
         long eut = 4 * (long) (parallels / (8.0 * coilMachine.getCoilType().getEnergyDiscount()));
         ModifierFunction baseModifier = r -> {
-            var copy = r.copy();
-            EURecipeCapability.putEUContent(copy.tickInputs, Math.max(1, eut));
+            var tickInputs = ContentModifier.IDENTITY.applyTickContents(r.tickInputs, Math.max(1, eut));
+            var copy = r.derive(r.inputs, r.outputs, tickInputs, r.tickOutputs, r.conditions);
             copy.duration = Math.max(1, duration);
             return copy;
         };

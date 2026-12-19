@@ -17,7 +17,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import it.unimi.dsi.fastutil.longs.LongList;
 
 import java.util.List;
-import java.util.Map;
 
 @Trans(key = "recipe.capability.eu.name",
        source = "GTPM Energy",
@@ -140,16 +139,6 @@ public class EURecipeCapability extends RecipeCapability<Long> {
     public static List<Content> makeEUContent(Long eu) {
         return List.of(
                 new Content(eu, ChanceLogic.getMaxChancedValue(), ChanceLogic.getMaxChancedValue(), 0));
-    }
-
-    /**
-     * Puts an EU Singleton Content in the given content map
-     *
-     * @param contents content map
-     * @param eu       EU value to put inside content map
-     */
-    public static void putEUContent(Map<RecipeCapability<?>, List<Content>> contents, Long eu) {
-        contents.put(EURecipeCapability.CAP, makeEUContent(eu));
     }
 
     public interface ICustomParallel {
