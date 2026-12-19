@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static com.modularmc.gtpm.api.GTValues.*;
@@ -283,7 +285,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
     }
 
     @Override
-    public void buildRepresentativeRecipes() {
+    public void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {
         int index = 0;
         for (PotionBrewing.Mix<Potion> mix : ((PotionBrewingAccessor) getPotionBrewing()).getPotionMixes()) {
             FluidStack fromFluid = PotionFluidHelper.getFluidFromPotion(mix.from(),
@@ -301,7 +303,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                     .buildDefinition();
             // for EMI to detect it's a synthetic recipe (not ever in JSON)
             recipe.setId(recipe.getId().withPrefix("/"));
-            GTRecipeTypes.BREWING_RECIPES.addToMainCategory(recipe);
+            output.accept(recipe);
         }
 
         for (IBrewingRecipe brewingRecipe : getPotionBrewing().getRecipes()) {
@@ -317,11 +319,11 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
 
             String name = toFluid.getFluid().builtInRegistryHolder().key().location().getPath();
 
-            Optional<Holder<Potion>> output = impl.getOutput()
+            Optional<Holder<Potion>> potion = impl.getOutput()
                     .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
                     .potion();
-            if (output.isPresent()) {
-                name = Potion.getName(output, "");
+            if (potion.isPresent()) {
+                name = Potion.getName(potion, "");
             }
 
             var recipe = GTRecipeTypes.BREWING_RECIPES.recipeBuilder("potion_forge_" + name + "_" + index++)
@@ -333,7 +335,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                     .buildDefinition();
             // for EMI to detect it's a synthetic recipe (not ever in JSON)
             recipe.setId(recipe.getId().withPrefix("/"));
-            GTRecipeTypes.BREWING_RECIPES.addToMainCategory(recipe);
+            output.accept(recipe);
         }
     }
 

@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.common.data.GTItems;
@@ -26,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 @TransVariants(keyPrefix = "gtpm.forming_press.naming",
                value = {
@@ -133,7 +135,7 @@ public enum FormingPressLogic implements GTRecipeType.ICustomRecipeLogic {
     }
 
     @Override
-    public void buildRepresentativeRecipes() {
+    public void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {
         ItemStack press = GTItems.SHAPE_MOLD_NAME.asStack();
         press.set(DataComponents.CUSTOM_NAME, Component.translatable("gtpm.forming_press.naming.press"));
         ItemStack toName = new ItemStack(Items.NAME_TAG);
@@ -149,6 +151,6 @@ public enum FormingPressLogic implements GTRecipeType.ICustomRecipeLogic {
                 .buildDefinition();
         // for EMI to detect it's a synthetic recipe (not ever in JSON)
         recipe.setId(recipe.getId().withPrefix("/"));
-        GTRecipeTypes.FORMING_PRESS_RECIPES.addToMainCategory(recipe);
+        output.accept(recipe);
     }
 }

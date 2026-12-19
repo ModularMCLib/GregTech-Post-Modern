@@ -29,6 +29,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Consumer;
+
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.ingot;
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.nugget;
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.turbineBlade;
@@ -96,7 +98,7 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
                                                                          long voltage, int durationFactor) {
         GTRecipeBuilder builder = createDurabilityRecipe(id, inputStack, mat, fullAmount, durability, voltage,
                 durationFactor);
-        return builder == null ? null : builder.buildDefinition();
+        return builder == null ? null : builder.category(ARC_FURNACE_RECYCLING).buildDefinition();
     }
 
     private @Nullable GTRecipeBuilder createDurabilityRecipe(String id, ItemStack inputStack, @NotNull Material mat,
@@ -130,7 +132,7 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
     }
 
     @Override
-    public void buildRepresentativeRecipes() {
+    public void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {
         ItemStack stack = GTItems.TURBINE_ROTOR.asStack();
         stack.set(DataComponents.CUSTOM_NAME, Component.translatable("gtpm.auto_decomp.rotor"));
         GTRecipeDefinition rotorRecipe;
@@ -156,7 +158,7 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
 
         assert pickaxeRecipe != null : "Default Tool Decomp recipe couldn't be generated";
         pickaxeRecipe.setId(pickaxeRecipe.getId().withPrefix("/"));
-        ARC_FURNACE_RECYCLING.addRecipe(pickaxeRecipe);
-        ARC_FURNACE_RECYCLING.addRecipe(rotorRecipe);
+        output.accept(pickaxeRecipe);
+        output.accept(rotorRecipe);
     }
 }

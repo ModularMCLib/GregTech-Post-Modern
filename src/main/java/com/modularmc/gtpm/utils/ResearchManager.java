@@ -240,7 +240,7 @@ public final class ResearchManager {
         }
 
         @Override
-        public void buildRepresentativeRecipes() {
+        public void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {
             ItemStack copiedStick = GTItems.TOOL_DATA_STICK.asStack();
             copiedStick.set(DataComponents.CUSTOM_NAME, Component.translatable("gtpm.scanner.copy_stick_from"));
             ItemStack emptyStick = GTItems.TOOL_DATA_STICK.asStack();
@@ -257,7 +257,7 @@ public final class ResearchManager {
                     .buildDefinition();
             // for EMI to detect it's a synthetic recipe (not ever in JSON)
             recipe.setId(recipe.getId().withPrefix("/"));
-            GTRecipeTypes.SCANNER_RECIPES.addToMainCategory(recipe);
+            output.accept(recipe);
         }
     }
 

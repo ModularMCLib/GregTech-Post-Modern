@@ -23,7 +23,6 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 public class GTRecipeEMICategory extends EmiRecipeCategory {
@@ -39,22 +38,20 @@ public class GTRecipeEMICategory extends EmiRecipeCategory {
 
     public static void registerDisplays(EmiRegistry registry) {
         List<GTRecipeCategory> subCategories = new ObjectArrayList<>();
-        Map<GTRecipeType, RecipeUISize> sizes = new Reference2ObjectOpenHashMap<>();
+        var sizes = new Reference2ObjectOpenHashMap<GTRecipeType, RecipeUISize>();
         // Resolve tags during registration so recipes only retain the ingredients used by EMI.
         var tags = new EmiTagStacks();
         // run main categories first
         for (GTRecipeCategory category : GTRegistries.RECIPE_CATEGORIES) {
             if (!category.shouldRegisterDisplays()) continue;
             var type = category.getRecipeType();
-            if (category == type.getCategory()) {
-                type.buildRepresentativeRecipes();
-            } else {
+            if (category != type.getCategory()) {
                 subCategories.add(category);
                 continue;
             }
             EmiRecipeCategory emiCategory = CATEGORIES.apply(category);
             RecipeUISize size = sizes.computeIfAbsent(type,
-                    recipeType -> recipeType.getRecipeUI().getXEIRecipeUISize());
+                    (GTRecipeType recipeType) -> recipeType.getRecipeUI().getXEIRecipeUISize());
             for (var recipe : type.getClientRecipesInCategory(category)) {
                 var ingredients = GTEmiIngredients.create(recipe, tags);
                 registry.addRecipe(new GTEmiRecipe(recipe, emiCategory, size, ingredients));
@@ -66,7 +63,7 @@ public class GTRecipeEMICategory extends EmiRecipeCategory {
             var type = subCategory.getRecipeType();
             EmiRecipeCategory emiCategory = CATEGORIES.apply(subCategory);
             RecipeUISize size = sizes.computeIfAbsent(type,
-                    recipeType -> recipeType.getRecipeUI().getXEIRecipeUISize());
+                    (GTRecipeType recipeType) -> recipeType.getRecipeUI().getXEIRecipeUISize());
             for (var recipe : type.getClientRecipesInCategory(subCategory)) {
                 var ingredients = GTEmiIngredients.create(recipe, tags);
                 registry.addRecipe(new GTEmiRecipe(recipe, emiCategory, size, ingredients));

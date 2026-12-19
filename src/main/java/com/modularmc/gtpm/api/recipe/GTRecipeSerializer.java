@@ -88,11 +88,6 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
 
     @NotNull
     public static GTRecipeDefinition fromNetwork(@NotNull RegistryFriendlyByteBuf buf) {
-        return fromNetwork(buf, false);
-    }
-
-    @NotNull
-    public static GTRecipeDefinition fromNetwork(@NotNull RegistryFriendlyByteBuf buf, boolean addToRecipeCategory) {
         ResourceLocation recipeType = buf.readResourceLocation();
         ResourceLocation id = buf.readResourceLocation();
         int duration = buf.readVarInt();
@@ -116,15 +111,10 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         GTRecipeType type = (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.get(recipeType);
         GTRecipeCategory category = GTRegistries.RECIPE_CATEGORIES.get(categoryLoc);
 
-        GTRecipeDefinition recipe = new GTRecipeDefinition(id, type,
+        return new GTRecipeDefinition(id, type,
                 inputs, outputs, tickInputs, tickOutputs,
                 inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
                 conditions, data, tier, duration, category, groupColor);
-
-        if (addToRecipeCategory) {
-            type.addClientRecipe(recipe);
-        }
-        return recipe;
     }
 
     public static void toNetwork(RegistryFriendlyByteBuf buf, GTRecipeDefinition recipe) {
