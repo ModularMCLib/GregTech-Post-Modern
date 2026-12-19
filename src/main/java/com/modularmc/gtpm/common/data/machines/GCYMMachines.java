@@ -21,6 +21,7 @@ import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
 import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.DistillationTowerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.gcym.*;
+import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
@@ -93,6 +94,19 @@ public class GCYMMachines {
                     .tips(PartTooltips.parallelHatch(tier))
                     .register(),
             IV, LuV, ZPM, UV);
+
+    public static final MachineDefinition HYPERTHREAD_HATCH = REGISTRATE
+            .machine("hyperthread_hatch", HyperthreadHatchPartMachine::new)
+            .localization(text -> text.source("Hyperthread Hatch").translation(MinecraftLocale.ZH_CN, "超线程仓"))
+            .tier(IV)
+            .rotationState(RotationState.ALL)
+            .abilities(PartAbility.HYPERTHREAD_HATCH)
+            .modelProperty(IS_FORMED, false)
+            .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
+            .model(createWorkableTieredHullMachineModel(GTPM.id("block/machines/parallel_hatch_mk1"))
+                    .andThen((ctx, prov, model) -> model.addReplaceableTextures("bottom", "top", "side")))
+            .tips(PartTooltips.HYPERTHREAD)
+            .register();
 
     public final static MultiblockMachineDefinition LARGE_MACERATION_TOWER = REGISTRATE
             .multiblock("large_maceration_tower", LargeMacerationTowerMachine::new)

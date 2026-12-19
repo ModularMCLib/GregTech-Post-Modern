@@ -557,6 +557,10 @@ open class PatternPredicate {
 		@JvmStatic
 		fun abilities(vararg abilities: PartAbility): PatternPredicate = PatternPredicate(AbilityPredicate(ObjectArrayList(abilities.asList())))
 
+		/** Explicit opt-in for one optional hatch. JSON structures use the hyperthread_hatch ability. */
+		@JvmStatic
+		fun hyperthreadHatch(): PatternPredicate = abilities(PartAbility.HYPERTHREAD_HATCH).setMaxGlobalLimited(1)
+
 		@JvmStatic
 		fun ability(ability: PartAbility, vararg tiers: Int): PatternPredicate = if (tiers.isEmpty()) {
 			abilities(ability)

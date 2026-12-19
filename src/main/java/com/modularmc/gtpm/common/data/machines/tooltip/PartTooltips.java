@@ -27,6 +27,14 @@ public final class PartTooltips {
             .line(TipRole.UNSUPPORTED, text.line(lang -> lang.source("Cannot be shared by multiple multiblocks")
                     .translation(MinecraftLocale.ZH_CN, "不可由多个多方块结构共享"))));
 
+    public static final TipSpec HYPERTHREAD = REGISTRATE.tips("hyperthread_hatch", (tips, text) -> tips
+            .line(TipRole.SUMMARY,
+                    text.line(lang -> lang.source("Runs two independent jobs with shared power and supplies.")
+                            .translation(MinecraftLocale.ZH_CN, "两条线程独立加工，共用功率与库存。")))
+            .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Each thread can use the full parallel setting.")
+                    .translation(MinecraftLocale.ZH_CN, "每条线程都可使用完整并行上限。")))
+            .include(EXCLUSIVE));
+
     private static final TipSpec.Template ITEM_SLOTS = REGISTRATE.tipText("part.item_slots",
             lang -> lang.source("Item Slots: §f%s").translation(MinecraftLocale.ZH_CN, "物品槽位数量：§f%s"));
     private static final TipSpec.Template FLUID_CAPACITY = REGISTRATE.tipText("part.fluid_capacity",

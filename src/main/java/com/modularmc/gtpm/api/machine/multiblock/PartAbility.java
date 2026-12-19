@@ -95,6 +95,9 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                        @Variant(id = "output_laser",
                                 source = "Laser output",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "激光输出")),
+                       @Variant(id = "hyperthread_hatch",
+                                source = "Hyperthread hatch",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超线程仓")),
                        @Variant(id = "parallel_hatch",
                                 source = "Parallel hatch",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "并行控制仓")),
@@ -156,6 +159,7 @@ public class PartAbility {
     public static final PartAbility MUFFLER = new PartAbility("muffler");
     public static final PartAbility TANK_VALVE = new PartAbility("tank_valve");
     public static final PartAbility PASSTHROUGH_HATCH = new PartAbility("passthrough_hatch");
+    public static final PartAbility HYPERTHREAD_HATCH = new PartAbility("hyperthread_hatch");
     public static final PartAbility PARALLEL_HATCH = new PartAbility("parallel_hatch");
     public static final PartAbility INPUT_LASER = new PartAbility("input_laser")
             .tips(REGISTRATE.tips("ability.input_laser", (tips, text) -> tips.line(
