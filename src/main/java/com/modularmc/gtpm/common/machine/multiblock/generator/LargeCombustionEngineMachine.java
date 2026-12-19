@@ -205,8 +205,7 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
 
         if (runningTimer % 72 == 0) {
             // insufficient lubricant
-            if (!RecipeHelper.handleRecipeIO(this, getLubricantRecipe(), IO.IN, this.recipeLogic.getChanceCaches())
-                    .isSuccess()) {
+            if (!RecipeHelper.handleRecipeIO(this, getLubricantRecipe(), IO.IN).isSuccess()) {
                 recipeLogic.interruptRecipe();
                 return false;
             }
@@ -215,8 +214,7 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
         if (isBoostAllowed()) {
             var boosterRecipe = getBoostRecipe();
             setOxygenBoosted(RecipeHelper.matchRecipe(this, boosterRecipe).isSuccess() &&
-                    RecipeHelper.handleRecipeIO(this, boosterRecipe, IO.IN, this.recipeLogic.getChanceCaches())
-                            .isSuccess());
+                    RecipeHelper.handleRecipeIO(this, boosterRecipe, IO.IN).isSuccess());
         }
 
         runningTimer++;

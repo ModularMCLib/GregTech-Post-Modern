@@ -5560,7 +5560,6 @@
 	"command.gtpm.cape.give.failed": "Новые плащи не были открыты",
 	"command.gtpm.cape.give.success.multiple": "Разблокировано %s плащей для %s игроков",
 	"command.gtpm.cape.use.failed": "%s не может использовать плащ %s, так как у него его нет (или его не существует)!",
-	"gtpm.chance_logic.first": "ПЕРВЫЙ",
 	"cover.ender_fluid_link.tooltip.channel_description": "Установить описание канала введённым текстом",
 	"cover.ender_fluid_link.tooltip.list_button": "Показать список каналов",
 	"gtpm.multiblock.dimensions.1": "  §c§lШирина§r: %s, §a§lВысота§r: %s, §9§lГлубина§r: %s ",

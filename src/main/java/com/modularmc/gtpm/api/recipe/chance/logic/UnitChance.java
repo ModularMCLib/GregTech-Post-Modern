@@ -15,13 +15,14 @@ import org.jspecify.annotations.Nullable;
 
 /** Samples the count of successful independent trials without materializing individual items or millibuckets. */
 @NullMarked
-final class UnitChance {
+public final class UnitChance {
 
     private UnitChance() {}
 
     /** Resolve a range once, then draw over the whole logical amount before splitting it across destinations. */
-    static @Nullable Content roll(RandomSource random, RecipeCapability<?> cap, Content entry, int chance, long runs) {
-        if (runs <= 0 || chance <= 0) return null;
+    public static @Nullable Content roll(RandomSource random, RecipeCapability<?> cap, Content entry, int chance,
+                                         long runs) {
+        if (runs == 0) return null;
         if (!(entry.content instanceof SizedIngredient || entry.content instanceof SizedFluidIngredient)) {
             long copies = sample(random, runs, chance, entry.maxChance);
             return copies == 0 ? null : entry.repeated(cap, copies);
@@ -33,10 +34,8 @@ final class UnitChance {
         return successes == 0 ? null : entry.withAmount(successes);
     }
 
-    static long sample(RandomSource random, long amount, long runs, int chance, int maximum) {
-        if (amount <= 0 || runs <= 0 || chance <= 0) return 0;
-        if (chance >= maximum) return MathUtils.saturatedMultiplyNonNegative(amount, runs);
-        if (runs > Long.MAX_VALUE / amount) {
+    private static long sample(RandomSource random, long amount, long runs, int chance, int maximum) {
+        if (amount > Long.MAX_VALUE / runs) {
             // Saturating the number of trials before applying a small probability would lose valid products.
             double p = (double) chance / maximum;
             double mean = (double) amount * runs * p;
@@ -45,8 +44,9 @@ final class UnitChance {
         return sample(random, amount * runs, chance, maximum);
     }
 
-    static long sample(RandomSource random, long trials, int chance, int maximum) {
-        if (trials <= 0 || chance <= 0) return 0;
+    /** Counts hits in a pool of equally likely trials, using a fast distribution for large populations. */
+    public static long sample(RandomSource random, long trials, int chance, int maximum) {
+        if (trials == 0 || chance <= 0) return 0;
         if (chance >= maximum) return trials;
         if (trials <= 16) return RandomUtils.occurrences(random, (int) trials, (double) chance / maximum);
         boolean complement = chance > maximum - chance;

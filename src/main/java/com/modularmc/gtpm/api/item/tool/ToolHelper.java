@@ -368,8 +368,7 @@ public class ToolHelper {
 
                 GTRecipe hammerRecipe = GTRecipeTypes.FORGE_HAMMER_RECIPES.findMatchingRecipe(capHolder);
                 if (hammerRecipe != null &&
-                        RecipeHelper.handleRecipeIO(capHolder, hammerRecipe, IO.IN, capHolder.getCacheChances())
-                                .isSuccess()) {
+                        RecipeHelper.handleRecipeIO(capHolder, hammerRecipe, IO.IN).isSuccess()) {
                     drops.clear();
                     TagPrefix prefix = ChemicalHelper.getPrefix(silkTouchDrop.getItem());
                     if (prefix.isEmpty()) {

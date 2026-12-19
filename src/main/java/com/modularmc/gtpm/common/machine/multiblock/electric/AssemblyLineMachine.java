@@ -26,7 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
@@ -59,8 +58,7 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
                 RelativeDirection.RIGHT.getSorter(mc.getFrontFacing(), mc.getUpwardsFacing(), mc.isFlipped()));
     }
 
-    private ActionResult handleInputs(GTRecipe recipe, boolean tick,
-                                      Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches, boolean simulate) {
+    private ActionResult handleInputs(GTRecipe recipe, boolean tick, boolean simulate) {
         var config = GTPMConfigHolder.INSTANCE.machines;
         var items = config.orderedAssemblyLineItems ? getItemInputs(recipe, tick) : List.<SizedIngredient>of();
         var fluids = config.orderedAssemblyLineFluids ? getFluidInputs(recipe, tick) : List.<SizedFluidIngredient>of();
@@ -82,7 +80,7 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
             if (!items.isEmpty()) remaining.remove(ItemRecipeCapability.CAP);
             if (!fluids.isEmpty()) remaining.remove(FluidRecipeCapability.CAP);
         }
-        return RecipeHelper.handleRecipe(this, recipe, IO.IN, remaining, chanceCaches, tick, false);
+        return RecipeHelper.handleRecipe(this, recipe, IO.IN, remaining, tick, false);
     }
 
     private List<SizedIngredient> getItemInputs(GTRecipe recipe, boolean isTick) {
@@ -180,12 +178,12 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
         protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
             if (io != IO.IN) return super.handleRecipeIO(recipe, io);
             var tick = matchTickRecipe(recipe);
-            return tick.isSuccess() ? getMachine().handleInputs(recipe, false, chanceCaches, false) : tick;
+            return tick.isSuccess() ? getMachine().handleInputs(recipe, false, false) : tick;
         }
 
         @Override
         protected ActionResult handleTickRecipeIO(GTRecipe recipe, IO io) {
-            return io == IO.IN ? getMachine().handleInputs(recipe, true, chanceCaches, false) :
+            return io == IO.IN ? getMachine().handleInputs(recipe, true, false) :
                     super.handleTickRecipeIO(recipe, io);
         }
 
@@ -193,16 +191,16 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine {
         protected ActionResult matchTickRecipe(GTRecipe recipe) {
             var result = super.matchTickRecipe(recipe);
             if (!result.isSuccess() || !recipe.hasTick()) return result;
-            return getMachine().handleInputs(recipe, true, chanceCaches, true);
+            return getMachine().handleInputs(recipe, true, true);
         }
 
         @Override
         protected ActionResult matchRecipe(GTRecipe recipe) {
             var result = super.matchRecipe(recipe);
             if (!result.isSuccess()) return result;
-            result = getMachine().handleInputs(recipe, false, chanceCaches, true);
+            result = getMachine().handleInputs(recipe, false, true);
             if (!result.isSuccess() || !recipe.hasTick()) return result;
-            return getMachine().handleInputs(recipe, true, chanceCaches, true);
+            return getMachine().handleInputs(recipe, true, true);
         }
 
         @Override

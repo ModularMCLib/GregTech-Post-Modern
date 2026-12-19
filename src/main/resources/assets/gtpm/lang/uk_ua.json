@@ -2222,7 +2222,6 @@
 	"gtpm.central_monitor.size": "Розмір: (%d+1+%d)x(%d+1+%d)",
 	"recipe_type.gtpm.centrifuge": "Центрифуга",
 	"gtpm.chance_logic.and": "AND",
-	"gtpm.chance_logic.first": "FIRST",
 	"gtpm.chance_logic.none": "NONE",
 	"gtpm.chance_logic.or": "OR",
 	"gtpm.chance_logic.xor": "XOR",

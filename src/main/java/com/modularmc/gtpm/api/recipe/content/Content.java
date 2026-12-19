@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
+import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.utils.FormattingUtil;
@@ -57,24 +58,31 @@ public class Content {
     public final long units;
     /** Original product index in a layered machine. Ordinary recipes use -1. */
     public final int outputLayer;
+    public final @Nullable ExclusiveGroup group;
 
     public Content(Object content, int chance, int maxChance, int tierChanceBoost) {
-        this(content, chance, maxChance, fixBoost(tierChanceBoost, maxChance), 1);
+        this(content, chance, maxChance, tierChanceBoost, null);
+    }
+
+    public Content(Object content, int chance, int maxChance, int tierChanceBoost, @Nullable ExclusiveGroup group) {
+        this(content, chance, maxChance, fixBoost(tierChanceBoost, maxChance), 1, -1, group);
     }
 
     // Copies and serialized entries already carry the boost in their own chance scale.
-    Content(Object content, int chance, int maxChance, int tierChanceBoost, long units) {
-        this(content, chance, maxChance, tierChanceBoost, units, -1);
-    }
-
-    private Content(Object content, int chance, int maxChance, int tierChanceBoost, long units, int outputLayer) {
-        if (units < 1) throw new IllegalArgumentException("Invalid ingredient units " + units);
+    private Content(Object content, int chance, int maxChance, int tierChanceBoost, long units, int outputLayer,
+                    @Nullable ExclusiveGroup group) {
         this.units = units;
         this.content = content;
         this.chance = chance;
         this.maxChance = maxChance;
         this.tierChanceBoost = tierChanceBoost;
         this.outputLayer = outputLayer;
+        this.group = group;
+    }
+
+    public static Content decoded(Object content, int chance, int maximum, int boost, long units,
+                                  @Nullable ExclusiveGroup group) {
+        return new Content(content, chance, maximum, boost, units, -1, group);
     }
 
     public static <T> Codec<Content> codec(RecipeCapability<T> capability) {
@@ -85,28 +93,34 @@ public class Content {
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("maxChance", ChanceLogic.getMaxChancedValue()).forGetter(val -> val.maxChance),
                 Codec.INT.optionalFieldOf("tierChanceBoost", 0).forGetter(val -> val.tierChanceBoost),
                 Codec.LONG.optionalFieldOf("units", 1L).forGetter(val -> val.units),
-                Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("layer", -1).forGetter(val -> val.outputLayer))
-                .apply(instance, Content::new));
+                Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("layer", -1).forGetter(val -> val.outputLayer),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("group", 0).forGetter(val -> val.group == null ? 0 : val.group.id()),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("groupChance", 0).forGetter(val -> val.group == null ? 0 : val.group.chance()))
+                .apply(instance, (resource, chance, maximum, boost, units, layer, group, weight) ->
+                        new Content(resource, chance, maximum, boost, units, layer,
+                                group == 0 ? null : new ExclusiveGroup(group, weight))));
         // spotless:on
     }
 
     /** A layer is assigned to a private execution copy before chance resolution can remove siblings. */
     public Content atLayer(int index) {
-        return index == outputLayer ? this : new Content(content, chance, maxChance, tierChanceBoost, units, index);
+        return index == outputLayer ? this :
+                new Content(content, chance, maxChance, tierChanceBoost, units, index, group);
     }
 
     /**
      * Directly copies a Content.
      */
     public Content copy(RecipeCapability<?> capability) {
-        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost, units, outputLayer);
+        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost, units, outputLayer,
+                group);
     }
 
     /**
      * Applies a {@link ContentModifier} to a Content. Does not apply the Modifier if the Content has a Chance.
      */
     public Content copy(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        return chance < maxChance ? copy(capability) : copyChanced(capability, modifier);
+        return group != null || chance < maxChance ? copy(capability) : copyChanced(capability, modifier);
     }
 
     /** Scales a resolved chance result. Ranged counts are sampled once when delivery begins. */
@@ -121,11 +135,11 @@ public class Content {
                     modifier.multiplier() == (long) modifier.multiplier() &&
                     (units > 1 || modifier.apply((long) range.getMaxValue()) > Integer.MAX_VALUE)) {
                         return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost,
-                                modifier.apply(units), outputLayer);
+                                modifier.apply(units), outputLayer, group);
                     }
         }
         return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost, units,
-                outputLayer);
+                outputLayer, group);
     }
 
     /** Scales guaranteed rolls with an integer count even when it cannot be represented exactly as a double. */
@@ -134,7 +148,7 @@ public class Content {
         if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
             if (range() == null) return withAmount(MathUtils.saturatedMultiplyNonNegative(amount(), times));
             if (times > Integer.MAX_VALUE) return new Content(content, chance, maxChance, tierChanceBoost,
-                    MathUtils.saturatedMultiplyNonNegative(units, times), outputLayer);
+                    MathUtils.saturatedMultiplyNonNegative(units, times), outputLayer, group);
         }
         return copyChanced(capability, ContentModifier.multiplier(times));
     }
@@ -158,7 +172,6 @@ public class Content {
 
     /** Materializes one fixed output without splitting a logical entry into extra rolls or output layers. */
     public Content withAmount(long amount) {
-        if (amount <= 0) throw new IllegalArgumentException("Invalid material amount " + amount);
         int size = amount > Integer.MAX_VALUE ? 1 : (int) amount;
         Object scaled;
         if (content instanceof SizedIngredient item) {
@@ -172,15 +185,11 @@ public class Content {
             scaled = new SizedFluidIngredient(ingredient, size);
         }
         return new Content(scaled, chance, maxChance, tierChanceBoost, amount > Integer.MAX_VALUE ? amount : 1,
-                outputLayer);
-    }
-
-    public Content withChance(int newChance, int maximum) {
-        return new Content(content, newChance, maximum, tierChanceBoost, units, outputLayer);
+                outputLayer, group);
     }
 
     public boolean isChanced() {
-        return chance > 0 && chance < maxChance;
+        return group != null || chance > 0 && chance < maxChance;
     }
 
     /**

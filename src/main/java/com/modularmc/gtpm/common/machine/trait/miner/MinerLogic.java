@@ -396,7 +396,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         GTRecipe recipe = getRLMachine().getRecipeType().findMatchingRecipe(this);
         if (recipe != null) {
             if (recipe.tier <= getVoltageTier()) {
-                if (RecipeHelper.handleRecipeIO(this, recipe, IO.OUT, this.chanceCaches).isSuccess()) {
+                if (RecipeHelper.handleRecipeIO(this, recipe, IO.OUT).isSuccess()) {
                     blockDrops.clear();
                     var result = new ArrayList<ItemStack>();
                     for (int i = 0; i < outputItemHandler.storage.getSlots(); ++i) {

@@ -2230,7 +2230,6 @@
     "gtpm.central_monitor.info_tooltip.8": "然后选择数据访问仓作为目标，并在弹出的数字栏中设为闪存所在的插槽的索引编号。",
     "gtpm.central_monitor.size": "尺寸：（%d+1+%d）x（%d+1+%d）",
     "gtpm.chance_logic.and": "AND",
-    "gtpm.chance_logic.first": "第一",
     "gtpm.chance_logic.none": "NONE",
     "gtpm.chance_logic.or": "OR",
     "gtpm.chance_logic.xor": "XOR",

@@ -4,14 +4,14 @@ import com.modularmc.gtpm.api.capability.recipe.*;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
-import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
+
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
@@ -136,18 +136,12 @@ public class DummyRecipeUtils {
         protected final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
         @Getter
         protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
-        @Getter
-        protected final Map<RecipeCapability<?>, Object2IntMap<?>> cacheChances = new IdentityHashMap<>();
 
         public DummyRecipeCapabilityHolder(RecipeHandlerList... handlers) {
-            this.capabilitiesProxy = new EnumMap<>(IO.class);
-            this.capabilitiesFlat = new EnumMap<>(IO.class);
+            this.capabilitiesProxy = new Enum2ObjectMap<>(IO.class);
+            this.capabilitiesFlat = new Enum2ObjectMap<>(IO.class);
             for (RecipeHandlerList handler : handlers) {
                 addHandlerList(handler);
-            }
-
-            for (RecipeCapability<?> cap : GTRegistries.RECIPE_CAPABILITIES) {
-                cacheChances.put(cap, cap.makeChanceCache());
             }
         }
     }

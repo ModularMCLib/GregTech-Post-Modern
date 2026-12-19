@@ -1,18 +1,22 @@
 package com.modularmc.gtpm.api.recipe;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
+import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveRolls;
+import com.modularmc.gtpm.api.recipe.chance.logic.UnitChance;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.LayeredRecipeOutput;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -26,11 +30,12 @@ public final class RecipeRunner {
     private final IO io;
     private final boolean isTick;
     private final IRecipeCapabilityHolder holder;
-    private final Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches;
     private final boolean simulated;
+    private @Nullable Int2LongMap selected;
 
     public ActionResult handle(Map<RecipeCapability<?>, List<Content>> entries) {
         if (entries.isEmpty()) return ActionResult.PASS_NO_CONTENTS;
+        selected = null;
         if (io == IO.OUT) return output(entries);
 
         var route = recipe.getInputRoute();
@@ -54,7 +59,7 @@ public final class RecipeRunner {
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            var contents = preview ? entry.getValue() : resolve(capability, entry.getValue());
+            var contents = preview ? entry.getValue() : resolve(capability, entry.getValue(), entries);
             var inputs = new ObjectArrayList<>(contents.size());
             for (var content : contents) {
                 var demand = preview && content.isChanced() ? content.repeated(capability, recipe.getTotalRuns()) :
@@ -82,6 +87,7 @@ public final class RecipeRunner {
 
     /** Rolls probability and quantity once per delivery. Retries use the retained balances directly. */
     public Map<RecipeCapability<?>, List<Content>> prepareOutputs(Map<RecipeCapability<?>, List<Content>> entries) {
+        selected = null;
         var products = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(entries.size());
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
@@ -91,7 +97,7 @@ public final class RecipeRunner {
                 var layers = layered.outputLayers(recipe, capability);
                 if (layers != null) productsToRoll = LayeredRecipeOutput.bind(productsToRoll, layers);
             }
-            var rolled = resolve(capability, productsToRoll);
+            var rolled = resolve(capability, productsToRoll, entries);
             var outputs = new ObjectArrayList<Content>(rolled.size());
             for (var value : rolled) {
                 var output = RecipeDelivery.resolve(value, false);
@@ -102,11 +108,17 @@ public final class RecipeRunner {
         return products;
     }
 
-    private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries) {
+    private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries,
+                                  Map<RecipeCapability<?>, List<Content>> stage) {
         var resolved = new ObjectArrayList<Content>(entries.size());
         ObjectArrayList<Content> chanced = null;
         for (var content : entries) {
-            if (content.chance >= content.maxChance) {
+            if (content.group != null) {
+                if (selected == null) selected = ExclusiveRolls.groups(stage).draw(recipe.getTotalRuns());
+                var result = UnitChance.roll(GTValues.RNG, capability, content, recipe.boostedChance(content),
+                        selected.get(content.group.id()));
+                if (result != null) resolved.add(result);
+            } else if (content.chance >= content.maxChance) {
                 resolved.add(content);
             } else if (content.chance > 0 || content.tierChanceBoost > 0) {
                 if (chanced == null) chanced = new ObjectArrayList<>();
@@ -115,10 +127,7 @@ public final class RecipeRunner {
         }
         if (chanced != null) {
             var logic = recipe.getChanceLogicForCapability(capability, io, isTick);
-            int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
-            var rolled = logic.roll(capability, chanced, recipe.getType().getChanceFunction(), tier,
-                    tier + recipe.ocLevel, chanceCaches.get(capability), recipe.getTotalRuns());
-            resolved.addAll(rolled);
+            resolved.addAll(logic.roll(recipe, capability, chanced));
         }
         return resolved;
     }

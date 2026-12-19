@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.api.recipe.content;
 
+import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
+
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 
@@ -36,6 +38,12 @@ public interface IContentSerializer<T> {
         buf.writeVarInt(content.chance);
         buf.writeVarInt(content.maxChance);
         buf.writeVarInt(content.tierChanceBoost);
+        // Units are always positive. Zero introduces optional group data without adding bytes to ordinary entries.
+        if (content.group != null) {
+            buf.writeVarLong(0);
+            buf.writeVarInt(content.group.id());
+            buf.writeVarInt(content.group.chance());
+        }
         buf.writeVarLong(content.units);
     }
 
@@ -44,7 +52,13 @@ public interface IContentSerializer<T> {
         int chance = buf.readVarInt();
         int maxChance = buf.readVarInt();
         int tierChanceBoost = buf.readVarInt();
-        return new Content(inner, chance, maxChance, tierChanceBoost, buf.readVarLong());
+        long units = buf.readVarLong();
+        ExclusiveGroup group = null;
+        if (units == 0) {
+            group = new ExclusiveGroup(buf.readVarInt(), buf.readVarInt());
+            units = buf.readVarLong();
+        }
+        return Content.decoded(inner, chance, maxChance, tierChanceBoost, units, group);
     }
 
     Class<T> contentClass();

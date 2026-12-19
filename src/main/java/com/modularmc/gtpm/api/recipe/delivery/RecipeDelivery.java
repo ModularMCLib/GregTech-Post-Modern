@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.feature.IVoidable;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -37,13 +37,12 @@ public final class RecipeDelivery {
     static @Nullable Content maximum(GTRecipe recipe, RecipeCapability<?> capability, Content entry,
                                      boolean tick, int multiplier) {
         long copies = multiplier;
-        if (entry.chance < entry.maxChance) {
-            if (entry.chance <= 0 && entry.tierChanceBoost <= 0) return null;
-            int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
-            long runs = MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), multiplier);
-            copies = recipe.getChanceLogicForCapability(capability, IO.OUT, tick).maxRolls(entry,
-                    recipe.getType().getChanceFunction(), tier, tier + recipe.ocLevel, runs);
-            if (copies == 0) return null;
+        if (entry.group != null || entry.chance < entry.maxChance) {
+            if (recipe.boostedChance(entry) <= 0 ||
+                    entry.group == null &&
+                            recipe.getChanceLogicForCapability(capability, IO.OUT, tick) == ChanceLogic.NONE)
+                return null;
+            copies = MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), multiplier);
         }
         var maximum = resolve(entry, true);
         return maximum == null ? null : maximum.repeated(capability, copies);

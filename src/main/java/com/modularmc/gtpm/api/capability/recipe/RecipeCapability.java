@@ -23,8 +23,6 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.netty.buffer.Unpooled;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -218,15 +216,6 @@ public abstract class RecipeCapability<T> {
                                  @Nullable("null when content == null") GTRecipeDefinition recipe,
                                  @Nullable Content content,
                                  @Nullable Object storage, int recipeTier, int chanceTier) {}
-
-    /**
-     * Create a cache map for chanced outputs
-     *
-     * @return a map of this capability's content type -> integer
-     */
-    public Object2IntMap<T> makeChanceCache() {
-        return new Object2IntOpenHashMap<>();
-    }
 
     public boolean isTickSlot(int index, IO io, GTRecipeDefinition recipe) {
         return index >= (io == IO.IN ? recipe.getInputContents(this) : recipe.getOutputContents(this)).size();

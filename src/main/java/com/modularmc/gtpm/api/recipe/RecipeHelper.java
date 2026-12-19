@@ -27,7 +27,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
@@ -237,35 +236,30 @@ public class RecipeHelper {
     private static ActionResult matchRoute(IRecipeCapabilityHolder holder, GTRecipe recipe, boolean initial,
                                            boolean tick) {
         if (initial) {
-            var input = handleRecipe(holder, recipe, IO.IN, recipe.inputs, Collections.emptyMap(), false, true);
+            var input = handleRecipe(holder, recipe, IO.IN, recipe.inputs, false, true);
             if (!input.isSuccess()) return input;
-            var output = handleRecipe(holder, recipe, IO.OUT, recipe.outputs, Collections.emptyMap(), false, true);
+            var output = handleRecipe(holder, recipe, IO.OUT, recipe.outputs, false, true);
             if (!output.isSuccess()) return output;
         }
         if (!tick) return ActionResult.SUCCESS;
-        var input = handleRecipe(holder, recipe, IO.IN, recipe.tickInputs, Collections.emptyMap(), true, true);
+        var input = handleRecipe(holder, recipe, IO.IN, recipe.tickInputs, true, true);
         if (!input.isSuccess()) return input;
-        return handleRecipe(holder, recipe, IO.OUT, recipe.tickOutputs, Collections.emptyMap(), true, true);
+        return handleRecipe(holder, recipe, IO.OUT, recipe.tickOutputs, true, true);
     }
 
-    public static ActionResult handleRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                              Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches) {
-        return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.inputs : recipe.outputs, chanceCaches, false,
-                false);
+    public static ActionResult handleRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io) {
+        return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.inputs : recipe.outputs, false, false);
     }
 
-    public static ActionResult handleTickRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                                  Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches) {
-        return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.tickInputs : recipe.tickOutputs, chanceCaches,
-                true, false);
+    public static ActionResult handleTickRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io) {
+        return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.tickInputs : recipe.tickOutputs, true, false);
     }
 
     public static ActionResult handleRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
                                             Map<RecipeCapability<?>, List<Content>> contents,
-                                            Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
                                             boolean isTick, boolean simulated) {
         if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
-        var result = new RecipeRunner(recipe, io, isTick, holder, chanceCaches, simulated).handle(contents);
+        var result = new RecipeRunner(recipe, io, isTick, holder, simulated).handle(contents);
         if (result.isSuccess() || result.capability() == null) return result;
         if (!simulated && GTPMConfigHolder.INSTANCE.dev.debug) {
             GTPM.LOGGER.warn("IO {} Error while handling recipe {} for {}", io, recipe, holder);
@@ -371,7 +365,7 @@ public class RecipeHelper {
             // Add non-chanced contents with priority and store chanced contents for later
             for (var content : contents) {
                 if (added == N) break;
-                if (0 < content.chance && content.chance < content.maxChance) {
+                if (content.isChanced()) {
                     chanced.add(content);
                 } else {
                     list.add(content);

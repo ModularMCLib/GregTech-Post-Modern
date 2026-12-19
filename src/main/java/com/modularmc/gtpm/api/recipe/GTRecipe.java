@@ -297,6 +297,10 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
         return eut;
     }
 
+    public int boostedChance(Content entry) {
+        return recipeType.getChanceFunction().getBoostedChance(entry, tier, tier + ocLevel);
+    }
+
     public long getTotalRuns() {
         return MathUtils.saturatedMultiplyNonNegative((long) parallels * subtickParallels, batchParallels);
     }

@@ -20,9 +20,7 @@ import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
-import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.sound.AutoReleasedSound;
-import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -37,13 +35,8 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -51,26 +44,6 @@ import org.jetbrains.annotations.VisibleForTesting;
 import java.util.*;
 
 public class RecipeLogic extends WorkLogic {
-
-    private static final Codec<Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>>> CHANCE_CACHE_CODEC = Codec
-            .dispatchedMap(RecipeCapability.DIRECT_CODEC, RecipeLogic::chanceCacheCodec)
-            .xmap(Reference2ObjectOpenHashMap::new, cache -> cache);
-
-    private static <T> Codec<Object2IntMap<?>> chanceCacheCodec(RecipeCapability<T> capability) {
-        Codec<Pair<T, Integer>> entry = RecordCodecBuilder.create(instance -> instance.group(
-                capability.serializer.codec().fieldOf("entry").forGetter(Pair::getFirst),
-                Codec.INT.fieldOf("chance").forGetter(Pair::getSecond)).apply(instance, Pair::of));
-        return entry.listOf().xmap(entries -> {
-            Object2IntMap<T> cache = capability.makeChanceCache();
-            entries.forEach(value -> cache.put(value.getFirst(), value.getSecond().intValue()));
-            return cache;
-        }, cache -> {
-            var entries = new ObjectArrayList<Pair<T, Integer>>(cache.size());
-            cache.object2IntEntrySet()
-                    .forEach(value -> entries.add(Pair.of(capability.of(value.getKey()), value.getIntValue())));
-            return entries;
-        });
-    }
 
     public static final MachineTraitType<RecipeLogic> TYPE = new MachineTraitType<>(RecipeLogic.class, false);
 
@@ -138,9 +111,6 @@ public class RecipeLogic extends WorkLogic {
     protected int runAttempt = 0;
     @SaveField
     protected int runDelay = 0;
-    @Getter
-    @SaveField(nbtKey = "chance_cache")
-    protected final Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>> chanceCaches = makeChanceCaches();
     protected @Nullable Object workingSound;
     private @Nullable RecipeProducts displayedProducts;
     private boolean handlingRecipeSearch;
@@ -444,9 +414,6 @@ public class RecipeLogic extends WorkLogic {
         if (getRLMachine() instanceof LayeredRecipeOutput layers) recipe = layers.bindLayers(recipe);
         var handledIO = handleRecipeIO(recipe, IO.IN);
         if (handledIO.isSuccess()) {
-            if (lastRecipe != null && !recipe.equals(lastRecipe)) {
-                chanceCaches.values().forEach(Map::clear);
-            }
             failureReasonsMap.clear();
             recipeDirty = false;
             lastRecipe = recipe;
@@ -610,12 +577,12 @@ public class RecipeLogic extends WorkLogic {
 
     protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
         return io == IO.OUT ? deliver(recipe, false) :
-                RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io, chanceCaches);
+                RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io);
     }
 
     protected ActionResult handleTickRecipeIO(GTRecipe recipe, IO io) {
         return io == IO.OUT ? deliver(recipe, true) :
-                RecipeHelper.handleTickRecipeIO(getRLMachine(), recipe, io, chanceCaches);
+                RecipeHelper.handleTickRecipeIO(getRLMachine(), recipe, io);
     }
 
     private ActionResult deliver(GTRecipe recipe, boolean tick) {
@@ -624,7 +591,7 @@ public class RecipeLogic extends WorkLogic {
         if (pendingOutputs == null && products.isEmpty()) return ActionResult.SUCCESS;
         var machine = getRLMachine();
         if (pendingOutputs == null) {
-            pendingOutputs = new RecipeRunner(recipe, IO.OUT, tick, machine, chanceCaches, false)
+            pendingOutputs = new RecipeRunner(recipe, IO.OUT, tick, machine, false)
                     .prepareOutputs(products);
         }
         try {
@@ -708,20 +675,6 @@ public class RecipeLogic extends WorkLogic {
     @Override
     public boolean showFancyTooltip() {
         return waitingReason != null || !failureReasons.isEmpty();
-    }
-
-    protected Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>> makeChanceCaches() {
-        var map = new Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>>(
-                GTRegistries.RECIPE_CAPABILITIES.size());
-        for (RecipeCapability<?> cap : GTRegistries.RECIPE_CAPABILITIES) {
-            map.put(cap, cap.makeChanceCache());
-        }
-        return map;
-    }
-
-    static {
-        ClassSyncData.getClassData(RecipeLogic.class)
-                .setCustomCodecForField("chanceCaches", CHANCE_CACHE_CODEC);
     }
 
     public static void putFailureReason(Object machine, GTRecipe recipe, Component reason) {
