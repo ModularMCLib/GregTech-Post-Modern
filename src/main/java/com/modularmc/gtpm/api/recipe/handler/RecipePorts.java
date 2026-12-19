@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.recipe.handler;
 
+import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
@@ -51,7 +52,12 @@ public final class RecipePorts implements IRecipeCapabilityHolder {
     public void bind(RecipeHandlerList handlers, IRecipeLogicMachine machine) {
         if (!(handlers instanceof PatternInput)) {
             addHandlerList(handlers);
-            track(handlers.subscribe(machine.getRecipeLogic()::onRecipeHandlerChanged));
+            var logic = machine.getRecipeLogic();
+            for (var capability : handlers.getCapabilities()) {
+                Runnable wake = capability == EURecipeCapability.CAP ? logic::onRecipePowerChanged :
+                        logic::onRecipeHandlerChanged;
+                track(handlers.subscribe(wake, capability));
+            }
             return;
         }
 

@@ -26,6 +26,7 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     private @Nullable RecipeThreadSource source;
     private @Nullable RecipeThread current;
     private long availableEUt = Long.MAX_VALUE;
+    private boolean retryAdmission;
     @SaveField
     private int next;
     @SyncToClient
@@ -122,11 +123,13 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
         } finally {
             current = null;
         }
-        if (!suspendAfterFinish && (recipeSearchDirty || isIdle() || getMachine().getOffsetTimer() % 5 == 0)) {
+        // Empty inputs and duplicate recipes have explicit wake-ups. Only failed conditions need a timed retry.
+        boolean poll = retryAdmission || getRLMachine().keepSubscribing();
+        if (!suspendAfterFinish && (recipeSearchDirty || (poll ? getMachine().getOffsetTimer() % 5 == 0 : isIdle()))) {
             admit(null, false);
         }
         refreshStatus();
-        if (isIdle() && !recipeSearchDirty && failureReasons.isEmpty() && !getRLMachine().keepSubscribing()) {
+        if (isIdle() && !recipeSearchDirty && !retryAdmission && !getRLMachine().keepSubscribing()) {
             unsubscribeTick();
         }
     }
@@ -190,6 +193,7 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
             current = null;
             availableEUt = Long.MAX_VALUE;
         }
+        if (requested == null) retryAdmission = !failureReasons.isEmpty();
         return admitted;
     }
 
@@ -244,6 +248,7 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     public void resetRecipeLogic() {
         for (var thread : threads) thread.resetRecipeLogic();
         next = 0;
+        retryAdmission = false;
         super.resetRecipeLogic();
     }
 

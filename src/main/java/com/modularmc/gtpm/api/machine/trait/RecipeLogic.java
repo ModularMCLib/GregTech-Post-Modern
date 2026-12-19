@@ -487,6 +487,11 @@ public class RecipeLogic extends WorkLogic {
         this.recipeDirty = true;
     }
 
+    /** An active job already checks power every tick. Its own debits must not invalidate the recipe search. */
+    public void onRecipePowerChanged() {
+        if (isIdle() || isWaiting()) onRecipeHandlerChanged();
+    }
+
     public void onRecipeHandlerChanged() {
         recipeSearchDirty = true;
         updateTickSubscription();
