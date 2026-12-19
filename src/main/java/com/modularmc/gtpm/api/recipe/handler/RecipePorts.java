@@ -8,11 +8,12 @@ import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.IRecipeHandlerTrait;
 import com.modularmc.gtpm.utils.ISubscription;
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
+
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jspecify.annotations.NullMarked;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,9 +22,10 @@ import java.util.Map;
 public final class RecipePorts implements IRecipeCapabilityHolder {
 
     @Getter
-    private final Map<IO, List<RecipeHandlerList>> capabilitiesProxy = new EnumMap<>(IO.class);
+    private final Enum2ObjectMap<IO, List<RecipeHandlerList>> capabilitiesProxy = new Enum2ObjectMap<>(IO.class);
     @Getter
-    private final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat = new EnumMap<>(IO.class);
+    private final Enum2ObjectMap<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat = new Enum2ObjectMap<>(
+            IO.class);
     private final ObjectArrayList<ISubscription> subscriptions = new ObjectArrayList<>();
 
     /** A placement followed by chunk load can announce the same machine twice without an intervening unload. */
@@ -33,7 +35,7 @@ public final class RecipePorts implements IRecipeCapabilityHolder {
     }
 
     public void bindTraits(IRecipeLogicMachine machine) {
-        var groups = new EnumMap<IO, ObjectArrayList<IRecipeHandler<?>>>(IO.class);
+        var groups = new Enum2ObjectMap<IO, ObjectArrayList<IRecipeHandler<?>>>(IO.class);
         for (var trait : machine.self().getAllTraits()) {
             if (trait instanceof IRecipeHandlerTrait<?> handler) {
                 groups.computeIfAbsent(handler.getHandlerIO(), io -> new ObjectArrayList<>()).add(handler);
