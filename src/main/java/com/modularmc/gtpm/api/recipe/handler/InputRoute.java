@@ -5,11 +5,14 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
+
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -128,8 +131,69 @@ public final class InputRoute implements ISyncAnnotated {
         return allowsOrdinary() && (port.getColor() == color || port.getColor() == -1);
     }
 
+    /** Resolve live handlers once for a transfer or for all trials of one parallel calculation. */
+    public Targets targets(IRecipeCapabilityHolder holder, RecipeCapability<?> capability) {
+        if (holder instanceof OrderedRecipeInput machine) {
+            var ordered = machine.orderedInputs(this, capability);
+            if (ordered != null) return new Targets(capability, ordered, true);
+        }
+        return new Targets(capability, handlers(holder, capability), false);
+    }
+
+    /** The scratch list is local to a single check or transfer on the owning level thread. */
+    public static final class Targets {
+
+        private final RecipeCapability<?> capability;
+        private final List<IRecipeHandler<?>> handlers;
+        @Getter
+        private final boolean ordered;
+        private final ObjectArrayList<Object> requests;
+
+        private Targets(RecipeCapability<?> capability, List<IRecipeHandler<?>> handlers, boolean ordered) {
+            this.capability = capability;
+            this.handlers = handlers;
+            this.ordered = ordered;
+            this.requests = new ObjectArrayList<>(ordered ? 0 : 1);
+        }
+
+        /** Preview reserves the complete demand. Execution receives only the ingredients that actually rolled. */
+        public boolean transfer(GTRecipe recipe, List<Content> entries, boolean simulate) {
+            return transfer(recipe, entries, simulate, 1);
+        }
+
+        private boolean transfer(GTRecipe recipe, List<Content> entries, boolean simulate, int parallel) {
+            requests.clear();
+            for (int i = 0; i < entries.size(); i++) {
+                var entry = entries.get(i);
+                if (simulate && (parallel > 1 || entry.isChanced()) && entry.chance != 0 &&
+                        !(entry.content instanceof SizedIngredient item &&
+                                item.ingredient().getCustomIngredient() instanceof IntCircuitIngredient)) {
+                    long copies = entry.isChanced() ?
+                            MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), parallel) : parallel;
+                    entry = entry.repeated(capability, copies);
+                }
+                if (entry.units != 1) return false;
+                if (ordered) {
+                    int index = entry.portIndex < 0 ? i : entry.portIndex;
+                    if (index >= handlers.size() || !handlers.get(index)
+                            .handleRecipe(IO.IN, recipe, List.of(entry.content), simulate).isEmpty())
+                        return false;
+                } else {
+                    requests.add(entry.content);
+                }
+            }
+            if (ordered) return true;
+            List<?> left = requests;
+            for (var handler : handlers) {
+                if (left.isEmpty()) break;
+                left = handler.handleRecipe(IO.IN, recipe, left, simulate);
+            }
+            return left.isEmpty();
+        }
+    }
+
     /** Power and other public capabilities bypass isolation individually, never on behalf of a material. */
-    public List<IRecipeHandler<?>> handlers(IRecipeCapabilityHolder holder, RecipeCapability<?> capability) {
+    private List<IRecipeHandler<?>> handlers(IRecipeCapabilityHolder holder, RecipeCapability<?> capability) {
         if (capability.shouldBypassDistinct()) return holder.getCapabilitiesFlat(IO.IN, capability);
         var ports = holder.getCapabilitiesForIO(IO.IN);
         if (ports.size() == 1) {
@@ -169,8 +233,8 @@ public final class InputRoute implements ISyncAnnotated {
             }
             return best;
         }
-        var handlers = route.handlers(holder, capability);
-        if (handlers.isEmpty()) return 0;
+        var targets = route.targets(holder, capability);
+        if (targets.handlers.isEmpty()) return 0;
         long runs = recipe.getTotalRuns();
         if (runs < 1) return 0;
         for (var entry : entries) {
@@ -192,23 +256,10 @@ public final class InputRoute implements ISyncAnnotated {
                 limit = Math.min(limit, entry.isChanced() ? (int) (max / runs) : max);
             }
         }
-        var inputs = new ObjectArrayList<>(entries.size());
         int low = 0;
         int trial = limit;
         while (low < limit) {
-            inputs.clear();
-            for (var entry : entries) {
-                boolean fixed = entry.chance == 0 || entry.content instanceof SizedIngredient item &&
-                        item.ingredient().getCustomIngredient() instanceof IntCircuitIngredient;
-                long copies = entry.isChanced() ? runs * trial : trial;
-                inputs.add(fixed ? entry.content : entry.repeated(capability, copies).content);
-            }
-            List<?> left = inputs;
-            for (var handler : handlers) {
-                left = handler.handleRecipe(IO.IN, recipe, left, true);
-                if (left.isEmpty()) break;
-            }
-            if (left.isEmpty()) low = trial;
+            if (targets.transfer(recipe, entries, true, trial)) low = trial;
             else limit = trial - 1;
             trial = limit - (limit - low) / 2;
         }

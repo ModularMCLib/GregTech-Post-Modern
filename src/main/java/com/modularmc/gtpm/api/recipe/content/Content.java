@@ -56,8 +56,8 @@ public class Content {
 
     /** Exact unit multiplier when a material total no longer fits the API's sized ingredient. */
     public final long units;
-    /** Original product index in a layered machine. Ordinary recipes use -1. */
-    public final int outputLayer;
+    /** Position in an ordered input or layered output. Unassigned entries use -1. */
+    public final int portIndex;
     public final @Nullable ExclusiveGroup group;
 
     public Content(Object content, int chance, int maxChance, int tierChanceBoost) {
@@ -69,14 +69,14 @@ public class Content {
     }
 
     // Copies and serialized entries already carry the boost in their own chance scale.
-    private Content(Object content, int chance, int maxChance, int tierChanceBoost, long units, int outputLayer,
+    private Content(Object content, int chance, int maxChance, int tierChanceBoost, long units, int portIndex,
                     @Nullable ExclusiveGroup group) {
         this.units = units;
         this.content = content;
         this.chance = chance;
         this.maxChance = maxChance;
         this.tierChanceBoost = tierChanceBoost;
-        this.outputLayer = outputLayer;
+        this.portIndex = portIndex;
         this.group = group;
     }
 
@@ -93,18 +93,18 @@ public class Content {
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("maxChance", ChanceLogic.getMaxChancedValue()).forGetter(val -> val.maxChance),
                 Codec.INT.optionalFieldOf("tierChanceBoost", 0).forGetter(val -> val.tierChanceBoost),
                 Codec.LONG.optionalFieldOf("units", 1L).forGetter(val -> val.units),
-                Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("layer", -1).forGetter(val -> val.outputLayer),
+                Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("port", -1).forGetter(val -> val.portIndex),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("group", 0).forGetter(val -> val.group == null ? 0 : val.group.id()),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("groupChance", 0).forGetter(val -> val.group == null ? 0 : val.group.chance()))
-                .apply(instance, (resource, chance, maximum, boost, units, layer, group, weight) ->
-                        new Content(resource, chance, maximum, boost, units, layer,
+                .apply(instance, (resource, chance, maximum, boost, units, port, group, weight) ->
+                        new Content(resource, chance, maximum, boost, units, port,
                                 group == 0 ? null : new ExclusiveGroup(group, weight))));
         // spotless:on
     }
 
-    /** A layer is assigned to a private execution copy before chance resolution can remove siblings. */
-    public Content atLayer(int index) {
-        return index == outputLayer ? this :
+    /** Bind before rolling so a missed entry never shifts its neighbors to another port. */
+    public Content atPort(int index) {
+        return index == portIndex ? this :
                 new Content(content, chance, maxChance, tierChanceBoost, units, index, group);
     }
 
@@ -128,11 +128,11 @@ public class Content {
                     modifier.multiplier() == (long) modifier.multiplier() &&
                     (units > 1 || modifier.apply((long) range.getMaxValue()) > Integer.MAX_VALUE)) {
                         return new Content(content, chance, maxChance, tierChanceBoost,
-                                modifier.apply(units), outputLayer, group);
+                                modifier.apply(units), portIndex, group);
                     }
         }
         return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost, units,
-                outputLayer, group);
+                portIndex, group);
     }
 
     /** Scales guaranteed rolls with an integer count even when it cannot be represented exactly as a double. */
@@ -141,7 +141,7 @@ public class Content {
         if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
             if (range() == null) return withAmount(MathUtils.saturatedMultiplyNonNegative(amount(), times));
             if (times > Integer.MAX_VALUE) return new Content(content, chance, maxChance, tierChanceBoost,
-                    MathUtils.saturatedMultiplyNonNegative(units, times), outputLayer, group);
+                    MathUtils.saturatedMultiplyNonNegative(units, times), portIndex, group);
         }
         return copyChanced(capability, ContentModifier.multiplier(times));
     }
@@ -178,7 +178,7 @@ public class Content {
             scaled = new SizedFluidIngredient(ingredient, size);
         }
         return new Content(scaled, chance, maxChance, tierChanceBoost, amount > Integer.MAX_VALUE ? amount : 1,
-                outputLayer, group);
+                portIndex, group);
     }
 
     public boolean isChanced() {

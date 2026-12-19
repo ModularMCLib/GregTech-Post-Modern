@@ -56,12 +56,12 @@ public interface LayeredRecipeOutput {
 
     /** Retains product positions through omitted layers and chance rolls. Empty tables may recover on re-formation. */
     static List<Content> bind(List<Content> products, List<RecipeHandlerList> layers) {
-        if (products.isEmpty() || products.getFirst().outputLayer >= 0) return products;
+        if (products.isEmpty() || products.getFirst().portIndex >= 0) return products;
         var bound = new ObjectArrayList<Content>(products.size());
         for (int index = 0; index < products.size(); index++) {
             if (!layers.isEmpty() && (index >= layers.size() || layers.get(index) == RecipeHandlerList.NO_DATA))
                 continue;
-            bound.add(products.get(index).atLayer(index));
+            bound.add(products.get(index).atPort(index));
         }
         return bound;
     }

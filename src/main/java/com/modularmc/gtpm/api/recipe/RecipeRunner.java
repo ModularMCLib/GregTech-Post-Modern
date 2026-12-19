@@ -15,6 +15,7 @@ import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -35,8 +36,8 @@ public final class RecipeRunner {
 
     public ActionResult handle(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
         if (entries.isEmpty()) return ActionResult.PASS_NO_CONTENTS;
-        selected = null;
         if (io == IO.OUT) return output(entries);
+        selected = null;
 
         var route = recipe.getInputRoute();
         if (route == null) {
@@ -57,23 +58,14 @@ public final class RecipeRunner {
 
     private ActionResult input(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries, InputRoute route,
                                boolean preview) {
-        for (var entry : entries.entrySet()) {
+        for (var it = Reference2ObjectMaps.fastIterator(entries); it.hasNext();) {
+            var entry = it.next();
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            var contents = preview ? entry.getValue() : resolve(capability, entry.getValue(), entries);
-            var inputs = new ObjectArrayList<>(contents.size());
-            for (var content : contents) {
-                var demand = preview && content.isChanced() ? content.repeated(capability, recipe.getTotalRuns()) :
-                        content;
-                if (demand.units != 1) return ActionResult.fail(null, capability, IO.IN);
-                inputs.add(demand.content);
-            }
-            List<?> remaining = inputs;
-            for (var handler : route.handlers(holder, capability)) {
-                if (remaining.isEmpty()) break;
-                remaining = handler.handleRecipe(IO.IN, recipe, remaining, preview);
-            }
-            if (!remaining.isEmpty()) return ActionResult.fail(null, capability, IO.IN);
+            var targets = route.targets(holder, capability);
+            var contents = preview ? entry.getValue() :
+                    resolve(capability, entry.getValue(), entries, targets.isOrdered());
+            if (!targets.transfer(recipe, contents, preview)) return ActionResult.fail(null, capability, IO.IN);
         }
         return ActionResult.SUCCESS;
     }
@@ -90,15 +82,16 @@ public final class RecipeRunner {
     public Reference2ObjectMap<RecipeCapability<?>, List<Content>> prepareOutputs(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
         selected = null;
         var products = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(entries.size());
-        for (var entry : entries.entrySet()) {
+        for (var it = Reference2ObjectMaps.fastIterator(entries); it.hasNext();) {
+            var entry = it.next();
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
             var productsToRoll = entry.getValue();
-            if (productsToRoll.getFirst().outputLayer < 0 && holder instanceof LayeredRecipeOutput layered) {
+            if (productsToRoll.getFirst().portIndex < 0 && holder instanceof LayeredRecipeOutput layered) {
                 var layers = layered.outputLayers(recipe, capability);
                 if (layers != null) productsToRoll = LayeredRecipeOutput.bind(productsToRoll, layers);
             }
-            var rolled = resolve(capability, productsToRoll, entries);
+            var rolled = resolve(capability, productsToRoll, entries, false);
             var outputs = new ObjectArrayList<Content>(rolled.size());
             for (var value : rolled) {
                 var output = RecipeDelivery.resolve(value, false);
@@ -110,10 +103,20 @@ public final class RecipeRunner {
     }
 
     private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries,
-                                  Reference2ObjectMap<RecipeCapability<?>, List<Content>> stage) {
+                                  Reference2ObjectMap<RecipeCapability<?>, List<Content>> stage, boolean ordered) {
+        int first = 0;
+        while (first < entries.size()) {
+            var value = entries.get(first);
+            if (value.group != null || value.chance < value.maxChance) break;
+            first++;
+        }
+        if (first == entries.size()) return entries;
         var resolved = new ObjectArrayList<Content>(entries.size());
+        for (int i = 0; i < first; i++) resolved.add(entries.get(i));
         ObjectArrayList<Content> chanced = null;
-        for (var content : entries) {
+        for (int i = first; i < entries.size(); i++) {
+            var content = entries.get(i);
+            if (ordered) content = content.atPort(i);
             if (content.group != null) {
                 if (selected == null) selected = ExclusiveRolls.groups(stage).draw(recipe.getTotalRuns());
                 var result = UnitChance.roll(GTValues.RNG, capability, content, recipe.boostedChance(content),

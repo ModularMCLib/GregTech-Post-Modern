@@ -69,10 +69,10 @@ public final class OutputRoute {
             if (layers.length == 0) return false;
             for (int i = 0; i < products.size(); i++) {
                 var product = products.get(i);
-                int index = product.outputLayer < 0 ? i : product.outputLayer;
+                int index = product.portIndex < 0 ? i : product.portIndex;
                 var destination = index < layers.length ? layers[index] : null;
                 if (destination == null) {
-                    if (product.outputLayer >= 0) return false;
+                    if (product.portIndex >= 0) return false;
                 } else if (!destination.fits(recipe, capability, List.of(product), tick, multiplier)) {
                     return false;
                 }
@@ -120,7 +120,7 @@ public final class OutputRoute {
         var byLayer = new Int2ObjectLinkedOpenHashMap<ObjectArrayList<Content>>(products.size());
         for (int i = 0; i < products.size(); i++) {
             var product = products.get(i);
-            int index = product.outputLayer < 0 ? i : product.outputLayer;
+            int index = product.portIndex < 0 ? i : product.portIndex;
             byLayer.computeIfAbsent(index, ignored -> new ObjectArrayList<>(1)).add(product);
         }
         ObjectArrayList<Content> pending = null;
@@ -131,7 +131,7 @@ public final class OutputRoute {
             var left = destination == null ? entry.getValue() : destination.transfer(recipe, entry.getValue(), false);
             if (left.isEmpty()) continue;
             if (pending == null) pending = new ObjectArrayList<>();
-            for (var product : left) pending.add(product.atLayer(index));
+            for (var product : left) pending.add(product.atPort(index));
         }
         return pending == null ? List.of() : pending;
     }
