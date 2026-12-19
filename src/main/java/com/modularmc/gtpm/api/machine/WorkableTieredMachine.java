@@ -16,6 +16,8 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.machine.trait.CleanroomReceiverTrait;
 import com.modularmc.gtpm.utils.GTUtil;
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
+
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.core.component.DataComponentMap;
@@ -225,7 +227,7 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     }
 
     public Table<IO, RecipeCapability<?>, Object> createRecipeStorages() {
-        Table<IO, RecipeCapability<?>, Object> storages = Tables.newCustomTable(new EnumMap<>(IO.class),
+        Table<IO, RecipeCapability<?>, Object> storages = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
                 Object2ObjectLinkedOpenHashMap::new);
         storages.put(IO.IN, ItemRecipeCapability.CAP, this.importItems.storage);
         storages.put(IO.OUT, ItemRecipeCapability.CAP, this.exportItems.storage);
