@@ -60,6 +60,8 @@ public final class RecipeOutputProvider implements IBlockComponentProvider {
 
     private static Component amount(OutputEstimate estimate, boolean fluid) {
         long min = estimate.minimum(), max = estimate.maximum();
+        if (estimate.expected() < 1)
+            return Component.literal(fluid ? "<" + FluidTextHelper.getUnicodeMillibuckets(1, true) : "<1");
         String high = fluid ? FluidTextHelper.getUnicodeMillibuckets(max, true) : Long.toString(max);
         if (min == max) return Component.literal((estimate.approximate() ? "≈" : "") + high);
         String low = fluid ? FluidTextHelper.getUnicodeMillibuckets(min, true) : Long.toString(min);

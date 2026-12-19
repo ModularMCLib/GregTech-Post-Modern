@@ -39,11 +39,15 @@ public final class ExclusiveRolls {
     public static ExclusiveRolls alternatives(GTRecipe recipe, List<Content> entries) {
         var choices = new ExclusiveRolls();
         for (int i = 0; i < entries.size(); i++) {
-            var entry = entries.get(i);
-            choices.add(i, (int) Math.round((double) recipe.boostedChance(entry) * ChanceLogic.getMaxChancedValue() /
-                    entry.maxChance));
+            choices.add(i, weight(recipe, entries.get(i)));
         }
         return choices;
+    }
+
+    /** Convert one implicit branch to the same probability scale for simulation and display. */
+    public static int weight(GTRecipe recipe, Content entry) {
+        return (int) Math.round((double) recipe.boostedChance(entry) * ChanceLogic.getMaxChancedValue() /
+                entry.maxChance);
     }
 
     private void add(int id, int weight) {

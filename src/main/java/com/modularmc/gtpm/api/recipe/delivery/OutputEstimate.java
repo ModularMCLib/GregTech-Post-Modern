@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.recipe.delivery;
 
-import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
@@ -16,19 +15,29 @@ import org.jspecify.annotations.NullMarked;
 
 /** The display uses exact integers for guaranteed amounts and floating point only for expected rates. */
 @NullMarked
-public record OutputEstimate(long minimum, long maximum, double expected, boolean approximate) {
+public record OutputEstimate(long fixedMin, long fixedMax, double chanceMin, double chanceMax) {
 
-    /** Adds display estimates without narrowing guaranteed counts to floating point or stack sizes. */
-    public OutputEstimate plus(OutputEstimate other) {
-        return new OutputEstimate(MathUtils.saturatedAddNonNegative(minimum, other.minimum),
-                MathUtils.saturatedAddNonNegative(maximum, other.maximum), expected + other.expected,
-                approximate || other.approximate);
+    /** Rounding happens only after merging matching entries and jobs. */
+    public long minimum() {
+        return MathUtils.saturatedAddNonNegative(fixedMin, Math.round(chanceMin));
     }
 
-    OutputEstimate overTicks(int ticks) {
-        if (ticks == 1) return this;
-        return new OutputEstimate(MathUtils.saturatedMultiplyNonNegative(minimum, ticks),
-                MathUtils.saturatedMultiplyNonNegative(maximum, ticks), expected * ticks, approximate);
+    public long maximum() {
+        return MathUtils.saturatedAddNonNegative(fixedMax, Math.round(chanceMax));
+    }
+
+    public double expected() {
+        return fixedMin + (fixedMax - fixedMin) / 2d + (chanceMin + chanceMax) / 2d;
+    }
+
+    public boolean approximate() {
+        return fixedMin != fixedMax || chanceMax > 0;
+    }
+
+    public OutputEstimate plus(OutputEstimate other) {
+        return new OutputEstimate(MathUtils.saturatedAddNonNegative(fixedMin, other.fixedMin),
+                MathUtils.saturatedAddNonNegative(fixedMax, other.fixedMax), chanceMin + other.chanceMin,
+                chanceMax + other.chanceMax);
     }
 
     public static ItemStack item(Content output) {
@@ -45,20 +54,18 @@ public record OutputEstimate(long minimum, long maximum, double expected, boolea
         return fluids.length == 0 ? FluidStack.EMPTY : fluids[0].copyWithAmount(1);
     }
 
-    public static OutputEstimate of(Content output, GTRecipe recipe, int tier) {
+    /** Guaranteed counts stay integral even above the exact integer range of a double. */
+    public static OutputEstimate of(Content output, long runs, int ticks, double probability) {
         var range = output.range();
         long min = range == null ? output.amount() :
                 MathUtils.saturatedMultiplyNonNegative(range.getMinValue(), output.units);
         long max = range == null ? min : MathUtils.saturatedMultiplyNonNegative(range.getMaxValue(), output.units);
-        double average = min + (max - min) / 2d;
-        if (output.chance < output.maxChance) {
-            var boost = recipe.getType().getChanceFunction();
-            double scale = (double) recipe.getTotalRuns() *
-                    boost.getBoostedChance(output, tier, tier + recipe.ocLevel) /
-                    output.maxChance;
-            return new OutputEstimate(Math.max(1, Math.round(min * scale)), Math.max(1, Math.round(max * scale)),
-                    average * scale, true);
+        if (probability < 1) {
+            double scale = probability * runs * ticks;
+            return new OutputEstimate(0, 0, min * scale, max * scale);
         }
-        return new OutputEstimate(min, max, average, range != null);
+        long count = MathUtils.saturatedMultiplyNonNegative(runs, ticks);
+        return new OutputEstimate(MathUtils.saturatedMultiplyNonNegative(min, count),
+                MathUtils.saturatedMultiplyNonNegative(max, count), 0, 0);
     }
 }

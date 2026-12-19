@@ -633,9 +633,10 @@ public class MultiblockDisplayText {
         private void addOutputLine(Component name, OutputEstimate output, double seconds) {
             double average = output.expected();
             if (average <= 0 || seconds <= 0) return;
-            Component count = output.minimum() == output.maximum() ?
-                    Component.literal(Long.toString(output.maximum())) :
-                    Component.translatable("gtpm.gui.content.range", output.minimum(), output.maximum());
+            Component count = average < 1 ? Component.literal("<1") :
+                    output.minimum() == output.maximum() ?
+                            Component.literal(Long.toString(output.maximum())) :
+                            Component.translatable("gtpm.gui.content.range", output.minimum(), output.maximum());
             boolean perSecond = average >= seconds;
             String key = "gtpm.multiblock.output_line." + ((output.approximate() ? 2 : 0) + (perSecond ? 1 : 0));
             String rate = FormattingUtil.formatNumber2Places(perSecond ? average / seconds : seconds / average);
