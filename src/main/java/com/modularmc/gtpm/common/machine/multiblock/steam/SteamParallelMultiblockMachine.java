@@ -10,12 +10,15 @@ import com.modularmc.gtpm.api.gui.element.GTComponentPanelElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.machine.fancyconfigurator.ParallelConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.steam.SteamEnergyRecipeHandler;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
+import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
@@ -190,11 +193,18 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
     public UI createUI(Player player, MachineUIHolder holder) {
         UIElement root = new UIElement();
         UITemplate.setBounds(root, 0, 0, 176, 216);
-        root.style(style -> style.backgroundTexture(
-                GuiTextures.BACKGROUND_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks)));
+        var background = GuiTextures.BACKGROUND_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks);
+        root.style(style -> style.backgroundTexture(background).overflowVisible(true));
         root.addChild(createDisplayScreen());
         root.addChild(UITemplate.bindPlayerInventory(player.getInventory(),
                 GuiTextures.SLOT_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks), 7, 134, true));
+        var parallel = getTrait(ParallelSetting.TYPE);
+        if (parallel != null) {
+            var panel = new ConfiguratorPanel(player, holder, 0, 0).setTexture(background);
+            panel.attachConfigurators(new ParallelConfigurator(parallel));
+            panel.anchorBottomRight(176, 216, 4);
+            root.addChild(panel);
+        }
         return UI.of(root);
     }
 

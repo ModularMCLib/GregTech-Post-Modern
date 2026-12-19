@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
+import com.modularmc.gtpm.api.machine.fancyconfigurator.ParallelConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IMufflableMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDisplayUIMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
@@ -127,6 +128,8 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
      * Ties the server-side text producer to the lifecycle of an open LDLib2 menu.
      */
     protected final UI createDisplayUI(FancyMachineUIWidget shell, IDisplayUIMachine displayMachine) {
+        var parallel = getTrait(ParallelSetting.TYPE);
+        if (parallel != null) shell.attachCornerConfigurator(new ParallelConfigurator(parallel));
         if (!isRemote()) {
             shell.addEventListener(UIEvents.MUI_CHANGED, event -> {
                 var modularUI = shell.getModularUI();

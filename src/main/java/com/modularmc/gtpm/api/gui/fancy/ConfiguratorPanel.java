@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * LDLib2 left-side Fancy configurator panel.
+ * LDLib2 Fancy configurator panel.
  */
 public class ConfiguratorPanel extends UIElement {
 
@@ -58,6 +58,7 @@ public class ConfiguratorPanel extends UIElement {
     private int x;
     private int y;
     private int border = 4;
+    private boolean bottomRight;
     private IGuiTexture texture = GuiTextures.BACKGROUND;
 
     @Nullable
@@ -116,6 +117,12 @@ public class ConfiguratorPanel extends UIElement {
         this.x = x;
         this.y = y;
         updatePanelBounds();
+    }
+
+    /** Single corner tab, aligned with the inventory and opening upward on the outer side of the screen. */
+    public void anchorBottomRight(int width, int height, int inset) {
+        bottomRight = true;
+        moveTo(width + TAB_GAP, height - TAB_SIZE - inset);
     }
 
     public void attachConfigurators(IFancyConfigurator... configurators) {
@@ -328,14 +335,14 @@ public class ConfiguratorPanel extends UIElement {
         }
 
         private void setExpandedBounds(int viewWidth, int viewHeight) {
-            float expandedX = -viewWidth + (tabs.size() > 1 ? -EXPANDED_GAP : TAB_SIZE);
-            float expandedY = 0;
+            float expandedX = bottomRight ? 0 : -viewWidth + (tabs.size() > 1 ? -EXPANDED_GAP : TAB_SIZE);
+            float expandedY = bottomRight ? TAB_SIZE - viewHeight : 0;
             var ui = getModularUI();
             if (ui != null) {
                 float panelX = ConfiguratorPanel.this.getPositionX();
                 float panelY = ConfiguratorPanel.this.getPositionY();
                 expandedX = Math.max(-panelX, Math.min(expandedX, ui.getScreenWidth() - panelX - viewWidth));
-                expandedY = Math.max(-panelY, Math.min(0, ui.getScreenHeight() - panelY - viewHeight));
+                expandedY = Math.max(-panelY, Math.min(expandedY, ui.getScreenHeight() - panelY - viewHeight));
             }
             getLayout().left(expandedX).top(expandedY).width(viewWidth).height(viewHeight);
         }

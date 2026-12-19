@@ -60,6 +60,7 @@ public class FancyMachineUIWidget extends UIElement {
     private final TabsWidget sideTabsElement;
     @Getter
     private ConfiguratorPanel configuratorPanel;
+    private @Nullable ConfiguratorPanel cornerPanel;
     @Getter
     private final TooltipsPanel tooltipsPanel;
     private final PageSwitcher pageSwitcher;
@@ -134,6 +135,16 @@ public class FancyMachineUIWidget extends UIElement {
                     }
                     return new MachineUIHolderContext(key);
                 });
+    }
+
+    /** Attaches an optional control to the controller home page without displacing the left panel. */
+    public void attachCornerConfigurator(IFancyConfigurator configurator) {
+        if (cornerPanel != null) throw new IllegalStateException("Duplicate corner configurator");
+        cornerPanel = new ConfiguratorPanel(openingPlayer, holder, 0, 0);
+        cornerPanel.attachConfigurators(configurator);
+        var bounds = UITemplate.getBounds(this);
+        cornerPanel.anchorBottomRight(bounds.width(), bounds.height(), border);
+        addChild(cornerPanel);
     }
 
     public FancyMachineUIWidget setBorder(int border) {
@@ -269,6 +280,11 @@ public class FancyMachineUIWidget extends UIElement {
         configuratorPanel.setActive(true);
         configuratorPanel.moveTo(-26, rootHeight - configuratorPanel.getPanelContentHeight() - border);
         fancyUI.attachTooltips(tooltipsPanel);
+        if (cornerPanel != null && fancyUI == mainPage) {
+            cornerPanel.anchorBottomRight(contentWidth, rootHeight, border);
+            cornerPanel.setVisible(true);
+            cornerPanel.setActive(true);
+        }
 
         if (openingPlayer.level().isClientSide) {
             ModularUI modularUI = getModularUI();
@@ -287,6 +303,11 @@ public class FancyMachineUIWidget extends UIElement {
         configuratorPanel.collapseTab();
         configuratorPanel.setVisible(false);
         configuratorPanel.setActive(false);
+        if (cornerPanel != null) {
+            cornerPanel.collapseTab();
+            cornerPanel.setVisible(false);
+            cornerPanel.setActive(false);
+        }
         tooltipsPanel.clear();
     }
 
