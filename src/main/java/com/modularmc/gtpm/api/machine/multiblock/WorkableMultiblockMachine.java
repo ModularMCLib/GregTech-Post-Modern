@@ -14,6 +14,7 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.IWorkableMultiControlle
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
+import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
@@ -89,18 +90,23 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
     private @Nullable TickableSubscription displaySubscription;
 
     public WorkableMultiblockMachine(BlockEntityCreationInfo info,
-                                     RecipeLogic recipeLogic) {
+                                     @Nullable RecipeLogic recipeLogic) {
         super(info);
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
+        var factory = getDefinition().getRecipeLogicFactory();
+        if (recipeLogic != null && factory != null) {
+            throw new IllegalArgumentException("Two recipe logics supplied for " + getDefinition().getId());
+        }
+        if (recipeLogic == null) recipeLogic = factory == null ? new RecipeLogic() : factory.get();
         this.recipeLogic = attachTrait(recipeLogic);
         var parallel = getDefinition().getBuiltInParallel();
         if (parallel != null) attachPersistentTrait("parallel", new ParallelSetting(parallel));
     }
 
     public WorkableMultiblockMachine(BlockEntityCreationInfo info) {
-        this(info, new RecipeLogic());
+        this(info, null);
     }
 
     public void setMuffled(boolean muffled) {
@@ -121,7 +127,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
     public void onUnload() {
         super.onUnload();
         stopDisplayUpdates();
-        recipePorts.clear();
+        detachRecipePorts();
     }
 
     /**
@@ -204,6 +210,11 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         recipeLogic.onRecipeHandlerChanged();
     }
 
+    private void detachRecipePorts() {
+        recipePorts.clear();
+        if (recipeLogic instanceof ThreadedRecipeLogic threads) threads.bindSource(null);
+    }
+
     private void rebuildRecipeHandlers() {
         activeBlocks = collectActiveBlocks();
         recipePorts.clear();
@@ -219,6 +230,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         }
 
         recipePorts.bindTraits(this);
+        if (recipeLogic instanceof ThreadedRecipeLogic threads) threads.bindSource(this);
         // schedule recipe logic
         recipeLogic.updateTickSubscription();
     }
@@ -247,9 +259,9 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         super.invalidateStructure(structureName);
         updateActiveBlocks(false);
         activeBlocks = null;
-        recipePorts.clear();
+        detachRecipePorts();
         if (DEFAULT_STRUCTURE.equals(structureName) || !isFormed()) {
-            recipeLogic.resetRecipeLogic();
+            recipeLogic.onStructureInvalidated();
         } else {
             rebuildRecipeHandlers();
         }
@@ -260,7 +272,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         super.onPartUnload();
         updateActiveBlocks(false);
         activeBlocks = null;
-        recipePorts.clear();
+        detachRecipePorts();
         // fine some parts invalid now.
         // but we shouldn't reset recipe logic rn.
         // if it's due to chunk unload, we should just wait for it to be valid again.
@@ -309,6 +321,11 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
                 }
             }
         }
+    }
+
+    /** Shared EU/t available for newly admitted jobs. Non-electric machines do not supply EU. */
+    public long getRecipePowerBudget() {
+        return 0;
     }
 
     @Override

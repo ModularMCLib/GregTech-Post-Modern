@@ -39,6 +39,9 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -47,9 +50,9 @@ import java.util.*;
 
 public class RecipeLogic extends WorkLogic {
 
-    private static final Codec<IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>>> CHANCE_CACHE_CODEC = Codec
+    private static final Codec<Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>>> CHANCE_CACHE_CODEC = Codec
             .dispatchedMap(RecipeCapability.DIRECT_CODEC, RecipeLogic::chanceCacheCodec)
-            .xmap(IdentityHashMap::new, cache -> cache);
+            .xmap(Reference2ObjectOpenHashMap::new, cache -> cache);
 
     private static <T> Codec<Object2IntMap<?>> chanceCacheCodec(RecipeCapability<T> capability) {
         Codec<Pair<T, Integer>> entry = RecordCodecBuilder.create(instance -> instance.group(
@@ -60,7 +63,7 @@ public class RecipeLogic extends WorkLogic {
             entries.forEach(value -> cache.put(value.getFirst(), value.getSecond().intValue()));
             return cache;
         }, cache -> {
-            var entries = new ArrayList<Pair<T, Integer>>(cache.size());
+            var entries = new ObjectArrayList<Pair<T, Integer>>(cache.size());
             cache.object2IntEntrySet()
                     .forEach(value -> entries.add(Pair.of(capability.of(value.getKey()), value.getIntValue())));
             return entries;
@@ -85,10 +88,10 @@ public class RecipeLogic extends WorkLogic {
 
     @Getter
     @SyncToClient
-    protected final List<Component> failureReasons = new ArrayList<>();
+    protected final List<Component> failureReasons = new ObjectArrayList<>();
 
     @Getter
-    protected final Map<ResourceLocation, Component> failureReasonsMap = new HashMap<>();
+    protected final Map<ResourceLocation, Component> failureReasonsMap = new Object2ObjectOpenHashMap<>();
     /**
      * unsafe, it may not be found from {@link RecipeManager}. Do not index it.
      */
@@ -129,11 +132,13 @@ public class RecipeLogic extends WorkLogic {
     @SaveField
     @Getter
     protected long totalContinuousRunningTime;
+    @SaveField
     protected int runAttempt = 0;
+    @SaveField
     protected int runDelay = 0;
     @Getter
     @SaveField(nbtKey = "chance_cache")
-    protected final IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> chanceCaches = makeChanceCaches();
+    protected final Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>> chanceCaches = makeChanceCaches();
     protected @Nullable Object workingSound;
     private boolean handlingRecipeSearch;
     private boolean delayHandlerTriggeredSetup;
@@ -146,6 +151,12 @@ public class RecipeLogic extends WorkLogic {
         return (IRecipeLogicMachine) getMachine();
     }
 
+    /** A confirmed partial delivery must survive a port replacement. Explicit resets can still discard a job. */
+    public void onStructureInvalidated() {
+        if (pendingOutputs == null) resetRecipeLogic();
+        else updateTickSubscription();
+    }
+
     /**
      * Call it to abort current recipe and reset the first state.
      */
@@ -156,6 +167,8 @@ public class RecipeLogic extends WorkLogic {
         lastOriginRecipe = null;
         pendingOutputs = null;
         uncertainDelivery = false;
+        runAttempt = 0;
+        runDelay = 0;
         consecutiveRecipes = 0;
         progress = 0;
         duration = 0;
@@ -191,19 +204,11 @@ public class RecipeLogic extends WorkLogic {
         return GTPM.getMinecraftServer().getRecipeManager();
     }
 
+    @Override
     public void serverTick() {
         if (!isSuspend()) {
             if (!isIdle() && lastRecipe != null) {
-                if (progress < duration) {
-                    if (runDelay > 0) {
-                        runDelay--;
-                    } else {
-                        handleRecipeWorking();
-                    }
-                }
-                if (progress >= duration) {
-                    onRecipeFinish();
-                }
+                advanceRecipe();
             } else if (lastRecipe != null) {
                 findAndHandleRecipe();
             } else
@@ -233,6 +238,15 @@ public class RecipeLogic extends WorkLogic {
             subscription.unsubscribe();
             subscription = null;
         }
+    }
+
+    /** Advances an occupied job once. The owner decides when to admit its successor. */
+    protected final void advanceRecipe() {
+        if (progress < duration) {
+            if (runDelay > 0) runDelay--;
+            else handleRecipeWorking();
+        }
+        if (lastRecipe != null && progress >= duration && !isSuspend()) onRecipeFinish();
     }
 
     protected ActionResult matchRecipe(GTRecipe recipe) {
@@ -381,7 +395,7 @@ public class RecipeLogic extends WorkLogic {
 
             // cache matching recipes.
             if (lastFailedMatches == null) {
-                lastFailedMatches = new ArrayList<>();
+                lastFailedMatches = new ObjectArrayList<>();
             }
             lastFailedMatches.add(match);
         }
@@ -419,7 +433,7 @@ public class RecipeLogic extends WorkLogic {
         var handledIO = handleRecipeIO(recipe, IO.IN);
         if (handledIO.isSuccess()) {
             if (lastRecipe != null && !recipe.equals(lastRecipe)) {
-                chanceCaches.clear();
+                chanceCaches.values().forEach(Map::clear);
             }
             failureReasonsMap.clear();
             recipeDirty = false;
@@ -618,7 +632,7 @@ public class RecipeLogic extends WorkLogic {
      * Interrupt current recipe without io.
      */
     public void interruptRecipe() {
-        if (pendingOutputs != null) return;
+        if (pendingOutputs != null || lastRecipe == null) return;
         getRLMachine().afterWorking();
         if (lastRecipe != null) {
             setStatus(Status.IDLE);
@@ -679,8 +693,9 @@ public class RecipeLogic extends WorkLogic {
         return waitingReason != null || !failureReasons.isEmpty();
     }
 
-    protected IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> makeChanceCaches() {
-        IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> map = new IdentityHashMap<>();
+    protected Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>> makeChanceCaches() {
+        var map = new Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>>(
+                GTRegistries.RECIPE_CAPABILITIES.size());
         for (RecipeCapability<?> cap : GTRegistries.RECIPE_CAPABILITIES) {
             map.put(cap, cap.makeChanceCache());
         }

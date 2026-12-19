@@ -83,6 +83,7 @@ public class WorkLogic extends MachineTrait implements IFancyTooltip {
     @SuppressWarnings("unused")
     @ClientFieldChangeListener(fieldName = "status")
     protected void onStatusSynced() {
+        if (getWorkMachine().getWorkLogic() != this) return;
         MachineRenderState renderState = getRenderState();
         if (renderState.hasProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS)) {
             setRenderState(renderState.setValue(GTMachineModelProperties.RECIPE_LOGIC_STATUS, status));
@@ -98,6 +99,8 @@ public class WorkLogic extends MachineTrait implements IFancyTooltip {
     }
 
     public void updateTickSubscription() {
+        // Individual recipe threads share the controller's tick and never drive its sound or block state.
+        if (getWorkMachine().getWorkLogic() != this) return;
         if (isSuspend() || !getWorkMachine().isWorkLogicAvailable()) {
             unsubscribeTick();
         } else {
@@ -129,13 +132,15 @@ public class WorkLogic extends MachineTrait implements IFancyTooltip {
                 suspendAfterFinish = false;
             }
             this.status = status;
-            getWorkMachine().notifyWorkStatusChanged(oldStatus, status);
             syncDataHolder.markClientSyncFieldDirty("status");
-            MachineRenderState renderState = getRenderState();
-            if (renderState.hasProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS)) {
-                setRenderState(renderState.setValue(GTMachineModelProperties.RECIPE_LOGIC_STATUS, status));
+            if (getWorkMachine().getWorkLogic() == this) {
+                getWorkMachine().notifyWorkStatusChanged(oldStatus, status);
+                MachineRenderState renderState = getRenderState();
+                if (renderState.hasProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS)) {
+                    setRenderState(renderState.setValue(GTMachineModelProperties.RECIPE_LOGIC_STATUS, status));
+                }
+                updateTickSubscription();
             }
-            updateTickSubscription();
             if (this.status != Status.WAITING) {
                 waitingReason = null;
             }
