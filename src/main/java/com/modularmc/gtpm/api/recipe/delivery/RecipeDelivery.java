@@ -14,6 +14,7 @@ import com.modularmc.mmclutils.utils.MathUtils;
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -51,7 +52,8 @@ public final class RecipeDelivery {
     /** Checks all capabilities together before a non-persistent caller makes any writes. */
     public static ActionResult preview(IRecipeCapabilityHolder holder, GTRecipe recipe,
                                        Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs, boolean tick) {
-        for (var entry : outputs.entrySet()) {
+        for (var it = Reference2ObjectMaps.fastIterator(outputs); it.hasNext();) {
+            var entry = it.next();
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty() || canVoid(holder, capability)) continue;
             var route = OutputRoute.select(holder, recipe, capability);
@@ -70,7 +72,8 @@ public final class RecipeDelivery {
                                                                                            GTRecipe recipe,
                                                                                            Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs) {
         Reference2ObjectMap<RecipeCapability<?>, List<Content>> remaining = null;
-        for (var entry : outputs.entrySet()) {
+        for (var it = Reference2ObjectMaps.fastIterator(outputs); it.hasNext();) {
+            var entry = it.next();
             var capability = entry.getKey();
             var route = OutputRoute.select(holder, recipe, capability);
             var left = route.transfer(recipe, entry.getValue(), false);

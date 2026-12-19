@@ -80,28 +80,43 @@ public final class RecipeRunner {
                 ActionResult.fail(null, remaining.keySet().iterator().next(), IO.OUT);
     }
 
-    /** Rolls probability and quantity once per delivery. Retries use the retained balances directly. */
+    /** Fixed outputs stay shared. Only the delivery's changed lists are retained if a write must be retried. */
     public Reference2ObjectMap<RecipeCapability<?>, List<Content>> prepareOutputs(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
         selected = null;
-        var products = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(entries.size());
+        var products = entries;
         for (var it = Reference2ObjectMaps.fastIterator(entries); it.hasNext();) {
             var entry = it.next();
             var capability = entry.getKey();
-            if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            var productsToRoll = entry.getValue();
-            if (productsToRoll.getFirst().portIndex < 0 && holder instanceof LayeredRecipeOutput layered) {
-                var layers = layered.outputLayers(recipe, capability);
-                if (layers != null) productsToRoll = LayeredRecipeOutput.bind(productsToRoll, layers);
-            }
-            var rolled = resolve(capability, productsToRoll, entries, false);
-            var outputs = new ObjectArrayList<Content>(rolled.size());
-            for (var value : rolled) {
-                var output = RecipeDelivery.resolve(value, false);
-                if (output != null) outputs.add(output);
-            }
-            if (!outputs.isEmpty()) products.put(capability, outputs);
+            var original = entry.getValue();
+            var outputs = prepare(capability, original, entries);
+            if (outputs == original && !outputs.isEmpty()) continue;
+            if (products == entries) products = new Reference2ObjectArrayMap<>(entries);
+            if (outputs.isEmpty()) products.remove(capability);
+            else products.put(capability, outputs);
         }
         return products;
+    }
+
+    private List<Content> prepare(RecipeCapability<?> capability, List<Content> products,
+                                  Reference2ObjectMap<RecipeCapability<?>, List<Content>> stage) {
+        if (!capability.doMatchInRecipe() || products.isEmpty()) return List.of();
+        if (products.getFirst().portIndex < 0 && holder instanceof LayeredRecipeOutput layered) {
+            var layers = layered.outputLayers(recipe, capability);
+            if (layers != null) products = LayeredRecipeOutput.bind(products, layers);
+        }
+        var rolled = resolve(capability, products, stage, false);
+        ObjectArrayList<Content> sampled = null;
+        for (int i = 0; i < rolled.size(); i++) {
+            var value = rolled.get(i);
+            var output = RecipeDelivery.resolve(value, false);
+            if (sampled == null) {
+                if (output == value) continue;
+                sampled = new ObjectArrayList<>(rolled.size());
+                for (int j = 0; j < i; j++) sampled.add(rolled.get(j));
+            }
+            if (output != null) sampled.add(output);
+        }
+        return sampled == null ? rolled : sampled;
     }
 
     private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries,
