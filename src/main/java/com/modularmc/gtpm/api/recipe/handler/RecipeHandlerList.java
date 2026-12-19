@@ -10,20 +10,21 @@ import com.modularmc.gtpm.utils.ISubscription;
 import net.minecraft.core.BlockPos;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 public class RecipeHandlerList {
 
     public static final RecipeHandlerList NO_DATA = new RecipeHandlerList(IO.NONE);
 
-    @Getter
-    private final Map<RecipeCapability<?>, List<IRecipeHandler<?>>> handlerMap = new Reference2ObjectOpenHashMap<>();
+    private final Reference2ObjectArrayMap<RecipeCapability<?>, List<IRecipeHandler<?>>> handlerMap = new Reference2ObjectArrayMap<>();
     private final List<NotifiableRecipeHandlerTrait<?>> allHandlerTraits = new ObjectArrayList<>();
 
     @Getter
@@ -81,8 +82,9 @@ public class RecipeHandlerList {
 
     public void addHandlers(Iterable<IRecipeHandler<?>> handlers) {
         for (var handler : handlers) {
-            getHandlerMap().computeIfAbsent(handler.getCapability(), c -> new ObjectArrayList<>(1)).add(handler);
-            localInputs |= !handler.getCapability().shouldBypassDistinct();
+            var capability = handler.getCapability();
+            handlerMap.computeIfAbsent(capability, c -> new ObjectArrayList<>(1)).add(handler);
+            localInputs |= !capability.shouldBypassDistinct();
             if (handler instanceof NotifiableRecipeHandlerTrait<?> rht) allHandlerTraits.add(rht);
         }
     }
@@ -123,15 +125,15 @@ public class RecipeHandlerList {
     }
 
     public boolean hasCapability(RecipeCapability<?> cap) {
-        return getHandlerMap().containsKey(cap);
+        return handlerMap.containsKey(cap);
     }
 
     public @NotNull List<IRecipeHandler<?>> getCapability(RecipeCapability<?> cap) {
-        return getHandlerMap().getOrDefault(cap, Collections.emptyList());
+        return handlerMap.getOrDefault(cap, List.of());
     }
 
     public @NotNull Set<RecipeCapability<?>> getCapabilities() {
-        return getHandlerMap().keySet();
+        return handlerMap.keySet();
     }
 
     public boolean isValid(IO extIO) {

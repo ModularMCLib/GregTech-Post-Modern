@@ -51,7 +51,6 @@ import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @TransVariants(keyPrefix = "gtpm.multiblock.large_boiler",
@@ -162,10 +161,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
             } else if (maxDrain > 0) { // if maxDrain is 0 because throttle is too low, skip trying to make steam
                 // drain water
                 var drainWater = List.of(SizedFluidIngredient.of(Fluids.WATER, maxDrain));
-                List<IRecipeHandler<?>> inputTanks = new ArrayList<>();
-                inputTanks.addAll(getCapabilitiesFlat(IO.IN, FluidRecipeCapability.CAP));
-                inputTanks.addAll(getCapabilitiesFlat(IO.BOTH, FluidRecipeCapability.CAP));
-                for (IRecipeHandler<?> tank : inputTanks) {
+                for (var tank : getCapabilitiesFlat(IO.IN, FluidRecipeCapability.CAP)) {
                     drainWater = (List<SizedFluidIngredient>) tank.handleRecipe(IO.IN, null, drainWater, false);
                     if (drainWater == null || drainWater.isEmpty()) {
                         break;
@@ -179,10 +175,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
                 if (drained > 0) {
                     // fill steam
                     var fillSteam = List.of(SizedFluidIngredient.of(GTMaterials.Steam.getFluid(steamGenerated)));
-                    List<IRecipeHandler<?>> outputTanks = new ArrayList<>();
-                    outputTanks.addAll(getCapabilitiesFlat(IO.OUT, FluidRecipeCapability.CAP));
-                    outputTanks.addAll(getCapabilitiesFlat(IO.BOTH, FluidRecipeCapability.CAP));
-                    for (IRecipeHandler<?> tank : outputTanks) {
+                    for (var tank : getCapabilitiesFlat(IO.OUT, FluidRecipeCapability.CAP)) {
                         fillSteam = (List<SizedFluidIngredient>) tank.handleRecipe(IO.OUT, null, fillSteam, false);
                         if (fillSteam == null) break;
                     }

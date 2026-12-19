@@ -1,73 +1,40 @@
 package com.modularmc.gtpm.api.capability.recipe;
 
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
+/**
+ * Provides the live bindings used by recipe matching and execution on the owning thread. Machines and
+ * temporary inventories expose the same queries without maintaining separate indices. Returned lists
+ * are borrowed until the next rebind. Callers must not modify or retain them.
+ */
+@NullMarked
 public interface IRecipeCapabilityHolder {
 
+    /** Returns this holder's ports, including while unbound. */
+    RecipePorts getRecipePorts();
+
+    /** Whether any group has been bound since creation or the last invalidation. */
     default boolean hasCapabilityProxies() {
-        return !getCapabilitiesProxy().isEmpty();
+        return getRecipePorts().hasCapabilityProxies();
     }
 
-    @NotNull
-    Map<IO, List<RecipeHandlerList>> getCapabilitiesProxy();
-
-    @NotNull
-    Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> getCapabilitiesFlat();
-
-    @NotNull
+    /** Returns groups in routing order, with bidirectional groups last for input and output queries. */
     default List<RecipeHandlerList> getCapabilitiesForIO(IO io) {
-        if (io == IO.IN || io == IO.OUT) {
-            List<RecipeHandlerList> handlers = getCapabilitiesProxy().getOrDefault(io, Collections.emptyList());
-            List<RecipeHandlerList> bothHandlers = getCapabilitiesProxy().getOrDefault(IO.BOTH,
-                    Collections.emptyList());
-            if (bothHandlers.isEmpty()) return handlers;
-            if (handlers.isEmpty()) return bothHandlers;
-            List<RecipeHandlerList> merged = new ObjectArrayList<>(handlers.size() + bothHandlers.size());
-            merged.addAll(handlers);
-            merged.addAll(bothHandlers);
-            return merged;
-        }
-        return getCapabilitiesProxy().getOrDefault(io, Collections.emptyList());
+        return getRecipePorts().getCapabilitiesForIO(io);
     }
 
-    @NotNull
+    /** Returns handlers for one capability in routing order, or an empty list if none are bound. */
     default List<IRecipeHandler<?>> getCapabilitiesFlat(IO io, RecipeCapability<?> cap) {
-        if (io == IO.IN || io == IO.OUT) {
-            List<IRecipeHandler<?>> handlers = getCapabilitiesFlat()
-                    .getOrDefault(io, Collections.emptyMap())
-                    .getOrDefault(cap, Collections.emptyList());
-            List<IRecipeHandler<?>> bothHandlers = getCapabilitiesFlat()
-                    .getOrDefault(IO.BOTH, Collections.emptyMap())
-                    .getOrDefault(cap, Collections.emptyList());
-            if (bothHandlers.isEmpty()) return handlers;
-            if (handlers.isEmpty()) return bothHandlers;
-            List<IRecipeHandler<?>> merged = new ObjectArrayList<>(handlers.size() + bothHandlers.size());
-            merged.addAll(handlers);
-            merged.addAll(bothHandlers);
-            return merged;
-        }
-        return getCapabilitiesFlat()
-                .getOrDefault(io, Collections.emptyMap())
-                .getOrDefault(cap, Collections.emptyList());
+        return getRecipePorts().getCapabilitiesFlat(io, cap);
     }
 
-    default void addHandlerList(RecipeHandlerList handlerList) {
-        if (handlerList == RecipeHandlerList.NO_DATA) return;
-        IO io = handlerList.getHandlerIO();
-        getCapabilitiesProxy().computeIfAbsent(io, i -> new ObjectArrayList<>()).add(handlerList);
-        var entrySet = handlerList.getHandlerMap().entrySet();
-        var inner = getCapabilitiesFlat().computeIfAbsent(io, i -> new Reference2ObjectOpenHashMap<>(entrySet.size()));
-        for (var entry : entrySet) {
-            var entryList = entry.getValue();
-            inner.computeIfAbsent(entry.getKey(), c -> new ObjectArrayList<>(entryList.size())).addAll(entryList);
-        }
+    /** Adds a group during setup without installing change listeners. Use bind for live machine traits. */
+    default void addHandlerList(RecipeHandlerList group) {
+        getRecipePorts().addHandlerList(group);
     }
 }

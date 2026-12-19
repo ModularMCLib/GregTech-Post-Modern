@@ -1,16 +1,11 @@
 package com.modularmc.gtpm.api.machine.feature;
 
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
-import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
-import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
-import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.jade.provider.RecipeLogicProvider;
 
@@ -18,9 +13,6 @@ import net.minecraft.network.chat.Component;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * A machine can handle recipes.
@@ -45,19 +37,6 @@ public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogic
      */
     @NotNull
     RecipeLogic getRecipeLogic();
-
-    /** The per-machine bindings. Rebuilt on load or formation and cleared on unload or invalidation. */
-    RecipePorts getRecipePorts();
-
-    @Override
-    default Map<IO, List<RecipeHandlerList>> getCapabilitiesProxy() {
-        return getRecipePorts().getCapabilitiesProxy();
-    }
-
-    @Override
-    default Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> getCapabilitiesFlat() {
-        return getRecipePorts().getCapabilitiesFlat();
-    }
 
     @Override
     default WorkLogic getWorkLogic() {
