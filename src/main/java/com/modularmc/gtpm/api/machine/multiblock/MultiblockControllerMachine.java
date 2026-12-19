@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.multiblock.MultiblockMachineTrait;
+import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
 import com.modularmc.gtpm.api.multiblock.MultiblockState;
 import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
@@ -389,6 +390,13 @@ public class MultiblockControllerMachine extends MetaMachine {
             return Optional.empty();
         }
         return Optional.ofNullable(parallelHatch);
+    }
+
+    /** Display limit while idle. Running jobs report the actual committed parallel count. */
+    public int getConfiguredParallelLimit() {
+        var setting = getTrait(ParallelSetting.TYPE);
+        return setting != null ? setting.limit() :
+                getParallelHatch().map(ParallelHatchPartMachine::getCurrentParallel).orElse(0);
     }
 
     /**

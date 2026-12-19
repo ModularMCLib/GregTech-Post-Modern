@@ -295,20 +295,11 @@ public class GTRecipeModifiers {
      * </ol>
      * </p>
      *
-     * @param machine a {@link CoilWorkableElectricMultiblockMachine} used for parallel smelting
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Multi Smelter
+     * The denominator is the physical coil capacity, even when the player caps the next run.
      */
-    public static @NotNull ModifierFunction multiSmelterParallel(@NotNull MetaMachine machine,
-                                                                 @NotNull GTRecipe recipe) {
-        if (!(machine instanceof CoilWorkableElectricMultiblockMachine coilMachine)) {
-            return RecipeModifier.nullWrongType(CoilWorkableElectricMultiblockMachine.class, machine);
-        }
-
-        int maxParallel = 32 * coilMachine.getCoilType().getLevel();
-        int parallels = ParallelLogic.getParallelAmount(machine, recipe, maxParallel);
-        if (parallels == 0) return ModifierFunction.NULL;
-
+    public static @NotNull ModifierFunction multiSmelterParallel(@NotNull CoilWorkableElectricMultiblockMachine coilMachine,
+                                                                 @NotNull GTRecipe recipe, int maxParallel,
+                                                                 int parallels) {
         int duration = (int) (128 * 2.0 * parallels / maxParallel);
         long eut = 4 * (long) (parallels / (8.0 * coilMachine.getCoilType().getEnergyDiscount()));
         ModifierFunction baseModifier = r -> {
@@ -319,7 +310,7 @@ public class GTRecipeModifiers {
         };
 
         GTRecipe copy = baseModifier.apply(recipe);
-        var ocModifier = NON_PERFECT_OVERCLOCK.getModifier(machine, copy, coilMachine.getOverclockVoltage());
+        var ocModifier = NON_PERFECT_OVERCLOCK.getModifier(coilMachine, copy, coilMachine.getOverclockVoltage());
         var parallelModifier = ModifierFunction.builder()
                 .modifyAllContents(ContentModifier.multiplier(parallels))
                 .parallels(parallels)

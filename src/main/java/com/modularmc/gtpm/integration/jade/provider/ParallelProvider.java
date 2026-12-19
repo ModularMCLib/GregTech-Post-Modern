@@ -44,9 +44,8 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
                 data.putInt("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);
                 data.putBoolean("exact", true);
             } else {
-                controller.getParallelHatch()
-                        .ifPresent(parallelHatch -> data.putInt("parallel",
-                                parallelHatch.getCurrentParallel()));
+                int limit = controller.getConfiguredParallelLimit();
+                if (limit > 1) data.putInt("parallel", limit);
             }
         }
         return data;

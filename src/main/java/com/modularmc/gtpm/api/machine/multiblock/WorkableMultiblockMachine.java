@@ -12,6 +12,7 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IWorkableMultiController;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.*;
+import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
@@ -93,6 +94,8 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
         this.recipeLogic = attachTrait(recipeLogic);
+        var parallel = getDefinition().getBuiltInParallel();
+        if (parallel != null) attachPersistentTrait("parallel", new ParallelSetting(parallel));
     }
 
     public WorkableMultiblockMachine(BlockEntityCreationInfo info) {

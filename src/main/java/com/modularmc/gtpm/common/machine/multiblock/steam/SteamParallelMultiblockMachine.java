@@ -11,7 +11,6 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
@@ -22,7 +21,6 @@ import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
-import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -46,7 +44,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Player;
 
 import lombok.Getter;
-import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,8 +64,7 @@ import java.util.List;
 public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine implements IUIMachine {
 
     @Getter
-    @Setter
-    private int maxParallels;
+    private final int maxParallels;
 
     @Nullable
     private SteamEnergyRecipeHandler steamEnergy = null;
@@ -78,7 +74,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
 
     public SteamParallelMultiblockMachine(BlockEntityCreationInfo info, int maxParallels) {
         super(info);
-        this.maxParallels = maxParallels;
+        this.maxParallels = Math.max(1, maxParallels);
     }
 
     public SteamParallelMultiblockMachine(BlockEntityCreationInfo info) {
@@ -128,17 +124,14 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
      * @param recipe  recipe
      * @return A {@link ModifierFunction} for the given Steam Multiblock Machine and recipe
      */
-    public static ModifierFunction recipeModifier(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
-        if (!(machine instanceof SteamParallelMultiblockMachine steamMachine)) {
-            return RecipeModifier.nullWrongType(SteamParallelMultiblockMachine.class, machine);
-        }
+    public static ModifierFunction recipeModifier(@NotNull SteamParallelMultiblockMachine machine,
+                                                  @NotNull GTRecipe recipe, int capacity, int parallelAmount) {
         if (RecipeHelper.getRecipeEUtTier(recipe) > GTValues.LV) return ModifierFunction.NULL;
 
         // Duration = 1.5x base duration
         // EUt (not steam) = (4/3) * (2/3) * parallels * base EUt, up to a max of 32 EUt
         long eut = recipe.getInputEUt();
         if (eut <= 0) return ModifierFunction.NULL;
-        int parallelAmount = ParallelLogic.getParallelAmount(machine, recipe, steamMachine.maxParallels);
         double eutMultiplier = (eut * 0.8888 * parallelAmount <= 32) ? (0.8888 * parallelAmount) : (32.0 / eut);
         return ModifierFunction.builder()
                 .inputModifier(ContentModifier.multiplier(parallelAmount))
@@ -166,7 +159,10 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
 
             } else if (workLogic.isActive()) {
                 textList.add(Component.translatable("gtpm.multiblock.running"));
-                if (maxParallels > 1) textList.add(Component.translatable("gtpm.multiblock.parallel", maxParallels));
+                var current = recipeLogic.getLastRecipe();
+                if (current != null && current.parallels > 1) {
+                    textList.add(Component.translatable("gtpm.multiblock.parallel.exact", current.parallels));
+                }
                 int currentProgress = (int) (recipeLogic.getProgressPercent() * 100);
                 double maxInSec = (float) recipeLogic.getDuration() / 20.0f;
                 double currentInSec = (float) recipeLogic.getProgress() / 20.0f;
@@ -175,6 +171,8 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
                                 String.format("%.2f", (float) maxInSec), currentProgress));
             } else {
                 textList.add(Component.translatable("gtpm.multiblock.idling"));
+                int limit = getConfiguredParallelLimit();
+                if (limit > 0) textList.add(Component.translatable("gtpm.multiblock.parallel", limit));
             }
 
             if (workLogic.isWaiting()) {

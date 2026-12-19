@@ -32,7 +32,6 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
-import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -154,9 +153,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
             totalRuns = recipeLogic.getLastRecipe().getTotalRuns();
             exact = true;
         } else {
-            numParallels = getParallelHatch()
-                    .map(ParallelHatchPartMachine::getCurrentParallel)
-                    .orElse(0);
+            numParallels = getConfiguredParallelLimit();
             subtickParallels = 0;
             batchParallels = 0;
             totalRuns = 0;

@@ -391,7 +391,9 @@ public class GTMultiMachines {
                     .translation(MinecraftLocale.ZH_CN, "工业熔炉"))
             .rotationState(RotationState.ALL)
             .recipeTypes(GTRecipeTypes.FURNACE_RECIPES, GTRecipeTypes.ALLOY_SMELTER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers::multiSmelterParallel, BATCH_MODE)
+            .builtInParallel(CoilWorkableElectricMultiblockMachine.class,
+                    machine -> 32 * machine.getCoilType().getLevel(),
+                    GTRecipeModifiers::multiSmelterParallel, BATCH_MODE)
             .appearanceBlock(CASING_INVAR_HEATPROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -522,7 +524,8 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .appearanceBlock(CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.MACERATOR_RECIPES)
-            .recipeModifier(SteamParallelMultiblockMachine::recipeModifier, true)
+            .builtInParallel(SteamParallelMultiblockMachine.class, SteamParallelMultiblockMachine::getMaxParallels,
+                    SteamParallelMultiblockMachine::recipeModifier)
             .addOutputLimit(ItemRecipeCapability.CAP, 1)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -539,7 +542,8 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .appearanceBlock(CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.FURNACE_RECIPES)
-            .recipeModifier(SteamParallelMultiblockMachine::recipeModifier, true)
+            .builtInParallel(SteamParallelMultiblockMachine.class, SteamParallelMultiblockMachine::getMaxParallels,
+                    SteamParallelMultiblockMachine::recipeModifier)
             .addOutputLimit(ItemRecipeCapability.CAP, 1)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()

@@ -20,13 +20,14 @@ public class CoilWorkableElectricMultiblockMachine extends WorkableElectricMulti
     //////////////////////////////////////
     @Override
     public void formStructure(String structureName) {
-        super.formStructure(structureName);
+        // Capacity traits read this coil during the structure-formed callback.
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             var type = getMultiblockState(structureName).getFacts().get("CoilType");
             if (type instanceof ICoilType coil) {
                 this.coilType = coil;
             }
         }
+        super.formStructure(structureName);
     }
 
     public int getCoilTier() {
