@@ -239,18 +239,8 @@ public class MEOutputBusPartMachine extends MEBusPartMachine {
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            var key = AEItemKey.of(stack);
-            int count = stack.getCount();
-            long oldValue = internalBuffer.storage.getOrDefault(key, 0);
-            long changeValue = Math.min(Long.MAX_VALUE - oldValue, count);
-            if (changeValue > 0) {
-                if (!simulate) {
-                    internalBuffer.put(key, oldValue + changeValue);
-                }
-                return stack.copyWithCount((int) (count - changeValue));
-            } else {
-                return ItemStack.EMPTY;
-            }
+            if (!simulate && !stack.isEmpty()) internalBuffer.addOutput(AEItemKey.of(stack), stack.getCount());
+            return ItemStack.EMPTY;
         }
 
         @Override
