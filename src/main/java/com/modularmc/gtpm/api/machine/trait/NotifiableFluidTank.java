@@ -1,11 +1,11 @@
 package com.modularmc.gtpm.api.machine.trait;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
-import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
@@ -17,15 +17,14 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
-import lombok.experimental.ExtensionMethod;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.List;
 import java.util.function.Predicate;
 
-@ExtensionMethod(SizedIngredientExtensions.class)
 public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluidIngredient>
                                  implements ICapabilityTrait, IFluidHandlerModifiable {
 
@@ -58,6 +57,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     public NotifiableFluidTank(int slots, int capacity, IO io, IO capabilityIO) {
         super();
         this.handlerIO = io;
+        this.allowSameFluids = io == IO.OUT;
         this.storages = new CustomFluidTank[slots];
         this.capabilityIO = capabilityIO;
         for (int i = 0; i < this.storages.length; i++) {
@@ -74,9 +74,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         for (CustomFluidTank storage : this.storages) {
             storage.setOnContentsChanged(this::onContentsChanged);
         }
-        if (io == IO.IN) {
-            this.allowSameFluids = true;
-        }
+        this.allowSameFluids = io == IO.IN || io == IO.OUT;
     }
 
     public NotifiableFluidTank(int slots, int capacity, IO io) {
@@ -99,125 +97,56 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         if (!handlerIO.support(io)) return left;
         if (io != IO.IN && io != IO.OUT) return left;
 
-        // Temporarily remove listeners so that we can broadcast the entire set of transactions once
-        Runnable[] listeners = new Runnable[storages.length];
-        for (int i = 0; i < storages.length; i++) {
-            listeners[i] = storages[i].getOnContentsChanged();
-            storages[i].setOnContentsChanged(() -> {});
+        if (!simulate) beginTransfer();
+        try {
+            return transfer(io, left, simulate);
+        } finally {
+            if (!simulate) endTransfer();
         }
-        boolean changed = false;
+    }
 
+    private List<SizedFluidIngredient> transfer(IO io, List<SizedFluidIngredient> left, boolean simulate) {
         FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
-        // Store the FluidStack in each slot after an operation
-        // Necessary for simulation since we don't actually modify the slot's contents
-        // Doesn't hurt for execution, and definitely cheaper than copying the entire storage
-        FluidStack[] visited = new FluidStack[storages.length];
+        // Only a simulation with multiple entries needs a shadow of the changed tanks.
+        FluidStack[] preview = simulate && left.size() > 1 ? new FluidStack[storages.length] : null;
         for (var it = left.listIterator(); it.hasNext();) {
             var ingredient = it.next();
-            if (!(ingredient.ingredient() instanceof IntProviderFluidIngredient) &&
-                    ingredient.ingredient().hasNoFluids()) {
+            var fluid = ingredient.ingredient();
+            int amount = ingredient.amount();
+            if (fluid instanceof IntProviderFluidIngredient provider) {
+                fluid = provider.getInner();
+                amount = simulate ? provider.getCountProvider().getMaxValue() :
+                        provider.getCountProvider().sample(GTValues.RNG);
+            }
+            if (amount <= 0 || fluid.hasNoFluids()) {
                 it.remove();
                 continue;
             }
-
-            FluidStack[] fluids;
-
-            if (ingredient.ingredient() instanceof IntProviderFluidIngredient provider) {
-                provider.setFluidStacks(null);
-                provider.setSampledCount(-1);
-
-                if (simulate) {
-                    fluids = new FluidStack[] { provider.getMaxSizeStack() };
-                } else {
-                    fluids = provider.getFluidStacks();
-                }
-            } else {
-                fluids = ingredient.getFluids();
-            }
-            if (fluids.length == 0 || fluids[0].isEmpty()) {
-                it.remove();
-                continue;
-            }
-            int amount = fluids[0].getAmount();
-
-            if (io == IO.OUT && !allowSameFluids) {
-                CustomFluidTank existing = null;
-                int tank = 0;
-                for (int i = 0; i < storages.length; ++i) {
-                    var storage = storages[i];
-                    if (!storage.getFluid().isEmpty() &&
-                            FluidStack.isSameFluidSameComponents(storage.getFluid(), fluids[0])) {
-                        existing = storage;
-                        tank = i;
-                        break;
-                    }
-                }
-                if (existing != null) {
-                    FluidStack output = fluids[0].copyWithAmount(amount);
-                    int filled = existing.fill(output, action);
-                    if (filled > 0) {
-                        // shortcut for oldAmount + filled (wow what an idea)
-                        visited[tank] = output.copyWithAmount(existing.getFluidAmount());
-                        changed = true;
-                    }
-                    amount -= filled;
-
-                    if (amount > 0) it.set(ingredient.copyWithAmount(amount));
-                    else it.remove();
-                    // Continue to next ingredient regardless of if we filled this ingredient completely
+            if (io == IO.OUT) {
+                var stacks = fluid.getStacks();
+                if (stacks.length == 0 || stacks[0].isEmpty()) {
+                    it.remove();
                     continue;
                 }
-            }
-
-            for (int tank = 0; tank < storages.length; ++tank) {
-                FluidStack current = visited[tank] == null ? getFluidInTank(tank) : visited[tank];
-                int count = current.getAmount();
-
-                if (io == IO.IN) {
-                    if (current.isEmpty()) continue;
-                    if (ingredient.ingredient().test(current)) {
-                        var drained = storages[tank].drain(Math.min(count, amount), action);
-                        if (!drained.isEmpty()) {
-                            visited[tank] = drained.copyWithAmount(count - drained.getAmount());
-                            changed = true;
-                        }
-                        amount -= drained.getAmount();
+                amount -= fillInternal(stacks[0].copyWithAmount(amount), action, preview);
+            } else {
+                for (int tank = 0; tank < storages.length && amount > 0; tank++) {
+                    FluidStack current = preview != null && preview[tank] != null ? preview[tank] :
+                            getFluidInTank(tank);
+                    if (current.isEmpty() || !fluid.test(current)) continue;
+                    int drained = storages[tank].drain(Math.min(current.getAmount(), amount), action).getAmount();
+                    if (preview != null && drained > 0) {
+                        preview[tank] = current.copyWithAmount(current.getAmount() - drained);
                     }
-                } else { // IO.OUT && allow same fluids
-                    FluidStack output = fluids[0].copyWithAmount(amount);
-                    if (visited[tank] == null || FluidStack.isSameFluidSameComponents(visited[tank], output)) {
-                        if (count < storages[tank].getCapacity()) {
-                            int filled = storages[tank].fill(output, action);
-                            if (filled > 0) {
-                                visited[tank] = output.copyWithAmount(count + filled);
-                                changed = true;
-                                amount -= filled;
-
-                                if (!allowSameFluids) {
-                                    if (amount <= 0) it.remove();
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (amount <= 0) {
-                    it.remove();
-                    break;
+                    amount -= drained;
                 }
             }
-            // Modify ingredient if we didn't finish it off
-            if (amount > 0) {
-                it.set(ingredient.copyWithAmount(amount));
+            if (amount == 0) it.remove();
+            else if (amount != ingredient.amount() || fluid != ingredient.ingredient()) {
+                // Carry an already sampled remainder across hatches without rolling the provider again.
+                it.set(new SizedFluidIngredient(fluid, amount));
             }
         }
-
-        for (int i = 0; i < storages.length; i++) {
-            storages[i].setOnContentsChanged(listeners[i]);
-            if (changed && action.execute()) listeners[i].run();
-        }
-
         return left;
     }
 
@@ -277,14 +206,14 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
 
     @Override
     public List<Object> getContents() {
-        List<FluidStack> ingredients = new ArrayList<>();
+        var ingredients = new ObjectArrayList<Object>(getTanks());
         for (int i = 0; i < getTanks(); ++i) {
             FluidStack stack = getFluidInTank(i);
             if (!stack.isEmpty()) {
                 ingredients.add(stack);
             }
         }
-        return new ArrayList<>(ingredients);
+        return ingredients;
     }
 
     @Override
@@ -363,33 +292,37 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     }
 
     public int fillInternal(FluidStack resource, FluidAction action) {
+        return fillInternal(resource, action, null);
+    }
+
+    private int fillInternal(FluidStack resource, FluidAction action, FluidStack @Nullable [] preview) {
         if (resource.isEmpty()) return 0;
-        var copied = resource.copy();
-        CustomFluidTank existingStorage = null;
-        if (!allowSameFluids) {
-            for (var storage : storages) {
-                if (!storage.getFluid().isEmpty() &&
-                        FluidStack.isSameFluidSameComponents(storage.getFluid(), resource)) {
-                    existingStorage = storage;
-                    break;
-                }
-            }
-        }
-        if (existingStorage == null) {
-            for (var storage : storages) {
-                var filled = storage.fill(copied.copy(), action);
-                if (filled > 0) {
-                    copied.shrink(filled);
-                    if (!allowSameFluids) {
-                        break;
+        if (storages.length == 1 && preview == null) return storages[0].fill(resource, action);
+
+        int remaining = resource.getAmount();
+        // Top up matching tanks before opening an empty one, regardless of their physical order.
+        for (int pass = 0; pass < 2; pass++) {
+            for (int tank = 0; tank < storages.length; tank++) {
+                var storage = storages[tank];
+                var current = preview != null && preview[tank] != null ? preview[tank] : storage.getFluid();
+                if (pass == 0 ? current.isEmpty() || !FluidStack.isSameFluidSameComponents(current, resource) :
+                        !current.isEmpty())
+                    continue;
+
+                int space = storage.getCapacity() - current.getAmount();
+                if (space > 0) {
+                    int offered = Math.min(space, remaining);
+                    int filled = storage.fill(resource.copyWithAmount(offered), action);
+                    if (filled > 0) {
+                        if (preview != null) preview[tank] = resource.copyWithAmount(current.getAmount() + filled);
+                        remaining -= filled;
+                        if (remaining == 0 || !allowSameFluids) return resource.getAmount() - remaining;
                     }
                 }
-                if (copied.isEmpty()) break;
+                if (pass == 0 && !allowSameFluids) return 0;
             }
-        } else {
-            copied.shrink(existingStorage.fill(copied.copy(), action));
         }
-        return resource.getAmount() - copied.getAmount();
+        return resource.getAmount() - remaining;
     }
 
     @Override
