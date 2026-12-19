@@ -71,7 +71,7 @@ public final class RecipeRunner {
     }
 
     private ActionResult output(Map<RecipeCapability<?>, List<Content>> entries) {
-        var check = RecipeDelivery.preview(holder, recipe, entries);
+        var check = RecipeDelivery.preview(holder, recipe, entries, isTick);
         if (simulated || !check.isSuccess()) return check;
         var remaining = RecipeDelivery.submit(holder, recipe, prepareOutputs(entries));
         return remaining == null ? ActionResult.SUCCESS :

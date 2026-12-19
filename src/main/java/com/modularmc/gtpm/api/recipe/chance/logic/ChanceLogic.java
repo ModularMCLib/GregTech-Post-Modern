@@ -65,6 +65,16 @@ public abstract class ChanceLogic {
         }
 
         @Override
+        public long maxRolls(Content entry, ChanceBoostFunction boost, int recipeTier, int chanceTier, long times) {
+            int chance = getChance(entry, boost, recipeTier, chanceTier);
+            if (chance <= 0) return 0;
+            int maximum = entry.maxChance;
+            long guaranteed = guaranteedRolls(times, chance, maximum);
+            return (times % maximum) * chance % maximum == 0 ? guaranteed :
+                    MathUtils.saturatedAddNonNegative(guaranteed, 1);
+        }
+
+        @Override
         public @NotNull Component getTranslation() {
             return Component.translatable("gtpm.chance_logic.or");
         }
@@ -292,6 +302,15 @@ public abstract class ChanceLogic {
      */
     static boolean passesChance(int chance, int maxChance) {
         return chance >= maxChance;
+    }
+
+    /**
+     * Upper bound for a single entry without touching the random source or the machine's chance cache.
+     * Dependent rolls can select this entry on every run. OR can tighten the bound to its guaranteed share
+     * and at most one extra roll.
+     */
+    public long maxRolls(Content entry, ChanceBoostFunction boost, int recipeTier, int chanceTier, long times) {
+        return times;
     }
 
     /** Divide first so a large run count never overflows the chance numerator. */

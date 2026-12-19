@@ -6,7 +6,6 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -63,21 +62,44 @@ public final class OutputRoute {
         }
     }
 
-    /** Returns only what the selected outputs did not settle. A rejected key may try the next endpoint. */
-    public List<Content> transfer(GTRecipe recipe, List<Content> remaining, boolean simulate) {
-        if (layers != null) return transferLayers(layers, recipe, remaining, simulate);
-        if (simulate) {
-            for (var output : remaining) {
-                if (output.range() == null) continue;
-                var maxima = new ObjectArrayList<Content>(remaining.size());
-                for (var product : remaining) {
-                    var maximum = RecipeDelivery.resolve(product, true);
-                    if (maximum != null) maxima.add(maximum);
+    /** Projects the candidate once per original entry, preserving layer numbers even for zero-yield rolls. */
+    boolean fits(GTRecipe recipe, RecipeCapability<?> capability, List<Content> products, boolean tick,
+                 int multiplier) {
+        if (layers != null) {
+            if (layers.length == 0) return false;
+            for (int i = 0; i < products.size(); i++) {
+                var product = products.get(i);
+                int index = product.outputLayer < 0 ? i : product.outputLayer;
+                var destination = index < layers.length ? layers[index] : null;
+                if (destination == null) {
+                    if (product.outputLayer >= 0) return false;
+                } else if (!destination.fits(recipe, capability, List.of(product), tick, multiplier)) {
+                    return false;
                 }
-                remaining = maxima;
-                break;
             }
+            return true;
         }
+        // No quantity conversion or capacity probe is needed for keys accepted by the first buffer.
+        if (!handlers.isEmpty() && handlers.getFirst() instanceof BufferedRecipeOutput<?, ?> buffer &&
+                buffer.deposit(products, true).isEmpty())
+            return true;
+        ObjectArrayList<Content> maxima = null;
+        for (int i = 0; i < products.size(); i++) {
+            var product = products.get(i);
+            var maximum = RecipeDelivery.maximum(recipe, capability, product, tick, multiplier);
+            if (maxima == null) {
+                if (maximum == product) continue;
+                maxima = new ObjectArrayList<>(products.size());
+                for (int j = 0; j < i; j++) maxima.add(products.get(j));
+            }
+            if (maximum != null) maxima.add(maximum);
+        }
+        return transfer(recipe, maxima == null ? products : maxima, true).isEmpty();
+    }
+
+    /** Returns only what the selected outputs did not settle. A rejected key may try the next endpoint. */
+    List<Content> transfer(GTRecipe recipe, List<Content> remaining, boolean simulate) {
+        if (layers != null) return transferLayers(layers, recipe, remaining);
         for (var handler : handlers) {
             if (remaining.isEmpty()) break;
             if (handler instanceof BufferedRecipeOutput<?, ?> buffer) {
@@ -92,23 +114,8 @@ public final class OutputRoute {
     }
 
     private static List<Content> transferLayers(@Nullable OutputRoute[] layers, GTRecipe recipe,
-                                                List<Content> products, boolean simulate) {
+                                                List<Content> products) {
         if (layers.length == 0) return products;
-        if (simulate) {
-            // Before rolling, each entry has a unique destination. Gaps are intentional only at initial placement.
-            for (int i = 0; i < products.size(); i++) {
-                var product = products.get(i);
-                int index = product.outputLayer < 0 ? i : product.outputLayer;
-                var destination = index < layers.length ? layers[index] : null;
-                if (destination == null) {
-                    if (product.outputLayer >= 0) return products;
-                } else if (!destination.transfer(recipe, List.of(product), true).isEmpty()) {
-                    return products;
-                }
-            }
-            return List.of();
-        }
-
         // Guaranteed and extra chance rolls of one product must reach their ME buffer in a single deposit.
         var byLayer = new Int2ObjectLinkedOpenHashMap<ObjectArrayList<Content>>(products.size());
         for (int i = 0; i < products.size(); i++) {
@@ -162,16 +169,12 @@ public final class OutputRoute {
         var outputs = (tick ? recipe.tickOutputs : recipe.outputs).get(capability);
         if (outputs == null || outputs.isEmpty()) return limit;
         var route = select(holder, recipe, capability);
-        if (route.layers == null && route.handlers.isEmpty()) return 0;
-
+        if (route.layers == null && route.handlers.isEmpty())
+            return route.fits(recipe, capability, outputs, tick, 1) ? limit : 0;
         int low = 0;
         int trial = limit;
-        var entries = new ObjectArrayList<Content>(outputs.size());
         while (low < limit) {
-            entries.clear();
-            var scale = ContentModifier.multiplier(trial);
-            for (var output : outputs) entries.add(output.copyChanced(capability, scale));
-            if (route.transfer(recipe, entries, true).isEmpty()) low = trial;
+            if (route.fits(recipe, capability, outputs, tick, trial)) low = trial;
             else limit = trial - 1;
             trial = limit - (limit - low) / 2;
         }

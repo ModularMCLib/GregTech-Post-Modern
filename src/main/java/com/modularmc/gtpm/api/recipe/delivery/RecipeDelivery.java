@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.feature.IVoidable;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -32,14 +33,30 @@ public final class RecipeDelivery {
         return amount <= 0 ? null : output.withAmount(MathUtils.saturatedMultiplyNonNegative(amount, output.units));
     }
 
+    /** Fixed amounts already include the job's runs. Chance rolls still refer to a single unscaled run. */
+    static @Nullable Content maximum(GTRecipe recipe, RecipeCapability<?> capability, Content entry,
+                                     boolean tick, int multiplier) {
+        long copies = multiplier;
+        if (entry.chance < entry.maxChance) {
+            if (entry.chance <= 0 && entry.tierChanceBoost <= 0) return null;
+            int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
+            long runs = MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), multiplier);
+            copies = recipe.getChanceLogicForCapability(capability, IO.OUT, tick).maxRolls(entry,
+                    recipe.getType().getChanceFunction(), tier, tier + recipe.ocLevel, runs);
+            if (copies == 0) return null;
+        }
+        var maximum = resolve(entry, true);
+        return maximum == null ? null : maximum.repeated(capability, copies);
+    }
+
     /** Checks all capabilities together before a non-persistent caller makes any writes. */
     public static ActionResult preview(IRecipeCapabilityHolder holder, GTRecipe recipe,
-                                       Map<RecipeCapability<?>, List<Content>> outputs) {
+                                       Map<RecipeCapability<?>, List<Content>> outputs, boolean tick) {
         for (var entry : outputs.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty() || canVoid(holder, capability)) continue;
             var route = OutputRoute.select(holder, recipe, capability);
-            if (!route.transfer(recipe, entry.getValue(), true).isEmpty()) {
+            if (!route.fits(recipe, capability, entry.getValue(), tick, 1)) {
                 return ActionResult.fail(null, capability, IO.OUT);
             }
         }
