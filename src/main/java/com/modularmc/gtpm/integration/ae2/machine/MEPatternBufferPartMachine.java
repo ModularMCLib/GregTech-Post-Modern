@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -19,6 +20,8 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec.Context;
@@ -38,7 +41,6 @@ import com.modularmc.mmclutils.api.inventory.FluidStackStrategy;
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
 import com.modularmc.mmclutils.utils.FluidUtils;
 import com.modularmc.mmclutils.utils.ItemUtils;
-import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -88,6 +90,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 
 @TransVariants(keyPrefix = "gui.gtpm",
                value = {
@@ -628,101 +631,75 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         }
 
         public List<SizedIngredient> handleItemInternal(List<SizedIngredient> left, boolean simulate) {
+            boolean preview = simulate && left.size() > 1;
+            var inventory = preview ? itemInventory.clone() : itemInventory;
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoItems()) {
+                var item = ingredient.ingredient();
+                int amount = ingredient.count();
+                if (item.getCustomIngredient() instanceof IntProviderIngredient provider) {
+                    item = provider.getInner();
+                    amount = simulate ? provider.getCountProvider().getMaxValue() :
+                            provider.getCountProvider().sample(GTValues.RNG);
+                }
+                if (amount <= 0 || item.hasNoItems()) {
                     it.remove();
                     continue;
                 }
-
-                var items = ingredient.getItems();
-                if (items.length == 0 || items[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-
-                int amount = items[0].getCount();
-                for (var it2 = itemInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
-                    var entry = it2.next();
-                    var stack = entry.getKey();
-                    var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
-                        it2.remove();
-                        continue;
-                    }
-                    if (!ingredient.test(stack)) continue;
-                    int extracted = Math.min(MathUtils.saturatedCast(count), amount);
-                    if (!simulate && extracted > 0) {
-                        changed = true;
-                        count -= extracted;
-                        if (count == 0) it2.remove();
-                        else entry.setValue(count);
-                    }
-                    amount -= extracted;
-
-                    if (amount <= 0) {
-                        it.remove();
-                        break;
-                    }
-                }
-
-                if (amount > 0) {
-                    it.set(ingredient.copyWithCount(amount));
-                }
+                int remaining = extract(inventory, item, amount, !simulate || preview);
+                changed |= remaining < amount;
+                if (remaining == 0) it.remove();
+                else if (remaining < amount || item != ingredient.ingredient())
+                    it.set(new SizedIngredient(item, remaining));
             }
-            if (changed) onContentsChanged();
+            if (!simulate && changed) onContentsChanged();
             return left;
         }
 
-        public List<SizedFluidIngredient> handleFluidInternal(List<SizedFluidIngredient> left,
-                                                              boolean simulate) {
+        public List<SizedFluidIngredient> handleFluidInternal(List<SizedFluidIngredient> left, boolean simulate) {
+            boolean preview = simulate && left.size() > 1;
+            var inventory = preview ? fluidInventory.clone() : fluidInventory;
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoFluids()) {
+                var fluid = ingredient.ingredient();
+                int amount = ingredient.amount();
+                if (fluid instanceof IntProviderFluidIngredient provider) {
+                    fluid = provider.getInner();
+                    amount = simulate ? provider.getCountProvider().getMaxValue() :
+                            provider.getCountProvider().sample(GTValues.RNG);
+                }
+                if (amount <= 0 || fluid.hasNoFluids()) {
                     it.remove();
                     continue;
                 }
-
-                var fluids = ingredient.getFluids();
-                if (fluids.length == 0 || fluids[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-
-                int amount = fluids[0].getAmount();
-                for (var it2 = fluidInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
-                    var entry = it2.next();
-                    var stack = entry.getKey();
-                    var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
-                        it2.remove();
-                        continue;
-                    }
-                    if (!ingredient.test(stack)) continue;
-                    int extracted = Math.min(MathUtils.saturatedCast(count), amount);
-                    if (!simulate && extracted > 0) {
-                        changed = true;
-                        count -= extracted;
-                        if (count == 0) it2.remove();
-                        else entry.setValue(count);
-                    }
-                    amount -= extracted;
-
-                    if (amount <= 0) {
-                        it.remove();
-                        break;
-                    }
-                }
-
-                if (amount > 0) {
-                    it.set(ingredient.copyWithAmount(amount));
-                }
+                int remaining = extract(inventory, fluid, amount, !simulate || preview);
+                changed |= remaining < amount;
+                if (remaining == 0) it.remove();
+                else if (remaining < amount || fluid != ingredient.ingredient())
+                    it.set(new SizedFluidIngredient(fluid, remaining));
             }
-
-            if (changed) onContentsChanged();
+            if (!simulate && changed) onContentsChanged();
             return left;
+        }
+
+        // Keys are unit stacks. Quantities live exclusively in the map, including in a multi-entry preview.
+        private static <K> int extract(Object2LongOpenCustomHashMap<K> inventory, Predicate<K> matches,
+                                       int remaining, boolean update) {
+            for (var it = inventory.object2LongEntrySet().fastIterator(); it.hasNext();) {
+                var entry = it.next();
+                long count = entry.getLongValue();
+                if (count <= 0 || !matches.test(entry.getKey())) continue;
+                int taken = (int) Math.min(count, remaining);
+                if (update) {
+                    if (taken == count) it.remove();
+                    else entry.setValue(count - taken);
+                }
+                remaining -= taken;
+                if (remaining == 0) break;
+            }
+            return remaining;
         }
     }
 

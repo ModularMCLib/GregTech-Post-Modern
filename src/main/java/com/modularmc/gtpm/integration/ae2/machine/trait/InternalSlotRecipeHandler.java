@@ -14,9 +14,9 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class InternalSlotRecipeHandler {
@@ -25,7 +25,7 @@ public final class InternalSlotRecipeHandler {
     private final List<RecipeHandlerList> slotHandlers;
 
     public InternalSlotRecipeHandler(MEPatternBufferPartMachine buffer, InternalSlot[] slots) {
-        this.slotHandlers = new ArrayList<>(slots.length);
+        this.slotHandlers = new ObjectArrayList<>(slots.length);
         for (int i = 0; i < slots.length; i++) {
             var rhl = new SlotRHL(buffer, slots[i], i);
             slotHandlers.add(rhl);
@@ -42,8 +42,12 @@ public final class InternalSlotRecipeHandler {
             super(IO.IN);
             itemRecipeHandler = buffer.attachTrait(new SlotItemRecipeHandler(slot, idx));
             fluidRecipeHandler = buffer.attachTrait(new SlotFluidRecipeHandler(slot, idx));
-            addHandlers(buffer.getCircuitInventory(), buffer.getShareInventory(), buffer.getShareTank(),
-                    itemRecipeHandler, fluidRecipeHandler);
+            slot.setOnContentsChanged(() -> {
+                itemRecipeHandler.notifyListeners();
+                fluidRecipeHandler.notifyListeners();
+            });
+            addHandlers(itemRecipeHandler, fluidRecipeHandler, buffer.getCircuitInventory(),
+                    buffer.getShareInventory(), buffer.getShareTank());
             this.setGroup(RecipeHandlerGroupDistinctness.BUS_DISTINCT);
         }
 
@@ -76,10 +80,8 @@ public final class InternalSlotRecipeHandler {
         private final boolean isDistinct = true;
 
         private SlotItemRecipeHandler(InternalSlot slot, int index) {
-            super();
             this.slot = slot;
             this.priority = IFilteredHandler.HIGH + index + 1;
-            slot.setOnContentsChanged(this::notifyListeners);
         }
 
         @Override
@@ -91,7 +93,7 @@ public final class InternalSlotRecipeHandler {
 
         @Override
         public List<Object> getContents() {
-            return new ArrayList<>(slot.getItems());
+            return new ObjectArrayList<>(slot.getItems());
         }
 
         @Override
@@ -120,10 +122,8 @@ public final class InternalSlotRecipeHandler {
         private final boolean isDistinct = true;
 
         private SlotFluidRecipeHandler(InternalSlot slot, int index) {
-            super();
             this.slot = slot;
             this.priority = IFilteredHandler.HIGH + index + 1;
-            slot.setOnContentsChanged(this::notifyListeners);
         }
 
         @Override
@@ -135,7 +135,7 @@ public final class InternalSlotRecipeHandler {
 
         @Override
         public List<Object> getContents() {
-            return new ArrayList<>(slot.getFluids());
+            return new ObjectArrayList<>(slot.getFluids());
         }
 
         @Override
