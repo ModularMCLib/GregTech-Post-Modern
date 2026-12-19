@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachi
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
+import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
@@ -80,9 +81,17 @@ public class GCYMMachines {
             (tier, builder) -> controlHatch(builder, PartAbility.PARALLEL_HATCH, "parallel_hatch_mk" + (tier - EV))
                     .localization(text -> text.source(VNF[tier] + "§r Parallel Control Hatch")
                             .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r并行控制仓"))
-                    .tips(PartTooltips.parallelHatch(tier))
+                    .tips(PartTooltips.parallelHatch(ParallelHatchPartMachine.parallelCapacity(tier)))
                     .register(),
             tiersBetween(IV, MAX));
+
+    public static final MachineDefinition INFINITE_PARALLEL_HATCH = controlHatch(
+            REGISTRATE.machine("infinite_parallel_hatch", ParallelHatchPartMachine::infinite).tier(MAX),
+            PartAbility.PARALLEL_HATCH, "parallel_hatch")
+            .localization(text -> text.source("Infinite Parallel Control Hatch")
+                    .translation(MinecraftLocale.ZH_CN, "无限并行控制仓"))
+            .tips(PartTooltips.parallelHatch(ParallelLogic.MAX_PARALLEL))
+            .register();
 
     public static final MachineDefinition[] HYPERTHREAD_HATCH = registerTieredMachines("hyperthread_hatch",
             HyperthreadHatchPartMachine::new,

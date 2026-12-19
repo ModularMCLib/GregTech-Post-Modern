@@ -8,7 +8,6 @@ import com.modularmc.gtpm.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ItemBusPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.MufflerPartMachine;
-import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ReservoirHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.SteamHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.SteamItemBusPartMachine;
@@ -160,9 +159,9 @@ public final class PartTooltips {
                 .include(THREAD_PARALLEL).build();
     }
 
-    public static TipSpec parallelHatch(int tier) {
+    public static TipSpec parallelHatch(long capacity) {
         return TipSpec.builder()
-                .line(TipRole.STAT, PARALLEL_CAPACITY.component(ParallelHatchPartMachine.parallelCapacity(tier)))
+                .line(TipRole.STAT, PARALLEL_CAPACITY.component(NumberUtils.formatGrouped(capacity)))
                 .include(EXCLUSIVE).build();
     }
 

@@ -443,6 +443,7 @@
     "block.gtpm.industrial_steam_casing": "工業蒸汽機械方塊",
     "block.gtpm.industrial_tnt": "工業TNT",
     "block.gtpm.inert_machine_casing": "聚四氟乙烯化學惰性機械方塊",
+    "block.gtpm.infinite_parallel_hatch": "無限並行控制倉",
     "block.gtpm.itnt.drops_tooltip": "爆炸範圍比TNT大得多，所有被摧毀的方塊都會掉落",
     "block.gtpm.iv_1024a_laser_source_hatch": "1024§e安§r§9IV§r雷射源倉",
     "block.gtpm.iv_1024a_laser_target_hatch": "1024§e安§r§9IV§r雷射靶倉",

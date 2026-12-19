@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
@@ -44,9 +45,17 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
     private long currentParallel;
 
     public ParallelHatchPartMachine(BlockEntityCreationInfo info, int tier) {
+        this(info, tier, parallelCapacity(tier));
+    }
+
+    public static ParallelHatchPartMachine infinite(BlockEntityCreationInfo info) {
+        return new ParallelHatchPartMachine(info, GTValues.MAX, ParallelLogic.MAX_PARALLEL);
+    }
+
+    private ParallelHatchPartMachine(BlockEntityCreationInfo info, int tier, long capacity) {
         super(info, tier);
-        maxParallel = parallelCapacity(tier);
-        currentParallel = maxParallel;
+        maxParallel = capacity;
+        currentParallel = capacity;
     }
 
     /** IV starts at four parallel runs. Each higher tier quadruples the limit. */
@@ -100,7 +109,7 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
 
     @Override
     public int getPageWidth() {
-        return 100;
+        return maxParallel == ParallelLogic.MAX_PARALLEL ? 184 : 100;
     }
 
     @Override
