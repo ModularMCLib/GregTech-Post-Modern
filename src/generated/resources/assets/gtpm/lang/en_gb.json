@@ -2379,7 +2379,6 @@
     "gtpm.gui.content.fluid_range": "%s-%smB",
     "gtpm.gui.content.per_tick": "§aConsumed/Produced Per Tick§r",
     "gtpm.gui.content.range": "%s-%s",
-    "gtpm.gui.content.times_item": "x %s",
     "gtpm.gui.content.tips.per_second_short": "§a/second§r",
     "gtpm.gui.content.tips.per_tick_short": "§a/tick§r",
     "gtpm.gui.content.units.per_second": "/s",

@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
+import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -40,6 +41,9 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
             if (controller instanceof IRecipeLogicMachine rlm &&
                     rlm.getWorkLogic().isActive() &&
                     rlm.getRecipeLogic().getLastRecipe() != null) {
+                // No single job's multiplier describes a machine with independent recipes.
+                if (rlm.getRecipeLogic() instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1)
+                    return data;
                 data.putInt("parallel", rlm.getRecipeLogic().getLastRecipe().parallels);
                 data.putInt("batch", rlm.getRecipeLogic().getLastRecipe().batchParallels);
                 data.putInt("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);
@@ -57,7 +61,8 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
                               BlockEntity blockEntity, IPluginConfig config) {
         if (data.contains("parallel")) {
             int parallel = data.getInt("parallel");
-            if (!data.getBoolean("exact") && parallel > 1) {
+            if (!data.getBoolean("exact")) {
+                if (parallel <= 1) return;
                 Component parallels = Component.literal(NumberUtils.formatGrouped(parallel))
                         .withStyle(ChatFormatting.DARK_PURPLE);
                 tooltip.add(Component.translatable("gtpm.multiblock.parallel", parallels));

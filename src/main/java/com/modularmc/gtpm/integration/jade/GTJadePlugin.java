@@ -107,7 +107,6 @@ public class GTJadePlugin implements IWailaPlugin {
                 new ControllableBlockProvider(),
                 new RecipeLogicProvider(),
                 new ParallelProvider(),
-                new RecipeOutputProvider(),
                 new MultiblockStructureProvider(),
                 new MaintenanceBlockProvider(),
                 new ExhaustVentBlockProvider(),
@@ -141,7 +140,6 @@ public class GTJadePlugin implements IWailaPlugin {
                 new ControllableBlockProvider(),
                 new RecipeLogicProvider(),
                 new ParallelProvider(),
-                new RecipeOutputProvider(),
                 new MultiblockStructureProvider(),
                 new MaintenanceBlockProvider(),
                 new ExhaustVentBlockProvider(),
@@ -157,6 +155,7 @@ public class GTJadePlugin implements IWailaPlugin {
                 new EnergyConverterModeProvider(),
                 new BatteryStorageInfoProvider(),
                 new CableBlockProvider());
+        registration.registerBlockComponent(new RecipeOutputProvider(), MetaMachineBlock.class);
 
         if (GTPM.MODS.AE2.isLoaded()) {
             register(registration, new MEPatternBufferProvider(), new MEPatternBufferProxyProvider());

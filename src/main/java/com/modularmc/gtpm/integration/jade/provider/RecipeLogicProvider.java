@@ -5,12 +5,14 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.steam.SimpleSteamMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
+import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -19,9 +21,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
@@ -75,7 +74,17 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
         var recipeInfo = new CompoundTag();
         var recipe = capability.getLastRecipe();
         if (recipe != null) {
-            var EUt = RecipeHelper.getRealEUtWithIO(recipe);
+            long EUt = RecipeHelper.getRealEUtWithIO(recipe);
+            if (capability instanceof ThreadedRecipeLogic threads) {
+                EUt = 0;
+                for (int i = 0, count = threads.threadCount(); i < count; i++) {
+                    var job = threads.thread(i);
+                    var running = job.getLastRecipe();
+                    if (job.isWorking() && running != null) {
+                        EUt = MathUtils.saturatedAddNonNegative(EUt, running.getInputEUt());
+                    }
+                }
+            }
 
             recipeInfo.putLong("EUt", Math.abs(EUt));
             recipeInfo.putLong("voltage", getVoltage(capability));
@@ -84,14 +93,6 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
 
         if (!recipeInfo.isEmpty()) {
             data.put("Recipe", recipeInfo);
-        }
-        if (!capability.getFailureReasonsMap().isEmpty()) {
-            var failureReasons = new ListTag();
-            for (Component reason : capability.getFailureReasonsMap().values()) {
-                failureReasons.add(StringTag.valueOf(Component.Serializer.toJson(reason, capability.getMachine()
-                        .getLevel().registryAccess())));
-            }
-            data.put("FailureReasons", failureReasons);
         }
         return data;
     }
@@ -165,6 +166,7 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
         } else if (blockEntity instanceof IRecipeLogicMachine rlm) {
             var logic = rlm.getRecipeLogic();
 
+            if (logic instanceof ThreadedRecipeLogic && logic.isWaiting()) return;
             if (logic.isWaiting() && logic.getWaitingReason() != null && logic.isWorkingEnabled()) {
                 tooltip.add(Component.translatable("gtpm.recipe_logic.recipe_waiting")
                         .withStyle(ChatFormatting.YELLOW));
@@ -172,18 +174,9 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
                 return;
             }
 
-            if (logic.isWorkingEnabled() && capData.contains("FailureReasons", Tag.TAG_LIST)) {
-                ListTag failureReasons = capData.getList("FailureReasons", Tag.TAG_STRING);
-                if (!failureReasons.isEmpty()) {
-                    tooltip.add(Component.translatable("gtpm.recipe_logic.setup_fail").withStyle(ChatFormatting.RED));
-                    for (Tag tag : failureReasons) {
-                        Component reason = Component.Serializer.fromJson(tag.getAsString(),
-                                block.getLevel().registryAccess());
-                        if (reason != null) {
-                            tooltip.add(Component.literal(" - ").append(reason));
-                        }
-                    }
-                }
+            if (logic.isWorkingEnabled() && !logic.getFailureReasons().isEmpty()) {
+                tooltip.add(Component.translatable("gtpm.recipe_logic.setup_fail").withStyle(ChatFormatting.RED));
+                for (var reason : logic.getFailureReasons()) tooltip.add(Component.literal(" - ").append(reason));
             }
         }
     }
