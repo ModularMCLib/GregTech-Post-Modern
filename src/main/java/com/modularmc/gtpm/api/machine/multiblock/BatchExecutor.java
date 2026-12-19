@@ -158,6 +158,9 @@ public final class BatchExecutor {
             return new BuildProblem(controller.getBlockPos(),
                     Component.translatable("gtpm.multiblock.autobuild.invalid_target_level"));
         }
+        if (!level.getServer().isSameThread()) {
+            return problem(controller.getBlockPos(), "gtpm.multiblock.autobuild.server_only");
+        }
         BlockPos controllerPos = controller.getBlockPos();
         if (!level.isLoaded(controllerPos)) {
             return new BuildProblem(controllerPos,
@@ -666,17 +669,11 @@ public final class BatchExecutor {
         MultiBlockPattern pattern = controller.getPattern(options.structureName());
         if (options.repetitions().size() != pattern.getRepeatDescriptors().size()) return false;
         int[] repetitions = options.repetitions().toIntArray();
-        var lock = controller.getPatternLock();
-        lock.lock();
-        try {
-            try (var check = pattern.beginExactCheck(controller.getMultiblockState(options.structureName()),
-                    controller.getFrontFacing(), controller.getUpwardsFacing(), options.flipMode(), repetitions,
-                    options.choices())) {
-                boolean matched = check.finish();
-                return controller.commitStructure(check.getState(), matched);
-            }
-        } finally {
-            lock.unlock();
+        try (var check = pattern.beginExactCheck(controller.getMultiblockState(options.structureName()),
+                controller.getFrontFacing(), controller.getUpwardsFacing(), options.flipMode(), repetitions,
+                options.choices())) {
+            boolean matched = check.finish();
+            return controller.commitStructure(check.getState(), matched);
         }
     }
 

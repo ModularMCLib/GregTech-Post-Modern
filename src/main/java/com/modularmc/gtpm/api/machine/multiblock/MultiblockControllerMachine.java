@@ -57,8 +57,6 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 
 @TransVariants(keyPrefix = "gtpm.multiblock",
                value = {
@@ -532,12 +530,6 @@ public class MultiblockControllerMachine extends MetaMachine {
                         ObjectList.of(problem)))
                 .collect(ObjectImmutableList.toList()));
     }
-
-    /**
-     * Get lock for pattern checking.
-     */
-    @Getter
-    private final Lock patternLock = new ReentrantLock();
 
     /** Accepts manual checks only from the player whose valid menu still owns this controller. */
     @RPCMethod

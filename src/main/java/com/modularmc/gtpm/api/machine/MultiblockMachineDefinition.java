@@ -13,14 +13,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.apache.commons.lang3.function.TriFunction;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -37,8 +40,8 @@ public class MultiblockMachineDefinition extends MachineDefinition {
     @Getter
     @Setter
     private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
-    private final Map<String, Function<MultiblockMachineDefinition, MultiBlockPattern>> patternFactories = new LinkedHashMap<>();
-    private final Map<String, MultiBlockPattern> patterns = new LinkedHashMap<>();
+    // Freeze registration order before the reload workers start. Only an individual pattern can change later.
+    private final Map<String, PatternFactory> patternFactories = new Object2ObjectLinkedOpenHashMap<>(1);
     private Map<String, List<String>> structureDependencies = Map.of();
     /**
      * Set this to false only if your multiblock is set up such that it could have a wall-shared controller.
@@ -69,33 +72,34 @@ public class MultiblockMachineDefinition extends MachineDefinition {
 
     public void setPatternFactory(String structureName,
                                   Function<MultiblockMachineDefinition, MultiBlockPattern> patternFactory) {
-        this.patternFactories.put(structureName, patternFactory);
+        this.patternFactories.put(structureName, new PatternFactory(patternFactory));
         StructurePatternRegistry.registerJavaDefinition(this, structureName);
     }
 
+    @RequiredArgsConstructor
+    private static final class PatternFactory {
+
+        private final Function<MultiblockMachineDefinition, MultiBlockPattern> factory;
+        private final AtomicReference<@Nullable MultiBlockPattern> published = new AtomicReference<>();
+    }
+
     public MultiBlockPattern getPattern(String structureName) {
-        requirePatternFactory(structureName);
-        synchronized (this.patterns) {
-            MultiBlockPattern pattern = this.patterns.get(structureName);
-            if (pattern != null) return pattern;
-        }
-        MultiBlockPattern resolved = StructurePatternRegistry.resolvePattern(this, structureName);
-        synchronized (this.patterns) {
-            MultiBlockPattern existing = this.patterns.putIfAbsent(structureName, resolved);
-            return existing == null ? resolved : existing;
-        }
+        var published = requirePatternFactory(structureName).published;
+        var cached = published.get();
+        if (cached != null) return cached;
+        var resolved = StructurePatternRegistry.resolvePattern(this, structureName);
+        // An asynchronous reload that finished while we were resolving must win over this first read.
+        var existing = published.compareAndExchange(null, resolved);
+        return existing == null ? resolved : existing;
     }
 
     public void reloadPattern(String structureName) {
-        requirePatternFactory(structureName);
-        MultiBlockPattern resolved = StructurePatternRegistry.resolvePattern(this, structureName);
-        synchronized (this.patterns) {
-            patterns.put(structureName, resolved);
-        }
+        var published = requirePatternFactory(structureName).published;
+        published.set(StructurePatternRegistry.resolvePattern(this, structureName));
     }
 
     public MultiBlockPattern createJavaPattern(String structureName) {
-        return requirePatternFactory(structureName).apply(this);
+        return requirePatternFactory(structureName).factory.apply(this);
     }
 
     public Set<String> getStructureNames() {
@@ -167,8 +171,8 @@ public class MultiblockMachineDefinition extends MachineDefinition {
         return getStructureOrder().stream().filter(required::contains).toList();
     }
 
-    private Function<MultiblockMachineDefinition, MultiBlockPattern> requirePatternFactory(String structureName) {
-        Function<MultiblockMachineDefinition, MultiBlockPattern> factory = this.patternFactories.get(structureName);
+    private PatternFactory requirePatternFactory(String structureName) {
+        var factory = this.patternFactories.get(structureName);
         if (factory == null) {
             throw new IllegalArgumentException("Unknown multiblock structure '" + structureName + "' for " + getId());
         }
