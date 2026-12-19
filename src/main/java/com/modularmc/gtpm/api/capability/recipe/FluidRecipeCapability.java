@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerFluidIngredient;
+import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
@@ -15,7 +16,6 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.fluid.*;
-import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.TooltipsHandler;
@@ -158,47 +158,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
     @Override
     public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
         if (holder instanceof ICustomParallel p) return p.limitFluidParallel(recipe, multiplier, tick);
-        var outputContents = (tick ? recipe.tickOutputs : recipe.outputs).get(this);
-        if (outputContents == null || outputContents.isEmpty()) return multiplier;
-
-        if (!holder.hasCapabilityProxies()) return 0;
-
-        var handlers = holder.getCapabilitiesFlat(IO.OUT, this);
-        if (handlers.isEmpty()) return 0;
-
-        int minMultiplier = 0;
-        int maxMultiplier = multiplier;
-
-        int maxAmount = 0;
-        List<SizedFluidIngredient> ingredients = new ArrayList<>(outputContents.size());
-        for (var content : outputContents) {
-            var ing = this.of(content.content);
-            maxAmount = Math.max(maxAmount, ing.amount());
-            ingredients.add(ing);
-        }
-        if (maxAmount == 0) return multiplier;
-        if (multiplier > Integer.MAX_VALUE / maxAmount) {
-            maxMultiplier = multiplier = Integer.MAX_VALUE / maxAmount;
-        }
-
-        while (minMultiplier != maxMultiplier) {
-            List<SizedFluidIngredient> copied = new ArrayList<>();
-            for (final var ing : ingredients) {
-                copied.add(this.copyWithModifier(ing, ContentModifier.multiplier(multiplier)));
-            }
-
-            for (var handler : handlers) {
-                // noinspection unchecked
-                copied = (List<SizedFluidIngredient>) handler.handleRecipe(IO.OUT, recipe, copied, true);
-                if (copied.isEmpty()) break;
-            }
-            int[] bin = ParallelLogic.adjustMultiplier(copied.isEmpty(), minMultiplier, multiplier, maxMultiplier);
-            minMultiplier = bin[0];
-            multiplier = bin[1];
-            maxMultiplier = bin[2];
-        }
-
-        return multiplier;
+        return OutputRoute.limit(holder, recipe, this, multiplier, tick);
     }
 
     @Override

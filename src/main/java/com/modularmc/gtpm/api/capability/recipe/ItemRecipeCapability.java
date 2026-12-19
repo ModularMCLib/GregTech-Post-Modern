@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.recipe.ResearchData;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerIngredient;
+import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
@@ -17,7 +18,6 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.*;
-import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.recipe.condition.ResearchCondition;
@@ -171,55 +171,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
     @Override
     public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
         if (holder instanceof ICustomParallel p) return p.limitItemParallel(recipe, multiplier, tick);
-        var outputContents = (tick ? recipe.tickOutputs : recipe.outputs).get(this);
-        if (outputContents == null || outputContents.isEmpty()) return multiplier;
-
-        if (!holder.hasCapabilityProxies()) return 0;
-
-        var handlers = holder.getCapabilitiesFlat(IO.OUT, this);
-        if (handlers.isEmpty()) return 0;
-
-        int minMultiplier = 0;
-        int maxMultiplier = multiplier;
-
-        int maxCount = 0;
-        List<SizedIngredient> ingredients = new ArrayList<>(outputContents.size());
-        for (var content : outputContents) {
-            var ing = of(content.content);
-
-            int count;
-            if (ing.getContainedCustom() instanceof IntProviderIngredient provider) {
-                count = provider.getCountProvider().getMaxValue();
-            } else {
-                count = ing.count();
-            }
-
-            maxCount = Math.max(maxCount, count);
-            ingredients.add(ing);
-        }
-
-        if (maxCount == 0) return multiplier;
-        if (multiplier > Integer.MAX_VALUE / maxCount) {
-            maxMultiplier = multiplier = Integer.MAX_VALUE / maxCount;
-        }
-
-        while (minMultiplier != maxMultiplier) {
-            List<SizedIngredient> copied = new ArrayList<>();
-            for (final var ing : ingredients) {
-                copied.add(copyWithModifier(ing, ContentModifier.multiplier(multiplier)));
-            }
-            for (var handler : handlers) {
-                // noinspection unchecked
-                copied = (List<SizedIngredient>) handler.handleRecipe(IO.OUT, recipe, copied, true);
-                if (copied.isEmpty()) break;
-            }
-            int[] bin = ParallelLogic.adjustMultiplier(copied.isEmpty(), minMultiplier, multiplier, maxMultiplier);
-            minMultiplier = bin[0];
-            multiplier = bin[1];
-            maxMultiplier = bin[2];
-        }
-
-        return multiplier;
+        return OutputRoute.limit(holder, recipe, this, multiplier, tick);
     }
 
     @Override

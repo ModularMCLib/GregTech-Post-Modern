@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.machine.feature.IVoidable;
 import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupColor;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
@@ -14,6 +15,7 @@ import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -60,7 +62,7 @@ public class RecipeRunner {
         this.io = io;
         this.isTick = isTick;
         this.chanceCaches = chanceCaches;
-        this.handlers = new ArrayList<>(holder.getCapabilitiesForIO(io));
+        this.handlers = holder.getCapabilitiesForIO(io);
         this.recipeContents = new Reference2ObjectOpenHashMap<>();
         this.searchRecipeContents = simulated ? recipeContents : new Reference2ObjectOpenHashMap<>();
         this.simulated = simulated;
@@ -93,12 +95,14 @@ public class RecipeRunner {
             if (simulated && io == IO.OUT && outputVoid.test(cap)) continue;
 
             ChanceLogic logic = recipe.getChanceLogicForCapability(cap, this.io, this.isTick);
-            List<Content> chancedContents = new ArrayList<>();
+            List<Content> chancedContents = new ObjectArrayList<>();
             // skip if empty
             if (entry.getValue().isEmpty()) continue;
             // populate recipe content capability map
-            var contentList = this.recipeContents.computeIfAbsent(cap, c -> new ArrayList<>());
-            var searchContentList = this.searchRecipeContents.computeIfAbsent(cap, c -> new ArrayList<>());
+            var contentList = this.recipeContents.computeIfAbsent(cap,
+                    c -> new ObjectArrayList<>(entry.getValue().size()));
+            var searchContentList = this.searchRecipeContents.computeIfAbsent(cap,
+                    c -> new ObjectArrayList<>(entry.getValue().size()));
             for (Content cont : entry.getValue()) {
                 searchContentList.add(cont.content);
 
@@ -129,19 +133,30 @@ public class RecipeRunner {
         }
     }
 
+    private ActionResult handleOutputs() {
+        for (var entry : recipeContents.entrySet()) {
+            var capability = entry.getKey();
+            var route = new OutputRoute(handlers, capability, groupColor);
+            if (!outputVoid.test(capability) && !route.transfer(recipe, entry.getValue(), true).isEmpty()) {
+                return ActionResult.fail(null, capability, IO.OUT);
+            }
+            if (!simulated && !route.transfer(recipe, entry.getValue(), false).isEmpty() &&
+                    !outputVoid.test(capability)) {
+                return ActionResult.fail(null, capability, IO.OUT);
+            }
+        }
+        return ActionResult.SUCCESS;
+    }
+
     private ActionResult handleContents() {
         if (recipeContents.isEmpty()) return ActionResult.SUCCESS;
+        if (io == IO.OUT) return handleOutputs();
         if (handlers.isEmpty()) {
             return ActionResult.fail(
                     Component.translatable("gtpm.recipe_logic.no_capabilities")
                             .append(Component.literal(": "))
                             .append(Component.translatable(io.tooltip)),
                     null, io);
-        }
-
-        // Only sort for non-tick outputs
-        if (!isTick && io.support(IO.OUT)) {
-            handlers.sort(RecipeHandlerList.COMPARATOR.reversed());
         }
 
         Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups = new HashMap<>();
@@ -164,11 +179,7 @@ public class RecipeRunner {
                     if (res.isEmpty()) break;
                 }
             }
-            if (io == IO.OUT) {
-                if (hasAnyNonVoidingContents(res)) continue;
-            } else if (io == IO.IN) {
-                if (!res.isEmpty()) continue;
-            }
+            if (!res.isEmpty()) continue;
             if (!simulated) {
                 // Actually consume the contents of this handler and also all the bypassed handlers
                 recipeContents = handler.handleRecipe(io, recipe, recipeContents, false);
@@ -221,11 +232,7 @@ public class RecipeRunner {
                 }
             }
 
-            if (io == IO.OUT) {
-                if (hasAnyNonVoidingContents(copiedRecipeContents)) continue;
-            } else if (io == IO.IN) {
-                if (!copiedRecipeContents.isEmpty()) continue;
-            }
+            if (!copiedRecipeContents.isEmpty()) continue;
             selectGroup(handlerListEntry.getKey());
             if (simulated) return ActionResult.SUCCESS;
             // Start actually removing items.
@@ -252,29 +259,7 @@ public class RecipeRunner {
             }
         }
 
-        for (var entry : recipeContents.entrySet()) {
-            // void excess real output contents if it can be voided
-            if (!simulated && io == IO.OUT && this.outputVoid.test(entry.getKey())) {
-                entry.getValue().clear();
-            }
-            if (entry.getValue() != null && !entry.getValue().isEmpty()) {
-                return ActionResult.fail(null, entry.getKey(), io);
-            }
-        }
-
-        // if, post voiding, we don't have stuff, pass instead of fail
-        boolean containsStuff = false;
-        for (var entry : recipeContents.entrySet()) {
-            if (!entry.getValue().isEmpty()) {
-                containsStuff = true;
-                break;
-            }
-        }
-        if (!containsStuff) {
-            return ActionResult.PASS_NO_CONTENTS;
-        }
-
-        return ActionResult.FAIL_NO_REASON;
+        return failRemainingContents(recipeContents);
     }
 
     private ActionResult handleRestrictedGroup(Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups) {
@@ -297,13 +282,7 @@ public class RecipeRunner {
             }
         }
 
-        if (io == IO.OUT) {
-            if (hasAnyNonVoidingContents(copiedRecipeContents)) {
-                return failRemainingContents(copiedRecipeContents);
-            }
-        } else if (io == IO.IN && !copiedRecipeContents.isEmpty()) {
-            return failRemainingContents(copiedRecipeContents);
-        }
+        if (!copiedRecipeContents.isEmpty()) return failRemainingContents(copiedRecipeContents);
 
         selectGroup(group);
         if (simulated) return ActionResult.SUCCESS;
@@ -344,26 +323,9 @@ public class RecipeRunner {
 
     private ActionResult failRemainingContents(Map<RecipeCapability<?>, List<Object>> remainingContents) {
         for (var entry : remainingContents.entrySet()) {
-            if (!simulated && io == IO.OUT && this.outputVoid.test(entry.getKey())) {
-                entry.getValue().clear();
-            }
-            if (entry.getValue() != null && !entry.getValue().isEmpty()) {
-                return ActionResult.fail(null, entry.getKey(), io);
-            }
+            if (!entry.getValue().isEmpty()) return ActionResult.fail(null, entry.getKey(), io);
         }
-
-        boolean containsStuff = false;
-        for (var entry : remainingContents.entrySet()) {
-            if (!entry.getValue().isEmpty()) {
-                containsStuff = true;
-                break;
-            }
-        }
-        if (!containsStuff) {
-            return ActionResult.PASS_NO_CONTENTS;
-        }
-
-        return ActionResult.FAIL_NO_REASON;
+        return ActionResult.PASS_NO_CONTENTS;
     }
 
     private void selectGroup(RecipeHandlerGroup group) {
@@ -371,15 +333,5 @@ public class RecipeRunner {
         if (group instanceof RecipeHandlerGroupColor coloredGroup && coloredGroup.color() != -1) {
             groupColor = coloredGroup.color();
         }
-    }
-
-    private boolean hasAnyNonVoidingContents(Map<RecipeCapability<?>, List<Object>> contents) {
-        for (var entry : contents.entrySet()) {
-            if (outputVoid.test(entry.getKey())) continue;
-            if (!(entry.getValue() == null || entry.getValue().isEmpty())) {
-                return true;
-            }
-        }
-        return false;
     }
 }

@@ -186,7 +186,7 @@ public class ParallelLogic {
             multiplier = multiplier + remainder + (maxMultiplier - multiplier) / 2;
         } else {
             maxMultiplier = multiplier;
-            multiplier = (multiplier + minMultiplier) / 2;
+            multiplier = minMultiplier + (multiplier - minMultiplier) / 2;
         }
         if (maxMultiplier - minMultiplier <= 1) {
             multiplier = maxMultiplier = minMultiplier;

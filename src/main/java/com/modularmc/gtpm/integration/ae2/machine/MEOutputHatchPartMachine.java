@@ -223,7 +223,8 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
         public AEFluidKey outputKey(SizedFluidIngredient resource) {
             var ingredient = resource.ingredient();
             if (ingredient instanceof IntProviderFluidIngredient provider) ingredient = provider.getInner();
-            return AEFluidKey.of(ingredient.getStacks()[0]);
+            var stacks = ingredient.getStacks();
+            return stacks.length == 0 || stacks[0].isEmpty() ? null : AEFluidKey.of(stacks[0]);
         }
 
         @Override
@@ -240,9 +241,7 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
         @Override
         public List<SizedFluidIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedFluidIngredient> left,
                                                             boolean simulate) {
-            if (io != IO.OUT) return left;
-            if (!simulate) acceptAll(left);
-            return List.of();
+            return io == IO.OUT ? route(left, simulate) : left;
         }
     }
 

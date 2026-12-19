@@ -205,7 +205,8 @@ public class MEOutputBusPartMachine extends MEBusPartMachine {
             if (ingredient.getCustomIngredient() instanceof IntProviderIngredient provider) {
                 ingredient = provider.getInner();
             }
-            return AEItemKey.of(ingredient.getItems()[0]);
+            var stacks = ingredient.getItems();
+            return stacks.length == 0 || stacks[0].isEmpty() ? null : AEItemKey.of(stacks[0]);
         }
 
         @Override
@@ -222,9 +223,7 @@ public class MEOutputBusPartMachine extends MEBusPartMachine {
         @Override
         public List<SizedIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedIngredient> left,
                                                        boolean simulate) {
-            if (io != IO.OUT) return left;
-            if (!simulate) acceptAll(left);
-            return List.of();
+            return io == IO.OUT ? route(left, simulate) : left;
         }
 
         @Override
