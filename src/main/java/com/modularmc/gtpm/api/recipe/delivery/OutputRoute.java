@@ -64,7 +64,7 @@ public final class OutputRoute {
 
     /** Projects the candidate once per original entry, preserving layer numbers even for zero-yield rolls. */
     boolean fits(GTRecipe recipe, RecipeCapability<?> capability, List<Content> products, boolean tick,
-                 int multiplier) {
+                 long multiplier) {
         if (layers != null) {
             if (layers.length == 0) return false;
             for (int i = 0; i < products.size(); i++) {
@@ -142,15 +142,15 @@ public final class OutputRoute {
     }
 
     /** Uses the same routing and simulated placement as the final delivery, trying the full amount first. */
-    public static int limit(IRecipeCapabilityHolder holder, GTRecipe recipe, RecipeCapability<?> capability,
-                            int limit, boolean tick) {
+    public static long limit(IRecipeCapabilityHolder holder, GTRecipe recipe, RecipeCapability<?> capability,
+                             long limit, boolean tick) {
         var outputs = (tick ? recipe.tickOutputs : recipe.outputs).get(capability);
         if (outputs == null || outputs.isEmpty()) return limit;
         var route = select(holder, recipe, capability);
         if (route.layers == null && route.handlers.isEmpty())
             return route.fits(recipe, capability, outputs, tick, 1) ? limit : 0;
-        int low = 0;
-        int trial = limit;
+        long low = 0;
+        long trial = limit;
         while (low < limit) {
             if (route.fits(recipe, capability, outputs, tick, trial)) low = trial;
             else limit = trial - 1;

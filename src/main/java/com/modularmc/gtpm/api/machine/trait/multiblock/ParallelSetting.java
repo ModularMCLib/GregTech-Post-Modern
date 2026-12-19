@@ -25,11 +25,11 @@ public final class ParallelSetting extends MultiblockMachineTrait {
     private final BuiltInParallel<?> parallel;
     @Getter
     @SyncToClient
-    private int capacity;
+    private long capacity;
     @Getter
     @SaveField
     @SyncBoth
-    private int requested;
+    private long requested;
 
     @Override
     public MachineTraitType<ParallelSetting> getTraitType() {
@@ -55,20 +55,20 @@ public final class ParallelSetting extends MultiblockMachineTrait {
     }
 
     /** The next job's limit. A missing structure has no available hardware. */
-    public int limit() {
+    public long limit() {
         return requested == 0 ? capacity : Math.min(requested, capacity);
     }
 
     /** Accepts an explicit UI or server change for the next start, leaving the current job untouched. */
-    public void request(int value) {
-        int normalized = normalize(value);
+    public void request(long value) {
+        long normalized = normalize(value);
         if (normalized == requested) return;
         requested = normalized;
         if (!isRemote()) requestChanged();
     }
 
     @ServerFieldNormalizer(fieldName = "requested")
-    private int normalize(int value) {
+    private long normalize(long value) {
         return capacity > 0 && value >= 0 && value <= capacity ? value : requested;
     }
 

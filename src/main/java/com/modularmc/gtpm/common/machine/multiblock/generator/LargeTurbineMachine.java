@@ -170,10 +170,9 @@ public class LargeTurbineMachine extends WorkableElectricMultiblockMachine {
         // get the amount of parallel required to match the desired output voltage
         // Max Parallel is Ceilinged not Floored to ensure the output voltage is actually met,
         // at the cost of slightly increased fuel
-        int maxParallel = (int) (turbineMaxVoltage / EUt);
-        if (turbineMaxVoltage % EUt != 0) maxParallel++;
+        long maxParallel = Math.ceilDiv(turbineMaxVoltage, EUt);
 
-        int actualParallel = ParallelLogic.getParallelAmountFast(turbineMachine, recipe, maxParallel);
+        long actualParallel = ParallelLogic.getParallelAmountFast(turbineMachine, recipe, maxParallel);
         double eutMultiplier = (maxParallel == actualParallel) ?
                 turbineMachine.productionBoost() * turbineMaxVoltage / EUt :
                 turbineMachine.productionBoost() * actualParallel;

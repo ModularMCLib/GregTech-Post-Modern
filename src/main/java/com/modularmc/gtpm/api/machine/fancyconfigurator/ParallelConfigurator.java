@@ -4,8 +4,8 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
-import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfigurator;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
@@ -78,16 +78,16 @@ public final class ParallelConfigurator implements IFancyConfigurator {
     public UIElement createConfigurator() {
         int width = getConfiguratorWidth();
         var label = new GTLabelElement(0, 0, width, 12).setTextColor(0x404040).setTextShadow(false);
-        var input = new GTIntInputElement(0, 15, width, 18, () -> Math.max(1, setting.limit()), setting::request)
+        var input = new GTLongInputElement(0, 15, width, 18, () -> Math.max(1, setting.limit()), setting::request)
                 .setMin(1);
         var mode = new GTButtonElement(0, 36, width, 18, GuiTextures.BUTTON,
                 event -> setting.request(setting.getRequested() == 0 ? setting.getCapacity() : 0));
 
         return new UIElement() {
 
-            private int capacity = -1;
-            private int requested = -1;
-            private int active = -1;
+            private long capacity = -1;
+            private long requested = -1;
+            private long active = -1;
 
             {
                 UITemplate.setBounds(this, 0, 0, width, getConfiguratorHeight());
@@ -104,7 +104,7 @@ public final class ParallelConfigurator implements IFancyConfigurator {
             private void refresh() {
                 var logic = setting.getMachine().getRecipeLogic();
                 var recipe = logic.getLastRecipe();
-                int running = logic.isActive() && recipe != null ? recipe.parallels : 0;
+                long running = logic.isActive() && recipe != null ? recipe.parallels : 0;
                 if (capacity != setting.getCapacity()) {
                     capacity = setting.getCapacity();
                     input.setMax(Math.max(1, capacity));

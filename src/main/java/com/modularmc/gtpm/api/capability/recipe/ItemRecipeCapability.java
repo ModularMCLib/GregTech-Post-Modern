@@ -159,13 +159,13 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
     }
 
     @Override
-    public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
-        if (holder instanceof ICustomParallel p) return p.limitItemParallel(recipe, multiplier, tick);
+    public long limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, long multiplier,
+                                         boolean tick) {
         return OutputRoute.limit(holder, recipe, this, multiplier, tick);
     }
 
     @Override
-    public int getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int limit, boolean tick) {
+    public long getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, long limit, boolean tick) {
         return InputRoute.limit(holder, recipe, this, limit, tick);
     }
 
@@ -426,19 +426,6 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
             return ItemTagList.of(tag, amount, DataComponentPatch.EMPTY);
         }
         return null;
-    }
-
-    public interface ICustomParallel {
-
-        /**
-         * Custom impl of the parallel limiter used by ParallelLogic to limit by outputs
-         *
-         * @param recipe     Recipe
-         * @param multiplier Initial multiplier
-         * @param tick       Tick or not
-         * @return Limited multiplier
-         */
-        int limitItemParallel(GTRecipe recipe, int multiplier, boolean tick);
     }
 
     // Items should be respected for distinct checks

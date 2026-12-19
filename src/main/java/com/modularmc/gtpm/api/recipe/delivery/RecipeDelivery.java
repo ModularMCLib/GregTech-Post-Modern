@@ -27,7 +27,7 @@ public final class RecipeDelivery {
 
     /** Fixed amounts already include the job's runs. Chance rolls still refer to a single unscaled run. */
     static @Nullable Content maximum(GTRecipe recipe, RecipeCapability<?> capability, Content entry,
-                                     boolean tick, int multiplier) {
+                                     boolean tick, long multiplier) {
         long copies = multiplier;
         if (entry.group != null || entry.chance < entry.maxChance) {
             if (recipe.boostedChance(entry) <= 0 ||

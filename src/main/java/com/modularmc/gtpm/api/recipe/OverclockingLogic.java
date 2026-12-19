@@ -7,8 +7,6 @@ import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.mmclutils.utils.MathUtils;
-
 import com.google.common.math.IntMath;
 import org.jetbrains.annotations.NotNull;
 
@@ -76,7 +74,7 @@ public interface OverclockingLogic {
         if (recipeTier == GTValues.ULV) OCs--;
         if (OCs == 0) return ModifierFunction.IDENTITY;
 
-        int maxParallels;
+        long maxParallels;
         if (!shouldParallel || this == PERFECT_OVERCLOCK || this == NON_PERFECT_OVERCLOCK) { // don't parallel
             maxParallels = 1;
         } else {
@@ -89,7 +87,7 @@ public interface OverclockingLogic {
             if (lg > OCs) {
                 maxParallels = 16;
             } else {
-                int p = MathUtils.saturatedCast((1L << (2 * (OCs - lg))) + 1);
+                long p = (1L << (2 * (OCs - lg))) + 1;
                 maxParallels = ParallelLogic.getParallelAmount(machine, recipe, p);
             }
         }
@@ -215,7 +213,7 @@ public interface OverclockingLogic {
         double duration = params.duration;
         double eut = params.eut;
         int ocAmount = params.ocAmount;
-        int maxParallels = params.maxParallels;
+        long maxParallels = params.maxParallels;
 
         double parallel = 1;
         boolean shouldParallel = false;
@@ -244,7 +242,7 @@ public interface OverclockingLogic {
             ocLevel++;
         }
 
-        return new OCResult(Math.pow(voltageFactor, ocLevel), durationMultiplier, ocLevel, (int) parallel);
+        return new OCResult(Math.pow(voltageFactor, ocLevel), durationMultiplier, ocLevel, (long) parallel);
     }
 
     /**
@@ -274,7 +272,7 @@ public interface OverclockingLogic {
         double duration = params.duration;
         double eut = params.eut;
         int ocAmount = params.ocAmount;
-        int maxParallels = params.maxParallels;
+        long maxParallels = params.maxParallels;
 
         double parallel = 1;
         boolean shouldParallel = false;
@@ -308,7 +306,7 @@ public interface OverclockingLogic {
             ocLevel++;
         }
 
-        return new OCResult(Math.pow(STD_VOLTAGE_FACTOR, ocLevel), durationMultiplier, ocLevel, (int) parallel);
+        return new OCResult(Math.pow(STD_VOLTAGE_FACTOR, ocLevel), durationMultiplier, ocLevel, (long) parallel);
     }
 
     /**
@@ -336,9 +334,9 @@ public interface OverclockingLogic {
         return Math.min(1, Math.pow(0.95, amountEUtDiscount));
     }
 
-    record OCParams(long eut, int duration, int ocAmount, int maxParallels) {}
+    record OCParams(long eut, int duration, int ocAmount, long maxParallels) {}
 
-    record OCResult(double eutMultiplier, double durationMultiplier, int ocLevel, int parallels) {
+    record OCResult(double eutMultiplier, double durationMultiplier, int ocLevel, long parallels) {
 
         public ModifierFunction toModifier() {
             return ModifierFunction.builder()

@@ -147,9 +147,9 @@ public class GTRecipeModifiers {
      */
     public static @NotNull ModifierFunction hatchParallel(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
         if (machine instanceof MultiblockControllerMachine controller && controller.isFormed()) {
-            int parallels = controller.getParallelHatch()
-                    .map(hatch -> ParallelLogic.getParallelAmount(machine, recipe, hatch.getCurrentParallel()))
-                    .orElse(1);
+            var hatch = controller.getParallelHatch().orElse(null);
+            if (hatch == null) return ModifierFunction.IDENTITY;
+            long parallels = ParallelLogic.getParallelAmount(machine, recipe, hatch.getCurrentParallel());
 
             if (parallels == 1) return ModifierFunction.IDENTITY;
             return ModifierFunction.builder()
@@ -165,7 +165,7 @@ public class GTRecipeModifiers {
         if (machine instanceof MultiblockControllerMachine controller && controller.isFormed() &&
                 controller.isBatchEnabled()) {
             if (recipe.duration < GTPMConfigHolder.INSTANCE.machines.batchDuration) {
-                int parallel = GTPMConfigHolder.INSTANCE.machines.batchDuration / recipe.duration;
+                long parallel = GTPMConfigHolder.INSTANCE.machines.batchDuration / recipe.duration;
                 parallel = ParallelLogic.getParallelAmountWithoutEU(machine, recipe, parallel);
 
                 if (parallel == 0) return ModifierFunction.NULL;
@@ -297,8 +297,8 @@ public class GTRecipeModifiers {
      * The denominator is the physical coil capacity, even when the player caps the next run.
      */
     public static @NotNull ModifierFunction multiSmelterParallel(@NotNull CoilWorkableElectricMultiblockMachine coilMachine,
-                                                                 @NotNull GTRecipe recipe, int maxParallel,
-                                                                 int parallels) {
+                                                                 @NotNull GTRecipe recipe, long maxParallel,
+                                                                 long parallels) {
         int duration = (int) (128 * 2.0 * parallels / maxParallel);
         long eut = 4 * (long) (parallels / (8.0 * coilMachine.getCoilType().getEnergyDiscount()));
         ModifierFunction baseModifier = r -> {

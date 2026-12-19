@@ -84,11 +84,11 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     @SaveField
     public int duration;
     @SaveField
-    public int parallels = 1;
+    public long parallels = 1;
     @SaveField
-    public int subtickParallels = 1;
+    public long subtickParallels = 1;
     @SaveField
-    public int batchParallels = 1;
+    public long batchParallels = 1;
     @SaveField
     public int ocLevel = 0;
     @SaveField
@@ -286,7 +286,8 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     }
 
     public long getTotalRuns() {
-        return MathUtils.saturatedMultiplyNonNegative((long) parallels * subtickParallels, batchParallels);
+        return MathUtils.saturatedMultiplyNonNegative(
+                MathUtils.saturatedMultiplyNonNegative(parallels, subtickParallels), batchParallels);
     }
 
     // Just check id as there *should* only ever be 1 instance of a recipe with this id.

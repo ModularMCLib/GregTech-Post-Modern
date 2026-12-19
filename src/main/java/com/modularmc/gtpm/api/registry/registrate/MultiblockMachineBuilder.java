@@ -78,7 +78,7 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
     }
 
     /** Declares ordinary parallelism and places it before any additional modifiers such as batch mode. */
-    public <M extends WorkableMultiblockMachine> TYPE builtInParallel(Class<M> type, ToIntFunction<M> capacity,
+    public <M extends WorkableMultiblockMachine> TYPE builtInParallel(Class<M> type, ToLongFunction<M> capacity,
                                                                       BuiltInParallel.Formula<M> formula,
                                                                       RecipeModifier... following) {
         if (builtInParallel != null) throw new IllegalStateException("Duplicate built-in parallel declaration");

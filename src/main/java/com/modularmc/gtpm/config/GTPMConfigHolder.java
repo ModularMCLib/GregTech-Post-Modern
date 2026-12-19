@@ -816,7 +816,7 @@ public class GTPMConfigHolder {
         })
         @Trans(source = "steamMultiParallelAmount",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "蒸汽多方块机器并行数"))
-        public int steamMultiParallelAmount = 8;
+        public long steamMultiParallelAmount = 8;
 
         @Configurable
         @Configurable.Comment("Small Steam Boiler Options")

@@ -86,8 +86,8 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
         long EUt = recipe.getOutputEUt();
         if (EUt <= 0) return ModifierFunction.NULL;
 
-        int maxParallel = (int) (generator.getOverclockVoltage() / EUt);
-        int parallels = ParallelLogic.getParallelAmountFast(generator, recipe, maxParallel);
+        long maxParallel = generator.getOverclockVoltage() / EUt;
+        long parallels = ParallelLogic.getParallelAmountFast(generator, recipe, maxParallel);
 
         return ModifierFunction.builder()
                 .inputModifier(ContentModifier.multiplier(parallels))

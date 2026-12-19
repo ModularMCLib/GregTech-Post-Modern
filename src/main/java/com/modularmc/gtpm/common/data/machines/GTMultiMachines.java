@@ -393,7 +393,7 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .recipeTypes(GTRecipeTypes.FURNACE_RECIPES, GTRecipeTypes.ALLOY_SMELTER_RECIPES)
             .builtInParallel(CoilWorkableElectricMultiblockMachine.class,
-                    machine -> 32 * machine.getCoilType().getLevel(),
+                    machine -> 32L * machine.getCoilType().getLevel(),
                     GTRecipeModifiers::multiSmelterParallel, BATCH_MODE)
             .appearanceBlock(CASING_INVAR_HEATPROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)

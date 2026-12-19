@@ -146,12 +146,13 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
     }
 
     @Override
-    public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
+    public long limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, long multiplier,
+                                         boolean tick) {
         return OutputRoute.limit(holder, recipe, this, multiplier, tick);
     }
 
     @Override
-    public int getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int limit, boolean tick) {
+    public long getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, long limit, boolean tick) {
         return InputRoute.limit(holder, recipe, this, limit, tick);
     }
 

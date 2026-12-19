@@ -543,7 +543,7 @@ public class MultiblockDisplayText {
             return this;
         }
 
-        public Builder addBatchModeLine(boolean batchEnabled, int batchAmount) {
+        public Builder addBatchModeLine(boolean batchEnabled, long batchAmount) {
             if (batchEnabled && batchAmount > 0) {
                 Component runs = Component.literal(NumberUtils.formatGrouped(batchAmount))
                         .withStyle(ChatFormatting.DARK_PURPLE);
@@ -554,7 +554,7 @@ public class MultiblockDisplayText {
             return this;
         }
 
-        public Builder addSubtickParallelsLine(int subtickParallels) {
+        public Builder addSubtickParallelsLine(long subtickParallels) {
             if (subtickParallels > 1) {
                 Component runs = Component.literal(NumberUtils.formatGrouped(subtickParallels))
                         .withStyle(ChatFormatting.DARK_PURPLE);
@@ -577,7 +577,7 @@ public class MultiblockDisplayText {
         }
 
         /** The controller keeps one scrollable list. Jobs are never grouped in the machine's own display. */
-        public Builder addRecipeLines(RecipeLogic logic, int configuredParallel, boolean batchEnabled) {
+        public Builder addRecipeLines(RecipeLogic logic, long configuredParallel, boolean batchEnabled) {
             if (!isStructureFormed) return this;
             if (logic instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1) {
                 addWorkingStatusLine();
@@ -610,7 +610,7 @@ public class MultiblockDisplayText {
             return this;
         }
 
-        private void addRuns(RecipeLogic logic, int configuredParallel, boolean batchEnabled) {
+        private void addRuns(RecipeLogic logic, long configuredParallel, boolean batchEnabled) {
             var recipe = logic.isActive() ? logic.getLastRecipe() : null;
             if (recipe == null) {
                 addParallelsLine(configuredParallel, false);
@@ -655,7 +655,7 @@ public class MultiblockDisplayText {
             return this;
         }
 
-        public Builder addParallelsLine(int numParallels) {
+        public Builder addParallelsLine(long numParallels) {
             return addParallelsLine(numParallels, false);
         }
 
@@ -664,7 +664,7 @@ public class MultiblockDisplayText {
          * <br>
          * Added if structure is formed and the number of parallels is greater than one.
          */
-        public Builder addParallelsLine(int numParallels, boolean exact) {
+        public Builder addParallelsLine(long numParallels, boolean exact) {
             if (!isStructureFormed)
                 return this;
             if (numParallels > 1) {

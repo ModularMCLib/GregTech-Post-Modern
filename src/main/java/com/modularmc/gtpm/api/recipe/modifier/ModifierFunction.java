@@ -125,9 +125,9 @@ public interface ModifierFunction {
     @Accessors(chain = true, fluent = true)
     final class FunctionBuilder {
 
-        private int parallels = 1;
-        private int subtickParallels = 1;
-        private int batchParallels = 1;
+        private long parallels = 1;
+        private long subtickParallels = 1;
+        private long batchParallels = 1;
         private int addOCs = 0;
         private ContentModifier eutModifier = ContentModifier.IDENTITY;
         private ContentModifier durationModifier = ContentModifier.IDENTITY;
@@ -191,10 +191,11 @@ public interface ModifierFunction {
                         tickOutputModifier.applyTickContents(recipe.tickOutputs,
                                 power < 0 ? eutModifier.apply(-power) : null),
                         conditions);
-                copied.parallels = MathUtils.saturatedCast((long) recipe.parallels * parallels);
-                copied.subtickParallels = MathUtils.saturatedCast((long) recipe.subtickParallels * subtickParallels);
+                copied.parallels = MathUtils.saturatedMultiplyNonNegative(recipe.parallels, parallels);
+                copied.subtickParallels = MathUtils.saturatedMultiplyNonNegative(recipe.subtickParallels,
+                        subtickParallels);
                 copied.ocLevel = recipe.ocLevel + addOCs;
-                copied.batchParallels = MathUtils.saturatedCast((long) recipe.batchParallels * batchParallels);
+                copied.batchParallels = MathUtils.saturatedMultiplyNonNegative(recipe.batchParallels, batchParallels);
                 if (RecipeData.getBoolean(recipe.data, "duration_is_total_cwu")) {
                     copied.duration = (int) Math.max(1, (recipe.duration * (1f - 0.025f * addOCs)));
                 } else {

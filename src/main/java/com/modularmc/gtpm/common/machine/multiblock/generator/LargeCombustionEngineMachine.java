@@ -184,8 +184,8 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
         // has lubricant
         if (EUt > 0 && !engineMachine.isIntakesObstructed() &&
                 RecipeHelper.matchRecipe(engineMachine, engineMachine.getLubricantRecipe()).isSuccess()) {
-            int maxParallel = (int) (engineMachine.getOverclockVoltage() / EUt); // get maximum parallel
-            int actualParallel = ParallelLogic.getParallelAmount(engineMachine, recipe, maxParallel);
+            long maxParallel = engineMachine.getOverclockVoltage() / EUt;
+            long actualParallel = ParallelLogic.getParallelAmount(engineMachine, recipe, maxParallel);
             double eutMultiplier = actualParallel * engineMachine.getProductionBoost();
 
             return ModifierFunction.builder()
@@ -278,9 +278,8 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
         if (outputEUt <= 0) return null;
         // The running recipe already includes the parallel used by the engine.
         long parallel = preview ? getOverclockVoltage() / outputEUt : 1;
-        var fuel = FluidRecipeCapability.CAP
-                .of(recipe.getInputContents(FluidRecipeCapability.CAP).getFirst().getContent());
-        int neededAmount = MathUtils.saturatedCast(parallel * fuel.amount());
+        var fuel = recipe.getInputContents(FluidRecipeCapability.CAP).getFirst();
+        long neededAmount = MathUtils.saturatedMultiplyNonNegative(parallel, fuel.amount());
         return ChatFormatting.RED + NumberUtils.formatGrouped(neededAmount) + "mB";
     }
 

@@ -393,10 +393,11 @@ public class MultiblockControllerMachine extends MetaMachine {
     }
 
     /** Display limit while idle. Running jobs report the actual committed parallel count. */
-    public int getConfiguredParallelLimit() {
+    public long getConfiguredParallelLimit() {
         var setting = getTrait(ParallelSetting.TYPE);
-        return setting != null ? setting.limit() :
-                getParallelHatch().map(ParallelHatchPartMachine::getCurrentParallel).orElse(0);
+        if (setting != null) return setting.limit();
+        var hatch = getParallelHatch().orElse(null);
+        return hatch == null ? 0 : hatch.getCurrentParallel();
     }
 
     /**

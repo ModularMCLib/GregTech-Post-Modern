@@ -67,7 +67,7 @@ import java.util.List;
 public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine implements IUIMachine {
 
     @Getter
-    private final int maxParallels;
+    private final long maxParallels;
 
     @Nullable
     private SteamEnergyRecipeHandler steamEnergy = null;
@@ -75,7 +75,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
     // if in millibuckets, this is 2.0, Meaning 2mb of steam -> 1 EU
     public static final double CONVERSION_RATE = 2.0;
 
-    public SteamParallelMultiblockMachine(BlockEntityCreationInfo info, int maxParallels) {
+    public SteamParallelMultiblockMachine(BlockEntityCreationInfo info, long maxParallels) {
         super(info);
         this.maxParallels = Math.max(1, maxParallels);
     }
@@ -128,7 +128,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
      * @return A {@link ModifierFunction} for the given Steam Multiblock Machine and recipe
      */
     public static ModifierFunction recipeModifier(@NotNull SteamParallelMultiblockMachine machine,
-                                                  @NotNull GTRecipe recipe, int capacity, int parallelAmount) {
+                                                  @NotNull GTRecipe recipe, long capacity, long parallelAmount) {
         if (RecipeHelper.getRecipeEUtTier(recipe) > GTValues.LV) return ModifierFunction.NULL;
 
         // Duration = 1.5x base duration
@@ -174,7 +174,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
                                 String.format("%.2f", (float) maxInSec), currentProgress));
             } else {
                 textList.add(Component.translatable("gtpm.multiblock.idling"));
-                int limit = getConfiguredParallelLimit();
+                long limit = getConfiguredParallelLimit();
                 if (limit > 0) textList.add(Component.translatable("gtpm.multiblock.parallel", limit));
             }
 

@@ -211,7 +211,7 @@ public final class InputRoute implements ISyncAnnotated {
             return transfer(recipe, entries, simulate, 1);
         }
 
-        private boolean transfer(GTRecipe recipe, List<Content> entries, boolean simulate, int parallel) {
+        private boolean transfer(GTRecipe recipe, List<Content> entries, boolean simulate, long parallel) {
             requests.clear();
             ObjectArrayList<Content> bulk = null;
             for (int i = 0; i < entries.size(); i++) {
@@ -296,13 +296,13 @@ public final class InputRoute implements ISyncAnnotated {
     }
 
     /** Uses the actual input handlers, keeping competing ingredients and catalysts in one simulation. */
-    public static int limit(IRecipeCapabilityHolder holder, GTRecipe recipe, RecipeCapability<?> capability,
-                            int limit, boolean tick) {
+    public static long limit(IRecipeCapabilityHolder holder, GTRecipe recipe, RecipeCapability<?> capability,
+                             long limit, boolean tick) {
         var entries = (tick ? recipe.tickInputs : recipe.inputs).get(capability);
         if (entries == null || entries.isEmpty()) return limit;
         var route = recipe.getInputRoute();
         if (route == null) {
-            int best = 0;
+            long best = 0;
             for (var candidate : candidates(holder)) {
                 best = Math.max(best, limit(holder, recipe.copyFor(candidate), capability, limit, tick));
                 if (best == limit) break;
@@ -322,11 +322,11 @@ public final class InputRoute implements ISyncAnnotated {
                     MathUtils.saturatedMultiplyNonNegative(range.getMaxValue(), entry.units);
             if (amount > 0) {
                 long max = Long.MAX_VALUE / amount;
-                limit = (int) Math.min(limit, entry.isChanced() ? max / runs : max);
+                limit = Math.min(limit, entry.isChanced() ? max / runs : max);
             }
         }
-        int low = 0;
-        int trial = limit;
+        long low = 0;
+        long trial = limit;
         while (low < limit) {
             if (targets.transfer(recipe, entries, true, trial)) low = trial;
             else limit = trial - 1;

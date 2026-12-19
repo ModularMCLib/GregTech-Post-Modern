@@ -36,7 +36,7 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
     protected CompoundTag write(MetaMachine machine) {
         var data = new CompoundTag();
         if (machine instanceof ParallelHatchPartMachine parallelHatch) {
-            data.putInt("parallel", parallelHatch.getCurrentParallel());
+            data.putLong("parallel", parallelHatch.getCurrentParallel());
         } else if (machine instanceof MultiblockControllerMachine controller) {
             if (controller instanceof IRecipeLogicMachine rlm &&
                     rlm.getWorkLogic().isActive() &&
@@ -44,13 +44,13 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
                 // No single job's multiplier describes a machine with independent recipes.
                 if (rlm.getRecipeLogic() instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1)
                     return data;
-                data.putInt("parallel", rlm.getRecipeLogic().getLastRecipe().parallels);
-                data.putInt("batch", rlm.getRecipeLogic().getLastRecipe().batchParallels);
-                data.putInt("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);
+                data.putLong("parallel", rlm.getRecipeLogic().getLastRecipe().parallels);
+                data.putLong("batch", rlm.getRecipeLogic().getLastRecipe().batchParallels);
+                data.putLong("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);
                 data.putBoolean("exact", true);
             } else {
-                int limit = controller.getConfiguredParallelLimit();
-                if (limit > 1) data.putInt("parallel", limit);
+                long limit = controller.getConfiguredParallelLimit();
+                if (limit > 1) data.putLong("parallel", limit);
             }
         }
         return data;
@@ -60,16 +60,17 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (data.contains("parallel")) {
-            int parallel = data.getInt("parallel");
+            long parallel = data.getLong("parallel");
             if (!data.getBoolean("exact")) {
                 if (parallel <= 1) return;
                 Component parallels = Component.literal(NumberUtils.formatGrouped(parallel))
                         .withStyle(ChatFormatting.DARK_PURPLE);
                 tooltip.add(Component.translatable("gtpm.multiblock.parallel", parallels));
             } else {
-                int batch = data.getInt("batch");
-                int subtickParallel = data.getInt("subtickParallel");
-                long totalRuns = MathUtils.saturatedMultiplyNonNegative((long) parallel * batch, subtickParallel);
+                long batch = data.getLong("batch");
+                long subtickParallel = data.getLong("subtickParallel");
+                long totalRuns = MathUtils.saturatedMultiplyNonNegative(
+                        MathUtils.saturatedMultiplyNonNegative(parallel, batch), subtickParallel);
                 if (totalRuns == 1) return;
                 Component runs = Component.literal(NumberUtils.formatGrouped(totalRuns))
                         .withStyle(ChatFormatting.DARK_PURPLE);

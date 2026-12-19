@@ -128,10 +128,9 @@ public abstract class RecipeCapability<T> {
      * @param tick          whether to check regular outputs or tick outputs
      * @return the amount of times a {@link GTRecipe} outputs can be merged into an inventory without voiding products.
      */
-    // returns Integer.MAX_VALUE by default, to skip processing.
-    public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int maxMultiplier,
-                                        boolean tick) {
-        return Integer.MAX_VALUE;
+    public long limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, long maxMultiplier,
+                                         boolean tick) {
+        return maxMultiplier;
     }
 
     /**
@@ -144,9 +143,8 @@ public abstract class RecipeCapability<T> {
      * @param tick   whether to check regular outputs or tick outputs
      * @return The Maximum number of GTRecipes that can be performed at a single time based on the available Items
      */
-    // returns Integer.MAX_VALUE by default, to skip processing.
-    public int getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int limit, boolean tick) {
-        return Integer.MAX_VALUE;
+    public long getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, long limit, boolean tick) {
+        return limit;
     }
 
     public boolean doAddGuiSlots() {
