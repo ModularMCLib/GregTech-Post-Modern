@@ -1,11 +1,13 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.api.capability.recipe.IO;
+import com.modularmc.gtpm.api.transfer.item.ItemExportSource;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import lombok.Getter;
@@ -13,9 +15,12 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Predicate;
+
 @Accessors(chain = true)
 @MethodsReturnNonnullByDefault
-public class ItemHandlerProxyTrait extends MachineTrait implements IItemHandlerModifiable, ICapabilityTrait {
+public class ItemHandlerProxyTrait extends MachineTrait
+                                   implements IItemHandlerModifiable, ICapabilityTrait, ItemExportSource {
 
     public static final MachineTraitType<ItemHandlerProxyTrait> TYPE = new MachineTraitType<>(
             ItemHandlerProxyTrait.class);
@@ -104,6 +109,13 @@ public class ItemHandlerProxyTrait extends MachineTrait implements IItemHandlerM
             }
         }
         return isEmpty;
+    }
+
+    @Override
+    public int exportItems(IItemHandler target, Predicate<ItemStack> allowed, int limit) {
+        var source = proxy;
+        if (!canCapOutput() || source == null || source == this || target == this) return 0;
+        return GTTransferUtils.transferItemsFiltered(source, target, allowed, limit);
     }
 
     public void exportToNearby(Direction... facings) {

@@ -11,12 +11,14 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
+import com.modularmc.gtpm.api.transfer.fluid.FluidExportSource;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -28,7 +30,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluidIngredient>
-                                 implements BulkRecipeOutput, ICapabilityTrait, IFluidHandlerModifiable {
+                                 implements BulkRecipeOutput, ICapabilityTrait, IFluidHandlerModifiable,
+                                 FluidExportSource {
 
     public static final MachineTraitType<NotifiableFluidTank> TYPE = new MachineTraitType<>(NotifiableFluidTank.class);
 
@@ -48,6 +51,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     protected boolean allowSameFluids; // Can different tanks be filled with the same fluid. It should be determined
                                        // while creating tanks.
     private @Nullable Boolean isEmpty;
+    private boolean exporting;
 
     @SaveField
     @SyncToClient
@@ -264,6 +268,34 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         return isEmpty;
     }
 
+    /** Offers each local tank once on the server thread. A partial fill leaves the balance in that same tank. */
+    @Override
+    public int exportFluids(IFluidHandler target, Predicate<FluidStack> allowed, int limit) {
+        if (exporting || target == this || !canCapOutput()) return 0;
+        int sent = 0;
+        for (var tank : storages) {
+            if (sent >= limit) break;
+            if (target == tank || tank.isEmpty() || !allowed.test(tank.getFluid())) continue;
+            var offer = tank.drain(limit - sent, FluidAction.SIMULATE);
+            if (offer.isEmpty()) continue;
+            int amount = offer.getAmount();
+            exporting = true;
+            try {
+                int accepted = target.fill(offer, FluidAction.EXECUTE);
+                if (accepted < 0 || accepted > amount)
+                    throw new IllegalStateException("Invalid fluid receipt from " + target);
+                if (accepted == 0) continue;
+                if (tank.drain(accepted, FluidAction.EXECUTE).getAmount() != accepted) {
+                    throw new IllegalStateException("Fluid output changed during transfer");
+                }
+                sent += accepted;
+            } finally {
+                exporting = false;
+            }
+        }
+        return sent;
+    }
+
     public void exportToNearby(Direction... facings) {
         if (isEmpty()) return;
         var level = getMachine().getLevel();
@@ -353,7 +385,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
 
     @Override
     public FluidStack drain(FluidStack resource, FluidAction action) {
-        if (canCapOutput()) {
+        if (!exporting && canCapOutput()) {
             return drainInternal(resource, action);
         }
         return FluidStack.EMPTY;
@@ -374,7 +406,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
 
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
-        if (canCapOutput()) {
+        if (!exporting && canCapOutput()) {
             return drainInternal(maxDrain, action);
         }
         return FluidStack.EMPTY;

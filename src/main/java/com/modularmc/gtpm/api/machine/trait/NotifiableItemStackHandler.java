@@ -11,12 +11,15 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
+import com.modularmc.gtpm.api.transfer.item.ItemExportSource;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
@@ -29,7 +32,8 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<SizedIngredient>
-                                        implements BulkRecipeOutput, ICapabilityTrait, IItemHandlerModifiable {
+                                        implements BulkRecipeOutput, ICapabilityTrait, IItemHandlerModifiable,
+                                        ItemExportSource {
 
     public static final MachineTraitType<NotifiableItemStackHandler> TYPE = new MachineTraitType<>(
             NotifiableItemStackHandler.class);
@@ -51,6 +55,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     @Setter
     private boolean shouldSearchContent = true;
     private @Nullable Boolean isEmpty;
+    private boolean exporting;
     @Accessors(fluent = true)
     @Getter
     @Setter
@@ -235,6 +240,39 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
         return isEmpty;
     }
 
+    /**
+     * Offers a detached stack and debits only the receiver's actual acceptance. Called on the server thread.
+     * A receiver may synchronously query our output capability again while processing the offer.
+     */
+    @Override
+    public int exportItems(IItemHandler target, Predicate<ItemStack> allowed, int limit) {
+        if (exporting || target == this || target == storage || !canCapOutput()) return 0;
+        int sent = 0;
+        for (int slot = 0; slot < getSlots() && sent < limit; slot++) {
+            var stored = getStackInSlot(slot);
+            if (stored.isEmpty() || !allowed.test(stored)) continue;
+            var offer = extractItem(slot, limit - sent, true);
+            if (offer.isEmpty()) continue;
+            int amount = offer.getCount();
+            exporting = true;
+            try {
+                var left = ItemHandlerHelper.insertItemStacked(target, offer == stored ? offer.copy() : offer, false);
+                int accepted = amount - left.getCount();
+                if (accepted < 0 || !left.isEmpty() && !ItemStack.isSameItemSameComponents(stored, left)) {
+                    throw new IllegalStateException("Invalid item receipt from " + target);
+                }
+                if (accepted == 0) continue;
+                if (storage.extractItem(slot, accepted, false).getCount() != accepted) {
+                    throw new IllegalStateException("Item output changed during transfer in slot " + slot);
+                }
+                sent += accepted;
+            } finally {
+                exporting = false;
+            }
+        }
+        return sent;
+    }
+
     public void exportToNearby(Direction... facings) {
         if (isEmpty()) return;
         var level = getMachine().getLevel();
@@ -283,7 +321,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (canCapOutput()) {
+        if (!exporting && canCapOutput()) {
             return storage.extractItem(slot, amount, simulate);
         }
         return ItemStack.EMPTY;
