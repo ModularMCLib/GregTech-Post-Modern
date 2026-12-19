@@ -32,6 +32,7 @@ public final class ThreadProgress {
             bars.get(index).include(i + 1, progress, job.isWaiting(), job.isSuspend());
         }
         if (used < bars.size()) bars.removeElements(used, bars.size());
+        for (int index = 0; index < used; index++) bars.get(index).appendRange();
         return bars;
     }
 
@@ -40,6 +41,8 @@ public final class ThreadProgress {
 
         private RecipeProducts output;
         private final StringBuilder labels = new StringBuilder();
+        private long first;
+        private long last;
         @Getter
         private int progress;
         private int latest;
@@ -60,6 +63,7 @@ public final class ThreadProgress {
             this.progress = latest = progress;
             waiting = suspended = false;
             labels.setLength(0);
+            first = 0;
         }
 
         private boolean accepts(RecipeProducts other, int tick, int length) {
@@ -68,12 +72,28 @@ public final class ThreadProgress {
         }
 
         private void include(long number, int tick, boolean waiting, boolean suspended) {
-            if (!labels.isEmpty()) labels.append(' ');
-            labels.append('#').append(number);
+            if (first == 0) {
+                first = number;
+            } else if (number != last + 1) {
+                appendRange();
+                first = number;
+            }
+            last = number;
             progress = Math.min(progress, tick);
             latest = Math.max(latest, tick);
             this.waiting |= waiting;
             this.suspended |= suspended;
+        }
+
+        /** Keep short and nonconsecutive labels explicit. A full MAX hatch still fits on a single bar. */
+        private void appendRange() {
+            if (!labels.isEmpty()) labels.append(' ');
+            labels.append('#').append(first);
+            if (last - first >= 4) {
+                labels.append("–#").append(last);
+            } else {
+                for (long id = first + 1; id <= last; id++) labels.append(" #").append(id);
+            }
         }
 
         public String labels() {
