@@ -5,6 +5,8 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.delivery.BulkRecipeOutput;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -27,7 +29,7 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<SizedIngredient>
-                                        implements ICapabilityTrait, IItemHandlerModifiable {
+                                        implements BulkRecipeOutput, ICapabilityTrait, IItemHandlerModifiable {
 
     public static final MachineTraitType<NotifiableItemStackHandler> TYPE = new MachineTraitType<>(
             NotifiableItemStackHandler.class);
@@ -83,6 +85,26 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     }
 
     @Override
+    public List<Content> insertBulk(List<Content> products, boolean simulate) {
+        if (!handlerIO.support(IO.OUT)) return products;
+        if (!simulate) beginTransfer();
+        try {
+            var left = new ObjectArrayList<Content>(products.size());
+            ItemStack[] preview = simulate && products.size() > 1 ? new ItemStack[storage.getSlots()] : null;
+            for (var product : products) {
+                var stacks = ((SizedIngredient) product.content).ingredient().getItems();
+                if (stacks.length == 0 || stacks[0].isEmpty()) continue;
+                long amount = product.amount();
+                long remaining = insertOutput(storage, stacks[0], amount, simulate, preview);
+                if (remaining > 0) left.add(remaining == amount ? product : product.withAmount(remaining));
+            }
+            return left;
+        } finally {
+            if (!simulate) endTransfer();
+        }
+    }
+
+    @Override
     public List<SizedIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedIngredient> left,
                                                    boolean simulate) {
         if (!simulate) beginTransfer();
@@ -122,7 +144,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                     it.remove();
                     continue;
                 }
-                amount = insertOutput(storage, stacks[0], amount, simulate, preview);
+                amount = (int) insertOutput(storage, stacks[0], amount, simulate, preview);
             } else {
                 for (int slot = 0; slot < storage.getSlots() && amount > 0; slot++) {
                     var current = preview != null && preview[slot] != null ? preview[slot] :
@@ -141,8 +163,8 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
         return left;
     }
 
-    private static int insertOutput(CustomItemStackHandler storage, ItemStack item, int remaining,
-                                    boolean simulate, ItemStack @Nullable [] preview) {
+    private static long insertOutput(CustomItemStackHandler storage, ItemStack item, long remaining,
+                                     boolean simulate, ItemStack @Nullable [] preview) {
         for (int pass = 0; pass < 2; pass++) {
             for (int slot = 0; slot < storage.getSlots(); slot++) {
                 var current = preview != null && preview[slot] != null ? preview[slot] : storage.getStackInSlot(slot);
@@ -151,7 +173,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                     continue;
                 int space = Math.min(item.getMaxStackSize(), storage.getSlotLimit(slot)) - current.getCount();
                 if (space <= 0) continue;
-                int offered = Math.min(space, remaining);
+                int offered = (int) Math.min(space, remaining);
                 int inserted = offered - storage.insertItem(slot, item.copyWithCount(offered), simulate).getCount();
                 if (inserted <= 0) continue;
                 if (preview != null) preview[slot] = item.copyWithCount(current.getCount() + inserted);

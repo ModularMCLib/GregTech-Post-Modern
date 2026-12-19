@@ -5,6 +5,8 @@ import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.delivery.BulkRecipeOutput;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -26,7 +28,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluidIngredient>
-                                 implements ICapabilityTrait, IFluidHandlerModifiable {
+                                 implements BulkRecipeOutput, ICapabilityTrait, IFluidHandlerModifiable {
 
     public static final MachineTraitType<NotifiableFluidTank> TYPE = new MachineTraitType<>(NotifiableFluidTank.class);
 
@@ -89,6 +91,27 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         isEmpty = null;
         syncDataHolder.markClientSyncFieldDirty("storages");
         notifyListeners();
+    }
+
+    @Override
+    public List<Content> insertBulk(List<Content> products, boolean simulate) {
+        if (!handlerIO.support(IO.OUT)) return products;
+        if (!simulate) beginTransfer();
+        try {
+            var left = new ObjectArrayList<Content>(products.size());
+            FluidStack[] preview = simulate && products.size() > 1 ? new FluidStack[storages.length] : null;
+            var action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
+            for (var product : products) {
+                var stacks = ((SizedFluidIngredient) product.content).ingredient().getStacks();
+                if (stacks.length == 0 || stacks[0].isEmpty()) continue;
+                long amount = product.amount();
+                long remaining = fillOutput(stacks[0], amount, action, preview);
+                if (remaining > 0) left.add(remaining == amount ? product : product.withAmount(remaining));
+            }
+            return left;
+        } finally {
+            if (!simulate) endTransfer();
+        }
     }
 
     @Override
@@ -299,7 +322,10 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         if (resource.isEmpty()) return 0;
         if (storages.length == 1 && preview == null) return storages[0].fill(resource, action);
 
-        int remaining = resource.getAmount();
+        return resource.getAmount() - (int) fillOutput(resource, resource.getAmount(), action, preview);
+    }
+
+    private long fillOutput(FluidStack resource, long remaining, FluidAction action, FluidStack @Nullable [] preview) {
         // Top up matching tanks before opening an empty one, regardless of their physical order.
         for (int pass = 0; pass < 2; pass++) {
             for (int tank = 0; tank < storages.length; tank++) {
@@ -311,18 +337,18 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
 
                 int space = storage.getCapacity() - current.getAmount();
                 if (space > 0) {
-                    int offered = Math.min(space, remaining);
+                    int offered = (int) Math.min(space, remaining);
                     int filled = storage.fill(resource.copyWithAmount(offered), action);
                     if (filled > 0) {
                         if (preview != null) preview[tank] = resource.copyWithAmount(current.getAmount() + filled);
                         remaining -= filled;
-                        if (remaining == 0 || !allowSameFluids) return resource.getAmount() - remaining;
+                        if (remaining == 0 || !allowSameFluids) return remaining;
                     }
                 }
-                if (pass == 0 && !allowSameFluids) return 0;
+                if (pass == 0 && !allowSameFluids) return remaining;
             }
         }
-        return resource.getAmount() - remaining;
+        return remaining;
     }
 
     @Override

@@ -8,13 +8,9 @@ import com.modularmc.gtpm.api.machine.feature.IVoidable;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
-import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 
-import net.neoforged.neoforge.common.crafting.SizedIngredient;
-import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import com.modularmc.mmclutils.utils.MathUtils;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -28,20 +24,12 @@ public final class RecipeDelivery {
 
     private RecipeDelivery() {}
 
-    /** Freezes random amounts before the first endpoint sees them, including when no port is currently bound. */
-    public static @Nullable Content freeze(Object output) {
-        if (output instanceof SizedIngredient item &&
-                item.ingredient().getCustomIngredient() instanceof IntProviderIngredient ranged) {
-            int count = ranged.getCountProvider().sample(GTValues.RNG);
-            if (count <= 0) return null;
-            output = new SizedIngredient(ranged.getInner(), count);
-        } else if (output instanceof SizedFluidIngredient fluid &&
-                fluid.ingredient() instanceof IntProviderFluidIngredient ranged) {
-                    int amount = ranged.getCountProvider().sample(GTValues.RNG);
-                    if (amount <= 0) return null;
-                    output = new SizedFluidIngredient(ranged.getInner(), amount);
-                }
-        return new Content(output, 1, 1, 0);
+    /** Samples only on execution. The maximum is used to reserve capacity in a simulation. */
+    public static @Nullable Content resolve(Content output, boolean simulate) {
+        var provider = output.range();
+        if (provider == null) return output;
+        int amount = simulate ? provider.getMaxValue() : provider.sample(GTValues.RNG);
+        return amount <= 0 ? null : output.withAmount(MathUtils.saturatedMultiplyNonNegative(amount, output.units));
     }
 
     /** Checks all capabilities together before a non-persistent caller makes any writes. */
@@ -52,7 +40,7 @@ public final class RecipeDelivery {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty() || canVoid(holder, capability)) continue;
             var route = new OutputRoute(ports, capability, recipe.groupColor);
-            if (!route.transfer(recipe, values(entry.getValue()), true).isEmpty()) {
+            if (!route.transfer(recipe, entry.getValue(), true).isEmpty()) {
                 return ActionResult.fail(null, capability, IO.OUT);
             }
         }
@@ -71,24 +59,15 @@ public final class RecipeDelivery {
         for (var entry : outputs.entrySet()) {
             var capability = entry.getKey();
             var route = new OutputRoute(ports, capability, recipe.groupColor);
-            var left = route.transfer(recipe, values(entry.getValue()), false);
+            var left = route.transfer(recipe, entry.getValue(), false);
             if (left.isEmpty() || canVoid(holder, capability)) continue;
             if (remaining == null) remaining = new Reference2ObjectArrayMap<>(outputs.size());
-            var pending = new ObjectArrayList<Content>(left.size());
-            for (var resource : left) pending.add(new Content(resource, 1, 1, 0));
-            remaining.put(capability, pending);
+            remaining.put(capability, left);
         }
         return remaining;
     }
 
     private static boolean canVoid(IRecipeCapabilityHolder holder, RecipeCapability<?> capability) {
         return holder instanceof IVoidable machine && machine.canVoidRecipeOutputs(capability);
-    }
-
-    private static List<Object> values(List<Content> entries) {
-        if (entries.size() == 1) return List.of(entries.getFirst().content);
-        var values = new ObjectArrayList<>(entries.size());
-        for (var entry : entries) values.add(entry.content);
-        return values;
     }
 }

@@ -36,6 +36,7 @@ public interface IContentSerializer<T> {
         buf.writeVarInt(content.chance);
         buf.writeVarInt(content.maxChance);
         buf.writeVarInt(content.tierChanceBoost);
+        buf.writeVarLong(content.units);
     }
 
     default Content fromNetworkContent(RegistryFriendlyByteBuf buf) {
@@ -43,7 +44,7 @@ public interface IContentSerializer<T> {
         int chance = buf.readVarInt();
         int maxChance = buf.readVarInt();
         int tierChanceBoost = buf.readVarInt();
-        return new Content(inner, chance, maxChance, tierChanceBoost);
+        return new Content(inner, chance, maxChance, tierChanceBoost, buf.readVarLong());
     }
 
     Class<T> contentClass();

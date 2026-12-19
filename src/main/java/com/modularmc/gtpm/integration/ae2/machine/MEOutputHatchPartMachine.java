@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -225,12 +224,6 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
             if (ingredient instanceof IntProviderFluidIngredient provider) ingredient = provider.getInner();
             var stacks = ingredient.getStacks();
             return stacks.length == 0 || stacks[0].isEmpty() ? null : AEFluidKey.of(stacks[0]);
-        }
-
-        @Override
-        public int outputAmount(SizedFluidIngredient resource) {
-            return resource.ingredient() instanceof IntProviderFluidIngredient provider ?
-                    provider.getCountProvider().sample(GTValues.RNG) : resource.amount();
         }
 
         @Override

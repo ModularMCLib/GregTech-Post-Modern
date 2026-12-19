@@ -3,6 +3,9 @@ package com.modularmc.gtpm.api.recipe.delivery;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
+
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -23,9 +26,6 @@ public interface BufferedRecipeOutput<T, K> extends IRecipeHandler<T> {
     @Nullable
     K outputKey(T resource);
 
-    /** Samples the non-negative quantity once on actual delivery. Zero means no output. */
-    int outputAmount(T resource);
-
     /**
      * Receives the already resolved, non-null resource and a positive quantity exactly once.
      * Returns the portion discarded at saturation. Invalid quantities are rejected before writing.
@@ -33,31 +33,23 @@ public interface BufferedRecipeOutput<T, K> extends IRecipeHandler<T> {
     long acceptOutput(K key, long amount);
 
     /**
-     * Resolves one delivery on the level thread. Simulation checks only the filter. Empty tags produce no
-     * output. A non-empty return contains only keys rejected by the filter, never overflow from accepted keys.
+     * Checks only resource filters during simulation. On execution each key is committed once to this
+     * buffer. Saturation, including overflow during merging, settles the entire amount at this endpoint.
      */
-    default List<T> route(List<?> outputs, boolean simulate) {
-        if (outputs.size() == 1) {
-            T resource = getCapability().of(outputs.getFirst());
-            if (!test(resource)) return List.of(resource);
-            if (!simulate) {
-                K key = outputKey(resource);
-                int count = outputAmount(resource);
-                if (key != null && count > 0) acceptOutput(key, count);
-            }
-            return List.of();
-        }
-        ObjectArrayList<T> rejected = null;
-        var merged = simulate ? null : new Object2LongLinkedOpenHashMap<K>(outputs.size());
+    default List<Content> deposit(List<Content> outputs, boolean simulate) {
+        ObjectArrayList<Content> rejected = null;
+        var merged = !simulate && outputs.size() > 1 ? new Object2LongLinkedOpenHashMap<K>(outputs.size()) : null;
         for (var output : outputs) {
-            T resource = getCapability().of(output);
+            T resource = getCapability().of(output.content);
             if (!test(resource)) {
                 if (rejected == null) rejected = new ObjectArrayList<>();
-                rejected.add(resource);
-            } else if (merged != null) {
+                rejected.add(output);
+            } else if (!simulate) {
                 K key = outputKey(resource);
-                int count = outputAmount(resource);
-                if (key != null && count > 0) merged.addTo(key, count);
+                if (key == null) continue;
+                long amount = output.amount();
+                if (merged == null) acceptOutput(key, amount);
+                else merged.put(key, MathUtils.saturatedAddNonNegative(merged.getLong(key), amount));
             }
         }
         if (merged != null) {
@@ -67,6 +59,20 @@ public interface BufferedRecipeOutput<T, K> extends IRecipeHandler<T> {
             }
         }
         return rejected == null ? List.of() : rejected;
+    }
+
+    /** Adapts a direct call through the sized handler API. No simulated storage access is needed. */
+    default List<T> route(List<?> outputs, boolean simulate) {
+        var products = new ObjectArrayList<Content>(outputs.size());
+        for (var resource : outputs) {
+            var product = RecipeDelivery.resolve(new Content(resource, 1, 1, 0), simulate);
+            if (product != null) products.add(product);
+        }
+        var rejected = deposit(products, simulate);
+        if (rejected.isEmpty()) return List.of();
+        var leftovers = new ObjectArrayList<T>(rejected.size());
+        for (var entry : rejected) leftovers.add(getCapability().of(entry.content));
+        return leftovers;
     }
 
     /** Simulation never visits the backing inventory. Real delivery still resolves the actual contents. */

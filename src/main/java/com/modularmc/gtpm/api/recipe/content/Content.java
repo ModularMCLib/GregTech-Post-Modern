@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GradientUtil;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -22,8 +23,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -50,7 +53,16 @@ public class Content {
     public final int maxChance;
     public final int tierChanceBoost;
 
+    /** Exact unit multiplier when a material total no longer fits the API's sized ingredient. */
+    public final long units;
+
     public Content(Object content, int chance, int maxChance, int tierChanceBoost) {
+        this(content, chance, maxChance, tierChanceBoost, 1);
+    }
+
+    Content(Object content, int chance, int maxChance, int tierChanceBoost, long units) {
+        if (units < 1) throw new IllegalArgumentException("Invalid ingredient units " + units);
+        this.units = units;
         this.content = content;
         this.chance = chance;
         this.maxChance = maxChance;
@@ -63,7 +75,8 @@ public class Content {
                 capability.serializer.codec().fieldOf("content").forGetter(val -> capability.of(val.content)),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("chance", ChanceLogic.getMaxChancedValue()).forGetter(val -> val.chance),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("maxChance", ChanceLogic.getMaxChancedValue()).forGetter(val -> val.maxChance),
-                Codec.INT.optionalFieldOf("tierChanceBoost", 0).forGetter(val -> val.tierChanceBoost))
+                Codec.INT.optionalFieldOf("tierChanceBoost", 0).forGetter(val -> val.tierChanceBoost),
+                Codec.LONG.optionalFieldOf("units", 1L).forGetter(val -> val.units))
                 .apply(instance, Content::new));
         // spotless:on
     }
@@ -72,29 +85,67 @@ public class Content {
      * Directly copies a Content.
      */
     public Content copy(RecipeCapability<?> capability) {
-        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost);
+        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost, units);
     }
 
     /**
      * Applies a {@link ContentModifier} to a Content. Does not apply the Modifier if the Content has a Chance.
      */
     public Content copy(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        if (modifier == ContentModifier.IDENTITY || chance < maxChance) {
-            return copy(capability);
-        } else {
-            return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost);
-        }
+        return chance < maxChance ? copy(capability) : copyChanced(capability, modifier);
     }
 
-    /**
-     * Applies a {@link ContentModifier} to a Content. Even if the content has a Chance.
-     */
+    /** Scales a resolved chance result. Ranged counts are sampled once when delivery begins. */
     public Content copyChanced(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        if (modifier == ContentModifier.IDENTITY) {
-            return copy(capability);
-        } else {
-            return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost);
+        if (modifier == ContentModifier.IDENTITY) return copy(capability);
+        if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
+            var range = range();
+            if (range == null) {
+                long amount = modifier.apply(amount());
+                if (amount > Integer.MAX_VALUE || units > 1) return withAmount(amount);
+            } else if (modifier.addition() == 0 && modifier.multiplier() >= 1 &&
+                    modifier.multiplier() == (long) modifier.multiplier() &&
+                    (units > 1 || modifier.apply((long) range.getMaxValue()) > Integer.MAX_VALUE)) {
+                        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost,
+                                modifier.apply(units));
+                    }
         }
+        return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost, units);
+    }
+
+    /** Unscaled provider, or null for a fixed product. Does not advance the random source. */
+    public @Nullable IntProvider range() {
+        if (content instanceof SizedIngredient item &&
+                item.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider)
+            return provider.getCountProvider();
+        if (content instanceof SizedFluidIngredient fluid &&
+                fluid.ingredient() instanceof IntProviderFluidIngredient provider)
+            return provider.getCountProvider();
+        return null;
+    }
+
+    /** The exact total for a fixed item or fluid. Used after resolving any random range. */
+    public long amount() {
+        int amount = content instanceof SizedIngredient item ? item.count() : ((SizedFluidIngredient) content).amount();
+        return MathUtils.saturatedMultiplyNonNegative(amount, units);
+    }
+
+    /** Materializes one fixed output without splitting a logical entry into extra rolls or output layers. */
+    public Content withAmount(long amount) {
+        if (amount <= 0) throw new IllegalArgumentException("Invalid material amount " + amount);
+        int size = amount > Integer.MAX_VALUE ? 1 : (int) amount;
+        Object scaled;
+        if (content instanceof SizedIngredient item) {
+            var ingredient = item.ingredient();
+            if (ingredient.getCustomIngredient() instanceof IntProviderIngredient ranged)
+                ingredient = ranged.getInner();
+            scaled = new SizedIngredient(ingredient, size);
+        } else {
+            var ingredient = ((SizedFluidIngredient) content).ingredient();
+            if (ingredient instanceof IntProviderFluidIngredient ranged) ingredient = ranged.getInner();
+            scaled = new SizedFluidIngredient(ingredient, size);
+        }
+        return new Content(scaled, chance, maxChance, tierChanceBoost, amount > Integer.MAX_VALUE ? amount : 1);
     }
 
     public boolean isChanced() {

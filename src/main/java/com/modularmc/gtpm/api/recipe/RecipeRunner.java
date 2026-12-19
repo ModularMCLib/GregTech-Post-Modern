@@ -53,7 +53,13 @@ public final class RecipeRunner {
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            List<?> remaining = resolve(capability, entry.getValue(), preview);
+            var contents = resolve(capability, entry.getValue(), preview);
+            var inputs = new ObjectArrayList<>(contents.size());
+            for (var content : contents) {
+                if (content.units != 1) return ActionResult.fail(null, capability, IO.IN);
+                inputs.add(content.content);
+            }
+            List<?> remaining = inputs;
             for (var handler : route.handlers(holder, capability)) {
                 if (remaining.isEmpty()) break;
                 remaining = handler.handleRecipe(IO.IN, recipe, remaining, preview);
@@ -80,7 +86,7 @@ public final class RecipeRunner {
             var rolled = resolve(capability, entry.getValue(), false);
             var outputs = new ObjectArrayList<Content>(rolled.size());
             for (var value : rolled) {
-                var output = RecipeDelivery.freeze(value);
+                var output = RecipeDelivery.resolve(value, false);
                 if (output != null) outputs.add(output);
             }
             if (!outputs.isEmpty()) products.put(capability, outputs);
@@ -88,12 +94,13 @@ public final class RecipeRunner {
         return products;
     }
 
-    private List<Object> resolve(RecipeCapability<?> capability, List<Content> entries, boolean preview) {
-        var resolved = new ObjectArrayList<>(entries.size());
+    private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries, boolean preview) {
+        if (preview) return entries;
+        var resolved = new ObjectArrayList<Content>(entries.size());
         ObjectArrayList<Content> chanced = null;
         for (var content : entries) {
-            if (preview || content.chance >= content.maxChance) {
-                resolved.add(content.content);
+            if (content.chance >= content.maxChance) {
+                resolved.add(content);
             } else if (content.chance > 0 || content.tierChanceBoost > 0) {
                 if (chanced == null) chanced = new ObjectArrayList<>();
                 chanced.add(content);
@@ -104,7 +111,7 @@ public final class RecipeRunner {
             int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
             var rolled = logic.roll(capability, chanced, recipe.getType().getChanceFunction(), tier,
                     tier + recipe.ocLevel, chanceCaches.get(capability), recipe.getTotalRuns());
-            for (var content : rolled) resolved.add(content.content);
+            resolved.addAll(rolled);
         }
         return resolved;
     }
