@@ -50,8 +50,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.BlockState;
 
-import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
-import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.*;
 import lombok.Getter;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -72,12 +71,12 @@ public class MultiblockControllerMachine extends MetaMachine {
 
     public static final String DEFAULT_STRUCTURE = "main";
 
-    private final Map<String, MultiblockState> multiblockStates = new LinkedHashMap<>();
+    private final Object2ObjectArrayMap<String, MultiblockState> multiblockStates = new Object2ObjectArrayMap<>(1);
     @SyncToClient
     @RerenderOnChanged
-    private final Map<String, Boolean> formedStructures = new LinkedHashMap<>();
-    private final Map<String, List<IMultiPart>> structureParts = new LinkedHashMap<>();
-    private final List<IMultiPart> parts = new ArrayList<>();
+    private final Object2BooleanArrayMap<String> formedStructures = new Object2BooleanArrayMap<>(1);
+    private final Object2ObjectArrayMap<String, List<IMultiPart>> structureParts = new Object2ObjectArrayMap<>(1);
+    private final ObjectArrayList<IMultiPart> parts = new ObjectArrayList<>();
     private @Nullable MultiblockState checkedPatternState;
     private boolean checkedPatternMatched;
     private @Nullable String committingStructure;
@@ -162,8 +161,8 @@ public class MultiblockControllerMachine extends MetaMachine {
         setStructureFormed(structureName, true);
 
         MultiblockState state = getMultiblockState(structureName);
-        List<IMultiPart> newParts = new ArrayList<>();
         Set<IMultiPart> set = state.getFacts().getOrDefault("parts", Collections.emptySet());
+        var newParts = new ObjectArrayList<IMultiPart>(set.size());
         for (IMultiPart part : set) {
             if (shouldAddPartToController(part)) {
                 newParts.add(part);
@@ -284,7 +283,7 @@ public class MultiblockControllerMachine extends MetaMachine {
     }
 
     public void invalidateAllStructures() {
-        Set<String> structureNames = new LinkedHashSet<>(multiblockStates.keySet());
+        var structureNames = new ObjectLinkedOpenHashSet<>(multiblockStates.keySet());
         structureNames.addAll(formedStructures.keySet());
         structureNames.addAll(getDefinition().getStructureNames());
         for (String structureName : structureNames) {
@@ -297,13 +296,12 @@ public class MultiblockControllerMachine extends MetaMachine {
      */
     public void onPartUnload() {
         boolean anyPartRemoved = false;
-        for (var entry : structureParts.entrySet()) {
+        for (var entry : structureParts.object2ObjectEntrySet()) {
             if (entry.getValue().removeIf(part -> part.self().isRemoved())) {
                 getMultiblockState(entry.getKey()).setError(MultiblockState.UNLOAD_ERROR);
                 anyPartRemoved = true;
             }
         }
-        parts.removeIf(part -> part.self().isRemoved());
         if (!anyPartRemoved) {
             for (String structureName : getDefinition().getStructureNames()) {
                 getMultiblockState(structureName).setError(MultiblockState.UNLOAD_ERROR);
@@ -332,13 +330,17 @@ public class MultiblockControllerMachine extends MetaMachine {
             return checkedPatternState;
         }
         structureName = validateStructureName(structureName);
-        return multiblockStates.computeIfAbsent(structureName,
-                name -> new MultiblockState(getLevel(), getBlockPos(), name));
+        var state = multiblockStates.get(structureName);
+        if (state == null) {
+            state = new MultiblockState(getLevel(), getBlockPos(), structureName);
+            multiblockStates.put(structureName, state);
+        }
+        return state;
     }
 
     public boolean isStructureFormed(String structureName) {
         structureName = validateStructureName(structureName);
-        return formedStructures.getOrDefault(structureName, false);
+        return formedStructures.getBoolean(structureName);
     }
 
     public @Nullable BlockState getPartAppearance(IMultiPart part, Direction side, BlockState sourceState,
@@ -597,13 +599,14 @@ public class MultiblockControllerMachine extends MetaMachine {
     }
 
     private void replaceStructureParts(String structureName, List<IMultiPart> newParts) {
-        List<IMultiPart> oldParts = structureParts.getOrDefault(structureName, Collections.emptyList());
-        Set<IMultiPart> newPartSet = Collections.newSetFromMap(new IdentityHashMap<>());
-        newPartSet.addAll(newParts);
-        for (IMultiPart oldPart : oldParts) {
-            if (!newPartSet.contains(oldPart)) {
-                oldPart.removedFromController(this, structureName);
-                notifyPartDependency(oldPart);
+        var oldParts = structureParts.get(structureName);
+        if (oldParts != null) {
+            var newPartSet = new ReferenceOpenHashSet<>(newParts);
+            for (IMultiPart oldPart : oldParts) {
+                if (!newPartSet.contains(oldPart)) {
+                    oldPart.removedFromController(this, structureName);
+                    notifyPartDependency(oldPart);
+                }
             }
         }
         structureParts.put(structureName, newParts);
@@ -638,10 +641,11 @@ public class MultiblockControllerMachine extends MetaMachine {
     private void rebuildParts() {
         this.parts.clear();
         this.parallelHatch = null;
-        Set<IMultiPart> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        // One structure already supplies unique, sorted parts. Only a merge can introduce duplicates.
+        var seen = structureParts.size() > 1 ? new ReferenceOpenHashSet<IMultiPart>() : null;
         for (List<IMultiPart> structurePartList : structureParts.values()) {
             for (IMultiPart part : structurePartList) {
-                if (seen.add(part)) {
+                if (seen == null || seen.add(part)) {
                     this.parts.add(part);
                     if (part instanceof ParallelHatchPartMachine pHatch) {
                         parallelHatch = pHatch;
@@ -654,7 +658,7 @@ public class MultiblockControllerMachine extends MetaMachine {
             parallelHatchPos = pos;
             syncDataHolder.markClientSyncFieldDirty("parallelHatchPos");
         }
-        this.parts.sort(getPartSorter());
+        if (seen != null) this.parts.sort(getPartSorter());
         updatePartPositions();
     }
 

@@ -70,6 +70,8 @@ import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -103,7 +105,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     @Getter
     private @Nullable NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> blockModel = null;
     @Getter
-    protected final Map<Property<?>, @Nullable Comparable<?>> modelProperties = new IdentityHashMap<>();
+    protected final Reference2ObjectArrayMap<Property<?>, @Nullable Comparable<?>> modelProperties = new Reference2ObjectArrayMap<>();
     private VoxelShape shape = Shapes.block();
     private RotationState rotationState = RotationState.NON_Y_AXIS;
     /**
@@ -358,7 +360,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
 
     @Tolerate
     public TYPE recipeTypes(GTRecipeType... types) {
-        List<GTRecipeType> typeList = new ArrayList<>();
+        var typeList = new ObjectArrayList<GTRecipeType>();
         Collections.addAll(typeList, this.recipeTypes);
 
         for (int i = 0; i < types.length; i++) {
@@ -590,7 +592,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     }
 
     @Tolerate
-    public TYPE modelProperties(Map<Property<?>, ? extends Comparable<?>> properties) {
+    public TYPE modelProperties(Reference2ObjectMap<Property<?>, ? extends Comparable<?>> properties) {
         this.modelProperties.putAll(properties);
         return getThis();
     }
@@ -656,7 +658,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         definition.setStateDefinition(builder.create(MachineDefinition::defaultRenderState, MachineRenderState::new));
 
         MachineRenderState defaultState = definition.getStateDefinition().any();
-        for (var entry : this.modelProperties.entrySet()) {
+        for (var entry : this.modelProperties.reference2ObjectEntrySet()) {
             if (entry.getValue() == null) continue;
             defaultState = defaultState.setValue((Property) entry.getKey(), (Comparable) entry.getValue());
         }

@@ -39,7 +39,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.*;
 
 /**
@@ -113,7 +112,7 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
     @Getter
     @Setter
     private boolean renderXEIPreview;
-    private final Map<Direction, VoxelShape> cache = new Enum2ObjectMap<>(Direction.class);
+    private final Enum2ObjectMap<Direction, VoxelShape> cache = new Enum2ObjectMap<>(Direction.class);
     @Getter
     @Setter
     private BiConsumer<ItemStack, List<Component>> tooltipBuilder;
@@ -186,7 +185,12 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
 
     public VoxelShape getShape(Direction direction) {
         if (shape.isEmpty() || shape == Shapes.block() || direction == Direction.NORTH) return shape;
-        return this.cache.computeIfAbsent(direction, dir -> ShapeUtils.rotate(shape, dir));
+        var rotated = cache.get(direction);
+        if (rotated == null) {
+            rotated = ShapeUtils.rotate(shape, direction);
+            cache.put(direction, rotated);
+        }
+        return rotated;
     }
 
     @Override
