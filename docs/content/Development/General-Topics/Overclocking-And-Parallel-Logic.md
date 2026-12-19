@@ -28,4 +28,44 @@ title: 超频与并行
             GTRecipeModifiers.BATCH_MODE);
     ```
 
+
+## 机器自带并行
+
+有明确硬件上限的加工机器可以通过 `builtInParallel` 注册上限计算和并行公式。主界面右下角会出现并行设置。默认跟随硬件上限，手动设置从下次启动生效。硬件降级后实际并行受当前上限约束。
+
+??? example "蒸汽碾磨机和蒸汽熔炼炉"
+
+    ```java
+    builder.builtInParallel(SteamParallelMultiblockMachine.class,
+            SteamParallelMultiblockMachine::getMaxParallels,
+            SteamParallelMultiblockMachine::recipeModifier);
+    ```
+
+工业熔炉使用相同入口，按线圈等级计算上限，并将 `BATCH_MODE` 接在并行公式之后。按燃料和目标功率反推并行的发电机、大型燃烧引擎和大型涡轮不显示该设置。
+
+
+## 独立加工线程
+
+!!! warning inline end "现有机型默认单线程，结构尚未开放超线程仓"
+
+每条线程有自己的配方、进度、输入路径和待交付产物。服务器在同一个世界 Tick 内依次推进任务。线程数和单条配方并行数独立设置，整机共用库存与功率预算。例如，整机设置为 16 并行且安装了双线程仓，库存和功率充足时两条线程都能运行 16 并行。若第一条线程用去 32 EU/t，整机预算为 48 EU/t，第二条线程只能使用余下的 16 EU/t。
+
+??? example "给新多方块预留两条线程并允许一个超线程仓"
+
+    ```java
+    builder.recipeThreads(2);
+    ```
+
+    在允许安装舱室的位置加入 `PatternPredicate.hyperthreadHatch()` 作为可选匹配项。如果使用 JSON 结构，可将下面的对象放进该位置的候选列表。
+
+    ```json
+    { "abilities": "hyperthread_hatch", "maxCount": 1 }
+    ```
+
+`recipeThreads` 的参数决定保存和同步时预留的槽位数量，客户端和服务端应使用相同的值。成型时优先读取舱室的 `RecipeThreadSource`，其次读取主机自身提供的实现。两者都没有时仅使用第一条线程。
+
+超线程仓默认禁止不同线程运行同一类型、同一 ID 的配方。开启允许重复后，新任务可以使用其他线程正在运行的配方。关闭重复或减少可用线程时，已经扣料的任务可以完成。
+
+主机材料列表按线程编号逐段排列。Jade 会把产物种类和组件一致、总时长相同、组内进度相差最多 1 Tick 的线程合成一条进度条，并显示 `#1 #3` 等编号。数量和产物排列顺序不影响合条。产物栏汇总所有线程的数量，概率产物按期望值显示。
+
 [配方执行](../Recipe-Logic/Recipe-Execution.md) · [自定义修改器](../../Modpacks/Recipes/Custom-Recipe-Modifiers.md)

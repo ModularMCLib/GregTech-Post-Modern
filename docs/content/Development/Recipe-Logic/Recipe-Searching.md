@@ -21,11 +21,20 @@ title: 配方搜索与索引
 
 `IRecipeCapabilityHolder` 暴露按方向和能力组织的 `RecipeHandlerList`。`RecipeDB` 收集这些处理器的输入并调用能力对应的索引转换器。物品与流体可提供具体值、标签或其他索引表示。同一输入的不同表示组成一组候选。
 
-`RecipeDB.RecipeIterator` 遍历满足索引路径的叶节点，向 `RecipeLogic` 提供候选。机器修改器可以改变原配方内容，最终是否可执行取决于修改后的运行配方、机器条件和处理器模拟。匹配失败的候选可随处理器变化再次检查。 [配方执行](Recipe-Execution.md)
+`RecipeDB.RecipeIterator` 逐个访问符合索引路径的叶节点。`GTRecipeType.findMatchingRecipe` 为候选绑定一条 `InputRoute`，再将独立的运行配方交给调用方判断。拒绝候选时保持库存不变，接受后立即停止搜索。调用方可以在接受时启动加工。工具掉落和矿机后处理可以使用只接收机器参数的重载直接匹配物料。 [配方执行](Recipe-Execution.md)
+
+
+## 根据实际物料生成配方
+
+当已注册的配方都无法启动时，通过 `addCustomRecipeLogic` 注册的逻辑会依次收到当前输入路径的 `InputRoute.Materials`。`items()` 和 `fluids()` 按需列出可用物料。两者都已考虑样板槽、代理、染色和独立模式。
+
+`createCustomRecipe` 在当前世界的主线程上执行。只读物料，返回新建的 `GTRecipe`，或返回 `null` 继续搜索。不要跨调用保存列表，也不要在搜索时扣料。装罐机的 `CannerLogic` 在单件容器副本上试装流体，实际消耗由配方执行流程负责。
 
 
 ## JEI 与 EMI 的展示索引
 
-客户端在 `RecipesUpdatedEvent` 后用已接收的完整配方列表重建各类型的展示数据。空类型也会提交，使删除配方、重载和切换服务器时及时更新。代理配方在客户端根据其来源生成展示定义，使用独立的合成标识。
+客户端处理 `RecipesUpdatedEvent` 时，用完整配方列表重建各类型的展示数据。代理配方根据来源生成展示定义。自定义逻辑通过 `buildRepresentativeRecipes` 的接收器提交演示定义，并在定义上指定分类。
 
-查看器从展示定义读取物品、流体、能耗和条件。多方块结构是单独的预览类别，所需材料按预览选项求解。 [配方展示刷新](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmclib/gtpm/integration/xei/RecipeDisplayReload.java)
+分类和研究索引构建完成后一起发布给 JEI 和 EMI。每轮重载也提交空类型，删除配方和切换服务器时不会保留旧条目。
+
+查看器从展示定义读取物品、流体、能耗和条件。多方块结构是单独的预览类别，所需材料按预览选项求解。 [配方展示刷新](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmc/gtpm/integration/xei/RecipeDisplayReload.java)
