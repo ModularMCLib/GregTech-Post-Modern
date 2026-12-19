@@ -261,6 +261,18 @@ public final class InputRoute implements ISyncAnnotated {
             return left.isEmpty();
         }
 
+        /** One fixed demand has no competing ingredients. The simulated remainder gives the exact run count. */
+        private long singleLimit(Content entry, long amount, long limit) {
+            long requested = amount * limit;
+            List<Content> left = List.of(entry.withAmount(requested));
+            for (var handler : handlers) {
+                if (!(handler instanceof BulkRecipeInput input)) return -1;
+                left = input.extractBulk(left, true);
+                if (left.isEmpty()) return limit;
+            }
+            return (requested - left.getFirst().amount()) / amount;
+        }
+
         private static List<Content> extract(IRecipeHandler<?> handler, GTRecipe recipe, List<Content> demands,
                                              boolean simulate) {
             return handler instanceof BulkRecipeInput input ? input.extractBulk(demands, simulate) :
@@ -322,7 +334,12 @@ public final class InputRoute implements ISyncAnnotated {
                     MathUtils.saturatedMultiplyNonNegative(range.getMaxValue(), entry.units);
             if (amount > 0) {
                 long max = Long.MAX_VALUE / amount;
-                limit = Math.min(limit, entry.isChanced() ? max / runs : max);
+                long copies = entry.isChanced() ? runs : 1;
+                limit = Math.min(limit, max / copies);
+                if (entries.size() == 1 && !targets.ordered && limit > 1) {
+                    long available = targets.singleLimit(entry, amount * copies, limit);
+                    if (available >= 0) return available;
+                }
             }
         }
         long low = 0;

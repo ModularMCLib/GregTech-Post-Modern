@@ -141,6 +141,14 @@ public final class OutputRoute {
         return false;
     }
 
+    /** Only finite native outputs guarantee the exact remaining quantity of one request. */
+    private boolean reportsRemainder() {
+        for (var handler : handlers) {
+            if (!(handler instanceof BulkRecipeOutput) || handler instanceof BufferedRecipeOutput<?, ?>) return false;
+        }
+        return true;
+    }
+
     /** Uses the same routing and simulated placement as the final delivery, trying the full amount first. */
     public static long limit(IRecipeCapabilityHolder holder, GTRecipe recipe, RecipeCapability<?> capability,
                              long limit, boolean tick) {
@@ -149,6 +157,14 @@ public final class OutputRoute {
         var route = select(holder, recipe, capability);
         if (route.layers == null && route.handlers.isEmpty())
             return route.fits(recipe, capability, outputs, tick, 1) ? limit : 0;
+        if (limit > 1 && route.layers == null && outputs.size() == 1 && route.reportsRemainder()) {
+            var unit = RecipeDelivery.maximum(recipe, capability, outputs.getFirst(), tick, 1);
+            if (unit == null) return limit;
+            var total = unit.repeated(capability, limit);
+            var left = route.transfer(recipe, List.of(total), true);
+            if (left.isEmpty()) return limit;
+            return (total.amount() - left.getFirst().amount()) / unit.amount();
+        }
         long low = 0;
         long trial = limit;
         while (low < limit) {
