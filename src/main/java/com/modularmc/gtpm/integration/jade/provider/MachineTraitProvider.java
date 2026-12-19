@@ -10,55 +10,64 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-/**
- * Jade provider which provides info for a machine trait.
- *
- * @param <T>       Machine trait class
- * @param <TagType> Info data tag type
- */
-@ParametersAreNonnullByDefault
-public abstract class MachineTraitProvider<T extends MachineTrait, TagType extends Tag>
-                                          implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+/** Shared identity and trait lookup for Jade tooltips on machine blocks. */
+@NullMarked
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
+public abstract class MachineTraitProvider<T extends MachineTrait> implements IBlockComponentProvider {
 
     @Getter
     private final ResourceLocation uid;
-    public final MachineTraitType<T> traitType;
+    private final MachineTraitType<T> traitType;
 
-    protected MachineTraitProvider(ResourceLocation uid, MachineTraitType<T> type) {
-        this.uid = uid;
-        this.traitType = type;
+    /** Client providers read the machine's synchronized trait directly. */
+    protected final @Nullable T getTrait(BlockAccessor block) {
+        return block.getBlockEntity() instanceof MetaMachine machine ? machine.getTrait(traitType) : null;
     }
 
-    @Override
-    @SuppressWarnings("unchecked")
-    public void appendTooltip(ITooltip iTooltip, BlockAccessor block, IPluginConfig iPluginConfig) {
-        var be = block.getBlockEntity();
-        if (be == null || !block.getServerData().contains(uid.toString(), CompoundTag.TAG_COMPOUND)) return;
+    /** Only providers that need additional server state participate in Jade's data requests. */
+    public abstract static class WithServerData<T extends MachineTrait, D extends Tag>
+                                               extends MachineTraitProvider<T>
+                                               implements IServerDataProvider<BlockAccessor> {
 
-        var serverData = block.getServerData().getCompound(uid.toString());
-        addTooltip((TagType) serverData, iTooltip, block.getPlayer(), block, be, iPluginConfig);
-    }
+        private final String key;
+        private final Class<D> dataType;
 
-    @Override
-    public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
-        var be = blockAccessor.getBlockEntity();
-        if (be instanceof MetaMachine machine) {
-            T t = machine.getTrait(traitType);
-            if (t != null) compoundTag.put(uid.toString(), write(t));
+        protected WithServerData(ResourceLocation uid, MachineTraitType<T> type, Class<D> dataType) {
+            super(uid, type);
+            this.key = uid.toString();
+            this.dataType = dataType;
         }
+
+        @Override
+        public final void appendTooltip(ITooltip tooltip, BlockAccessor block, IPluginConfig config) {
+            var entity = block.getBlockEntity();
+            if (entity == null) return;
+            var data = block.getServerData().get(key);
+            if (dataType.isInstance(data)) {
+                addTooltip(dataType.cast(data), tooltip, block.getPlayer(), block, entity, config);
+            }
+        }
+
+        @Override
+        public final void appendServerData(CompoundTag data, BlockAccessor block) {
+            var trait = getTrait(block);
+            if (trait != null) data.put(key, write(trait));
+        }
+
+        protected abstract D write(T trait);
+
+        protected abstract void addTooltip(D data, ITooltip tooltip, Player player, BlockAccessor block,
+                                           BlockEntity blockEntity, IPluginConfig config);
     }
-
-    protected abstract TagType write(T trait);
-
-    protected abstract void addTooltip(TagType data, ITooltip tooltip, Player player, BlockAccessor block,
-                                       BlockEntity blockEntity, IPluginConfig config);
 }

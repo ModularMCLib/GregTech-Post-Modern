@@ -140,6 +140,7 @@ public class GTJadePlugin implements IWailaPlugin {
                 new ControllableBlockProvider(),
                 new RecipeLogicProvider(),
                 new ParallelProvider(),
+                new RecipeOutputProvider(),
                 new MultiblockStructureProvider(),
                 new MaintenanceBlockProvider(),
                 new ExhaustVentBlockProvider(),
@@ -155,7 +156,6 @@ public class GTJadePlugin implements IWailaPlugin {
                 new EnergyConverterModeProvider(),
                 new BatteryStorageInfoProvider(),
                 new CableBlockProvider());
-        registration.registerBlockComponent(new RecipeOutputProvider(), MetaMachineBlock.class);
 
         if (GTPM.MODS.AE2.isLoaded()) {
             register(registration, new MEPatternBufferProvider(), new MEPatternBufferProxyProvider());
@@ -173,7 +173,7 @@ public class GTJadePlugin implements IWailaPlugin {
 
             if (provider instanceof MachineInfoProvider<?, ?> machineInfoProvider)
                 clazz = machineInfoProvider.machineType;
-            if (provider instanceof MachineTraitProvider<?, ?>) clazz = MetaMachine.class;
+            if (provider instanceof MachineTraitProvider.WithServerData<?, ?>) clazz = MetaMachine.class;
 
             reg.registerBlockDataProvider(provider, clazz);
         }
@@ -182,7 +182,7 @@ public class GTJadePlugin implements IWailaPlugin {
     public static void register(IWailaClientRegistration reg, IBlockComponentProvider... providers) {
         for (var provider : providers) {
             Class<? extends Block> clazz = Block.class;
-            if (provider instanceof MachineInfoProvider<?, ?> || provider instanceof MachineTraitProvider<?, ?>) {
+            if (provider instanceof MachineInfoProvider<?, ?> || provider instanceof MachineTraitProvider<?>) {
                 clazz = MetaMachineBlock.class;
             }
             reg.registerBlockComponent(provider, clazz);

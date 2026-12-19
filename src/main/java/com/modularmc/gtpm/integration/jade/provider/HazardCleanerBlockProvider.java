@@ -19,10 +19,11 @@ import snownee.jade.api.config.IPluginConfig;
 @Trans(key = "gtpm.jade.cleaned_this_second",
        source = "Cleaned hazard: %s/s",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "污染清理速率：%s/s"))
-public class HazardCleanerBlockProvider extends MachineTraitProvider<EnvironmentalHazardCleanerTrait, FloatTag> {
+public class HazardCleanerBlockProvider extends
+                                        MachineTraitProvider.WithServerData<EnvironmentalHazardCleanerTrait, FloatTag> {
 
     public HazardCleanerBlockProvider() {
-        super(GTPM.id("hazard_cleaner_provider"), EnvironmentalHazardCleanerTrait.TYPE);
+        super(GTPM.id("hazard_cleaner_provider"), EnvironmentalHazardCleanerTrait.TYPE, FloatTag.class);
     }
 
     @Override

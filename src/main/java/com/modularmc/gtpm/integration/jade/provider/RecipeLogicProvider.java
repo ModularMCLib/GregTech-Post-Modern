@@ -61,10 +61,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " (%s) ")),
                })
 @ParametersAreNonnullByDefault
-public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, CompoundTag> {
+public class RecipeLogicProvider extends MachineTraitProvider.WithServerData<RecipeLogic, CompoundTag> {
 
     public RecipeLogicProvider() {
-        super(GTPM.id("recipe_logic_provider"), RecipeLogic.TYPE);
+        super(GTPM.id("recipe_logic_provider"), RecipeLogic.TYPE, CompoundTag.class);
     }
 
     @Override
