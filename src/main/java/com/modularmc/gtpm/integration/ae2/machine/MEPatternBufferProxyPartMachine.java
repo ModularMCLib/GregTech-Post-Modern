@@ -6,13 +6,14 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.fancy.IFancyUIProvider;
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
+import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.part.TieredIOPartMachine;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.data.GTDataComponents;
-import com.modularmc.gtpm.integration.ae2.machine.trait.ProxySlotRecipeHandler;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
@@ -30,8 +31,8 @@ import java.util.List;
 public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
                                              implements IDataStickInteractable {
 
-    @Getter
-    private final ProxySlotRecipeHandler proxySlotRecipeHandler;
+    private List<RecipeHandlerList> ports = List.of();
+    private @Nullable TickableSubscription resolveSubscription;
 
     @SaveField
     @Getter
@@ -39,65 +40,90 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
     private @Nullable BlockPos bufferPos;
 
     private @Nullable MEPatternBufferPartMachine buffer = null;
-    private boolean bufferResolved = false;
 
     public MEPatternBufferProxyPartMachine(BlockEntityCreationInfo info) {
         super(info, GTValues.LuV, IO.IN);
-        proxySlotRecipeHandler = new ProxySlotRecipeHandler(this, MEPatternBufferPartMachine.MAX_PATTERN_COUNT);
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        if (!isRemote()) this.setBuffer(bufferPos);
+        if (!isRemote()) replaceResolvedBuffer(resolveBuffer());
+    }
+
+    @Override
+    public void onUnload() {
+        unsubscribe(resolveSubscription);
+        resolveSubscription = null;
+        if (buffer != null) buffer.removeProxy(this);
+        ports = List.of();
+        buffer = null;
+        super.onUnload();
     }
 
     @Override
     public List<RecipeHandlerList> getRecipeHandlers() {
-        return proxySlotRecipeHandler.getProxySlotHandlers();
+        return ports;
     }
 
     public void setBuffer(@Nullable BlockPos pos) {
-        bufferPos = pos;
-        replaceResolvedBuffer(resolveBuffer(pos));
+        bufferPos = pos == null ? null : pos.immutable();
+        replaceResolvedBuffer(resolveBuffer());
+        markAsChanged();
     }
 
     @Nullable
     public MEPatternBufferPartMachine getBuffer() {
-        MEPatternBufferPartMachine resolved = resolveBuffer(bufferPos);
-        if (!bufferResolved || resolved != buffer) {
-            replaceResolvedBuffer(resolved);
-        }
+        var resolved = resolveBuffer();
+        if (resolved != buffer) replaceResolvedBuffer(resolved);
         return buffer;
     }
 
-    private @Nullable MEPatternBufferPartMachine resolveBuffer(@Nullable BlockPos pos) {
+    public boolean isLinkedTo(MEPatternBufferPartMachine source) {
+        return buffer == source;
+    }
+
+    void bufferUnloaded(MEPatternBufferPartMachine source) {
+        if (buffer == source) replaceResolvedBuffer(null);
+    }
+
+    private @Nullable MEPatternBufferPartMachine resolveBuffer() {
         var level = getLevel();
-        if (level == null || pos == null) {
-            return null;
-        }
-        if (MetaMachine.getMachine(level, pos) instanceof MEPatternBufferPartMachine machine) {
-            return machine;
-        }
-        return null;
+        if (level == null || bufferPos == null || !level.hasChunkAt(bufferPos)) return null;
+        return MetaMachine.getMachine(level, bufferPos) instanceof MEPatternBufferPartMachine machine &&
+                !machine.isRemoved() ? machine : null;
     }
 
     private void replaceResolvedBuffer(@Nullable MEPatternBufferPartMachine resolved) {
-        MEPatternBufferPartMachine previous = buffer;
-        if (previous == resolved && bufferResolved) {
-            return;
-        }
-        if (previous != null) {
-            previous.removeProxy(this);
-        }
-        proxySlotRecipeHandler.clearProxy();
-        buffer = resolved;
-        bufferResolved = true;
-        if (resolved != null) {
-            resolved.addProxy(this);
+        if (buffer != resolved) {
+            if (buffer != null) buffer.removeProxy(this);
+            buffer = resolved;
+            if (buffer != null) buffer.addProxy(this);
             if (!isRemote()) {
-                proxySlotRecipeHandler.updateProxy(resolved);
+                ports = buffer == null ? List.of() : buffer.getInternalRecipeHandler().forProxy(this);
+                for (var controller : getControllers()) {
+                    if (controller instanceof WorkableMultiblockMachine machine) machine.refreshRecipePorts();
+                }
             }
+        }
+        // A linked buffer can load after its proxy. Never force a chunk load to resolve it.
+        if (!isRemote() && bufferPos != null && resolved == null && !isRemoved()) {
+            if (resolveSubscription == null) resolveSubscription = subscribeServerTick(this::retryLink);
+        } else {
+            unsubscribe(resolveSubscription);
+            resolveSubscription = null;
+        }
+    }
+
+    private void retryLink() {
+        if (getOffsetTimer() % 20 == 0) getBuffer();
+    }
+
+    @Override
+    public void onPaintingColorChanged(int color) {
+        for (var controller : getControllers()) {
+            if (controller instanceof WorkableMultiblockMachine machine)
+                machine.getRecipeLogic().onRecipeHandlerChanged();
         }
     }
 

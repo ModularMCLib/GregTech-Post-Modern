@@ -86,6 +86,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 import org.jetbrains.annotations.VisibleForTesting;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -158,6 +159,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     @Getter
     @SaveField
     protected final InternalSlot[] internalInventory = new InternalSlot[MAX_PATTERN_COUNT];
+    @SaveField
+    private long[] patternRevisions = new long[MAX_PATTERN_COUNT];
 
     private final BiMap<IPatternDetails, InternalSlot> detailsSlotMap = HashBiMap.create(MAX_PATTERN_COUNT);
 
@@ -182,8 +185,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         super(info, IO.IN);
         patternInventory.setOnContentsChanged(() -> getSyncDataHolder().markClientSyncFieldDirty("patternInventory"));
         this.patternInventory.setFilter(stack -> stack.getItem() instanceof EncodedPatternItem<?>);
+        long initialRevision = GTValues.RNG.nextLong();
         for (int i = 0; i < this.internalInventory.length; i++) {
             this.internalInventory[i] = new InternalSlot();
+            patternRevisions[i] = initialRevision;
         }
         getMainNode().addService(ICraftingProvider.class, this);
         this.shareInventory = attachTrait(new NotifiableItemStackHandler(9, IO.IN, IO.NONE));
@@ -195,6 +200,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     public void onLoad() {
         super.onLoad();
         if (!isRemote()) {
+            if (patternRevisions.length != MAX_PATTERN_COUNT) {
+                patternRevisions = new long[MAX_PATTERN_COUNT];
+                Arrays.fill(patternRevisions, GTValues.RNG.nextLong());
+            }
             for (int i = 0; i < patternInventory.getSlots(); i++) {
                 var pattern = patternInventory.getStackInSlot(i);
                 var patternDetails = PatternDetailsHelper.decodePattern(pattern, getLevel());
@@ -204,6 +213,16 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             }
             needPatternSync = true;
         }
+    }
+
+    @Override
+    public void onUnload() {
+        for (var proxy : List.copyOf(proxyMachines)) proxy.bufferUnloaded(this);
+        super.onUnload();
+    }
+
+    public long getPatternRevision(int index) {
+        return patternRevisions[index];
     }
 
     @Override
@@ -277,6 +296,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         Set<MEPatternBufferProxyPartMachine> resolvedProxies = new ReferenceOpenHashSet<>();
         Set<BlockPos> stalePositions = new ObjectOpenHashSet<>();
         for (var pos : List.copyOf(proxies)) {
+            if (!level.hasChunkAt(pos)) continue;
             MetaMachine machine = MetaMachine.getMachine(level, pos);
             if (machine instanceof MEPatternBufferProxyPartMachine proxy) {
                 if (proxy.getBuffer() == this) {
@@ -312,8 +332,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         if (newPatternDetails != null) {
             detailsSlotMap.forcePut(newPatternDetails, internalInv);
         }
-        if (oldPatternDetails != null && !oldPatternDetails.equals(newPatternDetails)) {
-            internalInv.refund();
+        if (!Objects.equals(oldPatternDetails, newPatternDetails)) {
+            patternRevisions[index]++;
+            if (oldPatternDetails != null) internalInv.refund();
+            internalInv.onContentsChanged();
         }
 
         needPatternSync = true;

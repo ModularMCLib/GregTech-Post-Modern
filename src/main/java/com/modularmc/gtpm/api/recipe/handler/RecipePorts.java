@@ -11,8 +11,11 @@ import com.modularmc.gtpm.utils.ISubscription;
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import lombok.Getter;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -27,6 +30,7 @@ public final class RecipePorts implements IRecipeCapabilityHolder {
     private final Enum2ObjectMap<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat = new Enum2ObjectMap<>(
             IO.class);
     private final ObjectArrayList<ISubscription> subscriptions = new ObjectArrayList<>();
+    private @Nullable ReferenceOpenHashSet<IRecipeHandler<?>> patternHandlers;
 
     /** A placement followed by chunk load can announce the same machine twice without an intervening unload. */
     public void reload(IRecipeLogicMachine machine) {
@@ -45,8 +49,26 @@ public final class RecipePorts implements IRecipeCapabilityHolder {
     }
 
     public void bind(RecipeHandlerList handlers, IRecipeLogicMachine machine) {
-        addHandlerList(handlers);
-        track(handlers.subscribe(machine.getRecipeLogic()::onRecipeHandlerChanged));
+        if (!(handlers instanceof PatternInput)) {
+            addHandlerList(handlers);
+            track(handlers.subscribe(machine.getRecipeLogic()::onRecipeHandlerChanged));
+            return;
+        }
+
+        // Keep each colored entry, but index and listen to a shared or proxied inventory only once.
+        capabilitiesProxy.computeIfAbsent(IO.IN, io -> new ObjectArrayList<>()).add(handlers);
+        var flat = capabilitiesFlat.computeIfAbsent(IO.IN, io -> new Reference2ObjectOpenHashMap<>());
+        if (patternHandlers == null) patternHandlers = new ReferenceOpenHashSet<>();
+        for (var entry : handlers.getHandlerMap().entrySet()) {
+            var inputs = flat.computeIfAbsent(entry.getKey(), cap -> new ObjectArrayList<>());
+            for (var handler : entry.getValue()) {
+                if (!patternHandlers.add(handler)) continue;
+                inputs.add(handler);
+                if (handler instanceof IRecipeHandlerTrait<?> trait) {
+                    track(trait.addChangedListener(machine.getRecipeLogic()::onRecipeHandlerChanged));
+                }
+            }
+        }
     }
 
     public void track(ISubscription subscription) {
@@ -58,5 +80,6 @@ public final class RecipePorts implements IRecipeCapabilityHolder {
         subscriptions.clear();
         capabilitiesProxy.clear();
         capabilitiesFlat.clear();
+        if (patternHandlers != null) patternHandlers.clear();
     }
 }

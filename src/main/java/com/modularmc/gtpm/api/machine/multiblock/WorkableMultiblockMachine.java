@@ -196,6 +196,14 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         rebuildRecipeHandlers();
     }
 
+    /** Rebinds after a part changes its backing storage, without interrupting an in-flight job. */
+    public final void refreshRecipePorts() {
+        if (!isFormed()) return;
+        rebuildRecipeHandlers();
+        recipeLogic.markLastRecipeDirty();
+        recipeLogic.onRecipeHandlerChanged();
+    }
+
     private void rebuildRecipeHandlers() {
         activeBlocks = collectActiveBlocks();
         recipePorts.clear();

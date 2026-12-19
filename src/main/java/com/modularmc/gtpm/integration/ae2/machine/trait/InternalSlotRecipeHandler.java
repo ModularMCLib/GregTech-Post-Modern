@@ -1,20 +1,25 @@
 package com.modularmc.gtpm.integration.ae2.machine.trait;
 
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.handler.PatternInput;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine.InternalSlot;
+import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferProxyPartMachine;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
 
 import java.util.List;
@@ -22,42 +27,87 @@ import java.util.List;
 public final class InternalSlotRecipeHandler {
 
     @Getter
-    private final List<RecipeHandlerList> slotHandlers;
+    private final ObjectList<RecipeHandlerList> slotHandlers;
 
     public InternalSlotRecipeHandler(MEPatternBufferPartMachine buffer, InternalSlot[] slots) {
         this.slotHandlers = new ObjectArrayList<>(slots.length);
         for (int i = 0; i < slots.length; i++) {
-            var rhl = new SlotRHL(buffer, slots[i], i);
-            slotHandlers.add(rhl);
+            var slot = slots[i];
+            var item = buffer.attachTrait(new SlotItemRecipeHandler(slot, i));
+            var fluid = buffer.attachTrait(new SlotFluidRecipeHandler(slot, i));
+            slot.setOnContentsChanged(() -> {
+                item.notifyListeners();
+                fluid.notifyListeners();
+            });
+            slotHandlers.add(new SlotPort(buffer, buffer, i, item, fluid));
         }
     }
 
-    @Getter
-    protected static class SlotRHL extends RecipeHandlerList {
+    /** The proxy contributes only a colored entry point. All resource handlers belong to the real buffer. */
+    public ObjectList<RecipeHandlerList> forProxy(MEPatternBufferProxyPartMachine proxy) {
+        var ports = new ObjectArrayList<RecipeHandlerList>(slotHandlers.size());
+        for (var handler : slotHandlers) {
+            var slot = (SlotPort) handler;
+            ports.add(new SlotPort(proxy, slot.buffer, slot.index, slot.item, slot.fluid));
+        }
+        return ports;
+    }
 
-        private final SlotItemRecipeHandler itemRecipeHandler;
-        private final SlotFluidRecipeHandler fluidRecipeHandler;
+    private static final class SlotPort extends RecipeHandlerList implements PatternInput {
 
-        public SlotRHL(MEPatternBufferPartMachine buffer, InternalSlot slot, int idx) {
+        private final MetaMachine entry;
+        private final MEPatternBufferPartMachine buffer;
+        private final int index;
+        private final SlotItemRecipeHandler item;
+        private final SlotFluidRecipeHandler fluid;
+
+        private SlotPort(MetaMachine entry, MEPatternBufferPartMachine buffer, int index,
+                         SlotItemRecipeHandler item, SlotFluidRecipeHandler fluid) {
             super(IO.IN);
-            itemRecipeHandler = buffer.attachTrait(new SlotItemRecipeHandler(slot, idx));
-            fluidRecipeHandler = buffer.attachTrait(new SlotFluidRecipeHandler(slot, idx));
-            slot.setOnContentsChanged(() -> {
-                itemRecipeHandler.notifyListeners();
-                fluidRecipeHandler.notifyListeners();
-            });
-            addHandlers(itemRecipeHandler, fluidRecipeHandler, buffer.getCircuitInventory(),
-                    buffer.getShareInventory(), buffer.getShareTank());
-            this.setGroup(RecipeHandlerGroupDistinctness.BUS_DISTINCT);
+            this.entry = entry;
+            this.buffer = buffer;
+            this.index = index;
+            this.item = item;
+            this.fluid = fluid;
+            addHandlers(item, fluid, buffer.getCircuitInventory(), buffer.getShareInventory(), buffer.getShareTank());
+            setGroup(RecipeHandlerGroupDistinctness.BUS_DISTINCT);
         }
 
         @Override
-        public boolean isDistinct() {
-            return true;
+        public int getColor() {
+            return entry.getPaintingColor();
         }
 
         @Override
-        public void setDistinct(boolean ignored, boolean notify) {}
+        public BlockPos entry() {
+            return entry.getBlockPos();
+        }
+
+        @Override
+        public BlockPos source() {
+            return buffer.getBlockPos();
+        }
+
+        @Override
+        public int slot() {
+            return index;
+        }
+
+        @Override
+        public long revision() {
+            return buffer.getPatternRevision(index);
+        }
+
+        @Override
+        public boolean available() {
+            return !entry.isRemoved() && !buffer.isRemoved() &&
+                    (entry == buffer || ((MEPatternBufferProxyPartMachine) entry).isLinkedTo(buffer));
+        }
+
+        @Override
+        public boolean occupied() {
+            return !item.slot.isItemEmpty() || !fluid.slot.isFluidEmpty();
+        }
     }
 
     @Getter
