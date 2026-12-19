@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -14,6 +15,8 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.delivery.BufferedRecipeOutput;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
@@ -169,7 +172,8 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
                 "gtpm.gui.me_network.online" : "gtpm.gui.me_network.offline");
     }
 
-    private class InaccessibleInfiniteTank extends NotifiableFluidTank {
+    private class InaccessibleInfiniteTank extends NotifiableFluidTank
+                                           implements BufferedRecipeOutput<SizedFluidIngredient, AEFluidKey> {
 
         FluidStorageDelegate storage;
 
@@ -178,11 +182,6 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
             internalBuffer.setOnContentsChanged(this::onContentsChanged);
             storage = (FluidStorageDelegate) getStorages()[0];
             allowSameFluids = true;
-        }
-
-        @Override
-        public int getTanks() {
-            return 128;
         }
 
         @Override
@@ -221,29 +220,29 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
         }
 
         @Override
+        public AEFluidKey outputKey(SizedFluidIngredient resource) {
+            var ingredient = resource.ingredient();
+            if (ingredient instanceof IntProviderFluidIngredient provider) ingredient = provider.getInner();
+            return AEFluidKey.of(ingredient.getStacks()[0]);
+        }
+
+        @Override
+        public int outputAmount(SizedFluidIngredient resource) {
+            return resource.ingredient() instanceof IntProviderFluidIngredient provider ?
+                    provider.getCountProvider().sample(GTValues.RNG) : resource.amount();
+        }
+
+        @Override
+        public long acceptOutput(AEFluidKey key, long amount) {
+            return internalBuffer.addOutput(key, amount);
+        }
+
+        @Override
         public List<SizedFluidIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedFluidIngredient> left,
                                                             boolean simulate) {
             if (io != IO.OUT) return left;
-            FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
-            for (var it = left.listIterator(); it.hasNext();) {
-                var ingredient = it.next();
-                if (ingredient.ingredient().hasNoFluids()) {
-                    it.remove();
-                    continue;
-                }
-
-                var fluids = ingredient.getFluids();
-                if (fluids.length == 0 || fluids[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-                FluidStack output = fluids[0];
-                int remainingAmount = ingredient.amount() - storage.fill(output, action);
-
-                if (remainingAmount > 0) it.set(new SizedFluidIngredient(ingredient.ingredient(), remainingAmount));
-                else it.remove();
-            }
-            return left;
+            if (!simulate) acceptAll(left);
+            return List.of();
         }
     }
 

@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -12,6 +13,9 @@ import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
+import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.delivery.BufferedRecipeOutput;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
@@ -33,6 +37,7 @@ import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 import appeng.api.config.Actionable;
 import appeng.api.stacks.AEItemKey;
@@ -186,11 +191,40 @@ public class MEOutputBusPartMachine extends MEBusPartMachine {
                 "gtpm.gui.me_network.online" : "gtpm.gui.me_network.offline");
     }
 
-    private class InaccessibleInfiniteHandler extends NotifiableItemStackHandler {
+    private class InaccessibleInfiniteHandler extends NotifiableItemStackHandler
+                                              implements BufferedRecipeOutput<SizedIngredient, AEItemKey> {
 
         public InaccessibleInfiniteHandler() {
             super(1, IO.OUT, IO.NONE, ItemStackHandlerDelegate::new);
             internalBuffer.setOnContentsChanged(this::onContentsChanged);
+        }
+
+        @Override
+        public AEItemKey outputKey(SizedIngredient resource) {
+            var ingredient = resource.ingredient();
+            if (ingredient.getCustomIngredient() instanceof IntProviderIngredient provider) {
+                ingredient = provider.getInner();
+            }
+            return AEItemKey.of(ingredient.getItems()[0]);
+        }
+
+        @Override
+        public int outputAmount(SizedIngredient resource) {
+            return resource.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider ?
+                    provider.getCountProvider().sample(GTValues.RNG) : resource.count();
+        }
+
+        @Override
+        public long acceptOutput(AEItemKey key, long amount) {
+            return internalBuffer.addOutput(key, amount);
+        }
+
+        @Override
+        public List<SizedIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedIngredient> left,
+                                                       boolean simulate) {
+            if (io != IO.OUT) return left;
+            if (!simulate) acceptAll(left);
+            return List.of();
         }
 
         @Override
@@ -215,11 +249,6 @@ public class MEOutputBusPartMachine extends MEBusPartMachine {
         // Necessary for InaccessibleInfiniteHandler
         public ItemStackHandlerDelegate(Integer integer) {
             super();
-        }
-
-        @Override
-        public int getSlots() {
-            return Short.MAX_VALUE;
         }
 
         @Override
