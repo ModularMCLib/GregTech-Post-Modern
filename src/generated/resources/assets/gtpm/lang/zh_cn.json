@@ -3517,7 +3517,7 @@
     "gtpm.multiblock.preview.tooltip.tier_group_selected": "等级组：%s",
     "gtpm.multiblock.preview.tooltip.tier_value": "选择严格合法等级",
     "gtpm.multiblock.preview.tooltip.tier_value_selected": "精确等级候选：%s（%s）",
-    "gtpm.multiblock.preview.zoom": "使用鼠标滚轮或右键拖拽以缩放",
+    "gtpm.multiblock.preview.zoom": "滚轮缩放，中键拖动以平移",
     "gtpm.multiblock.primitive_blast_furnace.bronze.description": "土高炉是一种在游戏前期用来生产钢的多方块结构。尽管它不是很快，却能为你的发展提供钢材。",
     "gtpm.multiblock.primitive_water_pump.description": "原始水泵是一台前蒸汽时代的多方块设施，每秒进行一次水资源收集，每秒的收集量取决于其所处的生物群系。水泵输出仓以及 §8ULV§r 和 §7LV§r 的输出仓均可用于该设施，输出仓的等级越高，水资源的产出量也越高。产出量遵循的公式为：生物群系系数 * 输出仓倍数。",
     "gtpm.multiblock.primitive_water_pump.extra1.0": "生物群系系数：",

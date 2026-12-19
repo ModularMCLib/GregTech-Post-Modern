@@ -3517,7 +3517,7 @@
     "gtpm.multiblock.preview.tooltip.tier_group_selected": "Tier group: %s",
     "gtpm.multiblock.preview.tooltip.tier_value": "Select an exact legal tier",
     "gtpm.multiblock.preview.tooltip.tier_value_selected": "Exact tier candidate: %s (%s)",
-    "gtpm.multiblock.preview.zoom": "Use mousewheel or right-click + drag to zoom",
+    "gtpm.multiblock.preview.zoom": "Scroll to zoom, or middle-click and drag to pan",
     "gtpm.multiblock.primitive_blast_furnace.bronze.description": "The Primitive Blast Furnace (PBF) is a multiblock structure used for cooking steel in the early game. Although not very fast, it will provide you with steel for your first setups.",
     "gtpm.multiblock.primitive_water_pump.description": "The Primitive Water Pump is a pre-Steam Era multiblock that collects water once per second, depending on the Biome it is in. It can use a Pump, ULV, or LV Output Hatch, increasing the amount of water per tier. Follows the formula: Biome Coefficient * Hatch Multiplier.",
     "gtpm.multiblock.primitive_water_pump.extra1.0": "Biome Coefficient:",
