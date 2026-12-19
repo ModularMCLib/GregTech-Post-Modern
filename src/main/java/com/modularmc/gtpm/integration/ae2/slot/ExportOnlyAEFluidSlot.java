@@ -125,19 +125,9 @@ public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot implements IFluidHan
 
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
-        if (this.stock == null || !(this.stock.what() instanceof AEFluidKey fluidKey)) {
-            return FluidStack.EMPTY;
-        }
-        int drained = (int) Math.min(this.stock.amount(), maxDrain);
-        FluidStack result = fluidKey.toStack(drained);
-        if (action.execute()) {
-            this.stock = new GenericStack(this.stock.what(), this.stock.amount() - drained);
-            if (this.stock.amount() == 0) {
-                this.stock = null;
-            }
-            onContentsChanged();
-        }
-        return result;
+        if (maxDrain <= 0 || stock == null || !(stock.what() instanceof AEFluidKey key)) return FluidStack.EMPTY;
+        int taken = (int) extractAmount(maxDrain, action.simulate());
+        return taken == 0 ? FluidStack.EMPTY : key.toStack(taken);
     }
 
     @Override

@@ -65,7 +65,7 @@ public interface BufferedRecipeOutput<T, K> extends IRecipeHandler<T> {
     default List<T> route(List<?> outputs, boolean simulate) {
         var products = new ObjectArrayList<Content>(outputs.size());
         for (var resource : outputs) {
-            var product = RecipeDelivery.resolve(new Content(resource, 1, 1, 0), simulate);
+            var product = new Content(resource, 1, 1, 0).resolve(simulate);
             if (product != null) products.add(product);
         }
         var rejected = deposit(products, simulate);

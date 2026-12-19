@@ -5,6 +5,8 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.handler.BulkRecipeInput;
 import com.modularmc.gtpm.api.recipe.handler.PatternInput;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
@@ -12,9 +14,7 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine.Int
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferProxyPartMachine;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -115,7 +115,8 @@ public final class InternalSlotRecipeHandler {
     }
 
     @Getter
-    private static class SlotItemRecipeHandler extends NotifiableRecipeHandlerTrait<SizedIngredient> {
+    private static class SlotItemRecipeHandler extends NotifiableRecipeHandlerTrait<SizedIngredient>
+                                               implements BulkRecipeInput {
 
         public static final MachineTraitType<SlotItemRecipeHandler> TYPE = new MachineTraitType<>(
                 SlotItemRecipeHandler.class);
@@ -146,18 +147,24 @@ public final class InternalSlotRecipeHandler {
         }
 
         @Override
+        public List<Content> extractBulk(List<Content> demands, boolean simulate) {
+            return slot.extractItems(demands, simulate);
+        }
+
+        @Override
         public List<Object> getContents() {
-            return new ObjectArrayList<>(slot.getItems());
+            return slot.itemContents();
         }
 
         @Override
         public double getTotalContentAmount() {
-            return slot.getItems().stream().mapToLong(ItemStack::getCount).sum();
+            return slot.itemAmount();
         }
     }
 
     @Getter
-    private static class SlotFluidRecipeHandler extends NotifiableRecipeHandlerTrait<SizedFluidIngredient> {
+    private static class SlotFluidRecipeHandler extends NotifiableRecipeHandlerTrait<SizedFluidIngredient>
+                                                implements BulkRecipeInput {
 
         public static final MachineTraitType<SlotFluidRecipeHandler> TYPE = new MachineTraitType<>(
                 SlotFluidRecipeHandler.class);
@@ -188,13 +195,18 @@ public final class InternalSlotRecipeHandler {
         }
 
         @Override
+        public List<Content> extractBulk(List<Content> demands, boolean simulate) {
+            return slot.extractFluids(demands, simulate);
+        }
+
+        @Override
         public List<Object> getContents() {
-            return new ObjectArrayList<>(slot.getFluids());
+            return slot.fluidContents();
         }
 
         @Override
         public double getTotalContentAmount() {
-            return slot.getFluids().stream().mapToLong(FluidStack::getAmount).sum();
+            return slot.fluidAmount();
         }
     }
 }

@@ -107,7 +107,7 @@ public final class RecipeRunner {
         ObjectArrayList<Content> sampled = null;
         for (int i = 0; i < rolled.size(); i++) {
             var value = rolled.get(i);
-            var output = RecipeDelivery.resolve(value, false);
+            var output = value.resolve(false);
             if (sampled == null) {
                 if (output == value) continue;
                 sampled = new ObjectArrayList<>(rolled.size());

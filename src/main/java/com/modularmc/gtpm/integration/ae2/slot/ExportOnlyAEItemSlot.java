@@ -89,20 +89,10 @@ public class ExportOnlyAEItemSlot extends ExportOnlyAESlot implements IItemHandl
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (slot == 0 && this.stock != null) {
-            int extracted = (int) Math.min(this.stock.amount(), amount);
-            if (!(this.stock.what() instanceof AEItemKey itemKey)) return ItemStack.EMPTY;
-            ItemStack result = itemKey.toStack(extracted);
-            if (!simulate) {
-                this.stock = ExportOnlyAESlot.copy(this.stock, this.stock.amount() - extracted);
-                if (this.stock.amount() == 0) {
-                    this.stock = null;
-                }
-            }
-            onContentsChanged();
-            return result;
-        }
-        return ItemStack.EMPTY;
+        if (slot != 0 || amount <= 0 || stock == null || !(stock.what() instanceof AEItemKey key))
+            return ItemStack.EMPTY;
+        int taken = (int) extractAmount(amount, simulate);
+        return taken == 0 ? ItemStack.EMPTY : key.toStack(taken);
     }
 
     public void onContentsChanged() {

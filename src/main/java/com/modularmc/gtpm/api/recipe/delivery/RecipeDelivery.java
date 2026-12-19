@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.recipe.delivery;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
@@ -26,14 +25,6 @@ public final class RecipeDelivery {
 
     private RecipeDelivery() {}
 
-    /** Samples only on execution. The maximum is used to reserve capacity in a simulation. */
-    public static @Nullable Content resolve(Content output, boolean simulate) {
-        var provider = output.range();
-        if (provider == null) return output;
-        int amount = simulate ? provider.getMaxValue() : provider.sample(GTValues.RNG);
-        return amount <= 0 ? null : output.withAmount(MathUtils.saturatedMultiplyNonNegative(amount, output.units));
-    }
-
     /** Fixed amounts already include the job's runs. Chance rolls still refer to a single unscaled run. */
     static @Nullable Content maximum(GTRecipe recipe, RecipeCapability<?> capability, Content entry,
                                      boolean tick, int multiplier) {
@@ -45,7 +36,7 @@ public final class RecipeDelivery {
                 return null;
             copies = MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), multiplier);
         }
-        var maximum = resolve(entry, true);
+        var maximum = entry.resolve(true);
         return maximum == null ? null : maximum.repeated(capability, copies);
     }
 

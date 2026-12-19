@@ -3,6 +3,7 @@ package com.modularmc.gtpm.integration.ae2.slot;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
@@ -87,6 +88,16 @@ public class ExportOnlyAEItemList extends NotifiableItemStackHandler implements 
     public List<SizedIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedIngredient> left,
                                                    boolean simulate) {
         return NotifiableItemStackHandler.handleRecipe(io, recipe, left, simulate, this.handlerIO, getHandler());
+    }
+
+    @Override
+    public List<Content> extractBulk(List<Content> demands, boolean simulate) {
+        if (!simulate) beginTransfer();
+        try {
+            return ExportOnlyAESlot.extractBulk(inventory, demands, simulate);
+        } finally {
+            if (!simulate) endTransfer();
+        }
     }
 
     @Override

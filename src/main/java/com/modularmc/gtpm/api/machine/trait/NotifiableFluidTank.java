@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.BulkRecipeOutput;
+import com.modularmc.gtpm.api.recipe.handler.BulkRecipeInput;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -30,7 +32,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluidIngredient>
-                                 implements BulkRecipeOutput, ICapabilityTrait, IFluidHandlerModifiable,
+                                 implements BulkRecipeInput, BulkRecipeOutput, ICapabilityTrait,
+                                 IFluidHandlerModifiable,
                                  FluidExportSource {
 
     public static final MachineTraitType<NotifiableFluidTank> TYPE = new MachineTraitType<>(NotifiableFluidTank.class);
@@ -99,23 +102,55 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
 
     @Override
     public List<Content> insertBulk(List<Content> products, boolean simulate) {
-        if (!handlerIO.support(IO.OUT)) return products;
+        return transferBulk(IO.OUT, products, simulate);
+    }
+
+    @Override
+    public List<Content> extractBulk(List<Content> demands, boolean simulate) {
+        return transferBulk(IO.IN, demands, simulate);
+    }
+
+    private List<Content> transferBulk(IO io, List<Content> entries, boolean simulate) {
+        if (!handlerIO.support(io)) return entries;
         if (!simulate) beginTransfer();
         try {
-            var left = new ObjectArrayList<Content>(products.size());
-            FluidStack[] preview = simulate && products.size() > 1 ? new FluidStack[storages.length] : null;
+            ObjectArrayList<Content> left = null;
+            FluidStack[] preview = simulate && entries.size() > 1 ? new FluidStack[storages.length] : null;
             var action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
-            for (var product : products) {
-                var stacks = ((SizedFluidIngredient) product.content).ingredient().getStacks();
-                if (stacks.length == 0 || stacks[0].isEmpty()) continue;
-                long amount = product.amount();
-                long remaining = fillOutput(stacks[0], amount, action, preview);
-                if (remaining > 0) left.add(remaining == amount ? product : product.withAmount(remaining));
+            for (var entry : entries) {
+                var fluid = ((SizedFluidIngredient) entry.content).ingredient();
+                long amount = entry.amount();
+                long remaining;
+                if (io == IO.IN) {
+                    if (fluid.hasNoFluids()) continue;
+                    remaining = extractInput(fluid, amount, action, preview);
+                } else {
+                    var stacks = fluid.getStacks();
+                    if (stacks.length == 0 || stacks[0].isEmpty()) continue;
+                    remaining = fillOutput(stacks[0], amount, action, preview);
+                }
+                if (remaining == 0) continue;
+                if (left == null) left = new ObjectArrayList<>(entries.size());
+                left.add(remaining == amount ? entry : entry.withAmount(remaining));
             }
-            return left;
+            return left == null ? List.of() : left;
         } finally {
             if (!simulate) endTransfer();
         }
+    }
+
+    private long extractInput(FluidIngredient fluid, long amount, FluidAction action, FluidStack @Nullable [] preview) {
+        for (int tank = 0; tank < storages.length && amount > 0; tank++) {
+            FluidStack current = preview != null && preview[tank] != null ? preview[tank] :
+                    getFluidInTank(tank);
+            if (current.isEmpty() || !fluid.test(current)) continue;
+            int drained = storages[tank].drain((int) Math.min(current.getAmount(), amount), action).getAmount();
+            if (preview != null && drained > 0) {
+                preview[tank] = current.copyWithAmount(current.getAmount() - drained);
+            }
+            amount -= drained;
+        }
+        return amount;
     }
 
     @Override
@@ -157,16 +192,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
                 }
                 amount -= fillInternal(stacks[0].copyWithAmount(amount), action, preview);
             } else {
-                for (int tank = 0; tank < storages.length && amount > 0; tank++) {
-                    FluidStack current = preview != null && preview[tank] != null ? preview[tank] :
-                            getFluidInTank(tank);
-                    if (current.isEmpty() || !fluid.test(current)) continue;
-                    int drained = storages[tank].drain(Math.min(current.getAmount(), amount), action).getAmount();
-                    if (preview != null && drained > 0) {
-                        preview[tank] = current.copyWithAmount(current.getAmount() - drained);
-                    }
-                    amount -= drained;
-                }
+                amount = (int) extractInput(fluid, amount, action, preview);
             }
             if (amount == 0) it.remove();
             else if (amount != ingredient.amount() || fluid != ingredient.ingredient()) {

@@ -9,8 +9,6 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
-import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
-import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
 
@@ -20,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -216,8 +213,10 @@ public final class InputRoute implements ISyncAnnotated {
 
         private boolean transfer(GTRecipe recipe, List<Content> entries, boolean simulate, int parallel) {
             requests.clear();
+            ObjectArrayList<Content> bulk = null;
             for (int i = 0; i < entries.size(); i++) {
-                var entry = entries.get(i);
+                var entry = entries.get(i).resolve(simulate);
+                if (entry == null) continue;
                 if (simulate && (parallel > 1 || entry.isChanced()) && entry.chance != 0 &&
                         !(entry.content instanceof SizedIngredient item &&
                                 item.ingredient().getCustomIngredient() instanceof IntCircuitIngredient)) {
@@ -225,23 +224,47 @@ public final class InputRoute implements ISyncAnnotated {
                             MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), parallel) : parallel;
                     entry = entry.repeated(capability, copies);
                 }
-                if (entry.units != 1) return false;
                 if (ordered) {
                     int index = entry.portIndex < 0 ? i : entry.portIndex;
-                    if (index >= handlers.size() || !handlers.get(index)
-                            .handleRecipe(IO.IN, recipe, List.of(entry.content), simulate).isEmpty())
-                        return false;
-                } else {
+                    if (index >= handlers.size()) return false;
+                    var handler = handlers.get(index);
+                    var left = entry.units == 1 ?
+                            handler.handleRecipe(IO.IN, recipe, List.of(entry.content), simulate) :
+                            extract(handler, recipe, List.of(entry), simulate);
+                    if (!left.isEmpty()) return false;
+                } else if (bulk == null && entry.units == 1) {
                     requests.add(entry.content);
+                } else {
+                    // Keep the sized fast path until the first wide demand. Earlier entries must still
+                    // compete with it in the same simulation, including non-consumable catalysts.
+                    if (bulk == null) {
+                        bulk = new ObjectArrayList<>(entries.size());
+                        for (var request : requests) bulk.add(new Content(request, 1, 1, 0));
+                    }
+                    bulk.add(entry);
                 }
             }
             if (ordered) return true;
+            if (bulk != null) {
+                List<Content> left = bulk;
+                for (var handler : handlers) {
+                    left = extract(handler, recipe, left, simulate);
+                    if (left.isEmpty()) return true;
+                }
+                return false;
+            }
             List<?> left = requests;
             for (var handler : handlers) {
                 if (left.isEmpty()) break;
                 left = handler.handleRecipe(IO.IN, recipe, left, simulate);
             }
             return left.isEmpty();
+        }
+
+        private static List<Content> extract(IRecipeHandler<?> handler, GTRecipe recipe, List<Content> demands,
+                                             boolean simulate) {
+            return handler instanceof BulkRecipeInput input ? input.extractBulk(demands, simulate) :
+                    handler.handleSized(IO.IN, recipe, demands, simulate);
         }
     }
 
@@ -291,22 +314,15 @@ public final class InputRoute implements ISyncAnnotated {
         long runs = recipe.getTotalRuns();
         if (runs < 1) return 0;
         for (var entry : entries) {
-            if (entry.units != 1) return 0;
-            if (entry.chance == 0) continue;
-            int amount;
-            if (entry.content instanceof SizedIngredient item) {
-                var custom = item.ingredient().getCustomIngredient();
-                if (custom instanceof IntCircuitIngredient) continue;
-                amount = custom instanceof IntProviderIngredient provider ? provider.getCountProvider().getMaxValue() :
-                        item.count();
-            } else {
-                var fluid = (SizedFluidIngredient) entry.content;
-                amount = fluid.ingredient() instanceof IntProviderFluidIngredient provider ?
-                        provider.getCountProvider().getMaxValue() : fluid.amount();
-            }
+            if (entry.chance == 0 || entry.content instanceof SizedIngredient item &&
+                    item.ingredient().getCustomIngredient() instanceof IntCircuitIngredient)
+                continue;
+            var range = entry.range();
+            long amount = range == null ? entry.amount() :
+                    MathUtils.saturatedMultiplyNonNegative(range.getMaxValue(), entry.units);
             if (amount > 0) {
-                int max = Integer.MAX_VALUE / amount;
-                limit = Math.min(limit, entry.isChanced() ? (int) (max / runs) : max);
+                long max = Long.MAX_VALUE / amount;
+                limit = (int) Math.min(limit, entry.isChanced() ? max / runs : max);
             }
         }
         int low = 0;

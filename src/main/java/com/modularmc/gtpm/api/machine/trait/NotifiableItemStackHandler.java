@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.BulkRecipeOutput;
+import com.modularmc.gtpm.api.recipe.handler.BulkRecipeInput;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -16,6 +17,7 @@ import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -32,7 +34,8 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<SizedIngredient>
-                                        implements BulkRecipeOutput, ICapabilityTrait, IItemHandlerModifiable,
+                                        implements BulkRecipeInput, BulkRecipeOutput, ICapabilityTrait,
+                                        IItemHandlerModifiable,
                                         ItemExportSource {
 
     public static final MachineTraitType<NotifiableItemStackHandler> TYPE = new MachineTraitType<>(
@@ -91,22 +94,53 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
 
     @Override
     public List<Content> insertBulk(List<Content> products, boolean simulate) {
-        if (!handlerIO.support(IO.OUT)) return products;
+        return transferBulk(IO.OUT, products, simulate);
+    }
+
+    @Override
+    public List<Content> extractBulk(List<Content> demands, boolean simulate) {
+        return transferBulk(IO.IN, demands, simulate);
+    }
+
+    private List<Content> transferBulk(IO io, List<Content> entries, boolean simulate) {
+        if (!handlerIO.support(io)) return entries;
         if (!simulate) beginTransfer();
         try {
-            var left = new ObjectArrayList<Content>(products.size());
-            ItemStack[] preview = simulate && products.size() > 1 ? new ItemStack[storage.getSlots()] : null;
-            for (var product : products) {
-                var stacks = ((SizedIngredient) product.content).ingredient().getItems();
-                if (stacks.length == 0 || stacks[0].isEmpty()) continue;
-                long amount = product.amount();
-                long remaining = insertOutput(storage, stacks[0], amount, simulate, preview);
-                if (remaining > 0) left.add(remaining == amount ? product : product.withAmount(remaining));
+            ObjectArrayList<Content> left = null;
+            ItemStack[] preview = simulate && entries.size() > 1 ? new ItemStack[storage.getSlots()] : null;
+            for (var entry : entries) {
+                var item = ((SizedIngredient) entry.content).ingredient();
+                long amount = entry.amount();
+                long remaining;
+                if (io == IO.IN) {
+                    if (item.hasNoItems()) continue;
+                    remaining = extractInput(storage, item, amount, simulate, preview);
+                } else {
+                    var stacks = item.getItems();
+                    if (stacks.length == 0 || stacks[0].isEmpty()) continue;
+                    remaining = insertOutput(storage, stacks[0], amount, simulate, preview);
+                }
+                if (remaining == 0) continue;
+                if (left == null) left = new ObjectArrayList<>(entries.size());
+                left.add(remaining == amount ? entry : entry.withAmount(remaining));
             }
-            return left;
+            return left == null ? List.of() : left;
         } finally {
             if (!simulate) endTransfer();
         }
+    }
+
+    private static long extractInput(CustomItemStackHandler storage, Ingredient item, long amount,
+                                     boolean simulate, ItemStack @Nullable [] preview) {
+        for (int slot = 0; slot < storage.getSlots() && amount > 0; slot++) {
+            var current = preview != null && preview[slot] != null ? preview[slot] :
+                    storage.getStackInSlot(slot);
+            if (current.isEmpty() || !item.test(current)) continue;
+            int taken = storage.extractItem(slot, (int) Math.min(current.getCount(), amount), simulate).getCount();
+            if (preview != null && taken > 0) preview[slot] = current.copyWithCount(current.getCount() - taken);
+            amount -= taken;
+        }
+        return amount;
     }
 
     @Override
@@ -151,14 +185,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                 }
                 amount = (int) insertOutput(storage, stacks[0], amount, simulate, preview);
             } else {
-                for (int slot = 0; slot < storage.getSlots() && amount > 0; slot++) {
-                    var current = preview != null && preview[slot] != null ? preview[slot] :
-                            storage.getStackInSlot(slot);
-                    if (current.isEmpty() || !item.test(current)) continue;
-                    int taken = storage.extractItem(slot, Math.min(current.getCount(), amount), simulate).getCount();
-                    if (preview != null && taken > 0) preview[slot] = current.copyWithCount(current.getCount() - taken);
-                    amount -= taken;
-                }
+                amount = (int) extractInput(storage, item, amount, simulate, preview);
             }
             if (amount == 0) it.remove();
             else if (amount != ingredient.count() || item != ingredient.ingredient()) {

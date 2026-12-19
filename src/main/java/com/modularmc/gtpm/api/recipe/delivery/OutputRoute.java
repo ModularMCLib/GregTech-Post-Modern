@@ -107,7 +107,7 @@ public final class OutputRoute {
             } else if (handler instanceof BulkRecipeOutput bulk && needsBulk(remaining)) {
                 remaining = bulk.insertBulk(remaining, simulate);
             } else {
-                remaining = offerSized(handler, recipe, remaining, simulate);
+                remaining = handler.handleSized(IO.OUT, recipe, remaining, simulate);
             }
         }
         return remaining;
@@ -139,28 +139,6 @@ public final class OutputRoute {
     private static boolean needsBulk(List<Content> entries) {
         for (var entry : entries) if (entry.units > 1) return true;
         return false;
-    }
-
-    /** A sized-only endpoint receives at most one bounded request per product, with excess retained for later ports. */
-    private static List<Content> offerSized(IRecipeHandler<?> handler, GTRecipe recipe, List<Content> entries,
-                                            boolean simulate) {
-        var requests = new ObjectArrayList<>(entries.size());
-        ObjectArrayList<Content> pending = null;
-        for (var entry : entries) {
-            if (entry.units == 1) {
-                requests.add(entry.content);
-            } else {
-                requests.add(entry.withAmount(Integer.MAX_VALUE).content);
-                if (pending == null) pending = new ObjectArrayList<>();
-                pending.add(entry.withAmount(entry.amount() - Integer.MAX_VALUE));
-            }
-        }
-        var left = handler.handleRecipe(IO.OUT, recipe, requests, simulate);
-        if (!left.isEmpty()) {
-            if (pending == null) pending = new ObjectArrayList<>(left.size());
-            for (var resource : left) pending.add(new Content(resource, 1, 1, 0));
-        }
-        return pending == null ? List.of() : pending;
     }
 
     /** Uses the same routing and simulated placement as the final delivery, trying the full amount first. */

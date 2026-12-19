@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.recipe.content;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
@@ -144,6 +145,14 @@ public class Content {
         return copyChanced(capability, ContentModifier.multiplier(times));
     }
 
+    /** Uses the maximum during planning. Execution samples a ranged input or output exactly once. */
+    public @Nullable Content resolve(boolean simulate) {
+        var provider = range();
+        if (provider == null) return this;
+        int amount = simulate ? provider.getMaxValue() : provider.sample(GTValues.RNG);
+        return amount <= 0 ? null : withAmount(MathUtils.saturatedMultiplyNonNegative(amount, units));
+    }
+
     /** Unscaled provider, or null for a fixed product. Does not advance the random source. */
     public @Nullable IntProvider range() {
         if (content instanceof SizedIngredient item &&
@@ -161,7 +170,7 @@ public class Content {
         return MathUtils.saturatedMultiplyNonNegative(amount, units);
     }
 
-    /** Materializes one fixed output without splitting a logical entry into extra rolls or output layers. */
+    /** Materializes one fixed amount without splitting a logical entry into extra rolls or output layers. */
     public Content withAmount(long amount) {
         int size = amount > Integer.MAX_VALUE ? 1 : (int) amount;
         Object scaled;

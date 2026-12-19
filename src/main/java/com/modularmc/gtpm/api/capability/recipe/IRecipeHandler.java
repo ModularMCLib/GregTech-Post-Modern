@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.capability.recipe;
 
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
@@ -66,6 +67,31 @@ public interface IRecipeHandler<K> extends IFilteredHandler<K> {
     }
 
     RecipeCapability<K> getCapability();
+
+    /**
+     * Adapts resolved items or fluids to the sized API on the level thread. Each non-null entry is offered
+     * once per port. The returned remainder includes any excess, even when the bounded request was accepted.
+     * Borrows the recipe and entries. Simulation never changes storage. A shortage does not throw.
+     */
+    default List<Content> handleSized(IO io, GTRecipe recipe, List<Content> entries, boolean simulate) {
+        var requests = new ObjectArrayList<>(entries.size());
+        ObjectArrayList<Content> pending = null;
+        for (var entry : entries) {
+            if (entry.units == 1) {
+                requests.add(entry.content);
+            } else {
+                requests.add(entry.withAmount(Integer.MAX_VALUE).content);
+                if (pending == null) pending = new ObjectArrayList<>();
+                pending.add(entry.withAmount(entry.amount() - Integer.MAX_VALUE));
+            }
+        }
+        var left = handleRecipe(io, recipe, requests, simulate);
+        if (!left.isEmpty()) {
+            if (pending == null) pending = new ObjectArrayList<>(left.size());
+            for (var resource : left) pending.add(new Content(resource, 1, 1, 0));
+        }
+        return pending == null ? List.of() : pending;
+    }
 
     /**
      * Invoked on the owning level thread. The caller retains its request list. A handler may replace or remove
