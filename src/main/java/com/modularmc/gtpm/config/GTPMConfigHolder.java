@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.config;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.client.bloom.BloomType;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -781,20 +780,6 @@ public class GTPMConfigHolder {
         @Trans(source = "ownerOPBypass",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "跳过所有权检查的最低权限等级"))
         public int ownerOPBypass = Commands.LEVEL_GAMEMASTERS;
-
-        /**
-         * <strong>Addons mods should not reference this config directly.</strong>
-         * Use {@link GTCEuAPI#isHighTier()} instead.
-         */
-        @Configurable
-        @Configurable.Comment({ "If High Tier (>UV-tier) GT content should be registered.",
-                "Items and Machines enabled with this config will have missing recipes by default.",
-                "This is intended for modpack developers only, and is not playable without custom tweaks or addons.",
-                "Other mods can override this to true, regardless of the config file.",
-                "Default: false" })
-        @Trans(source = "highTierContent",
-               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "极高电压内容"))
-        public boolean highTierContent = false;
 
         @Configurable
         @Configurable.Comment({ "Whether the Assembly Line should require the item inputs to be in order.",

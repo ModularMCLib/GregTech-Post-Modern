@@ -1830,7 +1830,6 @@
     "config.gtpm.option.hideFacadesInRecipeViewer": "hideFacadesInRecipeViewer",
     "config.gtpm.option.hideFilledCellsInRecipeViewer": "hideFilledCellsInRecipeViewer",
     "config.gtpm.option.hideOreProcessingDiagrams": "hideOreProcessingDiagrams",
-    "config.gtpm.option.highTierContent": "highTierContent",
     "config.gtpm.option.hpLiquidBoilerBaseOutput": "hpLiquidBoilerBaseOutput",
     "config.gtpm.option.hpSolarBoilerBaseOutput": "hpSolarBoilerBaseOutput",
     "config.gtpm.option.hpSolidBoilerBaseOutput": "hpSolidBoilerBaseOutput",

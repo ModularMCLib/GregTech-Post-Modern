@@ -8,25 +8,10 @@
         "gtpm:luv_electric_piston",
         "gtpm:zpm_electric_piston",
         "gtpm:uv_electric_piston",
-        {
-            "id": "gtpm:uhv_electric_piston",
-            "required": false
-        },
-        {
-            "id": "gtpm:uev_electric_piston",
-            "required": false
-        },
-        {
-            "id": "gtpm:uiv_electric_piston",
-            "required": false
-        },
-        {
-            "id": "gtpm:uxv_electric_piston",
-            "required": false
-        },
-        {
-            "id": "gtpm:opv_electric_piston",
-            "required": false
-        }
+        "gtpm:uhv_electric_piston",
+        "gtpm:uev_electric_piston",
+        "gtpm:uiv_electric_piston",
+        "gtpm:uxv_electric_piston",
+        "gtpm:opv_electric_piston"
     ]
 }

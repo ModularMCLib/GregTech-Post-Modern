@@ -8,25 +8,10 @@
         "gtpm:luv_emitter",
         "gtpm:zpm_emitter",
         "gtpm:uv_emitter",
-        {
-            "id": "gtpm:uhv_emitter",
-            "required": false
-        },
-        {
-            "id": "gtpm:uev_emitter",
-            "required": false
-        },
-        {
-            "id": "gtpm:uiv_emitter",
-            "required": false
-        },
-        {
-            "id": "gtpm:uxv_emitter",
-            "required": false
-        },
-        {
-            "id": "gtpm:opv_emitter",
-            "required": false
-        }
+        "gtpm:uhv_emitter",
+        "gtpm:uev_emitter",
+        "gtpm:uiv_emitter",
+        "gtpm:uxv_emitter",
+        "gtpm:opv_emitter"
     ]
 }

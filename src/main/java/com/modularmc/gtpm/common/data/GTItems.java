@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.cover.filter.*;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
@@ -1212,41 +1211,36 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r电动马达"))
             .tag(CustomTags.ELECTRIC_MOTORS)
             .register();
-    public static ItemEntry<Item> ELECTRIC_MOTOR_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_electric_motor", Item::new)
-                    .localization(text -> text
-                            .source("UHV Electric Motor")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r电动马达"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_MOTOR_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_electric_motor", Item::new)
-                    .localization(text -> text
-                            .source("UEV Electric Motor")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r电动马达"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_MOTOR_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_electric_motor", Item::new)
-                    .localization(text -> text
-                            .source("UIV Electric Motor")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r电动马达"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_MOTOR_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_electric_motor", Item::new)
-                    .localization(text -> text
-                            .source("UXV Electric Motor")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r电动马达"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_MOTOR_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_electric_motor", Item::new)
-                    .localization(text -> text
-                            .source("OpV Electric Motor")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动马达"))
-                    .register() :
-            null;
+    public static ItemEntry<Item> ELECTRIC_MOTOR_UHV = REGISTRATE.item("uhv_electric_motor", Item::new)
+            .localization(text -> text
+                    .source("UHV Electric Motor")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r电动马达"))
+            .tag(CustomTags.ELECTRIC_MOTORS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_MOTOR_UEV = REGISTRATE.item("uev_electric_motor", Item::new)
+            .localization(text -> text
+                    .source("UEV Electric Motor")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r电动马达"))
+            .tag(CustomTags.ELECTRIC_MOTORS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_MOTOR_UIV = REGISTRATE.item("uiv_electric_motor", Item::new)
+            .localization(text -> text
+                    .source("UIV Electric Motor")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r电动马达"))
+            .tag(CustomTags.ELECTRIC_MOTORS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_MOTOR_UXV = REGISTRATE.item("uxv_electric_motor", Item::new)
+            .localization(text -> text
+                    .source("UXV Electric Motor")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r电动马达"))
+            .tag(CustomTags.ELECTRIC_MOTORS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_MOTOR_OpV = REGISTRATE.item("opv_electric_motor", Item::new)
+            .localization(text -> text
+                    .source("OpV Electric Motor")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动马达"))
+            .tag(CustomTags.ELECTRIC_MOTORS)
+            .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_LV = REGISTRATE.item("lv_electric_pump", ComponentItem::new)
             .tips(ItemTooltips.pump(GTValues.LV))
@@ -1316,55 +1310,50 @@ public class GTItems {
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
 
-    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_electric_pump", ComponentItem::new)
-                    .tips(ItemTooltips.pump(GTValues.UHV))
-                    .localization(text -> text
-                            .source("UHV Electric Pump")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r电动泵"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[8])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UHV = REGISTRATE.item("uhv_electric_pump", ComponentItem::new)
+            .tips(ItemTooltips.pump(GTValues.UHV))
+            .localization(text -> text
+                    .source("UHV Electric Pump")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r电动泵"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[8])))
+            .tag(CustomTags.ELECTRIC_PUMPS)
+            .register();
 
-    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_electric_pump", ComponentItem::new)
-                    .tips(ItemTooltips.pump(GTValues.UEV))
-                    .localization(text -> text
-                            .source("UEV Electric Pump")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r电动泵"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[9])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UEV = REGISTRATE.item("uev_electric_pump", ComponentItem::new)
+            .tips(ItemTooltips.pump(GTValues.UEV))
+            .localization(text -> text
+                    .source("UEV Electric Pump")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r电动泵"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[9])))
+            .tag(CustomTags.ELECTRIC_PUMPS)
+            .register();
 
-    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_electric_pump", ComponentItem::new)
-                    .tips(ItemTooltips.pump(GTValues.UIV))
-                    .localization(text -> text
-                            .source("UIV Electric Pump")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r电动泵"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[10])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UIV = REGISTRATE.item("uiv_electric_pump", ComponentItem::new)
+            .tips(ItemTooltips.pump(GTValues.UIV))
+            .localization(text -> text
+                    .source("UIV Electric Pump")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r电动泵"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[10])))
+            .tag(CustomTags.ELECTRIC_PUMPS)
+            .register();
 
-    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_electric_pump", ComponentItem::new)
-                    .tips(ItemTooltips.pump(GTValues.UXV))
-                    .localization(text -> text
-                            .source("UXV Electric Pump")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r§r电动泵"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[11])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UXV = REGISTRATE.item("uxv_electric_pump", ComponentItem::new)
+            .tips(ItemTooltips.pump(GTValues.UXV))
+            .localization(text -> text
+                    .source("UXV Electric Pump")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r§r电动泵"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[11])))
+            .tag(CustomTags.ELECTRIC_PUMPS)
+            .register();
 
-    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_electric_pump", ComponentItem::new)
-                    .tips(ItemTooltips.pump(GTValues.OpV))
-                    .localization(text -> text
-                            .source("OpV Electric Pump")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动泵"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[12])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_OpV = REGISTRATE.item("opv_electric_pump", ComponentItem::new)
+            .tips(ItemTooltips.pump(GTValues.OpV))
+            .localization(text -> text
+                    .source("OpV Electric Pump")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动泵"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[12])))
+            .tag(CustomTags.ELECTRIC_PUMPS)
+            .register();
 
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_LV = REGISTRATE
             .item("lv_fluid_regulator", ComponentItem::new)
@@ -1438,51 +1427,51 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[7])))
             .tag(CustomTags.FLUID_REGULATORS)
             .register();
-    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_fluid_regulator", ComponentItem::new)
-                    .tips(ItemTooltips.regulator(GTValues.UHV))
-                    .localization(text -> text
-                            .source("UHV Fluid Regulator")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r流体校准器"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[8])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_fluid_regulator", ComponentItem::new)
-                    .tips(ItemTooltips.regulator(GTValues.UEV))
-                    .localization(text -> text
-                            .source("UEV Fluid Regulator")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r流体校准器"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[9])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_fluid_regulator", ComponentItem::new)
-                    .tips(ItemTooltips.regulator(GTValues.UIV))
-                    .localization(text -> text
-                            .source("UIV Fluid Regulator")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r流体校准器"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[10])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_fluid_regulator", ComponentItem::new)
-                    .tips(ItemTooltips.regulator(GTValues.UXV))
-                    .localization(text -> text
-                            .source("UXV Fluid Regulator")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r流体校准器"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[11])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> FLUID_REGULATOR_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_fluid_regulator", ComponentItem::new)
-                    .tips(ItemTooltips.regulator(GTValues.OpV))
-                    .localization(text -> text
-                            .source("OpV Fluid Regulator")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r流体校准器"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[12])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UHV = REGISTRATE
+            .item("uhv_fluid_regulator", ComponentItem::new)
+            .tips(ItemTooltips.regulator(GTValues.UHV))
+            .localization(text -> text
+                    .source("UHV Fluid Regulator")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r流体校准器"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[8])))
+            .tag(CustomTags.FLUID_REGULATORS)
+            .register();
+    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UEV = REGISTRATE
+            .item("uev_fluid_regulator", ComponentItem::new)
+            .tips(ItemTooltips.regulator(GTValues.UEV))
+            .localization(text -> text
+                    .source("UEV Fluid Regulator")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r流体校准器"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[9])))
+            .tag(CustomTags.FLUID_REGULATORS)
+            .register();
+    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UIV = REGISTRATE
+            .item("uiv_fluid_regulator", ComponentItem::new)
+            .tips(ItemTooltips.regulator(GTValues.UIV))
+            .localization(text -> text
+                    .source("UIV Fluid Regulator")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r流体校准器"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[10])))
+            .tag(CustomTags.FLUID_REGULATORS)
+            .register();
+    public static ItemEntry<ComponentItem> FLUID_REGULATOR_UXV = REGISTRATE
+            .item("uxv_fluid_regulator", ComponentItem::new)
+            .tips(ItemTooltips.regulator(GTValues.UXV))
+            .localization(text -> text
+                    .source("UXV Fluid Regulator")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r流体校准器"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[11])))
+            .tag(CustomTags.FLUID_REGULATORS)
+            .register();
+    public static ItemEntry<ComponentItem> FLUID_REGULATOR_OpV = REGISTRATE
+            .item("opv_fluid_regulator", ComponentItem::new)
+            .tips(ItemTooltips.regulator(GTValues.OpV))
+            .localization(text -> text
+                    .source("OpV Fluid Regulator")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r流体校准器"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_REGULATORS[12])))
+            .tag(CustomTags.FLUID_REGULATORS)
+            .register();
 
     public static ItemEntry<ComponentItem> DYNAMITE = REGISTRATE.item("dynamite", ComponentItem::new)
             .localization(text -> text
@@ -1564,51 +1553,51 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[7])))
             .tag(CustomTags.CONVEYOR_MODULES)
             .register();
-    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_conveyor_module", ComponentItem::new)
-                    .tips(ItemTooltips.conveyor(GTValues.UHV))
-                    .localization(text -> text
-                            .source("UHV Conveyor Module")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r传送带"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[8])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_conveyor_module", ComponentItem::new)
-                    .tips(ItemTooltips.conveyor(GTValues.UEV))
-                    .localization(text -> text
-                            .source("UEV Conveyor Module")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r传送带"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[9])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_conveyor_module", ComponentItem::new)
-                    .tips(ItemTooltips.conveyor(GTValues.UIV))
-                    .localization(text -> text
-                            .source("UIV Conveyor Module")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r传送带"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[10])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_conveyor_module", ComponentItem::new)
-                    .tips(ItemTooltips.conveyor(GTValues.UXV))
-                    .localization(text -> text
-                            .source("UXV Conveyor Module")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r传送带"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[11])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_conveyor_module", ComponentItem::new)
-                    .tips(ItemTooltips.conveyor(GTValues.OpV))
-                    .localization(text -> text
-                            .source("OpV Conveyor Module")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r传送带"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[12])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UHV = REGISTRATE
+            .item("uhv_conveyor_module", ComponentItem::new)
+            .tips(ItemTooltips.conveyor(GTValues.UHV))
+            .localization(text -> text
+                    .source("UHV Conveyor Module")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r传送带"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[8])))
+            .tag(CustomTags.CONVEYOR_MODULES)
+            .register();
+    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UEV = REGISTRATE
+            .item("uev_conveyor_module", ComponentItem::new)
+            .tips(ItemTooltips.conveyor(GTValues.UEV))
+            .localization(text -> text
+                    .source("UEV Conveyor Module")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r传送带"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[9])))
+            .tag(CustomTags.CONVEYOR_MODULES)
+            .register();
+    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UIV = REGISTRATE
+            .item("uiv_conveyor_module", ComponentItem::new)
+            .tips(ItemTooltips.conveyor(GTValues.UIV))
+            .localization(text -> text
+                    .source("UIV Conveyor Module")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r传送带"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[10])))
+            .tag(CustomTags.CONVEYOR_MODULES)
+            .register();
+    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UXV = REGISTRATE
+            .item("uxv_conveyor_module", ComponentItem::new)
+            .tips(ItemTooltips.conveyor(GTValues.UXV))
+            .localization(text -> text
+                    .source("UXV Conveyor Module")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r传送带"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[11])))
+            .tag(CustomTags.CONVEYOR_MODULES)
+            .register();
+    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_OpV = REGISTRATE
+            .item("opv_conveyor_module", ComponentItem::new)
+            .tips(ItemTooltips.conveyor(GTValues.OpV))
+            .localization(text -> text
+                    .source("OpV Conveyor Module")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r传送带"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[12])))
+            .tag(CustomTags.CONVEYOR_MODULES)
+            .register();
 
     public static ItemEntry<Item> ELECTRIC_PISTON_LV = REGISTRATE.item("lv_electric_piston", Item::new)
             .localization(text -> text
@@ -1658,41 +1647,36 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r电力活塞"))
             .tag(CustomTags.ELECTRIC_PISTONS)
             .register();
-    public static ItemEntry<Item> ELECTRIC_PISTON_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_electric_piston", Item::new)
-                    .localization(text -> text
-                            .source("UHV Electric Piston")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r电力活塞"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_PISTON_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_electric_piston", Item::new)
-                    .localization(text -> text
-                            .source("UEV Electric Piston")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r电力活塞"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_PISTON_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_electric_piston", Item::new)
-                    .localization(text -> text
-                            .source("UIV Electric Piston")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r电力活塞"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_PISTON_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_electric_piston", Item::new)
-                    .localization(text -> text
-                            .source("UXV Electric Piston")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r电力活塞"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> ELECTRIC_PISTON_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_electric_piston", Item::new)
-                    .localization(text -> text
-                            .source("OpV Electric Piston")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电力活塞"))
-                    .register() :
-            null;
+    public static ItemEntry<Item> ELECTRIC_PISTON_UHV = REGISTRATE.item("uhv_electric_piston", Item::new)
+            .localization(text -> text
+                    .source("UHV Electric Piston")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r电力活塞"))
+            .tag(CustomTags.ELECTRIC_PISTONS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_PISTON_UEV = REGISTRATE.item("uev_electric_piston", Item::new)
+            .localization(text -> text
+                    .source("UEV Electric Piston")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r电力活塞"))
+            .tag(CustomTags.ELECTRIC_PISTONS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_PISTON_UIV = REGISTRATE.item("uiv_electric_piston", Item::new)
+            .localization(text -> text
+                    .source("UIV Electric Piston")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r电力活塞"))
+            .tag(CustomTags.ELECTRIC_PISTONS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_PISTON_UXV = REGISTRATE.item("uxv_electric_piston", Item::new)
+            .localization(text -> text
+                    .source("UXV Electric Piston")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r电力活塞"))
+            .tag(CustomTags.ELECTRIC_PISTONS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_PISTON_OpV = REGISTRATE.item("opv_electric_piston", Item::new)
+            .localization(text -> text
+                    .source("OpV Electric Piston")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电力活塞"))
+            .tag(CustomTags.ELECTRIC_PISTONS)
+            .register();
 
     public static ItemEntry<ComponentItem> ROBOT_ARM_LV = REGISTRATE.item("lv_robot_arm", ComponentItem::new)
             .tips(ItemTooltips.robotArm(GTValues.LV))
@@ -1758,51 +1742,46 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[7])))
             .tag(CustomTags.ROBOT_ARMS)
             .register();
-    public static ItemEntry<ComponentItem> ROBOT_ARM_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_robot_arm", ComponentItem::new)
-                    .tips(ItemTooltips.robotArm(GTValues.UHV))
-                    .localization(text -> text
-                            .source("UHV Robot Arm")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r机械臂"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[8])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> ROBOT_ARM_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_robot_arm", ComponentItem::new)
-                    .tips(ItemTooltips.robotArm(GTValues.UEV))
-                    .localization(text -> text
-                            .source("UEV Robot Arm")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r机械臂"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[9])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> ROBOT_ARM_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_robot_arm", ComponentItem::new)
-                    .tips(ItemTooltips.robotArm(GTValues.UIV))
-                    .localization(text -> text
-                            .source("UIV Robot Arm")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r机械臂"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[10])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> ROBOT_ARM_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_robot_arm", ComponentItem::new)
-                    .tips(ItemTooltips.robotArm(GTValues.UXV))
-                    .localization(text -> text
-                            .source("UXV Robot Arm")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r机械臂"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[11])))
-                    .register() :
-            null;
-    public static ItemEntry<ComponentItem> ROBOT_ARM_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_robot_arm", ComponentItem::new)
-                    .tips(ItemTooltips.robotArm(GTValues.OpV))
-                    .localization(text -> text
-                            .source("OpV Robot Arm")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r机械臂"))
-                    .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[12])))
-                    .register() :
-            null;
+    public static ItemEntry<ComponentItem> ROBOT_ARM_UHV = REGISTRATE.item("uhv_robot_arm", ComponentItem::new)
+            .tips(ItemTooltips.robotArm(GTValues.UHV))
+            .localization(text -> text
+                    .source("UHV Robot Arm")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r机械臂"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[8])))
+            .tag(CustomTags.ROBOT_ARMS)
+            .register();
+    public static ItemEntry<ComponentItem> ROBOT_ARM_UEV = REGISTRATE.item("uev_robot_arm", ComponentItem::new)
+            .tips(ItemTooltips.robotArm(GTValues.UEV))
+            .localization(text -> text
+                    .source("UEV Robot Arm")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r机械臂"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[9])))
+            .tag(CustomTags.ROBOT_ARMS)
+            .register();
+    public static ItemEntry<ComponentItem> ROBOT_ARM_UIV = REGISTRATE.item("uiv_robot_arm", ComponentItem::new)
+            .tips(ItemTooltips.robotArm(GTValues.UIV))
+            .localization(text -> text
+                    .source("UIV Robot Arm")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r机械臂"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[10])))
+            .tag(CustomTags.ROBOT_ARMS)
+            .register();
+    public static ItemEntry<ComponentItem> ROBOT_ARM_UXV = REGISTRATE.item("uxv_robot_arm", ComponentItem::new)
+            .tips(ItemTooltips.robotArm(GTValues.UXV))
+            .localization(text -> text
+                    .source("UXV Robot Arm")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r机械臂"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[11])))
+            .tag(CustomTags.ROBOT_ARMS)
+            .register();
+    public static ItemEntry<ComponentItem> ROBOT_ARM_OpV = REGISTRATE.item("opv_robot_arm", ComponentItem::new)
+            .tips(ItemTooltips.robotArm(GTValues.OpV))
+            .localization(text -> text
+                    .source("OpV Robot Arm")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r机械臂"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[12])))
+            .tag(CustomTags.ROBOT_ARMS)
+            .register();
 
     public static ItemEntry<Item> FIELD_GENERATOR_LV = REGISTRATE.item("lv_field_generator", Item::new)
             .localization(text -> text
@@ -1852,41 +1831,36 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r力场发生器"))
             .tag(CustomTags.FIELD_GENERATORS)
             .register();
-    public static ItemEntry<Item> FIELD_GENERATOR_UHV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uhv_field_generator", Item::new)
-                    .localization(text -> text
-                            .source("UHV Field Generator")
-                            .translation(MinecraftLocale.ZH_CN, "§4UHV§r力场发生器"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> FIELD_GENERATOR_UEV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uev_field_generator", Item::new)
-                    .localization(text -> text
-                            .source("UEV Field Generator")
-                            .translation(MinecraftLocale.ZH_CN, "§aUEV§r力场发生器"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> FIELD_GENERATOR_UIV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uiv_field_generator", Item::new)
-                    .localization(text -> text
-                            .source("UIV Field Generator")
-                            .translation(MinecraftLocale.ZH_CN, "§2UIV§r力场发生器"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> FIELD_GENERATOR_UXV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("uxv_field_generator", Item::new)
-                    .localization(text -> text
-                            .source("UXV Field Generator")
-                            .translation(MinecraftLocale.ZH_CN, "§eUXV§r力场发生器"))
-                    .register() :
-            null;
-    public static ItemEntry<Item> FIELD_GENERATOR_OpV = GTCEuAPI.isHighTier() ?
-            REGISTRATE.item("opv_field_generator", Item::new)
-                    .localization(text -> text
-                            .source("OpV Field Generator")
-                            .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r力场发生器"))
-                    .register() :
-            null;
+    public static ItemEntry<Item> FIELD_GENERATOR_UHV = REGISTRATE.item("uhv_field_generator", Item::new)
+            .localization(text -> text
+                    .source("UHV Field Generator")
+                    .translation(MinecraftLocale.ZH_CN, "§4UHV§r力场发生器"))
+            .tag(CustomTags.FIELD_GENERATORS)
+            .register();
+    public static ItemEntry<Item> FIELD_GENERATOR_UEV = REGISTRATE.item("uev_field_generator", Item::new)
+            .localization(text -> text
+                    .source("UEV Field Generator")
+                    .translation(MinecraftLocale.ZH_CN, "§aUEV§r力场发生器"))
+            .tag(CustomTags.FIELD_GENERATORS)
+            .register();
+    public static ItemEntry<Item> FIELD_GENERATOR_UIV = REGISTRATE.item("uiv_field_generator", Item::new)
+            .localization(text -> text
+                    .source("UIV Field Generator")
+                    .translation(MinecraftLocale.ZH_CN, "§2UIV§r力场发生器"))
+            .tag(CustomTags.FIELD_GENERATORS)
+            .register();
+    public static ItemEntry<Item> FIELD_GENERATOR_UXV = REGISTRATE.item("uxv_field_generator", Item::new)
+            .localization(text -> text
+                    .source("UXV Field Generator")
+                    .translation(MinecraftLocale.ZH_CN, "§eUXV§r力场发生器"))
+            .tag(CustomTags.FIELD_GENERATORS)
+            .register();
+    public static ItemEntry<Item> FIELD_GENERATOR_OpV = REGISTRATE.item("opv_field_generator", Item::new)
+            .localization(text -> text
+                    .source("OpV Field Generator")
+                    .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r力场发生器"))
+            .tag(CustomTags.FIELD_GENERATORS)
+            .register();
 
     public static ItemEntry<Item> EMITTER_LV = REGISTRATE.item("lv_emitter", Item::new)
             .localization(text -> text
@@ -1936,31 +1910,36 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r发射器"))
             .tag(CustomTags.EMITTERS)
             .register();
-    public static ItemEntry<Item> EMITTER_UHV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uhv_emitter", Item::new)
+    public static ItemEntry<Item> EMITTER_UHV = REGISTRATE.item("uhv_emitter", Item::new)
             .localization(text -> text
                     .source("UHV Emitter")
                     .translation(MinecraftLocale.ZH_CN, "§4UHV§r发射器"))
-            .register() : null;
-    public static ItemEntry<Item> EMITTER_UEV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uev_emitter", Item::new)
+            .tag(CustomTags.EMITTERS)
+            .register();
+    public static ItemEntry<Item> EMITTER_UEV = REGISTRATE.item("uev_emitter", Item::new)
             .localization(text -> text
                     .source("UEV Emitter")
                     .translation(MinecraftLocale.ZH_CN, "§aUEV§r发射器"))
-            .register() : null;
-    public static ItemEntry<Item> EMITTER_UIV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uiv_emitter", Item::new)
+            .tag(CustomTags.EMITTERS)
+            .register();
+    public static ItemEntry<Item> EMITTER_UIV = REGISTRATE.item("uiv_emitter", Item::new)
             .localization(text -> text
                     .source("UIV Emitter")
                     .translation(MinecraftLocale.ZH_CN, "§2UIV§r发射器"))
-            .register() : null;
-    public static ItemEntry<Item> EMITTER_UXV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uxv_emitter", Item::new)
+            .tag(CustomTags.EMITTERS)
+            .register();
+    public static ItemEntry<Item> EMITTER_UXV = REGISTRATE.item("uxv_emitter", Item::new)
             .localization(text -> text
                     .source("UXV Emitter")
                     .translation(MinecraftLocale.ZH_CN, "§eUXV§r发射器"))
-            .register() : null;
-    public static ItemEntry<Item> EMITTER_OpV = GTCEuAPI.isHighTier() ? REGISTRATE.item("opv_emitter", Item::new)
+            .tag(CustomTags.EMITTERS)
+            .register();
+    public static ItemEntry<Item> EMITTER_OpV = REGISTRATE.item("opv_emitter", Item::new)
             .localization(text -> text
                     .source("OpV Emitter")
                     .translation(MinecraftLocale.ZH_CN, "§9OpV§r发射器"))
-            .register() : null;
+            .tag(CustomTags.EMITTERS)
+            .register();
 
     public static ItemEntry<Item> SENSOR_LV = REGISTRATE.item("lv_sensor", Item::new)
             .localization(text -> text
@@ -2010,31 +1989,36 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r传感器"))
             .tag(CustomTags.SENSORS)
             .register();
-    public static ItemEntry<Item> SENSOR_UHV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uhv_sensor", Item::new)
+    public static ItemEntry<Item> SENSOR_UHV = REGISTRATE.item("uhv_sensor", Item::new)
             .localization(text -> text
                     .source("UHV Sensor")
                     .translation(MinecraftLocale.ZH_CN, "§4UHV§r传感器"))
-            .register() : null;
-    public static ItemEntry<Item> SENSOR_UEV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uev_sensor", Item::new)
+            .tag(CustomTags.SENSORS)
+            .register();
+    public static ItemEntry<Item> SENSOR_UEV = REGISTRATE.item("uev_sensor", Item::new)
             .localization(text -> text
                     .source("UEV Sensor")
                     .translation(MinecraftLocale.ZH_CN, "§aUEV§r传感器"))
-            .register() : null;
-    public static ItemEntry<Item> SENSOR_UIV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uiv_sensor", Item::new)
+            .tag(CustomTags.SENSORS)
+            .register();
+    public static ItemEntry<Item> SENSOR_UIV = REGISTRATE.item("uiv_sensor", Item::new)
             .localization(text -> text
                     .source("UIV Sensor")
                     .translation(MinecraftLocale.ZH_CN, "§2UIV§r传感器"))
-            .register() : null;
-    public static ItemEntry<Item> SENSOR_UXV = GTCEuAPI.isHighTier() ? REGISTRATE.item("uxv_sensor", Item::new)
+            .tag(CustomTags.SENSORS)
+            .register();
+    public static ItemEntry<Item> SENSOR_UXV = REGISTRATE.item("uxv_sensor", Item::new)
             .localization(text -> text
                     .source("UXV Sensor")
                     .translation(MinecraftLocale.ZH_CN, "§eUXV§r传感器"))
-            .register() : null;
-    public static ItemEntry<Item> SENSOR_OpV = GTCEuAPI.isHighTier() ? REGISTRATE.item("opv_sensor", Item::new)
+            .tag(CustomTags.SENSORS)
+            .register();
+    public static ItemEntry<Item> SENSOR_OpV = REGISTRATE.item("opv_sensor", Item::new)
             .localization(text -> text
                     .source("OpV Sensor")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r传感器"))
-            .register() : null;
+            .tag(CustomTags.SENSORS)
+            .register();
 
     @Trans(key = "item.gtpm.data_stick.tooltip",
            source = "§7A Low Capacity Data Storage",

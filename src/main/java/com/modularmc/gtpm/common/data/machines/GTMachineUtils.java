@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
@@ -182,12 +181,12 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
                })
 public class GTMachineUtils {
 
-    public static final int[] ALL_TIERS = GTValues.tiersBetween(ULV, GTCEuAPI.isHighTier() ? MAX : UHV);
-    public static final int[] ELECTRIC_TIERS = GTValues.tiersBetween(LV, GTCEuAPI.isHighTier() ? OpV : UV);
+    public static final int[] ALL_TIERS = GTValues.tiersBetween(ULV, MAX);
+    public static final int[] ELECTRIC_TIERS = GTValues.tiersBetween(LV, OpV);
     public static final int[] LOW_TIERS = GTValues.tiersBetween(LV, EV);
-    public static final int[] HIGH_TIERS = GTValues.tiersBetween(IV, GTCEuAPI.isHighTier() ? OpV : UHV);
-    public static final int[] MULTI_HATCH_TIERS = GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV);
-    public static final int[] DUAL_HATCH_TIERS = GTValues.tiersBetween(LuV, GTCEuAPI.isHighTier() ? MAX : UHV);
+    public static final int[] HIGH_TIERS = GTValues.tiersBetween(IV, OpV);
+    public static final int[] MULTI_HATCH_TIERS = GTValues.tiersBetween(EV, MAX);
+    public static final int[] DUAL_HATCH_TIERS = GTValues.tiersBetween(LuV, MAX);
 
     public static final Int2IntFunction defaultTankSizeFunction = tier -> (tier <= GTValues.LV ? 8 :
             tier == GTValues.MV ? 12 : tier == GTValues.HV ? 16 : tier == GTValues.EV ? 32 : 64) *
@@ -492,7 +491,7 @@ public class GTMachineUtils {
                                         baseAmp, NumberUtils.formatGrouped(GTValues.V[tier + 1]),
                                         GTValues.VNF[tier + 1]))
                         .register(),
-                GTValues.tiersBetween(ULV, GTCEuAPI.isHighTier() ? OpV : UV));
+                GTValues.tiersBetween(ULV, OpV));
         // UHV not needed, as a UV transformer transforms up to UHV
     }
 

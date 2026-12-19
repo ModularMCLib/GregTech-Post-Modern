@@ -8,25 +8,10 @@
         "gtpm:luv_sensor",
         "gtpm:zpm_sensor",
         "gtpm:uv_sensor",
-        {
-            "id": "gtpm:uhv_sensor",
-            "required": false
-        },
-        {
-            "id": "gtpm:uev_sensor",
-            "required": false
-        },
-        {
-            "id": "gtpm:uiv_sensor",
-            "required": false
-        },
-        {
-            "id": "gtpm:uxv_sensor",
-            "required": false
-        },
-        {
-            "id": "gtpm:opv_sensor",
-            "required": false
-        }
+        "gtpm:uhv_sensor",
+        "gtpm:uev_sensor",
+        "gtpm:uiv_sensor",
+        "gtpm:uxv_sensor",
+        "gtpm:opv_sensor"
     ]
 }

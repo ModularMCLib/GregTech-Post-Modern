@@ -1830,7 +1830,6 @@
     "config.gtpm.option.hideFacadesInRecipeViewer": "配方浏览器中隐藏伪装板",
     "config.gtpm.option.hideFilledCellsInRecipeViewer": "配方浏览器中隐藏装满的单元",
     "config.gtpm.option.hideOreProcessingDiagrams": "隐藏矿物处理流程图",
-    "config.gtpm.option.highTierContent": "极高电压内容",
     "config.gtpm.option.hpLiquidBoilerBaseOutput": "高压液体锅炉-基础输出",
     "config.gtpm.option.hpSolarBoilerBaseOutput": "高压太阳能锅炉-基础输出",
     "config.gtpm.option.hpSolidBoilerBaseOutput": "高压固体锅炉-基础输出",

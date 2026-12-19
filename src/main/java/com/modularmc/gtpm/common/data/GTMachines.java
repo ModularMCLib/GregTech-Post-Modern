@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.IMiner;
 import com.modularmc.gtpm.api.capability.recipe.IO;
@@ -1090,7 +1089,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, IN, 4))
                     .overlayTieredHullModel("energy_input_hatch_4a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH_4A = registerTieredMachines("energy_output_hatch_4a",
             (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 4),
@@ -1104,7 +1103,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 4))
                     .overlayTieredHullModel("energy_output_hatch_4a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH_16A = registerTieredMachines("energy_input_hatch_16a",
             (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 16),
@@ -1118,7 +1117,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, IN, 16))
                     .overlayTieredHullModel("energy_input_hatch_16a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH_16A = registerTieredMachines("energy_output_hatch_16a",
             (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 16),
@@ -1132,7 +1131,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 16))
                     .overlayTieredHullModel("energy_output_hatch_16a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] SUBSTATION_ENERGY_INPUT_HATCH = registerTieredMachines(
             "substation_input_hatch_64a",
@@ -1147,7 +1146,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.substationHatch(tier, IN, 64))
                     .overlayTieredHullModel("energy_input_hatch_64a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] SUBSTATION_ENERGY_OUTPUT_HATCH = registerTieredMachines(
             "substation_output_hatch_64a",
@@ -1162,7 +1161,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.substationHatch(tier, OUT, 64))
                     .overlayTieredHullModel("energy_output_hatch_64a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] MUFFLER_HATCH = registerTieredMachines("muffler_hatch",
             MufflerPartMachine::new,
@@ -1397,7 +1396,7 @@ public class GTMachines {
                     .model(createRotorHolderModel())
                     .tips(PartTooltips.ROTOR_HOLDER)
                     .register(),
-            GTValues.tiersBetween(HV, GTCEuAPI.isHighTier() ? OpV : UV));
+            GTValues.tiersBetween(HV, OpV));
 
     public static final MachineDefinition[] LASER_INPUT_HATCH_256 = registerLaserHatch(IN, 256,
             PartAbility.INPUT_LASER);

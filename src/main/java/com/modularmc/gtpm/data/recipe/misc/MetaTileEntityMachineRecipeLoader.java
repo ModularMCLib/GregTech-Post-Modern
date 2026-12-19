@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.data.recipe.misc;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialEntry;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
@@ -415,7 +414,7 @@ public class MetaTileEntityMachineRecipeLoader {
             if (hatch == null) continue;
 
             MachineDefinition transformer;
-            if (tier == (GTCEuAPI.isHighTier() ? MAX : UHV)) {
+            if (tier == MAX) {
                 transformer = HI_AMP_TRANSFORMER_4A[tier - 1];
             } else {
                 transformer = TRANSFORMER[tier];
@@ -437,7 +436,7 @@ public class MetaTileEntityMachineRecipeLoader {
             if (hatch == null) continue;
 
             MachineDefinition transformer;
-            if (tier == (GTCEuAPI.isHighTier() ? MAX : UHV)) {
+            if (tier == MAX) {
                 transformer = POWER_TRANSFORMER[tier - 1];
             } else {
                 transformer = POWER_TRANSFORMER[tier];
@@ -473,7 +472,7 @@ public class MetaTileEntityMachineRecipeLoader {
             if (hatch == null) continue;
 
             MachineDefinition transformer;
-            if (tier == (GTCEuAPI.isHighTier() ? MAX : UHV)) {
+            if (tier == MAX) {
                 transformer = HI_AMP_TRANSFORMER_4A[tier - 1];
             } else {
                 transformer = TRANSFORMER[tier];
@@ -495,7 +494,7 @@ public class MetaTileEntityMachineRecipeLoader {
             if (hatch == null) continue;
 
             MachineDefinition transformer;
-            if (tier == (GTCEuAPI.isHighTier() ? MAX : UHV)) {
+            if (tier == MAX) {
                 transformer = POWER_TRANSFORMER[tier - 1];
             } else {
                 transformer = POWER_TRANSFORMER[tier];

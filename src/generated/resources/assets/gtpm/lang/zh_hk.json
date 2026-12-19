@@ -1830,7 +1830,6 @@
     "config.gtpm.option.hideFacadesInRecipeViewer": "配方瀏覽器中隱藏偽裝板",
     "config.gtpm.option.hideFilledCellsInRecipeViewer": "配方瀏覽器中隱藏裝滿的單元",
     "config.gtpm.option.hideOreProcessingDiagrams": "隱藏礦物處理流程圖",
-    "config.gtpm.option.highTierContent": "極高電壓內容",
     "config.gtpm.option.hpLiquidBoilerBaseOutput": "高壓液體鍋爐-基礎輸出",
     "config.gtpm.option.hpSolarBoilerBaseOutput": "高壓太陽能鍋爐-基礎輸出",
     "config.gtpm.option.hpSolidBoilerBaseOutput": "高壓固體鍋爐-基礎輸出",

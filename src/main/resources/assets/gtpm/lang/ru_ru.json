@@ -1255,7 +1255,6 @@
 	"config.gtpm.option.harderBrickRecipes": "harderBrickRecipes",
 	"config.gtpm.option.harderCharcoalRecipe": "harderCharcoalRecipe",
 	"config.gtpm.option.harderRods": "harderRods",
-	"config.gtpm.option.highTierContent": "highTierContent",
 	"config.gtpm.option.infiniteBedrockOresFluids": "infiniteBedrockOresFluids",
 	"config.gtpm.option.ldFluidPipeMinDistance": "ldFluidPipeMinDistance",
 	"config.gtpm.option.ldItemPipeMinDistance": "ldItemPipeMinDistance",

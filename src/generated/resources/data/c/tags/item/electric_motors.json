@@ -8,25 +8,10 @@
         "gtpm:luv_electric_motor",
         "gtpm:zpm_electric_motor",
         "gtpm:uv_electric_motor",
-        {
-            "id": "gtpm:uhv_electric_motor",
-            "required": false
-        },
-        {
-            "id": "gtpm:uev_electric_motor",
-            "required": false
-        },
-        {
-            "id": "gtpm:uiv_electric_motor",
-            "required": false
-        },
-        {
-            "id": "gtpm:uxv_electric_motor",
-            "required": false
-        },
-        {
-            "id": "gtpm:opv_electric_motor",
-            "required": false
-        }
+        "gtpm:uhv_electric_motor",
+        "gtpm:uev_electric_motor",
+        "gtpm:uiv_electric_motor",
+        "gtpm:uxv_electric_motor",
+        "gtpm:opv_electric_motor"
     ]
 }

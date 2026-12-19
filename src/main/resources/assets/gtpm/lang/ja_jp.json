@@ -1804,7 +1804,6 @@
 	"config.gtpm.option.hideFacadesInRecipeViewer": "レシピmodでファサードを非表示にする",
 	"config.gtpm.option.hideFilledCellsInRecipeViewer": "レシピmodで充填済みセルを非表示にする",
 	"config.gtpm.option.hideOreProcessingDiagrams": "鉱石処理図を非表示にする",
-	"config.gtpm.option.highTierContent": "高階層コンテンツ",
 	"config.gtpm.option.hpLiquidBoilerBaseOutput": "液体ボイラー基本出力",
 	"config.gtpm.option.hpSolarBoilerBaseOutput": "ソーラーボイラー基本出力",
 	"config.gtpm.option.hpSolidBoilerBaseOutput": "固体燃料ボイラー基本出力",

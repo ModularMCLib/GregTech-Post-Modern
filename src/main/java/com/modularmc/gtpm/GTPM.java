@@ -52,7 +52,6 @@ public class GTPM {
         GTPM.gtModBus = modBus;
         LOGGER.info(GTPMConfigHolder.HOLDER.getConfigId());
 
-        GTCEuAPI.initializeHighTier();
         if (GTPM.isDev()) {
             GTPMConfigHolder.INSTANCE.recipes.generateLowQualityGems = true;
             GTPMConfigHolder.INSTANCE.compat.energy.enableFEConverters = true;
