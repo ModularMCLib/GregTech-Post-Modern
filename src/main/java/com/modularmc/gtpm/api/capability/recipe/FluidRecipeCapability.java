@@ -220,9 +220,12 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
             }
             if (content != null) {
                 SizedFluidIngredient ingredient = FluidRecipeCapability.CAP.of(content.content);
-                float chance = (float) recipeType.getChanceFunction()
-                        .getBoostedChance(content, recipeTier, chanceTier) / content.maxChance;
+                boolean tick = isTickSlot(index, io, recipe);
+                int boosted = recipeType.getChanceFunction().getBoostedChance(content, recipeTier, chanceTier);
+                double selection = GTRecipeXEIHelper.selectionChance(recipe, content, io, tick);
+                float chance = (float) (selection * boosted / content.maxChance);
                 tank.setXEIChance(chance);
+                if (recipeHolder == null) tank.setContentOverlay(content.createOverlay(tick, chance));
                 tank.setXEIAmount(getXEIAmount(ingredient));
                 tank.setXEIPossibleFluids(() -> mapFluid(ingredient).getStacks().stream());
                 if (io == IO.IN && content.chance == 0) {
@@ -240,10 +243,9 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                                 countProvider.getMinValue(), countProvider.getMaxValue())
                                 .withStyle(ChatFormatting.GOLD));
                     }
-                    GTRecipeXEIHelper.setConsumedChance(content,
-                            recipe.getChanceLogicForCapability(this, io, isTickSlot(index, io, recipe)),
-                            tooltips, recipeTier, chanceTier, recipeType.getChanceFunction());
-                    if (isTickSlot(index, io, recipe)) {
+                    GTRecipeXEIHelper.setConsumedChance(content, recipe.getChanceLogicForCapability(this, io, tick),
+                            tooltips, boosted, selection);
+                    if (tick) {
                         tooltips.add(Component.translatable("gtpm.gui.content.per_tick"));
                     }
                 });

@@ -2375,6 +2375,7 @@
     "gtpm.gui.content.chance_tier_boost_minus": "ɹǝıʇ\\%%%1$s- :ǝɔuɐɥƆ snuoᗺ",
     "gtpm.gui.content.chance_tier_boost_plus": "ɹǝıʇ\\%%%1$s+ :ǝɔuɐɥƆ snuoᗺ",
     "gtpm.gui.content.count_range": "x%2$s-%1$s",
+    "gtpm.gui.content.exclusive_group": "dnoɹb uı ʇıun ɹǝd %%%3$s · ʇɔǝןǝs oʇ %%%2$s · %1$s# dnoɹ⅁",
     "gtpm.gui.content.fluid_range": "ᗺɯ%2$s-%1$s",
     "gtpm.gui.content.per_tick": "§aʞɔı⟘ ɹǝԀ pǝɔnpoɹԀ\\pǝɯnsuoƆ§r",
     "gtpm.gui.content.range": "%2$s-%1$s",

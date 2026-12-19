@@ -453,8 +453,6 @@ public class GTRecipeTypeUI {
                     continue;
                 }
                 List<Content> contents = contentsEntry.getValue();
-                int nonTickCount = (io == IO.IN ? recipe.getInputContents(cap) : recipe.getOutputContents(cap))
-                        .size();
                 root.selectRegex("^%s_[0-9]+$".formatted(cap.slotName(io)), elementClass)
                         .forEach(element -> {
                             int index = elementIdIndex(element);
@@ -462,9 +460,6 @@ public class GTRecipeTypeUI {
                                 Content content = contents.get(index);
                                 cap.applyElementInfo(element, index, true, io, null, recipe.getType(), recipe,
                                         content, null, recipeTier, chanceTier);
-                                setContentOverlay(element,
-                                        content.createOverlay(index >= nonTickCount, recipeTier, chanceTier,
-                                                recipe.getType().getChanceFunction()));
                             }
                         });
             }
@@ -577,18 +572,6 @@ public class GTRecipeTypeUI {
             tank.setBackgroundTexture(texture);
         } else {
             element.getStyle().backgroundTexture(texture);
-        }
-    }
-
-    private static void setContentOverlay(UIElement element, IGuiTexture texture) {
-        if (element instanceof GTItemSlotElement slot) {
-            slot.setContentOverlay(texture);
-        } else if (element instanceof GTFluidSlotElement tank) {
-            tank.setContentOverlay(texture);
-        } else {
-            GTPM.LOGGER.error("LDLib2 recipe element {} does not support content overlays",
-                    element.getClass().getName());
-            throw new IllegalArgumentException("Unsupported LDLib2 recipe element: " + element.getClass().getName());
         }
     }
 

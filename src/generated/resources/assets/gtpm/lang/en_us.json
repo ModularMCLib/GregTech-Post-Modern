@@ -2375,6 +2375,7 @@
     "gtpm.gui.content.chance_tier_boost_minus": "Bonus Chance: -%s%%/tier",
     "gtpm.gui.content.chance_tier_boost_plus": "Bonus Chance: +%s%%/tier",
     "gtpm.gui.content.count_range": "%s-%sx",
+    "gtpm.gui.content.exclusive_group": "Group #%s · %s%% to select · %s%% per unit in group",
     "gtpm.gui.content.fluid_range": "%s-%smB",
     "gtpm.gui.content.per_tick": "§aConsumed/Produced Per Tick§r",
     "gtpm.gui.content.range": "%s-%s",

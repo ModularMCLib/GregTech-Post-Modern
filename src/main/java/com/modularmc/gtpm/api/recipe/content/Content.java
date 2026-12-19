@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.recipe.content;
 
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
@@ -30,7 +29,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
@@ -201,19 +199,24 @@ public class Content {
         return chanceBoost < 0 ? -fixed : fixed;
     }
 
-    public IGuiTexture createOverlay(boolean perTick, int recipeTier, int chanceTier,
-                                     @Nullable ChanceBoostFunction function) {
+    /** Chance and tick labels are constant for this slot and tier for the lifetime of the recipe UI. */
+    public IGuiTexture createOverlay(boolean perTick, float probability) {
+        String label = probability >= 1 ? "" : chance == 0 && probability == 0 ?
+                LocalizationUtils.format("gtpm.gui.content.chance_nc_short") :
+                FormattingUtil.formatNumber2Places(100 * probability) + "%";
+        int color = probability == 0 ? 0xFF0000 : GradientUtil.toRGB(Mth.lerp(probability, 29f, 167f), 100f, 50f);
+        String tick = perTick ? LocalizationUtils.format("gtpm.gui.content.tips.per_tick_short") : "";
         return new IGuiTexture() {
 
             @Override
             @OnlyIn(Dist.CLIENT)
             public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
                              float height, float partialTicks) {
-                drawChance(graphics, x, y, (int) width, (int) height, recipeTier, chanceTier, function);
+                if (!label.isEmpty()) drawLabel(graphics, x, y, (int) width, (int) height, label, color, 0);
                 drawRangeAmount(graphics, x, y, (int) width, (int) height);
                 drawFluidAmount(graphics, x, y, (int) width, (int) height);
                 if (perTick) {
-                    drawTick(graphics, x, y, (int) width, (int) height);
+                    drawLabel(graphics, x, y, (int) width, (int) height, tick, 0xFFFF00, label.isEmpty() ? 0 : 10);
                 }
             }
         };
@@ -270,39 +273,14 @@ public class Content {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void drawChance(GuiGraphics graphics, float x, float y, int width, int height, int recipeTier,
-                           int chanceTier, @Nullable ChanceBoostFunction function) {
-        if (chance == ChanceLogic.getMaxChancedValue()) return;
+    private static void drawLabel(GuiGraphics graphics, float x, float y, int width, int height, String text,
+                                  int color, int offset) {
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 400);
         graphics.pose().scale(0.5f, 0.5f, 1);
-        var func = function == null ? ChanceBoostFunction.NONE : function;
-        int chance = func.getBoostedChance(this, recipeTier, chanceTier);
-        float chanceFloat = 1f * chance / this.maxChance;
-        String percent = FormattingUtil.formatNumber2Places(100 * chanceFloat);
-
-        String s = chance == 0 ? LocalizationUtils.format("gtpm.gui.content.chance_nc_short") :
-                percent + "%";
-
-        int color = chance == 0 ? 0xFF0000 : GradientUtil.toRGB(Mth.lerp(chanceFloat, 29f, 167f), 100f, 50f);
-        Font fontRenderer = Minecraft.getInstance().font;
-        graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
-                (int) ((y + (height / 3f) + 6) * 2 - height), color, true);
-        graphics.pose().popPose();
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public void drawTick(GuiGraphics graphics, float x, float y, int width, int height) {
-        graphics.pose().pushPose();
-        RenderSystem.disableDepthTest();
-        graphics.pose().translate(0, 0, 400);
-        graphics.pose().scale(0.5f, 0.5f, 1);
-        String s = LocalizationUtils.format("gtpm.gui.content.tips.per_tick_short");
-        int color = 0xFFFF00;
-        Font fontRenderer = Minecraft.getInstance().font;
-        graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
-                (int) ((y + (height / 3f) + 6) * 2 - height + (chance == ChanceLogic.getMaxChancedValue() ? 0 : 10)),
-                color);
+        Font font = Minecraft.getInstance().font;
+        graphics.drawString(font, text, (int) ((x + width / 3f) * 2 - font.width(text) + 23),
+                (int) ((y + height / 3f + 6) * 2 - height + offset), color, true);
         graphics.pose().popPose();
     }
 

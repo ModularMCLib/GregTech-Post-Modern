@@ -1,10 +1,11 @@
 package com.modularmc.gtpm.integration.xei;
 
 import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.RecipeData;
-import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
+import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveRolls;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
@@ -17,9 +18,9 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @TransVariants(keyPrefix = "gtpm",
@@ -45,6 +46,10 @@ import java.util.List;
                        @Variant(id = "recipe.scan_for_research",
                                 source = "Scan for Assembly Line",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "装配线配方扫描")),
+                       @Variant(id = "gui.content.exclusive_group",
+                                source = "Group #%s · %s%% to select · %s%% per unit in group",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                            text = "互斥组 #%s · 选中概率 %s%% · 组内每单位概率 %s%%")),
                        @Variant(id = "gui.content.chance_base",
                                 source = "Base Chance: %s%%",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基础概率：%s%%")),
@@ -220,7 +225,7 @@ public final class GTRecipeXEIHelper {
 
     @NotNull
     public static List<Component> getRecipeParaText(GTRecipeDefinition recipe, int duration, long eu) {
-        List<Component> texts = new ArrayList<>();
+        List<Component> texts = new ObjectArrayList<>();
         if (!RecipeData.getBoolean(recipe.data, "hide_duration")) {
             texts.add(Component.translatable("gtpm.recipe.duration", NumberUtils.formatGrouped(duration / 20f)));
         }
@@ -241,13 +246,25 @@ public final class GTRecipeXEIHelper {
         return texts;
     }
 
-    public static void setConsumedChance(Content content, ChanceLogic logic, List<Component> tooltips, int recipeTier,
-                                         int chanceTier, ChanceBoostFunction function) {
-        if (content.chance >= ChanceLogic.getMaxChancedValue()) {
-            return;
-        }
+    /** The same item/fluid choice is shared within one side and phase of the displayed recipe. */
+    public static double selectionChance(GTRecipeDefinition recipe, Content content, IO io, boolean tick) {
+        if (content.group == null) return 1;
+        var stage = io == IO.IN ? (tick ? recipe.tickInputs : recipe.inputs) :
+                (tick ? recipe.tickOutputs : recipe.outputs);
+        return (double) content.group.chance() / ExclusiveRolls.groups(stage).denominator();
+    }
 
-        int boostedChance = function.getBoostedChance(content, recipeTier, chanceTier);
+    public static void setConsumedChance(Content content, ChanceLogic logic, List<Component> tooltips,
+                                         int boostedChance, double selection) {
+        if (content.group != null) {
+            tooltips.add(Component.translatable("gtpm.gui.content.exclusive_group", content.group.id(),
+                    FormattingUtil.formatNumber2Places(100 * selection),
+                    FormattingUtil.formatNumber2Places(100d * boostedChance / content.maxChance))
+                    .withStyle(ChatFormatting.YELLOW));
+            if (content.tierChanceBoost == 0) return;
+            logic = ChanceLogic.OR;
+        }
+        if (content.chance >= content.maxChance) return;
         if (boostedChance == 0) {
             tooltips.add(Component.translatable("gtpm.gui.content.chance_nc"));
             return;

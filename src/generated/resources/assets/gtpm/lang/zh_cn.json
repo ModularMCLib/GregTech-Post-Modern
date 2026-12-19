@@ -2375,6 +2375,7 @@
     "gtpm.gui.content.chance_tier_boost_minus": "奖励概率：- %s%%/电压等级",
     "gtpm.gui.content.chance_tier_boost_plus": "奖励概率：+ %s%%/电压等级",
     "gtpm.gui.content.count_range": "%s-%sx",
+    "gtpm.gui.content.exclusive_group": "互斥组 #%s · 选中概率 %s%% · 组内每单位概率 %s%%",
     "gtpm.gui.content.fluid_range": "%s-%smB",
     "gtpm.gui.content.per_tick": "§a每刻（tick）消耗/产生§r",
     "gtpm.gui.content.range": "%s-%s",
