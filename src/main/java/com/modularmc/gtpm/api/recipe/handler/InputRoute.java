@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
@@ -172,7 +171,10 @@ public final class InputRoute implements ISyncAnnotated {
         }
         var handlers = route.handlers(holder, capability);
         if (handlers.isEmpty()) return 0;
+        long runs = recipe.getTotalRuns();
+        if (runs < 1) return 0;
         for (var entry : entries) {
+            if (entry.units != 1) return 0;
             if (entry.chance == 0) continue;
             int amount;
             if (entry.content instanceof SizedIngredient item) {
@@ -185,18 +187,21 @@ public final class InputRoute implements ISyncAnnotated {
                 amount = fluid.ingredient() instanceof IntProviderFluidIngredient provider ?
                         provider.getCountProvider().getMaxValue() : fluid.amount();
             }
-            if (amount > 0) limit = Math.min(limit, Integer.MAX_VALUE / amount);
+            if (amount > 0) {
+                int max = Integer.MAX_VALUE / amount;
+                limit = Math.min(limit, entry.isChanced() ? (int) (max / runs) : max);
+            }
         }
         var inputs = new ObjectArrayList<>(entries.size());
         int low = 0;
         int trial = limit;
         while (low < limit) {
             inputs.clear();
-            var scale = ContentModifier.multiplier(trial);
             for (var entry : entries) {
                 boolean fixed = entry.chance == 0 || entry.content instanceof SizedIngredient item &&
                         item.ingredient().getCustomIngredient() instanceof IntCircuitIngredient;
-                inputs.add(fixed || trial == 1 ? entry.content : capability.copyContent(entry.content, scale));
+                long copies = entry.isChanced() ? runs * trial : trial;
+                inputs.add(fixed ? entry.content : entry.repeated(capability, copies).content);
             }
             List<?> left = inputs;
             for (var handler : handlers) {

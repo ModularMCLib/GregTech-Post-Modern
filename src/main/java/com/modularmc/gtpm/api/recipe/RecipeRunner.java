@@ -54,11 +54,13 @@ public final class RecipeRunner {
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            var contents = resolve(capability, entry.getValue(), preview);
+            var contents = preview ? entry.getValue() : resolve(capability, entry.getValue());
             var inputs = new ObjectArrayList<>(contents.size());
             for (var content : contents) {
-                if (content.units != 1) return ActionResult.fail(null, capability, IO.IN);
-                inputs.add(content.content);
+                var demand = preview && content.isChanced() ? content.repeated(capability, recipe.getTotalRuns()) :
+                        content;
+                if (demand.units != 1) return ActionResult.fail(null, capability, IO.IN);
+                inputs.add(demand.content);
             }
             List<?> remaining = inputs;
             for (var handler : route.handlers(holder, capability)) {
@@ -89,7 +91,7 @@ public final class RecipeRunner {
                 var layers = layered.outputLayers(recipe, capability);
                 if (layers != null) productsToRoll = LayeredRecipeOutput.bind(productsToRoll, layers);
             }
-            var rolled = resolve(capability, productsToRoll, false);
+            var rolled = resolve(capability, productsToRoll);
             var outputs = new ObjectArrayList<Content>(rolled.size());
             for (var value : rolled) {
                 var output = RecipeDelivery.resolve(value, false);
@@ -100,8 +102,7 @@ public final class RecipeRunner {
         return products;
     }
 
-    private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries, boolean preview) {
-        if (preview) return entries;
+    private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries) {
         var resolved = new ObjectArrayList<Content>(entries.size());
         ObjectArrayList<Content> chanced = null;
         for (var content : entries) {

@@ -40,38 +40,18 @@ public abstract class ChanceLogic {
                                                          @NotNull @Unmodifiable List<@NotNull Content> chancedEntries,
                                                          @NotNull ChanceBoostFunction boostFunction, int recipeTier,
                                                          int chanceTier, @Nullable Object2IntMap<?> cache, long times) {
-            ImmutableList.Builder<Content> builder = ImmutableList.builder();
-            for (Content entry : chancedEntries) {
-                int maxChance = entry.maxChance;
-
-                // OR Chanced outputs are deterministic
-                // If a large batch is being done we can calculate how many we expect to get.
-                // Add the guaranteed part of that to the list, then roll for the remaining chanced part.
-                int newChance = getChance(entry, boostFunction, recipeTier, chanceTier);
-                long guaranteed = guaranteedRolls(times, newChance, maxChance);
-                if (guaranteed > 0) builder.add(entry.repeated(cap, guaranteed));
-                newChance = (int) ((times % maxChance) * newChance % maxChance);
-
-                int cached = getCachedChance(entry, cache);
-                int chance = newChance + cached;
-                while (passesChance(chance, maxChance)) {
-                    builder.add(entry);
-                    chance -= maxChance;
-                    newChance -= maxChance;
-                }
-                updateCachedChance(entry.content, cache, newChance / 2 + cached);
+            var rolled = new ObjectArrayList<Content>(chancedEntries.size());
+            for (var entry : chancedEntries) {
+                int chance = getChance(entry, boostFunction, recipeTier, chanceTier);
+                var result = UnitChance.roll(GTValues.RNG, cap, entry, chance, times);
+                if (result != null) rolled.add(result);
             }
-            return builder.build();
+            return rolled;
         }
 
         @Override
         public long maxRolls(Content entry, ChanceBoostFunction boost, int recipeTier, int chanceTier, long times) {
-            int chance = getChance(entry, boost, recipeTier, chanceTier);
-            if (chance <= 0) return 0;
-            int maximum = entry.maxChance;
-            long guaranteed = guaranteedRolls(times, chance, maximum);
-            return (times % maximum) * chance % maximum == 0 ? guaranteed :
-                    MathUtils.saturatedAddNonNegative(guaranteed, 1);
+            return getChance(entry, boost, recipeTier, chanceTier) > 0 ? times : 0;
         }
 
         @Override
@@ -306,8 +286,7 @@ public abstract class ChanceLogic {
 
     /**
      * Upper bound for a single entry without touching the random source or the machine's chance cache.
-     * Dependent rolls can select this entry on every run. OR can tighten the bound to its guaranteed share
-     * and at most one extra roll.
+     * Any individually rolled unit can succeed. Reserve the full amount before charging a machine.
      */
     public long maxRolls(Content entry, ChanceBoostFunction boost, int recipeTier, int chanceTier, long times) {
         return times;
