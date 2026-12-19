@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
+import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -98,6 +99,7 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     @Getter
     @SaveField
     private @Nullable InputRoute inputRoute;
+    private @Nullable RecipeProducts displayedProducts;
 
     /** Binds a runtime recipe. The registry template must never retain a machine's input selection. */
     public void bindInput(InputRoute route) {
@@ -283,6 +285,12 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
 
     public int boostedChance(Content entry) {
         return recipeType.getChanceFunction().getBoostedChance(entry, tier, tier + ocLevel);
+    }
+
+    /** Only query a committed job. Derived jobs start with their own unsaved material summary. */
+    public RecipeProducts displayedProducts() {
+        if (displayedProducts == null) displayedProducts = new RecipeProducts(this);
+        return displayedProducts;
     }
 
     public long getTotalRuns() {

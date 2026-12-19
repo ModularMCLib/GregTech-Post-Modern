@@ -9,10 +9,12 @@ import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -102,11 +104,7 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
         if (current != applicant || applicant.occupied()) return false;
         if (source != null && source.allowsDuplicateRecipes()) return true;
         for (var thread : threads) {
-            if (!thread.occupied()) continue;
-            var other = thread.getLastOriginRecipe();
-            if (other == null) other = thread.getLastRecipe();
-            if (other != null && other.getType() == recipe.getType() && Objects.equals(other.id, recipe.id))
-                return false;
+            if (thread.occupied() && thread.matches(recipe)) return false;
         }
         return true;
     }
@@ -186,15 +184,15 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
                     budgetReady = true;
                 }
                 current = thread;
-                if (thread.start(requested, prepared)) {
-                    availableEUt -= thread.reservedEUt();
-                    next = index + 1 == count ? 0 : index + 1;
-                    admitted = true;
-                    if (requested != null) break;
-                } else if (failureReasons.isEmpty()) {
+                if (!thread.start(requested, prepared)) {
+                    // A failed search leaves the same ports, power and occupied recipe IDs for every free slot.
                     failureReasons.addAll(thread.getFailureReasonsMap().values());
+                    break;
                 }
-                if (!isWorkingEnabled()) break;
+                availableEUt -= thread.reservedEUt();
+                next = index + 1 == count ? 0 : index + 1;
+                admitted = true;
+                if (requested != null || !isWorkingEnabled()) break;
             }
         } finally {
             current = null;
@@ -273,7 +271,6 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
 
     @Override
     public void markLastRecipeDirty() {
-        for (var thread : threads) thread.markLastRecipeDirty();
         onRecipeHandlerChanged();
     }
 
@@ -291,11 +288,6 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     @Override
     public @Nullable GTRecipe getLastRecipe() {
         return focus().getLastRecipe();
-    }
-
-    @Override
-    public @Nullable GTRecipe getLastOriginRecipe() {
-        return focus().getLastOriginRecipe();
     }
 
     @Override
@@ -340,6 +332,12 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
         private static final MachineTraitType<RecipeLogic> THREAD = new MachineTraitType<>(RecipeLogic.class);
         private final ThreadedRecipeLogic owner;
 
+        // A modifier may replace the job's identity. Keep just the original key in that case.
+        @SaveField
+        private @Nullable GTRecipeType originType;
+        @SaveField
+        private @Nullable ResourceLocation originId;
+
         private RecipeThread(ThreadedRecipeLogic owner) {
             this.owner = owner;
         }
@@ -361,9 +359,16 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
             if (!isSuspend()) advanceRecipe();
         }
 
-        /**
-         * The previous origin is a search hint only. Each start reads the live ports, modifiers and remaining power.
-         */
+        private boolean matches(GTRecipe recipe) {
+            return originType == null ? sameRecipe(lastRecipe, recipe) :
+                    originType == recipe.getType() && Objects.equals(originId, recipe.id);
+        }
+
+        private static boolean sameRecipe(GTRecipe a, GTRecipe b) {
+            return a.getType() == b.getType() && Objects.equals(a.id, b.id);
+        }
+
+        /** Every free slot searches the current ports. Only a running job holds a recipe. */
         private boolean start(@Nullable GTRecipe requested, boolean prepared) {
             failureReasonsMap.clear();
             if (requested != null) {
@@ -371,13 +376,9 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
                 if (!owner.canStart(this, requested)) return false;
                 var job = requested.derive();
                 if (!checkRecipe(job).isSuccess()) return false;
-                lastOriginRecipe = null;
                 setupRecipe(job);
                 return occupied();
             }
-            if (!recipeDirty && lastOriginRecipe != null && checkMatchedRecipeAvailable(lastOriginRecipe)) return true;
-            lastOriginRecipe = null;
-            recipeDirty = false;
             if (findAndStartRecipe()) return true;
             consecutiveRecipes = 0;
             return false;
@@ -385,7 +386,12 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
 
         @Override
         protected boolean tryStart(GTRecipe match) {
-            return owner.canStart(this, match) && super.tryStart(match);
+            if (!owner.canStart(this, match) || !startMatchedRecipe(match)) return false;
+            if (!sameRecipe(lastRecipe, match)) {
+                originType = match.getType();
+                originId = match.id;
+            }
+            return true;
         }
 
         @Override
@@ -399,10 +405,27 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
         }
 
         @Override
+        public void resetRecipeLogic() {
+            originType = null;
+            originId = null;
+            super.resetRecipeLogic();
+        }
+
+        @Override
+        public void interruptRecipe() {
+            super.interruptRecipe();
+            if (!occupied()) releaseJob();
+        }
+
+        @Override
         public void onRecipeFinish() {
-            if (!finishDelivery()) return;
-            // Release only after confirmed delivery. Compete with the other free slots before starting again.
+            if (finishDelivery()) releaseJob();
+        }
+
+        private void releaseJob() {
             lastRecipe = null;
+            originType = null;
+            originId = null;
             duration = progress = 0;
             isActive = false;
             setStatus(Status.IDLE);

@@ -83,15 +83,11 @@ public class RecipeLogic extends WorkLogic {
     @SaveField
     @SyncToClient
     protected int consecutiveRecipes = 0; // Consecutive recipes that have been run
-    /**
-     * safe, it is the origin recipe before {@link IRecipeLogicMachine#fullModifyRecipe(GTRecipe)}'
-     * which can be found
-     * from {@link RecipeManager}.
-     */
+    /** Single-slot restart candidate, before the machine applied modifiers. */
     @Nullable
     @Getter
     @SaveField
-    protected GTRecipe lastOriginRecipe;
+    private GTRecipe lastOriginRecipe;
     @SaveField
     @Getter
     @SyncToClient
@@ -111,7 +107,6 @@ public class RecipeLogic extends WorkLogic {
     @SaveField
     protected int runDelay = 0;
     protected @Nullable Object workingSound;
-    private @Nullable RecipeProducts displayedProducts;
     private boolean handlingRecipeSearch;
     private boolean retrySearch;
     private boolean delayHandlerTriggeredSetup;
@@ -139,7 +134,6 @@ public class RecipeLogic extends WorkLogic {
         lastRecipe = null;
         lastOriginRecipe = null;
         pendingOutputs = null;
-        displayedProducts = null;
         uncertainDelivery = false;
         runAttempt = 0;
         runDelay = 0;
@@ -180,8 +174,7 @@ public class RecipeLogic extends WorkLogic {
     /** Lazily derived from the synchronized job, never persisted or sent as a second payload. */
     public @Nullable RecipeProducts displayedProducts() {
         var recipe = getLastRecipe();
-        displayedProducts = isActive() && recipe != null ? RecipeProducts.of(recipe, displayedProducts) : null;
-        return displayedProducts;
+        return isActive() && recipe != null ? recipe.displayedProducts() : null;
     }
 
     public double getProgressPercent() {
@@ -245,6 +238,13 @@ public class RecipeLogic extends WorkLogic {
     }
 
     protected boolean tryStart(GTRecipe match) {
+        if (!startMatchedRecipe(match)) return false;
+        lastOriginRecipe = match;
+        return true;
+    }
+
+    /** Commits a matching candidate without retaining it for a later search. */
+    protected final boolean startMatchedRecipe(GTRecipe match) {
         var modified = getRLMachine().fullModifyRecipe(match);
         if (modified == null) {
             putFailureReason(this, match, ModifierFunction.DEFAULT_FAILURE);
@@ -260,7 +260,6 @@ public class RecipeLogic extends WorkLogic {
         }
         setupRecipe(modified);
         if (!isWorking()) return false;
-        lastOriginRecipe = match;
         retrySearch = false;
         return true;
     }

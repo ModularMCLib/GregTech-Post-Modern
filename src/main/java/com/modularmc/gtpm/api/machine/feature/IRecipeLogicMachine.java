@@ -108,10 +108,9 @@ public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogic
     }
 
     /**
-     * Always try {@link IRecipeLogicMachine#fullModifyRecipe(GTRecipe)} before setting up recipe.
+     * Controls single-slot restarts after delivery. Independent jobs always search the live inputs.
      *
-     * @return true - will map {@link RecipeLogic#lastOriginRecipe} to the latest recipe for next round when finishing.
-     *         false - keep using the {@link RecipeLogic#lastRecipe}, which is already modified.
+     * @return true to reapply modifiers to the original recipe, false to retry the previous modified job
      */
     default boolean alwaysTryModifyRecipe() {
         // make it *always* do overclock and parallel so that the machine doesn't get stuck running a lower-tier recipe
