@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.delivery.LayeredRecipeOutput;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 
@@ -83,7 +84,12 @@ public final class RecipeRunner {
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            var rolled = resolve(capability, entry.getValue(), false);
+            var productsToRoll = entry.getValue();
+            if (productsToRoll.getFirst().outputLayer < 0 && holder instanceof LayeredRecipeOutput layered) {
+                var layers = layered.outputLayers(recipe, capability);
+                if (layers != null) productsToRoll = LayeredRecipeOutput.bind(productsToRoll, layers);
+            }
+            var rolled = resolve(capability, productsToRoll, false);
             var outputs = new ObjectArrayList<Content>(rolled.size());
             for (var value : rolled) {
                 var output = RecipeDelivery.resolve(value, false);

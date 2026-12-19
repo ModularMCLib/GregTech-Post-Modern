@@ -9,8 +9,10 @@ import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -20,7 +22,28 @@ public final class OutputRoute {
 
     private final ObjectArrayList<IRecipeHandler<?>> handlers = new ObjectArrayList<>(2);
 
+    private final @Nullable OutputRoute @Nullable [] layers;
+
+    public static OutputRoute select(IRecipeCapabilityHolder holder, GTRecipe recipe, RecipeCapability<?> capability) {
+        if (holder instanceof LayeredRecipeOutput machine) {
+            var layers = machine.outputLayers(recipe, capability);
+            if (layers != null) return new OutputRoute(recipe, layers, capability);
+        }
+        return new OutputRoute(holder.getCapabilitiesForIO(IO.OUT), capability, recipe.groupColor);
+    }
+
+    private OutputRoute(GTRecipe recipe, List<RecipeHandlerList> ports, RecipeCapability<?> capability) {
+        layers = new OutputRoute[ports.size()];
+        for (int i = 0; i < ports.size(); i++) {
+            var port = ports.get(i);
+            if (port != RecipeHandlerList.NO_DATA) {
+                layers[i] = new OutputRoute(List.of(port), capability, recipe.groupColor);
+            }
+        }
+    }
+
     public OutputRoute(List<RecipeHandlerList> ports, RecipeCapability<?> capability, int color) {
+        layers = null;
         collect(ports, capability, color);
         if (color != -1 && !capability.shouldBypassDistinct()) collect(ports, capability, -1);
     }
@@ -42,6 +65,7 @@ public final class OutputRoute {
 
     /** Returns only what the selected outputs did not settle. A rejected key may try the next endpoint. */
     public List<Content> transfer(GTRecipe recipe, List<Content> remaining, boolean simulate) {
+        if (layers != null) return transferLayers(layers, recipe, remaining, simulate);
         if (simulate) {
             for (var output : remaining) {
                 if (output.range() == null) continue;
@@ -65,6 +89,44 @@ public final class OutputRoute {
             }
         }
         return remaining;
+    }
+
+    private static List<Content> transferLayers(@Nullable OutputRoute[] layers, GTRecipe recipe,
+                                                List<Content> products, boolean simulate) {
+        if (layers.length == 0) return products;
+        if (simulate) {
+            // Before rolling, each entry has a unique destination. Gaps are intentional only at initial placement.
+            for (int i = 0; i < products.size(); i++) {
+                var product = products.get(i);
+                int index = product.outputLayer < 0 ? i : product.outputLayer;
+                var destination = index < layers.length ? layers[index] : null;
+                if (destination == null) {
+                    if (product.outputLayer >= 0) return products;
+                } else if (!destination.transfer(recipe, List.of(product), true).isEmpty()) {
+                    return products;
+                }
+            }
+            return List.of();
+        }
+
+        // Guaranteed and extra chance rolls of one product must reach their ME buffer in a single deposit.
+        var byLayer = new Int2ObjectLinkedOpenHashMap<ObjectArrayList<Content>>(products.size());
+        for (int i = 0; i < products.size(); i++) {
+            var product = products.get(i);
+            int index = product.outputLayer < 0 ? i : product.outputLayer;
+            byLayer.computeIfAbsent(index, ignored -> new ObjectArrayList<>(1)).add(product);
+        }
+        ObjectArrayList<Content> pending = null;
+        for (var it = byLayer.int2ObjectEntrySet().fastIterator(); it.hasNext();) {
+            var entry = it.next();
+            int index = entry.getIntKey();
+            var destination = index < layers.length ? layers[index] : null;
+            var left = destination == null ? entry.getValue() : destination.transfer(recipe, entry.getValue(), false);
+            if (left.isEmpty()) continue;
+            if (pending == null) pending = new ObjectArrayList<>();
+            for (var product : left) pending.add(product.atLayer(index));
+        }
+        return pending == null ? List.of() : pending;
     }
 
     private static boolean needsBulk(List<Content> entries) {
@@ -99,8 +161,8 @@ public final class OutputRoute {
                             int limit, boolean tick) {
         var outputs = (tick ? recipe.tickOutputs : recipe.outputs).get(capability);
         if (outputs == null || outputs.isEmpty()) return limit;
-        var route = new OutputRoute(holder.getCapabilitiesForIO(IO.OUT), capability, recipe.groupColor);
-        if (route.handlers.isEmpty()) return 0;
+        var route = select(holder, recipe, capability);
+        if (route.layers == null && route.handlers.isEmpty()) return 0;
 
         int low = 0;
         int trial = limit;

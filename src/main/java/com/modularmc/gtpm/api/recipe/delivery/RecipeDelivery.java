@@ -35,11 +35,10 @@ public final class RecipeDelivery {
     /** Checks all capabilities together before a non-persistent caller makes any writes. */
     public static ActionResult preview(IRecipeCapabilityHolder holder, GTRecipe recipe,
                                        Map<RecipeCapability<?>, List<Content>> outputs) {
-        var ports = holder.getCapabilitiesForIO(IO.OUT);
         for (var entry : outputs.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty() || canVoid(holder, capability)) continue;
-            var route = new OutputRoute(ports, capability, recipe.groupColor);
+            var route = OutputRoute.select(holder, recipe, capability);
             if (!route.transfer(recipe, entry.getValue(), true).isEmpty()) {
                 return ActionResult.fail(null, capability, IO.OUT);
             }
@@ -54,11 +53,10 @@ public final class RecipeDelivery {
     public static @Nullable Map<RecipeCapability<?>, List<Content>> submit(IRecipeCapabilityHolder holder,
                                                                            GTRecipe recipe,
                                                                            Map<RecipeCapability<?>, List<Content>> outputs) {
-        var ports = holder.getCapabilitiesForIO(IO.OUT);
         Map<RecipeCapability<?>, List<Content>> remaining = null;
         for (var entry : outputs.entrySet()) {
             var capability = entry.getKey();
-            var route = new OutputRoute(ports, capability, recipe.groupColor);
+            var route = OutputRoute.select(holder, recipe, capability);
             var left = route.transfer(recipe, entry.getValue(), false);
             if (left.isEmpty() || canVoid(holder, capability)) continue;
             if (remaining == null) remaining = new Reference2ObjectArrayMap<>(outputs.size());

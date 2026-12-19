@@ -15,6 +15,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.RecipeRunner;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.delivery.LayeredRecipeOutput;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
@@ -440,6 +441,7 @@ public class RecipeLogic extends WorkLogic {
             putFailureReason(this, recipe, failReason);
             return;
         }
+        if (getRLMachine() instanceof LayeredRecipeOutput layers) recipe = layers.bindLayers(recipe);
         var handledIO = handleRecipeIO(recipe, IO.IN);
         if (handledIO.isSuccess()) {
             if (lastRecipe != null && !recipe.equals(lastRecipe)) {

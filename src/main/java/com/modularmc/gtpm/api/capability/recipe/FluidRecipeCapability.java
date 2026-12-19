@@ -152,7 +152,6 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
 
     @Override
     public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
-        if (holder instanceof ICustomParallel p) return p.limitFluidParallel(recipe, multiplier, tick);
         return OutputRoute.limit(holder, recipe, this, multiplier, tick);
     }
 
@@ -305,19 +304,6 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
             }
         }
         return stackList;
-    }
-
-    public interface ICustomParallel {
-
-        /**
-         * Custom impl of the parallel limiter used by ParallelLogic to limit by outputs
-         *
-         * @param recipe     Recipe
-         * @param multiplier Initial multiplier
-         * @param tick       Tick or not
-         * @return Limited multiplier
-         */
-        int limitFluidParallel(GTRecipe recipe, int multiplier, boolean tick);
     }
 
     // Fluids should be respected for distinct checks
