@@ -18,6 +18,19 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public record OutputEstimate(long minimum, long maximum, double expected, boolean approximate) {
 
+    /** Adds display estimates without narrowing guaranteed counts to floating point or stack sizes. */
+    public OutputEstimate plus(OutputEstimate other) {
+        return new OutputEstimate(MathUtils.saturatedAddNonNegative(minimum, other.minimum),
+                MathUtils.saturatedAddNonNegative(maximum, other.maximum), expected + other.expected,
+                approximate || other.approximate);
+    }
+
+    OutputEstimate overTicks(int ticks) {
+        if (ticks == 1) return this;
+        return new OutputEstimate(MathUtils.saturatedMultiplyNonNegative(minimum, ticks),
+                MathUtils.saturatedMultiplyNonNegative(maximum, ticks), expected * ticks, approximate);
+    }
+
     public static ItemStack item(Content output) {
         var ingredient = ((SizedIngredient) output.content).ingredient();
         if (ingredient.getCustomIngredient() instanceof IntProviderIngredient ranged) ingredient = ranged.getInner();

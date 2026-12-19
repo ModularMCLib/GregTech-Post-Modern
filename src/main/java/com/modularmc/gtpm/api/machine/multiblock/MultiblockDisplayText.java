@@ -1,13 +1,10 @@
 package com.modularmc.gtpm.api.machine.multiblock;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
-import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
+import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
-import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
-import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.delivery.OutputEstimate;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.FormattingUtil;
@@ -579,21 +576,58 @@ public class MultiblockDisplayText {
             return this;
         }
 
-        public Builder addOutputLines(GTRecipe recipe) {
-            if (!isStructureFormed || !isActive || recipe == null) return this;
-            int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
-            double seconds = recipe.duration / 20.0;
-            for (var item : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
-                var stack = OutputEstimate.item(item);
-                if (!stack.isEmpty())
-                    addOutputLine(stack.getHoverName(), OutputEstimate.of(item, recipe, tier), seconds);
-            }
-            for (var fluid : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
-                var stack = OutputEstimate.fluid(fluid);
-                if (!stack.isEmpty())
-                    addOutputLine(stack.getHoverName(), OutputEstimate.of(fluid, recipe, tier), seconds);
+        /** The controller keeps one scrollable list. Jobs are never grouped in the machine's own display. */
+        public Builder addRecipeLines(RecipeLogic logic, int configuredParallel, boolean batchEnabled) {
+            if (!isStructureFormed) return this;
+            if (logic instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1) {
+                addWorkingStatusLine();
+                addRecipeFailReasonLine(logic);
+                int count = threads.threadCount();
+                for (int index = 0; index < count; index++) {
+                    var job = threads.thread(index);
+                    var label = Component.literal("#" + (index + 1)).withStyle(ChatFormatting.DARK_AQUA);
+                    if (!job.isActive()) {
+                        textList.add(label.append(" ").append(Component.translatable(idlingKey)));
+                        continue;
+                    }
+                    if (job.isWaiting() && job.getWaitingReason() != null) {
+                        label.append(" ").append(job.getWaitingReason().copy().withStyle(ChatFormatting.GOLD));
+                    } else if (job.isSuspend()) {
+                        label.append(" ").append(Component.translatable(pausedKey));
+                    }
+                    textList.add(label);
+                    addRuns(job, configuredParallel, batchEnabled);
+                    addProgressLine(job);
+                    addOutputLines(job);
+                }
+            } else {
+                addRuns(logic, configuredParallel, batchEnabled);
+                addWorkingStatusLine();
+                addProgressLine(logic);
+                addRecipeFailReasonLine(logic);
+                addOutputLines(logic);
             }
             return this;
+        }
+
+        private void addRuns(RecipeLogic logic, int configuredParallel, boolean batchEnabled) {
+            var recipe = logic.isActive() ? logic.getLastRecipe() : null;
+            if (recipe == null) {
+                addParallelsLine(configuredParallel, false);
+                return;
+            }
+            addTotalRunsLine(recipe.getTotalRuns());
+            addParallelsLine(recipe.parallels, true);
+            addSubtickParallelsLine(recipe.subtickParallels);
+            addBatchModeLine(batchEnabled, recipe.batchParallels);
+        }
+
+        private void addOutputLines(RecipeLogic job) {
+            var products = job.displayedProducts();
+            if (products == null) return;
+            double seconds = job.getMaxProgress() / 20.0;
+            products.forEachItem((stack, output) -> addOutputLine(stack.getHoverName(), output, seconds));
+            products.forEachFluid((stack, output) -> addOutputLine(stack.getHoverName(), output, seconds));
         }
 
         private void addOutputLine(Component name, OutputEstimate output, double seconds) {

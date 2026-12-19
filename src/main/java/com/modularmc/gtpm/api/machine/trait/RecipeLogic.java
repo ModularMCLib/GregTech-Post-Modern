@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.RecipeRunner;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
+import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.registry.GTRegistries;
@@ -140,6 +141,7 @@ public class RecipeLogic extends WorkLogic {
     @SaveField(nbtKey = "chance_cache")
     protected final Reference2ObjectOpenHashMap<RecipeCapability<?>, Object2IntMap<?>> chanceCaches = makeChanceCaches();
     protected @Nullable Object workingSound;
+    private @Nullable RecipeProducts displayedProducts;
     private boolean handlingRecipeSearch;
     private boolean delayHandlerTriggeredSetup;
 
@@ -166,6 +168,7 @@ public class RecipeLogic extends WorkLogic {
         lastRecipe = null;
         lastOriginRecipe = null;
         pendingOutputs = null;
+        displayedProducts = null;
         uncertainDelivery = false;
         runAttempt = 0;
         runDelay = 0;
@@ -191,6 +194,13 @@ public class RecipeLogic extends WorkLogic {
     public void setProgress(int progress) {
         this.progress = progress;
         syncDataHolder.markClientSyncFieldDirty("progress");
+    }
+
+    /** Lazily derived from the synchronized job, never persisted or sent as a second payload. */
+    public @Nullable RecipeProducts displayedProducts() {
+        var recipe = getLastRecipe();
+        displayedProducts = isActive() && recipe != null ? RecipeProducts.of(recipe, displayedProducts) : null;
+        return displayedProducts;
     }
 
     public double getProgressPercent() {

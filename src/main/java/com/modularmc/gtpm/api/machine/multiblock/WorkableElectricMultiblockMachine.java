@@ -142,37 +142,12 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     @Override
     public void addDisplayText(@NotNull List<Component> textList) {
         var workLogic = getWorkLogic();
-        int numParallels;
-        int subtickParallels;
-        int batchParallels;
-        long totalRuns;
-        boolean exact = false;
-        if (workLogic.isActive() && recipeLogic.getLastRecipe() != null) {
-            numParallels = recipeLogic.getLastRecipe().parallels;
-            subtickParallels = recipeLogic.getLastRecipe().subtickParallels;
-            batchParallels = recipeLogic.getLastRecipe().batchParallels;
-            totalRuns = recipeLogic.getLastRecipe().getTotalRuns();
-            exact = true;
-        } else {
-            numParallels = getConfiguredParallelLimit();
-            subtickParallels = 0;
-            batchParallels = 0;
-            totalRuns = 0;
-        }
-
         MultiblockDisplayText.builder(textList, isFormed())
                 .setWorkingStatus(workLogic.isWorkingEnabled(), workLogic.isActive())
                 .addEnergyUsageLine(energyContainer)
                 .addEnergyTierLine(tier)
                 .addMachineModeLine(getRecipeType(), getRecipeTypes().length > 1)
-                .addTotalRunsLine(totalRuns)
-                .addParallelsLine(numParallels, exact)
-                .addSubtickParallelsLine(subtickParallels)
-                .addBatchModeLine(isBatchEnabled(), batchParallels)
-                .addWorkingStatusLine()
-                .addProgressLine(recipeLogic)
-                .addRecipeFailReasonLine(recipeLogic)
-                .addOutputLines(recipeLogic.getLastRecipe());
+                .addRecipeLines(recipeLogic, getConfiguredParallelLimit(), isBatchEnabled());
         getDefinition().getAdditionalDisplay().accept(this, textList);
         IDisplayUIMachine.super.addDisplayText(textList);
     }
