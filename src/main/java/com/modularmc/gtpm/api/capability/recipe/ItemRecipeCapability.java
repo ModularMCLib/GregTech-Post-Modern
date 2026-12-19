@@ -178,7 +178,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
                 .collect(Collectors.toList());
 
         if (io == IO.OUT && recipe.recipeType.isScanner()) {
-            List<Object> scannerPossibilities = new ArrayList<>();
+            var scannerPossibilities = new ObjectArrayList<>();
             // Scanner Output replacing, used for cycling research outputs
             ResearchManager.ResearchItem researchData = null;
             for (Content stack : recipe.getOutputContents(this)) {

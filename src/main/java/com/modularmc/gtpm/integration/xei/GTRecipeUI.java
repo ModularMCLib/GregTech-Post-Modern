@@ -135,7 +135,7 @@ public final class GTRecipeUI {
                 Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>::new);
         collectStorage(storages, contents, recipe, capability -> true);
 
-        return new RecipeView(recipe, storages, contents, recipeTier, chanceTier).createUI();
+        return new RecipeLayout(recipe, storages, contents, recipeTier, chanceTier).createUI();
     }
 
     public static ModularUI createModularUI(GTRecipeDefinition recipe, int recipeTier, int chanceTier) {
@@ -188,7 +188,7 @@ public final class GTRecipeUI {
         return List.copyOf(elements);
     }
 
-    private static final class RecipeView {
+    private static final class RecipeLayout {
 
         private final GTRecipeDefinition recipe;
         private final Table<IO, RecipeCapability<?>, Object> storages;
@@ -209,11 +209,11 @@ public final class GTRecipeUI {
         private GTLabelElement recipeVoltageText;
         private GTLabelElement voltageTextWidget;
 
-        private RecipeView(GTRecipeDefinition recipe,
-                           Table<IO, RecipeCapability<?>, Object> storages,
-                           Table<IO, RecipeCapability<?>, List<Content>> contents,
-                           int recipeTier,
-                           int chanceTier) {
+        private RecipeLayout(GTRecipeDefinition recipe,
+                             Table<IO, RecipeCapability<?>, Object> storages,
+                             Table<IO, RecipeCapability<?>, List<Content>> contents,
+                             int recipeTier,
+                             int chanceTier) {
             this.recipe = recipe;
             this.storages = storages;
             this.contents = contents;

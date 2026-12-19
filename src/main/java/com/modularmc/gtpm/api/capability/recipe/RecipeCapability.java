@@ -20,6 +20,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -103,7 +104,7 @@ public abstract class RecipeCapability<T> {
     }
 
     public List<Object> compressIngredients(@Unmodifiable Collection<Object> ingredients) {
-        return new ArrayList<>(ingredients);
+        return new ObjectArrayList<>(ingredients);
     }
 
     public @Nullable List<AbstractMapIngredient> getDefaultMapIngredient(Object object) {
@@ -154,7 +155,7 @@ public abstract class RecipeCapability<T> {
 
     @NotNull
     public List<Object> createXEIContainerContents(List<Content> contents, GTRecipeDefinition recipe, IO io) {
-        return new ArrayList<>();
+        return new ObjectArrayList<>();
     }
 
     protected int getXEIContainerSlotCount(GTRecipeDefinition recipe, IO io) {

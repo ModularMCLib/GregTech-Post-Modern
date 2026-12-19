@@ -50,6 +50,7 @@ import it.unimi.dsi.fastutil.bytes.Byte2ObjectArrayMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2IntAVLTreeMap;
 import it.unimi.dsi.fastutil.objects.Object2IntSortedMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
@@ -63,7 +64,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 import java.util.stream.Collectors;
@@ -360,7 +360,7 @@ public class GTRecipeTypeUI {
      */
     public void bindRecipeUI(UIElement root, RecipeHolder recipeHolder) {
         var isXEI = recipeHolder.progressSupplier == XEI_PROGRESS;
-        List<UIElement> progressElements = new ArrayList<>();
+        var progressElements = new ObjectArrayList<UIElement>();
         root.selectId("progress", GTProgressBarElement.class)
                 .forEach(progress -> {
                     progress.setProgressSupplier(recipeHolder.progressSupplier);
