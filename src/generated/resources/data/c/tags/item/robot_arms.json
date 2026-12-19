@@ -12,6 +12,7 @@
         "gtpm:uev_robot_arm",
         "gtpm:uiv_robot_arm",
         "gtpm:uxv_robot_arm",
-        "gtpm:opv_robot_arm"
+        "gtpm:opv_robot_arm",
+        "gtpm:max_robot_arm"
     ]
 }

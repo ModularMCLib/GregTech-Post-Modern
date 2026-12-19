@@ -12,6 +12,7 @@
         "gtpm:uev_electric_motor",
         "gtpm:uiv_electric_motor",
         "gtpm:uxv_electric_motor",
-        "gtpm:opv_electric_motor"
+        "gtpm:opv_electric_motor",
+        "gtpm:max_electric_motor"
     ]
 }

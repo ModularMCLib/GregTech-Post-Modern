@@ -12,6 +12,7 @@
         "gtpm:uev_electric_piston",
         "gtpm:uiv_electric_piston",
         "gtpm:uxv_electric_piston",
-        "gtpm:opv_electric_piston"
+        "gtpm:opv_electric_piston",
+        "gtpm:max_electric_piston"
     ]
 }

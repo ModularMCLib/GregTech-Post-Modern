@@ -12,6 +12,7 @@
         "gtpm:uev_emitter",
         "gtpm:uiv_emitter",
         "gtpm:uxv_emitter",
-        "gtpm:opv_emitter"
+        "gtpm:opv_emitter",
+        "gtpm:max_emitter"
     ]
 }

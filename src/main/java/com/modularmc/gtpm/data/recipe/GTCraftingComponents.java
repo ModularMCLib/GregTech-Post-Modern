@@ -431,7 +431,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.ELECTRIC_MOTOR_UEV.asStack())
                 .add(UIV, GTItems.ELECTRIC_MOTOR_UIV.asStack())
                 .add(UXV, GTItems.ELECTRIC_MOTOR_UXV.asStack())
-                .add(OpV, GTItems.ELECTRIC_MOTOR_OpV.asStack());
+                .add(OpV, GTItems.ELECTRIC_MOTOR_OpV.asStack())
+                .add(MAX, GTItems.ELECTRIC_MOTOR_MAX.asStack());
 
         PUMP = CraftingComponent.of("pump", GTItems.ELECTRIC_PUMP_LV.asStack())
                 .add(LV, GTItems.ELECTRIC_PUMP_LV.asStack())
@@ -446,7 +447,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.ELECTRIC_PUMP_UEV.asStack())
                 .add(UIV, GTItems.ELECTRIC_PUMP_UIV.asStack())
                 .add(UXV, GTItems.ELECTRIC_PUMP_UXV.asStack())
-                .add(OpV, GTItems.ELECTRIC_PUMP_OpV.asStack());
+                .add(OpV, GTItems.ELECTRIC_PUMP_OpV.asStack())
+                .add(MAX, GTItems.ELECTRIC_PUMP_MAX.asStack());
 
         PISTON = CraftingComponent.of("piston", GTItems.ELECTRIC_PISTON_LV.asStack())
                 .add(LV, GTItems.ELECTRIC_PISTON_LV.asStack())
@@ -461,7 +463,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.ELECTRIC_PISTON_UEV.asStack())
                 .add(UIV, GTItems.ELECTRIC_PISTON_UIV.asStack())
                 .add(UXV, GTItems.ELECTRIC_PISTON_UXV.asStack())
-                .add(OpV, GTItems.ELECTRIC_PISTON_OpV.asStack());
+                .add(OpV, GTItems.ELECTRIC_PISTON_OpV.asStack())
+                .add(MAX, GTItems.ELECTRIC_PISTON_MAX.asStack());
 
         EMITTER = CraftingComponent.of("emitter", GTItems.EMITTER_LV.asStack())
                 .add(LV, GTItems.EMITTER_LV.asStack())
@@ -476,7 +479,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.EMITTER_UEV.asStack())
                 .add(UIV, GTItems.EMITTER_UIV.asStack())
                 .add(UXV, GTItems.EMITTER_UXV.asStack())
-                .add(OpV, GTItems.EMITTER_OpV.asStack());
+                .add(OpV, GTItems.EMITTER_OpV.asStack())
+                .add(MAX, GTItems.EMITTER_MAX.asStack());
 
         SENSOR = CraftingComponent.of("sensor", GTItems.SENSOR_LV.asStack())
                 .add(LV, GTItems.SENSOR_LV.asStack())
@@ -491,7 +495,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.SENSOR_UEV.asStack())
                 .add(UIV, GTItems.SENSOR_UIV.asStack())
                 .add(UXV, GTItems.SENSOR_UXV.asStack())
-                .add(OpV, GTItems.SENSOR_OpV.asStack());
+                .add(OpV, GTItems.SENSOR_OpV.asStack())
+                .add(MAX, GTItems.SENSOR_MAX.asStack());
 
         CONVEYOR = CraftingComponent.of("conveyor", GTItems.CONVEYOR_MODULE_LV.asStack())
                 .add(LV, GTItems.CONVEYOR_MODULE_LV.asStack())
@@ -506,7 +511,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.CONVEYOR_MODULE_UEV.asStack())
                 .add(UIV, GTItems.CONVEYOR_MODULE_UIV.asStack())
                 .add(UXV, GTItems.CONVEYOR_MODULE_UXV.asStack())
-                .add(OpV, GTItems.CONVEYOR_MODULE_OpV.asStack());
+                .add(OpV, GTItems.CONVEYOR_MODULE_OpV.asStack())
+                .add(MAX, GTItems.CONVEYOR_MODULE_MAX.asStack());
 
         ROBOT_ARM = CraftingComponent.of("robot_arm", GTItems.ROBOT_ARM_LV.asStack())
                 .add(LV, GTItems.ROBOT_ARM_LV.asStack())
@@ -521,7 +527,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.ROBOT_ARM_UEV.asStack())
                 .add(UIV, GTItems.ROBOT_ARM_UIV.asStack())
                 .add(UXV, GTItems.ROBOT_ARM_UXV.asStack())
-                .add(OpV, GTItems.ROBOT_ARM_OpV.asStack());
+                .add(OpV, GTItems.ROBOT_ARM_OpV.asStack())
+                .add(MAX, GTItems.ROBOT_ARM_MAX.asStack());
 
         FIELD_GENERATOR = CraftingComponent.of("field_generator", GTItems.FIELD_GENERATOR_LV.asStack())
                 .add(LV, GTItems.FIELD_GENERATOR_LV.asStack())
@@ -536,7 +543,8 @@ public class GTCraftingComponents {
                 .add(UEV, GTItems.FIELD_GENERATOR_UEV.asStack())
                 .add(UIV, GTItems.FIELD_GENERATOR_UIV.asStack())
                 .add(UXV, GTItems.FIELD_GENERATOR_UXV.asStack())
-                .add(OpV, GTItems.FIELD_GENERATOR_OpV.asStack());
+                .add(OpV, GTItems.FIELD_GENERATOR_OpV.asStack())
+                .add(MAX, GTItems.FIELD_GENERATOR_MAX.asStack());
 
         COIL_HEATING = CraftingComponent.of("coil_heating", wireGtDouble, Copper)
                 .add(ULV, wireGtDouble, Copper)

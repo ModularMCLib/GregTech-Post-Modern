@@ -12,6 +12,7 @@
         "gtpm:uev_conveyor_module",
         "gtpm:uiv_conveyor_module",
         "gtpm:uxv_conveyor_module",
-        "gtpm:opv_conveyor_module"
+        "gtpm:opv_conveyor_module",
+        "gtpm:max_conveyor_module"
     ]
 }

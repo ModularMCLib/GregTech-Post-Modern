@@ -12,6 +12,7 @@
         "gtpm:uev_sensor",
         "gtpm:uiv_sensor",
         "gtpm:uxv_sensor",
-        "gtpm:opv_sensor"
+        "gtpm:opv_sensor",
+        "gtpm:max_sensor"
     ]
 }

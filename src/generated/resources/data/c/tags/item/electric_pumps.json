@@ -12,6 +12,7 @@
         "gtpm:uev_electric_pump",
         "gtpm:uiv_electric_pump",
         "gtpm:uxv_electric_pump",
-        "gtpm:opv_electric_pump"
+        "gtpm:opv_electric_pump",
+        "gtpm:max_electric_pump"
     ]
 }

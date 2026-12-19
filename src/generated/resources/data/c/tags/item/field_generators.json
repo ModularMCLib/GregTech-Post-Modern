@@ -12,6 +12,7 @@
         "gtpm:uev_field_generator",
         "gtpm:uiv_field_generator",
         "gtpm:uxv_field_generator",
-        "gtpm:opv_field_generator"
+        "gtpm:opv_field_generator",
+        "gtpm:max_field_generator"
     ]
 }

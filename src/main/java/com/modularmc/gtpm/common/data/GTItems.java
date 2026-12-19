@@ -1241,6 +1241,12 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动马达"))
             .tag(CustomTags.ELECTRIC_MOTORS)
             .register();
+    public static ItemEntry<Item> ELECTRIC_MOTOR_MAX = REGISTRATE.item("max_electric_motor", Item::new)
+            .localization(text -> text
+                    .source("§4§lMAX§r Electric Motor")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r电动马达"))
+            .tag(CustomTags.ELECTRIC_MOTORS)
+            .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_LV = REGISTRATE.item("lv_electric_pump", ComponentItem::new)
             .tips(ItemTooltips.pump(GTValues.LV))
@@ -1352,6 +1358,14 @@ public class GTItems {
                     .source("OpV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动泵"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[12])))
+            .tag(CustomTags.ELECTRIC_PUMPS)
+            .register();
+    public static ItemEntry<ComponentItem> ELECTRIC_PUMP_MAX = REGISTRATE.item("max_electric_pump", ComponentItem::new)
+            .tips(ItemTooltips.pump(GTValues.MAX))
+            .localization(text -> text
+                    .source("§4§lMAX§r Electric Pump")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r电动泵"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.PUMPS[GTValues.MAX - GTValues.LV])))
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
 
@@ -1598,6 +1612,15 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[12])))
             .tag(CustomTags.CONVEYOR_MODULES)
             .register();
+    public static ItemEntry<ComponentItem> CONVEYOR_MODULE_MAX = REGISTRATE
+            .item("max_conveyor_module", ComponentItem::new)
+            .tips(ItemTooltips.conveyor(GTValues.MAX))
+            .localization(text -> text
+                    .source("§4§lMAX§r Conveyor Module")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r传送带"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CONVEYORS[GTValues.MAX - GTValues.LV])))
+            .tag(CustomTags.CONVEYOR_MODULES)
+            .register();
 
     public static ItemEntry<Item> ELECTRIC_PISTON_LV = REGISTRATE.item("lv_electric_piston", Item::new)
             .localization(text -> text
@@ -1675,6 +1698,12 @@ public class GTItems {
             .localization(text -> text
                     .source("OpV Electric Piston")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电力活塞"))
+            .tag(CustomTags.ELECTRIC_PISTONS)
+            .register();
+    public static ItemEntry<Item> ELECTRIC_PISTON_MAX = REGISTRATE.item("max_electric_piston", Item::new)
+            .localization(text -> text
+                    .source("§4§lMAX§r Electric Piston")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r电力活塞"))
             .tag(CustomTags.ELECTRIC_PISTONS)
             .register();
 
@@ -1782,6 +1811,14 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[12])))
             .tag(CustomTags.ROBOT_ARMS)
             .register();
+    public static ItemEntry<ComponentItem> ROBOT_ARM_MAX = REGISTRATE.item("max_robot_arm", ComponentItem::new)
+            .tips(ItemTooltips.robotArm(GTValues.MAX))
+            .localization(text -> text
+                    .source("§4§lMAX§r Robot Arm")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r机械臂"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.ROBOT_ARMS[GTValues.MAX - GTValues.LV])))
+            .tag(CustomTags.ROBOT_ARMS)
+            .register();
 
     public static ItemEntry<Item> FIELD_GENERATOR_LV = REGISTRATE.item("lv_field_generator", Item::new)
             .localization(text -> text
@@ -1859,6 +1896,12 @@ public class GTItems {
             .localization(text -> text
                     .source("OpV Field Generator")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r力场发生器"))
+            .tag(CustomTags.FIELD_GENERATORS)
+            .register();
+    public static ItemEntry<Item> FIELD_GENERATOR_MAX = REGISTRATE.item("max_field_generator", Item::new)
+            .localization(text -> text
+                    .source("§4§lMAX§r Field Generator")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r力场发生器"))
             .tag(CustomTags.FIELD_GENERATORS)
             .register();
 
@@ -1940,6 +1983,12 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "§9OpV§r发射器"))
             .tag(CustomTags.EMITTERS)
             .register();
+    public static ItemEntry<Item> EMITTER_MAX = REGISTRATE.item("max_emitter", Item::new)
+            .localization(text -> text
+                    .source("§4§lMAX§r Emitter")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r发射器"))
+            .tag(CustomTags.EMITTERS)
+            .register();
 
     public static ItemEntry<Item> SENSOR_LV = REGISTRATE.item("lv_sensor", Item::new)
             .localization(text -> text
@@ -2017,6 +2066,12 @@ public class GTItems {
             .localization(text -> text
                     .source("OpV Sensor")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r传感器"))
+            .tag(CustomTags.SENSORS)
+            .register();
+    public static ItemEntry<Item> SENSOR_MAX = REGISTRATE.item("max_sensor", Item::new)
+            .localization(text -> text
+                    .source("§4§lMAX§r Sensor")
+                    .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r传感器"))
             .tag(CustomTags.SENSORS)
             .register();
 
