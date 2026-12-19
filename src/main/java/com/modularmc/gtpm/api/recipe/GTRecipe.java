@@ -122,11 +122,11 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     }
 
     public long getInputEUt() {
-        return calculateEUt(tickInputs);
+        return RecipeHelper.calculateEUt(tickInputs);
     }
 
     public long getOutputEUt() {
-        return calculateEUt(tickOutputs);
+        return RecipeHelper.calculateEUt(tickOutputs);
     }
 
     public GTRecipe(GTRecipeType recipeType,
@@ -286,17 +286,6 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
             }
         }
         return ChanceLogic.OR;
-    }
-
-    // Technically should account for overflow but realistically not an issue.
-    protected long calculateEUt(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents) {
-        var outputs = contents.get(EURecipeCapability.CAP);
-        if (outputs == null) return 0;
-        long eut = 0;
-        for (var content : outputs) {
-            eut += EURecipeCapability.CAP.of(content.content);
-        }
-        return eut;
     }
 
     public int boostedChance(Content entry) {

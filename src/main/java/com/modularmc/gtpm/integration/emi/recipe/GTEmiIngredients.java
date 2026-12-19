@@ -9,7 +9,6 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentListMap;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
 import com.modularmc.gtpm.common.recipe.condition.ResearchCondition;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -25,6 +24,8 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
@@ -50,10 +51,12 @@ public record GTEmiIngredients(ObjectList<EmiIngredient> inputs, ObjectList<EmiI
         return ingredients;
     }
 
-    private boolean addContents(ContentListMap contents, ContentListMap tickContents, IO io, EmiTagStacks tags) {
+    private boolean addContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickContents, IO io,
+                                EmiTagStacks tags) {
         boolean needsUI = false;
         boolean hasTickContents = !tickContents.isEmpty();
-        var regular = contents.fastIterator();
+        var regular = Reference2ObjectMaps.fastIterator(contents);
         while (regular.hasNext()) {
             var entry = regular.next();
             RecipeCapability<?> capability = entry.getKey();
@@ -64,7 +67,7 @@ public record GTEmiIngredients(ObjectList<EmiIngredient> inputs, ObjectList<EmiI
         }
         if (!hasTickContents) return needsUI;
 
-        var ticking = tickContents.fastIterator();
+        var ticking = Reference2ObjectMaps.fastIterator(tickContents);
         while (ticking.hasNext()) {
             var entry = ticking.next();
             if (!contents.containsKey(entry.getKey())) {

@@ -20,7 +20,6 @@ import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentListMap;
 import com.modularmc.gtpm.api.recipe.ingredient.*;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.data.GTDataComponents;
@@ -1659,13 +1658,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeDefinition buildDefinition() {
-        return new GTRecipeDefinition(id.withPrefix(recipeType.registryName.getPath() + "/"), recipeType,
-                ContentListMap.copyOf(input), ContentListMap.copyOf(output),
-                ContentListMap.copyOf(tickInput), ContentListMap.copyOf(tickOutput),
-                new Reference2ObjectArrayMap<>(inputChanceLogic), new Reference2ObjectArrayMap<>(outputChanceLogic),
-                new Reference2ObjectArrayMap<>(tickInputChanceLogic),
-                new Reference2ObjectArrayMap<>(tickOutputChanceLogic),
-                new ArrayList<>(conditions), RecipeData.copy(data), tier, duration, recipeCategory, -1);
+        return GTRecipeDefinition.fromRuntime(build());
     }
 
     protected void warnTooManyIngredients(RecipeCapability<?> capability,

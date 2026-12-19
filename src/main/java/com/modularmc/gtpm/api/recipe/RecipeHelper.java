@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.capability.recipe.*;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentListMap;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.ingredient.ExDataComponentFluidIngredient;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -89,7 +88,7 @@ public class RecipeHelper {
         return recipe.tier;
     }
 
-    public static long calculateEUt(ContentListMap contents) {
+    public static long calculateEUt(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents) {
         var outputs = contents.get(EURecipeCapability.CAP);
         if (outputs == null) return 0;
         long eut = 0;
