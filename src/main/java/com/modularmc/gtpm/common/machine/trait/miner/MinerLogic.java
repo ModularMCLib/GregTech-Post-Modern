@@ -393,17 +393,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         inputItemHandler.storage.setStackInSlot(0, oreDrop);
         outputItemHandler.storage.clear();
 
-        var matches = getRLMachine().getRecipeType().searchRecipe(this,
-                r -> RecipeHelper.matchContents(this, r).isSuccess());
-
-        GTRecipe recipe = null; // attempt ore block that has a static gt recipe
-        while (matches.hasNext()) {
-            GTRecipe match = matches.next();
-            if (match == null) continue;
-            recipe = match;
-            break;
-        }
-
+        GTRecipe recipe = getRLMachine().getRecipeType().findMatchingRecipe(this);
         if (recipe != null) {
             if (recipe.tier <= getVoltageTier()) {
                 if (RecipeHelper.handleRecipeIO(this, recipe, IO.OUT, this.chanceCaches).isSuccess()) {

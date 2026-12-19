@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.lookup.RecipeAdditionHandler;
 import com.modularmc.gtpm.api.recipe.lookup.RecipeDB;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
@@ -272,24 +273,45 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         if (iterator == null) {
             return Collections.emptyIterator();
         }
-        boolean any = false;
-        while (iterator.hasNext()) {
-            GTRecipe recipe = iterator.next();
-            if (recipe == null) continue;
-            any = true;
-            break;
-        }
-
-        if (any) {
-            iterator.reset();
-            return iterator;
-        }
+        // hasNext caches the first match. Resetting the iterator repeats both the traversal and the predicate.
+        if (iterator.hasNext()) return iterator;
 
         for (ICustomRecipeLogic logic : customRecipeLogicRunners) {
             GTRecipe recipe = logic.createCustomRecipe(holder);
             if (recipe != null && canHandle.test(recipe)) return Collections.singleton(recipe).iterator();
         }
         return Collections.emptyIterator();
+    }
+
+    /**
+     * Direct consumers such as tool drops and miner post-processing do not apply machine modifiers.
+     * Returns a private execution copy with a matching input path, or null. The lookup keeps its templates.
+     */
+    public @Nullable GTRecipe findMatchingRecipe(IRecipeCapabilityHolder holder) {
+        if (!holder.hasCapabilityProxies()) return null;
+        var recipes = db.iterator(holder, recipe -> true);
+        if (recipes == null) return null;
+        var routes = InputRoute.candidates(holder);
+        while (recipes.hasNext()) {
+            var match = matchCopy(holder, recipes.next(), routes);
+            if (match != null) return match;
+        }
+        for (var logic : customRecipeLogicRunners) {
+            var recipe = logic.createCustomRecipe(holder);
+            if (recipe == null) continue;
+            var match = matchCopy(holder, recipe, routes);
+            if (match != null) return match;
+        }
+        return null;
+    }
+
+    private static @Nullable GTRecipe matchCopy(IRecipeCapabilityHolder holder, GTRecipe template,
+                                                ObjectList<InputRoute> routes) {
+        for (var route : routes) {
+            var candidate = template.copyFor(route);
+            if (RecipeHelper.matchContents(holder, candidate).isSuccess()) return candidate;
+        }
+        return null;
     }
 
     public int getMaxInputs(RecipeCapability<?> cap) {
