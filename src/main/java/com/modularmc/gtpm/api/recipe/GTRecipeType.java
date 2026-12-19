@@ -260,49 +260,52 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         return registryName.toString();
     }
 
+    /** Unmodified recipe candidates for previews. Registered entries retain the database's lazy traversal. */
     public @NotNull Iterator<GTRecipe> searchRecipe(IRecipeCapabilityHolder holder, Predicate<GTRecipe> canHandle) {
         if (!holder.hasCapabilityProxies()) return Collections.emptyIterator();
         var iterator = db.iterator(holder, canHandle);
-        if (iterator == null) {
-            return Collections.emptyIterator();
-        }
-        // hasNext caches the first match. Resetting the iterator repeats both the traversal and the predicate.
-        if (iterator.hasNext()) return iterator;
+        if (iterator == null) return Collections.emptyIterator();
+        if (customRecipeLogicRunners.isEmpty() || iterator.hasNext()) return iterator;
+        var recipe = findCustomRecipe(holder, InputRoute.candidates(holder), canHandle);
+        return recipe == null ? Collections.emptyIterator() : ObjectIterators.singleton(recipe);
+    }
 
-        for (ICustomRecipeLogic logic : customRecipeLogicRunners) {
-            GTRecipe recipe = logic.createCustomRecipe(holder);
-            if (recipe != null && canHandle.test(recipe)) return Collections.singleton(recipe).iterator();
-        }
-        return Collections.emptyIterator();
+    /** Direct consumers such as tool drops and miners need material matching without machine modifiers. */
+    public @Nullable GTRecipe findMatchingRecipe(IRecipeCapabilityHolder holder) {
+        return findMatchingRecipe(holder, recipe -> RecipeHelper.matchContents(holder, recipe).isSuccess());
     }
 
     /**
-     * Direct consumers such as tool drops and miner post-processing do not apply machine modifiers.
-     * Returns a private execution copy with a matching input path, or null. The lookup keeps its templates.
+     * Offers a private, route-bound job to the caller on the level thread. A successful offer stops the search
+     * immediately because it may consume inputs. Rejected offers must leave the inventories unchanged.
      */
-    public @Nullable GTRecipe findMatchingRecipe(IRecipeCapabilityHolder holder) {
+    public @Nullable GTRecipe findMatchingRecipe(IRecipeCapabilityHolder holder, Predicate<GTRecipe> accept) {
         if (!holder.hasCapabilityProxies()) return null;
         var recipes = db.iterator(holder, recipe -> true);
-        if (recipes == null) return null;
+        if (recipes == null || !recipes.hasNext() && customRecipeLogicRunners.isEmpty()) return null;
         var routes = InputRoute.candidates(holder);
         while (recipes.hasNext()) {
-            var match = matchCopy(holder, recipes.next(), routes);
-            if (match != null) return match;
+            var template = recipes.next();
+            for (int i = 0; i < routes.size(); i++) {
+                var candidate = template.copyFor(routes.get(i));
+                if (accept.test(candidate)) return candidate;
+            }
         }
-        for (var logic : customRecipeLogicRunners) {
-            var recipe = logic.createCustomRecipe(holder);
-            if (recipe == null) continue;
-            var match = matchCopy(holder, recipe, routes);
-            if (match != null) return match;
-        }
-        return null;
+        return findCustomRecipe(holder, routes, accept);
     }
 
-    private static @Nullable GTRecipe matchCopy(IRecipeCapabilityHolder holder, GTRecipe template,
-                                                ObjectList<InputRoute> routes) {
+    private @Nullable GTRecipe findCustomRecipe(IRecipeCapabilityHolder holder, ObjectList<InputRoute> routes,
+                                                Predicate<GTRecipe> accept) {
+        if (customRecipeLogicRunners.isEmpty()) return null;
+        var inputs = new InputRoute.Materials(holder);
         for (var route : routes) {
-            var candidate = template.copyFor(route);
-            if (RecipeHelper.matchContents(holder, candidate).isSuccess()) return candidate;
+            inputs.select(route);
+            for (var logic : customRecipeLogicRunners) {
+                var recipe = logic.createCustomRecipe(inputs);
+                if (recipe == null) continue;
+                recipe.bindInput(route);
+                if (accept.test(recipe)) return recipe;
+            }
         }
         return null;
     }
@@ -487,14 +490,19 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         }
     }
 
+    /**
+     * Generates jobs that depend on live stack data, after registered recipes have been tried.
+     * Implementations run on the owning level thread and must not retain machine inputs between searches.
+     */
+    @FunctionalInterface
     public interface ICustomRecipeLogic {
 
         /**
-         * @return A custom recipe to run given the current holder's inputs. Will be called only if a registered
-         *         recipe is not found to run. Return null if no recipe should be run by your logic.
+         * Return a new job for these borrowed, non-null materials, or null to continue the search.
+         * Only inspect the supplied stacks. The runtime binds the route, applies modifiers and performs transfers.
          */
         @Nullable
-        GTRecipe createCustomRecipe(IRecipeCapabilityHolder holder);
+        GTRecipe createCustomRecipe(InputRoute.Materials inputs);
 
         /**
          * Emits optional display-only recipes during a client reload. Each definition supplies its category.

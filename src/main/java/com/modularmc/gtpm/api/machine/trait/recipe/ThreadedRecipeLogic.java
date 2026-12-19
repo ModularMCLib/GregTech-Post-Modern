@@ -9,7 +9,6 @@ import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 
@@ -378,14 +377,14 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
             if (!recipeDirty && lastOriginRecipe != null && checkMatchedRecipeAvailable(lastOriginRecipe)) return true;
             lastOriginRecipe = null;
             recipeDirty = false;
-            if (handleSearchingRecipes(searchRecipe())) return true;
+            if (findAndStartRecipe()) return true;
             consecutiveRecipes = 0;
             return false;
         }
 
         @Override
-        protected boolean tryMatch(GTRecipe match, List<InputRoute> routes) {
-            return owner.canStart(this, match) && super.tryMatch(match, routes);
+        protected boolean tryStart(GTRecipe match) {
+            return owner.canStart(this, match) && super.tryStart(match);
         }
 
         @Override

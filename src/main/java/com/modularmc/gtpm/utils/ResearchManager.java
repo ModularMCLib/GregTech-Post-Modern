@@ -1,13 +1,12 @@
 package com.modularmc.gtpm.utils;
 
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
-import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeSerializer;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTItems;
@@ -34,8 +33,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -205,20 +202,13 @@ public final class ResearchManager {
         private static final int DURATION = 100;
 
         @Override
-        public @Nullable GTRecipe createCustomRecipe(IRecipeCapabilityHolder holder) {
-            var itemInputs = holder.getCapabilitiesFlat(IO.IN, ItemRecipeCapability.CAP).stream()
-                    .filter(IItemHandlerModifiable.class::isInstance)
-                    .map(IItemHandlerModifiable.class::cast)
-                    .toArray(IItemHandlerModifiable[]::new);
-            var inputs = new CombinedInvWrapper(itemInputs);
-            if (inputs.getSlots() > 1) {
-                // try the data recipe both ways, prioritizing overwriting the first
-                GTRecipe recipe = createDataRecipe(inputs.getStackInSlot(0), inputs.getStackInSlot(1));
-                if (recipe != null) return recipe;
-
-                return createDataRecipe(inputs.getStackInSlot(1), inputs.getStackInSlot(0));
-            }
-            return null;
+        public @Nullable GTRecipe createCustomRecipe(InputRoute.Materials inputs) {
+            var items = inputs.items();
+            if (items.size() < 2) return null;
+            var first = items.get(0);
+            var second = items.get(1);
+            var recipe = createDataRecipe(first, second);
+            return recipe != null ? recipe : createDataRecipe(second, first);
         }
 
         private @Nullable GTRecipe createDataRecipe(ItemStack first, ItemStack second) {

@@ -1,8 +1,10 @@
 package com.modularmc.gtpm.api.recipe.handler;
 
+import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
+import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
@@ -15,7 +17,9 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
 import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.ints.IntArraySet;
@@ -138,6 +142,55 @@ public final class InputRoute implements ISyncAnnotated {
             if (ordered != null) return new Targets(capability, ordered, true);
         }
         return new Targets(capability, handlers(holder, capability), false);
+    }
+
+    /**
+     * Borrowed stacks for a dynamic recipe. One search may reuse these lists on successive routes.
+     * A recipe factory must not mutate the stacks or keep the lists after returning.
+     */
+    public static final class Materials {
+
+        private final IRecipeCapabilityHolder holder;
+        private final ObjectArrayList<ItemStack> items = new ObjectArrayList<>();
+        private final ObjectArrayList<FluidStack> fluids = new ObjectArrayList<>();
+        private InputRoute route = UNDYED;
+        private boolean itemsRead;
+        private boolean fluidsRead;
+
+        public Materials(IRecipeCapabilityHolder holder) {
+            this.holder = holder;
+        }
+
+        public void select(InputRoute route) {
+            this.route = route;
+            itemsRead = fluidsRead = false;
+        }
+
+        public ObjectList<ItemStack> items() {
+            if (!itemsRead) {
+                items.clear();
+                for (var handler : route.handlers(holder, ItemRecipeCapability.CAP)) {
+                    for (var entry : handler.getContents()) {
+                        if (entry instanceof ItemStack stack && !stack.isEmpty()) items.add(stack);
+                    }
+                }
+                itemsRead = true;
+            }
+            return items;
+        }
+
+        public ObjectList<FluidStack> fluids() {
+            if (!fluidsRead) {
+                fluids.clear();
+                for (var handler : route.handlers(holder, FluidRecipeCapability.CAP)) {
+                    for (var entry : handler.getContents()) {
+                        if (entry instanceof FluidStack stack && !stack.isEmpty()) fluids.add(stack);
+                    }
+                }
+                fluidsRead = true;
+            }
+            return fluids;
+        }
     }
 
     /** The scratch list is local to a single check or transfer on the owning level thread. */

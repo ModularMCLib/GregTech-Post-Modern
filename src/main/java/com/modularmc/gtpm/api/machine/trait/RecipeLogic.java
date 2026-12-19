@@ -237,18 +237,14 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public boolean checkMatchedRecipeAvailable(GTRecipe match) {
-        return tryMatch(match, InputRoute.candidates(getRLMachine()));
-    }
-
-    /** All candidates in one search see the same ordered routes until a job consumes its inputs. */
-    protected boolean tryMatch(GTRecipe match, List<InputRoute> routes) {
+        var routes = InputRoute.candidates(getRLMachine());
         for (var route : routes) {
             if (tryStart(match.copyFor(route))) return true;
         }
         return false;
     }
 
-    private boolean tryStart(GTRecipe match) {
+    protected boolean tryStart(GTRecipe match) {
         var modified = getRLMachine().fullModifyRecipe(match);
         if (modified == null) {
             putFailureReason(this, match, ModifierFunction.DEFAULT_FAILURE);
@@ -355,7 +351,7 @@ public class RecipeLogic extends WorkLogic {
                 failureReasonsMap.clear();
                 lastRecipe = null;
                 lastOriginRecipe = null;
-                handleSearchingRecipes(searchRecipe());
+                findAndStartRecipe();
             }
             recipeDirty = false;
         } finally {
@@ -363,13 +359,9 @@ public class RecipeLogic extends WorkLogic {
         }
     }
 
-    protected final boolean handleSearchingRecipes(Iterator<GTRecipe> matches) {
-        if (!matches.hasNext()) return false;
-        var routes = InputRoute.candidates(getRLMachine());
-        do {
-            if (tryMatch(matches.next(), routes)) return true;
-        } while (matches.hasNext());
-        return false;
+    protected final boolean findAndStartRecipe() {
+        var machine = getRLMachine();
+        return machine.getRecipeType().findMatchingRecipe(machine, this::tryStart) != null;
     }
 
     public ActionResult handleTickRecipe(GTRecipe recipe) {
