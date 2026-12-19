@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.machine.trait;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
@@ -134,10 +133,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
 
     @Override
     public void onRecipeFinish() {
-        getMachine().afterWorking();
-        if (lastRecipe != null) {
-            RecipeHelper.handleRecipeIO(getMachine(), lastRecipe, IO.OUT, this.chanceCaches);
-        }
+        if (!finishDelivery()) return;
         depleteVein();
         // try it again
         var match = getOreMinerRecipe();

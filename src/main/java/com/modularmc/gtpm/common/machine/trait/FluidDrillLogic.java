@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.machine.trait;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.worldgen.bedrockfluid.BedrockFluidVeinSavedData;
 import com.modularmc.gtpm.api.data.worldgen.bedrockfluid.FluidVeinWorldEntry;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
@@ -113,10 +112,7 @@ public class FluidDrillLogic extends RecipeLogic {
 
     @Override
     public void onRecipeFinish() {
-        getMachine().afterWorking();
-        if (lastRecipe != null) {
-            RecipeHelper.handleRecipeIO(getMachine(), lastRecipe, IO.OUT, this.chanceCaches);
-        }
+        if (!finishDelivery()) return;
         depleteVein();
         // try it again
         var match = getFluidDrillRecipe();

@@ -13,6 +13,9 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.RecipeRunner;
+import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.registry.GTRegistries;
@@ -94,6 +97,11 @@ public class RecipeLogic extends WorkLogic {
     @SaveField
     @SyncToClient
     protected GTRecipe lastRecipe;
+    // While progress < duration this is a paid tick, otherwise it is the terminal delivery.
+    @SaveField
+    private @Nullable Map<RecipeCapability<?>, List<Content>> pendingOutputs;
+    @SaveField
+    private boolean uncertainDelivery;
     @Getter
     @SaveField
     @SyncToClient
@@ -146,6 +154,8 @@ public class RecipeLogic extends WorkLogic {
         recipeSearchDirty = false;
         lastRecipe = null;
         lastOriginRecipe = null;
+        pendingOutputs = null;
+        uncertainDelivery = false;
         consecutiveRecipes = 0;
         progress = 0;
         duration = 0;
@@ -265,7 +275,8 @@ public class RecipeLogic extends WorkLogic {
 
     public void handleRecipeWorking() {
         assert lastRecipe != null;
-        var conditionResult = RecipeHelper.checkConditions(lastRecipe, this, true);
+        var conditionResult = pendingOutputs != null ? ActionResult.SUCCESS :
+                RecipeHelper.checkConditions(lastRecipe, this, true);
         if (conditionResult.isSuccess()) {
             var handleTick = handleTickRecipe(lastRecipe);
             if (handleTick.isSuccess()) {
@@ -277,6 +288,7 @@ public class RecipeLogic extends WorkLogic {
                 progress++;
                 totalContinuousRunningTime++;
             } else {
+                if (uncertainDelivery) return;
                 setWaiting(handleTick.reason());
 
                 // Machine isn't getting enough power, suspend after 5 attempts.
@@ -308,7 +320,7 @@ public class RecipeLogic extends WorkLogic {
         } else {
             setWaiting(conditionResult.reason());
         }
-        if (isWaiting() || isSuspend()) {
+        if (pendingOutputs == null && (isWaiting() || isSuspend())) {
             regressRecipe();
         }
     }
@@ -376,6 +388,7 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public ActionResult handleTickRecipe(GTRecipe recipe) {
+        if (pendingOutputs != null) return deliver(recipe, true);
         if (!recipe.hasTick()) return ActionResult.SUCCESS;
 
         var result = matchTickRecipe(recipe);
@@ -472,6 +485,7 @@ public class RecipeLogic extends WorkLogic {
 
     @Override
     public void setWorkingEnabled(boolean isWorkingAllowed) {
+        if (uncertainDelivery) return;
         setSuspendAfterFinish(!isWorkingAllowed);
         if (isWorkingAllowed) {
             if (lastRecipe != null && duration > 0) {
@@ -507,16 +521,8 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public void onRecipeFinish() {
-        getRLMachine().afterWorking();
+        if (!finishDelivery()) return;
         if (lastRecipe != null) {
-            runAttempt = 0;
-            runDelay = 0;
-            consecutiveRecipes++;
-            ActionResult outputResult = handleRecipeIO(lastRecipe, IO.OUT);
-            if (!outputResult.isSuccess()) {
-                setWaiting(outputResult.reason());
-                return;
-            }
             // Don't ready the next recipe after finish if suspend is set
             // so that the modifiers won't be applied until re-starting.
             if (suspendAfterFinish) {
@@ -555,18 +561,64 @@ public class RecipeLogic extends WorkLogic {
         }
     }
 
+    /** Returns true exactly once per completed job, after every non-voided output has been accepted. */
+    protected final boolean finishDelivery() {
+        if (lastRecipe == null) return false;
+        if (pendingOutputs == null) getRLMachine().afterWorking();
+        if (lastRecipe == null) return false;
+        var result = handleRecipeIO(lastRecipe, IO.OUT);
+        if (!result.isSuccess()) {
+            if (!uncertainDelivery) setWaiting(result.reason());
+            return false;
+        }
+        runAttempt = 0;
+        runDelay = 0;
+        consecutiveRecipes++;
+        return true;
+    }
+
     protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
-        return RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io, this.chanceCaches);
+        return io == IO.OUT ? deliver(recipe, false) :
+                RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io, chanceCaches);
     }
 
     protected ActionResult handleTickRecipeIO(GTRecipe recipe, IO io) {
-        return RecipeHelper.handleTickRecipeIO(getRLMachine(), recipe, io, this.chanceCaches);
+        return io == IO.OUT ? deliver(recipe, true) :
+                RecipeHelper.handleTickRecipeIO(getRLMachine(), recipe, io, chanceCaches);
+    }
+
+    private ActionResult deliver(GTRecipe recipe, boolean tick) {
+        if (uncertainDelivery) return ActionResult.FAIL_NO_REASON;
+        var products = tick ? recipe.tickOutputs : recipe.outputs;
+        if (pendingOutputs == null && products.isEmpty()) return ActionResult.SUCCESS;
+        var machine = getRLMachine();
+        if (pendingOutputs == null) {
+            pendingOutputs = new RecipeRunner(recipe, IO.OUT, tick, machine, chanceCaches, false)
+                    .prepareOutputs(products);
+        }
+        try {
+            pendingOutputs = RecipeDelivery.submit(machine, recipe, pendingOutputs);
+        } catch (RuntimeException exception) {
+            // A foreign output can throw after committing a write. Replaying an unknown receipt duplicates products.
+            uncertainDelivery = true;
+            GTPM.LOGGER.error("Unconfirmed output for recipe {} at {}, suspending machine", recipe.id, getBlockPos(),
+                    exception);
+            setStatus(Status.SUSPEND);
+            markAsChanged();
+            return ActionResult.FAIL_NO_REASON;
+        }
+        markAsChanged();
+        if (pendingOutputs == null) return ActionResult.SUCCESS;
+        var blocked = pendingOutputs.keySet().iterator().next();
+        return ActionResult.fail(Component.translatable("gtpm.recipe_logic.insufficient_out")
+                .append(": ").append(blocked.getName()), blocked, IO.OUT);
     }
 
     /**
      * Interrupt current recipe without io.
      */
     public void interruptRecipe() {
+        if (pendingOutputs != null) return;
         getRLMachine().afterWorking();
         if (lastRecipe != null) {
             setStatus(Status.IDLE);

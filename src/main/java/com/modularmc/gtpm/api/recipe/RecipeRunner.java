@@ -3,13 +3,13 @@ package com.modularmc.gtpm.api.recipe;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
-import com.modularmc.gtpm.api.machine.feature.IVoidable;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
+import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 
@@ -64,23 +64,28 @@ public final class RecipeRunner {
     }
 
     private ActionResult output(Map<RecipeCapability<?>, List<Content>> entries) {
-        var ports = holder.getCapabilitiesForIO(IO.OUT);
+        var check = RecipeDelivery.preview(holder, recipe, entries);
+        if (simulated || !check.isSuccess()) return check;
+        var remaining = RecipeDelivery.submit(holder, recipe, prepareOutputs(entries));
+        return remaining == null ? ActionResult.SUCCESS :
+                ActionResult.fail(null, remaining.keySet().iterator().next(), IO.OUT);
+    }
+
+    /** Rolls probability and quantity once per delivery. Retries use the retained balances directly. */
+    public Map<RecipeCapability<?>, List<Content>> prepareOutputs(Map<RecipeCapability<?>, List<Content>> entries) {
+        var products = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(entries.size());
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
-            boolean voidable = holder instanceof IVoidable machine && machine.canVoidRecipeOutputs(capability);
-            if (simulated && voidable) continue;
-            var outputs = resolve(capability, entry.getValue(), simulated);
-            if (outputs.isEmpty()) continue;
-            var route = new OutputRoute(ports, capability, recipe.groupColor);
-            if (!voidable && !route.transfer(recipe, outputs, true).isEmpty()) {
-                return ActionResult.fail(null, capability, IO.OUT);
+            var rolled = resolve(capability, entry.getValue(), false);
+            var outputs = new ObjectArrayList<Content>(rolled.size());
+            for (var value : rolled) {
+                var output = RecipeDelivery.freeze(value);
+                if (output != null) outputs.add(output);
             }
-            if (!simulated && !route.transfer(recipe, outputs, false).isEmpty() && !voidable) {
-                return ActionResult.fail(null, capability, IO.OUT);
-            }
+            if (!outputs.isEmpty()) products.put(capability, outputs);
         }
-        return ActionResult.SUCCESS;
+        return products;
     }
 
     private List<Object> resolve(RecipeCapability<?> capability, List<Content> entries, boolean preview) {
