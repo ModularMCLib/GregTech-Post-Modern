@@ -14,12 +14,12 @@ import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /** Executes one side of a recipe on the server thread. Real inputs are checked in full before any roll. */
 @NullMarked
@@ -33,7 +33,7 @@ public final class RecipeRunner {
     private final boolean simulated;
     private @Nullable Int2LongMap selected;
 
-    public ActionResult handle(Map<RecipeCapability<?>, List<Content>> entries) {
+    public ActionResult handle(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
         if (entries.isEmpty()) return ActionResult.PASS_NO_CONTENTS;
         selected = null;
         if (io == IO.OUT) return output(entries);
@@ -55,7 +55,8 @@ public final class RecipeRunner {
         return input(entries, route, false);
     }
 
-    private ActionResult input(Map<RecipeCapability<?>, List<Content>> entries, InputRoute route, boolean preview) {
+    private ActionResult input(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries, InputRoute route,
+                               boolean preview) {
         for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
@@ -77,7 +78,7 @@ public final class RecipeRunner {
         return ActionResult.SUCCESS;
     }
 
-    private ActionResult output(Map<RecipeCapability<?>, List<Content>> entries) {
+    private ActionResult output(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
         var check = RecipeDelivery.preview(holder, recipe, entries, isTick);
         if (simulated || !check.isSuccess()) return check;
         var remaining = RecipeDelivery.submit(holder, recipe, prepareOutputs(entries));
@@ -86,7 +87,7 @@ public final class RecipeRunner {
     }
 
     /** Rolls probability and quantity once per delivery. Retries use the retained balances directly. */
-    public Map<RecipeCapability<?>, List<Content>> prepareOutputs(Map<RecipeCapability<?>, List<Content>> entries) {
+    public Reference2ObjectMap<RecipeCapability<?>, List<Content>> prepareOutputs(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
         selected = null;
         var products = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(entries.size());
         for (var entry : entries.entrySet()) {
@@ -109,7 +110,7 @@ public final class RecipeRunner {
     }
 
     private List<Content> resolve(RecipeCapability<?> capability, List<Content> entries,
-                                  Map<RecipeCapability<?>, List<Content>> stage) {
+                                  Reference2ObjectMap<RecipeCapability<?>, List<Content>> stage) {
         var resolved = new ObjectArrayList<Content>(entries.size());
         ObjectArrayList<Content> chanced = null;
         for (var content : entries) {

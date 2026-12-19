@@ -65,6 +65,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -80,15 +81,15 @@ import java.util.function.*;
 @Accessors(chain = true, fluent = true)
 public class GTRecipeBuilder {
 
-    public final Map<RecipeCapability<?>, List<Content>> input = new Reference2ObjectArrayMap<>();
-    public final Map<RecipeCapability<?>, List<Content>> tickInput = new Reference2ObjectArrayMap<>();
-    public final Map<RecipeCapability<?>, List<Content>> output = new Reference2ObjectArrayMap<>();
-    public final Map<RecipeCapability<?>, List<Content>> tickOutput = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> input = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInput = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> output = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutput = new Reference2ObjectArrayMap<>();
 
-    public final Map<RecipeCapability<?>, ChanceLogic> inputChanceLogic = new Reference2ObjectArrayMap<>();
-    public final Map<RecipeCapability<?>, ChanceLogic> outputChanceLogic = new Reference2ObjectArrayMap<>();
-    public final Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogic = new Reference2ObjectArrayMap<>();
-    public final Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogic = new Reference2ObjectArrayMap<>();
 
     public final List<RecipeCondition<?>> conditions = new ArrayList<>();
 
@@ -151,8 +152,8 @@ public class GTRecipeBuilder {
         this.recipeCategory = toCopy.recipeCategory;
     }
 
-    private void copyContents(Map<RecipeCapability<?>, List<Content>> from,
-                              Map<RecipeCapability<?>, List<Content>> to) {
+    private void copyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> from,
+                              Reference2ObjectMap<RecipeCapability<?>, List<Content>> to) {
         from.forEach((cap, entries) -> {
             to.put(cap, new ObjectArrayList<>(entries));
             for (var entry : entries) {
@@ -1661,14 +1662,15 @@ public class GTRecipeBuilder {
         return new GTRecipeDefinition(id.withPrefix(recipeType.registryName.getPath() + "/"), recipeType,
                 ContentListMap.copyOf(input), ContentListMap.copyOf(output),
                 ContentListMap.copyOf(tickInput), ContentListMap.copyOf(tickOutput),
-                new HashMap<>(inputChanceLogic), new HashMap<>(outputChanceLogic),
-                new HashMap<>(tickInputChanceLogic), new HashMap<>(tickOutputChanceLogic),
+                new Reference2ObjectArrayMap<>(inputChanceLogic), new Reference2ObjectArrayMap<>(outputChanceLogic),
+                new Reference2ObjectArrayMap<>(tickInputChanceLogic),
+                new Reference2ObjectArrayMap<>(tickOutputChanceLogic),
                 new ArrayList<>(conditions), RecipeData.copy(data), tier, duration, recipeCategory, -1);
     }
 
     protected void warnTooManyIngredients(RecipeCapability<?> capability,
                                           boolean isInput,
-                                          Map<RecipeCapability<?>, List<Content>> table,
+                                          Reference2ObjectMap<RecipeCapability<?>, List<Content>> table,
                                           int addedEntries) {
         var recipeCapabilityMax = isInput ? recipeType.maxInputs : recipeType.maxOutputs;
         if (!recipeCapabilityMax.containsKey(capability)) return;

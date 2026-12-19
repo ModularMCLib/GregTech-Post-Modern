@@ -29,6 +29,7 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -256,7 +257,7 @@ public class RecipeHelper {
     }
 
     public static ActionResult handleRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                            Map<RecipeCapability<?>, List<Content>> contents,
+                                            Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
                                             boolean isTick, boolean simulated) {
         if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
         var result = new RecipeRunner(recipe, io, isTick, holder, simulated).handle(contents);
@@ -284,7 +285,7 @@ public class RecipeHelper {
     public static ActionResult checkConditions(GTRecipe recipe, @NotNull RecipeLogic recipeLogic,
                                                boolean onlyCheckPerTick) {
         if (recipe.conditions.isEmpty()) return ActionResult.SUCCESS;
-        Map<RecipeConditionType<?>, List<RecipeCondition>> or = new Reference2ObjectArrayMap<>();
+        var or = new Reference2ObjectArrayMap<RecipeConditionType<?>, List<RecipeCondition>>();
         for (RecipeCondition condition : recipe.conditions) {
             if (onlyCheckPerTick && !condition.perTick()) continue;
             if (condition.isOr()) {
@@ -343,9 +344,10 @@ public class RecipeHelper {
      * @return All recipe outputs, limited by some factor(s)
      */
     @Contract(pure = true)
-    public static Map<RecipeCapability<?>, List<Content>> doTrim(Map<RecipeCapability<?>, List<Content>> current,
-                                                                 Reference2IntMap<RecipeCapability<?>> trimLimits) {
-        Map<RecipeCapability<?>, List<Content>> outputs = new Reference2ObjectOpenHashMap<>(current.size());
+    public static Reference2ObjectMap<RecipeCapability<?>, List<Content>> doTrim(Reference2ObjectMap<RecipeCapability<?>, List<Content>> current,
+                                                                                 Reference2IntMap<RecipeCapability<?>> trimLimits) {
+        Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs = new Reference2ObjectOpenHashMap<>(
+                current.size());
 
         for (var entry : current.entrySet()) {
             var cap = entry.getKey();

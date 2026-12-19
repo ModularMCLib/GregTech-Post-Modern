@@ -37,6 +37,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -66,7 +67,7 @@ public class RecipeLogic extends WorkLogic {
     protected final List<Component> failureReasons = new ObjectArrayList<>();
 
     @Getter
-    protected final Map<ResourceLocation, Component> failureReasonsMap = new Object2ObjectOpenHashMap<>();
+    protected final Object2ObjectOpenHashMap<ResourceLocation, Component> failureReasonsMap = new Object2ObjectOpenHashMap<>();
     /**
      * unsafe, it may not be found from {@link RecipeManager}. Do not index it.
      */
@@ -77,7 +78,7 @@ public class RecipeLogic extends WorkLogic {
     protected GTRecipe lastRecipe;
     // While progress < duration this is a paid tick, otherwise it is the terminal delivery.
     @SaveField
-    private @Nullable Map<RecipeCapability<?>, List<Content>> pendingOutputs;
+    private @Nullable Reference2ObjectMap<RecipeCapability<?>, List<Content>> pendingOutputs;
     @SaveField
     private boolean uncertainDelivery;
     @Getter

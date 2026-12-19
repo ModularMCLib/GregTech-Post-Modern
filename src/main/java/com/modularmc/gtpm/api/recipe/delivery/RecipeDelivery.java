@@ -13,11 +13,11 @@ import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.mmclutils.utils.MathUtils;
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /** A delivery contains only concrete, already rolled products. It is independent of the reusable recipe. */
 @NullMarked
@@ -50,7 +50,7 @@ public final class RecipeDelivery {
 
     /** Checks all capabilities together before a non-persistent caller makes any writes. */
     public static ActionResult preview(IRecipeCapabilityHolder holder, GTRecipe recipe,
-                                       Map<RecipeCapability<?>, List<Content>> outputs, boolean tick) {
+                                       Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs, boolean tick) {
         for (var entry : outputs.entrySet()) {
             var capability = entry.getKey();
             if (!capability.doMatchInRecipe() || entry.getValue().isEmpty() || canVoid(holder, capability)) continue;
@@ -66,10 +66,10 @@ public final class RecipeDelivery {
      * Returns only the actual outstanding balances, or null once all products have been settled. A
      * saturated buffer reports no remainder. Never feed a completed capability back into a later attempt.
      */
-    public static @Nullable Map<RecipeCapability<?>, List<Content>> submit(IRecipeCapabilityHolder holder,
-                                                                           GTRecipe recipe,
-                                                                           Map<RecipeCapability<?>, List<Content>> outputs) {
-        Map<RecipeCapability<?>, List<Content>> remaining = null;
+    public static @Nullable Reference2ObjectMap<RecipeCapability<?>, List<Content>> submit(IRecipeCapabilityHolder holder,
+                                                                                           GTRecipe recipe,
+                                                                                           Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs) {
+        Reference2ObjectMap<RecipeCapability<?>, List<Content>> remaining = null;
         for (var entry : outputs.entrySet()) {
             var capability = entry.getKey();
             var route = OutputRoute.select(holder, recipe, capability);

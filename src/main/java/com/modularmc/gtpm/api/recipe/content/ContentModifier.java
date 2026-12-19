@@ -6,10 +6,10 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.mmclutils.utils.MathUtils;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 
 import java.util.List;
-import java.util.Map;
 
 public record ContentModifier(double multiplier, double addition) {
 
@@ -50,15 +50,16 @@ public record ContentModifier(double multiplier, double addition) {
      * @param contents the content map to apply to
      * @return A new Content map that is the modified version of the argument
      */
-    public Map<RecipeCapability<?>, List<Content>> applyContents(Map<RecipeCapability<?>, List<Content>> contents) {
+    public Reference2ObjectMap<RecipeCapability<?>, List<Content>> applyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents) {
         return applyContents(contents, false);
     }
 
     /** Per-tick modifiers leave power to the independent EU modifier. */
-    public Map<RecipeCapability<?>, List<Content>> applyContents(Map<RecipeCapability<?>, List<Content>> contents,
-                                                                 boolean skipEU) {
-        if (this == IDENTITY) return new Reference2ObjectOpenHashMap<>(contents);
-        Map<RecipeCapability<?>, List<Content>> copyContents = new Reference2ObjectOpenHashMap<>(contents.size());
+    public Reference2ObjectMap<RecipeCapability<?>, List<Content>> applyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                                                                 boolean skipEU) {
+        if (this == IDENTITY) return new Reference2ObjectArrayMap<>(contents);
+        Reference2ObjectMap<RecipeCapability<?>, List<Content>> copyContents = new Reference2ObjectArrayMap<>(
+                contents.size());
         for (var entry : contents.entrySet()) {
             var contentList = entry.getValue();
             var cap = entry.getKey();

@@ -6,11 +6,11 @@ import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Restricts individual products to physical layers before color and endpoint selection.
@@ -40,10 +40,10 @@ public interface LayeredRecipeOutput {
         return bound;
     }
 
-    private void bindLayers(GTRecipe recipe, Map<RecipeCapability<?>, List<Content>> outputs) {
+    private void bindLayers(GTRecipe recipe, Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs) {
         for (var entry : outputs.entrySet()) {
             var layers = outputLayers(recipe, entry.getKey());
-            if (layers != null) entry.setValue(bind(entry.getValue(), layers));
+            if (layers != null) outputs.put(entry.getKey(), bind(entry.getValue(), layers));
         }
     }
 

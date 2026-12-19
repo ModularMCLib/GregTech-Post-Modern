@@ -5,9 +5,9 @@ import com.modularmc.gtpm.GTPM;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.datafixers.util.Unit;
 import com.mojang.serialization.*;
-import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -15,12 +15,12 @@ import java.util.stream.Stream;
 public record DispatchedMapCodec<K, V>(
                                        Codec<K> keyCodec,
                                        Function<K, Codec<? extends V>> valueCodecFunction)
-        implements Codec<Map<K, V>> {
+        implements Codec<Reference2ObjectMap<K, V>> {
 
     @Override
-    public <T> DataResult<T> encode(final Map<K, V> input, final DynamicOps<T> ops, final T prefix) {
+    public <T> DataResult<T> encode(final Reference2ObjectMap<K, V> input, final DynamicOps<T> ops, final T prefix) {
         final RecordBuilder<T> mapBuilder = ops.mapBuilder();
-        for (final Map.Entry<K, V> entry : input.entrySet()) {
+        for (var entry : input.reference2ObjectEntrySet()) {
             mapBuilder.add(keyCodec.encodeStart(ops, entry.getKey()),
                     encodeValue(valueCodecFunction.apply(entry.getKey()), entry.getValue(), ops));
         }
@@ -33,9 +33,9 @@ public record DispatchedMapCodec<K, V>(
     }
 
     @Override
-    public <T> DataResult<Pair<Map<K, V>, T>> decode(final DynamicOps<T> ops, final T input) {
+    public <T> DataResult<Pair<Reference2ObjectMap<K, V>, T>> decode(final DynamicOps<T> ops, final T input) {
         return ops.getMap(input).flatMap(map -> {
-            final Map<K, V> entries = new Object2ObjectArrayMap<>();
+            final Reference2ObjectMap<K, V> entries = new Reference2ObjectArrayMap<>();
             final Stream.Builder<Pair<T, T>> failed = Stream.builder();
 
             final DataResult<Unit> finalResult = map.entries().reduce(
@@ -43,7 +43,7 @@ public record DispatchedMapCodec<K, V>(
                     (result, entry) -> parseEntry(result, ops, entry, entries, failed),
                     (r1, r2) -> r1.apply2stable((u1, u2) -> u1, r2));
 
-            final Pair<Map<K, V>, T> pair = Pair.of(new Object2ObjectArrayMap<>(entries), input);
+            final Pair<Reference2ObjectMap<K, V>, T> pair = Pair.of(entries, input);
             final T errors = ops.createMap(failed.build());
 
             return finalResult.map(ignored -> pair).setPartial(pair)
@@ -52,7 +52,7 @@ public record DispatchedMapCodec<K, V>(
     }
 
     private <T> DataResult<Unit> parseEntry(final DataResult<Unit> result, final DynamicOps<T> ops,
-                                            final Pair<T, T> input, final Map<K, V> entries,
+                                            final Pair<T, T> input, final Reference2ObjectMap<K, V> entries,
                                             final Stream.Builder<Pair<T, T>> failed) {
         final DataResult<K> keyResult = keyCodec.parse(ops, input.getFirst());
         final DataResult<V> valueResult = keyResult.map(valueCodecFunction)

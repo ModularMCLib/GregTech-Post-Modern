@@ -10,14 +10,13 @@ import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -30,33 +29,26 @@ public class ContentListMap {
         FieldCodecs.register(ContentListMap.class, CODEC);
     }
 
-    private final Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>> contentsMap;
+    private final Reference2ObjectMap<RecipeCapability<?>, List<Content>> contentsMap;
 
     public ContentListMap() {
         contentsMap = new Reference2ObjectArrayMap<>();
     }
 
-    public ContentListMap(Map<RecipeCapability<?>, List<Content>> contentsMap) {
-        this.contentsMap = new Reference2ObjectArrayMap<>(contentsMap);
+    private ContentListMap(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contentsMap) {
+        this.contentsMap = contentsMap;
     }
 
     private ContentListMap(int capacity) {
         contentsMap = new Reference2ObjectArrayMap<>(capacity);
     }
 
-    public static ContentListMap copyOf(Map<RecipeCapability<?>, List<Content>> contentsMap) {
-        ContentListMap copy = new ContentListMap(contentsMap.size());
-        Iterator<? extends Map.Entry<RecipeCapability<?>, List<Content>>> entries = contentsMap instanceof Reference2ObjectMap<RecipeCapability<?>, List<Content>> map ?
-                Reference2ObjectMaps.fastIterator(map) : contentsMap.entrySet().iterator();
-        while (entries.hasNext()) {
-            var entry = entries.next();
-            RecipeCapability<?> capability = entry.getKey();
-            List<Content> contents = entry.getValue();
-            ObjectList<Content> copied = new ObjectArrayList<>(contents.size());
-            for (Content content : contents) {
-                copied.add(content.copy(capability));
-            }
-            copy.contentsMap.put(capability, copied);
+    /** Entries are immutable. A snapshot only needs its own mutable lists and capability index. */
+    public static ContentListMap copyOf(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contentsMap) {
+        var copy = new ContentListMap(contentsMap.size());
+        for (var it = Reference2ObjectMaps.fastIterator(contentsMap); it.hasNext();) {
+            var entry = it.next();
+            copy.contentsMap.put(entry.getKey(), new ObjectArrayList<>(entry.getValue()));
         }
         return copy;
     }
@@ -95,7 +87,7 @@ public class ContentListMap {
         return contentsMap.keySet();
     }
 
-    public Reference2ObjectMap.FastEntrySet<RecipeCapability<?>, List<Content>> entrySet() {
+    public ObjectSet<Reference2ObjectMap.Entry<RecipeCapability<?>, List<Content>>> entrySet() {
         return contentsMap.reference2ObjectEntrySet();
     }
 
@@ -138,7 +130,7 @@ public class ContentListMap {
     }
 
     public ObjectIterator<Reference2ObjectMap.Entry<RecipeCapability<?>, List<Content>>> fastIterator() {
-        return contentsMap.reference2ObjectEntrySet().fastIterator();
+        return Reference2ObjectMaps.fastIterator(contentsMap);
     }
 
     public Reference2ObjectMap<RecipeCapability<?>, List<Content>> asContentMap() {

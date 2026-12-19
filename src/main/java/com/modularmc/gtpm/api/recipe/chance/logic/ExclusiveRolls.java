@@ -8,10 +8,10 @@ import com.modularmc.gtpm.api.recipe.content.Content;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
-import java.util.Map;
 
 /** A single mutually exclusive choice per recipe run. The unused part of the probability space is a miss. */
 @NullMarked
@@ -23,7 +23,7 @@ public final class ExclusiveRolls {
     private ExclusiveRolls() {}
 
     /** Each explicitly named branch participates once, even when its members span multiple capabilities. */
-    public static ExclusiveRolls groups(Map<RecipeCapability<?>, List<Content>> stage) {
+    public static ExclusiveRolls groups(Reference2ObjectMap<RecipeCapability<?>, List<Content>> stage) {
         var choices = new ExclusiveRolls();
         for (var entries : stage.values()) {
             for (var entry : entries) {

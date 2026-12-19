@@ -3,7 +3,6 @@ package com.modularmc.gtpm.api.recipe;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
-import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentListMap;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 
@@ -13,7 +12,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 
@@ -23,10 +21,11 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
-import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -64,8 +63,9 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         }
     };
 
-    public static final Codec<Map<RecipeCapability<?>, ChanceLogic>> CHANCE_LOGIC_MAP_CODEC = Codec.
-            unboundedMap(RecipeCapability.DIRECT_CODEC, GTRegistries.CHANCE_LOGICS.byNameCodec());
+    public static final Codec<Reference2ObjectMap<RecipeCapability<?>, ChanceLogic>> CHANCE_LOGIC_MAP_CODEC = Codec
+            .unboundedMap(RecipeCapability.DIRECT_CODEC, GTRegistries.CHANCE_LOGICS.byNameCodec())
+            .xmap(Reference2ObjectArrayMap::new, map -> map);
 
     public static final MapCodec<GTRecipeDefinition> CODEC = makeCodec();
     public static final StreamCodec<RegistryFriendlyByteBuf, GTRecipeDefinition> STREAM_CODEC = StreamCodec
@@ -85,46 +85,6 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         return STREAM_CODEC;
     }
 
-    public static Tuple<RecipeCapability<?>, List<Content>> entryReader(RegistryFriendlyByteBuf buf) {
-        RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES.get(buf.readResourceLocation());
-        List<Content> contents = readCollection(buf, capability.serializer::fromNetworkContent);
-        return new Tuple<>(capability, contents);
-    }
-
-    public static Tuple<RecipeCapability<?>, ChanceLogic> changeLogicEntryReader(RegistryFriendlyByteBuf buf) {
-        RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES.get(buf.readResourceLocation());
-        ChanceLogic logic = GTRegistries.CHANCE_LOGICS.get(buf.readResourceLocation());
-        return new Tuple<>(capability, logic);
-    }
-
-    public static void entryWriter(RegistryFriendlyByteBuf buf,
-                                   Map.Entry<RecipeCapability<?>, ? extends List<Content>> entry) {
-        RecipeCapability<?> capability = entry.getKey();
-        List<Content> contents = entry.getValue();
-        buf.writeResourceLocation(GTRegistries.RECIPE_CAPABILITIES.getKey(capability));
-        writeCollection(contents, buf, capability.serializer::toNetworkContent);
-    }
-
-    public static void changeLogicEntryWriter(RegistryFriendlyByteBuf buf,
-                                              Map.Entry<RecipeCapability<?>, ChanceLogic> entry) {
-        RecipeCapability<?> capability = entry.getKey();
-        ChanceLogic logic = entry.getValue();
-        buf.writeResourceLocation(GTRegistries.RECIPE_CAPABILITIES.getKey(capability));
-        buf.writeResourceLocation(GTRegistries.CHANCE_LOGICS.getKey(logic));
-    }
-
-    public static Object2ObjectMap<RecipeCapability<?>, List<Content>> tuplesToMap(List<Tuple<RecipeCapability<?>, List<Content>>> entries) {
-        Object2ObjectMap<RecipeCapability<?>, List<Content>> map = new Object2ObjectArrayMap<>(entries.size());
-        entries.forEach(entry -> map.put(entry.getA(), entry.getB()));
-        return map;
-    }
-
-    public static Object2ObjectMap<RecipeCapability<?>, ChanceLogic> logicTuplesToMap(List<Tuple<RecipeCapability<?>, ChanceLogic>> entries) {
-        Object2ObjectMap<RecipeCapability<?>, ChanceLogic> map = new Object2ObjectArrayMap<>(entries.size());
-        entries.forEach(entry -> map.put(entry.getA(), entry.getB()));
-        return map;
-    }
-
     @NotNull
     public static GTRecipeDefinition fromNetwork(@NotNull RegistryFriendlyByteBuf buf) {
         return fromNetwork(buf, false);
@@ -142,10 +102,10 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
 
         List<RecipeCondition<?>> conditions = readCollection(buf, RecipeCondition::fromNetwork);
 
-        Object2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics = readChanceLogics(buf);
-        Object2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics = readChanceLogics(buf);
-        Object2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics = readChanceLogics(buf);
-        Object2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics = readChanceLogics(buf);
+        var inputChanceLogics = readChanceLogics(buf);
+        var outputChanceLogics = readChanceLogics(buf);
+        var tickInputChanceLogics = readChanceLogics(buf);
+        var tickOutputChanceLogics = readChanceLogics(buf);
 
         DataComponentMap data = DATA_COMPONENT_STREAM_CODEC.decode(buf);
         int groupColor = buf.readInt();
@@ -176,14 +136,10 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         recipe.tickOutputs.toNetwork(buf);
         writeCollectionWithMember(recipe.conditions, buf, RecipeCondition::toNetwork);
 
-        writeCollection(recipe.inputChanceLogics.entrySet(), buf,
-                GTRecipeSerializer::changeLogicEntryWriter);
-        writeCollection(recipe.outputChanceLogics.entrySet(), buf,
-                GTRecipeSerializer::changeLogicEntryWriter);
-        writeCollection(recipe.tickInputChanceLogics.entrySet(), buf,
-                GTRecipeSerializer::changeLogicEntryWriter);
-        writeCollection(recipe.tickOutputChanceLogics.entrySet(), buf,
-                GTRecipeSerializer::changeLogicEntryWriter);
+        writeChanceLogics(buf, recipe.inputChanceLogics);
+        writeChanceLogics(buf, recipe.outputChanceLogics);
+        writeChanceLogics(buf, recipe.tickInputChanceLogics);
+        writeChanceLogics(buf, recipe.tickOutputChanceLogics);
 
         DATA_COMPONENT_STREAM_CODEC.encode(buf, recipe.data);
         buf.writeInt(recipe.groupColor);
@@ -191,9 +147,19 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         buf.writeResourceLocation(recipe.recipeCategory.registryKey);
     }
 
-    private static Object2ObjectMap<RecipeCapability<?>, ChanceLogic> readChanceLogics(RegistryFriendlyByteBuf buf) {
+    private static void writeChanceLogics(RegistryFriendlyByteBuf buf,
+                                          Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> logics) {
+        buf.writeVarInt(logics.size());
+        for (var it = Reference2ObjectMaps.fastIterator(logics); it.hasNext();) {
+            var entry = it.next();
+            buf.writeResourceLocation(GTRegistries.RECIPE_CAPABILITIES.getKey(entry.getKey()));
+            buf.writeResourceLocation(GTRegistries.CHANCE_LOGICS.getKey(entry.getValue()));
+        }
+    }
+
+    private static Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> readChanceLogics(RegistryFriendlyByteBuf buf) {
         int size = buf.readVarInt();
-        Object2ObjectMap<RecipeCapability<?>, ChanceLogic> logics = new Object2ObjectArrayMap<>(size);
+        var logics = new Reference2ObjectArrayMap<RecipeCapability<?>, ChanceLogic>(size);
         for (int i = 0; i < size; i++) {
             RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES.get(buf.readResourceLocation());
             ChanceLogic logic = GTRegistries.CHANCE_LOGICS.get(buf.readResourceLocation());
@@ -239,10 +205,10 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
                              ContentListMap.CODEC.optionalFieldOf("outputs", new ContentListMap()).forGetter(val -> val.outputs),
                              ContentListMap.CODEC.optionalFieldOf("tickInputs", new ContentListMap()).forGetter(val -> val.tickInputs),
                              ContentListMap.CODEC.optionalFieldOf("tickOutputs", new ContentListMap()).forGetter(val -> val.tickOutputs),
-                             CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("inputChanceLogics", Map.of()).forGetter(val -> val.inputChanceLogics),
-                             CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("outputChanceLogics", Map.of()).forGetter(val -> val.outputChanceLogics),
-                             CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("tickInputChanceLogics", Map.of()).forGetter(val -> val.tickInputChanceLogics),
-                            CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("tickOutputChanceLogics", Map.of()).forGetter(val -> val.tickOutputChanceLogics),
+                             CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("inputChanceLogics", Reference2ObjectMaps.emptyMap()).forGetter(val -> val.inputChanceLogics),
+                             CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("outputChanceLogics", Reference2ObjectMaps.emptyMap()).forGetter(val -> val.outputChanceLogics),
+                             CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("tickInputChanceLogics", Reference2ObjectMaps.emptyMap()).forGetter(val -> val.tickInputChanceLogics),
+                            CHANCE_LOGIC_MAP_CODEC.optionalFieldOf("tickOutputChanceLogics", Reference2ObjectMaps.emptyMap()).forGetter(val -> val.tickOutputChanceLogics),
                             RecipeCondition.CODEC.listOf().optionalFieldOf("recipeConditions", List.of()).forGetter(val -> val.conditions),
                              RecipeData.CODEC.optionalFieldOf("data", RecipeData.EMPTY)
                                       .xmap(RecipeData::toComponentMap, RecipeData::get).forGetter(val -> val.data),

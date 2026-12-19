@@ -18,15 +18,15 @@ import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class GTRecipeDefinition implements Recipe<RecipeInput> {
 
@@ -40,10 +40,10 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     public final ContentListMap outputs;
     public final ContentListMap tickInputs;
     public final ContentListMap tickOutputs;
-    public final Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics;
-    public final Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics;
-    public final Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics;
-    public final Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
     public final List<RecipeCondition<?>> conditions;
     @NotNull
     public final DataComponentMap data;
@@ -57,10 +57,10 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
                               ContentListMap outputs,
                               ContentListMap tickInputs,
                               ContentListMap tickOutputs,
-                              Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
-                              Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
-                              Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
-                              Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
                               List<RecipeCondition<?>> conditions,
                               @NotNull DataComponentMap data,
                               int tier,
@@ -89,9 +89,11 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
         return new GTRecipeDefinition(recipe.id, recipe.recipeType,
                 ContentListMap.copyOf(recipe.inputs), ContentListMap.copyOf(recipe.outputs),
                 ContentListMap.copyOf(recipe.tickInputs), ContentListMap.copyOf(recipe.tickOutputs),
-                new HashMap<>(recipe.inputChanceLogics), new HashMap<>(recipe.outputChanceLogics),
-                new HashMap<>(recipe.tickInputChanceLogics), new HashMap<>(recipe.tickOutputChanceLogics),
-                new ArrayList<>(recipe.conditions),
+                new Reference2ObjectArrayMap<>(recipe.inputChanceLogics),
+                new Reference2ObjectArrayMap<>(recipe.outputChanceLogics),
+                new Reference2ObjectArrayMap<>(recipe.tickInputChanceLogics),
+                new Reference2ObjectArrayMap<>(recipe.tickOutputChanceLogics),
+                new ObjectArrayList<>(recipe.conditions),
                 RecipeData.copy(recipe.data), recipe.tier, recipe.duration, recipe.recipeCategory, recipe.groupColor);
     }
 
@@ -99,18 +101,20 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
         return new GTRecipe(recipeType, id,
                 inputs.copy().asContentMap(), outputs.copy().asContentMap(),
                 tickInputs.copy().asContentMap(), tickOutputs.copy().asContentMap(),
-                new HashMap<>(inputChanceLogics), new HashMap<>(outputChanceLogics),
-                new HashMap<>(tickInputChanceLogics), new HashMap<>(tickOutputChanceLogics),
-                new ArrayList<>(conditions), RecipeData.copy(data), tier, duration,
+                new Reference2ObjectArrayMap<>(inputChanceLogics), new Reference2ObjectArrayMap<>(outputChanceLogics),
+                new Reference2ObjectArrayMap<>(tickInputChanceLogics),
+                new Reference2ObjectArrayMap<>(tickOutputChanceLogics),
+                new ObjectArrayList<>(conditions), RecipeData.copy(data), tier, duration,
                 recipeCategory, groupColor);
     }
 
     public GTRecipeDefinition withId(ResourceLocation id) {
         return new GTRecipeDefinition(id, recipeType,
                 inputs.copy(), outputs.copy(), tickInputs.copy(), tickOutputs.copy(),
-                new HashMap<>(inputChanceLogics), new HashMap<>(outputChanceLogics),
-                new HashMap<>(tickInputChanceLogics), new HashMap<>(tickOutputChanceLogics),
-                new ArrayList<>(conditions), RecipeData.copy(data), tier, duration,
+                new Reference2ObjectArrayMap<>(inputChanceLogics), new Reference2ObjectArrayMap<>(outputChanceLogics),
+                new Reference2ObjectArrayMap<>(tickInputChanceLogics),
+                new Reference2ObjectArrayMap<>(tickOutputChanceLogics),
+                new ObjectArrayList<>(conditions), RecipeData.copy(data), tier, duration,
                 recipeCategory, groupColor);
     }
 
@@ -178,7 +182,7 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     }
 
     private static List<List<AbstractMapIngredient>> buildMapIngredients(ContentListMap contents) {
-        List<List<AbstractMapIngredient>> ingredients = new ArrayList<>();
+        List<List<AbstractMapIngredient>> ingredients = new ObjectArrayList<>();
         contents.forEachEntry(new ContentListMap.EntryConsumer() {
 
             @Override

@@ -25,22 +25,24 @@ import net.minecraft.world.level.Level;
 import com.google.common.reflect.TypeToken;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
 
 public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
 
     public static final Codec<GTRecipe> CODEC = FieldCodecs.createCodec(GTRecipe::new);
 
     static {
-        FieldCodecs.register(new TypeToken<Map<RecipeCapability<?>, List<Content>>>() {}.getType(),
+        FieldCodecs.register(new TypeToken<Reference2ObjectMap<RecipeCapability<?>, List<Content>>>() {}.getType(),
                 RecipeCapability.CODEC);
-        FieldCodecs.register(new TypeToken<Map<RecipeCapability<?>, ChanceLogic>>() {}.getType(),
+        FieldCodecs.register(new TypeToken<Reference2ObjectMap<RecipeCapability<?>, ChanceLogic>>() {}.getType(),
                 GTRecipeSerializer.CHANCE_LOGIC_MAP_CODEC);
         FieldCodecs.register(DataComponentMap.class, DataComponentMap.CODEC);
         FieldCodecs.register(InputRoute.class, FieldCodecs.createCodec(InputRoute::new));
@@ -55,22 +57,22 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     @Nullable
     public ResourceLocation id;
     @SaveField
-    public final Map<RecipeCapability<?>, List<Content>> inputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs;
     @SaveField
-    public final Map<RecipeCapability<?>, List<Content>> outputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs;
     @SaveField
-    public final Map<RecipeCapability<?>, List<Content>> tickInputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs;
     @SaveField
-    public final Map<RecipeCapability<?>, List<Content>> tickOutputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs;
 
     @SaveField
-    public final Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics;
     @SaveField
-    public final Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics;
     @SaveField
-    public final Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics;
     @SaveField
-    public final Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
 
     @SaveField
     public final List<RecipeCondition<?>> conditions;
@@ -111,10 +113,10 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
 
     public GTRecipe() {
         this(GTRecipeTypes.DUMMY_RECIPES, null,
-                new Reference2ObjectOpenHashMap<>(), new Reference2ObjectOpenHashMap<>(),
-                new Reference2ObjectOpenHashMap<>(), new Reference2ObjectOpenHashMap<>(),
-                new Reference2ObjectOpenHashMap<>(), new Reference2ObjectOpenHashMap<>(),
-                new Reference2ObjectOpenHashMap<>(), new Reference2ObjectOpenHashMap<>(),
+                new Reference2ObjectArrayMap<>(), new Reference2ObjectArrayMap<>(),
+                new Reference2ObjectArrayMap<>(), new Reference2ObjectArrayMap<>(),
+                new Reference2ObjectArrayMap<>(), new Reference2ObjectArrayMap<>(),
+                new Reference2ObjectArrayMap<>(), new Reference2ObjectArrayMap<>(),
                 new ObjectArrayList<>(), DataComponentMap.EMPTY,
                 0, 0, GTRecipeCategory.DEFAULT, -1);
     }
@@ -128,14 +130,14 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     }
 
     public GTRecipe(GTRecipeType recipeType,
-                    Map<RecipeCapability<?>, List<Content>> inputs,
-                    Map<RecipeCapability<?>, List<Content>> outputs,
-                    Map<RecipeCapability<?>, List<Content>> tickInputs,
-                    Map<RecipeCapability<?>, List<Content>> tickOutputs,
-                    Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
-                    Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
-                    Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
-                    Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
                     List<RecipeCondition<?>> conditions,
                     @NotNull DataComponentMap data,
                     int tier,
@@ -149,14 +151,14 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
 
     public GTRecipe(GTRecipeType recipeType,
                     @Nullable ResourceLocation id,
-                    Map<RecipeCapability<?>, List<Content>> inputs,
-                    Map<RecipeCapability<?>, List<Content>> outputs,
-                    Map<RecipeCapability<?>, List<Content>> tickInputs,
-                    Map<RecipeCapability<?>, List<Content>> tickOutputs,
-                    Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
-                    Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
-                    Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
-                    Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs,
+                    Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
+                    Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
                     List<RecipeCondition<?>> conditions,
                     @NotNull DataComponentMap data,
                     int tier,
@@ -195,10 +197,10 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
         var copied = new GTRecipe(recipeType, id,
                 modifier.applyContents(inputs), modifier.applyContents(outputs),
                 modifier.applyContents(tickInputs), modifier.applyContents(tickOutputs),
-                new Reference2ObjectOpenHashMap<>(inputChanceLogics),
-                new Reference2ObjectOpenHashMap<>(outputChanceLogics),
-                new Reference2ObjectOpenHashMap<>(tickInputChanceLogics),
-                new Reference2ObjectOpenHashMap<>(tickOutputChanceLogics),
+                new Reference2ObjectArrayMap<>(inputChanceLogics),
+                new Reference2ObjectArrayMap<>(outputChanceLogics),
+                new Reference2ObjectArrayMap<>(tickInputChanceLogics),
+                new Reference2ObjectArrayMap<>(tickOutputChanceLogics),
                 new ObjectArrayList<>(conditions),
                 RecipeData.copy(data), tier, duration, recipeCategory, groupColor);
         if (modifyDuration) {
@@ -287,7 +289,7 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     }
 
     // Technically should account for overflow but realistically not an issue.
-    protected long calculateEUt(Map<RecipeCapability<?>, List<Content>> contents) {
+    protected long calculateEUt(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents) {
         var outputs = contents.get(EURecipeCapability.CAP);
         if (outputs == null) return 0;
         long eut = 0;
