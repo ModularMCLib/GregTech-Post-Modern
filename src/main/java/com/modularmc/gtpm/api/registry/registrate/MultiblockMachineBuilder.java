@@ -74,7 +74,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
      * the machine. The maximum fixes persistent slot identities on both sides. Without a source only slot one runs.
      */
     public TYPE recipeThreads(int maximum) {
-        if (maximum < 2) throw new IllegalArgumentException("Multiple jobs require at least two slots");
         return recipeLogic(() -> new ThreadedRecipeLogic(maximum));
     }
 

@@ -264,17 +264,15 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     }
 
     /** Supplies a fresh logic per machine. Cannot be combined with a constructor-supplied logic. */
-    public TYPE recipeLogic(Supplier<? extends RecipeLogic> factory) {
+    public TYPE recipeLogic(@NotNull Supplier<? extends RecipeLogic> factory) {
         if (recipeLogicFactory != null) throw new IllegalStateException("Multiple work programs on one machine");
-        recipeLogicFactory = Objects.requireNonNull(factory);
+        recipeLogicFactory = factory;
         return getThis();
     }
 
     /** Registers a stateless cycle program. The machine owns its timer, waiting state and subscription. */
-    public <M extends MetaMachine & IRecipeLogicMachine> TYPE workProgram(Class<M> owner,
-                                                                          WorkProgram<? super M> program) {
-        Objects.requireNonNull(owner);
-        Objects.requireNonNull(program);
+    public <M extends MetaMachine & IRecipeLogicMachine> TYPE workProgram(@NotNull Class<M> owner,
+                                                                          @NotNull WorkProgram<? super M> program) {
         return recipeLogic(() -> new PeriodicWorkLogic<>(owner, program));
     }
 

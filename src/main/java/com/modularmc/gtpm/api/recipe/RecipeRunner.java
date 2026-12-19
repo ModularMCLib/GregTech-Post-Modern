@@ -34,9 +34,8 @@ public final class RecipeRunner {
     private final boolean simulated;
     private @Nullable Int2LongMap selected;
 
-    /** Real per-tick inputs have already been checked with their outputs by RecipeHelper.consumeTickInputs. */
+    /** RecipeHelper dispatches nonempty stages and preflights both sides before committing per-tick inputs. */
     public ActionResult handle(Reference2ObjectMap<RecipeCapability<?>, List<Content>> entries) {
-        if (entries.isEmpty()) return ActionResult.PASS_NO_CONTENTS;
         if (io == IO.OUT) return output(entries);
         selected = null;
 
