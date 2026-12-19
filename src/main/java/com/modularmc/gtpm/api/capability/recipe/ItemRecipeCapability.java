@@ -77,11 +77,6 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
     }
 
     @Override
-    public SizedIngredient copyInner(SizedIngredient content) {
-        return content;
-    }
-
-    @Override
     public SizedIngredient copyWithModifier(SizedIngredient content, ContentModifier modifier) {
         if (content.getContainedCustom() instanceof IntProviderIngredient provider) {
             return new SizedIngredient(IntProviderIngredient.of(provider.getInner(),

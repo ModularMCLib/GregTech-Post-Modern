@@ -15,14 +15,11 @@ import com.modularmc.gtpm.utils.codec.DispatchedMapCodec;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.core.Holder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -71,28 +68,10 @@ public abstract class RecipeCapability<T> {
         return Content.codec(capability).listOf();
     }
 
-    /**
-     * deep copy of this content. recipe need it for searching and such things
-     */
-    public T copyInner(T content) {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
-                GTRegistries.builtinRegistry(), ConnectionType.NEOFORGE);
-        serializer.toNetwork(buf, content);
-        return serializer.fromNetwork(buf);
-    }
+    /** Return a scaled value, leaving the shared ingredient or numeric value untouched. */
+    public abstract T copyWithModifier(T content, ContentModifier modifier);
 
-    /**
-     * deep copy and modify the size attribute for those Content that have the size attribute.
-     */
-    public T copyWithModifier(T content, ContentModifier modifier) {
-        return copyInner(content);
-    }
-
-    @SuppressWarnings("unchecked")
-    public final T copyContent(Object content) {
-        return copyInner((T) content);
-    }
-
+    // Content is paired with this capability by the recipe's typed builder or decoder.
     @SuppressWarnings("unchecked")
     public final T copyContent(Object content, ContentModifier modifier) {
         return copyWithModifier((T) content, modifier);

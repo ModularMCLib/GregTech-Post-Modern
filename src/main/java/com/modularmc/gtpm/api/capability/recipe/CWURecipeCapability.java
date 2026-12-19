@@ -3,19 +3,12 @@ package com.modularmc.gtpm.api.capability.recipe;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerInteger;
 
-import org.jetbrains.annotations.NotNull;
-
 public class CWURecipeCapability extends RecipeCapability<Integer> {
 
     public final static CWURecipeCapability CAP = new CWURecipeCapability();
 
     protected CWURecipeCapability() {
         super("cwu", 0xFFEEEE00, false, 3, SerializerInteger.INSTANCE);
-    }
-
-    @Override
-    public Integer copyInner(@NotNull Integer content) {
-        return content;
     }
 
     @Override

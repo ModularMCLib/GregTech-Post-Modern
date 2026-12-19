@@ -67,16 +67,13 @@ public interface IRecipeHandler<K> extends IFilteredHandler<K> {
 
     RecipeCapability<K> getCapability();
 
-    @SuppressWarnings("unchecked")
-    default K copyContent(Object content) {
-        return getCapability().copyInner((K) content);
-    }
-
+    /**
+     * Invoked on the owning level thread. The caller retains its request list. A handler may replace or remove
+     * entries in its working list, but must treat shared ingredient values as read-only, including on simulation.
+     * Entries come from the matching capability and the returned list contains the unhandled remainder.
+     */
+    @SuppressWarnings("unchecked") // The capability index couples this handler to the entry type.
     default @NotNull List<K> handleRecipe(IO io, GTRecipe recipe, List<?> left, boolean simulate) {
-        List<K> contents = new ObjectArrayList<>(left.size());
-        for (Object leftObj : left) {
-            contents.add(copyContent(leftObj));
-        }
-        return handleRecipeInner(io, recipe, contents, simulate);
+        return handleRecipeInner(io, recipe, new ObjectArrayList<>((List<K>) left), simulate);
     }
 }
