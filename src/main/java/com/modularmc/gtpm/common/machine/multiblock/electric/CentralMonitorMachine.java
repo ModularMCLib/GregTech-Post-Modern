@@ -38,7 +38,6 @@ import com.modularmc.gtpm.common.item.modules.ImageModuleBehaviour;
 import com.modularmc.gtpm.common.item.modules.TextModuleBehaviour;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMonitorGroupTargetState;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
-import com.modularmc.gtpm.common.machine.trait.CentralMonitorLogic;
 import com.modularmc.gtpm.common.network.packets.SCPacketMonitorGroupDataChange;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
@@ -123,7 +122,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     private static @Nullable PatternPredicate MULTI_PREDICATE = null;
 
     public CentralMonitorMachine(BlockEntityCreationInfo info) {
-        super(info, new CentralMonitorLogic());
+        super(info);
     }
 
     public static PatternPredicate getMultiPredicate() {
@@ -148,11 +147,6 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             this.clearPatternFindingState();
         }
-    }
-
-    @Override
-    public CentralMonitorLogic getRecipeLogic() {
-        return (CentralMonitorLogic) super.getRecipeLogic();
     }
 
     public @Nullable EnergyContainerList getFormedEnergyContainer() {
@@ -772,6 +766,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     @Override
     public void addDisplayText(List<Component> textList) {
         MultiblockDisplayText.builder(textList, isFormed())
+                .setWorkingStatus(isWorkingEnabled(), isActive())
                 .addWorkingStatusLine();
         getDefinition().getAdditionalDisplay().accept(this, textList);
     }

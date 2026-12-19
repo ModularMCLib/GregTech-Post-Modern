@@ -15,7 +15,10 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
+import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
+import com.modularmc.gtpm.api.machine.trait.work.PeriodicWorkLogic;
+import com.modularmc.gtpm.api.machine.trait.work.WorkProgram;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
@@ -127,6 +130,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     private final ObjectArrayList<Component> tooltips = new ObjectArrayList<>();
     private final TipSpec.Builder tips = TipSpec.builder();
     private @Nullable BiConsumer<ItemStack, List<Component>> tooltipBuilder;
+    private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
     private RecipeModifier recipeModifier = new RecipeModifierList(GTRecipeModifiers.OC_NON_PERFECT);
     private boolean alwaysTryModifyRecipe;
     @Getter
@@ -255,6 +259,21 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     public TYPE alwaysTryModifyRecipe(boolean alwaysTryModifyRecipe) {
         this.alwaysTryModifyRecipe = alwaysTryModifyRecipe;
         return getThis();
+    }
+
+    /** Supplies a fresh logic per machine. Cannot be combined with a constructor-supplied logic. */
+    public TYPE recipeLogic(Supplier<? extends RecipeLogic> factory) {
+        if (recipeLogicFactory != null) throw new IllegalStateException("Multiple work programs on one machine");
+        recipeLogicFactory = Objects.requireNonNull(factory);
+        return getThis();
+    }
+
+    /** Registers a stateless cycle program. The machine owns its timer, waiting state and subscription. */
+    public <M extends MetaMachine & IRecipeLogicMachine> TYPE workProgram(Class<M> owner,
+                                                                          WorkProgram<? super M> program) {
+        Objects.requireNonNull(owner);
+        Objects.requireNonNull(program);
+        return recipeLogic(() -> new PeriodicWorkLogic<>(owner, program));
     }
 
     public TYPE beforeWorking(BiPredicate<IRecipeLogicMachine, GTRecipe> beforeWorking) {
@@ -705,6 +724,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             components.addAll(staticTooltips);
             if (tooltipBuilder != null) tooltipBuilder.accept(itemStack, components);
         });
+        definition.setRecipeLogicFactory(recipeLogicFactory);
         definition.setRecipeModifier(recipeModifier);
         definition
                 .setTips(tips.dynamic((context, lines) -> definition.getTooltipBuilder().accept(context.stack(), lines))

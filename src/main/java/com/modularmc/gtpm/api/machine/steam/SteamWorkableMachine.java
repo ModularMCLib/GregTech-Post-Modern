@@ -58,24 +58,24 @@ public abstract class SteamWorkableMachine extends SteamMachine
     protected final RecipePorts recipePorts = new RecipePorts();
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure,
-                                RecipeLogic recipeLogic,
+                                @Nullable RecipeLogic recipeLogic,
                                 NotifiableFluidTank steamTank) {
         super(info, isHighPressure, steamTank);
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
-        this.recipeLogic = attachTrait(recipeLogic);
+        this.recipeLogic = attachTrait(getDefinition().createRecipeLogic(recipeLogic));
         this.outputFacing = hasFrontFacing() ? getFrontFacing().getOpposite() : Direction.UP;
     }
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure,
-                                RecipeLogic recipeLogic) {
+                                @Nullable RecipeLogic recipeLogic) {
         this(info, isHighPressure, recipeLogic,
                 new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN));
     }
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure) {
-        this(info, isHighPressure, new RecipeLogic());
+        this(info, isHighPressure, null);
     }
 
     //////////////////////////////////////

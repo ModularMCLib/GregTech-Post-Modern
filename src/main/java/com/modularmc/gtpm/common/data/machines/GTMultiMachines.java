@@ -26,6 +26,7 @@ import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.*;
 import com.modularmc.gtpm.common.machine.multiblock.electric.BedrockOreMinerMachine;
+import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMonitorProgram;
 import com.modularmc.gtpm.common.machine.multiblock.primitive.CharcoalPileIgniterMachine;
 import com.modularmc.gtpm.common.machine.multiblock.primitive.CokeOvenMachine;
 import com.modularmc.gtpm.common.machine.multiblock.primitive.PrimitiveBlastFurnaceMachine;
@@ -908,6 +909,7 @@ public class GTMultiMachines {
 
     public static final MultiblockMachineDefinition CENTRAL_MONITOR = REGISTRATE
             .multiblock("central_monitor", CentralMonitorMachine::new)
+            .workProgram(CentralMonitorMachine.class, CentralMonitorProgram.INSTANCE)
             .localization(text -> text
                     .source("Central Monitor")
                     .translation(MinecraftLocale.ZH_CN, "中央监控器"))

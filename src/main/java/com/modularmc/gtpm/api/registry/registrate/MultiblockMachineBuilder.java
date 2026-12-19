@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
-import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.recipe.modifier.BuiltInParallel;
@@ -43,7 +42,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
 
     private boolean generator;
     private @Nullable BuiltInParallel<?> builtInParallel;
-    private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
     private final Map<String, Function<MultiblockMachineDefinition, MultiBlockPattern>> patternFactories = new LinkedHashMap<>();
     private final Map<String, List<String>> structureDependencies = new LinkedHashMap<>();
     /**
@@ -67,13 +65,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
         allowCoverOnFront(true);
         // always add the formed property to multi controllers
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-    }
-
-    /** Supplies a fresh logic per controller. Cannot be combined with a constructor-supplied logic. */
-    public TYPE recipeLogic(Supplier<? extends RecipeLogic> factory) {
-        if (recipeLogicFactory != null) throw new IllegalStateException("Multiple work programs on one machine");
-        recipeLogicFactory = Objects.requireNonNull(factory);
-        return getThis();
     }
 
     /**
@@ -160,7 +151,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
         var definition = super.register();
         definition.setGenerator(generator);
         definition.setBuiltInParallel(builtInParallel);
-        definition.setRecipeLogicFactory(recipeLogicFactory);
         if (patternFactories.isEmpty()) {
             GTPM.LOGGER.error(
                     "missing pattern while creating multiblock {}, something's likely gone very wrong! Check the full log.",

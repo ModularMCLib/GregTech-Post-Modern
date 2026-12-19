@@ -6,11 +6,14 @@ import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.gui.editor.EditableMachineUI;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
+
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
 
 import com.lowdragmc.lowdraglib2.utils.ShapeUtils;
 
@@ -35,7 +38,6 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.*;
@@ -71,6 +73,8 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
     @Getter
     @Setter
     private RecipeModifier recipeModifier;
+    @Setter(onMethod_ = @ApiStatus.Internal)
+    private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
     @Getter
     @Setter
     private boolean alwaysTryModifyRecipe;
@@ -109,7 +113,7 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
     @Getter
     @Setter
     private boolean renderXEIPreview;
-    private final Map<Direction, VoxelShape> cache = new EnumMap<>(Direction.class);
+    private final Map<Direction, VoxelShape> cache = new Enum2ObjectMap<>(Direction.class);
     @Getter
     @Setter
     private BiConsumer<ItemStack, List<Component>> tooltipBuilder;
@@ -135,6 +139,13 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
     @Accessors(fluent = true)
     @Getter
     private MachineRenderState defaultRenderState;
+
+    /** Creates the instance's work logic once. Constructor and registration are mutually exclusive owners. */
+    public RecipeLogic createRecipeLogic(@Nullable RecipeLogic explicit) {
+        if (recipeLogicFactory == null) return explicit == null ? new RecipeLogic() : explicit;
+        if (explicit != null) throw new IllegalArgumentException("Two recipe logics supplied for " + id);
+        return recipeLogicFactory.get();
+    }
 
     public MachineDefinition(ResourceLocation id) {
         this.id = id;

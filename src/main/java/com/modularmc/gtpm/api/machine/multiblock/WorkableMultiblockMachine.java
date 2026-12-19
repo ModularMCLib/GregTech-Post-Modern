@@ -95,12 +95,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
-        var factory = getDefinition().getRecipeLogicFactory();
-        if (recipeLogic != null && factory != null) {
-            throw new IllegalArgumentException("Two recipe logics supplied for " + getDefinition().getId());
-        }
-        if (recipeLogic == null) recipeLogic = factory == null ? new RecipeLogic() : factory.get();
-        this.recipeLogic = attachTrait(recipeLogic);
+        this.recipeLogic = attachTrait(getDefinition().createRecipeLogic(recipeLogic));
         var parallel = getDefinition().getBuiltInParallel();
         if (parallel != null) attachPersistentTrait("parallel", new ParallelSetting(parallel));
     }

@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.machine;
 
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.recipe.modifier.BuiltInParallel;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
@@ -37,9 +36,6 @@ public class MultiblockMachineDefinition extends MachineDefinition {
     @Getter
     @Setter
     private @Nullable BuiltInParallel<?> builtInParallel;
-    @Getter
-    @Setter
-    private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
     // Freeze registration order before the reload workers start. Only an individual pattern can change later.
     private final Map<String, PatternFactory> patternFactories = new Object2ObjectLinkedOpenHashMap<>(1);
     private Map<String, List<String>> structureDependencies = Map.of();
