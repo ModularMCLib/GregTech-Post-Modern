@@ -41,10 +41,9 @@ public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<
 
     @Override
     public List<Integer> handleRecipeInner(IO io, GTRecipe recipe, List<Integer> left, boolean simulate) {
-        int sum = left.stream().mapToInt(Integer::intValue).sum();
-        if (io == IO.OUT) {
-            return List.of();
-        }
+        if (io == IO.OUT) return List.of();
+        int sum = 0;
+        for (int amount : left) sum += amount;
         if (simulate && getLevel() instanceof ServerLevel serverLevel) {
             ComputationConsumer target = getMachine() instanceof ComputationConsumer consumer ? consumer : this;
             if (ComputationNetworkManager.get(serverLevel).reserveDemand(target, sum)) {
@@ -59,8 +58,7 @@ public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<
 
         if (!simulate && RecipeData.getBoolean(recipe.data, "duration_is_total_cwu") &&
                 getMachine() instanceof IRecipeLogicMachine recipeLogicMachine) {
-            recipeLogicMachine.getRecipeLogic().setProgress(
-                    recipeLogicMachine.getRecipeLogic().getProgress() - 1 + receivedCWUt);
+            recipeLogicMachine.getRecipeLogic().creditComputation(recipe, receivedCWUt);
         }
         return List.of();
     }
@@ -121,6 +119,8 @@ public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<
     }
 
     private static int sumCWUt(List<Content> contents) {
-        return contents.stream().map(Content::getContent).mapToInt(CWURecipeCapability.CAP::of).sum();
+        int sum = 0;
+        for (var content : contents) sum += CWURecipeCapability.CAP.of(content.content);
+        return sum;
     }
 }

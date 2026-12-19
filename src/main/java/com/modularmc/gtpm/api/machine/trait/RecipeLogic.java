@@ -167,6 +167,16 @@ public class RecipeLogic extends WorkLogic {
         syncDataHolder.markClientSyncFieldDirty("progress");
     }
 
+    /**
+     * Credit only the job that drew this computation, including when several controllers share a hatch.
+     * The regular working tick adds the last unit after the tick outputs have been delivered.
+     */
+    public final void creditComputation(GTRecipe recipe, int units) {
+        if (getLastRecipe() == recipe) {
+            setProgress((int) Math.min((long) getProgress() + units, getDuration()) - 1);
+        }
+    }
+
     /** Lazily derived from the synchronized job, never persisted or sent as a second payload. */
     public @Nullable RecipeProducts displayedProducts() {
         var recipe = getLastRecipe();
@@ -366,18 +376,8 @@ public class RecipeLogic extends WorkLogic {
         if (pendingOutputs != null) return deliver(recipe, true);
         if (!recipe.hasTick()) return ActionResult.SUCCESS;
 
-        var result = matchTickRecipe(recipe);
-        if (!result.isSuccess()) return result;
-
-        result = handleTickRecipeIO(recipe, IO.IN);
-        if (!result.isSuccess()) return result;
-
-        result = handleTickRecipeIO(recipe, IO.OUT);
-        return result;
-    }
-
-    protected ActionResult matchTickRecipe(GTRecipe recipe) {
-        return RecipeHelper.matchTickRecipe(getRLMachine(), recipe);
+        var result = RecipeHelper.consumeTickInputs(getRLMachine(), recipe);
+        return result.isSuccess() ? deliver(recipe, true) : result;
     }
 
     public void setupRecipe(GTRecipe recipe) {
@@ -393,7 +393,7 @@ public class RecipeLogic extends WorkLogic {
             return;
         }
         if (getRLMachine() instanceof LayeredRecipeOutput layers) recipe = layers.bindLayers(recipe);
-        var handledIO = handleRecipeIO(recipe, IO.IN);
+        var handledIO = RecipeHelper.handleRecipeIO(getRLMachine(), recipe, IO.IN);
         if (handledIO.isSuccess()) {
             failureReasonsMap.clear();
             recipeDirty = false;
@@ -544,7 +544,7 @@ public class RecipeLogic extends WorkLogic {
         if (lastRecipe == null) return false;
         if (pendingOutputs == null) getRLMachine().afterWorking();
         if (lastRecipe == null) return false;
-        var result = handleRecipeIO(lastRecipe, IO.OUT);
+        var result = deliver(lastRecipe, false);
         if (!result.isSuccess()) {
             if (!uncertainDelivery) setWaiting(result.reason());
             return false;
@@ -553,16 +553,6 @@ public class RecipeLogic extends WorkLogic {
         runDelay = 0;
         consecutiveRecipes++;
         return true;
-    }
-
-    protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
-        return io == IO.OUT ? deliver(recipe, false) :
-                RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io);
-    }
-
-    protected ActionResult handleTickRecipeIO(GTRecipe recipe, IO io) {
-        return io == IO.OUT ? deliver(recipe, true) :
-                RecipeHelper.handleTickRecipeIO(getRLMachine(), recipe, io);
     }
 
     private ActionResult deliver(GTRecipe recipe, boolean tick) {

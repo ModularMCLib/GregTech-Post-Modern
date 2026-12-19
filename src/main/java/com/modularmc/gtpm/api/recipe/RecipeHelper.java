@@ -248,17 +248,21 @@ public class RecipeHelper {
     }
 
     public static ActionResult handleRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io) {
+        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
         return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.inputs : recipe.outputs, false, false);
     }
 
-    public static ActionResult handleTickRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io) {
-        return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.tickInputs : recipe.tickOutputs, true, false);
+    /** Reserve both sides once, then debit immediately. Further simulations could reserve computation twice. */
+    public static ActionResult consumeTickInputs(IRecipeCapabilityHolder holder, GTRecipe recipe) {
+        var check = match(holder, recipe, false, true);
+        if (!check.isSuccess() || recipe.tickInputs.isEmpty()) return check;
+        return handleRecipe(holder, recipe, IO.IN, recipe.tickInputs, true, false);
     }
 
-    public static ActionResult handleRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                            Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
-                                            boolean isTick, boolean simulated) {
-        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
+    private static ActionResult handleRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
+                                             Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                             boolean isTick, boolean simulated) {
+        if (contents.isEmpty()) return ActionResult.PASS_NO_CONTENTS;
         var result = new RecipeRunner(recipe, io, isTick, holder, simulated).handle(contents);
         if (result.isSuccess() || result.capability() == null) return result;
         if (!simulated && GTPMConfigHolder.INSTANCE.dev.debug) {

@@ -191,7 +191,8 @@ public class NotifiableComputationContainer extends NotifiableRecipeHandlerTrait
         IOpticalComputationProvider provider = getOpticalNetProvider();
         if (provider == null) return left;
 
-        int sum = left.stream().mapToInt(Integer::intValue).sum();
+        int sum = 0;
+        for (int amount : left) sum += amount;
         if (io == IO.IN) {
             int availableCWUt = requestCWUt(Integer.MAX_VALUE, true);
             if (availableCWUt >= sum) {
@@ -200,14 +201,11 @@ public class NotifiableComputationContainer extends NotifiableRecipeHandlerTrait
                     if (!simulate) {
                         var machine = getMachine();
                         if (machine instanceof IRecipeLogicMachine rlm) {
-                            // first, remove the progress the recipe logic adds.
-                            rlm.getRecipeLogic().progress -= 1;
-                            rlm.getRecipeLogic().progress += drawn;
+                            rlm.getRecipeLogic().creditComputation(recipe, drawn);
                         } else if (machine instanceof IMultiPart multiPart) {
                             for (MultiblockControllerMachine controller : multiPart.getControllers()) {
                                 if (controller instanceof IRecipeLogicMachine rlm) {
-                                    rlm.getRecipeLogic().progress -= 1;
-                                    rlm.getRecipeLogic().progress += drawn;
+                                    rlm.getRecipeLogic().creditComputation(recipe, drawn);
                                 }
                             }
                         }
