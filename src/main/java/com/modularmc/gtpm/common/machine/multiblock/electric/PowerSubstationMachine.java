@@ -198,8 +198,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
                     outputs.addAll(containers);
                 }
 
-                traitSubscriptions
-                        .add(handlerList.subscribe(tickSubscription::updateSubscription, EURecipeCapability.CAP));
+                recipePorts.track(handlerList.subscribe(tickSubscription::updateSubscription, EURecipeCapability.CAP));
             }
         }
         this.inputHatches = new EnergyContainerList(inputs);

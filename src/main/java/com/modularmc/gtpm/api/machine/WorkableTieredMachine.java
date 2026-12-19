@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.*;
 import com.modularmc.gtpm.api.machine.feature.*;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI.RecipeHolder;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
@@ -15,7 +15,6 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.machine.trait.CleanroomReceiverTrait;
 import com.modularmc.gtpm.utils.GTUtil;
-import com.modularmc.gtpm.utils.ISubscription;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -55,13 +54,10 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     @SaveField
     public final NotifiableComputationContainer importComputation, exportComputation;
     @Getter
-    protected final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
-    @Getter
-    protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
+    protected final RecipePorts recipePorts = new RecipePorts();
     @SaveField
     @Getter
     protected int overclockTier;
-    protected final List<ISubscription> traitSubscriptions;
     @SaveField
     @SyncToClient
     @Getter
@@ -76,9 +72,6 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.overclockTier = getMaxOverclockTier();
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
-        this.traitSubscriptions = new ArrayList<>();
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
         this.recipeLogic = attachTrait(recipeLogic);
         this.importItems = attachTrait(new NotifiableItemStackHandler(importSlots, IO.IN, IO.BOTH));
@@ -98,9 +91,6 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.overclockTier = getMaxOverclockTier();
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
-        this.traitSubscriptions = new ArrayList<>();
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
         this.recipeLogic = attachTrait(new RecipeLogic());
         this.importItems = attachTrait(
@@ -125,29 +115,13 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     @Override
     public void onLoad() {
         super.onLoad();
-        // attach self traits
-        Map<IO, List<IRecipeHandler<?>>> ioTraits = new EnumMap<>(IO.class);
-
-        for (MachineTrait trait : getAllTraits()) {
-            if (trait instanceof IRecipeHandlerTrait<?> handlerTrait) {
-                ioTraits.computeIfAbsent(handlerTrait.getHandlerIO(), i -> new ArrayList<>()).add(handlerTrait);
-            }
-        }
-
-        for (var entry : ioTraits.entrySet()) {
-            var handlerList = RecipeHandlerList.of(entry.getKey(), entry.getValue());
-            this.addHandlerList(handlerList);
-            traitSubscriptions.add(handlerList.subscribe(recipeLogic::onRecipeHandlerChanged));
-        }
+        recipePorts.reload(this);
     }
 
     @Override
     public void onUnload() {
         super.onUnload();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
-        capabilitiesProxy.clear();
-        capabilitiesFlat.clear();
+        recipePorts.clear();
     }
 
     //////////////////////////////////////

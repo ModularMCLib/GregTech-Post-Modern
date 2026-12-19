@@ -2,10 +2,10 @@ package com.modularmc.gtpm.api.capability.recipe;
 
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,7 @@ public interface IRecipeCapabilityHolder {
                     Collections.emptyList());
             if (bothHandlers.isEmpty()) return handlers;
             if (handlers.isEmpty()) return bothHandlers;
-            List<RecipeHandlerList> merged = new ArrayList<>(handlers.size() + bothHandlers.size());
+            List<RecipeHandlerList> merged = new ObjectArrayList<>(handlers.size() + bothHandlers.size());
             merged.addAll(handlers);
             merged.addAll(bothHandlers);
             return merged;
@@ -49,7 +49,7 @@ public interface IRecipeCapabilityHolder {
                     .getOrDefault(cap, Collections.emptyList());
             if (bothHandlers.isEmpty()) return handlers;
             if (handlers.isEmpty()) return bothHandlers;
-            List<IRecipeHandler<?>> merged = new ArrayList<>(handlers.size() + bothHandlers.size());
+            List<IRecipeHandler<?>> merged = new ObjectArrayList<>(handlers.size() + bothHandlers.size());
             merged.addAll(handlers);
             merged.addAll(bothHandlers);
             return merged;
@@ -62,12 +62,12 @@ public interface IRecipeCapabilityHolder {
     default void addHandlerList(RecipeHandlerList handlerList) {
         if (handlerList == RecipeHandlerList.NO_DATA) return;
         IO io = handlerList.getHandlerIO();
-        getCapabilitiesProxy().computeIfAbsent(io, i -> new ArrayList<>()).add(handlerList);
+        getCapabilitiesProxy().computeIfAbsent(io, i -> new ObjectArrayList<>()).add(handlerList);
         var entrySet = handlerList.getHandlerMap().entrySet();
         var inner = getCapabilitiesFlat().computeIfAbsent(io, i -> new Reference2ObjectOpenHashMap<>(entrySet.size()));
         for (var entry : entrySet) {
             var entryList = entry.getValue();
-            inner.computeIfAbsent(entry.getKey(), c -> new ArrayList<>(entryList.size())).addAll(entryList);
+            inner.computeIfAbsent(entry.getKey(), c -> new ObjectArrayList<>(entryList.size())).addAll(entryList);
         }
     }
 }

@@ -123,8 +123,8 @@ public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine 
                     powerOutput.addAll(containers);
                 }
 
-                traitSubscriptions
-                        .add(handlerList.subscribe(converterSubscription::updateSubscription, EURecipeCapability.CAP));
+                recipePorts.track(
+                        handlerList.subscribe(converterSubscription::updateSubscription, EURecipeCapability.CAP));
             }
         }
 

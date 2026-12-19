@@ -4,8 +4,6 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.property.GTBlockStateProperties;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
-import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.IMufflableMachine;
@@ -16,14 +14,13 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.common.machine.trait.CleanroomReceiverTrait;
-import com.modularmc.gtpm.utils.ISubscription;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -67,10 +64,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
     @SyncBoth
     private int activeRecipeType;
     @Getter
-    protected final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
-    @Getter
-    protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
-    protected final List<ISubscription> traitSubscriptions;
+    protected final RecipePorts recipePorts = new RecipePorts();
     @Getter
     @SaveField
     @SyncToClient
@@ -99,9 +93,6 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
         this.recipeLogic = attachTrait(recipeLogic);
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
-        this.traitSubscriptions = new ArrayList<>();
     }
 
     public WorkableMultiblockMachine(BlockEntityCreationInfo info) {
@@ -126,8 +117,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
     public void onUnload() {
         super.onUnload();
         stopDisplayUpdates();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
+        recipePorts.clear();
     }
 
     /**
@@ -202,10 +192,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
 
     private void rebuildRecipeHandlers() {
         activeBlocks = collectActiveBlocks();
-        capabilitiesProxy.clear();
-        capabilitiesFlat.clear();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
+        recipePorts.clear();
         for (IMultiPart part : getParts()) {
             IO io = getPartIO(part);
             if (io == IO.NONE) continue;
@@ -213,24 +200,11 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
             var handlerLists = part.getRecipeHandlers();
             for (var handlerList : handlerLists) {
                 if (!handlerList.isValid(io)) continue;
-                this.addHandlerList(handlerList);
-                traitSubscriptions.add(handlerList.subscribe(recipeLogic::onRecipeHandlerChanged));
+                recipePorts.bind(handlerList, this);
             }
         }
 
-        // attach self traits
-        Map<IO, List<IRecipeHandler<?>>> ioTraits = new EnumMap<>(IO.class);
-        for (MachineTrait trait : getAllTraits()) {
-            if (trait instanceof IRecipeHandlerTrait<?> handlerTrait) {
-                ioTraits.computeIfAbsent(handlerTrait.getHandlerIO(), i -> new ArrayList<>()).add(handlerTrait);
-            }
-        }
-
-        for (var entry : ioTraits.entrySet()) {
-            var handlerList = RecipeHandlerList.of(entry.getKey(), entry.getValue());
-            this.addHandlerList(handlerList);
-            traitSubscriptions.add(handlerList.subscribe(recipeLogic::onRecipeHandlerChanged));
-        }
+        recipePorts.bindTraits(this);
         // schedule recipe logic
         recipeLogic.updateTickSubscription();
     }
@@ -259,10 +233,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         super.invalidateStructure(structureName);
         updateActiveBlocks(false);
         activeBlocks = null;
-        capabilitiesProxy.clear();
-        capabilitiesFlat.clear();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
+        recipePorts.clear();
         if (DEFAULT_STRUCTURE.equals(structureName) || !isFormed()) {
             recipeLogic.resetRecipeLogic();
         } else {
@@ -275,10 +246,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         super.onPartUnload();
         updateActiveBlocks(false);
         activeBlocks = null;
-        capabilitiesProxy.clear();
-        capabilitiesFlat.clear();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
+        recipePorts.clear();
         // fine some parts invalid now.
         // but we shouldn't reset recipe logic rn.
         // if it's due to chunk unload, we should just wait for it to be valid again.
