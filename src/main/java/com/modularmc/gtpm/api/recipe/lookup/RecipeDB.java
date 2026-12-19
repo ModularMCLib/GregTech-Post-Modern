@@ -4,10 +4,12 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
+import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.recipe.handler.PatternInput;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.MapIngredientTypeManager;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
@@ -19,6 +21,7 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import com.mojang.datafixers.util.Either;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jetbrains.annotations.*;
 
 import java.util.*;
@@ -46,7 +49,7 @@ public final class RecipeDB {
      * @return the recipe
      */
     public @Nullable GTRecipe find(@NotNull IRecipeCapabilityHolder holder) {
-        return find(holder, r -> RecipeHelper.matchRecipe(holder, r).isSuccess());
+        return find(holder, r -> RecipeHelper.matchRecipe(holder, r.copy()).isSuccess());
     }
 
     /**
@@ -132,11 +135,16 @@ public final class RecipeDB {
         // the initial capacity is a "feel-good" value because it's faster to just grow the list
         // than to calculate an accurate value.
         List<List<AbstractMapIngredient>> list = new ObjectArrayList<>(handlerLists.size() * 8);
+        ReferenceOpenHashSet<IRecipeHandler<?>> visited = null;
         for (var handlerList : handlerLists) {
+            if (handlerList instanceof PatternInput slot) {
+                if (!slot.available()) continue;
+                if (visited == null) visited = new ReferenceOpenHashSet<>();
+            }
             for (var capability : handlerList.getCapabilities()) {
                 if (!capability.isRecipeSearchFilter()) continue;
                 for (var handler : handlerList.getCapability(capability)) {
-                    if (!handler.shouldSearchContent()) continue;
+                    if (!handler.shouldSearchContent() || visited != null && !visited.add(handler)) continue;
                     var compressed = capability.compressIngredients(handler.getContents());
                     for (var ingredient : compressed) {
                         list.add(MapIngredientTypeManager.getFrom(ingredient, capability));

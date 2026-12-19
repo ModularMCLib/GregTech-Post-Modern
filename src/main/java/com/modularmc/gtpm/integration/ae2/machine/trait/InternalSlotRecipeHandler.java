@@ -6,7 +6,6 @@ import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.handler.PatternInput;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine.InternalSlot;
@@ -70,7 +69,6 @@ public final class InternalSlotRecipeHandler {
             this.item = item;
             this.fluid = fluid;
             addHandlers(item, fluid, buffer.getCircuitInventory(), buffer.getShareInventory(), buffer.getShareTank());
-            setGroup(RecipeHandlerGroupDistinctness.BUS_DISTINCT);
         }
 
         @Override
@@ -107,6 +105,12 @@ public final class InternalSlotRecipeHandler {
         @Override
         public boolean occupied() {
             return !item.slot.isItemEmpty() || !fluid.slot.isFluidEmpty();
+        }
+
+        @Override
+        public boolean hasSharedInputs() {
+            return !buffer.getShareInventory().isEmpty() || !buffer.getShareTank().isEmpty() ||
+                    !buffer.getCircuitInventory().isEmpty();
         }
     }
 

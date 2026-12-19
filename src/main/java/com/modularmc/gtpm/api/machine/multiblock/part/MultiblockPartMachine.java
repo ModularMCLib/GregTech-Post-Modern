@@ -101,6 +101,7 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
                 handlerList = RecipeHandlerList.NO_DATA;
             } else {
                 handlerList = RecipeHandlerList.of(handlerIO, getPaintingColor(), handlers);
+                handlerList.setPosition(getBlockPos());
             }
         }
         return handlerList;

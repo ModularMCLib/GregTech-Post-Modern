@@ -6,10 +6,7 @@ import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentListMap;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupColor;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.ingredient.ExDataComponentFluidIngredient;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.recipe.builder.GTRecipeBuilder;
@@ -212,135 +209,71 @@ public class RecipeHelper {
     }
 
     public static ActionResult matchRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe) {
-        return matchRecipe(holder, recipe, false);
+        return match(holder, recipe, true, false);
     }
 
     public static ActionResult matchTickRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe) {
-        return recipe.hasTick() ? matchRecipe(holder, recipe, true) : ActionResult.SUCCESS;
+        return recipe.hasTick() ? match(holder, recipe, false, true) : ActionResult.SUCCESS;
     }
 
-    /** Simulates the per-tick inputs and outputs of a recipe using its selected input group. */
-    public static ActionResult matchTickRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe,
-                                               RecipeHandlerGroup group) {
-        if (!recipe.hasTick()) return ActionResult.SUCCESS;
-        if (!holder.hasCapabilityProxies()) return ActionResult.FAIL_NO_CAPABILITIES;
-        var input = handleRecipeWithGroup(holder, recipe, IO.IN, recipe.tickInputs,
-                Collections.emptyMap(), true, true, group);
-        if (!input.result().isSuccess()) return input.result();
-        return handleRecipe(holder, recipe, IO.OUT, recipe.tickOutputs, Collections.emptyMap(), true, true);
+    public static ActionResult matchContents(IRecipeCapabilityHolder holder, GTRecipe recipe) {
+        return match(holder, recipe, true, recipe.hasTick());
     }
 
-    private static ActionResult matchRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe, boolean tick) {
+    private static ActionResult match(IRecipeCapabilityHolder holder, GTRecipe recipe, boolean initial, boolean tick) {
         if (!holder.hasCapabilityProxies()) return ActionResult.FAIL_NO_CAPABILITIES;
-
-        var result = handleRecipe(holder, recipe, IO.IN, tick ? recipe.tickInputs : recipe.inputs,
-                Collections.emptyMap(), tick, true);
-        if (!result.isSuccess()) return result;
-
-        result = handleRecipe(holder, recipe, IO.OUT, tick ? recipe.tickOutputs : recipe.outputs,
-                Collections.emptyMap(), tick, true);
+        if (recipe.getInputRoute() != null) return matchRoute(holder, recipe, initial, tick);
+        var result = ActionResult.FAIL_NO_CAPABILITIES;
+        for (var route : InputRoute.candidates(holder)) {
+            result = matchRoute(holder, recipe.copyFor(route), initial, tick);
+            if (result.isSuccess()) {
+                recipe.bindInput(route);
+                break;
+            }
+        }
         return result;
     }
 
-    private static RecipeHandleResult matchRecipeWithGroup(IRecipeCapabilityHolder holder, GTRecipe recipe,
-                                                           boolean tick,
-                                                           @Nullable RecipeHandlerGroup group) {
-        if (!holder.hasCapabilityProxies()) {
-            return new RecipeHandleResult(ActionResult.FAIL_NO_CAPABILITIES, group);
+    private static ActionResult matchRoute(IRecipeCapabilityHolder holder, GTRecipe recipe, boolean initial,
+                                           boolean tick) {
+        if (initial) {
+            var input = handleRecipe(holder, recipe, IO.IN, recipe.inputs, Collections.emptyMap(), false, true);
+            if (!input.isSuccess()) return input;
+            var output = handleRecipe(holder, recipe, IO.OUT, recipe.outputs, Collections.emptyMap(), false, true);
+            if (!output.isSuccess()) return output;
         }
-
-        var inputResult = handleRecipeWithGroup(holder, recipe, IO.IN, tick ? recipe.tickInputs : recipe.inputs,
-                Collections.emptyMap(), tick, true, group);
-        if (!inputResult.result().isSuccess()) return inputResult;
-        RecipeHandlerGroup selectedGroup = inputResult.selectedGroup() == null ? group : inputResult.selectedGroup();
-
-        var outputResult = handleRecipeWithGroup(holder, recipe, IO.OUT, tick ? recipe.tickOutputs : recipe.outputs,
-                Collections.emptyMap(), tick, true, selectedGroup);
-        return new RecipeHandleResult(outputResult.result(), selectedGroup);
+        if (!tick) return ActionResult.SUCCESS;
+        var input = handleRecipe(holder, recipe, IO.IN, recipe.tickInputs, Collections.emptyMap(), true, true);
+        if (!input.isSuccess()) return input;
+        return handleRecipe(holder, recipe, IO.OUT, recipe.tickOutputs, Collections.emptyMap(), true, true);
     }
 
     public static ActionResult handleRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
                                               Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches) {
-        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
         return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.inputs : recipe.outputs, chanceCaches, false,
                 false);
     }
 
-    public static ActionResult handleRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                              Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
-                                              RecipeHandlerGroup group) {
-        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
-        return handleRecipeWithGroup(holder, recipe, io, io == IO.IN ? recipe.inputs : recipe.outputs, chanceCaches,
-                false, false, group).result();
-    }
-
     public static ActionResult handleTickRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
                                                   Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches) {
-        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
         return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.tickInputs : recipe.tickOutputs, chanceCaches,
                 true, false);
     }
 
-    public static ActionResult handleTickRecipeIO(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                                  Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
-                                                  RecipeHandlerGroup group) {
-        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
-        return handleRecipeWithGroup(holder, recipe, io, io == IO.IN ? recipe.tickInputs : recipe.tickOutputs,
-                chanceCaches, true, false, group).result();
-    }
-
-    /**
-     * Checks if all the contents of the recipe are located in the holder.
-     *
-     * @param simulated checks that the recipe ingredients are in the holder if true,
-     *                  process the recipe contents if false
-     */
     public static ActionResult handleRecipe(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
                                             Map<RecipeCapability<?>, List<Content>> contents,
                                             Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
                                             boolean isTick, boolean simulated) {
-        return handleRecipeWithGroup(holder, recipe, io, contents, chanceCaches, isTick, simulated, null).result();
-    }
-
-    public static RecipeHandleResult handleRecipeWithGroup(IRecipeCapabilityHolder holder, GTRecipe recipe, IO io,
-                                                           Map<RecipeCapability<?>, List<Content>> contents,
-                                                           Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
-                                                           boolean isTick, boolean simulated,
-                                                           @Nullable RecipeHandlerGroup group) {
-        RecipeRunner runner = new RecipeRunner(recipe, io, isTick, holder, chanceCaches, simulated, group);
-        var result = runner.handle(contents);
-
-        if (result.isSuccess() || result.capability() == null) {
-            recipe.groupColor = runner.getGroupColor();
-            return new RecipeHandleResult(result, runner.getSelectedGroup());
-        }
-
+        if (!holder.hasCapabilityProxies() || io == IO.BOTH) return ActionResult.FAIL_NO_CAPABILITIES;
+        var result = new RecipeRunner(recipe, io, isTick, holder, chanceCaches, simulated).handle(contents);
+        if (result.isSuccess() || result.capability() == null) return result;
         if (!simulated && GTPMConfigHolder.INSTANCE.dev.debug) {
-            GTPM.LOGGER.warn("IO {} Error while handling recipe {} outputs for {}",
-                    Component.translatable(io.tooltip).getString(), recipe, holder);
+            GTPM.LOGGER.warn("IO {} Error while handling recipe {} for {}", io, recipe, holder);
         }
         String key = "gtpm.recipe_logic.insufficient_" + (io == IO.IN ? "in" : "out");
-        return new RecipeHandleResult(ActionResult.fail(Component.translatable(key)
-                .append(": ").append(result.capability().getName()), result.capability(), io),
-                runner.getSelectedGroup());
+        return ActionResult.fail(Component.translatable(key).append(": ").append(result.capability().getName()),
+                result.capability(), io);
     }
-
-    public static ActionResult matchContents(IRecipeCapabilityHolder holder, GTRecipe recipe) {
-        var match = matchRecipe(holder, recipe);
-        if (!match.isSuccess()) return match;
-
-        return matchTickRecipe(holder, recipe);
-    }
-
-    public static RecipeHandleResult matchContentsWithGroup(IRecipeCapabilityHolder holder, GTRecipe recipe,
-                                                            @Nullable RecipeHandlerGroup group) {
-        var match = matchRecipeWithGroup(holder, recipe, false, group);
-        if (!match.result().isSuccess() || !recipe.hasTick()) return match;
-
-        return matchRecipeWithGroup(holder, recipe, true, match.selectedGroup());
-    }
-
-    public record RecipeHandleResult(ActionResult result, @Nullable RecipeHandlerGroup selectedGroup) {}
 
     /**
      * Check whether all conditions of a recipe are valid
@@ -454,30 +387,6 @@ public class RecipeHelper {
         }
 
         return outputs;
-    }
-
-    public static void addToRecipeHandlerMap(RecipeHandlerGroup key, RecipeHandlerList handler,
-                                             Map<RecipeHandlerGroup, List<RecipeHandlerList>> map) {
-        // If they should bypass this system, add them to the BYPASS_DISTINCT group.
-        if (handler.doesCapabilityBypassDistinct()) {
-            map.computeIfAbsent(RecipeHandlerGroupDistinctness.BYPASS_DISTINCT, $ -> new ArrayList<>()).add(handler);
-            return;
-        }
-        // Add undyed RHL's to every group that's not distinct, bypass, and also the undyed group itself.
-        if (key.equals(RecipeHandlerGroupColor.UNDYED)) {
-            for (var entry : map.entrySet()) {
-                if (entry.getKey().equals(RecipeHandlerGroupDistinctness.BUS_DISTINCT) ||
-                        entry.getKey().equals(RecipeHandlerGroupDistinctness.BYPASS_DISTINCT) ||
-                        entry.getKey().equals(RecipeHandlerGroupColor.UNDYED)) {
-                    continue;
-                }
-                entry.getValue().add(handler);
-            }
-        }
-        // Add other RHL's to their own group, or create it (using the undyed group as base) if it does not exist.
-        List<RecipeHandlerList> undyed = map.getOrDefault(RecipeHandlerGroupColor.UNDYED, Collections.emptyList());
-
-        map.computeIfAbsent(key, $ -> new ArrayList<>(undyed)).add(handler);
     }
 
     public static int getRatioForDistillery(SizedFluidIngredient fluidInput, SizedFluidIngredient fluidOutput,

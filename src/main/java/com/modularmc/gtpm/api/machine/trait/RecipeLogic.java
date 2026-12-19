@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.sound.AutoReleasedSound;
@@ -236,6 +237,13 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public boolean checkMatchedRecipeAvailable(GTRecipe match) {
+        for (var route : InputRoute.candidates(getRLMachine())) {
+            if (tryStart(match.copyFor(route))) return true;
+        }
+        return false;
+    }
+
+    private boolean tryStart(GTRecipe match) {
         var modified = getRLMachine().fullModifyRecipe(match);
         if (modified != null) {
             var recipeMatch = checkRecipe(modified);
@@ -355,7 +363,7 @@ public class RecipeLogic extends WorkLogic {
             if (checkMatchedRecipeAvailable(match))
                 return;
 
-            if (!matchRecipe(match).isSuccess()) {
+            if (!matchRecipe(match.copy()).isSuccess()) {
                 continue;
             }
 

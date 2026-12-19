@@ -4,334 +4,103 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.feature.IVoidable;
-import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
-import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupColor;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
-
-import net.minecraft.network.chat.Component;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 
-import static com.modularmc.gtpm.api.recipe.RecipeHelper.addToRecipeHandlerMap;
-import static com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness.BUS_DISTINCT;
-import static com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness.BYPASS_DISTINCT;
-
-public class RecipeRunner {
+/** Executes one side of a recipe on the server thread. Real inputs are checked in full before any roll. */
+@NullMarked
+@RequiredArgsConstructor
+public final class RecipeRunner {
 
     private final GTRecipe recipe;
     private final IO io;
     private final boolean isTick;
+    private final IRecipeCapabilityHolder holder;
     private final Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches;
-    private final List<RecipeHandlerList> handlers;
     private final boolean simulated;
-    private final @Nullable RecipeHandlerGroup restrictedGroup;
-    private Map<RecipeCapability<?>, List<Object>> recipeContents;
-    private final Map<RecipeCapability<?>, List<Object>> searchRecipeContents;
-    private final Predicate<RecipeCapability<?>> outputVoid;
-    @Getter
-    private int groupColor;
-    @Getter
-    private @Nullable RecipeHandlerGroup selectedGroup;
 
-    public RecipeRunner(GTRecipe recipe, IO io, boolean isTick,
-                        IRecipeCapabilityHolder holder, Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
-                        boolean simulated) {
-        this(recipe, io, isTick, holder, chanceCaches, simulated, null);
-    }
-
-    public RecipeRunner(GTRecipe recipe, IO io, boolean isTick,
-                        IRecipeCapabilityHolder holder, Map<RecipeCapability<?>, Object2IntMap<?>> chanceCaches,
-                        boolean simulated, @Nullable RecipeHandlerGroup restrictedGroup) {
-        this.recipe = recipe;
-        this.io = io;
-        this.isTick = isTick;
-        this.chanceCaches = chanceCaches;
-        this.handlers = holder.getCapabilitiesForIO(io);
-        this.recipeContents = new Reference2ObjectOpenHashMap<>();
-        this.searchRecipeContents = simulated ? recipeContents : new Reference2ObjectOpenHashMap<>();
-        this.simulated = simulated;
-        this.restrictedGroup = restrictedGroup;
-        this.outputVoid = cap -> holder instanceof IVoidable voidable && voidable.canVoidRecipeOutputs(cap);
-        this.groupColor = recipe.groupColor;
-    }
-
-    @NotNull
     public ActionResult handle(Map<RecipeCapability<?>, List<Content>> entries) {
-        fillContentMatchList(entries);
+        if (entries.isEmpty()) return ActionResult.PASS_NO_CONTENTS;
+        if (io == IO.OUT) return output(entries);
 
-        if (searchRecipeContents.isEmpty()) {
-            return ActionResult.PASS_NO_CONTENTS;
+        var route = recipe.getInputRoute();
+        if (route == null) {
+            var result = ActionResult.FAIL_NO_CAPABILITIES;
+            for (var candidate : InputRoute.candidates(holder)) {
+                result = input(entries, candidate, true);
+                if (result.isSuccess()) {
+                    recipe.bindInput(candidate);
+                    return simulated ? result : input(entries, candidate, false);
+                }
+            }
+            return result;
         }
-
-        return this.handleContents();
+        var check = input(entries, route, true);
+        if (simulated || !check.isSuccess()) return check;
+        return input(entries, route, false);
     }
 
-    /**
-     * Populates the content match list to know if conditions are satisfied.
-     */
-    private void fillContentMatchList(Map<RecipeCapability<?>, List<Content>> entries) {
-        ChanceBoostFunction function = recipe.getType().getChanceFunction();
-        int recipeTier = RecipeHelper.getPreOCRecipeEuTier(recipe);
-        int chanceTier = recipeTier + recipe.ocLevel;
+    private ActionResult input(Map<RecipeCapability<?>, List<Content>> entries, InputRoute route, boolean preview) {
         for (var entry : entries.entrySet()) {
-            RecipeCapability<?> cap = entry.getKey();
-            if (!cap.doMatchInRecipe()) continue;
-            if (simulated && io == IO.OUT && outputVoid.test(cap)) continue;
-
-            ChanceLogic logic = recipe.getChanceLogicForCapability(cap, this.io, this.isTick);
-            List<Content> chancedContents = new ObjectArrayList<>();
-            // skip if empty
-            if (entry.getValue().isEmpty()) continue;
-            // populate recipe content capability map
-            var contentList = this.recipeContents.computeIfAbsent(cap,
-                    c -> new ObjectArrayList<>(entry.getValue().size()));
-            var searchContentList = this.searchRecipeContents.computeIfAbsent(cap,
-                    c -> new ObjectArrayList<>(entry.getValue().size()));
-            for (Content cont : entry.getValue()) {
-                searchContentList.add(cont.content);
-
-                // When simulating the recipe handling (used for recipe matching),
-                // searchRecipeContents == recipeContents, so all contents, chanced and unchanced, must match
-                if (simulated) continue;
-
-                if (cont.chance >= cont.maxChance) {
-                    contentList.add(cont.content);
-                } else if (cont.chance > 0 || cont.tierChanceBoost > 0) {
-                    chancedContents.add(cont);
-                }
-                // Do not add Non-Consumed ingredients; they'd just get dropped after the chance roll anyway
+            var capability = entry.getKey();
+            if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
+            List<?> remaining = resolve(capability, entry.getValue(), preview);
+            for (var handler : route.handlers(holder, capability)) {
+                if (remaining.isEmpty()) break;
+                remaining = handler.handleRecipe(IO.IN, recipe, remaining, preview);
             }
-
-            // add chanced contents to the recipe content map
-            if (!chancedContents.isEmpty()) {
-                var cache = this.chanceCaches.get(cap);
-                chancedContents = logic.roll(cap, chancedContents, function, recipeTier, chanceTier, cache,
-                        recipe.getTotalRuns());
-
-                for (Content cont : chancedContents) {
-                    contentList.add(cont.content);
-                }
-            }
-
-            if (contentList.isEmpty()) recipeContents.remove(cap);
+            if (!remaining.isEmpty()) return ActionResult.fail(null, capability, IO.IN);
         }
+        return ActionResult.SUCCESS;
     }
 
-    private ActionResult handleOutputs() {
-        for (var entry : recipeContents.entrySet()) {
+    private ActionResult output(Map<RecipeCapability<?>, List<Content>> entries) {
+        var ports = holder.getCapabilitiesForIO(IO.OUT);
+        for (var entry : entries.entrySet()) {
             var capability = entry.getKey();
-            var route = new OutputRoute(handlers, capability, groupColor);
-            if (!outputVoid.test(capability) && !route.transfer(recipe, entry.getValue(), true).isEmpty()) {
+            if (!capability.doMatchInRecipe() || entry.getValue().isEmpty()) continue;
+            boolean voidable = holder instanceof IVoidable machine && machine.canVoidRecipeOutputs(capability);
+            if (simulated && voidable) continue;
+            var outputs = resolve(capability, entry.getValue(), simulated);
+            if (outputs.isEmpty()) continue;
+            var route = new OutputRoute(ports, capability, recipe.groupColor);
+            if (!voidable && !route.transfer(recipe, outputs, true).isEmpty()) {
                 return ActionResult.fail(null, capability, IO.OUT);
             }
-            if (!simulated && !route.transfer(recipe, entry.getValue(), false).isEmpty() &&
-                    !outputVoid.test(capability)) {
+            if (!simulated && !route.transfer(recipe, outputs, false).isEmpty() && !voidable) {
                 return ActionResult.fail(null, capability, IO.OUT);
             }
         }
         return ActionResult.SUCCESS;
     }
 
-    private ActionResult handleContents() {
-        if (recipeContents.isEmpty()) return ActionResult.SUCCESS;
-        if (io == IO.OUT) return handleOutputs();
-        if (handlers.isEmpty()) {
-            return ActionResult.fail(
-                    Component.translatable("gtpm.recipe_logic.no_capabilities")
-                            .append(Component.literal(": "))
-                            .append(Component.translatable(io.tooltip)),
-                    null, io);
-        }
-
-        Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups = new HashMap<>();
-        for (var handler : handlers) {
-            addToRecipeHandlerMap(handler.getGroup(), handler, handlerGroups);
-        }
-
-        if (restrictedGroup != null) {
-            return handleRestrictedGroup(handlerGroups);
-        }
-
-        // Specifically check distinct handlers first
-        for (RecipeHandlerList handler : handlerGroups.getOrDefault(BUS_DISTINCT, Collections.emptyList())) {
-            // Handle the contents of this handler and also all the bypassed handlers
-            var res = handler.handleRecipe(io, recipe, searchRecipeContents, true);
-            if (!res.isEmpty()) {
-                for (RecipeHandlerList bypassHandler : handlerGroups.getOrDefault(BYPASS_DISTINCT,
-                        Collections.emptyList())) {
-                    res = bypassHandler.handleRecipe(io, recipe, res, true);
-                    if (res.isEmpty()) break;
-                }
-            }
-            if (!res.isEmpty()) continue;
-            if (!simulated) {
-                // Actually consume the contents of this handler and also all the bypassed handlers
-                recipeContents = handler.handleRecipe(io, recipe, recipeContents, false);
-                if (!recipeContents.isEmpty()) {
-                    for (RecipeHandlerList bypassHandler : handlerGroups.getOrDefault(BYPASS_DISTINCT,
-                            Collections.emptyList())) {
-                        recipeContents = bypassHandler.handleRecipe(io, recipe, recipeContents, false);
-                        if (recipeContents.isEmpty()) break;
-                    }
-                }
-            }
-            recipeContents.clear();
-            selectGroup(BUS_DISTINCT);
-            return ActionResult.SUCCESS;
-        }
-
-        // Check the other groups. For every group, try consuming the ingredients,
-        // see if it succeeds.
-        for (Map.Entry<RecipeHandlerGroup, List<RecipeHandlerList>> handlerListEntry : handlerGroups.entrySet()) {
-            if (handlerListEntry.getKey().equals(BUS_DISTINCT)) continue;
-
-            if (handlerListEntry.getKey() instanceof RecipeHandlerGroupColor coloredGroup) {
-                if (io == IO.IN && simulated && !isTick) {
-                    // Undyed handlers participate in every colored group, but they must not erase the
-                    // dyed group candidate that this simulation pass is currently testing.
-                    if (coloredGroup.color() != -1) {
-                        groupColor = coloredGroup.color();
-                    }
-                } else if (coloredGroup.color() != -1 && coloredGroup.color() != groupColor) {
-                    continue;
-                }
-            }
-            // List to keep track of the remaining items for this RecipeHandlerGroup
-            Map<RecipeCapability<?>, List<Object>> copiedRecipeContents = searchRecipeContents;
-
-            for (RecipeHandlerList handler : handlerListEntry.getValue()) {
-                copiedRecipeContents = handler.handleRecipe(io, recipe, copiedRecipeContents, true);
-                if (copiedRecipeContents.isEmpty()) {
-                    break;
-                }
-            }
-            // If we're already in the bypass_distinct group, don't check it twice.
-            if (!handlerListEntry.getKey().equals(BYPASS_DISTINCT)) {
-                for (RecipeHandlerList bypassHandler : handlerGroups.getOrDefault(BYPASS_DISTINCT,
-                        Collections.emptyList())) {
-                    copiedRecipeContents = bypassHandler.handleRecipe(io, recipe, copiedRecipeContents, true);
-                    if (copiedRecipeContents.isEmpty()) {
-                        break;
-                    }
-                }
-            }
-
-            if (!copiedRecipeContents.isEmpty()) continue;
-            selectGroup(handlerListEntry.getKey());
-            if (simulated) return ActionResult.SUCCESS;
-            // Start actually removing items.
-            // Keep track of the remaining items for this RecipeHandlerGroup
-            // First go through the handlers of the group
-            for (RecipeHandlerList handler : handlerListEntry.getValue()) {
-                recipeContents = handler.handleRecipe(io, recipe, recipeContents, false);
-                if (recipeContents.isEmpty()) {
-                    selectGroup(handlerListEntry.getKey());
-                    return ActionResult.SUCCESS;
-                }
-            }
-            // Then go through the handlers that bypass the distinctness system and empty those
-            // If we're already in the bypass_distinct group, don't check it twice.
-            if (!handlerListEntry.getKey().equals(BYPASS_DISTINCT)) {
-                for (RecipeHandlerList bypassHandler : handlerGroups.getOrDefault(BYPASS_DISTINCT,
-                        Collections.emptyList())) {
-                    recipeContents = bypassHandler.handleRecipe(io, recipe, recipeContents, false);
-                    if (recipeContents.isEmpty()) {
-                        selectGroup(handlerListEntry.getKey());
-                        return ActionResult.SUCCESS;
-                    }
-                }
+    private List<Object> resolve(RecipeCapability<?> capability, List<Content> entries, boolean preview) {
+        var resolved = new ObjectArrayList<>(entries.size());
+        ObjectArrayList<Content> chanced = null;
+        for (var content : entries) {
+            if (preview || content.chance >= content.maxChance) {
+                resolved.add(content.content);
+            } else if (content.chance > 0 || content.tierChanceBoost > 0) {
+                if (chanced == null) chanced = new ObjectArrayList<>();
+                chanced.add(content);
             }
         }
-
-        return failRemainingContents(recipeContents);
-    }
-
-    private ActionResult handleRestrictedGroup(Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups) {
-        RecipeHandlerGroup group = restrictedGroup;
-        Map<RecipeCapability<?>, List<Object>> copiedRecipeContents = searchRecipeContents;
-
-        for (RecipeHandlerList handler : getHandlersForGroup(handlerGroups, group)) {
-            copiedRecipeContents = handler.handleRecipe(io, recipe, copiedRecipeContents, true);
-            if (copiedRecipeContents.isEmpty()) {
-                break;
-            }
+        if (chanced != null) {
+            var logic = recipe.getChanceLogicForCapability(capability, io, isTick);
+            int tier = RecipeHelper.getPreOCRecipeEuTier(recipe);
+            var rolled = logic.roll(capability, chanced, recipe.getType().getChanceFunction(), tier,
+                    tier + recipe.ocLevel, chanceCaches.get(capability), recipe.getTotalRuns());
+            for (var content : rolled) resolved.add(content.content);
         }
-        if (!group.equals(BYPASS_DISTINCT)) {
-            for (RecipeHandlerList bypassHandler : handlerGroups.getOrDefault(BYPASS_DISTINCT,
-                    Collections.emptyList())) {
-                copiedRecipeContents = bypassHandler.handleRecipe(io, recipe, copiedRecipeContents, true);
-                if (copiedRecipeContents.isEmpty()) {
-                    break;
-                }
-            }
-        }
-
-        if (!copiedRecipeContents.isEmpty()) return failRemainingContents(copiedRecipeContents);
-
-        selectGroup(group);
-        if (simulated) return ActionResult.SUCCESS;
-
-        for (RecipeHandlerList handler : getHandlersForGroup(handlerGroups, group)) {
-            recipeContents = handler.handleRecipe(io, recipe, recipeContents, false);
-            if (recipeContents.isEmpty()) {
-                return ActionResult.SUCCESS;
-            }
-        }
-        if (!group.equals(BYPASS_DISTINCT)) {
-            for (RecipeHandlerList bypassHandler : handlerGroups.getOrDefault(BYPASS_DISTINCT,
-                    Collections.emptyList())) {
-                recipeContents = bypassHandler.handleRecipe(io, recipe, recipeContents, false);
-                if (recipeContents.isEmpty()) {
-                    return ActionResult.SUCCESS;
-                }
-            }
-        }
-
-        return failRemainingContents(recipeContents);
-    }
-
-    private List<RecipeHandlerList> getHandlersForGroup(Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups,
-                                                        RecipeHandlerGroup group) {
-        List<RecipeHandlerList> groupHandlers = new ArrayList<>(
-                handlerGroups.getOrDefault(group, Collections.emptyList()));
-        if (group instanceof RecipeHandlerGroupColor coloredGroup && coloredGroup.color() != -1) {
-            for (RecipeHandlerList undyedHandler : handlerGroups.getOrDefault(RecipeHandlerGroupColor.UNDYED,
-                    Collections.emptyList())) {
-                if (!groupHandlers.contains(undyedHandler)) {
-                    groupHandlers.add(undyedHandler);
-                }
-            }
-        }
-        return groupHandlers;
-    }
-
-    private ActionResult failRemainingContents(Map<RecipeCapability<?>, List<Object>> remainingContents) {
-        for (var entry : remainingContents.entrySet()) {
-            if (!entry.getValue().isEmpty()) return ActionResult.fail(null, entry.getKey(), io);
-        }
-        return ActionResult.PASS_NO_CONTENTS;
-    }
-
-    private void selectGroup(RecipeHandlerGroup group) {
-        selectedGroup = group;
-        if (group instanceof RecipeHandlerGroupColor coloredGroup && coloredGroup.color() != -1) {
-            groupColor = coloredGroup.color();
-        }
+        return resolved;
     }
 }

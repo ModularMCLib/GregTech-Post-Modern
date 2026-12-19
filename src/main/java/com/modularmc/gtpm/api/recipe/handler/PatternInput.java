@@ -29,4 +29,7 @@ public interface PatternInput {
 
     /** Whether this slot has private materials. Shared stock does not make every slot a candidate. */
     boolean occupied();
+
+    /** Whether this buffer can offer its own shared materials, even when private slots are empty. */
+    boolean hasSharedInputs();
 }

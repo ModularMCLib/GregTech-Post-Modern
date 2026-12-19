@@ -192,6 +192,7 @@ public interface ModifierFunction {
                         newConditions,
                         RecipeData.copy(recipe.data), recipe.tier, recipe.duration, recipe.recipeCategory,
                         recipe.groupColor);
+                if (recipe.getInputRoute() != null) copied.bindInput(recipe.getInputRoute());
                 copied.parallels = recipe.parallels * parallels;
                 copied.subtickParallels = recipe.subtickParallels * subtickParallels;
                 copied.ocLevel = recipe.ocLevel + addOCs;

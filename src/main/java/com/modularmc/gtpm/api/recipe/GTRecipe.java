@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
@@ -40,6 +41,7 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
         FieldCodecs.register(new TypeToken<Map<RecipeCapability<?>, ChanceLogic>>() {}.getType(),
                 GTRecipeSerializer.CHANCE_LOGIC_MAP_CODEC);
         FieldCodecs.register(DataComponentMap.class, DataComponentMap.CODEC);
+        FieldCodecs.register(InputRoute.class, FieldCodecs.createCodec(InputRoute::new));
         FieldCodecs.register(GTRecipe.class, CODEC);
     }
 
@@ -89,6 +91,21 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     public GTRecipeCategory recipeCategory;
     @SaveField
     public int groupColor = -1;
+    @Getter
+    @SaveField
+    private @Nullable InputRoute inputRoute;
+
+    /** Binds a runtime recipe. The registry template must never retain a machine's input selection. */
+    public void bindInput(InputRoute route) {
+        this.inputRoute = route;
+        this.groupColor = route.getColor();
+    }
+
+    public GTRecipe copyFor(InputRoute route) {
+        var copy = copy();
+        copy.bindInput(route);
+        return copy;
+    }
 
     public GTRecipe() {
         this(GTRecipeTypes.DUMMY_RECIPES, null,
@@ -176,13 +193,16 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
         var copied = new GTRecipe(recipeType, id,
                 modifier.applyContents(inputs), modifier.applyContents(outputs),
                 modifier.applyContents(tickInputs), modifier.applyContents(tickOutputs),
-                new HashMap<>(inputChanceLogics), new HashMap<>(outputChanceLogics),
-                new HashMap<>(tickInputChanceLogics), new HashMap<>(tickOutputChanceLogics),
-                new ArrayList<>(conditions),
+                new Reference2ObjectOpenHashMap<>(inputChanceLogics),
+                new Reference2ObjectOpenHashMap<>(outputChanceLogics),
+                new Reference2ObjectOpenHashMap<>(tickInputChanceLogics),
+                new Reference2ObjectOpenHashMap<>(tickOutputChanceLogics),
+                new ObjectArrayList<>(conditions),
                 RecipeData.copy(data), tier, duration, recipeCategory, groupColor);
         if (modifyDuration) {
             copied.duration = modifier.apply(this.duration);
         }
+        copied.inputRoute = inputRoute;
         copied.ocLevel = ocLevel;
         copied.parallels = parallels;
         copied.batchParallels = batchParallels;

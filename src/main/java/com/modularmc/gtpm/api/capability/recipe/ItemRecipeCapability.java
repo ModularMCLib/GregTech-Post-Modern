@@ -10,9 +10,7 @@ import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerIngredient;
 import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
@@ -32,7 +30,6 @@ import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
 import com.modularmc.gtpm.utils.*;
 
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
-import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -63,8 +60,6 @@ import org.w3c.dom.Element;
 import java.util.*;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
-
-import static com.modularmc.gtpm.api.recipe.RecipeHelper.addToRecipeHandlerMap;
 
 @Trans(key = "gtpm.gui.content.count_range",
        source = "%s-%sx",
@@ -176,159 +171,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
 
     @Override
     public int getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int limit, boolean tick) {
-        if (!holder.hasCapabilityProxies()) return 0;
-
-        var inputs = (tick ? recipe.tickInputs : recipe.inputs).get(this);
-        if (inputs == null || inputs.isEmpty()) return limit;
-
-        // Find all the items in the combined Item Input inventories and create oversized ItemStacks
-        List<Object2LongMap<ItemStack>> inventoryGroups = getInputContents(holder);
-        if (inventoryGroups.isEmpty()) return 0;
-
-        // map the recipe ingredients to account for duplicated and notConsumable ingredients.
-        // notConsumable ingredients are not counted towards the max ratio
-
-        var nonConsumables = new Object2LongOpenHashMap<SizedIngredient>();
-        var consumables = new Object2LongOpenHashMap<SizedIngredient>();
-        for (Content content : inputs) {
-            SizedIngredient ing = of(content.content);
-            if (ing.getContainedCustom() instanceof IntCircuitIngredient) continue;
-
-            int count;
-            if (ing.getContainedCustom() instanceof IntProviderIngredient provider)
-                count = provider.getCountProvider().getMaxValue();
-            else count = ing.count();
-
-            if (content.chance == 0) {
-                nonConsumables.addTo(ing, count);
-            } else {
-                boolean has = false;
-                for (var recipeIng : consumables.object2LongEntrySet()) {
-                    var stack = ing.getItems()[0];
-                    if (recipeIng.getKey().test(stack)) {
-                        recipeIng.setValue(recipeIng.getLongValue() + stack.getCount());
-                        has = true;
-                        break;
-                    }
-                }
-                if (!has) {
-                    consumables.addTo(ing, count);
-                }
-            }
-        }
-
-        // is this even possible
-        if (consumables.isEmpty() && nonConsumables.isEmpty()) return limit;
-
-        int maxMultiplier = 0;
-        // Check every inventory group
-        for (var group : inventoryGroups) {
-            // Check for enough NC in inventory group
-            boolean satisfied = true;
-            for (var ncEntry : Object2LongMaps.fastIterable(nonConsumables)) {
-                SizedIngredient ingredient = ncEntry.getKey();
-                long needed = ncEntry.getLongValue();
-                for (var stackEntry : Object2LongMaps.fastIterable(group)) {
-                    if (ingredient.ingredient().test(stackEntry.getKey())) {
-                        long count = stackEntry.getLongValue();
-                        long lesser = Math.min(needed, count);
-                        count -= lesser;
-                        needed -= lesser;
-                        stackEntry.setValue(count);
-                        if (needed == 0) break;
-                    }
-                }
-                if (needed > 0) {
-                    satisfied = false;
-                    break;
-                }
-            }
-            // Not enough NC -> skip this inventory
-            if (!satisfied) continue;
-            // Satisfied NC + no consumables -> early return
-            if (consumables.isEmpty()) return limit;
-
-            int invMultiplier = Integer.MAX_VALUE;
-            // Loop over all consumables
-
-            for (var cEntry : Object2LongMaps.fastIterable(consumables)) {
-                SizedIngredient ingredient = cEntry.getKey();
-                final long needed = cEntry.getLongValue();
-                final long maxNeeded = needed * limit;
-                long available = 0;
-                // Search stacks in our inventory group, summing them up
-                for (var stackEntry : Object2LongMaps.fastIterable(group)) {
-                    if (ingredient.ingredient().test(stackEntry.getKey())) {
-                        available += stackEntry.getLongValue();
-                        // We can stop if we already have enough for max parallel
-                        if (available >= maxNeeded) break;
-                    }
-                }
-                // ratio will equal 0 if available < needed
-                int ratio = MathUtils.saturatedCast(Math.min(limit, available / needed));
-                invMultiplier = Math.min(invMultiplier, ratio);
-                // Not enough of this ingredient in this group -> skip inventory
-                if (ratio == 0) break;
-            }
-            // We found an inventory group that can do max parallel -> early return
-            if (invMultiplier == limit) return limit;
-            maxMultiplier = Math.max(maxMultiplier, invMultiplier);
-        }
-
-        return maxMultiplier;
-    }
-
-    private static List<Object2LongMap<ItemStack>> getInputContents(IRecipeCapabilityHolder holder) {
-        var handlerLists = holder.getCapabilitiesForIO(IO.IN);
-        if (handlerLists.isEmpty()) return Collections.emptyList();
-
-        Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups = new HashMap<>();
-        for (var handler : handlerLists) {
-            if (!handler.hasCapability(ItemRecipeCapability.CAP)) continue;
-            addToRecipeHandlerMap(handler.getGroup(), handler, handlerGroups);
-        }
-
-        final var strat = ItemStackStrategy.comparingAllButCount();
-
-        List<RecipeHandlerList> distinctHandlerLists = handlerGroups.getOrDefault(
-                RecipeHandlerGroupDistinctness.BUS_DISTINCT,
-                Collections.emptyList());
-        List<Object2LongMap<ItemStack>> invs = new ArrayList<>(distinctHandlerLists.size() + 1);
-        // Handle distinct groups first, adding an inventory based on their contents individually.
-        for (RecipeHandlerList handlerList : distinctHandlerLists) {
-            var handlers = handlerList.getCapability(ItemRecipeCapability.CAP);
-            Object2LongOpenCustomHashMap<ItemStack> distinctInv = new Object2LongOpenCustomHashMap<>(strat);
-
-            for (IRecipeHandler<?> handler : handlers) {
-                for (var content : handler.getContents()) {
-                    if (content instanceof ItemStack stack && !stack.isEmpty()) {
-                        distinctInv.addTo(stack, stack.getCount());
-                    }
-                }
-            }
-            if (!distinctInv.isEmpty()) invs.add(distinctInv);
-        }
-
-        // Then handle other groups. The logic of undyed buses belonging to
-        // everything has already been taken care of by addToRecipeMap()
-        for (Map.Entry<RecipeHandlerGroup, List<RecipeHandlerList>> handlerListEntry : handlerGroups.entrySet()) {
-            if (handlerListEntry.getKey() == RecipeHandlerGroupDistinctness.BUS_DISTINCT) continue;
-
-            Object2LongOpenCustomHashMap<ItemStack> inventory = new Object2LongOpenCustomHashMap<>(strat);
-            for (RecipeHandlerList handlerList : handlerListEntry.getValue()) {
-                var handlers = handlerList.getCapability(ItemRecipeCapability.CAP);
-                for (var handler : handlers) {
-                    for (var content : handler.getContents()) {
-                        if (content instanceof ItemStack stack && !stack.isEmpty()) {
-                            inventory.addTo(stack, stack.getCount());
-                        }
-                    }
-                }
-            }
-            if (!inventory.isEmpty()) invs.add(inventory);
-        }
-
-        return invs;
+        return InputRoute.limit(holder, recipe, this, limit, tick);
     }
 
     @Override
