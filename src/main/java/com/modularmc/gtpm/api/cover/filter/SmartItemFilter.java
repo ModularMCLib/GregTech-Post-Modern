@@ -24,7 +24,6 @@ import net.minecraft.world.item.ItemStack;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 
-import java.util.Collections;
 import java.util.function.Consumer;
 
 import static com.modularmc.gtpm.api.gui.UITemplate.setBounds;
@@ -130,8 +129,7 @@ public class SmartItemFilter implements ItemFilter {
 
     private int lookup(ItemStack itemStack) {
         ItemStack copy = itemStack.copyWithCount(Integer.MAX_VALUE);
-        var recipe = filterMode.recipeType.db()
-                .find(Collections.singletonMap(ItemRecipeCapability.CAP, Collections.singletonList(copy)), r -> true);
+        var recipe = filterMode.recipeType.db().find(ItemRecipeCapability.CAP, copy);
         if (recipe == null) {
             return 0;
         }

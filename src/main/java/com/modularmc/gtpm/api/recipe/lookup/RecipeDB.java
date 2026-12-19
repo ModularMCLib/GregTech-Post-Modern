@@ -20,26 +20,34 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import com.mojang.datafixers.util.Either;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Unmodifiable;
+import org.jetbrains.annotations.VisibleForTesting;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
-import java.util.*;
+import java.util.Iterator;
+import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 
 /**
  * Data structure storing recipes by their input ingredients
  */
+@NullMarked
 public final class RecipeDB {
 
-    private final @NotNull Branch rootBranch = new Branch();
+    private Branch rootBranch = new Branch();
 
     /**
      * Clear the DB
      */
     @ApiStatus.Internal
     public void clear() {
-        rootBranch.clear();
+        rootBranch = new Branch();
     }
 
     /**
@@ -48,7 +56,7 @@ public final class RecipeDB {
      * @param holder the holder to search
      * @return the recipe
      */
-    public @Nullable GTRecipe find(@NotNull IRecipeCapabilityHolder holder) {
+    public @Nullable GTRecipe find(IRecipeCapabilityHolder holder) {
         return find(holder, r -> RecipeHelper.matchRecipe(holder, r.derive()).isSuccess());
     }
 
@@ -59,7 +67,7 @@ public final class RecipeDB {
      * @param predicate the predicate to determine recipe validity
      * @return the recipe
      */
-    public @Nullable GTRecipe find(@NotNull IRecipeCapabilityHolder holder, @NotNull Predicate<GTRecipe> predicate) {
+    public @Nullable GTRecipe find(IRecipeCapabilityHolder holder, Predicate<GTRecipe> predicate) {
         List<List<AbstractMapIngredient>> list = fromHolder(holder);
         if (list == null) {
             return null;
@@ -76,32 +84,15 @@ public final class RecipeDB {
      */
     @ApiStatus.Internal
     @VisibleForTesting
-    public @Nullable GTRecipe find(@NotNull List<List<AbstractMapIngredient>> list,
-                                   @NotNull Predicate<GTRecipe> predicate) {
+    public @Nullable GTRecipe find(List<List<AbstractMapIngredient>> list,
+                                   Predicate<GTRecipe> predicate) {
         var iter = new RecipeIterator(this, list, predicate);
         return iter.hasNext() ? iter.next() : null;
     }
 
-    /**
-     * Find a GT Recipe
-     *
-     * @param inputs    the input capabilities and their associated contents to search with
-     * @param predicate the predicate to determine recipe validity
-     * @return the recipe
-     */
-    public @Nullable GTRecipe find(@NotNull Map<RecipeCapability<?>, List<Object>> inputs,
-                                   @NotNull Predicate<GTRecipe> predicate) {
-        List<List<AbstractMapIngredient>> list = new ArrayList<>();
-        inputs.forEach((cap, content) -> {
-            if (!cap.isRecipeSearchFilter()) {
-                return;
-            }
-            var compressed = cap.compressIngredients(content);
-            for (var ingredient : compressed) {
-                list.add(MapIngredientTypeManager.getFrom(ingredient, cap));
-            }
-        });
-        return find(list, predicate);
+    /** Lookup for a single search ingredient, such as a smart cover checking an item without a machine. */
+    public @Nullable GTRecipe find(RecipeCapability<?> capability, Object ingredient) {
+        return find(List.of(MapIngredientTypeManager.getFrom(ingredient, capability)), recipe -> true);
     }
 
     /**
@@ -111,8 +102,8 @@ public final class RecipeDB {
      * @param predicate the predicate to determine recipe validity
      * @return an iterator
      */
-    public @Nullable RecipeDB.RecipeIterator iterator(@NotNull IRecipeCapabilityHolder holder,
-                                                      @NotNull Predicate<GTRecipe> predicate) {
+    public @Nullable RecipeIterator iterator(IRecipeCapabilityHolder holder,
+                                             Predicate<GTRecipe> predicate) {
         List<List<AbstractMapIngredient>> list = fromHolder(holder);
         if (list == null) {
             return null;
@@ -126,7 +117,7 @@ public final class RecipeDB {
      * @param holder the capability holder to query handlers from
      * @return a list of all the AbstractMapIngredients in the handlers
      */
-    private @Nullable List<List<AbstractMapIngredient>> fromHolder(@NotNull IRecipeCapabilityHolder holder) {
+    private @Nullable List<List<AbstractMapIngredient>> fromHolder(IRecipeCapabilityHolder holder) {
         var handlerLists = holder.getCapabilitiesForIO(IO.IN);
         if (handlerLists.isEmpty()) {
             return null;
@@ -158,19 +149,29 @@ public final class RecipeDB {
         return list;
     }
 
-    /**
-     * Determine the correct root nodes for an ingredient.
-     *
-     * @param ingredient the ingredient to check
-     * @param branch     the branch containing the nodes
-     * @return the nodes to search for the ingredient
-     */
-    private static @NotNull Map<AbstractMapIngredient, Either<GTRecipe, Branch>> nodesForIngredient(@NotNull AbstractMapIngredient ingredient,
-                                                                                                    @NotNull Branch branch) {
-        if (ingredient.isSpecialIngredient()) {
-            return branch.getSpecialNodes();
+    /** Only staging creates maps. Failed lookups must not mutate the published recipe tree. */
+    private static final class Branch {
+
+        private @Nullable Object2ObjectOpenHashMap<AbstractMapIngredient, Either<GTRecipe, Branch>> nodes;
+        private @Nullable Object2ObjectOpenHashMap<AbstractMapIngredient, Either<GTRecipe, Branch>> specialNodes;
+
+        private Object2ObjectOpenHashMap<AbstractMapIngredient, Either<GTRecipe, Branch>> writable(AbstractMapIngredient key) {
+            if (key.isSpecialIngredient()) {
+                if (specialNodes == null) specialNodes = new Object2ObjectOpenHashMap<>(2);
+                return specialNodes;
+            }
+            if (nodes == null) nodes = new Object2ObjectOpenHashMap<>(2);
+            return nodes;
         }
-        return branch.getNodes();
+
+        private @Nullable Either<GTRecipe, Branch> find(AbstractMapIngredient key) {
+            var map = key.isSpecialIngredient() ? specialNodes : nodes;
+            return map == null ? null : map.get(key);
+        }
+
+        private boolean isEmpty() {
+            return (nodes == null || nodes.isEmpty()) && (specialNodes == null || specialNodes.isEmpty());
+        }
     }
 
     /**
@@ -180,7 +181,7 @@ public final class RecipeDB {
      * @param ingredients the ingredients in optimal order, comprising the recipe
      * @return if successful
      */
-    boolean add(@NotNull GTRecipe recipe, @NotNull List<@Unmodifiable List<AbstractMapIngredient>> ingredients) {
+    boolean add(GTRecipe recipe, List<@Unmodifiable List<AbstractMapIngredient>> ingredients) {
         // Add combustion fuels to the Powerless Jetpack
         if (recipe.getType() == GTRecipeTypes.COMBUSTION_GENERATOR_FUELS) {
             Content content = recipe.getInputContents(FluidRecipeCapability.CAP).getFirst();
@@ -199,16 +200,16 @@ public final class RecipeDB {
      * @param index       the index of the ingredient list to check
      * @return if successful
      */
-    private boolean addRecursive(@NotNull GTRecipe recipe,
-                                 @NotNull List<@Unmodifiable List<AbstractMapIngredient>> ingredients,
-                                 @NotNull Branch branch, int index) {
+    private boolean addRecursive(GTRecipe recipe,
+                                 List<@Unmodifiable List<AbstractMapIngredient>> ingredients,
+                                 Branch branch, int index) {
         if (index >= ingredients.size()) {
             return true;
         }
         boolean lastIngredient = index == ingredients.size() - 1;
         var current = ingredients.get(index);
         for (AbstractMapIngredient ingredient : current) {
-            var nodes = nodesForIngredient(ingredient, branch);
+            var nodes = branch.writable(ingredient);
             var either = nodes.compute(ingredient, (k, v) -> {
                 if (lastIngredient) {
                     // last ingredient
@@ -258,7 +259,7 @@ public final class RecipeDB {
                     var child = nodes.get(ingredient);
                     if (child != null && child.right().isPresent()) {
                         var childBranch = child.right().get();
-                        if (childBranch.isEmptyBranch()) {
+                        if (childBranch.isEmpty()) {
                             // remove the branch if it was the only thing in it
                             nodes.remove(ingredient);
                         }
@@ -270,107 +271,73 @@ public final class RecipeDB {
         return true;
     }
 
-    private static class SearchFrame {
+    /** One cursor per visited branch, regardless of the number of input slots or tag alternatives. */
+    private static final class Cursor {
 
-        int index;           // ingredient slot we’re exploring
-        int ingredientIndex; // position within ingredients[index]
-        Branch branch;       // branch in the recipe DB
+        private final Branch branch;
+        private final @Nullable Cursor parent;
+        private int slot;
+        private int alternative;
 
-        public SearchFrame(int index, Branch branch) {
-            this.index = index;
-            this.ingredientIndex = 0;
+        private Cursor(Branch branch, @Nullable Cursor parent) {
             this.branch = branch;
+            this.parent = parent;
+        }
+
+        private @Nullable AbstractMapIngredient next(List<List<AbstractMapIngredient>> inputs) {
+            while (slot < inputs.size()) {
+                var choices = inputs.get(slot);
+                if (alternative < choices.size()) return choices.get(alternative++);
+                slot++;
+                alternative = 0;
+            }
+            return null;
         }
     }
 
-    public static class RecipeIterator implements Iterator<GTRecipe> {
+    public static final class RecipeIterator implements Iterator<GTRecipe> {
 
-        private final @NotNull RecipeDB db;
-        private final @NotNull List<List<AbstractMapIngredient>> ingredients;
-        private final @NotNull Predicate<GTRecipe> predicate;
-
-        private final Deque<SearchFrame> stack = new ArrayDeque<>();
-
-        private @Nullable GTRecipe nextCached = null;
-        private boolean hasCached = false;
+        private final List<List<AbstractMapIngredient>> ingredients;
+        private final Predicate<GTRecipe> predicate;
+        private @Nullable Cursor cursor;
+        private @Nullable GTRecipe next;
 
         @VisibleForTesting
-        public RecipeIterator(@NotNull RecipeDB db,
-                              @NotNull List<List<AbstractMapIngredient>> ingredients,
-                              @NotNull Predicate<GTRecipe> predicate) {
-            this.db = db;
+        public RecipeIterator(RecipeDB db, List<List<AbstractMapIngredient>> ingredients,
+                              Predicate<GTRecipe> predicate) {
             this.ingredients = ingredients;
             this.predicate = predicate;
-
-            for (int i = ingredients.size() - 1; i >= 0; i--) {
-                stack.push(new SearchFrame(i, db.rootBranch));
-            }
-        }
-
-        private @Nullable GTRecipe getNext() {
-            while (!stack.isEmpty()) {
-                // We stay on one frame until all ingredients have been checked
-                SearchFrame frame = stack.peek();
-
-                if (frame.ingredientIndex >= ingredients.get(frame.index).size()) {
-                    stack.pop();
-                    continue;
-                }
-
-                List<AbstractMapIngredient> ingredientList = ingredients.get(frame.index);
-                AbstractMapIngredient ingredient = ingredientList.get(frame.ingredientIndex);
-                // Increment candidate pos for next iteration
-                frame.ingredientIndex++;
-                var nodes = nodesForIngredient(ingredient, frame.branch);
-                var result = nodes.get(ingredient);
-                if (result == null) {
-                    continue;
-                }
-
-                // Option 1: It's a recipe
-                if (result.left().isPresent()) {
-                    var recipe = result.left().get();
-                    if (predicate.test(recipe)) {
-                        return recipe;
-                    }
-                }
-
-                // Option 2: It's a branch, dive deeper
-                result.ifRight(b -> {
-                    for (int j = ingredients.size() - 1; j >= 0; j--) {
-                        stack.push(new SearchFrame(j, b));
-                    }
-                });
-            }
-
-            return null; // no more recipes
+            cursor = new Cursor(db.rootBranch, null);
         }
 
         @Override
         public boolean hasNext() {
-            if (!hasCached) {
-                nextCached = getNext();
-                hasCached = true;
+            if (next != null) return true;
+            while (cursor != null) {
+                var ingredient = cursor.next(ingredients);
+                if (ingredient == null) {
+                    cursor = cursor.parent;
+                    continue;
+                }
+                var node = cursor.branch.find(ingredient);
+                if (node == null) continue;
+                var recipe = node.left().orElse(null);
+                if (recipe == null) {
+                    cursor = new Cursor(node.right().orElseThrow(), cursor);
+                } else if (predicate.test(recipe)) {
+                    next = recipe;
+                    return true;
+                }
             }
-            return nextCached != null;
+            return false;
         }
 
         @Override
         public GTRecipe next() {
-            if (!hasCached) nextCached = getNext();
-            hasCached = false;
-            if (nextCached == null) throw new NoSuchElementException();
-            return nextCached;
-        }
-
-        /**
-         * Reset the iterator
-         */
-        public void reset() {
-            stack.clear();
-            for (int i = ingredients.size() - 1; i >= 0; i--) {
-                stack.push(new SearchFrame(i, db.rootBranch));
-            }
+            if (!hasNext()) throw new NoSuchElementException();
+            var result = next;
+            next = null;
+            return result;
         }
     }
 }
