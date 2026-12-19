@@ -17,7 +17,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
@@ -281,35 +280,30 @@ public class RecipeHelper {
         return checkConditions(recipe, recipeLogic, false);
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     public static ActionResult checkConditions(GTRecipe recipe, @NotNull RecipeLogic recipeLogic,
                                                boolean onlyCheckPerTick) {
-        if (recipe.conditions.isEmpty()) return ActionResult.SUCCESS;
-        var or = new Reference2ObjectArrayMap<RecipeConditionType<?>, List<RecipeCondition>>();
-        for (RecipeCondition condition : recipe.conditions) {
+        Reference2ObjectArrayMap<RecipeConditionType<?>, ObjectArrayList<RecipeCondition<?>>> alternatives = null;
+        for (int i = 0; i < recipe.conditions.size(); i++) {
+            var condition = recipe.conditions.get(i);
             if (onlyCheckPerTick && !condition.perTick()) continue;
             if (condition.isOr()) {
-                or.computeIfAbsent(condition.getType(), type -> new ArrayList<>()).add(condition);
+                if (alternatives == null) alternatives = new Reference2ObjectArrayMap<>();
+                alternatives.computeIfAbsent(condition.getType(), type -> new ObjectArrayList<>(2)).add(condition);
             } else if (!condition.check(recipe, recipeLogic)) {
                 return ActionResult.fail(Component.translatable("gtpm.recipe_logic.condition_fails")
-                        .append(": ")
-                        .append(condition.getTooltips()), null, null);
+                        .append(": ").append(condition.getTooltips()), null, null);
             }
         }
+        if (alternatives == null) return ActionResult.SUCCESS;
 
-        for (List<RecipeCondition> conditions : or.values()) {
-            boolean passed = conditions.isEmpty();
-            MutableComponent component = Component.translatable("gtpm.recipe_logic.condition_fails")
-                    .append(": ");
-            for (RecipeCondition condition : conditions) {
-                passed = condition.check(recipe, recipeLogic);
-                if (passed) break;
-                else component.append(condition.getTooltips());
+        groups:
+        for (var group : alternatives.values()) {
+            for (var condition : group) {
+                if (condition.check(recipe, recipeLogic)) continue groups;
             }
-
-            if (!passed) {
-                return ActionResult.fail(component, null, null);
-            }
+            var reason = Component.translatable("gtpm.recipe_logic.condition_fails").append(": ");
+            for (var condition : group) reason.append(condition.getTooltips());
+            return ActionResult.fail(reason, null, null);
         }
         return ActionResult.SUCCESS;
     }
