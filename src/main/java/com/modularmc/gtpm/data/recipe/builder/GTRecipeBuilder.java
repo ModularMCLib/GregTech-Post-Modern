@@ -90,7 +90,7 @@ public class GTRecipeBuilder {
     public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogic = new Reference2ObjectArrayMap<>();
     public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogic = new Reference2ObjectArrayMap<>();
 
-    public final List<RecipeCondition<?>> conditions = new ArrayList<>();
+    public final List<RecipeCondition<?>> conditions = new ObjectArrayList<>();
 
     @NotNull
     public DataComponentMap data = DataComponentMap.EMPTY;
@@ -118,14 +118,14 @@ public class GTRecipeBuilder {
     public @Nullable BiConsumer<GTRecipeBuilder, RecipeOutput> onSave;
 
     @Getter
-    private final Collection<ResearchRecipeEntry> researchRecipeEntries = new ArrayList<>();
+    private final Collection<ResearchRecipeEntry> researchRecipeEntries = new ObjectArrayList<>();
     private boolean generatingRecipes = true;
 
     // material stacks that are from already resolved inputs
-    private List<ItemStack> tempItemStacks = new ArrayList<>();
-    private List<MaterialStack> tempItemMaterialStacks = new ArrayList<>();
+    private List<ItemStack> tempItemStacks = new ObjectArrayList<>();
+    private List<MaterialStack> tempItemMaterialStacks = new ObjectArrayList<>();
     // temporary buffer for unresolved item stacks where decomp is found post recipe addition
-    private List<MaterialStack> tempFluidStacks = new ArrayList<>();
+    private List<MaterialStack> tempFluidStacks = new ObjectArrayList<>();
 
     public GTRecipeBuilder(ResourceLocation id, GTRecipeType recipeType) {
         this.id = id;
@@ -145,7 +145,7 @@ public class GTRecipeBuilder {
         this.tickInputChanceLogic.putAll(toCopy.tickInputChanceLogics);
         this.tickOutputChanceLogic.putAll(toCopy.tickOutputChanceLogics);
         this.conditions.addAll(toCopy.conditions);
-        this.data = RecipeData.copy(toCopy.data);
+        this.data = toCopy.data;
         this.tier = toCopy.tier;
         this.duration = toCopy.duration;
         this.recipeCategory = toCopy.recipeCategory;
@@ -184,7 +184,7 @@ public class GTRecipeBuilder {
         copy.tickInputChanceLogic.putAll(this.tickInputChanceLogic);
         copy.tickOutputChanceLogic.putAll(this.tickOutputChanceLogic);
         copy.conditions.addAll(this.conditions);
-        copy.data = RecipeData.copy(this.data);
+        copy.data = this.data;
         copy.tier = this.tier;
         copy.duration = this.duration;
         copy.chance = this.chance;
@@ -208,30 +208,30 @@ public class GTRecipeBuilder {
     public <T> GTRecipeBuilder input(RecipeCapability<T> capability, T obj) {
         var t = (perTick ? tickInput : input);
         warnTooManyIngredients(capability, true, t, 1);
-        t.computeIfAbsent(capability, c -> new ArrayList<>()).add(makeContent(capability.of(obj)));
+        t.computeIfAbsent(capability, c -> new ObjectArrayList<>(1)).add(makeContent(capability.of(obj)));
         return this;
     }
 
     public <T> GTRecipeBuilder input(RecipeCapability<T> capability, T... obj) {
         var t = (perTick ? tickInput : input);
         warnTooManyIngredients(capability, true, t, obj.length);
-        t.computeIfAbsent(capability, c -> new ArrayList<>())
-                .addAll(Arrays.stream(obj).map(capability::of).map(this::makeContent).toList());
+        var contents = t.computeIfAbsent(capability, c -> new ObjectArrayList<>(obj.length));
+        for (var value : obj) contents.add(makeContent(capability.of(value)));
         return this;
     }
 
     public <T> GTRecipeBuilder output(RecipeCapability<T> capability, T obj) {
         var t = (perTick ? tickOutput : output);
         warnTooManyIngredients(capability, false, t, 1);
-        t.computeIfAbsent(capability, c -> new ArrayList<>()).add(makeContent(capability.of(obj)));
+        t.computeIfAbsent(capability, c -> new ObjectArrayList<>(1)).add(makeContent(capability.of(obj)));
         return this;
     }
 
     public <T> GTRecipeBuilder output(RecipeCapability<T> capability, T... obj) {
         var t = (perTick ? tickOutput : output);
         warnTooManyIngredients(capability, false, t, obj.length);
-        t.computeIfAbsent(capability, c -> new ArrayList<>())
-                .addAll(Arrays.stream(obj).map(capability::of).map(this::makeContent).toList());
+        var contents = t.computeIfAbsent(capability, c -> new ObjectArrayList<>(obj.length));
+        for (var value : obj) contents.add(makeContent(capability.of(value)));
         return this;
     }
 
@@ -394,7 +394,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(Ingredient... inputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             var ingredient = inputs[i];
             if (missingIngredientError(i, true, ItemRecipeCapability.CAP, ingredient::isEmpty)) {
@@ -414,7 +414,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(SizedIngredient... inputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             var ingredient = inputs[i];
             if (missingIngredientError(i, true, ItemRecipeCapability.CAP, ingredient.ingredient()::isEmpty)) {
@@ -435,7 +435,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(ItemStack... inputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             ItemStack itemStack = inputs[i];
             if (missingIngredientError(i, true, ItemRecipeCapability.CAP, itemStack::isEmpty)) {
@@ -609,7 +609,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder outputItems(ItemStack... outputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < outputs.length; i++) {
             ItemStack itemStack = outputs[i];
             if (missingIngredientError(i, false, ItemRecipeCapability.CAP, itemStack::isEmpty)) {
@@ -1033,7 +1033,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputFluids(FluidStack... inputs) {
-        List<SizedFluidIngredient> ingredients = new ArrayList<>();
+        List<SizedFluidIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             FluidStack fluid = inputs[i];
             if (missingIngredientError(i, true, FluidRecipeCapability.CAP, fluid::isEmpty)) {
