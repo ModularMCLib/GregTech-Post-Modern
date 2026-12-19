@@ -63,10 +63,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.LongStream;
 
 @TransVariants(keyPrefix = "gtpm.multiblock.power_substation",
@@ -173,8 +171,8 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
         super.formStructure(structureName);
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
         this.maintenance = null;
-        List<IEnergyContainer> inputs = new ArrayList<>();
-        List<IEnergyContainer> outputs = new ArrayList<>();
+        List<IEnergyContainer> inputs = new ObjectArrayList<>();
+        List<IEnergyContainer> outputs = new ObjectArrayList<>();
         Long2ObjectMap<IO> ioMap = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("ioMap",
                 Long2ObjectMaps.emptyMap());
         for (IMultiPart part : getParts()) {
@@ -204,8 +202,8 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
         this.inputHatches = new EnergyContainerList(inputs);
         this.outputHatches = new EnergyContainerList(outputs);
 
-        List<IBatteryData> batteries = new ArrayList<>();
-        for (Map.Entry<String, Object> battery : getMultiblockState(DEFAULT_STRUCTURE).getFacts().entrySet()) {
+        List<IBatteryData> batteries = new ObjectArrayList<>();
+        for (var battery : getMultiblockState(DEFAULT_STRUCTURE).getFacts().entrySet()) {
             if (battery.getKey().startsWith(PMC_BATTERY_HEADER) &&
                     battery.getValue() instanceof BatteryMatchWrapper wrapper) {
                 for (int i = 0; i < wrapper.amount; i++) {

@@ -11,8 +11,9 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.world.level.block.Block;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -131,7 +132,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                })
 public class PartAbility {
 
-    private static final Map<String, PartAbility> REGISTRY = new LinkedHashMap<>();
+    private static final Object2ObjectLinkedOpenHashMap<String, PartAbility> REGISTRY = new Object2ObjectLinkedOpenHashMap<>();
 
     public static final PartAbility EXPORT_ITEMS = new PartAbility("export_items");
     public static final PartAbility IMPORT_ITEMS = new PartAbility("import_items");
@@ -185,7 +186,7 @@ public class PartAbility {
     /**
      * tier -> available blocks
      */
-    private final Int2ObjectMap<Set<Block>> registry = new Int2ObjectOpenHashMap<>();
+    private final Int2ObjectOpenHashMap<ObjectOpenHashSet<Block>> registry = new Int2ObjectOpenHashMap<>();
 
     private final Supplier<Collection<Block>> allBlocks = Memoization
             .memoize(() -> registry.values().stream().flatMap(Collection::stream).toList());
@@ -219,7 +220,7 @@ public class PartAbility {
     }
 
     public void register(int tier, Block block) {
-        registry.computeIfAbsent(tier, T -> new HashSet<>()).add(block);
+        registry.computeIfAbsent(tier, key -> new ObjectOpenHashSet<>(1)).add(block);
     }
 
     public Collection<Block> getAllBlocks() {
