@@ -14,7 +14,7 @@ public interface RecipeThreadSource {
      * Returns the positive number of independent jobs the source can support, including the first job.
      * The controller caps it at its registered slot count. Must not throw for a formed machine.
      */
-    int threadCount();
+    long threadCount();
 
     /**
      * Returns whether a new job may use the original recipe of another occupied slot, regardless of color or

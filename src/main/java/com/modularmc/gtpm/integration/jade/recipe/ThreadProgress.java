@@ -17,7 +17,7 @@ public final class ThreadProgress {
     /** Reuse the small bar array across frames. The result is valid only until the next call on the client thread. */
     public ObjectList<Bar> bars(ThreadedRecipeLogic logic) {
         int used = 0;
-        for (int i = 0, n = logic.threadCount(); i < n; i++) {
+        for (long i = 0, n = logic.threadCount(); i < n; i++) {
             var job = logic.thread(i);
             var output = job.displayedProducts();
             if (output == null) continue;
@@ -67,7 +67,7 @@ public final class ThreadProgress {
                     output.sameResources(other);
         }
 
-        private void include(int number, int tick, boolean waiting, boolean suspended) {
+        private void include(long number, int tick, boolean waiting, boolean suspended) {
             if (!labels.isEmpty()) labels.append(' ');
             labels.append('#').append(number);
             progress = Math.min(progress, tick);

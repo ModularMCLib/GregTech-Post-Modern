@@ -44,20 +44,23 @@ import org.jspecify.annotations.NullMarked;
                })
 public final class HyperthreadHatchPartMachine extends TieredPartMachine implements RecipeThreadSource {
 
-    public static final int THREADS = 2;
     private static final String DUPLICATES = "gtpm.machine.hyperthread_hatch.duplicates";
 
     @SaveField
     @SyncBoth
     private boolean allowDuplicates;
 
-    public HyperthreadHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, GTValues.IV);
+    public HyperthreadHatchPartMachine(BlockEntityCreationInfo info, int tier) {
+        super(info, tier);
+    }
+
+    public static long threadCapacity(int tier) {
+        return 1L << (tier - GTValues.LuV);
     }
 
     @Override
-    public int threadCount() {
-        return THREADS;
+    public long threadCount() {
+        return threadCapacity(tier);
     }
 
     @Override

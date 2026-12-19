@@ -582,8 +582,8 @@ public class MultiblockDisplayText {
             if (logic instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1) {
                 addWorkingStatusLine();
                 addRecipeFailReasonLine(logic);
-                int count = threads.threadCount();
-                for (int index = 0; index < count; index++) {
+                long count = threads.threadCount();
+                for (long index = 0; index < count; index++) {
                     var job = threads.thread(index);
                     var label = Component.literal("#" + (index + 1)).withStyle(ChatFormatting.DARK_AQUA);
                     if (!job.isActive()) {

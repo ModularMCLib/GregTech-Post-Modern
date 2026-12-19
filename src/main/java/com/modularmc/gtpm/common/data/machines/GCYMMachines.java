@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachi
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
+import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
@@ -64,49 +65,34 @@ public class GCYMMachines {
 
     public static void init() {}
 
+    private static MachineBuilder<MachineDefinition, ?> controlHatch(MachineBuilder<MachineDefinition, ?> builder,
+                                                                     PartAbility ability, String overlay) {
+        return builder.rotationState(RotationState.ALL)
+                .abilities(ability)
+                .modelProperty(IS_FORMED, false)
+                .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
+                .model(createWorkableTieredHullMachineModel(GTPM.id("block/machines/" + overlay))
+                        .andThen((ctx, prov, model) -> model.addReplaceableTextures("bottom", "top", "side")));
+    }
+
     public static final MachineDefinition[] PARALLEL_HATCH = registerTieredMachines("parallel_hatch",
             ParallelHatchPartMachine::new,
-            (tier, builder) -> builder
-                    .localization(text -> text.source(switch (tier) {
-                        case IV -> "Elite Parallel Control Hatch";
-                        case LuV -> "Master Parallel Control Hatch";
-                        case ZPM -> "Ultimate Parallel Control Hatch";
-                        case UV -> "Super Parallel Control Hatch";
-                        default -> throw new IllegalArgumentException(
-                                "Unsupported parallel control hatch tier: " + tier);
-                    }).translation(MinecraftLocale.ZH_CN, switch (tier) {
-                        case IV -> "§9IV§r并行控制仓";
-                        case LuV -> "§dLuV§r并行控制仓";
-                        case ZPM -> "§cZPM§r并行控制仓";
-                        case UV -> "§3UV§r并行控制仓";
-                        default -> throw new IllegalArgumentException(
-                                "Unsupported parallel control hatch tier: " + tier);
-                    }))
-                    .rotationState(RotationState.ALL)
-                    .abilities(PartAbility.PARALLEL_HATCH)
-                    .modelProperty(IS_FORMED, false)
-                    .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
-                    .model(createWorkableTieredHullMachineModel(
-                            GTPM.id("block/machines/parallel_hatch_mk" + (tier - 4)))
-                            .andThen((ctx, prov, model) -> {
-                                model.addReplaceableTextures("bottom", "top", "side");
-                            }))
+            (tier, builder) -> controlHatch(builder, PartAbility.PARALLEL_HATCH, "parallel_hatch_mk" + (tier - EV))
+                    .localization(text -> text.source(VNF[tier] + "§r Parallel Control Hatch")
+                            .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r并行控制仓"))
                     .tips(PartTooltips.parallelHatch(tier))
                     .register(),
-            IV, LuV, ZPM, UV);
+            tiersBetween(IV, MAX));
 
-    public static final MachineDefinition HYPERTHREAD_HATCH = REGISTRATE
-            .machine("hyperthread_hatch", HyperthreadHatchPartMachine::new)
-            .localization(text -> text.source("Hyperthread Hatch").translation(MinecraftLocale.ZH_CN, "超线程仓"))
-            .tier(IV)
-            .rotationState(RotationState.ALL)
-            .abilities(PartAbility.HYPERTHREAD_HATCH)
-            .modelProperty(IS_FORMED, false)
-            .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
-            .model(createWorkableTieredHullMachineModel(GTPM.id("block/machines/parallel_hatch_mk1"))
-                    .andThen((ctx, prov, model) -> model.addReplaceableTextures("bottom", "top", "side")))
-            .tips(PartTooltips.HYPERTHREAD)
-            .register();
+    public static final MachineDefinition[] HYPERTHREAD_HATCH = registerTieredMachines("hyperthread_hatch",
+            HyperthreadHatchPartMachine::new,
+            (tier, builder) -> controlHatch(builder, PartAbility.HYPERTHREAD_HATCH,
+                    "thread_hatch/thread_hatch_mk" + (tier - ZPM))
+                    .localization(text -> text.source(VNF[tier] + "§r Hyperthread Hatch")
+                            .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r超线程仓"))
+                    .tips(PartTooltips.hyperthreadHatch(tier))
+                    .register(),
+            tiersBetween(UV, MAX));
 
     public final static MultiblockMachineDefinition LARGE_MACERATION_TOWER = REGISTRATE
             .multiblock("large_maceration_tower", LargeMacerationTowerMachine::new)

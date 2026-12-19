@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.machine.multiblock.part.DualHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.FluidHatchPartMachine;
+import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ItemBusPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.MufflerPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
@@ -27,10 +28,10 @@ public final class PartTooltips {
             .line(TipRole.UNSUPPORTED, text.line(lang -> lang.source("Cannot be shared by multiple multiblocks")
                     .translation(MinecraftLocale.ZH_CN, "不可由多个多方块结构共享"))));
 
-    public static final TipSpec HYPERTHREAD = REGISTRATE.tips("hyperthread_hatch", (tips, text) -> tips
-            .line(TipRole.SUMMARY,
-                    text.line(lang -> lang.source("Runs two independent jobs with shared power and supplies.")
-                            .translation(MinecraftLocale.ZH_CN, "两条线程独立加工，共用功率与库存。")))
+    private static final TipSpec.Template THREAD_CAPACITY = REGISTRATE.tipText("hyperthread_hatch.capacity",
+            lang -> lang.source("Runs up to %s independent jobs with shared power and supplies.")
+                    .translation(MinecraftLocale.ZH_CN, "最多支持 %s 条独立加工线程，共用功率与库存。"));
+    private static final TipSpec THREAD_PARALLEL = REGISTRATE.tips("hyperthread_hatch", (tips, text) -> tips
             .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Each thread can use the full parallel setting.")
                     .translation(MinecraftLocale.ZH_CN, "每条线程都可使用完整并行上限。")))
             .include(EXCLUSIVE));
@@ -151,6 +152,12 @@ public final class PartTooltips {
                 .include(fluidStorage(tanks,
                         DualHatchPartMachine.getTankCapacity(DualHatchPartMachine.INITIAL_TANK_CAPACITY, tier)))
                 .include(SHARED).build();
+    }
+
+    public static TipSpec hyperthreadHatch(int tier) {
+        return TipSpec.builder()
+                .line(TipRole.STAT, THREAD_CAPACITY.component(HyperthreadHatchPartMachine.threadCapacity(tier)))
+                .include(THREAD_PARALLEL).build();
     }
 
     public static TipSpec parallelHatch(int tier) {

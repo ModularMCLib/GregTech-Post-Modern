@@ -26,7 +26,7 @@ public final class ThreadOutputTotals {
         }
         boolean changed = false;
         int jobs = 0;
-        for (int i = 0, n = threads.threadCount(); i < n; i++) {
+        for (long i = 0, n = threads.threadCount(); i < n; i++) {
             var output = threads.thread(i).displayedProducts();
             if (output == null) continue;
             if (jobs == products.size()) {

@@ -73,7 +73,7 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
      * Opts into independent jobs. Declare the hatch separately in the structure or implement RecipeThreadSource on
      * the machine. The maximum fixes persistent slot identities on both sides. Without a source only slot one runs.
      */
-    public TYPE recipeThreads(int maximum) {
+    public TYPE recipeThreads(long maximum) {
         return recipeLogic(() -> new ThreadedRecipeLogic(maximum));
     }
 

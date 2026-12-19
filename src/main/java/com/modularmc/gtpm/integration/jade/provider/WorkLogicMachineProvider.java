@@ -104,7 +104,7 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
                         .append(time(bar.getProgress(), bar.getDuration()));
                 addBar(tooltip, bar.getProgress(), bar.getDuration(), text, color);
             }
-            for (int i = 0, count = threads.threadCount(); i < count; i++) {
+            for (long i = 0, count = threads.threadCount(); i < count; i++) {
                 var job = threads.thread(i);
                 var reason = job.getWaitingReason();
                 if (job.isWaiting() && reason != null) {

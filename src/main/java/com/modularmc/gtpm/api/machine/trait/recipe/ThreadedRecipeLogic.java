@@ -34,15 +34,15 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     private long availableEUt = Long.MAX_VALUE;
     private boolean retryAdmission;
     @SaveField
-    private int next;
+    private long next;
     @SyncToClient
-    private int enabledThreads = 1;
+    private long enabledThreads = 1;
 
     /** Creates an unattached scheduler. The maximum must be identical on the client and server. */
-    public ThreadedRecipeLogic(int maximum) {
+    public ThreadedRecipeLogic(long maximum) {
         if (maximum < 2) throw new IllegalArgumentException("Multiple jobs require at least two slots");
-        threads = new RecipeThread[maximum];
-        for (int i = 0; i < maximum; i++) threads[i] = new RecipeThread(this);
+        threads = new RecipeThread[Math.toIntExact(maximum)];
+        for (int i = 0; i < threads.length; i++) threads[i] = new RecipeThread(this);
     }
 
     @Override
@@ -72,7 +72,7 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     }
 
     private void updateLimit() {
-        int limit = source == null ? 1 : Math.clamp(source.threadCount(), 1, threads.length);
+        long limit = source == null ? 1 : Math.clamp(source.threadCount(), 1L, threads.length);
         if (enabledThreads != limit) {
             enabledThreads = limit;
             recipeSearchDirty = true;
@@ -80,17 +80,17 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     }
 
     /** Active capacity plus any jobs still draining after a downgrade. Indices are zero-based. */
-    public int threadCount() {
-        int count = threads.length;
-        while (count > enabledThreads && !threads[count - 1].occupied()) count--;
+    public long threadCount() {
+        long count = threads.length;
+        while (count > enabledThreads && !threads[(int) count - 1].occupied()) count--;
         return count;
     }
 
     /**
      * Exposes the existing progress, recipe and waiting information for one slot. Mutations belong to the scheduler.
      */
-    public RecipeLogic thread(int index) {
-        return threads[index];
+    public RecipeLogic thread(long index) {
+        return threads[Math.toIntExact(index)];
     }
 
     /** During admission only, caps the machine voltage seen by ordinary parallel and overclock modifiers. */
@@ -169,14 +169,15 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
     private boolean admit(@Nullable GTRecipe requested, boolean prepared) {
         recipeSearchDirty = false;
         failureReasons.clear();
-        int count = enabledThreads;
-        int first = Math.floorMod(next, count);
+        long count = enabledThreads;
+        long first = Math.floorMod(next, count);
         boolean admitted = false;
         boolean budgetReady = false;
         try {
-            for (int offset = 0; offset < count; offset++) {
-                int index = (first + offset) % count;
-                var thread = threads[index];
+            for (long offset = 0; offset < count; offset++) {
+                long index = first + offset;
+                if (index >= count) index -= count;
+                var thread = threads[(int) index];
                 if (thread.occupied() || thread.isSuspend()) continue;
                 if (!budgetReady) {
                     long budget = ((WorkableMultiblockMachine) getMachine()).getRecipePowerBudget();
@@ -187,7 +188,7 @@ public final class ThreadedRecipeLogic extends RecipeLogic {
                 current = thread;
                 if (thread.start(requested, prepared)) {
                     availableEUt -= thread.reservedEUt();
-                    next = (index + 1) % count;
+                    next = index + 1 == count ? 0 : index + 1;
                     admitted = true;
                     if (requested != null) break;
                 } else if (failureReasons.isEmpty()) {

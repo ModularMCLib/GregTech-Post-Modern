@@ -77,7 +77,7 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
             long EUt = RecipeHelper.getRealEUtWithIO(recipe);
             if (capability instanceof ThreadedRecipeLogic threads) {
                 EUt = 0;
-                for (int i = 0, count = threads.threadCount(); i < count; i++) {
+                for (long i = 0, count = threads.threadCount(); i < count; i++) {
                     var job = threads.thread(i);
                     var running = job.getLastRecipe();
                     if (job.isWorking() && running != null) {
