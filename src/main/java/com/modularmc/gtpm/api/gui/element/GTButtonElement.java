@@ -64,7 +64,7 @@ public class GTButtonElement extends Button {
                                        Consumer<UIEvent> onClick) {
         GTButtonElement button = new GTButtonElement(x, 0, width, height, GuiTextures.VANILLA_BUTTON, onClick) {
 
-            private final TextTexture label = GuiTextures.text("").setColor(0x404040).setDropShadow(false);
+            private final TextTexture label = GuiTextures.text("");
             private long displayedStep;
 
             @Override
