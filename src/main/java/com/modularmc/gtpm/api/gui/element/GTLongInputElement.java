@@ -7,8 +7,11 @@ import com.modularmc.gtpm.utils.GTUtil;
 import com.modularmc.mmclutils.utils.MathUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 import java.util.function.LongConsumer;
@@ -53,6 +56,17 @@ public class GTLongInputElement extends UIElement {
         addChild(GTButtonElement.numericStep(buttonWidth + textFieldWidth + 4, buttonWidth, height, "+",
                 this::currentStep, event -> changeValue(1)));
         refreshText(false);
+    }
+
+    /** Keep the range hint and show the full value when the edit box scrolls. */
+    public GTLongInputElement showValueOnOverflow() {
+        textField.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> {
+            if (textField.getFormattedLine().getB() > textField.getContentWidth()) {
+                event.hoverTooltips = new HoverTooltips(textField.getStyle().tooltips().asList(), null, null, null)
+                        .append(Component.literal(textField.getText()));
+            }
+        });
+        return this;
     }
 
     public GTLongInputElement setMin(long min) {

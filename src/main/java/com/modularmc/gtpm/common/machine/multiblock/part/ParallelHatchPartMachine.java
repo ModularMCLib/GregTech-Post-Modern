@@ -93,7 +93,7 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget widget) {
         return new GTLongInputElement(0, 0, getPageWidth(), getPageHeight(), this::getCurrentParallel,
-                this::setCurrentParallel).setMin(1).setMax(maxParallel);
+                this::setCurrentParallel).setMin(1).setMax(maxParallel).showValueOnOverflow();
     }
 
     @Override
@@ -103,7 +103,7 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
 
     @Override
     public int getPageWidth() {
-        return maxParallel == ParallelLogic.MAX_PARALLEL ? 184 : 100;
+        return 100;
     }
 
     @Override
