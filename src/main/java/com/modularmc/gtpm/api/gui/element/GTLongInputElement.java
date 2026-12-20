@@ -45,7 +45,8 @@ public class GTLongInputElement extends UIElement {
         int textFieldWidth = width - 2 * buttonWidth - 4;
 
         addChild(GTButtonElement.numericStep(0, buttonWidth, height, "-", this::currentStep, event -> changeValue(-1)));
-        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height);
+        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height,
+                value -> MathUtils.clamp(value, min, max));
         updateTextFieldRange();
         textField.setTextResponder(this::onTextChanged);
         addChild(textField);
