@@ -9,7 +9,7 @@ import com.modularmc.gtpm.api.gui.fancy.TooltipsPanel;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.delivery.LayeredRecipeOutput;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
@@ -29,7 +29,7 @@ import java.util.List;
 @Trans(key = "gtpm.multiblock.distillation_tower.distilling_fluid",
        source = "Distilling %s",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "正在蒸馏%s"))
-public class DistillationTowerMachine extends WorkableElectricMultiblockMachine implements LayeredRecipeOutput {
+public class DistillationTowerMachine extends ProcessingMultiblockMachine implements LayeredRecipeOutput {
 
     private final int yOffset;
     private final ObjectArrayList<RecipeHandlerList> fluidOutputs = new ObjectArrayList<>();

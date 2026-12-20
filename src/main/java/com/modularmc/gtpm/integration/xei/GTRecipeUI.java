@@ -202,7 +202,7 @@ public final class GTRecipeUI {
         private final List<GTLabelElement> recipeParaTexts = new ObjectArrayList<>();
         private int tier;
         private long recipeVoltageTooltipEUt;
-        private OverclockingLogic overclockingLogic = OverclockingLogic.NON_PERFECT_OVERCLOCK;
+        private OverclockingLogic overclockingLogic = OverclockingLogic.LOSSY;
         private UIElement root;
         private UIElement recipeContentRoot;
         private UIElement voltageClickArea;
@@ -342,8 +342,7 @@ public final class GTRecipeUI {
                 return;
             }
             overclockingLogic = event.isShiftDown() ?
-                    OverclockingLogic.PERFECT_OVERCLOCK :
-                    OverclockingLogic.NON_PERFECT_OVERCLOCK;
+                    OverclockingLogic.PERFECT : OverclockingLogic.LOSSY;
             if (recipe.recipeType == GTRecipeTypes.FUSION_RECIPES) {
                 overclockingLogic = FusionReactorMachine.FUSION_OC;
             }
@@ -393,10 +392,9 @@ public final class GTRecipeUI {
                 if (minTier == GTValues.ULV) {
                     overclocks--;
                 }
-                var params = new OverclockingLogic.OCParams(inputEUt, recipe.duration, overclocks, 1);
-                var result = overclockingLogic.runOverclockingLogic(params, GTValues.V[tier]);
-                duration = (int) (duration * result.durationMultiplier());
-                inputEUt = (long) (inputEUt * result.eutMultiplier());
+                var result = overclockingLogic.calculate(inputEUt, recipe.duration, overclocks, GTValues.V[tier], 0, 1);
+                duration /= result.speedFactor();
+                inputEUt *= result.powerFactor();
                 tierText = tierText.formatted(ChatFormatting.ITALIC);
             }
             return new OverclockPreview(duration, inputEUt, tierText);

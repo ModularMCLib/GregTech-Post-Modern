@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
@@ -20,7 +19,6 @@ import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.recipe.RecipeData;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
-import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI.RecipeUISize;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -55,8 +53,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 import static com.modularmc.gtpm.api.GTValues.*;
-import static com.modularmc.gtpm.api.recipe.OverclockingLogic.PERFECT_HALF_DURATION_FACTOR;
-import static com.modularmc.gtpm.api.recipe.OverclockingLogic.PERFECT_HALF_VOLTAGE_FACTOR;
 import static com.modularmc.gtpm.common.data.GTBlocks.*;
 
 @TransVariants(keyPrefix = "gtpm",
@@ -79,9 +75,12 @@ import static com.modularmc.gtpm.common.data.GTBlocks.*;
                })
 public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
 
-    // Standard OC used for Fusion
-    public static final OverclockingLogic FUSION_OC = OverclockingLogic.create(PERFECT_HALF_DURATION_FACTOR,
-            PERFECT_HALF_VOLTAGE_FACTOR, false);
+    public static final OverclockingLogic FUSION_OC = new OverclockingLogic(2, 2, false);
+
+    @Override
+    public OverclockingLogic getOverclock() {
+        return FUSION_OC;
+    }
 
     // Max EU -> Tier map, used to find minimum tier needed for X EU to start
     private static final Long2IntSortedMap FUSION_ENERGY = new Long2IntAVLTreeMap();
@@ -182,48 +181,21 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
         }
     }
 
-    /**
-     * Recipe Modifier for <b>Fusion Reactors</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * If the Fusion Reactor has enough heat or can get enough heat to run the recipe based on the {@code eu_to_start}
-     * data,
-     * apply {@link FusionReactorMachine#FUSION_OC} to the recipe.
-     * Otherwise, the recipe is rejected.
-     * </p>
-     *
-     * @param machine a {@link FusionReactorMachine}
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Fusion Reactor and recipe
-     */
-    public static ModifierFunction recipeModifier(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
-        if (!(machine instanceof FusionReactorMachine fusionReactorMachine)) {
-            return RecipeModifier.nullWrongType(FusionReactorMachine.class, machine);
-        }
-        if (RecipeHelper.getRecipeEUtTier(recipe) > fusionReactorMachine.getTier() ||
-                !RecipeData.contains(recipe.data, "eu_to_start") ||
-                RecipeData.getLong(recipe.data, "eu_to_start") >
-                        fusionReactorMachine.energyContainer.getEnergyCapacity()) {
+    @Override
+    public ModifierFunction overclockRecipe(GTRecipe recipe) {
+        long required = RecipeData.getLong(recipe.data, "eu_to_start");
+        long heatDiff = required - heat;
+        if (recipe.tier > getTier() || !RecipeData.contains(recipe.data, "eu_to_start") ||
+                required > energyContainer.getEnergyCapacity() || heatDiff > energyContainer.getEnergyStored()) {
             return ModifierFunction
                     .cancel(Component.translatable("gtpm.recipe_modifier.insufficient_eu_to_start_fusion"));
         }
-
-        long heatDiff = RecipeData.getLong(recipe.data, "eu_to_start") - fusionReactorMachine.heat;
-
-        // if the stored heat is >= required energy, recipe is okay to run
-        if (heatDiff <= 0) {
-            return FUSION_OC.getModifier(machine, recipe, fusionReactorMachine.getMaxVoltage(), false);
+        if (heatDiff > 0) {
+            energyContainer.removeEnergy(heatDiff);
+            heat = required;
+            updatePreHeatSubscription();
         }
-        // if the remaining energy needed is more than stored, do not run
-        if (fusionReactorMachine.energyContainer.getEnergyStored() < heatDiff)
-            return ModifierFunction
-                    .cancel(Component.translatable("gtpm.recipe_modifier.insufficient_eu_to_start_fusion"));
-
-        // remove the energy needed
-        fusionReactorMachine.energyContainer.removeEnergy(heatDiff);
-        // increase the stored heat
-        fusionReactorMachine.heat += heatDiff;
-        fusionReactorMachine.updatePreHeatSubscription();
-        return FUSION_OC.getModifier(machine, recipe, fusionReactorMachine.getMaxVoltage(), false);
+        return getOverclock().getModifier(this, recipe, getMaxVoltage(), 0);
     }
 
     @Override

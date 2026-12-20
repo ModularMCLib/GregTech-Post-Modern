@@ -133,7 +133,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     private final TipSpec.Builder tips = TipSpec.builder();
     private @Nullable BiConsumer<ItemStack, List<Component>> tooltipBuilder;
     private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
-    private RecipeModifier recipeModifier = new RecipeModifierList(GTRecipeModifiers.OC_NON_PERFECT);
+    private RecipeModifier recipeModifier = GTRecipeModifiers.PROCESSING;
     private boolean alwaysTryModifyRecipe;
     @Getter
     private BeforeWorkingPredicate beforeWorking = (machine, recipe) -> null;

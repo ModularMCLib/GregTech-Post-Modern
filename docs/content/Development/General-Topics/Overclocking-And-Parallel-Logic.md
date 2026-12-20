@@ -10,23 +10,39 @@ title: 超频与并行
 
 ## 电力超频
 
-机器定义可以使用 `GTRecipeModifiers.OC_NON_PERFECT`、`OC_PERFECT` 或相应的子刻版本。修改器根据 `IOverclockMachine.getOverclockVoltage()` 与配方用量计算超频。机器等级电压由 `ITieredMachine.getTierVoltage()` 提供。
+超频参数由机器的 `getOverclock()` 提供。每个机型共用一份不可变配置，配方运行时只读取本次可用的电压和物料。超频档数仍受机器等级、配方等级、玩家选定电压以及其他线程已占用的功率限制。
+
+| `OverclockingLogic` 预设 | 每档功耗 | 每档速度 | 允许亚刻时每档增加的倍率 |
+| --- | ---: | ---: | ---: |
+| `LOSSY` 有损 | ×4 | ×2 | ×2 |
+| `PERFECT` 无损 | ×4 | ×4 | ×4 |
+| `HIGH_LOSS` 超损 | ×8 | ×2 | ×2 |
+
+默认在 1 Tick 停止。普通电力单方块 `SimpleTieredMachine` 和 `ProcessingMultiblockMachine` 系列使用 `LOSSY_SUBTICK`。大型化学反应釜使用 `PERFECT_SUBTICK`。装配线和工业熔炉保留 1 Tick 下限。电力高炉按温差决定有多少档无损超频。
+
+??? example "让一个机型使用超损超频，并允许亚刻并行"
+
+    ```java
+    private static final OverclockingLogic OVERCLOCK = OverclockingLogic.HIGH_LOSS.withSubtick();
+
+    @Override
+    public OverclockingLogic getOverclock() {
+        return OVERCLOCK;
+    }
+    ```
+
+    也可以使用 `new OverclockingLogic(8, 3, false)` 让每档耗电变成 8 倍、速度变成 3 倍，在 1 Tick 停止。两个倍率使用正整数。配置放在机型的静态常量中。
 
 发电配方以 `getOutputEUt()` 读取每刻产出。大型燃烧引擎的燃料显示使用当前运行配方中的实际输入。尚未运行但已经找到候选时，才按机器可用发电电压预估并行消耗。
 
 
 ## 并行与批处理
 
-机器可通过 `GTRecipeModifiers.PARALLEL` 采用可用并行仓的设置，并通过 `BATCH_MODE` 使用批处理。`ParallelLogic` 根据可用输入、输出容量及机器条件限制实际并行数量。自定义修改器要同时记录并行数量和修改对应能力的内容。`parallels`、`batchParallels` 和 `subtickParallels` 用于保存并行信息，具体用量由内容修改器处理。
+默认的 `GTRecipeModifiers.PROCESSING` 先应用普通并行，再按机器自身的规则超频。`BATCH_PROCESSING` 在这两步之后应用已有的批处理逻辑。`CLEAN_BATCH_PROCESSING` 在加工前额外检查环境。
 
-??? example "给机器组合并行、超频与批处理"
+例如，普通并行设为 8，配方已经达到 1 Tick，机器还能进行两档有损超频。物料和功率充足时，`parallels` 为 8，`subtickParallels` 为 4，未开启批处理时共加工 32 份。控制面板仍显示 8。若物料只够加工 24 份，亚刻并行退到上一整档，实际加工 16 份并按该档扣电。亚刻倍率不会写回并行控制仓或主机设置。
 
-    ```java
-    builder.recipeModifiers(
-            GTRecipeModifiers.PARALLEL,
-            GTRecipeModifiers.OC_NON_PERFECT_SUBTICK,
-            GTRecipeModifiers.BATCH_MODE);
-    ```
+`GTRecipe.getTotalRuns()` 合计普通并行、亚刻并行和批处理倍率。物料随对应的修改器缩放一次。自定义修改器应同时更新实际用量与倍率。
 
 
 ## 控制仓档位
@@ -103,7 +119,7 @@ title: 超频与并行
 
 `RecipeLogic.threadCount()` 返回可开工的总额度，`allocatedThreads()` 返回实际持有的任务槽数。遍历时使用后者作为 `thread(index)` 的上界，索引从 0 开始。线程上限调低后，尚未完成的任务继续占用额度，超出的槽位在交付完成后回收。
 
-没有超线程仓时由主机的 `allowsDuplicateRecipes()` 控制重复配方。安装仓室时使用左下角的「允许重复配方」开关。默认关闭，同一类型和 ID 的配方只能占用一条线程。开启后，其他线程可以同时运行该配方。关闭重复不会中断已扣料的任务。
+多方块未安装超线程仓时可覆写 `allowsDuplicatesWithoutHatch()` 允许重复配方。安装仓室时使用左下角的「允许重复配方」开关。默认关闭，同一类型和 ID 的配方只能占用一条线程。开启后，其他线程可以同时运行该配方。关闭重复不会中断已扣料的任务。
 
 主机材料列表按线程编号逐段排列。Jade 会把产物种类和组件一致、总时长相同、组内进度相差最多 1 Tick 的线程合成一条进度条，并显示 `#1 #3` 等编号。连续五条及以上的编号会缩写成 `#1–#8` 这样的范围。数量和产物排列顺序不影响合条。产物栏汇总所有线程的数量，概率产物按期望值显示。
 

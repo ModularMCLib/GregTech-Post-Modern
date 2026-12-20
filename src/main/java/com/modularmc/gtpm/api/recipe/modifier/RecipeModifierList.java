@@ -5,12 +5,13 @@ import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a list of RecipeModifiers that should be applied in order
  */
+@NullMarked
 public final class RecipeModifierList implements RecipeModifier {
 
     @Getter
@@ -20,30 +21,23 @@ public final class RecipeModifierList implements RecipeModifier {
         this.modifiers = modifiers;
     }
 
-    /**
-     * Builds the final ModifierFunction by applying each RecipeModifier in order
-     * <p>
-     * The RecipeModifierList will build modifiers by keeping tracking of the recipe as each modifier is applied
-     * </p>
-     *
-     * @param machine the machine which is requesting the modifier
-     * @param recipe  the recipe - will not be mutated
-     * @return Fully composed ModifierFunction of all desired RecipeModifiers
-     */
     @Override
-    @Contract(pure = true)
-    public @NotNull ModifierFunction getModifier(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
-        ModifierFunction result = ModifierFunction.IDENTITY;
+    public ModifierFunction getModifier(MetaMachine machine, GTRecipe recipe) {
+        return input -> applyModifier(machine, input);
+    }
+
+    /** Feed each result directly to the next step. Never reapply the composed chain to the original recipe. */
+    @Override
+    public @Nullable GTRecipe applyModifier(MetaMachine machine, GTRecipe recipe) {
         var runningRecipe = recipe;
         for (RecipeModifier modifier : modifiers) {
             var func = modifier.getModifier(machine, runningRecipe);
             runningRecipe = func.apply(runningRecipe);
             if (runningRecipe == null) {
                 RecipeLogic.putFailureReason(machine, recipe, func.getFailReason());
-                return ModifierFunction.NULL;
+                return null;
             }
-            result = func.compose(result);
         }
-        return result;
+        return runningRecipe;
     }
 }

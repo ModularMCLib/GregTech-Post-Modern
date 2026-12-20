@@ -1,22 +1,18 @@
 package com.modularmc.gtpm.common.data;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
-import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.OverclockingLogic;
-import com.modularmc.gtpm.api.recipe.RecipeData;
-import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
+import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
@@ -31,15 +27,12 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.BiFunction;
-import java.util.function.Function;
 
-import static com.modularmc.gtpm.api.recipe.OverclockingLogic.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 @TransVariants(keyPrefix = "gtpm.recipe_modifier",
@@ -53,37 +46,34 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                })
 public class GTRecipeModifiers {
 
-    /**
-     * Given an {@link OverclockingLogic}, creates a {@link RecipeModifier} designed for an {@link IOverclockMachine}
-     */
-    public static final Function<OverclockingLogic, RecipeModifier> ELECTRIC_OVERCLOCK = Util
-            .memoize(logic -> (machine, recipe) -> {
-                if (machine instanceof ITieredMachine tieredMachine &&
-                        RecipeHelper.getRecipeEUtTier(recipe) > tieredMachine.getTier()) {
-                    return ModifierFunction
-                            .cancel(Component.translatable("gtpm.recipe_modifier.insufficient_voltage"));
-                }
-                if (!(machine instanceof IOverclockMachine overclockMachine)) return ModifierFunction.IDENTITY;
-                return logic.getModifier(machine, recipe, overclockMachine.getOverclockVoltage());
-            });
-
-    // Shortcuts for common OC logics
-    public static final RecipeModifier OC_PERFECT = ELECTRIC_OVERCLOCK.apply(PERFECT_OVERCLOCK)
-            .tips(REGISTRATE.tips("recipe_modifier.perfect_overclock", (tips, text) -> tips.line(
+    private static final TipSpec PERFECT_TIP = REGISTRATE.tips("recipe_modifier.perfect_overclock",
+            (tips, text) -> tips.line(
                     TipSlot.MODIFIERS, TipRole.STAT, text.line(line -> line
                             .source("Perfect overclocking")
-                            .translation(MinecraftLocale.ZH_CN, "无损超频")))));
-    public static final RecipeModifier OC_NON_PERFECT = ELECTRIC_OVERCLOCK.apply(NON_PERFECT_OVERCLOCK);
-    public static final RecipeModifier OC_PERFECT_SUBTICK = ELECTRIC_OVERCLOCK.apply(PERFECT_OVERCLOCK_SUBTICK)
-            .tips(REGISTRATE.tips("recipe_modifier.perfect_subtick", (tips, text) -> tips.line(
+                            .translation(MinecraftLocale.ZH_CN, "无损超频"))));
+    private static final TipSpec PERFECT_SUBTICK_TIP = REGISTRATE.tips("recipe_modifier.perfect_subtick",
+            (tips, text) -> tips.line(
                     TipSlot.MODIFIERS, TipRole.STAT, text.line(line -> line
                             .source("Perfect sub-tick overclocking")
-                            .translation(MinecraftLocale.ZH_CN, "无损亚刻超频")))));
-    public static final RecipeModifier OC_NON_PERFECT_SUBTICK = ELECTRIC_OVERCLOCK.apply(NON_PERFECT_OVERCLOCK_SUBTICK)
-            .tips(REGISTRATE.tips("recipe_modifier.non_perfect_subtick", (tips, text) -> tips.line(
+                            .translation(MinecraftLocale.ZH_CN, "无损亚刻超频"))));
+    private static final TipSpec LOSSY_SUBTICK_TIP = REGISTRATE.tips("recipe_modifier.non_perfect_subtick",
+            (tips, text) -> tips.line(
                     TipSlot.MODIFIERS, TipRole.STAT, text.line(line -> line
                             .source("Non-perfect sub-tick overclocking")
-                            .translation(MinecraftLocale.ZH_CN, "有损亚刻超频")))));
+                            .translation(MinecraftLocale.ZH_CN, "有损亚刻超频"))));
+
+    private static final RecipeModifier OVERCLOCK = (machine, recipe) -> machine instanceof IOverclockMachine electric ?
+            electric.overclockRecipe(recipe) : ModifierFunction.IDENTITY;
+
+    // Structure tooltips are cached by definition. Only the mode is retained, never a block entity.
+    private static TipSpec overclockTip(RecipeModifier.TipContext context) {
+        var definition = context.definition();
+        var machine = definition.getBlockEntityType().create(BlockPos.ZERO, definition.defaultBlockState());
+        if (!(machine instanceof IOverclockMachine electric)) return TipSpec.EMPTY;
+        var mode = electric.getOverclock();
+        if (mode.power() == mode.speed()) return mode.subtick() ? PERFECT_SUBTICK_TIP : PERFECT_TIP;
+        return mode.subtick() ? LOSSY_SUBTICK_TIP : TipSpec.EMPTY;
+    }
 
     public static final BiFunction<MedicalCondition, Integer, RecipeModifier> ENVIRONMENT_REQUIREMENT = Util
             .memoize((condition, maxAllowedStrength) -> (machine, recipe) -> {
@@ -135,6 +125,12 @@ public class GTRecipeModifiers {
                             .source("Supports batch processing")
                             .translation(MinecraftLocale.ZH_CN, "支持批处理")))));
 
+    public static final RecipeModifier PROCESSING = new RecipeModifierList(PARALLEL, OVERCLOCK);
+    public static final RecipeModifier BATCH_PROCESSING = new RecipeModifierList(PARALLEL, OVERCLOCK, BATCH_MODE)
+            .tips(GTRecipeModifiers::overclockTip);
+    public static final RecipeModifier CLEAN_BATCH_PROCESSING = new RecipeModifierList(
+            DEFAULT_ENVIRONMENT_REQUIREMENT, PARALLEL, OVERCLOCK, BATCH_MODE).tips(GTRecipeModifiers::overclockTip);
+
     private static ModifierFunction parallel(MetaMachine machine, GTRecipe recipe) {
         var host = (IRecipeLogicMachine) machine;
         long parallels = ParallelLogic.getParallelAmount(machine, recipe, host.getConfiguredParallelLimit());
@@ -162,101 +158,14 @@ public class GTRecipeModifiers {
         return ModifierFunction.IDENTITY;
     }
 
-    /**
-     * Recipe Modifier for <b>Cracker Multiblocks</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * Recipe is OC'd via {@link OverclockingLogic#NON_PERFECT_OVERCLOCK_SUBTICK}.
-     * Then, EUt is multiplied by {@code 1 - (0.1 × coilTier)}
-     * </p>
-     *
-     * @param machine a {@link CoilWorkableElectricMultiblockMachine} used for Cracking
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Cracker
-     */
-    public static @NotNull ModifierFunction crackerOverclock(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
-        if (!(machine instanceof CoilWorkableElectricMultiblockMachine coilMachine)) {
-            return RecipeModifier.nullWrongType(CoilWorkableElectricMultiblockMachine.class, machine);
-        }
-        if (RecipeHelper.getRecipeEUtTier(recipe) > coilMachine.getTier()) return ModifierFunction.NULL;
-
-        var oc = OverclockingLogic.NON_PERFECT_OVERCLOCK_SUBTICK.getModifier(machine, recipe,
-                coilMachine.getOverclockVoltage());
-        if (coilMachine.getCoilTier() > 0) {
-            var coilModifier = ModifierFunction.builder()
-                    .eutMultiplier(1.0 - coilMachine.getCoilTier() * 0.1)
-                    .build();
-            oc = oc.andThen(coilModifier);
-        }
-        return oc;
+    public static ModifierFunction crackerDiscount(MetaMachine machine, GTRecipe recipe) {
+        int tier = ((CoilWorkableElectricMultiblockMachine) machine).getCoilTier();
+        return tier == 0 ? ModifierFunction.IDENTITY :
+                ModifierFunction.builder().eutMultiplier(1.0 - tier * 0.1).build();
     }
 
-    /**
-     * Recipe Modifier for <b>Blast Furnace Multiblocks</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * Recipe is rejected if the required temperature is higher than the blast furnace's working temperature.
-     * This working temperature is equal to {@code coilTemp + (100K × (voltageTier - MV))} for energy tiers over MV.
-     * </p>
-     * <p>
-     * Recipe is OC'd via {@link OverclockingLogic#heatingCoilOC}.<br>
-     * Then, EUt is multiplied by {@code 0.95×} for every {@code 900K} over the required temperature.
-     * </p>
-     *
-     * @param machine a {@link CoilWorkableElectricMultiblockMachine} used for Blasting
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Blast Furnace
-     */
-    public static @NotNull ModifierFunction ebfOverclock(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
-        if (!(machine instanceof CoilWorkableElectricMultiblockMachine coilMachine)) {
-            return RecipeModifier.nullWrongType(CoilWorkableElectricMultiblockMachine.class, machine);
-        }
-
-        int blastFurnaceTemperature = coilMachine.getCoilType().getCoilTemperature() +
-                (100 * Math.max(0, coilMachine.getTier() - GTValues.MV));
-        int recipeTemp = RecipeData.getInt(recipe.data, "ebf_temp");
-        if (!RecipeData.contains(recipe.data, "ebf_temp") || recipeTemp > blastFurnaceTemperature) {
-            return ModifierFunction.cancel(Component.translatable("gtpm.recipe_modifier.coil_temperature_too_low"));
-        }
-
-        if (RecipeHelper.getRecipeEUtTier(recipe) > coilMachine.getTier()) {
-            return ModifierFunction.cancel(Component.translatable("gtpm.recipe_modifier.insufficient_voltage"));
-        }
-
-        var discount = ModifierFunction.builder()
-                .eutMultiplier(getCoilEUtDiscount(recipeTemp, blastFurnaceTemperature))
-                .build();
-
-        OverclockingLogic logic = (p, v) -> OverclockingLogic.heatingCoilOC(p, v, recipeTemp, blastFurnaceTemperature);
-        var oc = logic.getModifier(machine, recipe, coilMachine.getOverclockVoltage());
-
-        return oc.compose(discount);
-    }
-
-    /**
-     * Recipe Modifier for <b>Pyrolyse Oven Multiblocks</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * Recipe is OC'd via {@link OverclockingLogic#NON_PERFECT_OVERCLOCK_SUBTICK}.<br>
-     * Then, duration is multiplied by {@code 1.333×} for Cupronickel Coils
-     * or {@code 2 / (tier + 1)} for higher tiercoils.
-     * </p>
-     *
-     * @param machine a {@link CoilWorkableElectricMultiblockMachine} used for Pyrolysis
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Pyrolyse Oven
-     */
-    public static @NotNull ModifierFunction pyrolyseOvenOverclock(@NotNull MetaMachine machine,
-                                                                  @NotNull GTRecipe recipe) {
-        if (!(machine instanceof CoilWorkableElectricMultiblockMachine coilMachine)) {
-            return RecipeModifier.nullWrongType(CoilWorkableElectricMultiblockMachine.class, machine);
-        }
-        if (RecipeHelper.getRecipeEUtTier(recipe) > coilMachine.getTier()) return ModifierFunction.NULL;
-
-        int tier = coilMachine.getCoilTier();
-        double durationMultiplier = (tier == 0) ? (4.0 / 3.0) : (2.0 / (tier + 1)); // 75% speed with cupro coils
-        var durationModifier = ModifierFunction.builder()
-                .durationMultiplier(durationMultiplier)
-                .build();
-
-        var oc = NON_PERFECT_OVERCLOCK_SUBTICK.getModifier(machine, recipe, coilMachine.getOverclockVoltage());
-        return oc.andThen(durationModifier);
+    public static ModifierFunction pyrolysisSpeed(MetaMachine machine, GTRecipe recipe) {
+        int tier = ((CoilWorkableElectricMultiblockMachine) machine).getCoilTier();
+        return ModifierFunction.builder().durationMultiplier(tier == 0 ? 4.0 / 3 : 2.0 / (tier + 1)).build();
     }
 }

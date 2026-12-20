@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.recipe;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.machine.SimpleTieredMachine;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
+import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ItemBusPartMachine;
 import com.modularmc.gtpm.gametest.util.TestUtils;
 
@@ -20,7 +20,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.testframework.annotation.TestHolder;
 
 import static com.modularmc.gtpm.api.recipe.OverclockingLogic.*;
-import static com.modularmc.gtpm.common.data.GTRecipeModifiers.*;
 import static com.modularmc.gtpm.common.data.GTRecipeTypes.LARGE_CHEMICAL_RECIPES;
 
 @PrefixGameTestTemplate(false)
@@ -82,7 +81,12 @@ public class OverclockLogicTest {
     }
 
     private record BusHolder(ItemBusPartMachine inputBus1, ItemBusPartMachine inputBus2, ItemBusPartMachine outputBus1,
-                             WorkableMultiblockMachine controller) {}
+                             WorkableElectricMultiblockMachine controller) {}
+
+    private static GTRecipe overclock(BusHolder bus, GTRecipe recipe, OverclockingLogic mode) {
+        var machine = bus.controller;
+        return mode.getModifier(machine, recipe, machine.getOverclockVoltage(), 0).apply(recipe);
+    }
 
     /**
      * Retrieves the busses for this specific template and force a multiblock structure check
@@ -91,7 +95,7 @@ public class OverclockLogicTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolder getBussesAndForm(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 2, 0));
+        WorkableElectricMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 2, 0));
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
         ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(2, 1, 0));
@@ -162,13 +166,13 @@ public class OverclockLogicTest {
                 .EUt(GTValues.VA[GTValues.MV]).duration(100)
                 .build();
 
-        GTRecipe newRecipe = OC_PERFECT.applyModifier(busHolder.controller, recipeBeforeModifiers);
+        GTRecipe newRecipe = overclock(busHolder, recipeBeforeModifiers, PERFECT);
         helper.assertTrue(newRecipe != null, "Could not apply overclock to recipe");
-        helper.assertTrue(newRecipe.duration == (recipeBeforeModifiers.duration / PERFECT_DURATION_FACTOR_INV),
+        helper.assertTrue(newRecipe.duration == (recipeBeforeModifiers.duration / 4),
                 "Perfect perfect overclock didn't cut recipe time by 4");
         helper.assertTrue(
                 newRecipe.getInputEUt() ==
-                        (recipeBeforeModifiers.getInputEUt() * STD_VOLTAGE_FACTOR),
+                        (recipeBeforeModifiers.getInputEUt() * 4),
                 "Non perfect overclock didn't multiply EU by 4");
         helper.succeed();
     }
@@ -189,13 +193,13 @@ public class OverclockLogicTest {
                 .EUt(GTValues.VA[GTValues.MV]).duration(100)
                 .build();
 
-        GTRecipe newRecipe = OC_NON_PERFECT.applyModifier(busHolder.controller, recipeBeforeModifiers);
+        GTRecipe newRecipe = overclock(busHolder, recipeBeforeModifiers, LOSSY);
         helper.assertTrue(newRecipe != null, "Could not apply overclock to recipe");
-        helper.assertTrue(newRecipe.duration == (recipeBeforeModifiers.duration / STD_DURATION_FACTOR_INV),
+        helper.assertTrue(newRecipe.duration == (recipeBeforeModifiers.duration / 2),
                 "Non perfect overclock didn't cut recipe time by 2");
         helper.assertTrue(
                 newRecipe.getInputEUt() ==
-                        (recipeBeforeModifiers.getInputEUt() * STD_VOLTAGE_FACTOR),
+                        (recipeBeforeModifiers.getInputEUt() * 4),
                 "Non perfect overclock didn't multiply EU by 4");
         helper.succeed();
     }
@@ -217,14 +221,14 @@ public class OverclockLogicTest {
                 .build();
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
 
-        GTRecipe newRecipe = OC_PERFECT_SUBTICK.applyModifier(busHolder.controller, recipeBeforeModifiers);
+        GTRecipe newRecipe = overclock(busHolder, recipeBeforeModifiers, PERFECT_SUBTICK);
 
         helper.assertTrue(newRecipe != null, "Could not apply overclock to recipe");
-        helper.assertTrue(newRecipe.subtickParallels == PERFECT_DURATION_FACTOR_INV,
+        helper.assertTrue(newRecipe.subtickParallels == 4,
                 "Perfect subtick overclock didn't multiply parallels by 4");
         helper.assertTrue(
                 newRecipe.getInputEUt() ==
-                        (recipeBeforeModifiers.getInputEUt() * STD_VOLTAGE_FACTOR),
+                        (recipeBeforeModifiers.getInputEUt() * 4),
                 "Perfect subtick overclock didn't multiply EU by 4");
         helper.succeed();
     }
@@ -246,14 +250,14 @@ public class OverclockLogicTest {
                 .build();
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
 
-        GTRecipe newRecipe = OC_NON_PERFECT_SUBTICK.applyModifier(busHolder.controller, recipeBeforeModifiers);
+        GTRecipe newRecipe = overclock(busHolder, recipeBeforeModifiers, LOSSY_SUBTICK);
 
         helper.assertTrue(newRecipe != null, "Could not apply overclock to recipe");
-        helper.assertTrue(newRecipe.subtickParallels == STD_DURATION_FACTOR_INV,
+        helper.assertTrue(newRecipe.subtickParallels == 2,
                 "Non-Perfect subtick overclock didn't multiply parallels by 2");
         helper.assertTrue(
                 newRecipe.getInputEUt() ==
-                        (recipeBeforeModifiers.getInputEUt() * STD_VOLTAGE_FACTOR),
+                        (recipeBeforeModifiers.getInputEUt() * 4),
                 "Non-Perfect subtick overclock didn't multiply EU by 4");
         helper.succeed();
     }
@@ -275,7 +279,7 @@ public class OverclockLogicTest {
                 .build();
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
 
-        GTRecipe newRecipe = OC_NON_PERFECT.applyModifier(busHolder.controller, recipeBeforeModifiers);
+        GTRecipe newRecipe = overclock(busHolder, recipeBeforeModifiers, LOSSY);
 
         helper.assertTrue(newRecipe != null, "Could not apply overclock to recipe");
         helper.assertTrue(newRecipe.subtickParallels == 1,
@@ -303,10 +307,32 @@ public class OverclockLogicTest {
                 .build();
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
 
-        GTRecipe newRecipe = OC_NON_PERFECT.applyModifier(busHolder.controller, recipeBeforeModifiers);
+        GTRecipe newRecipe = overclock(busHolder, recipeBeforeModifiers, LOSSY);
 
         helper.assertTrue(newRecipe == null, "Applied EV overclock to HV recipe when it shouldn't have");
 
+        helper.succeed();
+    }
+
+    @TestHolder
+    @GameTest(template = "singleblock_charged_cr", batch = "OverclockLogic")
+    public static void singleBlockSubtickUsesWholeSteps(GameTestHelper helper) {
+        SimpleTieredMachine machine = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        machine.setRecipeType(CR_RECIPE_TYPE);
+        var recipe = CR_RECIPE_TYPE.recipeBuilder(GTPM.id("single_subtick"))
+                .inputItems(Items.IRON_INGOT, 1).outputItems(Items.GOLD_INGOT, 1).EUt(16).duration(1).build();
+        machine.importItems.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 4));
+        var full = machine.fullModifyRecipe(recipe);
+        helper.assertTrue(full != null && full.duration == 1 && full.parallels == 1 && full.subtickParallels == 4 &&
+                full.getTotalRuns() == 4 && full.getInputEUt() == 256, "Two spare steps should run four copies");
+        machine.importItems.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        var limited = machine.fullModifyRecipe(recipe);
+        helper.assertTrue(limited != null && limited.subtickParallels == 2 && limited.getInputEUt() == 64,
+                "A partial step must fall back in both output and power");
+        machine.setOverclockTier(GTValues.LV);
+        var base = machine.fullModifyRecipe(recipe);
+        helper.assertTrue(base != null && base.getTotalRuns() == 1 && base.getInputEUt() == 16,
+                "The voltage setting must still limit sub-tick copies");
         helper.succeed();
     }
 
@@ -357,9 +383,8 @@ public class OverclockLogicTest {
                     new ItemStack(Blocks.STONE, 1)),
                     "Singleblock CR didn't run recipe in correct time");
             long chargeUsed = originalCharge - machine.energyContainer.getEnergyStored();
-            // One overclock ups EU/t by STD_VOLTAGE_FACTOR, decreases time by STD_DURATION_FACTOR_INV
-            long chargeNeeded = (long) ((GTValues.V[GTValues.MV] * STD_VOLTAGE_FACTOR) *
-                    (16L / STD_DURATION_FACTOR_INV));
+            // One overclock ups EU/t by 4, decreases time by 2
+            long chargeNeeded = GTValues.V[GTValues.MV] * 4 * 8;
             helper.assertTrue(chargeUsed == chargeNeeded,
                     "Recipe didn't consume right amount, instead of " + chargeNeeded + " it used " + chargeUsed);
 

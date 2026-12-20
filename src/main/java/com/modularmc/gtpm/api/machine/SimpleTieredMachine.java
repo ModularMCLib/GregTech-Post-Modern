@@ -17,6 +17,7 @@ import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.machine.feature.IHasCircuitSlot;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
@@ -41,6 +42,11 @@ import java.util.function.BiFunction;
  */
 public class SimpleTieredMachine extends WorkableTieredMachine
                                  implements IFancyUIMachine, IHasCircuitSlot {
+
+    @Override
+    public OverclockingLogic getOverclock() {
+        return OverclockingLogic.LOSSY_SUBTICK;
+    }
 
     @Getter
     @SaveField

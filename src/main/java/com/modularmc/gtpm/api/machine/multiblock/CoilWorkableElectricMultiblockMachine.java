@@ -6,7 +6,7 @@ import com.modularmc.gtpm.common.block.CoilBlock;
 
 import lombok.Getter;
 
-public class CoilWorkableElectricMultiblockMachine extends WorkableElectricMultiblockMachine {
+public class CoilWorkableElectricMultiblockMachine extends ProcessingMultiblockMachine {
 
     @Getter
     private ICoilType coilType = CoilBlock.CoilType.CUPRONICKEL;

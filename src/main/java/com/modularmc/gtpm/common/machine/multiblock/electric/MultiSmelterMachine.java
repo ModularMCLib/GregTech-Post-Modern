@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 
@@ -15,6 +16,11 @@ public final class MultiSmelterMachine extends CoilWorkableElectricMultiblockMac
     public MultiSmelterMachine(BlockEntityCreationInfo info) {
         super(info);
         attachPersistentTrait("parallel", new ParallelSetting());
+    }
+
+    @Override
+    public OverclockingLogic getOverclock() {
+        return OverclockingLogic.LOSSY;
     }
 
     @Override

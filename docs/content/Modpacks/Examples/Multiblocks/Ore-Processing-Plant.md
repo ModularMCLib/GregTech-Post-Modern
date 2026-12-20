@@ -31,13 +31,15 @@ title: "矿石处理厂"
 
 
 ## Multiblock 结构
+
+Java 示例用自定义机型启用无损超频。脚本示例沿用默认机型的有损超频。
+
 === "JavaScript"
     ```js title="ore_processing_plant.js"
     GTCEuStartupEvents.registry('gtceu:machine', event => {
         event.create('ore_processing_plant', 'multiblock')
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType('ore_processing_plant')
-            .recipeModifiers(GTRecipeModifiers.PARALLEL, GTRecipeModifiers.ELECTRIC_OVERCLOCK.apply(OverclockingLogic.PERFECT_OVERCLOCK))
             .appearanceBlock(GTBlocks.CASING_TUNGSTENSTEEL_ROBUST)
             .pattern(definition => FactoryBlockPattern.start()
                 .aisle(' AAA ', ' FFF ', ' FFF ', '  F  ', '     ', '     ', '     ')
@@ -70,11 +72,21 @@ title: "矿石处理厂"
 
 === "Java"
     ```java title="MultiMachines.java"
+    public static final class OreProcessingMachine extends WorkableElectricMultiblockMachine {
+        public OreProcessingMachine(BlockEntityCreationInfo info) {
+            super(info);
+        }
+
+        @Override
+        public OverclockingLogic getOverclock() {
+            return OverclockingLogic.PERFECT;
+        }
+    }
+
     public static final MultiblockMachineDefinition ORE_PROCESSING_PLANT = REGISTRATE
-            .multiblock("ore_processing_plant", WorkableElectricMultiblockMachine::new)
+            .multiblock("ore_processing_plant", OreProcessingMachine::new)
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(RecipeTypes.ORE_PROCESSING_PLANT)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL, GTRecipeModifiers.ELECTRIC_OVERCLOCK.apply(OverclockingLogic.PERFECT_OVERCLOCK))
             .appearanceBlock(GTBlocks.CASING_TUNGSTENSTEEL_ROBUST)
             .pattern(definition => FactoryBlockPattern.start()
                 .aisle(' AAA ', ' FFF ', ' FFF ', '  F  ', '     ', '     ', '     ')

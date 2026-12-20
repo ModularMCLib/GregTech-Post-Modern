@@ -305,11 +305,9 @@ public class GTMachineUtils {
                     if (hasPollutionDebuff) {
                         builder.recipeModifiers(GTRecipeModifiers.ENVIRONMENT_REQUIREMENT
                                 .apply(GTMedicalConditions.CARBON_MONOXIDE_POISONING, 100 * tier),
-                                GTRecipeModifiers.OC_NON_PERFECT)
+                                GTRecipeModifiers.PROCESSING)
                                 .conditionalTooltip(defaultEnvironmentRequirement(),
                                         GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards);
-                    } else {
-                        builder.recipeModifier(GTRecipeModifiers.OC_NON_PERFECT);
                     }
                     return builder
                             .primaryTooltip(primaryTooltip.apply(tier))

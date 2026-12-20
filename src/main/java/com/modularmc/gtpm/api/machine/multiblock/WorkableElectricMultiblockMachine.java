@@ -22,7 +22,6 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.VoidingModeConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
-import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.BatchModeMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDisplayUIMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
@@ -53,7 +52,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine implements BatchModeMachine,
-                                               IDisplayUIMachine, ITieredMachine, IOverclockMachine, IFancyUIMachine {
+                                               IDisplayUIMachine, IOverclockMachine, IFancyUIMachine {
 
     private static final int PAGE_WIDTH = 190;
     private static final int PAGE_HEIGHT = 125;
