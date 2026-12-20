@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.multiblock.MultiblockMachineTrait;
-import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
 import com.modularmc.gtpm.api.multiblock.MultiblockState;
 import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
@@ -372,32 +371,13 @@ public class MultiblockControllerMachine extends MetaMachine {
         return this.parts;
     }
 
-    /**
-     * The instance of {@link ParallelHatchPartMachine} attached to this Controller.
-     * <p>
-     * Note that this will return a singular instance, and will not account for multiple attached IParallelHatches
-     *
-     * @return an {@link Optional} of the attached IParallelHatch, empty if one is not attached
-     */
-    public Optional<ParallelHatchPartMachine> getParallelHatch() {
+    /** The bound hatch on the server, or its loaded client counterpart for tooltips. */
+    public @Nullable ParallelHatchPartMachine getParallelHatch() {
         var level = getLevel();
-        if (level != null && level.isClientSide()) {
-            BlockPos pos = parallelHatchPos;
-            if (pos != null && level.hasChunkAt(pos) &&
-                    getMachine(level, pos) instanceof ParallelHatchPartMachine hatch) {
-                return Optional.of(hatch);
-            }
-            return Optional.empty();
-        }
-        return Optional.ofNullable(parallelHatch);
-    }
-
-    /** Display limit while idle. Running jobs report the actual committed parallel count. */
-    public long getConfiguredParallelLimit() {
-        var setting = getTrait(ParallelSetting.TYPE);
-        if (setting != null) return setting.limit();
-        var hatch = getParallelHatch().orElse(null);
-        return hatch == null ? 0 : hatch.getCurrentParallel();
+        if (level == null || !level.isClientSide()) return parallelHatch;
+        BlockPos pos = parallelHatchPos;
+        return pos != null && level.hasChunkAt(pos) &&
+                getMachine(level, pos) instanceof ParallelHatchPartMachine hatch ? hatch : null;
     }
 
     /**

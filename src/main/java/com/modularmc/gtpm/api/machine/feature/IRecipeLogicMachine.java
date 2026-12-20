@@ -6,6 +6,8 @@ import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.content.ContentModifier;
+import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.jade.provider.RecipeLogicProvider;
 
@@ -15,7 +17,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A machine can handle recipes.
+ * A machine supplies its own processing limits. Recipe search reads them on the level thread
+ * before starting a job. Changing a limit never resizes a job that already paid its inputs.
  */
 public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogicMachine, IVoidable {
 
@@ -38,16 +41,48 @@ public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogic
     @NotNull
     RecipeLogic getRecipeLogic();
 
+    /** Ordinary copies per job before player limits. Excludes sub-tick overclocking and batches. */
+    long getMaxParallels();
+
     /**
-     * Returns the total number of recipe threads, including the first. The input is the hatch setting or one.
-     * Called on the server after structure changes. Read established facts here without changing the structure.
-     * Return at least one. If other machine state changes the result, call {@link RecipeLogic#refreshThreads()}.
+     * Total independent jobs including the first. Read formed structure state without mutating it.
+     * Return at least one and call {@link RecipeLogic#refreshThreads()} after a machine-specific change.
      */
-    default long modifyThreadCount(long supplied) {
-        return supplied;
+    long getMaxThreads();
+
+    /** Single blocks share one slot and one ordinary copy unless a machine supplies more. */
+    interface SingleBlock extends IRecipeLogicMachine {
+
+        @Override
+        default long getMaxParallels() {
+            return 1;
+        }
+
+        @Override
+        default long getMaxThreads() {
+            return 1;
+        }
     }
 
-    /** Whether built-in threads may run the same recipe. An installed hatch owns this setting instead. */
+    /** Upper bound for the next job, after applying any controller setting. */
+    default long getConfiguredParallelLimit() {
+        return getMaxParallels();
+    }
+
+    /**
+     * Prices a positive number of feasible copies during planning. Leave the input recipe untouched.
+     * A machine with a special cost curve may return {@link ModifierFunction#NULL} to reject the job.
+     */
+    default ModifierFunction parallelModifier(GTRecipe recipe, long parallels) {
+        if (parallels == 1) return ModifierFunction.IDENTITY;
+        return ModifierFunction.builder()
+                .modifyAllContents(ContentModifier.multiplier(parallels))
+                .eutMultiplier(parallels)
+                .parallels(parallels)
+                .build();
+    }
+
+    /** Whether a free thread may start a recipe already assigned to another thread. */
     default boolean allowsDuplicateRecipes() {
         return false;
     }

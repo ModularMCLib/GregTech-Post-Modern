@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.machine.trait.multiblock;
 
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
-import com.modularmc.gtpm.api.recipe.modifier.BuiltInParallel;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
@@ -10,19 +9,16 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 
 import static com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE;
 
 /** Per-controller request. Zero follows hardware changes. A manual request survives a temporary downgrade. */
 @NullMarked
-@RequiredArgsConstructor
 public final class ParallelSetting extends MultiblockMachineTrait {
 
     public static final MachineTraitType<ParallelSetting> TYPE = new MachineTraitType<>(ParallelSetting.class, false);
 
-    private final BuiltInParallel<?> parallel;
     @Getter
     @SyncToClient
     private long capacity;
@@ -44,7 +40,7 @@ public final class ParallelSetting extends MultiblockMachineTrait {
     @Override
     public void onStructureFormed(String structureName) {
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
-        capacity = parallel.capacityOf(getMachine());
+        capacity = getMachine().getMaxParallels();
         if (requested < 0) requested = 0;
         getMachine().getRecipeLogic().markLastRecipeDirty();
     }

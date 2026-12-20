@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
+import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
@@ -119,15 +120,14 @@ public class GTRecipeModifiers {
                         .translation(MinecraftLocale.ZH_CN, "当前设定的并行数：%s"));
                 tips.dynamicLine(TipRole.DETAIL, context -> {
                     if (context.machine() instanceof MultiblockControllerMachine controller && controller.isFormed()) {
-                        return controller.getParallelHatch()
-                                .map(hatch -> selected.component(hatch.getCurrentParallel()))
-                                .orElse(null);
+                        var hatch = controller.getParallelHatch();
+                        return hatch == null ? null : selected.component(hatch.getCurrentParallel());
                     }
                     return null;
                 });
             });
 
-    public static final RecipeModifier PARALLEL_HATCH = ((RecipeModifier) GTRecipeModifiers::hatchParallel)
+    public static final RecipeModifier PARALLEL = ((RecipeModifier) GTRecipeModifiers::parallel)
             .tips(context -> context.supports(PartAbility.PARALLEL_HATCH) ? PARALLEL_HATCH_TIPS : TipSpec.EMPTY);
     public static final RecipeModifier BATCH_MODE = ((RecipeModifier) GTRecipeModifiers::batchMode)
             .tips(REGISTRATE.tips("recipe_modifier.batch_mode", (tips, text) -> tips.line(
@@ -135,30 +135,10 @@ public class GTRecipeModifiers {
                             .source("Supports batch processing")
                             .translation(MinecraftLocale.ZH_CN, "支持批处理")))));
 
-    /**
-     * Recipe Modifier for <b>Parallel Multiblock Machines</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * Looks for the Parallel Hatch on a Multiblock and attempts to parallelize the recipe up to the set amount
-     * </p>
-     *
-     * @param machine a {@link MultiblockControllerMachine} machine
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Parallel Multiblock
-     */
-    public static @NotNull ModifierFunction hatchParallel(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
-        if (machine instanceof MultiblockControllerMachine controller && controller.isFormed()) {
-            var hatch = controller.getParallelHatch().orElse(null);
-            if (hatch == null) return ModifierFunction.IDENTITY;
-            long parallels = ParallelLogic.getParallelAmount(machine, recipe, hatch.getCurrentParallel());
-
-            if (parallels == 1) return ModifierFunction.IDENTITY;
-            return ModifierFunction.builder()
-                    .modifyAllContents(ContentModifier.multiplier(parallels))
-                    .eutMultiplier(parallels)
-                    .parallels(parallels)
-                    .build();
-        }
-        return ModifierFunction.IDENTITY;
+    private static ModifierFunction parallel(MetaMachine machine, GTRecipe recipe) {
+        var host = (IRecipeLogicMachine) machine;
+        long parallels = ParallelLogic.getParallelAmount(machine, recipe, host.getConfiguredParallelLimit());
+        return parallels == 0 ? ModifierFunction.NULL : host.parallelModifier(recipe, parallels);
     }
 
     public static @NotNull ModifierFunction batchMode(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
@@ -278,43 +258,5 @@ public class GTRecipeModifiers {
 
         var oc = NON_PERFECT_OVERCLOCK_SUBTICK.getModifier(machine, recipe, coilMachine.getOverclockVoltage());
         return oc.andThen(durationModifier);
-    }
-
-    /**
-     * Recipe Modifier for <b>Multi Smelters</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * Modifies the recipe in the following order:
-     * <ol>
-     * <li>Calculates the maximum parallel as {@code 32 × coilLevel}</li>
-     * <li>Finds the actual parallel amount that the smelter can do</li>
-     * <li>Sets the recipe duration to {@code 128 × 2 × parallels / maxParallels}</li>
-     * <li>Sets the recipe EUt to {@code parallels / (8 × coilDiscount)}</li>
-     * <li>Applies {@link OverclockingLogic#NON_PERFECT_OVERCLOCK} to this modified recipe</li>
-     * <li>Multiplies the recipe contents by the parallel amount</li>
-     * </ol>
-     * </p>
-     *
-     * The denominator is the physical coil capacity, even when the player caps the next run.
-     */
-    public static @NotNull ModifierFunction multiSmelterParallel(@NotNull CoilWorkableElectricMultiblockMachine coilMachine,
-                                                                 @NotNull GTRecipe recipe, long maxParallel,
-                                                                 long parallels) {
-        int duration = (int) (128 * 2.0 * parallels / maxParallel);
-        long eut = 4 * (long) (parallels / (8.0 * coilMachine.getCoilType().getEnergyDiscount()));
-        ModifierFunction baseModifier = r -> {
-            var tickInputs = ContentModifier.IDENTITY.applyTickContents(r.tickInputs, Math.max(1, eut));
-            var copy = r.derive(r.inputs, r.outputs, tickInputs, r.tickOutputs, r.conditions);
-            copy.duration = Math.max(1, duration);
-            return copy;
-        };
-
-        GTRecipe copy = baseModifier.apply(recipe);
-        var ocModifier = NON_PERFECT_OVERCLOCK.getModifier(coilMachine, copy, coilMachine.getOverclockVoltage());
-        var parallelModifier = ModifierFunction.builder()
-                .modifyAllContents(ContentModifier.multiplier(parallels))
-                .parallels(parallels)
-                .build();
-
-        return baseModifier.andThen(ocModifier).andThen(parallelModifier);
     }
 }

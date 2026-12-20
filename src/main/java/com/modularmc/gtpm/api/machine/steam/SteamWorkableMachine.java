@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 public abstract class SteamWorkableMachine extends SteamMachine
-                                           implements IRecipeLogicMachine, IMufflableMachine {
+                                           implements IRecipeLogicMachine.SingleBlock, IMufflableMachine {
 
     @Getter
     protected final CleanroomReceiverTrait cleanroomReceiver;

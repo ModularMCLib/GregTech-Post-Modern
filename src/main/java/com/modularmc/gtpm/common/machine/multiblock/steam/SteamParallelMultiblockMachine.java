@@ -24,7 +24,6 @@ import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
-import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
@@ -47,7 +46,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Player;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -78,6 +76,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
     public SteamParallelMultiblockMachine(BlockEntityCreationInfo info, long maxParallels) {
         super(info);
         this.maxParallels = Math.max(1, maxParallels);
+        attachPersistentTrait("parallel", new ParallelSetting());
     }
 
     public SteamParallelMultiblockMachine(BlockEntityCreationInfo info) {
@@ -112,23 +111,9 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         return CONVERSION_RATE;
     }
 
-    /**
-     * Recipe Modifier for <b>Steam Multiblock Machines</b> - can be used as a valid {@link RecipeModifier}
-     * <p>
-     * Recipe is rejected if tier is greater than LV
-     * </p>
-     * <p>
-     * Recipe is parallelized up to the Multiblock's parallel limit.
-     * Then, duration is multiplied by {@code 1.5×} and EUt is multiplied by {@code (8/9) × parallels}, up to a cap of
-     * 32 EUt
-     * </p>
-     *
-     * @param machine a {@link SteamParallelMultiblockMachine}
-     * @param recipe  recipe
-     * @return A {@link ModifierFunction} for the given Steam Multiblock Machine and recipe
-     */
-    public static ModifierFunction recipeModifier(@NotNull SteamParallelMultiblockMachine machine,
-                                                  @NotNull GTRecipe recipe, long capacity, long parallelAmount) {
+    /** Steam processing takes 50% longer and caps the combined load at 32 EU/t. */
+    @Override
+    public ModifierFunction parallelModifier(GTRecipe recipe, long parallelAmount) {
         if (RecipeHelper.getRecipeEUtTier(recipe) > GTValues.LV) return ModifierFunction.NULL;
 
         // Duration = 1.5x base duration
@@ -137,8 +122,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         if (eut <= 0) return ModifierFunction.NULL;
         double eutMultiplier = (eut * 0.8888 * parallelAmount <= 32) ? (0.8888 * parallelAmount) : (32.0 / eut);
         return ModifierFunction.builder()
-                .inputModifier(ContentModifier.multiplier(parallelAmount))
-                .outputModifier(ContentModifier.multiplier(parallelAmount))
+                .modifyAllContents(ContentModifier.multiplier(parallelAmount))
                 .durationMultiplier(1.5)
                 .eutMultiplier(eutMultiplier)
                 .parallels(parallelAmount)
@@ -198,13 +182,10 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         root.addChild(createDisplayScreen());
         root.addChild(UITemplate.bindPlayerInventory(player.getInventory(),
                 GuiTextures.SLOT_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks), 7, 134, true));
-        var parallel = getTrait(ParallelSetting.TYPE);
-        if (parallel != null) {
-            var panel = new ConfiguratorPanel(player, holder, 0, 0).setTexture(background);
-            panel.attachConfigurators(new ParallelConfigurator(parallel));
-            panel.anchorBottomRight(176, 216, 4);
-            root.addChild(panel);
-        }
+        var panel = new ConfiguratorPanel(player, holder, 0, 0).setTexture(background);
+        panel.attachConfigurators(new ParallelConfigurator(getTrait(ParallelSetting.TYPE)));
+        panel.anchorBottomRight(176, 216, 4);
+        root.addChild(panel);
         return UI.of(root);
     }
 

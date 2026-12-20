@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
-public abstract class WorkableTieredMachine extends TieredEnergyMachine implements IRecipeLogicMachine,
+public abstract class WorkableTieredMachine extends TieredEnergyMachine implements IRecipeLogicMachine.SingleBlock,
                                             IMufflableMachine, IOverclockMachine {
 
     @Getter

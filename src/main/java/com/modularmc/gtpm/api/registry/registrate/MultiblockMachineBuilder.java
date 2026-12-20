@@ -8,11 +8,8 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
-import com.modularmc.gtpm.api.recipe.modifier.BuiltInParallel;
-import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 
 import com.modularmc.mmclutils.api.function.Memoization;
 
@@ -42,7 +39,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
         TYPE extends MultiblockMachineBuilder<DEFINITION, TYPE>> extends MachineBuilder<DEFINITION, TYPE> {
 
     private boolean generator;
-    private @Nullable BuiltInParallel<?> builtInParallel;
     private final Object2ObjectArrayMap<String, Function<MultiblockMachineDefinition, MultiBlockPattern>> patternFactories = new Object2ObjectArrayMap<>();
     private final Object2ObjectArrayMap<String, List<String>> structureDependencies = new Object2ObjectArrayMap<>();
     /**
@@ -66,18 +62,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
         allowCoverOnFront(true);
         // always add the formed property to multi controllers
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-    }
-
-    /** Declares ordinary parallelism and places it before any additional modifiers such as batch mode. */
-    public <M extends WorkableMultiblockMachine> TYPE builtInParallel(Class<M> type, ToLongFunction<M> capacity,
-                                                                      BuiltInParallel.Formula<M> formula,
-                                                                      RecipeModifier... following) {
-        if (builtInParallel != null) throw new IllegalStateException("Duplicate built-in parallel declaration");
-        builtInParallel = new BuiltInParallel<>(type, capacity, formula);
-        var chain = new RecipeModifier[following.length + 1];
-        chain[0] = builtInParallel;
-        System.arraycopy(following, 0, chain, 1, following.length);
-        return recipeModifiers(true, chain);
     }
 
     public TYPE generator(boolean generator) {
@@ -142,7 +126,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
     public DEFINITION register() {
         var definition = super.register();
         definition.setGenerator(generator);
-        definition.setBuiltInParallel(builtInParallel);
         if (patternFactories.isEmpty()) {
             GTPM.LOGGER.error(
                     "missing pattern while creating multiblock {}, something's likely gone very wrong! Check the full log.",

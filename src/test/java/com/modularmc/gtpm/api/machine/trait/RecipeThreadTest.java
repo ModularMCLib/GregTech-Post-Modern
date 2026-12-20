@@ -277,13 +277,13 @@ public class RecipeThreadTest {
         }
 
         @Override
-        public long modifyThreadCount(long supplied) {
+        public long getMaxThreads() {
             long sections = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("sections", 1L);
-            return supplied + (sections - 1);
+            return super.getMaxThreads() + (sections - 1);
         }
 
         @Override
-        public boolean allowsDuplicateRecipes() {
+        protected boolean allowsDuplicatesWithoutHatch() {
             return true;
         }
     }

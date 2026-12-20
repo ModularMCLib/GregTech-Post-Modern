@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
-import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeThreadSource;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.recipe.RecipeJob;
@@ -73,7 +72,6 @@ public class RecipeLogic extends WorkLogic {
     @SyncToClient
     private @Nullable RecipeSchedule schedule;
     private RecipeJob current = first;
-    private @Nullable RecipeThreadSource threadSource;
     private boolean threadsDirty = true;
 
     /** Only single-thread operation may reuse an unmodified recipe. */
@@ -98,12 +96,6 @@ public class RecipeLogic extends WorkLogic {
         return List.of(IRecipeLogicMachine.class);
     }
 
-    /** Rebound as part of the normal port scan. A null source also releases unloaded hatches. */
-    public void bindThreadSource(@Nullable RecipeThreadSource source) {
-        threadSource = source;
-        threadsDirty = true;
-    }
-
     /**
      * Wake an idle controller. Read the new capacity after the complete structure callback, including subclass work.
      */
@@ -118,8 +110,7 @@ public class RecipeLogic extends WorkLogic {
                 schedule != null && schedule.running())
             return;
         threadsDirty = false;
-        long supplied = threadSource == null ? 1 : threadSource.threadCount();
-        long limit = Math.max(1, getRLMachine().modifyThreadCount(supplied));
+        long limit = getRLMachine().getMaxThreads();
         if (schedule != null) {
             schedule.limit(limit);
             if (limit == 1 && schedule.size() == 1) collapse();
@@ -309,12 +300,7 @@ public class RecipeLogic extends WorkLogic {
 
     /** Duplicate checks use the pre-modifier identity, independent of routes and parallel counts. */
     public boolean acceptsRecipe(GTRecipe recipe) {
-        return schedule == null || allowsDuplicates() || !schedule.contains(recipe);
-    }
-
-    private boolean allowsDuplicates() {
-        return threadSource == null ? getRLMachine().allowsDuplicateRecipes() :
-                threadSource.allowsDuplicateRecipes();
+        return schedule == null || getRLMachine().allowsDuplicateRecipes() || !schedule.contains(recipe);
     }
 
     public boolean checkMatchedRecipeAvailable(GTRecipe recipe) {
@@ -435,7 +421,7 @@ public class RecipeLogic extends WorkLogic {
             if (!assign(search.getOriginal(), recipe)) continue;
             started = true;
             if (schedule == null || !fill || !schedule.hasVacancy() || suspendAfterFinish) return true;
-            repeat = allowsDuplicates();
+            repeat = getRLMachine().allowsDuplicateRecipes();
         }
     }
 

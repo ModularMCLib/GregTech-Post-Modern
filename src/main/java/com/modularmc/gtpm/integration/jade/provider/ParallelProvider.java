@@ -3,7 +3,6 @@ package com.modularmc.gtpm.integration.jade.provider;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -36,18 +35,19 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
         var data = new CompoundTag();
         if (machine instanceof ParallelHatchPartMachine parallelHatch) {
             data.putLong("parallel", parallelHatch.getCurrentParallel());
-        } else if (machine instanceof MultiblockControllerMachine controller) {
-            if (controller instanceof IRecipeLogicMachine rlm &&
-                    rlm.getWorkLogic().isActive() &&
-                    rlm.getRecipeLogic().getLastRecipe() != null) {
-                // No single job's multiplier describes a machine with independent recipes.
-                if (rlm.getRecipeLogic().hasMultipleThreads()) return data;
-                data.putLong("parallel", rlm.getRecipeLogic().getLastRecipe().parallels);
-                data.putLong("batch", rlm.getRecipeLogic().getLastRecipe().batchParallels);
-                data.putLong("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);
-                data.putBoolean("exact", true);
+        } else if (machine instanceof IRecipeLogicMachine host) {
+            var logic = host.getRecipeLogic();
+            var recipe = logic.getLastRecipe();
+            if (host.getWorkLogic().isActive() && recipe != null) {
+                if (logic.hasMultipleThreads()) return data;
+                if (recipe.parallels > 1 || recipe.batchParallels > 1 || recipe.subtickParallels > 1) {
+                    data.putLong("parallel", recipe.parallels);
+                    data.putLong("batch", recipe.batchParallels);
+                    data.putLong("subtickParallel", recipe.subtickParallels);
+                    data.putBoolean("exact", true);
+                }
             } else {
-                long limit = controller.getConfiguredParallelLimit();
+                long limit = host.getConfiguredParallelLimit();
                 if (limit > 1) data.putLong("parallel", limit);
             }
         }

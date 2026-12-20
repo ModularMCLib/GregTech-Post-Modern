@@ -3,7 +3,6 @@ package com.modularmc.gtpm.api.machine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
-import com.modularmc.gtpm.api.recipe.modifier.BuiltInParallel;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
 import net.minecraft.core.Direction;
@@ -36,9 +35,6 @@ public class MultiblockMachineDefinition extends MachineDefinition {
     @Getter
     @Setter
     private boolean generator;
-    @Getter
-    @Setter
-    private @Nullable BuiltInParallel<?> builtInParallel;
     // Freeze registration order before the reload workers start. Only an individual pattern can change later.
     private final Object2ObjectArrayMap<String, PatternFactory> patternFactories = new Object2ObjectArrayMap<>(1);
     @Getter

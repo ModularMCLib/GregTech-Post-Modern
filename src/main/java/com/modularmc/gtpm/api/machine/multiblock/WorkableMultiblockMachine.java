@@ -68,6 +68,7 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
     private int activeRecipeType;
     @Getter
     protected final RecipePorts recipePorts = new RecipePorts();
+    private @Nullable RecipeThreadSource threadSource;
     @Getter
     @SaveField
     @SyncToClient
@@ -96,12 +97,36 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
         this.recipeLogic = attachTrait(getDefinition().createRecipeLogic(recipeLogic));
-        var parallel = getDefinition().getBuiltInParallel();
-        if (parallel != null) attachPersistentTrait("parallel", new ParallelSetting(parallel));
     }
 
     public WorkableMultiblockMachine(BlockEntityCreationInfo info) {
         this(info, null);
+    }
+
+    @Override
+    public long getMaxParallels() {
+        var hatch = getParallelHatch();
+        return hatch == null ? 1 : hatch.getCurrentParallel();
+    }
+
+    @Override
+    public final long getConfiguredParallelLimit() {
+        var setting = getTrait(ParallelSetting.TYPE);
+        return setting == null ? getMaxParallels() : setting.limit();
+    }
+
+    @Override
+    public long getMaxThreads() {
+        return threadSource == null ? 1 : threadSource.threadCount();
+    }
+
+    @Override
+    public final boolean allowsDuplicateRecipes() {
+        return threadSource == null ? allowsDuplicatesWithoutHatch() : threadSource.allowsDuplicateRecipes();
+    }
+
+    protected boolean allowsDuplicatesWithoutHatch() {
+        return false;
     }
 
     public void setMuffled(boolean muffled) {
@@ -207,15 +232,15 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
 
     private void detachRecipePorts() {
         recipePorts.clear();
-        recipeLogic.bindThreadSource(null);
+        threadSource = null;
     }
 
     private void rebuildRecipeHandlers() {
         activeBlocks = collectActiveBlocks();
         recipePorts.clear();
-        RecipeThreadSource source = null;
+        threadSource = null;
         for (IMultiPart part : getParts()) {
-            if (source == null && part instanceof RecipeThreadSource hatch) source = hatch;
+            if (threadSource == null && part instanceof RecipeThreadSource hatch) threadSource = hatch;
             IO io = getPartIO(part);
             if (io == IO.NONE) continue;
 
@@ -227,7 +252,6 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         }
 
         recipePorts.bindTraits(this);
-        recipeLogic.bindThreadSource(source);
         recipeLogic.refreshThreads();
     }
 

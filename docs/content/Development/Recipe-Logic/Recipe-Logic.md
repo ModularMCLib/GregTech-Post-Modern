@@ -25,7 +25,7 @@ title: 配方逻辑
 | 定时刷新或周期性消耗 | `workProgram(机器类型, 程序)` | `PeriodicWorkLogic` 维护进度、等待和唤醒 |
 | 自定义整套执行逻辑 | `recipeLogic(工厂)` | 工厂为每台机器创建一个新的 `RecipeLogic` 实例 |
 
-常规配方加工默认使用 1 条线程。主机通过 `modifyThreadCount` 或超线程仓提供额外额度，所有线程共用一个 `RecipeLogic`。配置示例见[独立加工线程](../General-Topics/Overclocking-And-Parallel-Logic.md#recipe-threads)。
+常规配方加工默认使用 1 条线程。主机通过 `getMaxThreads()` 或超线程仓提供额外额度，所有线程共用一个 `RecipeLogic`。配置示例见[独立加工线程](../General-Topics/Overclocking-And-Parallel-Logic.md#recipe-threads)。
 
 周期程序可以在多台机器间共享，实例状态留在主机或 trait 上。使用项目的 `@SaveField` 保存状态，通过 `@SyncToClient` 同步显示字段。玩家可修改的双向字段使用 `@SyncBoth`，在服务端处理取值范围和变更通知。
 

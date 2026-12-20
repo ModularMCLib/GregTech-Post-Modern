@@ -17,13 +17,13 @@ title: 超频与并行
 
 ## 并行与批处理
 
-机器可通过 `GTRecipeModifiers.PARALLEL_HATCH` 采用可用并行仓的设置，并通过 `BATCH_MODE` 使用批处理。`ParallelLogic` 根据可用输入、输出容量及机器条件限制实际并行数量。自定义修改器要同时记录并行数量和修改对应能力的内容。`parallels`、`batchParallels` 和 `subtickParallels` 用于保存并行信息，具体用量由内容修改器处理。
+机器可通过 `GTRecipeModifiers.PARALLEL` 采用可用并行仓的设置，并通过 `BATCH_MODE` 使用批处理。`ParallelLogic` 根据可用输入、输出容量及机器条件限制实际并行数量。自定义修改器要同时记录并行数量和修改对应能力的内容。`parallels`、`batchParallels` 和 `subtickParallels` 用于保存并行信息，具体用量由内容修改器处理。
 
 ??? example "给机器组合并行、超频与批处理"
 
     ```java
     builder.recipeModifiers(
-            GTRecipeModifiers.PARALLEL_HATCH,
+            GTRecipeModifiers.PARALLEL,
             GTRecipeModifiers.OC_NON_PERFECT_SUBTICK,
             GTRecipeModifiers.BATCH_MODE);
     ```
@@ -53,17 +53,20 @@ title: 超频与并行
 
 ## 机器自带并行
 
-有明确硬件上限的加工机器可以通过 `builtInParallel` 注册上限计算和并行公式。主界面右下角会出现并行设置。默认跟随硬件上限，手动设置从下次启动生效。硬件降级后实际并行受当前上限约束。
+加工机器在 `IRecipeLogicMachine` 中提供 `getMaxParallels()` 和 `getMaxThreads()`。电力和蒸汽单方块共用 `SingleBlock` 的默认值 1。多方块从控制仓读取设置，无仓时同样返回 1。机型可以覆写任一方法，按等级或结构计算自己的上限。
 
-??? example "蒸汽碾磨机和蒸汽熔炼炉"
+蒸汽碾磨机、蒸汽熔炼炉和工业熔炉在构造时通过 `attachPersistentTrait("parallel", new ParallelSetting())` 启用右下角设置。默认跟随硬件上限，手动设置从下一次启动生效。硬件降级会限制实际并行，恢复等级后仍沿用玩家的请求。发电机、大型燃烧引擎和大型涡轮按燃料与目标功率决定并行，不显示该设置。
+
+??? example "工业熔炉按线圈等级决定每条线程的并行上限"
 
     ```java
-    builder.builtInParallel(SteamParallelMultiblockMachine.class,
-            SteamParallelMultiblockMachine::getMaxParallels,
-            SteamParallelMultiblockMachine::recipeModifier);
+    @Override
+    public long getMaxParallels() {
+        return 32L * getCoilType().getLevel();
+    }
     ```
 
-工业熔炉使用相同入口，按线圈等级计算上限，并将 `BATCH_MODE` 接在并行公式之后。按燃料和目标功率反推并行的发电机、大型燃烧引擎和大型涡轮不显示该设置。
+`getConfiguredParallelLimit()` 返回本次可请求的上限。物料、输出空间和功率进一步限制可运行的份数。需要特殊耗时或耗能公式时覆写 `parallelModifier(recipe, parallels)`。工业熔炉以线圈的完整处理能力计算耗时，调低设置不会改变线圈性能。
 
 
 ## 独立加工线程 {#recipe-threads}
@@ -82,7 +85,7 @@ title: 超频与并行
     { "abilities": "hyperthread_hatch", "maxCount": 1 }
     ```
 
-主机可覆写 `modifyThreadCount(long supplied)` 返回最终线程总数。参数是超线程仓的当前设置，无仓时为 1。用这个值可以保留仓室贡献、限制上限或计算主机自带的线程数。主结构和子结构成型、失效，或仓室设置变化时会重新计算。由机器自行更新的等级或模式发生变化时，调用 `getRecipeLogic().refreshThreads()` 唤醒空闲主机。计算发生在服务端，稳定运行期间不会每刻读取结构。
+主机可覆写 `getMaxThreads()` 返回最终线程总数。`super.getMaxThreads()` 返回超线程仓的当前设置，无仓时为 1。用这个值可以保留仓室贡献、限制上限或计算主机自带的线程数。主结构和子结构成型、失效，或仓室设置变化时会重新计算。由机器自行更新的等级或模式发生变化时，调用 `getRecipeLogic().refreshThreads()` 唤醒空闲主机。计算发生在服务端，稳定运行期间不会每刻读取结构。
 
 ??? example "按附加结构的段数与等级增加线程"
 
@@ -90,7 +93,8 @@ title: 超频与并行
 
     ```java
     @Override
-    public long modifyThreadCount(long supplied) {
+    public long getMaxThreads() {
+        long supplied = super.getMaxThreads();
         if (!isStructureFormed("processing")) return supplied;
         var facts = getMultiblockState("processing").getFacts();
         return supplied + (long) facts.count("section") * facts.getInt("tier");

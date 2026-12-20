@@ -386,15 +386,13 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition MULTI_SMELTER = REGISTRATE
-            .multiblock("multi_smelter", CoilWorkableElectricMultiblockMachine::new)
+            .multiblock("multi_smelter", MultiSmelterMachine::new)
             .localization(text -> text
                     .source("Multi Smelter")
                     .translation(MinecraftLocale.ZH_CN, "工业熔炉"))
             .rotationState(RotationState.ALL)
             .recipeTypes(GTRecipeTypes.FURNACE_RECIPES, GTRecipeTypes.ALLOY_SMELTER_RECIPES)
-            .builtInParallel(CoilWorkableElectricMultiblockMachine.class,
-                    machine -> 32L * machine.getCoilType().getLevel(),
-                    GTRecipeModifiers::multiSmelterParallel, BATCH_MODE)
+            .recipeModifiers(true, PARALLEL, OC_NON_PERFECT, BATCH_MODE)
             .appearanceBlock(CASING_INVAR_HEATPROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -525,8 +523,7 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .appearanceBlock(CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.MACERATOR_RECIPES)
-            .builtInParallel(SteamParallelMultiblockMachine.class, SteamParallelMultiblockMachine::getMaxParallels,
-                    SteamParallelMultiblockMachine::recipeModifier)
+            .recipeModifier(PARALLEL, true)
             .addOutputLimit(ItemRecipeCapability.CAP, 1)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -543,8 +540,7 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .appearanceBlock(CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.FURNACE_RECIPES)
-            .builtInParallel(SteamParallelMultiblockMachine.class, SteamParallelMultiblockMachine::getMaxParallels,
-                    SteamParallelMultiblockMachine::recipeModifier)
+            .recipeModifier(PARALLEL, true)
             .addOutputLimit(ItemRecipeCapability.CAP, 1)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()

@@ -23,7 +23,7 @@ title: "Coil Multiblock 示例"
             .recipeTypes('pyrolyse_oven')
             .recipeModifiers(
                 [
-                    GTRecipeModifiers.PARALLEL_HATCH,
+                    GTRecipeModifiers.PARALLEL,
                     (machine, recipe) => GTRecipeModifiers.pyrolyseOvenOverclock(machine, recipe)
                 ]
             )
@@ -68,7 +68,7 @@ title: "Coil Multiblock 示例"
             .multiblock("superheated_pyrolyzing_oven", (holder) -> new CoilWorkableElectricMultiblockMachine(holder))
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.PYROLYSE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH,
+            .recipeModifiers(GTRecipeModifiers.PARALLEL,
                 (machine, recipe) -> GTRecipeModifiers.pyrolyseOvenOverclock(machine, recipe))
             .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
             .pattern(definition -> FactoryBlockPattern.start()
