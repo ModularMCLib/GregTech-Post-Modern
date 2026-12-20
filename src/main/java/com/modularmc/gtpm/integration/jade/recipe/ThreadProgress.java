@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.integration.jade.recipe;
 
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
+import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -15,14 +15,14 @@ public final class ThreadProgress {
     private final ObjectArrayList<Bar> bars = new ObjectArrayList<>();
 
     /** Reuse the small bar array across frames. The result is valid only until the next call on the client thread. */
-    public ObjectList<Bar> bars(ThreadedRecipeLogic logic) {
+    public ObjectList<Bar> bars(RecipeLogic logic) {
         int used = 0;
-        for (long i = 0, n = logic.threadCount(); i < n; i++) {
+        for (long i = 0, n = logic.allocatedThreads(); i < n; i++) {
             var job = logic.thread(i);
             var output = job.displayedProducts();
             if (output == null) continue;
             int progress = job.getProgress();
-            int duration = job.getMaxProgress();
+            int duration = job.getDuration();
             int index = 0;
             while (index < used && !bars.get(index).accepts(output, progress, duration)) index++;
             if (index == used) {

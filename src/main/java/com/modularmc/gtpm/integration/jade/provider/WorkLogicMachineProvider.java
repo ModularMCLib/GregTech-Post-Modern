@@ -3,8 +3,8 @@ package com.modularmc.gtpm.integration.jade.provider;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IWorkLogicMachine;
+import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.ResearchStationMachine;
 import com.modularmc.gtpm.integration.jade.recipe.ThreadProgress;
 import com.modularmc.gtpm.utils.FormattingUtil;
@@ -62,8 +62,8 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
 
     @Override
     protected boolean allowDisplaying(IWorkLogicMachine machine) {
-        // Slot progress and waiting reasons already arrive through the native persistent traits.
-        return !(machine.getWorkLogic() instanceof ThreadedRecipeLogic);
+        // Independent jobs already arrive through the recipe logic's own synchronization.
+        return !(machine.getWorkLogic() instanceof RecipeLogic logic && logic.hasMultipleThreads());
     }
 
     @Nullable
@@ -96,7 +96,7 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (blockEntity instanceof IWorkLogicMachine machine &&
-                machine.getWorkLogic() instanceof ThreadedRecipeLogic threads) {
+                machine.getWorkLogic() instanceof RecipeLogic threads && threads.hasMultipleThreads()) {
             if (groups == null) groups = new ThreadProgress();
             for (var bar : groups.bars(threads)) {
                 int color = bar.isSuspended() ? 0xFFBB1C28 : bar.isWaiting() ? 0xFFDA9820 : 0xFF4CBB17;
@@ -104,7 +104,7 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
                         .append(time(bar.getProgress(), bar.getDuration()));
                 addBar(tooltip, bar.getProgress(), bar.getDuration(), text, color);
             }
-            for (long i = 0, count = threads.threadCount(); i < count; i++) {
+            for (long i = 0, count = threads.allocatedThreads(); i < count; i++) {
                 var job = threads.thread(i);
                 var reason = job.getWaitingReason();
                 if (job.isWaiting() && reason != null) {

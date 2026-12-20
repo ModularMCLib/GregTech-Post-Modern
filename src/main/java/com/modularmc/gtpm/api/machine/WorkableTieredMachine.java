@@ -17,6 +17,7 @@ import com.modularmc.gtpm.common.machine.trait.CleanroomReceiverTrait;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -157,8 +158,15 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
 
     @Override
     public long getOverclockVoltage() {
-        return Math.min(GTValues.V[getOverclockTier()],
+        long voltage = Math.min(GTValues.V[getOverclockTier()],
                 Math.max(energyContainer.getInputVoltage(), energyContainer.getOutputVoltage()));
+        return Math.min(voltage, recipeLogic.availableEUt());
+    }
+
+    @Override
+    public long getRecipePowerBudget() {
+        return MathUtils.saturatedMultiplyNonNegative(energyContainer.getInputVoltage(),
+                energyContainer.getInputAmperage());
     }
 
     //////////////////////////////////////

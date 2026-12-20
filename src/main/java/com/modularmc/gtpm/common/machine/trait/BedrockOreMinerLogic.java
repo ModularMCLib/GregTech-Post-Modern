@@ -49,7 +49,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
     @Override
     public void findAndHandleRecipe() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            lastRecipe = null;
+            first.clearRecipe();
             var data = BedrockOreVeinSavedData.getOrCreate(serverLevel);
             if (veinMaterials == null) {
                 this.veinMaterials = data.getOreInChunk(getChunkX(), getChunkZ());
@@ -149,8 +149,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
         } else {
             setStatus(Status.IDLE);
         }
-        progress = 0;
-        duration = 0;
+        first.clearProgress();
     }
 
     protected void depleteVein() {

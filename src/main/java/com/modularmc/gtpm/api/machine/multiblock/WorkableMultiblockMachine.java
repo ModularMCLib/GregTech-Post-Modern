@@ -11,10 +11,10 @@ import com.modularmc.gtpm.api.machine.feature.IMufflableMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDisplayUIMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IWorkableMultiController;
+import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeThreadSource;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
@@ -207,13 +207,15 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
 
     private void detachRecipePorts() {
         recipePorts.clear();
-        if (recipeLogic instanceof ThreadedRecipeLogic threads) threads.bindSource(null);
+        recipeLogic.bindThreadSource(null);
     }
 
     private void rebuildRecipeHandlers() {
         activeBlocks = collectActiveBlocks();
         recipePorts.clear();
+        RecipeThreadSource source = null;
         for (IMultiPart part : getParts()) {
+            if (source == null && part instanceof RecipeThreadSource hatch) source = hatch;
             IO io = getPartIO(part);
             if (io == IO.NONE) continue;
 
@@ -225,9 +227,8 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         }
 
         recipePorts.bindTraits(this);
-        if (recipeLogic instanceof ThreadedRecipeLogic threads) threads.bindSource(this);
-        // schedule recipe logic
-        recipeLogic.updateTickSubscription();
+        recipeLogic.bindThreadSource(source);
+        recipeLogic.refreshThreads();
     }
 
     private LongSet collectActiveBlocks() {
@@ -316,11 +317,6 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
                 }
             }
         }
-    }
-
-    /** Shared EU/t available for newly admitted jobs. Non-electric machines do not supply EU. */
-    public long getRecipePowerBudget() {
-        return 0;
     }
 
     @Override

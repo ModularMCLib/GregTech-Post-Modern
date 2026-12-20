@@ -4,7 +4,6 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -42,8 +41,7 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
                     rlm.getWorkLogic().isActive() &&
                     rlm.getRecipeLogic().getLastRecipe() != null) {
                 // No single job's multiplier describes a machine with independent recipes.
-                if (rlm.getRecipeLogic() instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1)
-                    return data;
+                if (rlm.getRecipeLogic().hasMultipleThreads()) return data;
                 data.putLong("parallel", rlm.getRecipeLogic().getLastRecipe().parallels);
                 data.putLong("batch", rlm.getRecipeLogic().getLastRecipe().batchParallels);
                 data.putLong("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);

@@ -2,7 +2,7 @@ package com.modularmc.gtpm.api.machine.multiblock;
 
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
+import com.modularmc.gtpm.api.machine.trait.recipe.RecipeJob;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.delivery.OutputEstimate;
@@ -579,12 +579,12 @@ public class MultiblockDisplayText {
         /** The controller keeps one scrollable list. Jobs are never grouped in the machine's own display. */
         public Builder addRecipeLines(RecipeLogic logic, long configuredParallel, boolean batchEnabled) {
             if (!isStructureFormed) return this;
-            if (logic instanceof ThreadedRecipeLogic threads && threads.threadCount() > 1) {
+            if (logic.hasMultipleThreads()) {
                 addWorkingStatusLine();
                 addRecipeFailReasonLine(logic);
-                long count = threads.threadCount();
+                long count = logic.allocatedThreads();
                 for (long index = 0; index < count; index++) {
-                    var job = threads.thread(index);
+                    var job = logic.thread(index);
                     var label = Component.literal("#" + (index + 1)).withStyle(ChatFormatting.DARK_AQUA);
                     if (!job.isActive()) {
                         textList.add(label.append(" ").append(Component.translatable(idlingKey)));
@@ -597,20 +597,20 @@ public class MultiblockDisplayText {
                     }
                     textList.add(label);
                     addRuns(job, configuredParallel, batchEnabled);
-                    addProgressLine(job);
+                    addProgressLine(job.getProgress(), job.getDuration(), job.getProgressPercent());
                     addOutputLines(job);
                 }
             } else {
-                addRuns(logic, configuredParallel, batchEnabled);
+                addRuns(logic.thread(0), configuredParallel, batchEnabled);
                 addWorkingStatusLine();
                 addProgressLine(logic);
                 addRecipeFailReasonLine(logic);
-                addOutputLines(logic);
+                addOutputLines(logic.thread(0));
             }
             return this;
         }
 
-        private void addRuns(RecipeLogic logic, long configuredParallel, boolean batchEnabled) {
+        private void addRuns(RecipeJob logic, long configuredParallel, boolean batchEnabled) {
             var recipe = logic.isActive() ? logic.getLastRecipe() : null;
             if (recipe == null) {
                 addParallelsLine(configuredParallel, false);
@@ -622,10 +622,10 @@ public class MultiblockDisplayText {
             addBatchModeLine(batchEnabled, recipe.batchParallels);
         }
 
-        private void addOutputLines(RecipeLogic job) {
+        private void addOutputLines(RecipeJob job) {
             var products = job.displayedProducts();
             if (products == null) return;
-            double seconds = job.getMaxProgress() / 20.0;
+            double seconds = job.getDuration() / 20.0;
             products.forEachItem((stack, output) -> addOutputLine(stack.getHoverName(), output, seconds));
             products.forEachFluid((stack, output) -> addOutputLine(stack.getHoverName(), output, seconds));
         }

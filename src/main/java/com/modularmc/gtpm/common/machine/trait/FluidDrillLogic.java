@@ -44,7 +44,7 @@ public class FluidDrillLogic extends RecipeLogic {
     @Override
     public void findAndHandleRecipe() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            lastRecipe = null;
+            first.clearRecipe();
             var data = BedrockFluidVeinSavedData.getOrCreate(serverLevel);
             if (veinFluid == null) {
                 this.veinFluid = data.getFluidInChunk(getChunkX(), getChunkZ());
@@ -128,8 +128,7 @@ public class FluidDrillLogic extends RecipeLogic {
         } else {
             setStatus(Status.IDLE);
         }
-        progress = 0;
-        duration = 0;
+        first.clearProgress();
     }
 
     protected void depleteVein() {

@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.recipe.modifier.BuiltInParallel;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
@@ -67,14 +66,6 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
         allowCoverOnFront(true);
         // always add the formed property to multi controllers
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-    }
-
-    /**
-     * Opts into independent jobs. Declare the hatch separately in the structure or implement RecipeThreadSource on
-     * the machine. The maximum fixes persistent slot identities on both sides. Without a source only slot one runs.
-     */
-    public TYPE recipeThreads(long maximum) {
-        return recipeLogic(() -> new ThreadedRecipeLogic(maximum));
     }
 
     /** Declares ordinary parallelism and places it before any additional modifiers such as batch mode. */

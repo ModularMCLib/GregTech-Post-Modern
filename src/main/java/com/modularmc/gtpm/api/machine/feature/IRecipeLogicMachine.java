@@ -38,6 +38,25 @@ public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogic
     @NotNull
     RecipeLogic getRecipeLogic();
 
+    /**
+     * Returns the total number of recipe threads, including the first. The input is the hatch setting or one.
+     * Called on the server after structure changes. Read established facts here without changing the structure.
+     * Return at least one. If other machine state changes the result, call {@link RecipeLogic#refreshThreads()}.
+     */
+    default long modifyThreadCount(long supplied) {
+        return supplied;
+    }
+
+    /** Whether built-in threads may run the same recipe. An installed hatch owns this setting instead. */
+    default boolean allowsDuplicateRecipes() {
+        return false;
+    }
+
+    /** Shared input power for new jobs, read only when admitting more than one job on the server. */
+    default long getRecipePowerBudget() {
+        return 0;
+    }
+
     @Override
     default WorkLogic getWorkLogic() {
         return getRecipeLogic();

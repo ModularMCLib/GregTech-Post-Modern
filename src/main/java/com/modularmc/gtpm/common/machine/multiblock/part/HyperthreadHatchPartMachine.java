@@ -103,7 +103,7 @@ public final class HyperthreadHatchPartMachine extends TieredPartMachine impleme
     @ServerFieldChangeListener(fieldName = { "currentThreads", "allowDuplicates" })
     private void wakeControllers() {
         for (var controller : getControllers()) {
-            if (controller instanceof IRecipeLogicMachine machine) machine.getRecipeLogic().onRecipeHandlerChanged();
+            if (controller instanceof IRecipeLogicMachine machine) machine.getRecipeLogic().refreshThreads();
         }
         markAsChanged();
     }

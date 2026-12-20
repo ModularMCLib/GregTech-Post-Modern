@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.integration.jade.recipe;
 
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -20,14 +19,14 @@ public final class ThreadOutputTotals {
 
     /** Progress grouping has no effect on quantities. Refresh the sum only when a displayed job changes. */
     public RecipeProducts total(RecipeLogic logic) {
-        if (!(logic instanceof ThreadedRecipeLogic threads)) {
+        if (!logic.hasMultipleThreads()) {
             var single = logic.displayedProducts();
             return single != null ? single : EMPTY;
         }
         boolean changed = false;
         int jobs = 0;
-        for (long i = 0, n = threads.threadCount(); i < n; i++) {
-            var output = threads.thread(i).displayedProducts();
+        for (long i = 0, n = logic.allocatedThreads(); i < n; i++) {
+            var output = logic.thread(i).displayedProducts();
             if (output == null) continue;
             if (jobs == products.size()) {
                 products.add(output);

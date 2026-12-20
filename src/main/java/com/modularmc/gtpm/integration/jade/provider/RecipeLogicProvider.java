@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.steam.SimpleSteamMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
@@ -75,10 +74,10 @@ public class RecipeLogicProvider extends MachineTraitProvider.WithServerData<Rec
         var recipe = capability.getLastRecipe();
         if (recipe != null) {
             long EUt = RecipeHelper.getRealEUtWithIO(recipe);
-            if (capability instanceof ThreadedRecipeLogic threads) {
+            if (capability.hasMultipleThreads()) {
                 EUt = 0;
-                for (long i = 0, count = threads.threadCount(); i < count; i++) {
-                    var job = threads.thread(i);
+                for (long i = 0, count = capability.allocatedThreads(); i < count; i++) {
+                    var job = capability.thread(i);
                     var running = job.getLastRecipe();
                     if (job.isWorking() && running != null) {
                         EUt = MathUtils.saturatedAddNonNegative(EUt, running.getInputEUt());
@@ -166,7 +165,7 @@ public class RecipeLogicProvider extends MachineTraitProvider.WithServerData<Rec
         } else if (blockEntity instanceof IRecipeLogicMachine rlm) {
             var logic = rlm.getRecipeLogic();
 
-            if (logic instanceof ThreadedRecipeLogic && logic.isWaiting()) return;
+            if (logic.hasMultipleThreads() && logic.isWaiting()) return;
             if (logic.isWaiting() && logic.getWaitingReason() != null && logic.isWorkingEnabled()) {
                 tooltip.add(Component.translatable("gtpm.recipe_logic.recipe_waiting")
                         .withStyle(ChatFormatting.YELLOW));

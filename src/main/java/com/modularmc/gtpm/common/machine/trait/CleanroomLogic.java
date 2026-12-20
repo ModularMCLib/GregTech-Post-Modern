@@ -67,7 +67,8 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
      * Call this method every tick in update
      */
     public void serverTick() {
-        // always run this logic
+        int duration = getDuration();
+        int progress = getProgress();
         if (duration > 0) {
             EnvironmentalHazardSavedData environmentalHazards = EnvironmentalHazardSavedData
                     .getOrCreate((ServerLevel) this.getMachine().getLevel());
@@ -78,7 +79,7 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
                 // drain the energy
                 if (!consumeEnergy()) {
                     if (progress > 0 && getMachine().regressWhenWaiting()) {
-                        this.progress = 1;
+                        setProgress(1);
                     }
 
                     // the cleanroom does not have enough energy, so it looses cleanliness
@@ -92,13 +93,14 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
                 }
                 setStatus(Status.WORKING);
                 // increase progress
-                if (progress++ < getMaxProgress()) {
+                if (progress < getMaxProgress()) {
+                    setProgress(progress + 1);
                     if (!getMachine().onWorking()) {
                         this.interruptRecipe();
                     }
                     return;
                 }
-                progress = 0;
+                setProgress(0);
                 Component failReason = getMachine().beforeWorking(null);
                 if (failReason != null) {
                     setWaiting(failReason);
@@ -108,7 +110,7 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
             } else {
                 // has all maintenance problems
                 if (progress > 0) {
-                    progress--;
+                    setProgress(progress - 1);
                 }
                 if (getMachine().getOffsetTimer() % duration == 0) {
                     adjustCleanAmount(true);
@@ -156,6 +158,6 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
     }
 
     public void setDuration(int max) {
-        this.duration = max;
+        first.setDuration(max);
     }
 }

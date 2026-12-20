@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
@@ -15,6 +16,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public final class PeriodicWorkLogic<M extends MetaMachine & IRecipeLogicMachine> extends RecipeLogic {
 
+    @SaveField
+    private int runDelay;
     private final Class<M> owner;
     private final WorkProgram<? super M> program;
 
@@ -35,19 +38,23 @@ public final class PeriodicWorkLogic<M extends MetaMachine & IRecipeLogicMachine
             return;
         }
         try {
-            duration = program.duration(machine);
+            int duration = program.duration(machine);
             if (duration < 1) throw new IllegalStateException("Non-positive program duration " + duration);
-            progress = Math.clamp(progress, 0, duration - 1);
+            first.setDuration(duration);
+            int progress = Math.clamp(getProgress(), 0, duration - 1);
             switch (program.step(machine, progress, duration)) {
                 case ADVANCE -> {
                     if (++progress == duration) finishCycle();
-                    else setStatus(Status.WORKING);
+                    else {
+                        setProgress(progress);
+                        setStatus(Status.WORKING);
+                    }
                 }
                 case COMPLETE -> finishCycle();
                 case WAIT -> {
                     int retry = program.retryTicks(machine);
                     if (retry < 0) throw new IllegalStateException("Negative program retry delay " + retry);
-                    progress = Math.clamp(program.waitingProgress(machine, progress), 0, duration);
+                    setProgress(Math.clamp(program.waitingProgress(machine, progress), 0, duration));
                     setWaiting(program.waitingReason(machine));
                     if (retry == 0) unsubscribeTick();
                     else runDelay = retry - 1;
@@ -63,13 +70,14 @@ public final class PeriodicWorkLogic<M extends MetaMachine & IRecipeLogicMachine
     }
 
     private void finishCycle() {
-        progress = 0;
+        setProgress(0);
         setStatus(suspendAfterFinish ? Status.SUSPEND : Status.WORKING);
     }
 
     @Override
     public void interruptRecipe() {
-        progress = runDelay = 0;
+        setProgress(0);
+        runDelay = 0;
         setStatus(suspendAfterFinish ? Status.SUSPEND : Status.IDLE);
         if (!getWorkMachine().keepSubscribing()) unsubscribeTick();
     }

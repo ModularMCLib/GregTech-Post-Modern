@@ -375,17 +375,19 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
         @Override
         public void setupRecipe(GTRecipe recipe) {
             super.setupRecipe(recipe);
+            var lastRecipe = getLastRecipe();
             if (lastRecipe != null) {
                 setCurrentThrottle(getMachine().getThrottle());
-                duration = (int) Math.round(lastRecipe.duration / (currentThrottle / 100.0));
+                first.setDuration((int) Math.round(lastRecipe.duration / (currentThrottle / 100.0)));
             }
         }
 
         public void modifyFuelBurnTime(int newThrottle) {
+            var lastRecipe = getLastRecipe();
             if (lastRecipe != null) {
                 double newThrottleMultiplier = (double) currentThrottle / newThrottle;
-                duration = (int) Math.round(lastRecipe.duration / (newThrottle / 100.0));
-                progress = (int) Math.round(newThrottleMultiplier * progress);
+                first.setDuration((int) Math.round(lastRecipe.duration / (newThrottle / 100.0)));
+                setProgress((int) Math.round(newThrottleMultiplier * getProgress()));
             }
             setCurrentThrottle(newThrottle);
         }

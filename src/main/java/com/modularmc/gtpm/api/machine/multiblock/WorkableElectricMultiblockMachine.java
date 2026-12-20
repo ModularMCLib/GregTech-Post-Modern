@@ -27,7 +27,6 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.BatchModeMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDisplayUIMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
-import com.modularmc.gtpm.api.machine.trait.recipe.ThreadedRecipeLogic;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -175,7 +174,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
             this.energyContainer = getEnergyContainer();
         }
         long voltage = energyContainer.getEffectiveVoltage();
-        return recipeLogic instanceof ThreadedRecipeLogic threads ? Math.min(voltage, threads.availableEUt()) : voltage;
+        return Math.min(voltage, recipeLogic.availableEUt());
     }
 
     @Override
