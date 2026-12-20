@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.recipe.modifier;
 
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.RecipeData;
@@ -196,8 +197,14 @@ public interface ModifierFunction {
                         subtickParallels);
                 copied.ocLevel = recipe.ocLevel + addOCs;
                 copied.batchParallels = MathUtils.saturatedMultiplyNonNegative(recipe.batchParallels, batchParallels);
-                if (RecipeData.getBoolean(recipe.data, "duration_is_total_cwu")) {
-                    copied.duration = (int) Math.max(1, (recipe.duration * (1f - 0.025f * addOCs)));
+                long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
+                if (work > 0) {
+                    if (addOCs > 0) {
+                        int remaining = Math.max(0, 40 - addOCs);
+                        long reduced = work / 40 * remaining + work % 40 * remaining / 40;
+                        copied.data = RecipeData.putLong(copied.data, CWURecipeCapability.TOTAL_CWU,
+                                Math.max(1, reduced));
+                    }
                 } else {
                     copied.duration = Math.max(1, durationModifier.apply(recipe.duration));
                 }

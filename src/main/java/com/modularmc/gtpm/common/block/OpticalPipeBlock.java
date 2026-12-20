@@ -13,6 +13,7 @@ import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
 import com.modularmc.gtpm.common.data.GTBlockEntities;
 import com.modularmc.gtpm.common.pipelike.optical.LevelOpticalPipeNet;
+import com.modularmc.gtpm.common.pipelike.optical.OpticalPipeNet;
 import com.modularmc.gtpm.common.pipelike.optical.OpticalPipeProperties;
 import com.modularmc.gtpm.common.pipelike.optical.OpticalPipeType;
 
@@ -77,18 +78,9 @@ public class OpticalPipeBlock extends PipeBlock<OpticalPipeType, OpticalPipeProp
             return null;
         }, this);
         event.registerBlock(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, (level, pos, state, blockEntity, side) -> {
-            if (blockEntity instanceof OpticalPipeBlockEntity opticalPipeBlockEntity) {
-                if (level.isClientSide) {
-                    return opticalPipeBlockEntity.getClientComputationHandler();
-                }
-                if (opticalPipeBlockEntity.getHandlers().isEmpty()) {
-                    opticalPipeBlockEntity.initHandlers();
-                }
-                opticalPipeBlockEntity.checkNetwork();
-                return opticalPipeBlockEntity.getHandlers().getOrDefault(side,
-                        opticalPipeBlockEntity.getDefaultHandler());
-            }
-            return null;
+            if (!(level instanceof ServerLevel server) || side == null) return null;
+            var path = OpticalPipeNet.route(server, pos, side);
+            return path == null ? null : path.getComputationHatch();
         }, this);
         event.registerBlock(GTCapability.CAPABILITY_COVERABLE, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof PipeBlockEntity<?, ?> pipe) {
@@ -155,9 +147,6 @@ public class OpticalPipeBlock extends PipeBlock<OpticalPipeType, OpticalPipeProp
     public boolean canPipeConnectToBlock(IPipeNode<OpticalPipeType, OpticalPipeProperties> selfTile, Direction side,
                                          Level level, BlockPos pos) {
         if (level.getCapability(GTCapability.CAPABILITY_DATA_ACCESS, pos, side.getOpposite()) != null) return true;
-        if (level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, pos, side.getOpposite()) != null) {
-            return true;
-        }
         var computationPort = level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PORT, pos, side.getOpposite());
         return computationPort != null && computationPort.getComputationPortPolicy().acceptsOptical();
     }

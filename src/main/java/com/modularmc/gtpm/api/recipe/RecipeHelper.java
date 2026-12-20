@@ -252,7 +252,7 @@ public class RecipeHelper {
         return handleRecipe(holder, recipe, io, io == IO.IN ? recipe.inputs : recipe.outputs, false, false);
     }
 
-    /** Reserve both sides once, then debit immediately. Further simulations could reserve computation twice. */
+    /** Preview both sides once, then debit only after every tick input and output matched. */
     public static ActionResult consumeTickInputs(IRecipeCapabilityHolder holder, GTRecipe recipe) {
         var check = match(holder, recipe, false, true);
         if (!check.isSuccess() || recipe.tickInputs.isEmpty()) return check;

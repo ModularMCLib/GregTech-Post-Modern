@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveRolls;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -230,17 +231,15 @@ public final class GTRecipeXEIHelper {
             texts.add(Component.translatable("gtpm.recipe.duration", NumberUtils.formatGrouped(duration / 20f)));
         }
         if (eu != 0) {
-            long euTotal = Math.abs(eu) * duration;
-            // Computation recipes store duration as total CWU, so total EU needs the minimum CWUt divisor.
-            if (RecipeData.getBoolean(recipe.data, "duration_is_total_cwu") &&
-                    recipe.tickInputs.containsKey(CWURecipeCapability.CAP)) {
-                int minimumCWUt = Math.max(recipe.tickInputs.get(CWURecipeCapability.CAP).stream()
-                        .map(Content::getContent).mapToInt(CWURecipeCapability.CAP::of).sum(), 1);
-                texts.add(Component.translatable("gtpm.recipe.max_eu",
-                        NumberUtils.formatGrouped(euTotal / minimumCWUt)));
-            } else {
-                texts.add(Component.translatable("gtpm.recipe.total", NumberUtils.formatGrouped(euTotal)));
+            long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
+            long ticks = duration;
+            if (work > 0) {
+                long minimum = CWURecipeCapability.sum(recipe.tickInputs.get(CWURecipeCapability.CAP));
+                ticks = Math.ceilDiv(work, Math.max(1, minimum));
             }
+            long total = MathUtils.saturatedMultiplyNonNegative(Math.abs(eu), ticks);
+            texts.add(Component.translatable(work > 0 ? "gtpm.recipe.max_eu" : "gtpm.recipe.total",
+                    NumberUtils.formatGrouped(total)));
         }
 
         return texts;

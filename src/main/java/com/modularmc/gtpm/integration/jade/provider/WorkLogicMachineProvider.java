@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IWorkLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
-import com.modularmc.gtpm.common.machine.multiblock.electric.research.ResearchStationMachine;
 import com.modularmc.gtpm.integration.jade.recipe.ThreadProgress;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
@@ -80,11 +79,15 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
     protected void write(CompoundTag data, IWorkLogicMachine machine) {
         WorkLogic workLogic = machine.getWorkLogic();
         data.putBoolean(ACTIVE, machine.isActive());
-        data.putInt(PROGRESS, machine.getProgress());
-        data.putInt(MAX_PROGRESS, machine.getMaxProgress());
         data.putBoolean(WORKING_ENABLED, machine.isWorkingEnabled());
-        if (machine instanceof ResearchStationMachine) {
+        if (workLogic instanceof RecipeLogic logic && logic.thread(0).isResearch()) {
+            var job = logic.thread(0);
             data.putBoolean(RESEARCH, true);
+            data.putLong(PROGRESS, job.getProgress());
+            data.putLong(MAX_PROGRESS, job.getDuration());
+        } else {
+            data.putInt(PROGRESS, machine.getProgress());
+            data.putInt(MAX_PROGRESS, machine.getMaxProgress());
         }
         if (workLogic.isWaiting() && workLogic.getWaitingReason() != null) {
             data.put(WAITING_REASON, ComponentSerialization.CODEC.encodeStart(NbtOps.INSTANCE,
@@ -101,7 +104,8 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
             for (var bar : groups.bars(threads)) {
                 int color = bar.isSuspended() ? 0xFFBB1C28 : bar.isWaiting() ? 0xFFDA9820 : 0xFF4CBB17;
                 var text = Component.literal(bar.labels()).append(" ")
-                        .append(time(bar.getProgress(), bar.getDuration()));
+                        .append(bar.isResearch() ? computation(bar.getProgress(), bar.getDuration()) :
+                                time(bar.getProgress(), bar.getDuration()));
                 addBar(tooltip, bar.getProgress(), bar.getDuration(), text, color);
             }
             for (long i = 0, count = threads.allocatedThreads(); i < count; i++) {
@@ -120,27 +124,29 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
 
         if (!capData.getBoolean(ACTIVE)) return;
 
-        int currentProgress = capData.getInt(PROGRESS);
-        int maxProgress = capData.getInt(MAX_PROGRESS);
+        long currentProgress = capData.getLong(PROGRESS);
+        long maxProgress = capData.getLong(MAX_PROGRESS);
         if (maxProgress <= 0) return;
         if (capData.getBoolean(RESEARCH)) {
-            String current = FormattingUtil.formatNumberReadable(currentProgress);
-            String max = FormattingUtil.formatNumberReadable(maxProgress);
-            var text = Component.translatable("gtpm.jade.progress_computation", current, max);
-            addBar(tooltip, currentProgress, maxProgress, text, 0xFF006D6A);
+            addBar(tooltip, currentProgress, maxProgress, computation(currentProgress, maxProgress), 0xFF006D6A);
         } else {
             int color = capData.getBoolean(WORKING_ENABLED) ? 0xFF4CBB17 : 0xFFBB1C28;
             addBar(tooltip, currentProgress, maxProgress, time(currentProgress, maxProgress), color);
         }
     }
 
-    private static Component time(int current, int maximum) {
+    private static Component computation(long current, long maximum) {
+        return Component.translatable("gtpm.jade.progress_computation", FormattingUtil.formatNumberReadable(current),
+                FormattingUtil.formatNumberReadable(maximum));
+    }
+
+    private static Component time(long current, long maximum) {
         return maximum < 20 ? Component.translatable("gtpm.jade.progress_tick", current, maximum) :
                 Component.translatable("gtpm.jade.progress_sec", Math.round(current / 20.0F),
                         Math.round(maximum / 20.0F));
     }
 
-    private void addBar(ITooltip tooltip, int current, int maximum, Component text, int color) {
+    private void addBar(ITooltip tooltip, long current, long maximum, Component text, int color) {
         tooltip.add(IElementHelper.get().progress(
                 getProgress(current, maximum), text,
                 IElementHelper.get().progressStyle().color(color).textColor(-1),

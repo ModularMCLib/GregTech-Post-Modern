@@ -3,13 +3,14 @@ package com.modularmc.gtpm.common.blockentity;
 import com.modularmc.gtpm.api.block.property.GTBlockStateProperties;
 import com.modularmc.gtpm.api.blockentity.PipeBlockEntity;
 import com.modularmc.gtpm.api.capability.IDataAccessMachine;
-import com.modularmc.gtpm.api.capability.IOpticalComputationProvider;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.common.pipelike.optical.*;
 import com.modularmc.gtpm.utils.GTUtil;
+
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,18 +25,14 @@ import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.ref.WeakReference;
-import java.util.Collection;
-import java.util.EnumMap;
 
 public class OpticalPipeBlockEntity extends PipeBlockEntity<OpticalPipeType, OpticalPipeProperties> {
 
     @Getter
-    private final EnumMap<Direction, OpticalNetHandler> handlers = new EnumMap<>(Direction.class);
+    private final Enum2ObjectMap<Direction, OpticalNetHandler> handlers = new Enum2ObjectMap<>(Direction.class);
     // the OpticalNetHandler can only be created on the server, so we have an empty placeholder for the client
     @Getter
     private final IDataAccessMachine clientDataHandler = new DefaultDataHandler();
-    @Getter
-    private final IOpticalComputationProvider clientComputationHandler = new DefaultComputationHandler();
     private WeakReference<OpticalPipeNet> currentPipeNet = new WeakReference<>(null);
     @Getter
     private OpticalNetHandler defaultHandler;
@@ -138,24 +135,6 @@ public class OpticalPipeBlockEntity extends PipeBlockEntity<OpticalPipeType, Opt
 
         @Override
         public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-            return false;
-        }
-    }
-
-    private static class DefaultComputationHandler implements IOpticalComputationProvider {
-
-        @Override
-        public int requestCWUt(int cwut, boolean simulate, @NotNull Collection<IOpticalComputationProvider> seen) {
-            return 0;
-        }
-
-        @Override
-        public int getMaxCWUt(@NotNull Collection<IOpticalComputationProvider> seen) {
-            return 0;
-        }
-
-        @Override
-        public boolean canBridge(@NotNull Collection<IOpticalComputationProvider> seen) {
             return false;
         }
     }

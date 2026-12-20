@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.machine.trait;
 
+import com.modularmc.gtpm.api.capability.IOpticalComputationProvider;
 import com.modularmc.gtpm.api.computation.ComputationConsumer;
 import com.modularmc.gtpm.api.computation.ComputationPort;
 import com.modularmc.gtpm.api.computation.ComputationPortPolicy;
@@ -15,7 +16,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public class ComputationPortTrait extends MachineTrait implements ComputationPort, Comparable<ComputationPortTrait> {
+public class ComputationPortTrait extends MachineTrait implements ComputationPort, IOpticalComputationProvider,
+                                  Comparable<ComputationPortTrait> {
 
     public static final MachineTraitType<ComputationPortTrait> TYPE = new MachineTraitType<>(
             ComputationPortTrait.class);
@@ -56,6 +58,22 @@ public class ComputationPortTrait extends MachineTrait implements ComputationPor
         return Optional.ofNullable(consumer);
     }
 
+    @Override
+    public long requestCWUt(long cwut, boolean simulate) {
+        return getLevel() instanceof ServerLevel level ?
+                ComputationNetworkManager.get(level).requestCWUt(this, cwut, simulate) : 0;
+    }
+
+    @Override
+    public long getMaxCWUt() {
+        return getLevel() instanceof ServerLevel level ? ComputationNetworkManager.get(level).getMaxCWUt(this) : 0;
+    }
+
+    @Override
+    public boolean canBridge() {
+        return getComputationProducer().map(ComputationProducer::canBridgeComputation).orElse(true);
+    }
+
     public BlockPos getPortPos() {
         return getBlockPos();
     }
@@ -63,7 +81,7 @@ public class ComputationPortTrait extends MachineTrait implements ComputationPor
     @Override
     public void onOpticalRouteChanged() {
         if (getLevel() instanceof ServerLevel serverLevel) {
-            ComputationNetworkManager.get(serverLevel).markPortTopologyDirty(this);
+            ComputationNetworkManager.get(serverLevel).markTopologyDirty();
         }
     }
 

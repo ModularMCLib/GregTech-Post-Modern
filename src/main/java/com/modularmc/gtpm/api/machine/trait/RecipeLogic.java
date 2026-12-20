@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -182,11 +183,14 @@ public class RecipeLogic extends WorkLogic {
 
     @Override
     public int getProgress() {
-        return selected().getProgress();
+        var job = selected();
+        // The general work interface reports integer ticks. Only very large research needs a scaled indicator.
+        return job.getDuration() > Integer.MAX_VALUE ? (int) (job.getProgressPercent() * Integer.MAX_VALUE) :
+                (int) job.getProgress();
     }
 
     public int getDuration() {
-        return selected().getDuration();
+        return (int) Math.min(Integer.MAX_VALUE, selected().getDuration());
     }
 
     public void setProgress(int progress) {
@@ -224,14 +228,9 @@ public class RecipeLogic extends WorkLogic {
         getSyncDataHolder().resyncAllFields();
     }
 
-    /**
-     * Credit only the job that drew this computation, including when several controllers share a hatch.
-     * The regular working tick adds the last unit after the tick outputs have been delivered.
-     */
-    public final void creditComputation(GTRecipe recipe, int units) {
-        if (getLastRecipe() == recipe) {
-            setProgress((int) Math.min((long) getProgress() + units, getDuration()) - 1);
-        }
+    /** The job being ticked owns the grant even when multiple recipes have identical IDs. */
+    public RecipeJob currentJob() {
+        return current;
     }
 
     /**
@@ -486,6 +485,10 @@ public class RecipeLogic extends WorkLogic {
             failureReasonsMap.clear();
             recipeDirty = false;
             current.start(recipe, delayHandlerTriggeredSetup);
+            if (recipe.tickInputs.containsKey(CWURecipeCapability.CAP)) {
+                var input = getMachine().getTrait(NetworkedComputationContainer.TYPE);
+                if (input != null) input.admit(recipe);
+            }
             setStatus(Status.WORKING);
             isActive = true;
         } else {

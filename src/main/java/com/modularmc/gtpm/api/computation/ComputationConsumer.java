@@ -1,29 +1,17 @@
 package com.modularmc.gtpm.api.computation;
 
 /**
- * Consumes CWU/t assigned by a computation network.
+ * A consumer allocates its jobs from one shared network budget on the level thread.
+ * Grants are transient and replaced on every solve. Neither pass may move recipe inputs.
  */
 public interface ComputationConsumer {
 
-    /**
-     * @return CWU/t that must be allocated before optional requests are considered
-     */
-    int getMinimumCWUt();
+    /** Reset old grants and return the sum of complete minima accepted from the non-negative budget. */
+    long allocateMinimum(long available);
 
-    /**
-     * @return CWU/t the consumer wants for the current network solve
-     */
-    int getRequestedCWUt();
+    /** Return the additional amount granted to already funded work, up to the remaining budget. */
+    long allocateExtra(long available);
 
-    /**
-     * Applies the CWU/t assigned during the current solve.
-     *
-     * @param receivedCWUt assigned CWU/t
-     */
-    default void applyReceivedCWUt(int receivedCWUt) {}
-
-    /**
-     * Notifies the consumer that available computation changed.
-     */
-    default void onComputationChanged() {}
+    /** Wake recipe search when more capacity becomes available to start new work. */
+    void onComputationChanged();
 }

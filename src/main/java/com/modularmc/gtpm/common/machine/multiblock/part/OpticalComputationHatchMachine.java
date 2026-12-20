@@ -1,11 +1,9 @@
 package com.modularmc.gtpm.common.machine.multiblock.part;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.trait.MultiblockComputationPortTrait;
-import com.modularmc.gtpm.api.machine.trait.NotifiableComputationContainer;
 import com.modularmc.gtpm.common.computation.ComputationNetworkManager;
 
 import net.minecraft.server.level.ServerLevel;
@@ -18,14 +16,12 @@ public class OpticalComputationHatchMachine extends MultiblockPartMachine {
     @Getter
     private final boolean transmitter;
 
-    protected NotifiableComputationContainer computationContainer;
     @Getter
     protected final MultiblockComputationPortTrait computationPort;
 
     public OpticalComputationHatchMachine(BlockEntityCreationInfo info, boolean transmitter) {
         super(info);
         this.transmitter = transmitter;
-        this.computationContainer = attachTrait(new NotifiableComputationContainer(IO.IN, transmitter));
         this.computationPort = new MultiblockComputationPortTrait(this, transmitter, !transmitter);
     }
 

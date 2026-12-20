@@ -427,15 +427,16 @@ public final class GTRecipeUI {
             return;
         }
         if (perTick) {
-            int cwu = contents.stream().map(Content::getContent).mapToInt(CWURecipeCapability.CAP::of).sum();
+            long cwu = CWURecipeCapability.sum(contents);
             yOffset[0] += LINE_HEIGHT;
             root.addChild(createLabel(Component.translatable("gtpm.recipe.computation_per_tick",
                     NumberUtils.formatGrouped(cwu)), TEXT_X, yOffset[0], rootSize.width() - 2 * TEXT_X, false));
         }
-        if (RecipeData.getBoolean(recipe.data, "duration_is_total_cwu")) {
+        long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
+        if (work > 0) {
             yOffset[0] += LINE_HEIGHT;
             root.addChild(createLabel(Component.translatable("gtpm.recipe.total_computation",
-                    NumberUtils.formatGrouped(recipe.duration)), TEXT_X, yOffset[0],
+                    NumberUtils.formatGrouped(work)), TEXT_X, yOffset[0],
                     rootSize.width() - 2 * TEXT_X, false));
         }
     }

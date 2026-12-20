@@ -3,8 +3,15 @@ package com.modularmc.gtpm.common.machine.multiblock.electric;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.block.PipeBlock;
+import com.modularmc.gtpm.api.capability.GTCapability;
+import com.modularmc.gtpm.api.computation.ComputationPort;
+import com.modularmc.gtpm.api.machine.trait.ComputationPortTrait;
+import com.modularmc.gtpm.api.machine.trait.DirectComputationPortTrait;
+import com.modularmc.gtpm.api.machine.trait.NetworkedComputationContainer;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.common.computation.ComputationSolver;
 import com.modularmc.gtpm.common.data.GTItems;
+import com.modularmc.gtpm.common.data.GTMachines;
 import com.modularmc.gtpm.common.data.machines.GTResearchMachines;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.HPCAMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.ResearchStationMachine;
@@ -21,6 +28,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.testframework.annotation.TestHolder;
+import net.neoforged.testframework.gametest.EmptyTemplate;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -148,6 +159,68 @@ public class ResearchComputationTests {
         TestUtils.succeedAfterTest(helper);
     }
 
+    @TestHolder
+    @EmptyTemplate("5")
+    @GameTest(template = "empty_5x5", batch = "ResearchComputation")
+    public static void researchSkipsUnaffordableMinimumAndSharesSurplus(GameTestHelper helper) {
+        var source = new BlockPos(1, 1, 3);
+        helper.setBlock(source, GTMachines.CREATIVE_COMPUTATION_PROVIDER.getBlock());
+        CreativeComputationProviderMachine creative = helper.getBlockEntity(source);
+        creative.setMaxCWUt(6_000_000_000L);
+        creative.setActive(true);
+        var inputs = new NetworkedComputationContainer[3];
+        long[] minimum = { 7_000_000_000L, 3_000_000_000L, 2_000_000_000L };
+        var supply = creative.getTrait(ComputationPortTrait.TYPE);
+        var ports = new ObjectArrayList<ComputationPort>();
+        ports.add(supply);
+        ports.add(supply);
+        for (int i = 0; i < minimum.length; i++) {
+            var pos = new BlockPos(i + 1, 1, 1);
+            helper.setBlock(pos, GTResearchMachines.RESEARCH_STATION.getBlock());
+            ResearchStationMachine station = helper.getBlockEntity(pos);
+            inputs[i] = station.getImportComputation();
+            ports.add(new DirectComputationPortTrait(station, false, null, inputs[i]));
+            var recipe = RESEARCH_RECIPE_TYPE.recipeBuilder("computation_budget")
+                    .CWUt(minimum[i]).totalCWU(Long.MAX_VALUE).build();
+            station.getRecipeLogic().thread(0).start(recipe, false);
+        }
+        var network = new ComputationSolver(ports);
+        network.solve();
+        helper.assertTrue(network.getTotalOfferedCWUt() == 6_000_000_000L, "Duplicate ports multiplied supply");
+        helper.assertTrue(inputs[0].getReceivedCWUt() == 0 && inputs[1].getReceivedCWUt() == 4_000_000_000L &&
+                inputs[2].getReceivedCWUt() == 2_000_000_000L, "Minimum grants must precede research acceleration");
+        ResearchStationMachine station = helper.getBlockEntity(new BlockPos(2, 1, 1));
+        var job = station.getRecipeLogic().thread(0);
+        helper.assertTrue(job.useComputation(minimum[1], false), "Missing research grant");
+        job.advance();
+        helper.assertTrue(job.getProgress() == 4_000_000_000L && job.getDuration() == Long.MAX_VALUE,
+                "Research progress lost precision");
+        helper.assertFalse(job.useComputation(minimum[1], false), "Grant spent twice");
+        helper.succeed();
+    }
+
+    @GameTest(template = "research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
+    public static void opticalPortAndPipeShareLongComputationBudget(GameTestHelper helper) {
+        formOpticalPipeNet(helper, RESEARCH_COMPUTER_PIPES);
+        var level = helper.getLevel();
+        var source = new BlockPos(8, 3, 1);
+        CreativeComputationProviderMachine creative = helper.getBlockEntity(source);
+        creative.setMaxCWUt(5_000_000_000L);
+        creative.setActive(true);
+        helper.runAfterDelay(4, () -> {
+            var direct = level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, helper.absolutePos(source),
+                    Direction.WEST);
+            var cable = level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PROVIDER,
+                    helper.absolutePos(RESEARCH_COMPUTER_PIPES[0]), Direction.WEST);
+            helper.assertTrue(direct != null && cable != null, "Missing computation capability");
+            helper.assertTrue(cable.requestCWUt(Long.MAX_VALUE, true) == 5_000_000_000L, "Truncated offer");
+            helper.assertTrue(direct.requestCWUt(3_000_000_000L, false) == 3_000_000_000L, "Preview spent computation");
+            helper.assertTrue(cable.requestCWUt(Long.MAX_VALUE, false) == 2_000_000_000L, "Duplicated supply");
+            helper.assertTrue(direct.requestCWUt(1, true) == 0, "Budget exceeded");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
     public static void ResearchStationConsumesCreativeComputationTest(GameTestHelper helper) {
         formOpticalPipeNet(helper, RESEARCH_COMPUTER_PIPES);
@@ -219,8 +292,8 @@ public class ResearchComputationTests {
         AtomicBoolean sawFullComputation = new AtomicBoolean(false);
         helper.onEachTick(() -> {
             // keep the HPCA under full computational load so it heats up
-            hpca.applyProducedCWUt(Integer.MAX_VALUE);
-            int offeredCWUt = hpca.getOfferedCWUt();
+            hpca.applyProducedCWUt(Long.MAX_VALUE);
+            long offeredCWUt = hpca.getOfferedCWUt();
             if (offeredCWUt == 24) {
                 sawFullComputation.set(true);
             }

@@ -64,7 +64,7 @@ public final class ResearchManager {
         return GTItems.TOOL_DATA_STICK.asStack();
     }
 
-    public static ItemStack getDefaultResearchStationItem(int cwut) {
+    public static ItemStack getDefaultResearchStationItem(long cwut) {
         if (cwut > 32) {
             return GTItems.TOOL_DATA_MODULE.asStack();
         }
@@ -120,22 +120,19 @@ public final class ResearchManager {
             if (entry.researchItem().isEmpty() && entry.researchFluid().isEmpty())
                 throw new IllegalStateException("Both entry types in the research entry are null!");
 
-            createDefaultResearchRecipe(builder.recipeType, entry.researchId(),
-                    entry.researchItem(), entry.researchFluid(),
-                    entry.dataStack(), entry.duration(), entry.tier(), entry.EUt(), entry.CWUt(), provider);
+            createDefaultResearchRecipe(builder.recipeType, entry, provider);
         }
     }
 
-    public static void createDefaultResearchRecipe(GTRecipeType recipeType, String researchId,
-                                                   ItemStack researchItem, FluidStack researchFluid,
-                                                   ItemStack dataItem,
-                                                   int duration, int tier, long eut, int CWUt,
-                                                   RecipeOutput provider) {
-        if (!GTPMConfigHolder.INSTANCE.machines.enableResearch) return;
-
+    private static void createDefaultResearchRecipe(GTRecipeType recipeType, GTRecipeBuilder.ResearchRecipeEntry entry,
+                                                    RecipeOutput provider) {
+        var researchId = entry.researchId();
+        var dataItem = entry.dataStack();
+        var researchItem = entry.researchItem();
+        var researchFluid = entry.researchFluid();
         dataItem.set(GTDataComponents.RESEARCH_ITEM, new ResearchItem(researchId, recipeType));
 
-        if (CWUt > 0) {
+        if (entry.CWUt() > 0) {
             var builder = GTRecipeTypes.RESEARCH_STATION_RECIPES
                     .recipeBuilder(researchId)
                     .inputItems(dataItem.getItem());
@@ -144,10 +141,10 @@ public final class ResearchManager {
             if (!researchFluid.isEmpty()) builder.inputFluids(researchFluid);
 
             builder.outputItems(dataItem)
-                    .EUt(eut)
-                    .tier(tier)
-                    .CWUt(CWUt)
-                    .totalCWU(duration)
+                    .EUt(entry.EUt())
+                    .tier(entry.tier())
+                    .CWUt(entry.CWUt())
+                    .totalCWU(entry.totalCWU())
                     .save(provider);
         } else {
             var builder = GTRecipeTypes.SCANNER_RECIPES.recipeBuilder(StringUtils.toLowerUnderscore(researchId))
@@ -157,9 +154,9 @@ public final class ResearchManager {
             if (!researchFluid.isEmpty()) builder.inputFluids(researchFluid);
 
             builder.outputItems(dataItem)
-                    .duration(duration)
-                    .EUt(eut)
-                    .tier(tier)
+                    .duration(entry.duration())
+                    .EUt(entry.EUt())
+                    .tier(entry.tier())
                     .researchScan(true)
                     .save(provider);
         }

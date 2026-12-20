@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.machine.trait.recipe;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
@@ -8,6 +9,7 @@ import com.modularmc.gtpm.api.machine.trait.WorkLogic.Status;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.RecipeData;
 import com.modularmc.gtpm.api.recipe.RecipeRunner;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeDelivery;
@@ -41,11 +43,13 @@ public final class RecipeJob implements ISyncManaged {
     @Getter
     @SaveField
     @SyncToClient
-    private int progress;
+    private long progress;
     @Getter
     @SaveField
     @SyncToClient
-    private int duration;
+    private long duration;
+    // A grant belongs to one server tick. Loading a job always requires a new allocation.
+    private long grantedCWUt;
     @Getter
     @SaveField
     @SyncToClient
@@ -117,7 +121,7 @@ public final class RecipeJob implements ISyncManaged {
         return duration == 0 ? 0.0 : (double) progress / duration;
     }
 
-    public void setProgress(int progress) {
+    public void setProgress(long progress) {
         this.progress = progress;
         getSyncDataHolder().markClientSyncFieldDirty("progress");
     }
@@ -140,7 +144,9 @@ public final class RecipeJob implements ISyncManaged {
 
     public void start(GTRecipe recipe, boolean delayed) {
         lastRecipe = recipe;
-        duration = recipe.duration;
+        long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
+        duration = work > 0 ? work : recipe.duration;
+        grantedCWUt = 0;
         progress = 0;
         if (delayed) runDelay = Math.max(runDelay, 1);
     }
@@ -159,6 +165,36 @@ public final class RecipeJob implements ISyncManaged {
 
     public long reservedEUt() {
         return isActive() && progress < duration ? lastRecipe.getInputEUt() : 0;
+    }
+
+    public boolean isResearch() {
+        return lastRecipe != null && RecipeData.getLong(lastRecipe.data, CWURecipeCapability.TOTAL_CWU) > 0;
+    }
+
+    public long allocateMinimum(long available) {
+        grantedCWUt = 0;
+        if (isActive() && !isSuspend() && progress < duration && !hasPendingOutputs()) {
+            long minimum = CWURecipeCapability.sum(lastRecipe.getTickInputContents(CWURecipeCapability.CAP));
+            if (available >= minimum) grantedCWUt = minimum;
+        }
+        return grantedCWUt;
+    }
+
+    public long allocateExtra(long available) {
+        if (grantedCWUt == 0 || !isResearch()) return 0;
+        long extra = Math.min(available, Math.max(0, duration - progress - grantedCWUt));
+        grantedCWUt += extra;
+        return extra;
+    }
+
+    public boolean useComputation(long minimum, boolean simulate) {
+        if (grantedCWUt < minimum) return false;
+        if (!simulate) {
+            // The regular advance credits the final unit once all tick outputs have been delivered.
+            if (isResearch()) progress += Math.min(duration - progress, grantedCWUt) - 1;
+            grantedCWUt = 0;
+        }
+        return true;
     }
 
     public void advance() {

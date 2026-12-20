@@ -299,11 +299,11 @@ public class GTRecipeBuilder {
         return output(EURecipeCapability.CAP, voltage * amperage);
     }
 
-    public GTRecipeBuilder inputCWU(int cwu) {
+    public GTRecipeBuilder inputCWU(long cwu) {
         return input(CWURecipeCapability.CAP, cwu);
     }
 
-    public GTRecipeBuilder CWUt(int cwu) {
+    public GTRecipeBuilder CWUt(long cwu) {
         if (cwu == 0) {
             GTPM.LOGGER.error("CWUt can't be explicitly set to 0, id: {}", id);
         }
@@ -314,20 +314,17 @@ public class GTRecipeBuilder {
             inputCWU(cwu);
         } else if (cwu < 0) {
             tickOutput.remove(CWURecipeCapability.CAP);
-            outputCWU(-cwu);
+            outputCWU(cwu == Long.MIN_VALUE ? Long.MAX_VALUE : -cwu);
         }
         perTick = lastPerTick;
         return this;
     }
 
-    public GTRecipeBuilder totalCWU(int cwu) {
-        this.durationIsTotalCWU(true);
-        this.hideDuration(true);
-        this.duration(cwu);
-        return this;
+    public GTRecipeBuilder totalCWU(long cwu) {
+        return addData(CWURecipeCapability.TOTAL_CWU, cwu).hideDuration(true).duration(1);
     }
 
-    public GTRecipeBuilder outputCWU(int cwu) {
+    public GTRecipeBuilder outputCWU(long cwu) {
         return output(CWURecipeCapability.CAP, cwu);
     }
 
@@ -1171,10 +1168,6 @@ public class GTRecipeBuilder {
         return addData("scan_for_research", isScan);
     }
 
-    public GTRecipeBuilder durationIsTotalCWU(boolean durationIsTotalCWU) {
-        return addData("duration_is_total_cwu", durationIsTotalCWU);
-    }
-
     public GTRecipeBuilder hideDuration(boolean hideDuration) {
         return addData("hide_duration", hideDuration);
     }
@@ -1713,13 +1706,15 @@ public class GTRecipeBuilder {
      * @param researchItem  the item stack to scan for research
      * @param researchFluid the fluid stack to scan for research
      * @param dataStack     the stack to contain the data
-     * @param duration      the duration of the recipe
+     * @param duration      scanner duration in ticks
      * @param EUt           the EUt of the recipe
-     * @param CWUt          how much computation per tick this recipe needs if in Research Station
+     * @param CWUt          minimum computation per tick for a research station
+     * @param totalCWU      total work for a research station
      */
     public record ResearchRecipeEntry(@NotNull String researchId,
                                       @NotNull ItemStack researchItem, @NotNull FluidStack researchFluid,
-                                      @NotNull ItemStack dataStack, int duration, int tier, long EUt, int CWUt) {
+                                      @NotNull ItemStack dataStack, int duration, int tier, long EUt, long CWUt,
+                                      long totalCWU) {
 
     }
 }

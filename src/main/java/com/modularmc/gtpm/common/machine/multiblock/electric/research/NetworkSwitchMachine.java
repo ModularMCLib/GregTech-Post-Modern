@@ -138,7 +138,11 @@ public class NetworkSwitchMachine extends WorkableElectricMultiblockMachine {
         }
     }
 
-    private int getMaxCWUt() {
+    public boolean isBridgeActive() {
+        return computationBridgeActive && isFormed() && isWorkingEnabled();
+    }
+
+    private long getMaxCWUt() {
         if (!isFormed() || !isWorkingEnabled() || !computationBridgeActive) {
             return 0;
         }
@@ -148,13 +152,13 @@ public class NetworkSwitchMachine extends WorkableElectricMultiblockMachine {
         for (IMultiPart part : getParts()) {
             if (part instanceof OpticalComputationHatchMachine opticalHatch) {
                 return ComputationNetworkManager.get(serverLevel)
-                        .getNetWorkMaxCWUt(opticalHatch.getComputationPort());
+                        .getMaxCWUt(opticalHatch.getComputationPort());
             }
         }
         return 0;
     }
 
-    private int getUsedCWUt() {
+    private long getUsedCWUt() {
         if (!isFormed() || !isWorkingEnabled() || !computationBridgeActive) {
             return 0;
         }
@@ -164,7 +168,7 @@ public class NetworkSwitchMachine extends WorkableElectricMultiblockMachine {
         for (IMultiPart part : getParts()) {
             if (part instanceof OpticalComputationHatchMachine opticalHatch) {
                 return ComputationNetworkManager.get(serverLevel)
-                        .getNetWorkUsedCWUt(opticalHatch.getComputationPort());
+                        .getUsedCWUt(opticalHatch.getComputationPort());
             }
         }
         return 0;

@@ -21,13 +21,14 @@ public final class ThreadProgress {
             var job = logic.thread(i);
             var output = job.displayedProducts();
             if (output == null) continue;
-            int progress = job.getProgress();
-            int duration = job.getDuration();
+            long progress = job.getProgress();
+            long duration = job.getDuration();
+            boolean research = job.isResearch();
             int index = 0;
-            while (index < used && !bars.get(index).accepts(output, progress, duration)) index++;
+            while (index < used && !bars.get(index).accepts(output, progress, duration, research)) index++;
             if (index == used) {
                 if (used == bars.size()) bars.add(new Bar(output));
-                bars.get(used++).begin(output, progress, duration);
+                bars.get(used++).begin(output, progress, duration, research);
             }
             bars.get(index).include(i + 1, progress, job.isWaiting(), job.isSuspend());
         }
@@ -44,10 +45,12 @@ public final class ThreadProgress {
         private long first;
         private long last;
         @Getter
-        private int progress;
-        private int latest;
+        private long progress;
+        private long latest;
         @Getter
-        private int duration;
+        private long duration;
+        @Getter
+        private boolean research;
         @Getter
         private boolean waiting;
         @Getter
@@ -57,7 +60,8 @@ public final class ThreadProgress {
             this.output = output;
         }
 
-        private void begin(RecipeProducts output, int progress, int duration) {
+        private void begin(RecipeProducts output, long progress, long duration, boolean research) {
+            this.research = research;
             this.output = output;
             this.duration = duration;
             this.progress = latest = progress;
@@ -66,12 +70,13 @@ public final class ThreadProgress {
             first = 0;
         }
 
-        private boolean accepts(RecipeProducts other, int tick, int length) {
-            return duration == length && Math.max(latest, tick) - Math.min(progress, tick) <= 1 &&
+        private boolean accepts(RecipeProducts other, long tick, long length, boolean computation) {
+            return research == computation && duration == length &&
+                    Math.max(latest, tick) - Math.min(progress, tick) <= 1 &&
                     output.sameResources(other);
         }
 
-        private void include(long number, int tick, boolean waiting, boolean suspended) {
+        private void include(long number, long tick, boolean waiting, boolean suspended) {
             if (first == 0) {
                 first = number;
             } else if (number != last + 1) {

@@ -31,6 +31,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.VisibleForTesting;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
@@ -54,8 +55,7 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     public final NotifiableItemStackHandler importItems, exportItems;
     @SaveField
     public final NotifiableFluidTank importFluids, exportFluids;
-    @SaveField
-    public final NotifiableComputationContainer importComputation, exportComputation;
+    private final @Nullable NetworkedComputationContainer computation;
     @Getter
     protected final RecipePorts recipePorts = new RecipePorts();
     @SaveField
@@ -85,8 +85,7 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.exportFluids = attachTrait(
                 new NotifiableFluidTank(fluidExportSlots, tankScalingFunction.applyAsInt(getTier()),
                         IO.OUT));
-        this.importComputation = attachTrait(new NotifiableComputationContainer(IO.IN, true));
-        this.exportComputation = attachTrait(new NotifiableComputationContainer(IO.OUT, false));
+        this.computation = createComputationPort();
     }
 
     public WorkableTieredMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
@@ -107,8 +106,21 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.exportFluids = attachTrait(
                 new NotifiableFluidTank(getRecipeType().getMaxOutputs(FluidRecipeCapability.CAP),
                         tankScalingFunction.applyAsInt(getTier()), IO.OUT));
-        this.importComputation = attachTrait(new NotifiableComputationContainer(IO.IN, true));
-        this.exportComputation = attachTrait(new NotifiableComputationContainer(IO.OUT, false));
+        this.computation = createComputationPort();
+    }
+
+    private @Nullable NetworkedComputationContainer createComputationPort() {
+        boolean input = false;
+        boolean output = false;
+        for (var type : recipeTypes) {
+            input |= type.getMaxInputs(CWURecipeCapability.CAP) > 0;
+            output |= type.getMaxOutputs(CWURecipeCapability.CAP) > 0;
+        }
+        if (!input && !output) return null;
+        var container = attachTrait(
+                new NetworkedComputationContainer(input && output ? IO.BOTH : input ? IO.IN : IO.OUT));
+        new DirectComputationPortTrait(this, true, output ? container : null, input ? container : null);
+        return container;
     }
 
     //////////////////////////////////////
@@ -241,8 +253,10 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         storages.put(IO.OUT, ItemRecipeCapability.CAP, this.exportItems.storage);
         storages.put(IO.IN, FluidRecipeCapability.CAP, this.importFluids);
         storages.put(IO.OUT, FluidRecipeCapability.CAP, this.exportFluids);
-        storages.put(IO.IN, CWURecipeCapability.CAP, this.importComputation);
-        storages.put(IO.OUT, CWURecipeCapability.CAP, this.exportComputation);
+        if (computation != null) {
+            if (computation.getHandlerIO().support(IO.IN)) storages.put(IO.IN, CWURecipeCapability.CAP, computation);
+            if (computation.getHandlerIO().support(IO.OUT)) storages.put(IO.OUT, CWURecipeCapability.CAP, computation);
+        }
         return storages;
     }
 }
