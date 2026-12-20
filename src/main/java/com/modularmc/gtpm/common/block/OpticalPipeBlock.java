@@ -13,7 +13,6 @@ import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
 import com.modularmc.gtpm.common.data.GTBlockEntities;
 import com.modularmc.gtpm.common.pipelike.optical.LevelOpticalPipeNet;
-import com.modularmc.gtpm.common.pipelike.optical.OpticalPipeNet;
 import com.modularmc.gtpm.common.pipelike.optical.OpticalPipeProperties;
 import com.modularmc.gtpm.common.pipelike.optical.OpticalPipeType;
 
@@ -63,25 +62,16 @@ public class OpticalPipeBlock extends PipeBlock<OpticalPipeType, OpticalPipeProp
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlock(GTCapability.CAPABILITY_DATA_ACCESS, (level, pos, state, blockEntity, side) -> {
-            if (blockEntity instanceof OpticalPipeBlockEntity opticalPipeBlockEntity) {
-                if (level.isClientSide) {
-                    return opticalPipeBlockEntity.getClientDataHandler();
-                }
-                if (opticalPipeBlockEntity.getHandlers().isEmpty()) {
-                    opticalPipeBlockEntity.initHandlers();
-                }
-                opticalPipeBlockEntity.checkNetwork();
-                return opticalPipeBlockEntity.getHandlers().getOrDefault(side,
-                        opticalPipeBlockEntity.getDefaultHandler());
-            }
-            return null;
-        }, this);
-        event.registerBlock(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, (level, pos, state, blockEntity, side) -> {
-            if (!(level instanceof ServerLevel server) || side == null) return null;
-            var path = OpticalPipeNet.route(server, pos, side);
-            return path == null ? null : path.getComputationHatch();
-        }, this);
+        event.registerBlock(GTCapability.CAPABILITY_DATA_ACCESS,
+                (level, pos, state, blockEntity,
+                 side) -> side != null && blockEntity instanceof OpticalPipeBlockEntity pipe ? pipe.handler(side) :
+                         null,
+                this);
+        event.registerBlock(GTCapability.CAPABILITY_COMPUTATION_PROVIDER,
+                (level, pos, state, blockEntity,
+                 side) -> side != null && blockEntity instanceof OpticalPipeBlockEntity pipe ? pipe.handler(side) :
+                         null,
+                this);
         event.registerBlock(GTCapability.CAPABILITY_COVERABLE, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof PipeBlockEntity<?, ?> pipe) {
                 return pipe.getCoverContainer();

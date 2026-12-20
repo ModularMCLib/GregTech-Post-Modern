@@ -535,6 +535,11 @@ public class RecipeLogic extends WorkLogic {
     public void onRecipeHandlerChanged() {
         // An in-progress search already sees its own debits before preparing the next match.
         if (handlingRecipeSearch && schedule != null) return;
+        requestRecipeSearch();
+    }
+
+    /** Queue the search without entering machine-specific immediate handlers during topology updates. */
+    public final void requestRecipeSearch() {
         recipeSearchDirty = true;
         updateTickSubscription();
     }

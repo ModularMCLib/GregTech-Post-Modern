@@ -524,6 +524,9 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         event.registerBlock(GTCapability.CAPABILITY_DATA_ACCESS, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof IDataAccessMachine dataAccess) {
+                    if (dataAccess instanceof IOpticalDataAccessHatch && side != null &&
+                            side != machine.getFrontFacing())
+                        return null;
                     return dataAccess;
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,

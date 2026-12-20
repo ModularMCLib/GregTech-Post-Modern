@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.pipelike.optical;
 
-import com.modularmc.gtpm.api.pipenet.LevelPipeNet;
 import com.modularmc.gtpm.api.pipenet.Node;
 import com.modularmc.gtpm.api.pipenet.PipeNet;
 import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
@@ -12,7 +11,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 
@@ -20,6 +19,8 @@ public class OpticalPipeNet extends PipeNet<OpticalPipeProperties> {
 
     private record Endpoint(BlockPos pos, Direction side) {}
 
+    private final LevelOpticalPipeNet optical;
+    private long nextActivity;
     private final Object2ObjectOpenHashMap<Endpoint, OpticalRoutePath> routes = new Object2ObjectOpenHashMap<>();
 
     public static @Nullable OpticalRoutePath route(ServerLevel level, BlockPos pipePos, Direction side) {
@@ -30,8 +31,21 @@ public class OpticalPipeNet extends PipeNet<OpticalPipeProperties> {
         return net == null ? null : net.getNetData(pipePos, side);
     }
 
-    public OpticalPipeNet(LevelPipeNet<OpticalPipeProperties, ? extends PipeNet<OpticalPipeProperties>> world) {
+    public OpticalPipeNet(LevelOpticalPipeNet world) {
         super(world);
+        optical = world;
+    }
+
+    /** The visual pulse lasts 100 ticks, so repeated lookups do not rescan a lit cable. */
+    public void indicateActivity() {
+        var level = getLevel();
+        if (level.getGameTime() < nextActivity) return;
+        nextActivity = level.getGameTime() + 100;
+        for (var pos : getAllNodes().keySet()) {
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof OpticalPipeBlockEntity pipe) {
+                pipe.setActive(true, 100);
+            }
+        }
     }
 
     @Nullable
@@ -59,6 +73,7 @@ public class OpticalPipeNet extends PipeNet<OpticalPipeProperties> {
     @Override
     public void onPipeConnectionsUpdate() {
         routes.clear();
+        optical.invalidateResearch();
         ComputationNetworkManager.get(getLevel()).markTopologyDirty();
     }
 

@@ -2,40 +2,27 @@ package com.modularmc.gtpm.common.blockentity;
 
 import com.modularmc.gtpm.api.block.property.GTBlockStateProperties;
 import com.modularmc.gtpm.api.blockentity.PipeBlockEntity;
-import com.modularmc.gtpm.api.capability.IDataAccessMachine;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
-import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.common.pipelike.optical.*;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-
 import java.lang.ref.WeakReference;
 
 public class OpticalPipeBlockEntity extends PipeBlockEntity<OpticalPipeType, OpticalPipeProperties> {
 
-    @Getter
     private final Enum2ObjectMap<Direction, OpticalNetHandler> handlers = new Enum2ObjectMap<>(Direction.class);
-    // the OpticalNetHandler can only be created on the server, so we have an empty placeholder for the client
-    @Getter
-    private final IDataAccessMachine clientDataHandler = new DefaultDataHandler();
     private WeakReference<OpticalPipeNet> currentPipeNet = new WeakReference<>(null);
-    @Getter
-    private OpticalNetHandler defaultHandler;
 
     public OpticalPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -46,25 +33,13 @@ public class OpticalPipeBlockEntity extends PipeBlockEntity<OpticalPipeType, Opt
         return false;
     }
 
-    public void initHandlers() {
-        OpticalPipeNet net = getOpticalPipeNet();
-        if (net == null) return;
-        for (Direction facing : GTUtil.DIRECTIONS) {
-            handlers.put(facing, new OpticalNetHandler(net, this, facing));
+    public OpticalNetHandler handler(Direction side) {
+        var handler = handlers.get(side);
+        if (handler == null) {
+            handler = new OpticalNetHandler(this, side);
+            handlers.put(side, handler);
         }
-        defaultHandler = new OpticalNetHandler(net, this, null);
-    }
-
-    public void checkNetwork() {
-        if (defaultHandler != null) {
-            OpticalPipeNet current = getOpticalPipeNet();
-            if (defaultHandler.getNet() != current) {
-                defaultHandler.updateNetwork(current);
-                for (OpticalNetHandler handler : handlers.values()) {
-                    handler.updateNetwork(current);
-                }
-            }
-        }
+        return handler;
     }
 
     public OpticalPipeNet getOpticalPipeNet() {
@@ -118,7 +93,10 @@ public class OpticalPipeBlockEntity extends PipeBlockEntity<OpticalPipeType, Opt
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        this.handlers.clear();
+        handlers.clear();
+        var network = currentPipeNet.get();
+        if (network != null) network.onPipeConnectionsUpdate();
+        currentPipeNet.clear();
     }
 
     @Override
@@ -129,13 +107,5 @@ public class OpticalPipeBlockEntity extends PipeBlockEntity<OpticalPipeType, Opt
     @Override
     public boolean hasCorrectAction(ItemStack stack) {
         return stack.canPerformAction(GTItemAbilities.WIRE_CUTTER_CONNECT);
-    }
-
-    private static class DefaultDataHandler implements IDataAccessMachine {
-
-        @Override
-        public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-            return false;
-        }
     }
 }

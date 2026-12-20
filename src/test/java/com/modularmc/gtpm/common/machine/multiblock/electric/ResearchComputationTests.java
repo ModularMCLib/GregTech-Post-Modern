@@ -5,14 +5,19 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.block.PipeBlock;
 import com.modularmc.gtpm.api.capability.GTCapability;
 import com.modularmc.gtpm.api.computation.ComputationPort;
+import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.trait.ComputationPortTrait;
 import com.modularmc.gtpm.api.machine.trait.DirectComputationPortTrait;
 import com.modularmc.gtpm.api.machine.trait.NetworkedComputationContainer;
+import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
 import com.modularmc.gtpm.common.computation.ComputationSolver;
+import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMachines;
 import com.modularmc.gtpm.common.data.machines.GTResearchMachines;
+import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.HPCAMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.ResearchStationMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ObjectHolderMachine;
@@ -32,8 +37,11 @@ import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import static com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE;
 
 /**
  * Tests for the Research Station / HPCA computation system.
@@ -104,6 +112,65 @@ public class ResearchComputationTests {
         ObjectHolderMachine holder = (ObjectHolderMachine) helper.getBlockEntity(new BlockPos(1, 4, 1));
         helper.assertTrue(holder != null, "Object Holder not found");
         return holder;
+    }
+
+    private static IMultiPart dataPort(GameTestHelper helper, int x, int y, boolean transmitter) {
+        var def = transmitter ? GTResearchMachines.DATA_HATCH_TRANSMITTER : GTResearchMachines.DATA_HATCH_RECEIVER;
+        var pos = new BlockPos(x, y, 2);
+        helper.setBlock(pos, def.getBlock().defaultBlockState()
+                .setValue(def.getRotationState().property, transmitter ? Direction.EAST : Direction.WEST));
+        return (IMultiPart) helper.getBlockEntity(pos);
+    }
+
+    private static DataBankMachine bank(GameTestHelper helper, int x, IMultiPart... ports) {
+        var pos = new BlockPos(x, 1, 1);
+        helper.setBlock(pos, GTResearchMachines.DATA_BANK.getBlock());
+        helper.setBlock(pos.above(), GTMachines.MAINTENANCE_HATCH.getBlock());
+        DataBankMachine bank = helper.getBlockEntity(pos);
+        var parts = new ObjectLinkedOpenHashSet<>(ports);
+        parts.add((IMultiPart) helper.getBlockEntity(pos.above()));
+        var state = bank.getMultiblockState(DEFAULT_STRUCTURE);
+        state.getFacts().set("parts", parts);
+        state.setError(null);
+        bank.formStructure(DEFAULT_STRUCTURE);
+        bank.getWorkLogic().setStatus(WorkLogic.Status.WORKING);
+        return bank;
+    }
+
+    @TestHolder
+    @EmptyTemplate("5")
+    @GameTest(template = "empty_5x5", batch = "ResearchComputation")
+    public static void chainedResearchFollowsDirectionAndLosesDisconnectedSources(GameTestHelper helper) {
+        var id = GTPM.id("chained_research");
+        var data = new BlockPos(4, 1, 3);
+        helper.setBlock(data, GTResearchMachines.CREATIVE_DATA_ACCESS_HATCH.getBlock());
+        // A -> B over a single cable, B -> C and C -> A via facing hatches.
+        bank(helper, 1, (IMultiPart) helper.getBlockEntity(data),
+                dataPort(helper, 1, 1, true), dataPort(helper, 2, 3, false));
+        var middle = bank(helper, 2, dataPort(helper, 3, 1, false), dataPort(helper, 1, 2, true));
+        var end = bank(helper, 3, dataPort(helper, 2, 2, false), dataPort(helper, 1, 3, true));
+        var pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, GTBlocks.OPTICAL_PIPES[0].get());
+        OpticalPipeBlockEntity pipe = helper.getBlockEntity(pos);
+        pipe.setConnection(Direction.WEST, true, false);
+        pipe.setConnection(Direction.EAST, true, false);
+        formOpticalPipeNet(helper, pos);
+        var level = helper.getLevel();
+        var west = level.getCapability(GTCapability.CAPABILITY_DATA_ACCESS, helper.absolutePos(pos), Direction.WEST);
+        var east = level.getCapability(GTCapability.CAPABILITY_DATA_ACCESS, helper.absolutePos(pos), Direction.EAST);
+        helper.assertFalse(west.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "Receiver sent data backwards");
+        helper.assertTrue(east.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "Wrong cached cable direction");
+        helper.assertTrue(end.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "Failed to forward through a bank");
+        middle.setWorkingEnabled(false);
+        helper.assertFalse(end.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "An offline bank still forwarded research");
+        middle.setWorkingEnabled(true);
+        middle.getWorkLogic().setStatus(WorkLogic.Status.WORKING);
+        helper.assertTrue(end.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "Restored bank did not reconnect");
+        pipe.setConnection(Direction.WEST, false, false);
+        helper.assertFalse(end.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "Disconnected source was retained");
+        pipe.setConnection(Direction.WEST, true, false);
+        helper.assertTrue(end.isRecipeAvailable(RESEARCH_RECIPE_TYPE, id), "Cable did not reconnect");
+        helper.succeed();
     }
 
     private static boolean researchFinished(ObjectHolderMachine holder) {
