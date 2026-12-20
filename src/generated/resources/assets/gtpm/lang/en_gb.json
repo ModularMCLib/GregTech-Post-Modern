@@ -2741,7 +2741,6 @@
     "gtpm.machine.hyperthread_hatch.duplicates": "Allow duplicate recipes",
     "gtpm.machine.hyperthread_hatch.duplicates.disabled": "New jobs must use different recipes.",
     "gtpm.machine.hyperthread_hatch.duplicates.enabled": "Threads may run the same recipe.",
-    "gtpm.machine.hyperthread_hatch.threads": "%s processing threads",
     "gtpm.machine.implosion_compressor.tooltip": "The only Machine you want to go Boom",
     "gtpm.machine.item_collector.gui.collect_range": "Collect within an area of %sx%s blocks",
     "gtpm.machine.item_collector.tooltip": "Collects Items around itself",

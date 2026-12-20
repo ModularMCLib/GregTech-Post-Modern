@@ -2,7 +2,6 @@ package com.modularmc.gtpm.common.machine.multiblock.part;
 
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
@@ -34,8 +33,6 @@ import lombok.Getter;
                                                             text = "可同时处理至多§b%d§r§7个配方。")),
                })
 public class ParallelHatchPartMachine extends TieredPartMachine {
-
-    private static final int PAGE_HEIGHT = 20;
 
     private final long maxParallel;
 
@@ -95,11 +92,8 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget widget) {
-        int width = getPageWidth();
-        UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, width, PAGE_HEIGHT);
-        root.addChild(new GTLongInputElement(0, 0, width, PAGE_HEIGHT, this::getCurrentParallel,
-                this::setCurrentParallel).setMin(1).setMax(maxParallel));
-        return root;
+        return new GTLongInputElement(0, 0, getPageWidth(), getPageHeight(), this::getCurrentParallel,
+                this::setCurrentParallel).setMin(1).setMax(maxParallel);
     }
 
     @Override
@@ -114,6 +108,6 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
 
     @Override
     public int getPageHeight() {
-        return PAGE_HEIGHT;
+        return 20;
     }
 }

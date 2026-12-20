@@ -2741,7 +2741,6 @@
     "gtpm.machine.hyperthread_hatch.duplicates": "允许重复配方",
     "gtpm.machine.hyperthread_hatch.duplicates.disabled": "新任务不能与其他线程的配方重复。",
     "gtpm.machine.hyperthread_hatch.duplicates.enabled": "不同线程可以运行同一配方。",
-    "gtpm.machine.hyperthread_hatch.threads": "%s 条加工线程",
     "gtpm.machine.implosion_compressor.tooltip": "唯一一台你想要爆一爆的机器",
     "gtpm.machine.item_collector.gui.collect_range": "作用区域：%sx%s格",
     "gtpm.machine.item_collector.tooltip": "吸取它周围的掉落物",

@@ -2741,7 +2741,6 @@
     "gtpm.machine.hyperthread_hatch.duplicates": "允許重復配方",
     "gtpm.machine.hyperthread_hatch.duplicates.disabled": "新任務不能與其他執行緒的配方重復。",
     "gtpm.machine.hyperthread_hatch.duplicates.enabled": "不同執行緒可以執行同一配方。",
-    "gtpm.machine.hyperthread_hatch.threads": "%s 條加工執行緒",
     "gtpm.machine.implosion_compressor.tooltip": "唯一一台你想要爆一爆的機器",
     "gtpm.machine.item_collector.gui.collect_range": "作用區域：%sx%s格",
     "gtpm.machine.item_collector.tooltip": "吸取它周圍的掉落物",
