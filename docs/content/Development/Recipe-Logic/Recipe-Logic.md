@@ -23,10 +23,11 @@ title: 配方逻辑
 | --- | --- | --- |
 | 常规配方加工 | 配置配方类型和修改器 | 默认的 `RecipeLogic` |
 | 定时刷新或周期性消耗 | `workProgram(机器类型, 程序)` | `PeriodicWorkLogic` 维护进度、等待和唤醒 |
-| 多条独立加工进度 | `recipeThreads(最大线程数)` | `ThreadedRecipeLogic` 为每条线程保存独立任务 |
 | 自定义整套执行逻辑 | `recipeLogic(工厂)` | 工厂为每台机器创建一个新的 `RecipeLogic` 实例 |
 
-每台机器只选择一个运行入口。周期程序可以在多台机器间共享，实例状态留在主机或 trait 上。使用项目的 `@SaveField` 保存状态，通过 `@SyncToClient` 同步显示字段。玩家可修改的双向字段使用 `@SyncBoth`，在服务端处理取值范围和变更通知。
+常规配方加工默认使用 1 条线程。主机通过 `modifyThreadCount` 或超线程仓提供额外额度，所有线程共用一个 `RecipeLogic`。配置示例见[独立加工线程](../General-Topics/Overclocking-And-Parallel-Logic.md#recipe-threads)。
+
+周期程序可以在多台机器间共享，实例状态留在主机或 trait 上。使用项目的 `@SaveField` 保存状态，通过 `@SyncToClient` 同步显示字段。玩家可修改的双向字段使用 `@SyncBoth`，在服务端处理取值范围和变更通知。
 
 ??? example "中央监控按机器等级设置刷新周期"
 
@@ -39,8 +40,8 @@ title: 配方逻辑
 
 ## 运行流程
 
-1. `RecipeLogic` 尝试复用上一条配方，或由 `GTRecipeType.findMatchingRecipe` 从索引取得候选。先绑定输入路径，再计算并行和超频。
-2. `IRecipeLogicMachine.fullModifyRecipe` 应用机器的运行时修改器，再检查条件与输入输出。通过检查后消耗开始输入，进入工作状态。
+1. 单线程机器可以重新匹配上一条配方。需要搜索时，`RecipeSearch` 为整机打开一次配方索引，逐个绑定输入路径。
+2. `IRecipeLogicMachine.fullModifyRecipe` 应用机器的运行时修改器，再检查条件与输入输出。`RecipeLogic` 将匹配结果依次交给空闲线程，成功扣料后由 `RecipeJob` 保存进度和出料余量。
 3. 每次工作 Tick 检查动态条件和每刻 I/O。成功后增加进度，失败时记录 `ActionResult` 的原因并进入等待。
 4. 到达目标进度后交付一次性产物。若出口在运行中被占用，机器保存已抽取、尚未交付的余量。交付完成后再开始下一轮或回到空闲。
 

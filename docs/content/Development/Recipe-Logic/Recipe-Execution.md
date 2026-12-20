@@ -58,7 +58,7 @@ title: 配方执行
 
 ## 一条配方的生命周期
 
-1. `tryStart` 对绑定了输入路径的候选应用 `fullModifyRecipe`，检查机器条件和各能力的输入输出。
+1. `RecipeSearch` 对绑定了输入路径的候选应用 `fullModifyRecipe`，检查机器条件和各能力的输入输出。`RecipeLogic` 把匹配结果分给空闲线程。
 2. `setupRecipe` 运行机器的 `beforeWorking` 钩子并消耗一次性输入。成功后设置持续时间和进度。
 3. `handleRecipeWorking` 检查每刻条件，模拟并执行每刻输入与输出。处理成功后运行机器的 `onWorking` 钩子并更新进度。
 4. `onRecipeFinish` 运行机器的 `afterWorking` 钩子并处理一次性输出。输出受阻时进入等待，收到足够输出空间后继续完成。有后续可运行配方时立即准备下一轮。

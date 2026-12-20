@@ -66,17 +66,15 @@ title: 超频与并行
 工业熔炉使用相同入口，按线圈等级计算上限，并将 `BATCH_MODE` 接在并行公式之后。按燃料和目标功率反推并行的发电机、大型燃烧引擎和大型涡轮不显示该设置。
 
 
-## 独立加工线程
+## 独立加工线程 {#recipe-threads}
 
 !!! warning inline end "现有机型默认单线程，结构尚未开放超线程仓"
 
 每条线程有自己的配方、进度、输入路径和待交付产物。服务器在同一个世界 Tick 内依次推进任务。线程数和单条配方并行数独立设置，整机共用库存与功率预算。例如，整机设置为 16 并行且安装了 UV 超线程仓，库存和功率充足时四条线程都能各运行 16 并行。若第一条线程用去 32 EU/t，整机预算为 48 EU/t，第二条线程只能使用余下的 16 EU/t。
 
-??? example "给新多方块预留七档超线程仓所需的槽位"
+每台配方机器从 1 条线程开始。普通机器只持有第一份任务状态。线程额度增加时，整机先找可执行的配方，匹配成功后才分配额外任务。额度变化不会改变机器特性或 RPC 编号。
 
-    ```java
-    builder.recipeThreads(HyperthreadHatchPartMachine.threadCapacity(GTValues.MAX));
-    ```
+??? example "允许新多方块安装超线程仓"
 
     在允许安装舱室的位置加入 `PatternPredicate.hyperthreadHatch()` 作为可选匹配项。如果使用 JSON 结构，可将下面的对象放进该位置的候选列表。
 
@@ -84,9 +82,24 @@ title: 超频与并行
     { "abilities": "hyperthread_hatch", "maxCount": 1 }
     ```
 
-`recipeThreads` 的参数决定保存和同步时预留的槽位数量，客户端和服务端应使用相同的值。成型时优先读取舱室的 `RecipeThreadSource`，其次读取主机自身提供的实现。两者都没有时仅使用第一条线程。线程上限受预留槽位数约束，支持较低档位的机型可以按需减少预留。多线程调度器每次开工重新搜索，不缓存上一轮配方。
+主机可覆写 `modifyThreadCount(long supplied)` 返回最终线程总数。参数是超线程仓的当前设置，无仓时为 1。用这个值可以保留仓室贡献、限制上限或计算主机自带的线程数。主结构和子结构成型、失效，或仓室设置变化时会重新计算。由机器自行更新的等级或模式发生变化时，调用 `getRecipeLogic().refreshThreads()` 唤醒空闲主机。计算发生在服务端，稳定运行期间不会每刻读取结构。
 
-超线程仓左下角的「允许重复配方」默认关闭，同一类型和 ID 的配方只能占用一条线程。开启后，其他线程可以同时运行该配方。关闭重复或减少可用线程时，已经扣料的任务会继续完成，超出新上限的槽位不再接收新任务。
+??? example "按附加结构的段数与等级增加线程"
+
+    假设机型声明了名为 `processing` 的子结构，匹配时每个重复段记录一次 `section`，并在 `tier` 中写入等级。下面的公式让每段增加与等级相同的线程数。仓室提供 4 条、子结构有 3 段且等级为 2 时，总数为 10。
+
+    ```java
+    @Override
+    public long modifyThreadCount(long supplied) {
+        if (!isStructureFormed("processing")) return supplied;
+        var facts = getMultiblockState("processing").getFacts();
+        return supplied + (long) facts.count("section") * facts.getInt("tier");
+    }
+    ```
+
+`RecipeLogic.threadCount()` 返回可开工的总额度，`allocatedThreads()` 返回实际持有的任务槽数。遍历时使用后者作为 `thread(index)` 的上界，索引从 0 开始。线程上限调低后，尚未完成的任务继续占用额度，超出的槽位在交付完成后回收。
+
+没有超线程仓时由主机的 `allowsDuplicateRecipes()` 控制重复配方。安装仓室时使用左下角的「允许重复配方」开关。默认关闭，同一类型和 ID 的配方只能占用一条线程。开启后，其他线程可以同时运行该配方。关闭重复不会中断已扣料的任务。
 
 主机材料列表按线程编号逐段排列。Jade 会把产物种类和组件一致、总时长相同、组内进度相差最多 1 Tick 的线程合成一条进度条，并显示 `#1 #3` 等编号。连续五条及以上的编号会缩写成 `#1–#8` 这样的范围。数量和产物排列顺序不影响合条。产物栏汇总所有线程的数量，概率产物按期望值显示。
 
