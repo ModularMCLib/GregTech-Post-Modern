@@ -57,6 +57,7 @@ public class TestUtils {
         registerTestRecipeType("pattern_buffer_tests", GTRecipeTypes.LARGE_CHEMICAL_RECIPES);
         registerTestRecipeType("recipe_logic_test_lcr", GTRecipeTypes.LARGE_CHEMICAL_RECIPES);
         registerTestRecipeType("recipe_logic_test_cr", GTRecipeTypes.CHEMICAL_RECIPES);
+        registerTestRecipeType("thread_dispatch", GTRecipeTypes.CENTRIFUGE_RECIPES);
         registerTestRecipeType("adjacent_fluid_conditions_tests", GTRecipeTypes.ROCK_BREAKER_RECIPES);
         registerTestRecipeType("overclock_logic_lcr_tests", GTRecipeTypes.LARGE_CHEMICAL_RECIPES);
         registerTestRecipeType("overclock_logic_cr_tests", GTRecipeTypes.CHEMICAL_RECIPES);

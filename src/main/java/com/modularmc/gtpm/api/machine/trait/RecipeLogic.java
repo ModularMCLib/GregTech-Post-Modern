@@ -17,7 +17,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.delivery.LayeredRecipeOutput;
 import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
-import com.modularmc.gtpm.api.recipe.handler.InputRoute;
+import com.modularmc.gtpm.api.recipe.lookup.RecipeSearch;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.sound.AutoReleasedSound;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
@@ -113,7 +113,9 @@ public class RecipeLogic extends WorkLogic {
     }
 
     private void updateThreads() {
-        if (isRemote() || !getWorkMachine().isWorkLogicAvailable() || schedule != null && schedule.running()) return;
+        if (handlingRecipeSearch || isRemote() || !getWorkMachine().isWorkLogicAvailable() ||
+                schedule != null && schedule.running())
+            return;
         threadsDirty = false;
         long supplied = threadSource == null ? 1 : threadSource.threadCount();
         long limit = Math.max(1, getRLMachine().modifyThreadCount(supplied));
@@ -125,6 +127,7 @@ public class RecipeLogic extends WorkLogic {
             else if (lastOriginRecipe != null) first.rememberIdentity(lastOriginRecipe);
             lastOriginRecipe = null;
             schedule = new RecipeSchedule(this, first, limit);
+            recipeSearchDirty = true;
         }
     }
 
@@ -274,9 +277,10 @@ public class RecipeLogic extends WorkLogic {
         boolean keep = getRLMachine().keepSubscribing();
         if (!suspendAfterFinish &&
                 (recipeSearchDirty || (retrySearch || keep) && getMachine().getOffsetTimer() % 5 == 0)) {
-            admit(null, false);
+            dispatch(null, false);
+        } else {
+            refreshStatus();
         }
-        refreshStatus();
         if (schedule.limit() == 1 && schedule.size() == 1) collapse();
         if (isIdle() && !recipeSearchDirty && !retrySearch && !keep) unsubscribeTick();
     }
@@ -304,64 +308,19 @@ public class RecipeLogic extends WorkLogic {
         }
     }
 
-    protected ActionResult matchRecipe(GTRecipe recipe) {
-        return RecipeHelper.matchContents(getRLMachine(), recipe);
+    /** Duplicate checks use the pre-modifier identity, independent of routes and parallel counts. */
+    public boolean acceptsRecipe(GTRecipe recipe) {
+        return schedule == null || allowsDuplicates() || !schedule.contains(recipe);
     }
 
-    protected ActionResult checkRecipe(GTRecipe recipe) {
-        if (schedule != null && recipe.getInputEUt() > schedule.availableEUt()) {
-            return ActionResult.fail(Component.translatable("gtpm.recipe_logic.insufficient_in"),
-                    EURecipeCapability.CAP, IO.IN);
-        }
-        var result = RecipeHelper.checkConditions(recipe, this);
-        return result.isSuccess() ? matchRecipe(recipe) : result;
+    private boolean allowsDuplicates() {
+        return threadSource == null ? getRLMachine().allowsDuplicateRecipes() :
+                threadSource.allowsDuplicateRecipes();
     }
 
     public boolean checkMatchedRecipeAvailable(GTRecipe recipe) {
         if (threadsDirty) updateThreads();
-        return schedule == null ? !first.isActive() && matchRoutes(recipe) : offer(recipe, false);
-    }
-
-    private boolean matchRoutes(GTRecipe match) {
-        for (var route : InputRoute.candidates(getRLMachine())) {
-            if (tryStart(match.copyFor(route))) return true;
-        }
-        return false;
-    }
-
-    private boolean accepts(GTRecipe recipe) {
-        return (threadSource == null ? getRLMachine().allowsDuplicateRecipes() :
-                threadSource.allowsDuplicateRecipes()) ||
-                !schedule.contains(recipe);
-    }
-
-    protected boolean tryStart(GTRecipe match) {
-        if (schedule != null && !accepts(match)) return false;
-        if (!startMatchedRecipe(match)) return false;
-        if (schedule == null) lastOriginRecipe = match;
-        else current.rememberIdentity(match);
-        return true;
-    }
-
-    /** Commits a matching candidate without retaining it for a later search. */
-    protected final boolean startMatchedRecipe(GTRecipe match) {
-        var modified = getRLMachine().fullModifyRecipe(match);
-        if (modified == null) {
-            putFailureReason(this, match, ModifierFunction.DEFAULT_FAILURE);
-            retrySearch = true;
-            return false;
-        }
-        var result = checkRecipe(modified);
-        if (!result.isSuccess()) {
-            putFailureReason(this, match, result.reason());
-            // Inventories and power have change notifications. Conditions may change without one.
-            retrySearch |= result.capability() == null;
-            return false;
-        }
-        setupRecipe(modified);
-        if (!current.isWorking()) return false;
-        retrySearch = false;
-        return true;
+        return dispatch(recipe, false);
     }
 
     public void handleRecipeWorking() {
@@ -412,67 +371,90 @@ public class RecipeLogic extends WorkLogic {
 
     public void findAndHandleRecipe() {
         if (threadsDirty) updateThreads();
-        if (schedule != null) {
-            offer(null, false);
-            return;
+        dispatch(null, false);
+    }
+
+    /** One machine search per wake-up. Only a complete match can claim a vacancy. */
+    private boolean dispatch(@Nullable GTRecipe requested, boolean prepared) {
+        if (handlingRecipeSearch || !isWorkingEnabled()) return false;
+        if (schedule == null) {
+            if (first.isActive()) return false;
+        } else if (schedule.running() || !getWorkMachine().isWorkLogicAvailable()) {
+            return false;
         }
-        var lastRecipe = first.getLastRecipe();
-        if (first.isActive()) return;
-        if (handlingRecipeSearch) return;
+
+        recipeSearchDirty = false;
+        retrySearch = false;
+        if (schedule != null && !schedule.beginDispatch()) {
+            refreshStatus();
+            return false;
+        }
         handlingRecipeSearch = true;
+        failureReasonsMap.clear();
         try {
-            recipeSearchDirty = false;
-            retrySearch = false;
-            boolean reuse = !recipeDirty && lastRecipe != null && checkRecipe(lastRecipe).isSuccess();
-            first.clearRecipe();
-            lastOriginRecipe = null;
-            if (reuse) {
-                setupRecipe(lastRecipe);
-            } else {
-                failureReasonsMap.clear();
-                findAndStartRecipe();
+            if (prepared) {
+                return acceptsRecipe(requested) && RecipeSearch.check(this, requested).isSuccess() &&
+                        assign(requested, requested.derive());
+            }
+
+            if (schedule == null && first.getLastRecipe() != null) {
+                var previous = first.getLastRecipe();
+                first.clearRecipe();
+                lastOriginRecipe = null;
+                if (requested == null && !recipeDirty && RecipeSearch.check(this, previous).isSuccess()) {
+                    setupRecipe(previous);
+                    return first.isWorking();
+                }
             }
             recipeDirty = false;
+            var machine = getRLMachine();
+            var search = requested == null ? RecipeSearch.open(machine) : RecipeSearch.of(machine, requested);
+            return search != null && distribute(search, requested == null);
         } finally {
             handlingRecipeSearch = false;
+            if (schedule != null) {
+                schedule.endDispatch();
+                refreshStatus();
+                if (isIdle()) {
+                    failureReasons.clear();
+                    failureReasons.addAll(failureReasonsMap.values());
+                }
+            }
         }
     }
 
-    private boolean offer(@Nullable GTRecipe recipe, boolean prepared) {
-        if (schedule.running() || !isWorkingEnabled() || !getWorkMachine().isWorkLogicAvailable()) return false;
-        boolean accepted = admit(recipe, prepared);
-        refreshStatus();
-        return accepted;
-    }
-
-    private boolean admit(@Nullable GTRecipe recipe, boolean prepared) {
-        recipeSearchDirty = false;
-        failureReasons.clear();
-        retrySearch = false;
-        boolean accepted = schedule.admit(recipe, prepared);
-        if (!failureReasonsMap.isEmpty()) {
-            failureReasons.addAll(failureReasonsMap.values());
-            retrySearch = true;
+    private boolean distribute(RecipeSearch search, boolean fill) {
+        boolean started = false;
+        boolean repeat = false;
+        while (true) {
+            var recipe = search.next(repeat);
+            if (recipe == null) {
+                retrySearch |= search.isRetry();
+                return started;
+            }
+            repeat = false;
+            if (!assign(search.getOriginal(), recipe)) continue;
+            started = true;
+            if (schedule == null || !fill || !schedule.hasVacancy() || suspendAfterFinish) return true;
+            repeat = allowsDuplicates();
         }
-        return accepted;
     }
 
-    /** One vacancy searches the inventory left by the preceding job. Prepared recipes bypass modification. */
-    public boolean start(RecipeJob job, @Nullable GTRecipe requested, boolean prepared) {
-        current = job;
-        failureReasonsMap.clear();
-        if (requested == null) return findAndStartRecipe();
-        if (!prepared) return matchRoutes(requested);
-        if (!accepts(requested)) return false;
-        var recipe = requested.derive();
-        if (!checkRecipe(recipe).isSuccess()) return false;
+    private boolean assign(GTRecipe original, GTRecipe recipe) {
+        if (schedule != null) current = schedule.vacancy();
         setupRecipe(recipe);
-        return job.isActive();
-    }
-
-    protected final boolean findAndStartRecipe() {
-        var machine = getRLMachine();
-        return machine.getRecipeType().findMatchingRecipe(machine, this::tryStart) != null;
+        if (!current.isWorking()) {
+            current = first;
+            return false;
+        }
+        if (schedule == null) {
+            lastOriginRecipe = original;
+        } else {
+            current.rememberIdentity(original);
+            schedule.assigned(current);
+            current = first;
+        }
+        return true;
     }
 
     public ActionResult handleTickRecipe(GTRecipe recipe) {
@@ -485,7 +467,7 @@ public class RecipeLogic extends WorkLogic {
     public void setupRecipe(GTRecipe recipe) {
         if (threadsDirty) updateThreads();
         if (schedule != null && !schedule.running()) {
-            offer(recipe, true);
+            dispatch(recipe, true);
             return;
         }
         if (current.hasPendingOutputs() || current.isActive() && current.getProgress() < current.getDuration()) return;
@@ -548,6 +530,8 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public void onRecipeHandlerChanged() {
+        // An in-progress search already sees its own debits before preparing the next match.
+        if (handlingRecipeSearch && schedule != null) return;
         recipeSearchDirty = true;
         updateTickSubscription();
     }
@@ -623,7 +607,7 @@ public class RecipeLogic extends WorkLogic {
             recipe = lastOriginRecipe == null ? null : getRLMachine().fullModifyRecipe(lastOriginRecipe.derive());
             if (recipe == null) markLastRecipeDirty();
         }
-        if (!recipeDirty && checkRecipe(recipe).isSuccess()) {
+        if (!recipeDirty && RecipeSearch.check(this, recipe).isSuccess()) {
             setupRecipe(recipe);
         } else {
             setStatus(Status.IDLE);

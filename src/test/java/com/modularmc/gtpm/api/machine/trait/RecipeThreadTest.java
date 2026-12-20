@@ -7,14 +7,17 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.lookup.RecipeSearch;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.GCYMMachines;
 import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
+import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -23,6 +26,8 @@ import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
 
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+
+import java.util.List;
 
 import static com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE;
 
@@ -172,17 +177,98 @@ public class RecipeThreadTest {
         helper.succeed();
     }
 
+    @BeforeBatch(batch = "RecipeThreads")
+    public static void prepare(ServerLevel level) {
+        var type = TestUtils.getRecipeType("thread_dispatch");
+        var recipes = type.getAdditionHandler();
+        recipes.beginStaging();
+        recipes.addRuntimeStaging(type.recipeBuilder("thread_coal")
+                .inputItems(Items.COAL, 1).outputItems(Items.IRON_INGOT, 1).EUt(2).duration(4).build());
+        recipes.addRuntimeStaging(type.recipeBuilder("thread_copper")
+                .inputItems(Items.COPPER_INGOT, 1).outputItems(Items.IRON_INGOT, 2).EUt(2).duration(4).build());
+        recipes.completeStaging();
+    }
+
+    @TestHolder
+    @EmptyTemplate("5")
+    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    public static void oneSearchAssignsDifferentMatchesWithoutConsumingDuringLookup(GameTestHelper helper) {
+        var machine = new TestMachine(helper, placeMachine(helper));
+        helper.setBlock(HOST.east(), GCYMMachines.HYPERTHREAD_HATCH[GTValues.UV].getBlock());
+        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east());
+        hatch.setAllowDuplicates(false);
+        form(machine, hatch);
+        machine.setRecipeType(TestUtils.getRecipeType("thread_dispatch"));
+        machine.input.setStackInSlot(0, new ItemStack(Items.COAL, 2));
+        machine.input.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT));
+        var logic = machine.getRecipeLogic();
+        var search = RecipeSearch.open(machine);
+        helper.assertTrue(search != null && search.next(false) != null, "Missing candidate");
+        helper.assertTrue(!logic.isActive() && logic.allocatedThreads() == 1 &&
+                machine.input.getStackInSlot(0).getCount() == 2 && machine.input.getStackInSlot(1).getCount() == 1,
+                "Searching claimed a thread or consumed materials");
+
+        machine.input.scans = 0;
+        logic.findAndHandleRecipe();
+        helper.assertTrue(machine.input.scans == 1, "Each job opened a new search");
+        helper.assertTrue(logic.allocatedThreads() == 2 && machine.input.getStackInSlot(0).getCount() == 1 &&
+                machine.input.getStackInSlot(1).isEmpty(), "Missing assignment");
+        helper.assertFalse(logic.thread(0).getLastRecipe().id.equals(logic.thread(1).getLastRecipe().id),
+                "The second job reused the first input");
+        for (int tick = 0; tick < 4; tick++) logic.serverTick();
+        helper.assertTrue(machine.output.getStackInSlot(0).getCount() == 3, "Wrong combined output");
+        helper.succeed();
+    }
+
+    @TestHolder
+    @EmptyTemplate("5")
+    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    public static void repeatedMatchRechecksRemainingPowerAndStock(GameTestHelper helper) {
+        var machine = new TestMachine(helper, placeMachine(helper));
+        form(machine);
+        machine.setRecipeType(TestUtils.getRecipeType("thread_dispatch"));
+        machine.setSections(8);
+        machine.input.setStackInSlot(0, new ItemStack(Items.COAL, 3));
+        var logic = machine.getRecipeLogic();
+        logic.findAndHandleRecipe();
+        helper.assertTrue(machine.input.scans == 1 && logic.allocatedThreads() == 2,
+                "Two affordable jobs should take one search");
+        helper.assertTrue(machine.input.getStackInSlot(0).getCount() == 1, "Overcommitted the power budget");
+        for (int tick = 0; tick < 3; tick++) logic.serverTick();
+        helper.assertTrue(machine.input.scans == 1, "A job's own input debit reopened the search");
+        logic.serverTick();
+        helper.assertTrue(machine.input.isEmpty() && logic.thread(0).isWorking() && !logic.thread(1).isWorking(),
+                "A single remaining item started more than one job");
+        helper.succeed();
+    }
+
+    private static final class CountingInput extends NotifiableItemStackHandler {
+
+        private int scans;
+
+        private CountingInput() {
+            super(2, IO.IN);
+        }
+
+        @Override
+        public List<Object> getContents() {
+            scans++;
+            return super.getContents();
+        }
+    }
+
     private static final class TestMachine extends WorkableElectricMultiblockMachine {
 
         private final NotifiableEnergyContainer energy = attachTrait(
                 NotifiableEnergyContainer.receiverContainer(64, 4, 1));
-        private final NotifiableItemStackHandler input = attachTrait(new NotifiableItemStackHandler(1, IO.IN));
+        private final CountingInput input = attachTrait(new CountingInput());
         private final NotifiableItemStackHandler output = attachTrait(new NotifiableItemStackHandler(1, IO.OUT));
 
         private TestMachine(GameTestHelper helper, BlockEntityCreationInfo info) {
             super(info);
             setLevel(helper.getLevel());
             energy.setEnergyStored(64);
+            setRecipeType(GTRecipeTypes.DUMMY_RECIPES);
         }
 
         private void setSections(long count) {
@@ -199,11 +285,6 @@ public class RecipeThreadTest {
         @Override
         public boolean allowsDuplicateRecipes() {
             return true;
-        }
-
-        @Override
-        public GTRecipeType getRecipeType() {
-            return GTRecipeTypes.DUMMY_RECIPES;
         }
     }
 }

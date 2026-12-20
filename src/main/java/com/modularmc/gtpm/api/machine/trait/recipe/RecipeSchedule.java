@@ -12,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Additional jobs on the controller's tick. Slot zero always refers to the owner's existing job.
@@ -28,7 +27,9 @@ public final class RecipeSchedule {
     private long availableEUt = Long.MAX_VALUE;
     private boolean running;
     private boolean changed;
-    private @Nullable RecipeJob spare;
+    private long vacancies;
+    private int assigned;
+    private int reusable;
 
     public RecipeSchedule(RecipeLogic owner, RecipeJob first, long limit) {
         this.owner = owner;
@@ -86,56 +87,61 @@ public final class RecipeSchedule {
         trim();
     }
 
-    /** Fill existing vacancies first, then grow one slot per successful start. */
-    public boolean admit(@Nullable GTRecipe requested, boolean prepared) {
-        long count = Math.min(limit, jobs.size());
-        long index = next < count ? next : 0;
-        boolean admitted = false;
-        long free = limit;
-        boolean budgetReady = false;
-        running = true;
-        try {
-            for (long attempted = 0; attempted < limit; attempted++) {
-                boolean grow = attempted >= count;
-                if (grow) {
-                    index = jobs.size();
-                    if (spare == null) spare = new RecipeJob(owner);
-                }
-                var candidate = grow ? spare : job(index);
-                long slot = index;
-                index = index + 1 == count ? 0 : index + 1;
-                if (candidate.isActive() || candidate.isSuspend()) continue;
-                if (!budgetReady) {
-                    long budget = owner.getRLMachine().getRecipePowerBudget();
-                    for (int i = 0; i < jobs.size(); i++) {
-                        var job = jobs.get(i);
-                        if (!job.isActive()) continue;
-                        free--;
-                        budget = Math.max(0, budget - job.reservedEUt());
-                    }
-                    // An older job above the new limit still consumes a slot until its final delivery.
-                    if (free <= 0) break;
-                    availableEUt = budget;
-                    budgetReady = true;
-                }
-
-                // Every free slot sees the same inventory, remaining power and occupied recipe IDs.
-                if (!owner.start(candidate, requested, prepared)) break;
-                if (grow) {
-                    jobs.add(candidate);
-                    spare = null;
-                    changed = true;
-                }
-                availableEUt -= candidate.reservedEUt();
-                next = slot + 1;
-                admitted = true;
-                if (--free == 0 || requested != null || owner.isSuspendAfterFinish()) break;
+    /** Reserve capacity and power once, counting paid jobs above a lowered limit as occupied. */
+    public boolean beginDispatch() {
+        vacancies = limit;
+        reusable = 0;
+        long budget = owner.getRLMachine().getRecipePowerBudget();
+        for (int i = 0; i < jobs.size(); i++) {
+            var job = jobs.get(i);
+            if (!job.isActive()) {
+                if (i < limit) reusable++;
+                continue;
             }
-        } finally {
-            running = false;
-            availableEUt = Long.MAX_VALUE;
+            vacancies--;
+            budget = Math.max(0, budget - job.reservedEUt());
         }
-        return admitted;
+        if (vacancies <= 0) return false;
+        running = true;
+        availableEUt = budget;
+        return true;
+    }
+
+    /** Called only after a match. Reuse a free job before allocating another. */
+    public RecipeJob vacancy() {
+        if (reusable == 0) {
+            assigned = jobs.size();
+            return new RecipeJob(owner);
+        }
+        int count = (int) Math.min(limit, jobs.size());
+        assigned = next < count ? (int) next : 0;
+        while (true) {
+            var job = jobs.get(assigned);
+            if (!job.isActive()) return job;
+            if (++assigned == count) assigned = 0;
+        }
+    }
+
+    /** Commit the selected slot only after the input debit succeeded. */
+    public void assigned(RecipeJob job) {
+        if (assigned == jobs.size()) {
+            jobs.add(job);
+            changed = true;
+        } else {
+            reusable--;
+        }
+        availableEUt -= job.reservedEUt();
+        next = assigned + 1L;
+        vacancies--;
+    }
+
+    public boolean hasVacancy() {
+        return vacancies > 0;
+    }
+
+    public void endDispatch() {
+        availableEUt = Long.MAX_VALUE;
+        running = false;
     }
 
     /** The source may have disappeared while some paid jobs are still blocked on delivery. */
@@ -144,7 +150,6 @@ public final class RecipeSchedule {
         while (size > limit && !jobs.get(size - 1).isActive()) size--;
         if (size < jobs.size()) {
             jobs.removeElements(size, jobs.size());
-            jobs.trim();
             changed = true;
         }
     }
@@ -213,8 +218,11 @@ public final class RecipeSchedule {
         if (!client) data.put(NEXT, next);
         for (int i = 1; i < jobs.size(); i++) {
             var holder = jobs.get(i).getSyncDataHolder();
-            var fields = context.readOnly() ? holder.getClientData(context.lookup()) :
-                    holder.serializeToFieldData(context.lookup(), client, full);
+            SyncFieldData fields;
+            if (context.readOnly()) fields = holder.getClientData(context.lookup());
+            else if (!client) fields = holder.serializeToSaveFieldData(context.lookup());
+            else if (full || holder.isFullSyncPending()) fields = holder.serializeFullClientSyncData(context.lookup());
+            else fields = holder.getPendingChanges();
             if (!fields.isEmpty()) data.put(SyncFieldData.key(Integer.toString(i)), fields);
         }
         if (client && !context.readOnly()) changed = false;
@@ -238,7 +246,10 @@ public final class RecipeSchedule {
         if (count < jobs.size()) jobs.removeElements(count, jobs.size());
         for (int i = 1; i < count; i++) {
             var fields = data.read(SyncFieldData.key(Integer.toString(i)), SyncFieldData.CODEC);
-            if (fields == null && i < jobs.size()) continue;
+            if (fields == null) {
+                if (i < jobs.size()) continue;
+                throw new IllegalArgumentException("Missing recipe thread " + i);
+            }
             if (i == jobs.size()) jobs.add(new RecipeJob(owner));
             jobs.get(i).getSyncDataHolder().deserializeFieldData(context.lookup(), fields, context.isClientSync(),
                     true, context.isClientFullSyncUpdate(), false);
