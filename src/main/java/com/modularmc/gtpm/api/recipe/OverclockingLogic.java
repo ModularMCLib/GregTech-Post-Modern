@@ -15,6 +15,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import org.jspecify.annotations.NullMarked;
@@ -26,29 +27,29 @@ import org.jspecify.annotations.NullMarked;
 @TransVariants(keyPrefix = "gtpm.overclock",
                value = {
                        @Variant(id = "lossy",
-                                source = "Lossy overclocking · power ×%s, speed ×%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "有损超频 · 每档功耗 ×%s，速度 ×%s")),
+                                source = "Lossy overclocking",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "有损超频")),
                        @Variant(id = "perfect",
-                                source = "Perfect overclocking · power ×%s, speed ×%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "无损超频 · 每档功耗 ×%s，速度 ×%s")),
+                                source = "Perfect overclocking",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无损超频")),
                        @Variant(id = "high_loss",
-                                source = "High-loss overclocking · power ×%s, speed ×%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "超损超频 · 每档功耗 ×%s，速度 ×%s")),
+                                source = "High-loss overclocking",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超损超频")),
                        @Variant(id = "custom",
-                                source = "Custom overclocking · power ×%s, speed ×%s",
+                                source = "Custom overclocking",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "特殊超频")),
+                       @Variant(id = "step",
+                                source = "%s · §apower %s§7, §bspeed %s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "特殊超频 · 每档功耗 ×%s，速度 ×%s")),
+                                                            text = "%s · 每档§a功耗 %s§7，§b速度 %s")),
                        @Variant(id = "subtick",
-                                source = "At 1 tick, each extra step multiplies parallels by %s",
+                                source = "§dSub-tick parallels§7 · at §f1 tick§7, each extra step gives %s throughput",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "亚刻并行 · 达到 1 Tick 后每档额外并行 ×%s")),
+                                                            text = "§d亚刻并行§7 · 达到 §f1 Tick§7 后每档额外并行 %s")),
                        @Variant(id = "minimum",
-                                source = "Overclocking stops at 1 tick",
+                                source = "Overclocking stops at §f1 tick",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "加工时间达到 1 Tick 后停止超频"))
+                                                            text = "加工时间达到 §f1 Tick§r 后停止超频"))
                })
 @NullMarked
 public record OverclockingLogic(int power, int speed, boolean subtick) {
@@ -64,17 +65,25 @@ public record OverclockingLogic(int power, int speed, boolean subtick) {
      * the same settings as the recipe calculation, including custom modes and fusion.
      */
     public TipSpec tips() {
-        String key = power == speed ? "perfect" :
-                power == LOSSY.power && speed == LOSSY.speed ? "lossy" :
-                        power == HIGH_LOSS.power && speed == HIGH_LOSS.speed ? "high_loss" : "custom";
         var tips = TipSpec.builder().line(TipSlot.MODIFIERS, TipRole.STAT,
-                Component.translatable("gtpm.overclock." + key, power, speed));
+                Component.translatable("gtpm.overclock.step", modeName(), TipSpec.value("×" + power),
+                        TipSpec.value("×" + speed)).withStyle(ChatFormatting.GRAY));
         if (subtick) {
-            tips.line(TipSlot.MODIFIERS, TipRole.SUPPORTED, Component.translatable("gtpm.overclock.subtick", speed));
+            tips.line(TipSlot.MODIFIERS, TipRole.SUPPORTED,
+                    Component.translatable("gtpm.overclock.subtick", TipSpec.value("×" + speed)));
         } else {
             tips.line(TipSlot.MODIFIERS, TipRole.DETAIL, Component.translatable("gtpm.overclock.minimum"));
         }
         return tips.build();
+    }
+
+    private Component modeName() {
+        if (power == speed) return Component.translatable("gtpm.overclock.perfect").withStyle(ChatFormatting.GREEN);
+        if (power == LOSSY.power && speed == LOSSY.speed)
+            return Component.translatable("gtpm.overclock.lossy").withStyle(ChatFormatting.GOLD);
+        if (power == HIGH_LOSS.power && speed == HIGH_LOSS.speed)
+            return Component.translatable("gtpm.overclock.high_loss").withStyle(ChatFormatting.RED);
+        return Component.translatable("gtpm.overclock.custom").withStyle(ChatFormatting.AQUA);
     }
 
     public OverclockingLogic withSubtick() {

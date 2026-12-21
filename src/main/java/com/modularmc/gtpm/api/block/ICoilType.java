@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.tooltip.TipSpec;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.Lazy;
@@ -40,31 +41,47 @@ public interface ICoilType {
     TierEffect<ICoilType> SMELTING = new TierEffect<>(coil -> (long) SMELTING_PER_LEVEL * coil.getLevel(),
             REGISTRATE.tips("coil.smelting", (tips, text) -> tips.line(TipRole.BONUS, text.line(lang -> lang
                     .source("Built-in parallels = %s × heating coil level")
-                    .translation(MinecraftLocale.ZH_CN, "自带并行上限 = %s × 线圈等级"), SMELTING_PER_LEVEL))));
+                    .translation(MinecraftLocale.ZH_CN, "自带并行上限 = %s × 线圈等级"), TipSpec.count(SMELTING_PER_LEVEL))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE))));
 
     TierEffect<ICoilType> PYROLYSIS = new TierEffect<>(
             coil -> coil.getTier() == 0 ? PYROLYSIS_BASE : (long) PYROLYSIS_STEP * (coil.getTier() + 1),
             REGISTRATE.tips("coil.pyrolysis", (tips, text) -> tips.line(TipRole.BONUS, text.line(lang -> lang
-                    .source("Cupronickel runs at %s%% speed, Kanthal at %s%%, then +%s points per tier.")
-                    .translation(MinecraftLocale.ZH_CN, "白铜速度为 %s%%，坎塔尔为 %s%%，之后每级增加 %s 个百分点。"), PYROLYSIS_BASE,
-                    2 * PYROLYSIS_STEP, PYROLYSIS_STEP))));
+                    .source("%s runs at %s speed, %s at %s, then +%s points per tier.")
+                    .translation(MinecraftLocale.ZH_CN, "%s速度为 %s，%s为 %s，之后每级增加 %s 个百分点。"),
+                    cupronickel(), TipSpec.value(PYROLYSIS_BASE + "%"),
+                    Component.translatable("material.gtpm.kanthal").withStyle(ChatFormatting.AQUA),
+                    TipSpec.value(2 * PYROLYSIS_STEP + "%"), TipSpec.count(PYROLYSIS_STEP))
+                    .withStyle(ChatFormatting.GRAY))));
 
     TierEffect<ICoilType> CRACKING = new TierEffect<>(coil -> Math.round(100 * coil.crackingPower()),
             REGISTRATE.tips("coil.cracking", (tips, text) -> tips.line(TipRole.BONUS, text.line(lang -> lang
-                    .source("Each coil tier above Cupronickel reduces power by %s%% of base power.")
-                    .translation(MinecraftLocale.ZH_CN, "从白铜线圈起，每升一级降低基础功耗的 %s%%。"), CRACKING_DISCOUNT))));
+                    .source("Each coil tier above %s reduces power by %s of base power.")
+                    .translation(MinecraftLocale.ZH_CN, "从%s线圈起，每升一级降低基础功耗的 %s。"),
+                    cupronickel(), TipSpec.value(CRACKING_DISCOUNT + "%")).withStyle(ChatFormatting.GRAY))));
 
-    TipSpec BLAST_FURNACE = REGISTRATE.tips("coil.blast_furnace", (tips, text) -> tips
-            .line(TipRole.BONUS, text.line(lang -> lang
-                    .source("Each voltage tier above MV adds %s K.")
-                    .translation(MinecraftLocale.ZH_CN, "电压每高于 MV 一级，热容增加 %s K。"), HEAT_PER_TIER))
-            .line(TipRole.BONUS, text.line(lang -> lang
-                    .source("For recipes ≥ %s K, each extra %s K multiplies power by %s%%.")
-                    .translation(MinecraftLocale.ZH_CN, "配方要求 ≥ %s K 时，每超出 %s K，功耗乘以 %s%%。"),
-                    HEAT_STEP, HEAT_STEP, HEAT_DISCOUNT_PERCENT))
-            .line(TipRole.BONUS, text.line(lang -> lang
-                    .source("Every %s K above the required temperature makes one overclock perfect.")
-                    .translation(MinecraftLocale.ZH_CN, "每超过配方要求 %s K，获得一次无损超频。"), 2 * HEAT_STEP)));
+    private static Component cupronickel() {
+        return Component.translatable("material.gtpm.cupronickel").withStyle(ChatFormatting.GOLD);
+    }
+
+    TipSpec BLAST_FURNACE = REGISTRATE.tips("coil.blast_furnace", (tips, text) -> {
+        var step = TipSpec.value(HEAT_STEP + " K");
+        tips
+                .line(TipRole.BONUS, text.line(lang -> lang
+                        .source("Each voltage tier above %s adds %s.")
+                        .translation(MinecraftLocale.ZH_CN, "电压每高于 %s 一级，热容增加 %s。"),
+                        Component.literal("MV").withStyle(ChatFormatting.AQUA), TipSpec.value(HEAT_PER_TIER + " K"))
+                        .withStyle(ChatFormatting.GRAY))
+                .line(TipRole.BONUS, text.line(lang -> lang
+                        .source("For recipes ≥ %s, each extra %s multiplies power by %s.")
+                        .translation(MinecraftLocale.ZH_CN, "配方要求 ≥ %s 时，每超出 %s，功耗乘以 %s。"),
+                        step, step, TipSpec.value(HEAT_DISCOUNT_PERCENT + "%"))
+                        .withStyle(ChatFormatting.GRAY))
+                .line(TipRole.BONUS, text.line(lang -> lang
+                        .source("Every %s above the required temperature makes one overclock perfect.")
+                        .translation(MinecraftLocale.ZH_CN, "每超过配方要求 %s，获得一次无损超频。"),
+                        TipSpec.value(2 * HEAT_STEP + " K")).withStyle(ChatFormatting.GRAY));
+    });
 
     /** Per-tier reduction, applied to the overclocked EU/t before integer rounding. */
     default double crackingPower() {
