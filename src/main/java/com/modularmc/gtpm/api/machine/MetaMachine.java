@@ -72,7 +72,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.TickTask;
@@ -1072,11 +1071,6 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     public void onAddFancyInformationTooltip(List<Component> tooltips) {
         getDefinition().appendTooltips(new TipSpec.Context(getDefinition().asStack(), this, GTUtil.isShiftDown()),
                 tooltips);
-        String mainKey = String.format("%s.machine.%s.tooltip", getDefinition().getId().getNamespace(),
-                getDefinition().getId().getPath());
-        if (Language.getInstance().has(mainKey)) {
-            tooltips.addFirst(Component.translatable(mainKey));
-        }
     }
 
     @Override

@@ -31,7 +31,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -193,10 +192,6 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     public void appendHoverText(ItemStack stack, @Nullable Item.TooltipContext level, List<Component> tooltip,
                                 TooltipFlag flag) {
         definition.appendTooltips(new TipSpec.Context(stack, null, GTUtil.isShiftDown()), tooltip);
-        String mainKey = definition.getId().getNamespace() + ".machine." + definition.getId().getPath() + ".tooltip";
-        if (Language.getInstance().has(mainKey)) {
-            tooltip.add(Math.min(1, tooltip.size()), Component.translatable(mainKey));
-        }
     }
 
     @Override

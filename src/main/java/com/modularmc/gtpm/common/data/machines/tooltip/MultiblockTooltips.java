@@ -10,7 +10,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 public final class MultiblockTooltips {
 
     public static final TipSpec ELECTRIC_BLAST_FURNACE = REGISTRATE.tips("electric_blast_furnace", (tips, text) -> tips
-            .line(TipRole.LORE, text.line(lang -> lang.source("Where's the electric smoker?")
+            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Where's the electric smoker?")
                     .translation(MinecraftLocale.ZH_CN, "电力高炉有了，那电力烟熏炉呢？"))));
 
     public static final TipSpec RESEARCH_STATION = REGISTRATE.tips("research_station", (tips, text) -> tips

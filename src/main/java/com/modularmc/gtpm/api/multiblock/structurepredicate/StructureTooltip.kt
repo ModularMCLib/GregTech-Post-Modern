@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.machine.multiblock.PartAbility
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.tooltip.TipSpec
 
+import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
@@ -112,7 +113,7 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 				read(name, section)
 				val extra = section.tips.build()
 				if (extra === TipSpec.EMPTY) continue
-				val label = Component.translatableWithFallback(definition.id.toLanguageKey("structure", name), name)
+				val label = Component.translatableWithFallback(definition.id.toLanguageKey("structure", name), name).withStyle(ChatFormatting.AQUA)
 				tooltip.tips.group(Component.translatable("gtpm.tooltip.machine.requires_structure", label), extra)
 			}
 			return tooltip.tips.build()

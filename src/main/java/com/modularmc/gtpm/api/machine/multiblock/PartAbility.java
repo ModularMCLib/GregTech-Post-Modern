@@ -161,38 +161,44 @@ public class PartAbility {
     public static final PartAbility TANK_VALVE = new PartAbility("tank_valve");
     public static final PartAbility PASSTHROUGH_HATCH = new PartAbility("passthrough_hatch");
     public static final PartAbility HYPERTHREAD_HATCH = new PartAbility("hyperthread_hatch")
-            .tips(REGISTRATE.tips("ability.hyperthread_hatch", (tips, text) -> tips.line(
-                    TipRole.SUPPORTED, text.line(lang -> lang
-                            .source("Supports a hyperthread hatch for independent recipes")
-                            .translation(MinecraftLocale.ZH_CN, "支持超线程仓，可同时运行多个配方")))));
+            .tips(REGISTRATE.tips("ability.hyperthread_hatch", (tips, text) -> tips
+                    .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Can process multiple recipes at once")
+                            .translation(MinecraftLocale.ZH_CN, "可同时处理多种配方")))
+                    .line(TipRole.DETAIL,
+                            text.line(lang -> lang.source("Install a hyperthread hatch to run independent recipes.")
+                                    .translation(MinecraftLocale.ZH_CN, "允许安装超线程仓实现多线程配方并行处理。")))));
     public static final PartAbility PARALLEL_HATCH = new PartAbility("parallel_hatch")
-            .tips(REGISTRATE.tips("ability.parallel_hatch",
-                    (tips, text) -> {
-                        tips.line(TipRole.SUPPORTED, text.line(line -> line
-                                .source("Supports Parallel Control Hatches")
-                                .translation(MinecraftLocale.ZH_CN, "支持并行控制仓")));
-                        var selected = text.template(line -> line
-                                .source("Parallel recipes selected: %s")
-                                .translation(MinecraftLocale.ZH_CN, "当前设定的并行数：%s"));
-                        tips.dynamicLine(TipRole.DETAIL, context -> {
-                            if (context.machine() instanceof MultiblockControllerMachine controller &&
-                                    controller.isFormed()) {
-                                var hatch = controller.getParallelHatch();
-                                return hatch == null ? null : selected.component(hatch.getCurrentParallel());
-                            }
-                            return null;
-                        });
-                    }));
+            .tips(REGISTRATE.tips("ability.parallel_hatch", (tips, text) -> {
+                tips.line(TipRole.SUPPORTED, text.line(lang -> lang.source("Supports Parallel Control Hatches")
+                        .translation(MinecraftLocale.ZH_CN, "支持并行控制仓")));
+                var install = text
+                        .line(lang -> lang.source("Install a parallel control hatch to process recipes in parallel.")
+                                .translation(MinecraftLocale.ZH_CN, "允许安装并行控制仓实现并行处理。"));
+                var selected = text.template(lang -> lang.source("Parallel recipes selected: %s")
+                        .translation(MinecraftLocale.ZH_CN, "当前设定的并行数：%s"));
+                tips.dynamicLine(TipRole.DETAIL, context -> {
+                    if (context.machine() instanceof MultiblockControllerMachine controller && controller.isFormed()) {
+                        var hatch = controller.getParallelHatch();
+                        if (hatch != null) return selected.component(TipSpec.count(hatch.getCurrentParallel()));
+                    }
+                    return install;
+                });
+            }));
+
     public static final PartAbility INPUT_LASER = new PartAbility("input_laser")
-            .tips(REGISTRATE.tips("ability.input_laser", (tips, text) -> tips.line(
-                    TipRole.SUPPORTED, text.line(line -> line
-                            .source("Supports laser input")
-                            .translation(MinecraftLocale.ZH_CN, "支持激光输入")))));
+            .tips(REGISTRATE.tips("ability.input_laser", (tips, text) -> tips
+                    .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Supports laser input")
+                            .translation(MinecraftLocale.ZH_CN, "支持激光输入")))
+                    .line(TipRole.DETAIL,
+                            text.line(lang -> lang.source("A laser target hatch receives power for this machine.")
+                                    .translation(MinecraftLocale.ZH_CN, "可安装激光靶仓接收能量。")))));
     public static final PartAbility OUTPUT_LASER = new PartAbility("output_laser")
-            .tips(REGISTRATE.tips("ability.output_laser", (tips, text) -> tips.line(
-                    TipRole.SUPPORTED, text.line(line -> line
-                            .source("Supports laser output")
-                            .translation(MinecraftLocale.ZH_CN, "支持激光输出")))));
+            .tips(REGISTRATE.tips("ability.output_laser", (tips, text) -> tips
+                    .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Supports laser output")
+                            .translation(MinecraftLocale.ZH_CN, "支持激光输出")))
+                    .line(TipRole.DETAIL,
+                            text.line(lang -> lang.source("A laser source hatch transmits power from this machine.")
+                                    .translation(MinecraftLocale.ZH_CN, "可安装激光源仓输出能量。")))));
 
     public static final PartAbility COMPUTATION_DATA_RECEPTION = new PartAbility("computation_data_reception");
     public static final PartAbility COMPUTATION_DATA_TRANSMISSION = new PartAbility("computation_data_transmission");

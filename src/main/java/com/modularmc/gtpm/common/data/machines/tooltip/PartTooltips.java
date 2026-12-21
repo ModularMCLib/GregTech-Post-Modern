@@ -1,7 +1,9 @@
 package com.modularmc.gtpm.common.data.machines.tooltip;
 
 import com.modularmc.gtpm.api.capability.recipe.IO;
+import com.modularmc.gtpm.api.machine.MachineTooltip;
 import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.machine.multiblock.part.DualHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.FluidHatchPartMachine;
@@ -27,13 +29,20 @@ public final class PartTooltips {
             .line(TipRole.UNSUPPORTED, text.line(lang -> lang.source("Cannot be shared by multiple multiblocks")
                     .translation(MinecraftLocale.ZH_CN, "不可由多个多方块结构共享"))));
 
+    private static final TipSpec CONTROL_HATCH = REGISTRATE.tips("control_hatch", (tips, text) -> tips
+            .include(EXCLUSIVE)
+            .line(TipRole.DETAIL,
+                    text.line(lang -> lang.source("A control hatch can only belong to one machine at a time.")
+                            .translation(MinecraftLocale.ZH_CN, "一个控制仓只能同时连接一台机器。"))));
     private static final TipSpec.Template THREAD_CAPACITY = REGISTRATE.tipText("hyperthread_hatch.capacity",
-            lang -> lang.source("Runs up to %s independent jobs with shared power and supplies.")
-                    .translation(MinecraftLocale.ZH_CN, "最多支持 %s 条独立加工线程，共用功率与库存。"));
+            lang -> lang.source("Provides up to %s independent processing threads.")
+                    .translation(MinecraftLocale.ZH_CN, "可为机器提供 %s 条独立加工线程。"));
     private static final TipSpec THREAD_PARALLEL = REGISTRATE.tips("hyperthread_hatch", (tips, text) -> tips
-            .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Each thread can use the full parallel setting.")
-                    .translation(MinecraftLocale.ZH_CN, "每条线程都可使用完整并行上限。")))
-            .include(EXCLUSIVE));
+            .line(TipRole.DETAIL,
+                    text.line(lang -> lang
+                            .source("Each thread has the full parallel limit and shares power and supplies.")
+                            .translation(MinecraftLocale.ZH_CN, "每条线程都可使用完整并行上限，共用功率与库存。")))
+            .include(CONTROL_HATCH));
 
     private static final TipSpec.Template ITEM_SLOTS = REGISTRATE.tipText("part.item_slots",
             lang -> lang.source("Item Slots: §f%s").translation(MinecraftLocale.ZH_CN, "物品槽位数量：§f%s"));
@@ -42,9 +51,6 @@ public final class PartTooltips {
     private static final TipSpec.Template MULTIPLE_TANKS = REGISTRATE.tipText("part.multiple_tanks",
             lang -> lang.source("Fluid Capacity: §f%s§7 tanks, §f%s mB§7 each")
                     .translation(MinecraftLocale.ZH_CN, "流体容量：共 §f%s§7 个流体槽，每个 §f%s mB"));
-    private static final TipSpec.Template PARALLEL_CAPACITY = REGISTRATE.tipText("parallel_hatch",
-            lang -> lang.source("Allows up to %s recipes to run in parallel.")
-                    .translation(MinecraftLocale.ZH_CN, "允许同时处理至多 %s 个配方。"));
     private static final TipSpec.Template RECOVERY_CHANCE = REGISTRATE.tipText("muffler_hatch.recovery",
             lang -> lang.source("Recovery Chance: §f%s").translation(MinecraftLocale.ZH_CN, "回收概率：§f%s"));
 
@@ -155,14 +161,15 @@ public final class PartTooltips {
 
     public static TipSpec hyperthreadHatch(int tier) {
         return TipSpec.builder()
-                .line(TipRole.STAT, THREAD_CAPACITY.component(HyperthreadHatchPartMachine.threadCapacity(tier)))
+                .line(TipSlot.STATS, TipRole.BONUS,
+                        THREAD_CAPACITY.component(HyperthreadHatchPartMachine.threadCapacity(tier)))
                 .include(THREAD_PARALLEL).build();
     }
 
     public static TipSpec parallelHatch(long capacity) {
         return TipSpec.builder()
-                .line(TipRole.STAT, PARALLEL_CAPACITY.component(NumberUtils.formatGrouped(capacity)))
-                .include(EXCLUSIVE).build();
+                .line(TipRole.STAT, MachineTooltip.maxParallel(TipSpec.count(capacity)))
+                .include(CONTROL_HATCH).build();
     }
 
     public static TipSpec muffler(int tier) {
