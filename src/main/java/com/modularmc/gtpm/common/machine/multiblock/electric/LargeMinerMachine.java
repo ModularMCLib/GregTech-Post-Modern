@@ -14,7 +14,6 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.VoidingModeConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
@@ -64,7 +63,7 @@ import static com.modularmc.gtpm.common.data.GTMaterials.DrillingFluid;
                                 source = "Silk Touch: ",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精准采集：")),
                })
-public class LargeMinerMachine extends WorkableElectricMultiblockMachine
+public class LargeMinerMachine extends MiningMultiblockMachine
                                implements IMiner, IDataInfoProvider {
 
     public static final int CHUNK_LENGTH = 16;
@@ -104,7 +103,7 @@ public class LargeMinerMachine extends WorkableElectricMultiblockMachine
     }
 
     public long getMaxVoltage() {
-        return GTValues.V[getTierWithVoltageBoost()];
+        return GTValues.V[getMiningTier()];
     }
 
     //////////////////////////////////////
@@ -153,7 +152,7 @@ public class LargeMinerMachine extends WorkableElectricMultiblockMachine
     public boolean drainInput(boolean simulate) {
         // drain energy
         if (energyContainer != null && energyContainer.getEnergyStored() > 0) {
-            long energyToDrain = GTValues.VA[getTierWithVoltageBoost()];
+            long energyToDrain = GTValues.VA[getMiningTier()];
             long resultEnergy = energyContainer.getEnergyStored() - energyToDrain;
             if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
                 if (!simulate) {

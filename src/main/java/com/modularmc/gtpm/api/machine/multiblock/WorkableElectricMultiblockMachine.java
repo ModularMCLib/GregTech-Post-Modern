@@ -31,7 +31,6 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -156,13 +155,6 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     @Override
     public int getTier() {
         return getDefinition().getTierOrDefault(voltageTier);
-    }
-
-    /** Mining machines can run one tier above their rating when total input power allows it. */
-    public int getTierWithVoltageBoost() {
-        int tier = getTier();
-        if (energyContainer == null) return tier;
-        return Math.clamp(GTUtil.getFloorTierByVoltage(energyContainer.getEffectiveVoltage()), tier, tier + 1);
     }
 
     public int getOverclockTier() {

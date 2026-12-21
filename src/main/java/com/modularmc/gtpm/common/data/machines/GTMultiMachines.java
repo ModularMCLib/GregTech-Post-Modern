@@ -574,18 +574,18 @@ public class GTMultiMachines {
                     .recipeType(DUMMY_RECIPES)
                     .tip(TipRole.FEATURE, "gtpm.machine.fluid_drilling_rig.description")
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.depletion",
-                            NumberUtils.formatGrouped(100.0 / FluidDrillMachine.getDepletionChance(tier)))
+                            NumberUtils.formatGrouped(100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
                     .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range", GTValues.VNF[tier],
                             GTValues.VNF[tier + 1])
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.production",
                             FluidDrillMachine.getRigMultiplier(tier),
                             NumberUtils.formatGrouped(FluidDrillMachine.getRigMultiplier(tier) * 1.5))
-                    .appearanceBlock(() -> FluidDrillMachine.getCasingState(tier))
+                    .appearanceBlock(() -> MiningMultiblockMachine.rigCasing(tier))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                             (definition) -> PatternBuilder.start(definition)
                                     .appendDefinition()
                                     .build())
-                    .workableCasingModel(FluidDrillMachine.getBaseTexture(tier),
+                    .workableCasingModel(MiningMultiblockMachine.rigTexture(tier),
                             GTPM.id("block/multiblock/fluid_drilling_rig"))
                     .register(),
             MV, HV, EV);
@@ -809,19 +809,19 @@ public class GTMultiMachines {
                     .tip(TipRole.FEATURE, "gtpm.machine.bedrock_ore_miner.description")
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.depletion",
                             NumberUtils.formatGrouped(
-                                    100.0 / BedrockOreMinerMachine.getDepletionChance(tier)))
+                                    100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
                     .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range",
                             GTValues.VNF[tier], GTValues.VNF[tier + 1])
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.production",
                             BedrockOreMinerMachine.getRigMultiplier(tier),
                             NumberUtils.formatGrouped(
                                     BedrockOreMinerMachine.getRigMultiplier(tier) * 1.5))
-                    .appearanceBlock(() -> BedrockOreMinerMachine.getCasingState(tier))
+                    .appearanceBlock(() -> MiningMultiblockMachine.rigCasing(tier))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                             (definition) -> PatternBuilder.start(definition)
                                     .appendDefinition()
                                     .build())
-                    .workableCasingModel(BedrockOreMinerMachine.getBaseTexture(tier),
+                    .workableCasingModel(MiningMultiblockMachine.rigTexture(tier),
                             GTPM.id("block/multiblock/bedrock_ore_miner"))
                     .register(),
             MV, HV, EV);

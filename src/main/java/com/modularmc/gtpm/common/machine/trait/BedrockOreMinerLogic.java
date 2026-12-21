@@ -93,7 +93,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
             }
             var recipe = GTRecipeBuilder.ofRaw()
                     .duration(MAX_PROGRESS)
-                    .EUt(GTValues.VA[getMachine().getTierWithVoltageBoost()])
+                    .EUt(GTValues.VA[getMachine().getMiningTier()])
                     .outputItems(stack)
                     .build();
             if (RecipeHelper.matchContents(getMachine(), recipe).isSuccess()) {
@@ -115,7 +115,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
             produced *= BedrockOreMinerMachine.getRigMultiplier(getMachine().getTier());
 
             // Overclocks produce 50% more ore
-            if (isOverclocked()) {
+            if (getMachine().isMiningBoosted()) {
                 produced = produced * 3 / 2;
             }
             return produced;
@@ -154,17 +154,11 @@ public class BedrockOreMinerLogic extends RecipeLogic {
 
     protected void depleteVein() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            int chance = BedrockOreMinerMachine.getDepletionChance(getMachine().getTier());
             var data = BedrockOreVeinSavedData.getOrCreate(serverLevel);
-            // chance to deplete based on the rig
-            if (chance == 1 || GTValues.RNG.nextInt(chance) == 0) {
+            if (getMachine().shouldDepleteVein()) {
                 data.depleteVein(getChunkX(), getChunkZ(), 0, false);
             }
         }
-    }
-
-    protected boolean isOverclocked() {
-        return getMachine().getTierWithVoltageBoost() > getMachine().getTier();
     }
 
     private int getChunkX() {

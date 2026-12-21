@@ -71,7 +71,7 @@ public class FluidDrillLogic extends RecipeLogic {
             var data = BedrockFluidVeinSavedData.getOrCreate(serverLevel);
             var recipe = GTRecipeBuilder.ofRaw()
                     .duration(MAX_PROGRESS)
-                    .EUt(GTValues.VA[getMachine().getTierWithVoltageBoost()])
+                    .EUt(GTValues.VA[getMachine().getMiningTier()])
                     .outputFluids(new FluidStack(veinFluid,
                             getFluidToProduce(data.getFluidVeinWorldEntry(getChunkX(), getChunkZ()))))
                     .build();
@@ -102,7 +102,7 @@ public class FluidDrillLogic extends RecipeLogic {
             produced *= FluidDrillMachine.getRigMultiplier(getMachine().getTier());
 
             // Overclocks produce 50% more fluid
-            if (isOverclocked()) {
+            if (getMachine().isMiningBoosted()) {
                 produced = produced * 3 / 2;
             }
             return produced;
@@ -133,17 +133,11 @@ public class FluidDrillLogic extends RecipeLogic {
 
     protected void depleteVein() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            int chance = FluidDrillMachine.getDepletionChance(getMachine().getTier());
             var data = BedrockFluidVeinSavedData.getOrCreate(serverLevel);
-            // chance to deplete based on the rig
-            if (chance == 1 || GTValues.RNG.nextInt(chance) == 0) {
+            if (getMachine().shouldDepleteVein()) {
                 data.depleteVein(getChunkX(), getChunkZ(), 0, false);
             }
         }
-    }
-
-    protected boolean isOverclocked() {
-        return getMachine().getTierWithVoltageBoost() > getMachine().getTier();
     }
 
     private int getChunkX() {
