@@ -3,21 +3,16 @@ package com.modularmc.gtpm.common.machine.multiblock.electric;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.IEnergyContainer;
-import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.gui.fancy.TooltipsPanel;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
-import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.machine.trait.FluidDrillLogic;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -32,7 +27,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 
-import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -57,12 +51,8 @@ import java.util.List;
                })
 public class FluidDrillMachine extends WorkableElectricMultiblockMachine {
 
-    @Getter
-    private final int tier;
-
-    public FluidDrillMachine(BlockEntityCreationInfo info, int tier) {
+    public FluidDrillMachine(BlockEntityCreationInfo info) {
         super(info, new FluidDrillLogic());
-        this.tier = tier;
     }
 
     @NotNull
@@ -71,22 +61,13 @@ public class FluidDrillMachine extends WorkableElectricMultiblockMachine {
         return (FluidDrillLogic) super.getRecipeLogic();
     }
 
-    public int getEnergyTier() {
-        var energyContainer = this.getCapabilitiesFlat(IO.IN, EURecipeCapability.CAP);
-        var energyCont = new EnergyContainerList(energyContainer.stream().filter(IEnergyContainer.class::isInstance)
-                .map(IEnergyContainer.class::cast).toList());
-
-        return Math.min(this.tier + 1,
-                Math.max(this.tier, GTUtil.getFloorTierByVoltage(energyCont.getEffectiveVoltage())));
-    }
-
     @Override
     public void addDisplayText(List<Component> textList) {
         boolean formed = isFormed();
         MultiblockDisplayText.builder(textList, formed);
         if (!formed) return;
 
-        int energyTier = getEnergyTier();
+        int energyTier = getTierWithVoltageBoost();
         textList.add(Component.translatable("gtpm.multiblock.max_energy_per_tick",
                 GTValues.V[energyTier], GTValues.VNF[energyTier]));
         var logic = getRecipeLogic();

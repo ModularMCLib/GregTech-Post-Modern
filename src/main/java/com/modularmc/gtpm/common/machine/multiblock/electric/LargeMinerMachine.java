@@ -2,9 +2,7 @@ package com.modularmc.gtpm.common.machine.multiblock.electric;
 
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.IEnergyContainer;
 import com.modularmc.gtpm.api.capability.IMiner;
-import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
@@ -17,7 +15,6 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurat
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
-import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
@@ -27,7 +24,6 @@ import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.trait.miner.LargeMinerLogic;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTTransferUtils;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -72,19 +68,22 @@ public class LargeMinerMachine extends WorkableElectricMultiblockMachine
                                implements IMiner, IDataInfoProvider {
 
     public static final int CHUNK_LENGTH = 16;
-    @Getter
-    private final int tier;
-    @Nullable
-    protected EnergyContainerList energyContainer;
     @Nullable
     protected FluidHandlerList inputFluidInventory;
     @Getter(AccessLevel.PACKAGE)
     private final int drillingFluidConsumePerTick;
 
-    public LargeMinerMachine(BlockEntityCreationInfo info, int tier, int speed, int maximumChunkDiameter, int fortune,
+    public LargeMinerMachine(BlockEntityCreationInfo info) {
+        this(info, info.machineTier());
+    }
+
+    private LargeMinerMachine(BlockEntityCreationInfo info, int tier) {
+        this(info, 64 / tier, 2 * tier - 5, tier, 8 - (tier - 5));
+    }
+
+    public LargeMinerMachine(BlockEntityCreationInfo info, int speed, int maximumChunkDiameter, int fortune,
                              int drillingFluidConsumePerTick) {
         super(info, new LargeMinerLogic(fortune, speed, maximumChunkDiameter * CHUNK_LENGTH / 2));
-        this.tier = tier;
         this.drillingFluidConsumePerTick = drillingFluidConsumePerTick;
     }
 
@@ -105,7 +104,7 @@ public class LargeMinerMachine extends WorkableElectricMultiblockMachine
     }
 
     public long getMaxVoltage() {
-        return GTValues.V[getEnergyTier()];
+        return GTValues.V[getTierWithVoltageBoost()];
     }
 
     //////////////////////////////////////
@@ -127,7 +126,6 @@ public class LargeMinerMachine extends WorkableElectricMultiblockMachine
     }
 
     private void initializeAbilities() {
-        List<IEnergyContainer> energyContainers = new ArrayList<>();
         List<IFluidHandler> fluidTanks = new ArrayList<>();
         Long2ObjectMap<IO> ioMap = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("ioMap",
                 Long2ObjectMaps.emptyMap());
@@ -138,36 +136,24 @@ public class LargeMinerMachine extends WorkableElectricMultiblockMachine
             var handlerLists = part.getRecipeHandlers();
             for (var handlerList : handlerLists) {
                 if (!handlerList.isValid(io)) continue;
-                handlerList.getCapability(EURecipeCapability.CAP).stream()
-                        .filter(IEnergyContainer.class::isInstance)
-                        .map(IEnergyContainer.class::cast)
-                        .forEach(energyContainers::add);
                 handlerList.getCapability(FluidRecipeCapability.CAP).stream()
                         .filter(IFluidHandler.class::isInstance)
                         .map(IFluidHandler.class::cast)
                         .forEach(fluidTanks::add);
             }
         }
-        this.energyContainer = new EnergyContainerList(energyContainers);
         this.inputFluidInventory = new FluidHandlerList(fluidTanks);
 
-        int voltageTier = this.energyContainer.getTier();
         getRecipeLogic().setVoltageTier(voltageTier);
-        getRecipeLogic().setOverclockAmount(Math.max(1, voltageTier - this.tier));
+        getRecipeLogic().setOverclockAmount(Math.max(1, voltageTier - getTier()));
         getRecipeLogic().initPos(getBlockPos(), getRecipeLogic().getCurrentRadius());
-    }
-
-    public int getEnergyTier() {
-        if (energyContainer == null) return this.tier;
-        return Math.min(this.tier + 1,
-                Math.max(this.tier, GTUtil.getFloorTierByVoltage(energyContainer.getEffectiveVoltage())));
     }
 
     @Override
     public boolean drainInput(boolean simulate) {
         // drain energy
         if (energyContainer != null && energyContainer.getEnergyStored() > 0) {
-            long energyToDrain = GTValues.VA[getEnergyTier()];
+            long energyToDrain = GTValues.VA[getTierWithVoltageBoost()];
             long resultEnergy = energyContainer.getEnergyStored() - energyToDrain;
             if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
                 if (!simulate) {

@@ -93,7 +93,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
             }
             var recipe = GTRecipeBuilder.ofRaw()
                     .duration(MAX_PROGRESS)
-                    .EUt(GTValues.VA[getMachine().getEnergyTier()])
+                    .EUt(GTValues.VA[getMachine().getTierWithVoltageBoost()])
                     .outputItems(stack)
                     .build();
             if (RecipeHelper.matchContents(getMachine(), recipe).isSuccess()) {
@@ -164,7 +164,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
     }
 
     protected boolean isOverclocked() {
-        return getMachine().getEnergyTier() > getMachine().getTier();
+        return getMachine().getTierWithVoltageBoost() > getMachine().getTier();
     }
 
     private int getChunkX() {

@@ -89,8 +89,6 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     // Minimum registered fusion reactor tier
     private static int MINIMUM_TIER = MAX;
 
-    @Getter
-    private final int tier;
     @Nullable
     protected EnergyContainerList inputEnergyContainers;
     @SaveField
@@ -110,9 +108,8 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     @Setter
     protected BloomRenderTicket registeredBloomTicket = BloomRenderTicket.INVALID;
 
-    public FusionReactorMachine(BlockEntityCreationInfo info, int tier) {
+    public FusionReactorMachine(BlockEntityCreationInfo info) {
         super(info);
-        this.tier = tier;
         this.energyContainer = attachTrait(new NotifiableEnergyContainer(0, 0, 0, 0, 0));
         energyContainer.setCapabilityValidator(candidate -> candidate == null);
     }
@@ -268,7 +265,7 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
 
     @Override
     public long getMaxVoltage() {
-        return Math.min(GTValues.V[tier], super.getMaxVoltage());
+        return Math.min(GTValues.V[getTier()], super.getMaxVoltage());
     }
 
     //////////////////////////////////////

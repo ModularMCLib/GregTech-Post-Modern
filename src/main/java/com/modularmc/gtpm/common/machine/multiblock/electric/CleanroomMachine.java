@@ -199,7 +199,7 @@ public class CleanroomMachine extends WorkableElectricMultiblockMachine
         }
         this.inputEnergyContainers = new EnergyContainerList(energyContainers);
         getRecipeLogic().setEnergyContainer(this.inputEnergyContainers);
-        this.tier = Math.min(GTValues.MAX, inputEnergyContainers.getTier());
+        this.voltageTier = Math.min(GTValues.MAX, inputEnergyContainers.getTier());
     }
 
     @SuppressWarnings("RedundantIfStatement") // `return false` being a separate statement is better for readability

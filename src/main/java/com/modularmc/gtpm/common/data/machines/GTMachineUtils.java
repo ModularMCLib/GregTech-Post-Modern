@@ -83,6 +83,7 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
@@ -889,21 +890,20 @@ public class GTMachineUtils {
     }
 
     public static MultiblockMachineDefinition[] registerTieredMultis(String name,
-                                                                     BiFunction<BlockEntityCreationInfo, Integer, MultiblockControllerMachine> factory,
+                                                                     Function<BlockEntityCreationInfo, MultiblockControllerMachine> factory,
                                                                      BiFunction<Integer, MultiblockMachineBuilder<?, ?>, MultiblockMachineDefinition> builder,
                                                                      int... tiers) {
         return registerTieredMultis(REGISTRATE, name, factory, builder, tiers);
     }
 
     public static MultiblockMachineDefinition[] registerTieredMultis(GTRegistrate registrate, String name,
-                                                                     BiFunction<BlockEntityCreationInfo, Integer, MultiblockControllerMachine> factory,
+                                                                     Function<BlockEntityCreationInfo, MultiblockControllerMachine> factory,
                                                                      BiFunction<Integer, MultiblockMachineBuilder<?, ?>, MultiblockMachineDefinition> builder,
                                                                      int... tiers) {
         MultiblockMachineDefinition[] definitions = new MultiblockMachineDefinition[GTValues.TIER_COUNT];
         for (int tier : tiers) {
             var register = registrate
-                    .multiblock(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name,
-                            holder -> factory.apply(holder, tier))
+                    .multiblock(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name, factory::apply)
                     .tier(tier);
             definitions[tier] = builder.apply(tier, register);
         }
@@ -988,7 +988,8 @@ public class GTMachineUtils {
                                                                 Supplier<? extends Block> casing,
                                                                 ResourceLocation casingTexture,
                                                                 ResourceLocation overlayModel) {
-        return registrate.multiblock(name, holder -> new LargeCombustionEngineMachine(holder, tier))
+        return registrate.multiblock(name, LargeCombustionEngineMachine::new)
+                .tier(tier)
                 .rotationState(RotationState.ALL)
                 .recipeType(GTRecipeTypes.COMBUSTION_GENERATOR_FUELS)
                 .generator(true)
@@ -1057,7 +1058,7 @@ public class GTMachineUtils {
                                                                    ResourceLocation casingTexture,
                                                                    ResourceLocation overlayModel, boolean needsMuffler,
                                                                    @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
-        var builder = registrate.multiblock(name, holder -> new LargeTurbineMachine(holder, tier));
+        var builder = registrate.multiblock(name, LargeTurbineMachine::new).tier(tier);
         if (localization != null) {
             builder.localization(localization);
         }

@@ -592,7 +592,7 @@ public class GTMultiMachines {
             MV, HV, EV);
 
     public static final MultiblockMachineDefinition[] LARGE_MINER = registerTieredMultis("large_miner",
-            (holder, tier) -> new LargeMinerMachine(holder, tier, 64 / tier, 2 * tier - 5, tier, 8 - (tier - 5)),
+            LargeMinerMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.NON_Y_AXIS)
                     .localization(text -> text

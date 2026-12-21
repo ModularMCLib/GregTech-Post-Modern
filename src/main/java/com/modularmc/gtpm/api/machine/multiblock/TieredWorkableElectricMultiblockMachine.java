@@ -13,14 +13,12 @@ import lombok.Getter;
  */
 public class TieredWorkableElectricMultiblockMachine extends WorkableElectricMultiblockMachine {
 
-    private final int tier;
     @SaveField
     @Getter
     protected int overclockTier;
 
-    public TieredWorkableElectricMultiblockMachine(BlockEntityCreationInfo info, int tier) {
+    public TieredWorkableElectricMultiblockMachine(BlockEntityCreationInfo info) {
         super(info);
-        this.tier = tier;
     }
 
     //////////////////////////////////////
@@ -52,11 +50,11 @@ public class TieredWorkableElectricMultiblockMachine extends WorkableElectricMul
     //////////////////////////////////////
     @Override
     public int getTier() {
-        return Math.min(tier, super.getTier());
+        return Math.min(getDefinition().getTier(), getVoltageTier());
     }
 
     @Override
     public long getTierVoltage() {
-        return Math.min(GTValues.V[tier], super.getMaxVoltage());
+        return Math.min(GTValues.V[getDefinition().getTier()], super.getMaxVoltage());
     }
 }

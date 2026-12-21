@@ -31,6 +31,7 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
+import com.modularmc.gtpm.utils.GTUtil;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -62,7 +63,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     // runtime
     protected @Nullable EnergyContainerList energyContainer;
     @Getter
-    protected int tier;
+    protected int voltageTier;
     @SaveField
     @SyncBoth
     @Getter
@@ -89,7 +90,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         super.invalidateStructure(structureName);
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             this.energyContainer = null;
-            this.tier = 0;
+            this.voltageTier = 0;
         }
     }
 
@@ -98,7 +99,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         super.formStructure(structureName);
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             this.energyContainer = getEnergyContainer();
-            this.tier = energyContainer.getTier();
+            this.voltageTier = energyContainer.getTier();
         }
     }
 
@@ -106,7 +107,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     public void onPartUnload() {
         super.onPartUnload();
         this.energyContainer = null;
-        this.tier = 0;
+        this.voltageTier = 0;
     }
 
     @Override
@@ -142,7 +143,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         MultiblockDisplayText.builder(textList, isFormed())
                 .setWorkingStatus(workLogic.isWorkingEnabled(), workLogic.isActive())
                 .addEnergyUsageLine(energyContainer)
-                .addEnergyTierLine(tier)
+                .addEnergyTierLine(getVoltageTier())
                 .addMachineModeLine(getRecipeType(), getRecipeTypes().length > 1)
                 .addRecipeLines(recipeLogic, getConfiguredParallelLimit(), isBatchEnabled());
         getDefinition().getAdditionalDisplay().accept(this, textList);
@@ -152,6 +153,18 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     //////////////////////////////////////
     // ******** OVERCLOCK *********//
     //////////////////////////////////////
+    @Override
+    public int getTier() {
+        return getDefinition().getTierOrDefault(voltageTier);
+    }
+
+    /** Mining machines can run one tier above their rating when total input power allows it. */
+    public int getTierWithVoltageBoost() {
+        int tier = getTier();
+        if (energyContainer == null) return tier;
+        return Math.clamp(GTUtil.getFloorTierByVoltage(energyContainer.getEffectiveVoltage()), tier, tier + 1);
+    }
+
     public int getOverclockTier() {
         return getTier();
     }

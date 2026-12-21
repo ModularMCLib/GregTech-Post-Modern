@@ -125,12 +125,11 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     private NonNullConsumer<BlockEntityType<MetaMachine>> onBlockEntityRegister = NonNullConsumer.noop();
     @Getter // getter for KJS
     private GTRecipeType @NotNull [] recipeTypes = new GTRecipeType[0];
-    @Getter // getter for KJS
-    private int tier;
+    private int tier = -1;
     private Reference2IntMap<RecipeCapability<?>> recipeOutputLimits = new Reference2IntOpenHashMap<>();
     private int paintingColor = GTPMConfigHolder.INSTANCE.client.getDefaultPaintingColor();
     private BiFunction<ItemStack, Integer, Integer> itemColor = ((itemStack, tintIndex) -> tintIndex == 2 ?
-            GTValues.VC[tier] : tintIndex == 1 ? paintingColor : -1);
+            GTValues.VC[getTier()] : tintIndex == 1 ? paintingColor : -1);
     private PartAbility[] abilities = new PartAbility[0];
     private final ObjectArrayList<Component> tooltips = new ObjectArrayList<>();
     private final TipSpec.Builder tips = TipSpec.builder();
@@ -239,6 +238,10 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     public TYPE onBlockEntityRegister(NonNullConsumer<BlockEntityType<MetaMachine>> onBlockEntityRegister) {
         this.onBlockEntityRegister = onBlockEntityRegister;
         return getThis();
+    }
+
+    public int getTier() {
+        return Math.max(0, tier);
     }
 
     public TYPE tier(int tier) {
@@ -820,7 +823,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
                     .addLayer(() -> RenderType::cutout)
                     .exBlockstate(builder.blockModel != null ? builder.blockModel : createMachineModel(builder.model))
                     .properties(builder.blockProp)
-                    .onRegister(b -> Arrays.stream(builder.abilities).forEach(a -> a.register(builder.tier, b)));
+                    .onRegister(b -> Arrays.stream(builder.abilities).forEach(a -> a.register(builder.getTier(), b)));
         }
 
         private static <DEFINITION extends MachineDefinition> Block makeBlock(MachineBuilder<DEFINITION, ?> builder, DEFINITION definition,

@@ -83,8 +83,6 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
     private static final FluidStack LIQUID_OXYGEN_STACK = GTMaterials.Oxygen.getFluid(FluidStorageKeys.LIQUID, 4);
     private static final FluidStack LUBRICANT_STACK = GTMaterials.Lubricant.getFluid(1);
 
-    @Getter
-    private final int tier;
     // runtime
     @SyncToClient
     private boolean isOxygenBoosted = false;
@@ -93,9 +91,8 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
     @SyncToClient
     private boolean intakeObstructed;
 
-    public LargeCombustionEngineMachine(BlockEntityCreationInfo info, int tier) {
+    public LargeCombustionEngineMachine(BlockEntityCreationInfo info) {
         super(info);
-        this.tier = tier;
     }
 
     protected boolean isIntakesObstructed() {
@@ -140,8 +137,7 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
 
     @Override
     public long getOverclockVoltage() {
-        if (isOxygenBoosted) return GTValues.V[tier] * 2;
-        else return GTValues.V[tier];
+        return GTValues.V[getTier()] * (isOxygenBoosted ? 2 : 1);
     }
 
     protected GTRecipe getLubricantRecipe() {
@@ -243,6 +239,7 @@ public class LargeCombustionEngineMachine extends WorkableElectricMultiblockMach
         var display = MultiblockDisplayText.builder(textList, formed)
                 .setWorkingStatus(workingEnabled, active);
 
+        int tier = getTier();
         if (tier > GTValues.EV) {
             display.addEnergyProductionLine(GTValues.V[tier + 1], lastEUt);
         } else {

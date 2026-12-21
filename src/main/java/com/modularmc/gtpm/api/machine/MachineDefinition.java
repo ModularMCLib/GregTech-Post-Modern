@@ -63,9 +63,8 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
     @Getter
     @Setter
     private @NotNull GTRecipeType @NotNull [] recipeTypes;
-    @Getter
     @Setter
-    private int tier;
+    private int tier = -1;
     @Getter
     @Setter
     private int defaultPaintingColor;
@@ -148,6 +147,15 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
 
     public MachineDefinition(ResourceLocation id) {
         this.id = id;
+    }
+
+    public int getTier() {
+        return getTierOrDefault(0);
+    }
+
+    /** Only machines without a registered tier inherit a runtime tier. ULV is an explicit tier. */
+    public int getTierOrDefault(int fallback) {
+        return tier < 0 ? fallback : tier;
     }
 
     /**

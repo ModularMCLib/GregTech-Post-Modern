@@ -120,7 +120,7 @@ public class ResearchStationMachine extends WorkableElectricMultiblockMachine {
                 .setWorkingStatusKeys("gtpm.multiblock.idling", "gtpm.multiblock.work_paused",
                         "gtpm.multiblock.research_station.researching")
                 .addEnergyUsageLine(energyContainer)
-                .addEnergyTierLine(tier)
+                .addEnergyTierLine(getVoltageTier())
                 .addWorkingStatusLine()
                 .addComputationUsageLine(getMaxComputation())
                 .addProgressLineOnlyPercent(recipeLogic.getProgressPercent());

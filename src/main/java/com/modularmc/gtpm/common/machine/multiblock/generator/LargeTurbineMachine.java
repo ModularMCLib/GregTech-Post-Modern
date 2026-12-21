@@ -23,7 +23,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
-import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,13 +54,10 @@ public class LargeTurbineMachine extends WorkableElectricMultiblockMachine {
     public static final int MIN_DURABILITY_TO_WARN = 10;
 
     private final long BASE_EU_OUTPUT;
-    @Getter
-    private final int tier;
 
-    public LargeTurbineMachine(BlockEntityCreationInfo info, int tier) {
+    public LargeTurbineMachine(BlockEntityCreationInfo info) {
         super(info);
-        this.tier = tier;
-        this.BASE_EU_OUTPUT = GTValues.V[tier] * 2;
+        this.BASE_EU_OUTPUT = GTValues.V[getTier()] * 2;
     }
 
     @Nullable
