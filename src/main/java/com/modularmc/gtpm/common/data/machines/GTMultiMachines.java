@@ -2,6 +2,7 @@ package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
+import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
@@ -41,9 +42,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
@@ -146,10 +145,6 @@ import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
                        @Variant(id = "machine.cleanroom.tooltip.hold_ctrl",
                                 source = "Hold CTRL to show additional Structure Information",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住CTRL以显示完整的结构信息")),
-                       @Variant(id = "machine.cracker.tooltip.1",
-                                source = "Every coil after §6Cupronickel§7 reduces energy usage by §f10%%§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "使用§6白铜§7后的每个线圈等级可以减少§f10%%§7的能源消耗。")),
                        @Variant(id = "machine.fluid_drilling_rig.depletion",
                                 source = "§bDepletion Rate: §f%s%%",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
@@ -205,10 +200,6 @@ import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
                        @Variant(id = "machine.power_substation.tooltip.6",
                                 source = " Laser Hatches§7.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "激光仓§r。")),
-                       @Variant(id = "machine.pyrolyse_oven.tooltip.1",
-                                source = "§6Cupronickel §7coils are §f25%%§7 slower. Every coil after §bKanthal§7 increases speed by §f50%%§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§a白铜§7线圈会使效率降低§f25%%§7，§a坎塔尔合金§7后的每个线圈都会增加§f50%%§7的速度。")),
                        @Variant(id = "multiblock.cracking_unit.energy",
                                 source = "Energy Usage: %s%%",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "耗能：%s%%")),
@@ -315,17 +306,6 @@ public class GTMultiMachines {
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_heatproof"),
                     GTPM.id("block/multiblock/electric_blast_furnace"))
             .tips(MultiblockTooltips.ELECTRIC_BLAST_FURNACE)
-            .additionalDisplay((controller, components) -> {
-            // spotless:off
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.blast_furnace.max_temperature",
-                            Component.translatable(
-                                    NumberUtils.formatGrouped(coilMachine.getCoilType().getCoilTemperature() +
-                                            100L * Math.max(0, coilMachine.getTier() - GTValues.MV)) + "K")
-                                    .setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
-                }
-                // spotless:on
-            })
             .register();
 
     public static final MultiblockMachineDefinition LARGE_CHEMICAL_REACTOR = REGISTRATE
@@ -376,11 +356,11 @@ public class GTMultiMachines {
                     .build())
             .workableCasingModel(GTPM.id("block/casings/voltage/ulv/side"),
                     GTPM.id("block/multiblock/pyrolyse_oven"))
-            .tooltips(Component.translatable("gtpm.machine.pyrolyse_oven.tooltip.1"))
+            .tips(ICoilType.PYROLYSIS.tips())
             .additionalDisplay((controller, components) -> {
                 if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
                     components.add(Component.translatable("gtpm.multiblock.pyrolyse_oven.speed",
-                            coilMachine.getCoilTier() == 0 ? 75 : 50 * (coilMachine.getCoilTier() + 1)));
+                            ICoilType.PYROLYSIS.value(coilMachine.getCoilType())));
                 }
             })
             .register();
@@ -393,6 +373,7 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .recipeTypes(GTRecipeTypes.FURNACE_RECIPES, GTRecipeTypes.ALLOY_SMELTER_RECIPES)
             .recipeModifier(BATCH_PROCESSING, true)
+            .tips(ICoilType.SMELTING.tips())
             .appearanceBlock(CASING_INVAR_HEATPROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -426,11 +407,11 @@ public class GTMultiMachines {
                     .build())
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_clean_stainless_steel"),
                     GTPM.id("block/multiblock/cracking_unit"))
-            .tooltips(Component.translatable("gtpm.machine.cracker.tooltip.1"))
+            .tips(ICoilType.CRACKING.tips())
             .additionalDisplay((controller, components) -> {
                 if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
                     components.add(Component.translatable("gtpm.multiblock.cracking_unit.energy",
-                            100 - 10 * coilMachine.getCoilTier()));
+                            ICoilType.CRACKING.value(coilMachine.getCoilType())));
                 }
             })
             .register();

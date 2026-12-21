@@ -1,12 +1,11 @@
 package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTValues;
+import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
-import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
@@ -18,7 +17,6 @@ import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.tooltip.MachineTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
 import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.DistillationTowerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.ElectricBlastFurnaceMachine;
@@ -27,15 +25,10 @@ import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMac
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
-
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 
 import java.util.Comparator;
 
@@ -314,7 +307,7 @@ public class GCYMMachines {
             .localization(text -> text
                     .source("Alloy Blast Smelter")
                     .translation(MinecraftLocale.ZH_CN, "合金冶炼炉"))
-            .tips(MultiblockTooltips.HEATING_COILS)
+            .tips(ICoilType.BLAST_FURNACE)
             .rotationState(RotationState.ALL)
             .recipeType(ALLOY_BLAST_RECIPES)
             .appearanceBlock(CASING_HIGH_TEMPERATURE_SMELTING)
@@ -323,16 +316,6 @@ public class GCYMMachines {
                     .build())
             .workableCasingModel(GTPM.id("block/casings/gcym/high_temperature_smelting_casing"),
                     GTPM.id("block/multiblock/gcym/blast_alloy_smelter"))
-            .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.blast_furnace.max_temperature",
-                            Component
-                                    .translatable(
-                                            NumberUtils.formatGrouped(coilMachine.getCoilType().getCoilTemperature() +
-                                                    100L * Math.max(0, coilMachine.getTier() - GTValues.MV)) + "K")
-                                    .setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
-                }
-            })
             .register();
 
     public final static MultiblockMachineDefinition LARGE_AUTOCLAVE = REGISTRATE
@@ -488,7 +471,7 @@ public class GCYMMachines {
             .localization(text -> text
                     .source("Rotary Hearth Furnace")
                     .translation(MinecraftLocale.ZH_CN, "转底炉"))
-            .tips(MultiblockTooltips.HEATING_COILS)
+            .tips(ICoilType.BLAST_FURNACE)
             .rotationState(RotationState.ALL)
             .recipeType(BLAST_RECIPES)
             .recipeModifier(BATCH_PROCESSING)
@@ -498,15 +481,6 @@ public class GCYMMachines {
                     .build())
             .workableCasingModel(GTPM.id("block/casings/gcym/high_temperature_smelting_casing"),
                     GTPM.id("block/multiblock/gcym/rotary_hearth_furnace"))
-            .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.blast_furnace.max_temperature",
-                            Component.translatable(
-                                    NumberUtils.formatGrouped(coilMachine.getCoilType().getCoilTemperature() +
-                                            100L * Math.max(0, coilMachine.getTier() - GTValues.MV)) + "K")
-                                    .setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
-                }
-            })
             .register();
 
     public final static MultiblockMachineDefinition MEGA_VACUUM_FREEZER = REGISTRATE

@@ -29,8 +29,4 @@ public class CoilWorkableElectricMultiblockMachine extends ProcessingMultiblockM
         }
         super.formStructure(structureName);
     }
-
-    public int getCoilTier() {
-        return coilType.getTier();
-    }
 }

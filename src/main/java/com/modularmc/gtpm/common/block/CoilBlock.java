@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.common.data.GTMaterials;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -33,16 +32,12 @@ import java.util.List;
                                 source = "  §aEnergy Usage: §f%s%%",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a耗能：§f%s%%")),
                        @Variant(id = "tooltip_energy_smelter",
-                                source = "  §aEnergy Usage: §f%s EU/t §8per recipe",
+                                source = "  §aFull load before overclocking: §f%s EU/t",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "  §a功耗：§8每个配方 §f%s EU/t")),
-                       @Variant(id = "tooltip_extended_info",
-                                source = "§7Hold SHIFT to show Coil Bonus Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7按住§6SHIFT§7获得更多线圈信息")),
+                                                            text = "  §a满并行总功耗（超频前）：§f%s EU/t")),
                        @Variant(id = "tooltip_heat",
-                                source = "§cBase Heat Capacity: §f%d K",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c基础热容：§f%d K")),
+                                source = "§cBase Heat Capacity: §f%s K",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c基础热容：§f%s K")),
                        @Variant(id = "tooltip_parallel_smelter",
                                 source = "  §5Max Parallel: §f%s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§5最大并行：§f%s")),
@@ -69,22 +64,18 @@ public class CoilBlock extends ActiveBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        if (GTUtil.isShiftDown()) {
-            int coilTier = coilType.getTier();
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_heat", coilType.getCoilTemperature()));
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_smelter"));
-            tooltip.add(
-                    Component.translatable("block.gtpm.wire_coil.tooltip_parallel_smelter", coilType.getLevel() * 32));
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_energy_smelter",
-                    Math.max(1, 16 / coilType.getEnergyDiscount())));
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_pyro"));
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_speed_pyro",
-                    coilTier == 0 ? 75 : 50 * (coilTier + 1)));
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_cracking"));
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_energy_cracking", 100 - 10 * coilTier));
-        } else {
-            tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_extended_info"));
-        }
+        long parallels = ICoilType.SMELTING.value(coilType);
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_heat", coilType.getCoilTemperature()));
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_smelter"));
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_parallel_smelter", parallels));
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_energy_smelter",
+                coilType.smeltingPower(parallels)));
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_pyro"));
+        tooltip.add(
+                Component.translatable("block.gtpm.wire_coil.tooltip_speed_pyro", ICoilType.PYROLYSIS.value(coilType)));
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_cracking"));
+        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_energy_cracking",
+                ICoilType.CRACKING.value(coilType)));
     }
 
     public enum CoilType implements StringRepresentable, ICoilType {

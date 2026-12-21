@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.machine.multiblock.electric;
 
+import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
@@ -25,18 +26,17 @@ public final class MultiSmelterMachine extends CoilWorkableElectricMultiblockMac
 
     @Override
     public long getMaxParallels() {
-        return 32L * getCoilType().getLevel();
+        return ICoilType.SMELTING.value(getCoilType());
     }
 
     @Override
     public ModifierFunction parallelModifier(GTRecipe recipe, long parallels) {
         // The coil determines throughput even when the player requests fewer copies.
         long duration = 256 * parallels / getMaxParallels();
-        long eut = 4 * (long) (parallels / (8.0 * getCoilType().getEnergyDiscount()));
         return ModifierFunction.builder()
                 .modifyAllContents(ContentModifier.multiplier(parallels))
                 .durationModifier(new ContentModifier(0, duration))
-                .eutModifier(new ContentModifier(0, Math.max(1, eut)))
+                .eutModifier(new ContentModifier(0, getCoilType().smeltingPower(parallels)))
                 .parallels(parallels)
                 .build();
     }

@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.data;
 
+import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
@@ -159,13 +160,14 @@ public class GTRecipeModifiers {
     }
 
     public static ModifierFunction crackerDiscount(MetaMachine machine, GTRecipe recipe) {
-        int tier = ((CoilWorkableElectricMultiblockMachine) machine).getCoilTier();
-        return tier == 0 ? ModifierFunction.IDENTITY :
-                ModifierFunction.builder().eutMultiplier(1.0 - tier * 0.1).build();
+        var coil = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType();
+        double multiplier = coil.crackingPower();
+        return multiplier == 1 ? ModifierFunction.IDENTITY :
+                ModifierFunction.builder().eutMultiplier(multiplier).build();
     }
 
     public static ModifierFunction pyrolysisSpeed(MetaMachine machine, GTRecipe recipe) {
-        int tier = ((CoilWorkableElectricMultiblockMachine) machine).getCoilTier();
-        return ModifierFunction.builder().durationMultiplier(tier == 0 ? 4.0 / 3 : 2.0 / (tier + 1)).build();
+        var coil = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType();
+        return ModifierFunction.builder().durationMultiplier(100.0 / ICoilType.PYROLYSIS.value(coil)).build();
     }
 }
