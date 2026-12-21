@@ -8,7 +8,7 @@ title: "Coil Multiblock 示例"
 !!! note "上游示例"
     本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../../index.md#upstream-kubejs)。
 
-下面是一个使用 CoilWorkableElectricMultiblockMachine 类和 pyrolysisSpeed 线圈速度修正的 Multiblock 示例。
+下面是一个使用 CoilWorkableElectricMultiblockMachine 类和 `GTRecipeModifiers.PYROLYSIS` 线圈速度修正的 Multiblock 示例。
 
 ### Multiblock 结构
 === "JavaScript"
@@ -24,7 +24,7 @@ title: "Coil Multiblock 示例"
             .recipeModifiers(
                 [
                     GTRecipeModifiers.PROCESSING,
-                    (machine, recipe) => GTRecipeModifiers.pyrolysisSpeed(machine, recipe)
+                    GTRecipeModifiers.PYROLYSIS
                 ]
             )
             .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
@@ -65,10 +65,11 @@ title: "Coil Multiblock 示例"
     ```java title="MultiMachines.java"
 
     public static final MultiblockMachineDefinition SUPERHEATED_PYROLYZING_OVEN = REGISTRATE
-            .multiblock("superheated_pyrolyzing_oven", (holder) -> new CoilWorkableElectricMultiblockMachine(holder))
+            .multiblock("superheated_pyrolyzing_oven",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(CoilWorkableElectricMultiblockMachine::new))
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.PYROLYSE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PROCESSING, GTRecipeModifiers::pyrolysisSpeed)
+            .recipeModifiers(GTRecipeModifiers.PROCESSING, GTRecipeModifiers.PYROLYSIS)
             .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
             .pattern(definition -> FactoryBlockPattern.start()
                 .aisle("BBCCCBB", "BBCDCBB", "BBCCCBB", "BBCCCBB", "BBEEEBB", "BBEEEBB")

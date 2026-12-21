@@ -71,7 +71,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
 
     private static final int DURATION_PERCENT = 150;
     private static final int MAX_EUT = 32;
-    public static final RecipeModifier PROCESSING = GTRecipeModifiers.PARALLEL.tips(
+    public static final RecipeModifier PROCESSING = new RecipeModifier.Described(GTRecipeModifiers.PARALLEL,
             REGISTRATE.tips("steam_parallel", (tips, text) -> {
                 var capacity = text.template(lang -> lang.source("Built-in parallels up to %s")
                         .translation(MinecraftLocale.ZH_CN, "自带并行上限为 %s"));

@@ -23,13 +23,16 @@ title: 超频与并行
 ??? example "让一个机型使用超损超频，并允许亚刻并行"
 
     ```java
-    private static final OverclockingLogic OVERCLOCK = OverclockingLogic.HIGH_LOSS.withSubtick();
+    public static final MachineFactory FACTORY = new MachineFactory(
+            MyReactor::new, OverclockingLogic.HIGH_LOSS.withSubtick());
 
     @Override
     public OverclockingLogic getOverclock() {
-        return OVERCLOCK;
+        return FACTORY.overclock();
     }
     ```
+
+    注册这个多方块时传入 `MyReactor.FACTORY`。构造方法和超频参数都放在机型类里，注册时直接生成提示。子类沿用相同规则时可以写 `MyReactor.FACTORY.withConstructor(MyOtherReactor::new)`。
 
     也可以使用 `new OverclockingLogic(8, 3, false)` 让每档耗电变成 8 倍、速度变成 3 倍，在 1 Tick 停止。两个倍率使用正整数。配置放在机型的静态常量中。
 
@@ -76,11 +79,20 @@ title: 超频与并行
 ??? example "工业熔炉按线圈等级决定每条线程的并行上限"
 
     ```java
+    private static final TierEffect<MultiSmelterMachine> PARALLELS =
+            ICoilType.SMELTING.from(MultiSmelterMachine::getCoilType);
+    public static final MachineFactory FACTORY = new MachineFactory(
+            MultiSmelterMachine::new, OverclockingLogic.LOSSY, PARALLELS.tips());
+
     @Override
     public long getMaxParallels() {
-        return 32L * getCoilType().getLevel();
+        return PARALLELS.value(this);
     }
     ```
+
+同一个等级类型的计算和提示放在一起。例如 `ICoilType.SMELTING` 定义每级 32 并行，`from` 指定机型从哪里取线圈。线圈物品、主机设置和加工过程都读取这条规则。热解炉和裂化机直接使用 `GTRecipeModifiers.PYROLYSIS` 和 `GTRecipeModifiers.CRACKING`，修改器会带上对应的线圈提示。
+
+多方块的物品提示直接显示加工规则。结构允许的并行控制仓、超线程仓和激光输入、输出由候选位置决定，只有附属结构提供的能力会单独标明所需结构。按住 Shift 只补充主结构的尺寸。
 
 `getConfiguredParallelLimit()` 返回本次可请求的上限。物料、输出空间和功率进一步限制可运行的份数。需要特殊耗时或耗能公式时覆写 `parallelModifier(recipe, parallels)`。工业熔炉以线圈的完整处理能力计算耗时，调低设置不会改变线圈性能。
 
@@ -108,14 +120,19 @@ title: 超频与并行
     假设机型声明了名为 `processing` 的子结构，匹配时每个重复段记录一次 `section`，并在 `tier` 中写入等级。下面的公式让每段增加与等级相同的线程数。仓室提供 4 条、子结构有 3 段且等级为 2 时，总数为 10。
 
     ```java
+    private static final TierEffect<MultiblockControllerMachine> EXTRA_THREADS = TierEffect.whenFormed(
+            "processing", facts -> (long) facts.count("section") * facts.getInt("tier"),
+            REGISTRATE.tips("processing_threads", (tips, text) -> tips.line(TipRole.BONUS,
+                    text.line(lang -> lang.source("Each processing section adds one thread per tier.")
+                            .translation(MinecraftLocale.ZH_CN, "加工结构每段每级增加 1 条线程。")))));
+
     @Override
     public long getMaxThreads() {
-        long supplied = super.getMaxThreads();
-        if (!isStructureFormed("processing")) return supplied;
-        var facts = getMultiblockState("processing").getFacts();
-        return supplied + (long) facts.count("section") * facts.getInt("tier");
+        return EXTRA_THREADS.addTo(super.getMaxThreads(), this);
     }
     ```
+
+    将 `EXTRA_THREADS.tips()` 传给机型的 `MachineFactory`。子结构未成型时贡献为 0，`addTo` 保留仓室提供的额度，合计最多为 `Long.MAX_VALUE`。同样的规则可以在 `getMaxParallels()` 中使用。若机型直接决定总上限，可用 `value(this)` 读取结果，确保最终上限至少为 1。
 
 `RecipeLogic.threadCount()` 返回可开工的总额度，`allocatedThreads()` 返回实际持有的任务槽数。遍历时使用后者作为 `thread(index)` 的上界，索引从 0 开始。线程上限调低后，尚未完成的任务继续占用额度，超出的槽位在交付完成后回收。
 

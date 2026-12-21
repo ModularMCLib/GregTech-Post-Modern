@@ -75,7 +75,6 @@ import it.unimi.dsi.fastutil.Pair;
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -1090,22 +1089,16 @@ public class GTMachineUtils {
 
     public static TipSpec workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,
                                          long tankCapacity, boolean input) {
-        var tooltipComponents = new ObjectArrayList<Component>(3);
-        tooltipComponents.add(input ?
-                Component.translatable("gtpm.universal.tooltip.voltage_in",
-                        NumberUtils.formatGrouped(voltage), GTValues.VNF[tier]) :
-                Component.translatable("gtpm.universal.tooltip.voltage_out",
-                        NumberUtils.formatGrouped(voltage), GTValues.VNF[tier]));
-        tooltipComponents.add(Component.translatable(
-                "gtpm.universal.tooltip.energy_storage_capacity",
-                NumberUtils.formatGrouped(energyCapacity)));
+        var tips = TipSpec.builder()
+                .line(TipRole.STAT, Component.translatable(input ? "gtpm.universal.tooltip.voltage_in" :
+                        "gtpm.universal.tooltip.voltage_out", NumberUtils.formatGrouped(voltage), GTValues.VNF[tier]))
+                .line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
+                        NumberUtils.formatGrouped(energyCapacity)));
         if (recipeType.getMaxInputs(FluidRecipeCapability.CAP) > 0 ||
                 recipeType.getMaxOutputs(FluidRecipeCapability.CAP) > 0) {
-            tooltipComponents.add(Component.translatable(
-                    "gtpm.universal.tooltip.fluid_storage_capacity",
+            tips.line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.fluid_storage_capacity",
                     NumberUtils.formatGrouped(tankCapacity)));
         }
-        var tips = TipSpec.builder().lines(TipRole.STAT, tooltipComponents.toArray(Component[]::new));
         if (input) tips.include(SimpleTieredMachine.OVERCLOCK.tips());
         return tips.build();
     }

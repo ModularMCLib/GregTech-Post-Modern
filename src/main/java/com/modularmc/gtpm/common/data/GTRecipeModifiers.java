@@ -71,8 +71,8 @@ public class GTRecipeModifiers {
             .apply(GTMedicalConditions.CARBON_MONOXIDE_POISONING, 1000);
 
     public static final RecipeModifier PARALLEL = GTRecipeModifiers::parallel;
-    public static final RecipeModifier BATCH_MODE = ((RecipeModifier) GTRecipeModifiers::batchMode)
-            .tips(REGISTRATE.tips("recipe_modifier.batch_mode", (tips, text) -> tips.line(
+    public static final RecipeModifier BATCH_MODE = new RecipeModifier.Described(GTRecipeModifiers::batchMode,
+            REGISTRATE.tips("recipe_modifier.batch_mode", (tips, text) -> tips.line(
                     TipRole.SUPPORTED, text.line(line -> line
                             .source("Supports batch processing")
                             .translation(MinecraftLocale.ZH_CN, "支持批处理")))));
@@ -109,15 +109,14 @@ public class GTRecipeModifiers {
         return ModifierFunction.IDENTITY;
     }
 
-    public static ModifierFunction crackerDiscount(MetaMachine machine, GTRecipe recipe) {
-        var coil = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType();
-        double multiplier = coil.crackingPower();
+    public static final RecipeModifier CRACKING = new RecipeModifier.Described((machine, recipe) -> {
+        double multiplier = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType().crackingPower();
         return multiplier == 1 ? ModifierFunction.IDENTITY :
                 ModifierFunction.builder().eutMultiplier(multiplier).build();
-    }
+    }, ICoilType.CRACKING.tips());
 
-    public static ModifierFunction pyrolysisSpeed(MetaMachine machine, GTRecipe recipe) {
+    public static final RecipeModifier PYROLYSIS = new RecipeModifier.Described((machine, recipe) -> {
         var coil = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType();
         return ModifierFunction.builder().durationMultiplier(100.0 / ICoilType.PYROLYSIS.value(coil)).build();
-    }
+    }, ICoilType.PYROLYSIS.tips());
 }

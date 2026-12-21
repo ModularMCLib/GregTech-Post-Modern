@@ -5,9 +5,12 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.multiblock.TierEffect;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.lookup.RecipeSearch;
+import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.GCYMMachines;
 import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
@@ -259,6 +262,9 @@ public class RecipeThreadTest {
 
     private static final class TestMachine extends WorkableElectricMultiblockMachine {
 
+        private static final TierEffect<MultiblockControllerMachine> EXTRA_THREADS = TierEffect.whenFormed(
+                DEFAULT_STRUCTURE, facts -> facts.getOrDefault("sections", 1L) - 1, TipSpec.EMPTY);
+
         private final NotifiableEnergyContainer energy = attachTrait(
                 NotifiableEnergyContainer.receiverContainer(64, 4, 1));
         private final CountingInput input = attachTrait(new CountingInput());
@@ -278,8 +284,7 @@ public class RecipeThreadTest {
 
         @Override
         public long getMaxThreads() {
-            long sections = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("sections", 1L);
-            return super.getMaxThreads() + (sections - 1);
+            return EXTRA_THREADS.addTo(super.getMaxThreads(), this);
         }
 
         @Override

@@ -49,11 +49,7 @@ public interface RecipeModifier {
         return TipSpec.EMPTY;
     }
 
-    /** Return a separate declaration so sharing a modifier never leaks tips across machine types. */
-    default RecipeModifier tips(TipSpec description) {
-        return new Described(this, description);
-    }
-
+    /** Keeps the description local to this use of a shared modifier. */
     record Described(RecipeModifier modifier, TipSpec tips) implements RecipeModifier {
 
         @Override

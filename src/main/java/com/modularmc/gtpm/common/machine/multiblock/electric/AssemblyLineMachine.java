@@ -34,6 +34,11 @@ public class AssemblyLineMachine extends WorkableElectricMultiblockMachine imple
 
     public static final MachineFactory FACTORY = new MachineFactory(AssemblyLineMachine::new, OverclockingLogic.LOSSY);
 
+    @Override
+    public OverclockingLogic getOverclock() {
+        return FACTORY.overclock();
+    }
+
     @Accessors(fluent = true)
     @Getter
     @SaveField

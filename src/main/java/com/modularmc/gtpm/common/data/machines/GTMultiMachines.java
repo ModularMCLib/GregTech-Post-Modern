@@ -16,13 +16,13 @@ import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
+import com.modularmc.gtpm.api.multiblock.TierEffect;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.client.renderer.machine.*;
 import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.block.BoilerFireboxType;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
-import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.*;
@@ -51,7 +51,9 @@ import appeng.api.networking.pathing.ChannelMode;
 import appeng.core.AEConfig;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 
 import static com.modularmc.gtpm.api.GTValues.*;
 import static com.modularmc.gtpm.api.multiblock.util.RelativeDirection.*;
@@ -347,20 +349,14 @@ public class GTMultiMachines {
                     .translation(MinecraftLocale.ZH_CN, "热解炉"))
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.PYROLYSE_RECIPES)
-            .recipeModifiers(PROCESSING, GTRecipeModifiers::pyrolysisSpeed, BATCH_MODE)
+            .recipeModifiers(PROCESSING, PYROLYSIS, BATCH_MODE)
             .appearanceBlock(MACHINE_CASING_ULV)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
             .workableCasingModel(GTPM.id("block/casings/voltage/ulv/side"),
                     GTPM.id("block/multiblock/pyrolyse_oven"))
-            .tips(ICoilType.PYROLYSIS.tips())
-            .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.pyrolyse_oven.speed",
-                            ICoilType.PYROLYSIS.value(coilMachine.getCoilType())));
-                }
-            })
+            .additionalDisplay(coilStat(ICoilType.PYROLYSIS, "gtpm.multiblock.pyrolyse_oven.speed"))
             .register();
 
     public static final MultiblockMachineDefinition MULTI_SMELTER = REGISTRATE
@@ -398,20 +394,14 @@ public class GTMultiMachines {
                     .translation(MinecraftLocale.ZH_CN, "裂化机"))
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.CRACKING_RECIPES)
-            .recipeModifiers(PROCESSING, GTRecipeModifiers::crackerDiscount, BATCH_MODE)
+            .recipeModifiers(PROCESSING, CRACKING, BATCH_MODE)
             .appearanceBlock(CASING_STAINLESS_CLEAN)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_clean_stainless_steel"),
                     GTPM.id("block/multiblock/cracking_unit"))
-            .tips(ICoilType.CRACKING.tips())
-            .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.cracking_unit.energy",
-                            ICoilType.CRACKING.value(coilMachine.getCoilType())));
-                }
-            })
+            .additionalDisplay(coilStat(ICoilType.CRACKING, "gtpm.multiblock.cracking_unit.energy"))
             .register();
 
     public static final MultiblockMachineDefinition DISTILLATION_TOWER = REGISTRATE
@@ -902,6 +892,16 @@ public class GTMultiMachines {
                     .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::createCentralMonitorRender)))
             .hasBER(true)
             .register();
+
+    private static BiConsumer<MultiblockControllerMachine, List<Component>> coilStat(TierEffect<ICoilType> effect,
+                                                                                     String key) {
+        return (controller, lines) -> {
+            if (controller.isFormed()) {
+                var coil = ((CoilWorkableElectricMultiblockMachine) controller).getCoilType();
+                lines.add(Component.translatable(key, effect.value(coil)));
+            }
+        };
+    }
 
     public static void init() {}
 }
