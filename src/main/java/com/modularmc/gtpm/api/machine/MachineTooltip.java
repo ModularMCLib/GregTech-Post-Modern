@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.StructureTooltip;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
-import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
@@ -53,10 +52,8 @@ public final class MachineTooltip {
         TipSpec.Builder tips = TipSpec.builder();
         if (definition instanceof MultiblockMachineDefinition multiblock) {
             tips.deferred(context -> CACHE.get().structureTips(multiblock));
-        } else {
-            RecipeModifier.collectTips(definition.getRecipeModifier(),
-                    new RecipeModifier.TipContext(definition, ability -> false), tips);
         }
+        tips.include(definition.getRecipeModifier().tips());
         GTRecipeType[] recipeTypes = definition.getRecipeTypes();
         if (recipeTypes.length != 0) {
             var types = new ObjectLinkedOpenHashSet<GTRecipeType>();
@@ -88,10 +85,7 @@ public final class MachineTooltip {
     }
 
     private TipSpec describeStructure(MultiblockMachineDefinition definition) {
-        var structure = StructureTooltip.collect(definition, blockAbilities);
-        var tips = TipSpec.builder().include(structure.tips());
-        RecipeModifier.collectTips(definition.getRecipeModifier(),
-                new RecipeModifier.TipContext(definition, structure.abilities()::contains), tips);
+        var tips = TipSpec.builder().include(StructureTooltip.collect(definition, blockAbilities));
         String main = MultiblockControllerMachine.DEFAULT_STRUCTURE;
         if (definition.getStructureNames().contains(main)) {
             MultiBlockPattern pattern = definition.getPattern(main);

@@ -1,7 +1,10 @@
 package com.modularmc.gtpm.common.machine.multiblock.electric;
 
+import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
+import com.modularmc.gtpm.api.machine.MachineFactory;
 import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 
@@ -16,6 +19,9 @@ import java.util.List;
 
 @NullMarked
 public class ElectricBlastFurnaceMachine extends CoilWorkableElectricMultiblockMachine {
+
+    public static final MachineFactory FACTORY = new MachineFactory(ElectricBlastFurnaceMachine::new,
+            ProcessingMultiblockMachine.FACTORY.overclock(), ICoilType.BLAST_FURNACE);
 
     public ElectricBlastFurnaceMachine(BlockEntityCreationInfo info) {
         super(info);

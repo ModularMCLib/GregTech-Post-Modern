@@ -14,8 +14,6 @@ import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.tooltip.TipRole;
-import com.modularmc.gtpm.api.tooltip.TipSlot;
-import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
@@ -45,34 +43,8 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                })
 public class GTRecipeModifiers {
 
-    private static final TipSpec PERFECT_TIP = REGISTRATE.tips("recipe_modifier.perfect_overclock",
-            (tips, text) -> tips.line(
-                    TipSlot.MODIFIERS, TipRole.STAT, text.line(line -> line
-                            .source("Perfect overclocking")
-                            .translation(MinecraftLocale.ZH_CN, "无损超频"))));
-    private static final TipSpec PERFECT_SUBTICK_TIP = REGISTRATE.tips("recipe_modifier.perfect_subtick",
-            (tips, text) -> tips.line(
-                    TipSlot.MODIFIERS, TipRole.STAT, text.line(line -> line
-                            .source("Perfect sub-tick overclocking")
-                            .translation(MinecraftLocale.ZH_CN, "无损亚刻超频"))));
-    private static final TipSpec LOSSY_SUBTICK_TIP = REGISTRATE.tips("recipe_modifier.non_perfect_subtick",
-            (tips, text) -> tips.line(
-                    TipSlot.MODIFIERS, TipRole.STAT, text.line(line -> line
-                            .source("Non-perfect sub-tick overclocking")
-                            .translation(MinecraftLocale.ZH_CN, "有损亚刻超频"))));
-
     private static final RecipeModifier OVERCLOCK = (machine, recipe) -> machine instanceof IOverclockMachine electric ?
             electric.overclockRecipe(recipe) : ModifierFunction.IDENTITY;
-
-    // Structure tooltips are cached by definition. Only the mode is retained, never a block entity.
-    private static TipSpec overclockTip(RecipeModifier.TipContext context) {
-        var definition = context.definition();
-        var machine = definition.getBlockEntityType().create(BlockPos.ZERO, definition.defaultBlockState());
-        if (!(machine instanceof IOverclockMachine electric)) return TipSpec.EMPTY;
-        var mode = electric.getOverclock();
-        if (mode.power() == mode.speed()) return mode.subtick() ? PERFECT_SUBTICK_TIP : PERFECT_TIP;
-        return mode.subtick() ? LOSSY_SUBTICK_TIP : TipSpec.EMPTY;
-    }
 
     public static final BiFunction<MedicalCondition, Integer, RecipeModifier> ENVIRONMENT_REQUIREMENT = Util
             .memoize((condition, maxAllowedStrength) -> (machine, recipe) -> {
@@ -106,10 +78,9 @@ public class GTRecipeModifiers {
                             .translation(MinecraftLocale.ZH_CN, "支持批处理")))));
 
     public static final RecipeModifier PROCESSING = new RecipeModifierList(PARALLEL, OVERCLOCK);
-    public static final RecipeModifier BATCH_PROCESSING = new RecipeModifierList(PARALLEL, OVERCLOCK, BATCH_MODE)
-            .tips(GTRecipeModifiers::overclockTip);
+    public static final RecipeModifier BATCH_PROCESSING = new RecipeModifierList(PARALLEL, OVERCLOCK, BATCH_MODE);
     public static final RecipeModifier CLEAN_BATCH_PROCESSING = new RecipeModifierList(
-            DEFAULT_ENVIRONMENT_REQUIREMENT, PARALLEL, OVERCLOCK, BATCH_MODE).tips(GTRecipeModifiers::overclockTip);
+            DEFAULT_ENVIRONMENT_REQUIREMENT, PARALLEL, OVERCLOCK, BATCH_MODE);
 
     private static ModifierFunction parallel(MetaMachine machine, GTRecipe recipe) {
         var host = (IRecipeLogicMachine) machine;

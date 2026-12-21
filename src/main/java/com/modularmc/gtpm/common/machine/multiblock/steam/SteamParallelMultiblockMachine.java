@@ -24,7 +24,10 @@ import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
+import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
+import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.common.data.GTMaterials;
+import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -50,6 +53,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
+import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
+
 @TransVariants(keyPrefix = "gtpm.multiblock.steam",
                value = {
                        @Variant(id = "low_steam",
@@ -63,6 +68,21 @@ import java.util.List;
        source = "Performing up to %d Recipes in Parallel",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "同时处理至多%d个配方"))
 public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine implements IUIMachine {
+
+    private static final int DURATION_PERCENT = 150;
+    private static final int MAX_EUT = 32;
+    public static final RecipeModifier PROCESSING = GTRecipeModifiers.PARALLEL.tips(
+            REGISTRATE.tips("steam_parallel", (tips, text) -> {
+                var capacity = text.template(lang -> lang.source("Built-in parallels up to %s")
+                        .translation(MinecraftLocale.ZH_CN, "自带并行上限为 %s"));
+                tips.dynamicLine(TipRole.BONUS, context -> capacity.component(
+                        context.machine() instanceof SteamParallelMultiblockMachine steam ?
+                                steam.getMaxParallels() : configuredParallels()));
+                tips.line(TipRole.STAT, text.line(lang -> lang.source("Duration ×%s%% · up to %s EU/t in total")
+                        .translation(MinecraftLocale.ZH_CN, "耗时 ×%s%% · 总功耗上限 %s EU/t"), DURATION_PERCENT, MAX_EUT));
+                tips.line(TipRole.REQUIREMENT, text.line(lang -> lang.source("Accepts recipes up to LV")
+                        .translation(MinecraftLocale.ZH_CN, "配方电压等级最高为 LV")));
+            }));
 
     @Getter
     private final long maxParallels;
@@ -80,7 +100,11 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
     }
 
     public SteamParallelMultiblockMachine(BlockEntityCreationInfo info) {
-        this(info, GTPMConfigHolder.INSTANCE.machines.steamMultiParallelAmount);
+        this(info, configuredParallels());
+    }
+
+    private static long configuredParallels() {
+        return GTPMConfigHolder.INSTANCE.machines.steamMultiParallelAmount;
     }
 
     @Override
@@ -120,10 +144,11 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         // EUt (not steam) = (4/3) * (2/3) * parallels * base EUt, up to a max of 32 EUt
         long eut = recipe.getInputEUt();
         if (eut <= 0) return ModifierFunction.NULL;
-        double eutMultiplier = (eut * 0.8888 * parallelAmount <= 32) ? (0.8888 * parallelAmount) : (32.0 / eut);
+        double eutMultiplier = (eut * 0.8888 * parallelAmount <= MAX_EUT) ? (0.8888 * parallelAmount) :
+                (double) MAX_EUT / eut;
         return ModifierFunction.builder()
                 .modifyAllContents(ContentModifier.multiplier(parallelAmount))
-                .durationMultiplier(1.5)
+                .durationMultiplier(DURATION_PERCENT / 100.0)
                 .eutMultiplier(eutMultiplier)
                 .parallels(parallelAmount)
                 .build();

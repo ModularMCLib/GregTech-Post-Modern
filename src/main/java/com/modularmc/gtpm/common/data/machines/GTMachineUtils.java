@@ -27,6 +27,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.api.registry.registrate.MultiblockMachineBuilder;
+import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.renderer.machine.*;
 import com.modularmc.gtpm.common.block.BoilerFireboxType;
@@ -325,7 +326,7 @@ public class GTMachineUtils {
                             .rotationState(RotationState.NON_Y_AXIS)
                             .recipeType(recipeType)
                             .workableTieredHullModel(GTPM.id("block/machines/" + name))
-                            .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
+                            .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
                                     tankScalingFunction.applyAsInt(tier), true))
                             .register();
                 },
@@ -529,7 +530,7 @@ public class GTMachineUtils {
                         .addOutputLimit(ItemRecipeCapability.CAP, 0)
                         .addOutputLimit(FluidRecipeCapability.CAP, 0)
                         .simpleGeneratorModel(GTPM.id("block/generators/" + name))
-                        .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
+                        .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
                                 tankScalingFunction.applyAsInt(tier), false))
                         .register(),
                 tiers);
@@ -1087,8 +1088,8 @@ public class GTMachineUtils {
         return environmentRequirement(GTMedicalConditions.CARBON_MONOXIDE_POISONING);
     }
 
-    public static Component[] workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,
-                                             long tankCapacity, boolean input) {
+    public static TipSpec workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,
+                                         long tankCapacity, boolean input) {
         var tooltipComponents = new ObjectArrayList<Component>(3);
         tooltipComponents.add(input ?
                 Component.translatable("gtpm.universal.tooltip.voltage_in",
@@ -1104,7 +1105,9 @@ public class GTMachineUtils {
                     "gtpm.universal.tooltip.fluid_storage_capacity",
                     NumberUtils.formatGrouped(tankCapacity)));
         }
-        return tooltipComponents.toArray(Component[]::new);
+        var tips = TipSpec.builder().lines(TipRole.STAT, tooltipComponents.toArray(Component[]::new));
+        if (input) tips.include(SimpleTieredMachine.OVERCLOCK.tips());
+        return tips.build();
     }
 
     public static void init() {}

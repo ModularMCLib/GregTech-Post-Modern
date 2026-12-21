@@ -11,17 +11,14 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectSet
-import it.unimi.dsi.fastutil.objects.ObjectSets
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet
 import org.jetbrains.annotations.ApiStatus
 
 /** Collects tooltip contributions from position rules that offer usable candidates. */
 class StructureTooltip private constructor(val definition: MultiblockMachineDefinition, private val blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>) {
-	private val abilities = ObjectLinkedOpenHashSet<PartAbility>()
 	private val included = ReferenceOpenHashSet<TipSpec>()
 	private val tips = TipSpec.builder()
 
@@ -30,7 +27,7 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 	}
 
 	fun support(ability: PartAbility) {
-		if (abilities.add(ability)) include(ability.tips)
+		include(ability.tips)
 	}
 
 	private fun visit(pattern: PatternPredicate, states: ObjectSet<BlockState>? = null) {
@@ -94,13 +91,10 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 		blockAbilities[block]?.forEach(::support)
 	}
 
-	@JvmRecord
-	data class Summary(val abilities: ObjectSet<PartAbility>, val tips: TipSpec)
-
 	companion object {
 		@ApiStatus.Internal
 		@JvmStatic
-		fun collect(definition: MultiblockMachineDefinition, blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>): Summary {
+		fun collect(definition: MultiblockMachineDefinition, blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>): TipSpec {
 			val tooltip = StructureTooltip(definition, blockAbilities)
 			val visited = ReferenceOpenHashSet<PatternPredicate>()
 			fun read(name: String, target: StructureTooltip) {
@@ -121,7 +115,7 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 				val label = Component.translatableWithFallback(definition.id.toLanguageKey("structure", name), name)
 				tooltip.tips.group(Component.translatable("gtpm.tooltip.machine.requires_structure", label), extra)
 			}
-			return Summary(ObjectSets.unmodifiable(tooltip.abilities), tooltip.tips.build())
+			return tooltip.tips.build()
 		}
 	}
 }

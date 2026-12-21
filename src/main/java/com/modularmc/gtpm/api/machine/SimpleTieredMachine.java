@@ -43,9 +43,11 @@ import java.util.function.BiFunction;
 public class SimpleTieredMachine extends WorkableTieredMachine
                                  implements IFancyUIMachine, IHasCircuitSlot {
 
+    public static final OverclockingLogic OVERCLOCK = OverclockingLogic.LOSSY_SUBTICK;
+
     @Override
     public OverclockingLogic getOverclock() {
-        return OverclockingLogic.LOSSY_SUBTICK;
+        return OVERCLOCK;
     }
 
     @Getter

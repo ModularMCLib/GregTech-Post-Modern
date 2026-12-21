@@ -158,9 +158,6 @@ import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
                        @Variant(id = "machine.fusion_reactor.capacity",
                                 source = "§7Maximum Energy Storage: §e%sM EU",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7储能上限：§e%sM EU")),
-                       @Variant(id = "machine.fusion_reactor.overclocking",
-                                source = "Overclocks double energy and halve duration.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频时消耗两倍能量，工作时间减半")),
                        @Variant(id = "machine.miner.fluid_usage",
                                 source = "Uses §f%d mB/t §7of §f%s§7, doubled per overclock.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -289,7 +286,7 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition ELECTRIC_BLAST_FURNACE = REGISTRATE
-            .multiblock("electric_blast_furnace", ElectricBlastFurnaceMachine::new)
+            .multiblock("electric_blast_furnace", ElectricBlastFurnaceMachine.FACTORY)
             .localization(text -> text
                     .source("Electric Blast Furnace")
                     .translation(MinecraftLocale.ZH_CN, "电力高炉"))
@@ -309,7 +306,7 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition LARGE_CHEMICAL_REACTOR = REGISTRATE
-            .multiblock("large_chemical_reactor", LargeChemicalReactorMachine::new)
+            .multiblock("large_chemical_reactor", LargeChemicalReactorMachine.FACTORY)
             .localization(text -> text
                     .source("Large Chemical Reactor")
                     .translation(MinecraftLocale.ZH_CN, "大型化学反应釜"))
@@ -327,7 +324,7 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition IMPLOSION_COMPRESSOR = REGISTRATE
-            .multiblock("implosion_compressor", ProcessingMultiblockMachine::new)
+            .multiblock("implosion_compressor", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Implosion Compressor")
                     .translation(MinecraftLocale.ZH_CN, "聚爆压缩机"))
@@ -343,7 +340,8 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition PYROLYSE_OVEN = REGISTRATE
-            .multiblock("pyrolyse_oven", CoilWorkableElectricMultiblockMachine::new)
+            .multiblock("pyrolyse_oven",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(CoilWorkableElectricMultiblockMachine::new))
             .localization(text -> text
                     .source("Pyrolyse Oven")
                     .translation(MinecraftLocale.ZH_CN, "热解炉"))
@@ -366,14 +364,13 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition MULTI_SMELTER = REGISTRATE
-            .multiblock("multi_smelter", MultiSmelterMachine::new)
+            .multiblock("multi_smelter", MultiSmelterMachine.FACTORY)
             .localization(text -> text
                     .source("Multi Smelter")
                     .translation(MinecraftLocale.ZH_CN, "工业熔炉"))
             .rotationState(RotationState.ALL)
             .recipeTypes(GTRecipeTypes.FURNACE_RECIPES, GTRecipeTypes.ALLOY_SMELTER_RECIPES)
             .recipeModifier(BATCH_PROCESSING, true)
-            .tips(ICoilType.SMELTING.tips())
             .appearanceBlock(CASING_INVAR_HEATPROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -394,7 +391,8 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition CRACKER = REGISTRATE
-            .multiblock("cracker", CoilWorkableElectricMultiblockMachine::new)
+            .multiblock("cracker",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(CoilWorkableElectricMultiblockMachine::new))
             .localization(text -> text
                     .source("Cracker")
                     .translation(MinecraftLocale.ZH_CN, "裂化机"))
@@ -417,7 +415,8 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition DISTILLATION_TOWER = REGISTRATE
-            .multiblock("distillation_tower", DistillationTowerMachine::new)
+            .multiblock("distillation_tower",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(DistillationTowerMachine::new))
             .localization(text -> text
                     .source("Distillation Tower")
                     .translation(MinecraftLocale.ZH_CN, "蒸馏塔"))
@@ -436,7 +435,7 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition VACUUM_FREEZER = REGISTRATE
-            .multiblock("vacuum_freezer", ProcessingMultiblockMachine::new)
+            .multiblock("vacuum_freezer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Vacuum Freezer")
                     .translation(MinecraftLocale.ZH_CN, "真空冷冻机"))
@@ -452,7 +451,7 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition ASSEMBLY_LINE = REGISTRATE
-            .multiblock("assembly_line", AssemblyLineMachine::new)
+            .multiblock("assembly_line", AssemblyLineMachine.FACTORY)
             .localization(text -> text
                     .source("Assembly Line")
                     .translation(MinecraftLocale.ZH_CN, "装配线"))
@@ -504,7 +503,7 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .appearanceBlock(CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.MACERATOR_RECIPES)
-            .recipeModifier(PARALLEL, true)
+            .recipeModifier(SteamParallelMultiblockMachine.PROCESSING, true)
             .addOutputLimit(ItemRecipeCapability.CAP, 1)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -521,7 +520,7 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .appearanceBlock(CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.FURNACE_RECIPES)
-            .recipeModifier(PARALLEL, true)
+            .recipeModifier(SteamParallelMultiblockMachine.PROCESSING, true)
             .addOutputLimit(ItemRecipeCapability.CAP, 1)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -543,10 +542,10 @@ public class GTMultiMachines {
                                     "核聚变反应堆控制电脑 MK-" + romanNumeral(tier - 5)))
                     .recipeType(GTRecipeTypes.FUSION_RECIPES)
                     .recipeModifier(CLEAN_BATCH_PROCESSING)
+                    .tips(FusionReactorMachine.FUSION_OC.tips())
                     .tooltips(
                             Component.translatable("gtpm.machine.fusion_reactor.capacity",
                                     FusionReactorMachine.calculateEnergyStorageFactor(tier, 16) / 1000000L),
-                            Component.translatable("gtpm.machine.fusion_reactor.overclocking"),
                             Component.translatable("gtpm.multiblock.%s_fusion_reactor.description"
                                     .formatted(VN[tier].toLowerCase(Locale.ROOT))))
                     .appearanceBlock(() -> FusionReactorMachine.getCasingState(tier))

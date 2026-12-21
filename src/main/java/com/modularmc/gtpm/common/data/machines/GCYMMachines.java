@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
@@ -97,7 +96,8 @@ public class GCYMMachines {
             tiersBetween(UV, MAX));
 
     public final static MultiblockMachineDefinition LARGE_MACERATION_TOWER = REGISTRATE
-            .multiblock("large_maceration_tower", LargeMacerationTowerMachine::new)
+            .multiblock("large_maceration_tower",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(LargeMacerationTowerMachine::new))
             .localization(text -> text
                     .source("Large Maceration Tower")
                     .translation(MinecraftLocale.ZH_CN, "大型研磨塔"))
@@ -113,7 +113,8 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CHEMICAL_BATH = REGISTRATE
-            .multiblock("large_chemical_bath", LargeChemicalBathMachine::new)
+            .multiblock("large_chemical_bath",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(LargeChemicalBathMachine::new))
             .localization(text -> text
                     .source("Large Chemical Bath")
                     .translation(MinecraftLocale.ZH_CN, "大型化学浸洗机"))
@@ -132,7 +133,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CENTRIFUGE = REGISTRATE
-            .multiblock("large_centrifuge", ProcessingMultiblockMachine::new)
+            .multiblock("large_centrifuge", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Centrifugal Unit")
                     .translation(MinecraftLocale.ZH_CN, "大型离心机组"))
@@ -148,7 +149,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_MIXER = REGISTRATE
-            .multiblock("large_mixer", LargeMixerMachine::new)
+            .multiblock("large_mixer", ProcessingMultiblockMachine.FACTORY.withConstructor(LargeMixerMachine::new))
             .localization(text -> text
                     .source("Large Mixing Vessel")
                     .translation(MinecraftLocale.ZH_CN, "大型搅拌罐"))
@@ -167,7 +168,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ELECTROLYZER = REGISTRATE
-            .multiblock("large_electrolyzer", ProcessingMultiblockMachine::new)
+            .multiblock("large_electrolyzer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Electrolysis Chamber")
                     .translation(MinecraftLocale.ZH_CN, "大型电解槽"))
@@ -183,7 +184,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ELECTROMAGNET = REGISTRATE
-            .multiblock("large_electromagnet", ProcessingMultiblockMachine::new)
+            .multiblock("large_electromagnet", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Electromagnet")
                     .translation(MinecraftLocale.ZH_CN, "大型电磁工厂"))
@@ -199,7 +200,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_PACKER = REGISTRATE
-            .multiblock("large_packer", ProcessingMultiblockMachine::new)
+            .multiblock("large_packer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Packaging Machine")
                     .translation(MinecraftLocale.ZH_CN, "大型打包机"))
@@ -215,7 +216,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ASSEMBLER = REGISTRATE
-            .multiblock("large_assembler", ProcessingMultiblockMachine::new)
+            .multiblock("large_assembler", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Assembling Factory")
                     .translation(MinecraftLocale.ZH_CN, "大型组装厂"))
@@ -234,7 +235,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CIRCUIT_ASSEMBLER = REGISTRATE
-            .multiblock("large_circuit_assembler", ProcessingMultiblockMachine::new)
+            .multiblock("large_circuit_assembler", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Circuit Assembling Facility")
                     .translation(MinecraftLocale.ZH_CN, "大型电路组装设施"))
@@ -253,7 +254,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ARC_SMELTER = REGISTRATE
-            .multiblock("large_arc_smelter", ProcessingMultiblockMachine::new)
+            .multiblock("large_arc_smelter", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Arc Smelter")
                     .translation(MinecraftLocale.ZH_CN, "大型电弧炉"))
@@ -269,7 +270,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ENGRAVING_LASER = REGISTRATE
-            .multiblock("large_engraving_laser", ProcessingMultiblockMachine::new)
+            .multiblock("large_engraving_laser", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Engraving Laser")
                     .translation(MinecraftLocale.ZH_CN, "大型激光蚀刻机"))
@@ -287,7 +288,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_SIFTING_FUNNEL = REGISTRATE
-            .multiblock("large_sifting_funnel", ProcessingMultiblockMachine::new)
+            .multiblock("large_sifting_funnel", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Sifting Funnel")
                     .translation(MinecraftLocale.ZH_CN, "大型筛选漏斗"))
@@ -303,11 +304,10 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition BLAST_ALLOY_SMELTER = REGISTRATE
-            .multiblock("alloy_blast_smelter", ElectricBlastFurnaceMachine::new)
+            .multiblock("alloy_blast_smelter", ElectricBlastFurnaceMachine.FACTORY)
             .localization(text -> text
                     .source("Alloy Blast Smelter")
                     .translation(MinecraftLocale.ZH_CN, "合金冶炼炉"))
-            .tips(ICoilType.BLAST_FURNACE)
             .rotationState(RotationState.ALL)
             .recipeType(ALLOY_BLAST_RECIPES)
             .appearanceBlock(CASING_HIGH_TEMPERATURE_SMELTING)
@@ -319,7 +319,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_AUTOCLAVE = REGISTRATE
-            .multiblock("large_autoclave", ProcessingMultiblockMachine::new)
+            .multiblock("large_autoclave", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Crystallization Chamber")
                     .translation(MinecraftLocale.ZH_CN, "大型高压结晶室"))
@@ -335,7 +335,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_MATERIAL_PRESS = REGISTRATE
-            .multiblock("large_material_press", ProcessingMultiblockMachine::new)
+            .multiblock("large_material_press", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Material Press")
                     .translation(MinecraftLocale.ZH_CN, "大型挤压机"))
@@ -351,7 +351,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_BREWER = REGISTRATE
-            .multiblock("large_brewer", ProcessingMultiblockMachine::new)
+            .multiblock("large_brewer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Brewing Vat")
                     .translation(MinecraftLocale.ZH_CN, "大型酿造厂"))
@@ -367,7 +367,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CUTTER = REGISTRATE
-            .multiblock("large_cutter", ProcessingMultiblockMachine::new)
+            .multiblock("large_cutter", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Cutting Saw")
                     .translation(MinecraftLocale.ZH_CN, "大型切割机"))
@@ -383,7 +383,8 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_DISTILLERY = REGISTRATE
-            .multiblock("large_distillery", DistillationTowerMachine::new)
+            .multiblock("large_distillery",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(DistillationTowerMachine::new))
             .localization(text -> text
                     .source("Large Fractionating Distillery")
                     .translation(MinecraftLocale.ZH_CN, "大型分馏蒸馏厂"))
@@ -402,7 +403,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_EXTRACTOR = REGISTRATE
-            .multiblock("large_extractor", ProcessingMultiblockMachine::new)
+            .multiblock("large_extractor", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Extraction Machine")
                     .translation(MinecraftLocale.ZH_CN, "大型提取机"))
@@ -418,7 +419,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_EXTRUDER = REGISTRATE
-            .multiblock("large_extruder", ProcessingMultiblockMachine::new)
+            .multiblock("large_extruder", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Extrusion Machine")
                     .translation(MinecraftLocale.ZH_CN, "大型压模机"))
@@ -434,7 +435,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_SOLIDIFIER = REGISTRATE
-            .multiblock("large_solidifier", ProcessingMultiblockMachine::new)
+            .multiblock("large_solidifier", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Solidification Array")
                     .translation(MinecraftLocale.ZH_CN, "大型固化阵列"))
@@ -450,7 +451,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_WIREMILL = REGISTRATE
-            .multiblock("large_wiremill", ProcessingMultiblockMachine::new)
+            .multiblock("large_wiremill", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Wire Factory")
                     .translation(MinecraftLocale.ZH_CN, "大型线材工厂"))
@@ -467,11 +468,10 @@ public class GCYMMachines {
 
     // spotless:off
     public static final MultiblockMachineDefinition ROTARY_HEARTH_FURNACE = REGISTRATE
-            .multiblock("rotary_hearth_furnace", ElectricBlastFurnaceMachine::new)
+            .multiblock("rotary_hearth_furnace", ElectricBlastFurnaceMachine.FACTORY)
             .localization(text -> text
                     .source("Rotary Hearth Furnace")
                     .translation(MinecraftLocale.ZH_CN, "转底炉"))
-            .tips(ICoilType.BLAST_FURNACE)
             .rotationState(RotationState.ALL)
             .recipeType(BLAST_RECIPES)
             .recipeModifier(BATCH_PROCESSING)
@@ -484,7 +484,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition MEGA_VACUUM_FREEZER = REGISTRATE
-            .multiblock("mega_vacuum_freezer", ProcessingMultiblockMachine::new)
+            .multiblock("mega_vacuum_freezer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Bulk Blast Chiller")
                     .translation(MinecraftLocale.ZH_CN, "巨型真空冷冻机"))

@@ -1,23 +1,13 @@
 package com.modularmc.gtpm.api.recipe.modifier;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
-import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
-import it.unimi.dsi.fastutil.objects.ObjectList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * Represents a function that returns a {@link ModifierFunction} given a {@link MetaMachine} and {@link GTRecipe}
@@ -54,56 +44,21 @@ public interface RecipeModifier {
         return getModifier(machine, recipe).apply(recipe);
     }
 
-    /** Adds a tooltip at declaration time and returns this modifier with its identity intact. */
-    default RecipeModifier tips(TipSpec tooltip) {
-        return tips(context -> tooltip);
+    /** Immutable description collected once at registration, without a machine instance. */
+    default TipSpec tips() {
+        return TipSpec.EMPTY;
     }
 
-    /** Registers a tooltip callback that reads the machine definition and its allowed part abilities. */
-    default RecipeModifier tips(Function<TipContext, TipSpec> tooltip) {
-        Tooltips.register(this, tooltip);
-        return this;
+    /** Return a separate declaration so sharing a modifier never leaks tips across machine types. */
+    default RecipeModifier tips(TipSpec description) {
+        return new Described(this, description);
     }
 
-    /** The structure abilities are available while composing a machine tooltip, including on an item stack. */
-    record TipContext(MachineDefinition definition, Predicate<PartAbility> supportsAbility) {
+    record Described(RecipeModifier modifier, TipSpec tips) implements RecipeModifier {
 
-        public boolean supports(PartAbility ability) {
-            return supportsAbility.test(ability);
-        }
-    }
-
-    static void collectTips(RecipeModifier modifier, TipContext context, TipSpec.Builder tips) {
-        Tooltips.collect(modifier, context, tips, new ReferenceOpenHashSet<>(), new ReferenceOpenHashSet<>());
-    }
-
-    final class Tooltips {
-
-        private static final Reference2ObjectOpenHashMap<RecipeModifier, ObjectList<Function<TipContext, TipSpec>>> ENTRIES = new Reference2ObjectOpenHashMap<>();
-
-        private Tooltips() {}
-
-        private static synchronized void register(RecipeModifier modifier, Function<TipContext, TipSpec> tooltip) {
-            var callbacks = new ObjectArrayList<>(get(modifier));
-            callbacks.add(tooltip);
-            ENTRIES.put(modifier, new ObjectImmutableList<>(callbacks));
-        }
-
-        private static synchronized ObjectList<Function<TipContext, TipSpec>> get(RecipeModifier modifier) {
-            return ENTRIES.getOrDefault(modifier, ObjectList.of());
-        }
-
-        private static void collect(RecipeModifier modifier, TipContext context, TipSpec.Builder tips,
-                                    ReferenceOpenHashSet<RecipeModifier> visited,
-                                    ReferenceOpenHashSet<TipSpec> included) {
-            if (!visited.add(modifier)) return;
-            for (var callback : get(modifier)) {
-                TipSpec tip = callback.apply(context);
-                if (included.add(tip)) tips.include(tip);
-            }
-            if (modifier instanceof RecipeModifierList list) {
-                for (RecipeModifier entry : list.getModifiers()) collect(entry, context, tips, visited, included);
-            }
+        @Override
+        public ModifierFunction getModifier(MetaMachine machine, GTRecipe recipe) {
+            return modifier.getModifier(machine, recipe);
         }
     }
 

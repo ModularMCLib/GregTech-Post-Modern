@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.gui.editor.EditableMachineUI;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MachineDefinition.BeforeWorkingPredicate;
+import com.modularmc.gtpm.api.machine.MachineFactory;
 import com.modularmc.gtpm.api.machine.MachineTooltip;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
@@ -164,7 +165,12 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         this.name = name;
         this.blockFactory = blockFactory;
         this.itemFactory = itemFactory;
-        this.blockEntityFactory = blockEntityFactory;
+        if (blockEntityFactory instanceof MachineFactory family) {
+            this.blockEntityFactory = family.constructor();
+            tips.include(family.overclock().tips()).include(family.tips());
+        } else {
+            this.blockEntityFactory = blockEntityFactory;
+        }
         this.definition = definition;
     }
 

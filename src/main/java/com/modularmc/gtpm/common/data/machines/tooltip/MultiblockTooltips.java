@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.data.machines.tooltip;
 
-import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 
@@ -12,8 +11,7 @@ public final class MultiblockTooltips {
 
     public static final TipSpec ELECTRIC_BLAST_FURNACE = REGISTRATE.tips("electric_blast_furnace", (tips, text) -> tips
             .line(TipRole.LORE, text.line(lang -> lang.source("Where's the electric smoker?")
-                    .translation(MinecraftLocale.ZH_CN, "电力高炉有了，那电力烟熏炉呢？")))
-            .include(ICoilType.BLAST_FURNACE));
+                    .translation(MinecraftLocale.ZH_CN, "电力高炉有了，那电力烟熏炉呢？"))));
 
     public static final TipSpec RESEARCH_STATION = REGISTRATE.tips("research_station", (tips, text) -> tips
             .line(TipRole.SUMMARY, text.line(lang -> lang.source("More than just a Multiblock Scanner")

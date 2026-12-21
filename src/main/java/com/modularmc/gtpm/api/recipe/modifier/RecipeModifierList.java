@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.recipe.modifier;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.tooltip.TipSpec;
 
 import lombok.Getter;
 import org.jspecify.annotations.NullMarked;
@@ -19,6 +20,13 @@ public final class RecipeModifierList implements RecipeModifier {
 
     public RecipeModifierList(RecipeModifier... modifiers) {
         this.modifiers = modifiers;
+    }
+
+    @Override
+    public TipSpec tips() {
+        var tips = TipSpec.builder();
+        for (var modifier : modifiers) tips.include(modifier.tips());
+        return tips.build();
     }
 
     @Override

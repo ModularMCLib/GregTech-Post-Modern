@@ -6,11 +6,13 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
+import com.modularmc.gtpm.api.machine.MachineFactory;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
+import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.handler.OrderedRecipeInput;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -29,6 +31,8 @@ import java.util.List;
 
 @NullMarked
 public class AssemblyLineMachine extends WorkableElectricMultiblockMachine implements OrderedRecipeInput {
+
+    public static final MachineFactory FACTORY = new MachineFactory(AssemblyLineMachine::new, OverclockingLogic.LOSSY);
 
     @Accessors(fluent = true)
     @Getter
