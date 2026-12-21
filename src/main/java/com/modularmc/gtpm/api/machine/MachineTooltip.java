@@ -38,16 +38,21 @@ public final class MachineTooltip {
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方类型：%s"))
     private static final String RECIPE_TYPES = "recipe_types";
 
-    private static final Reference2ObjectOpenHashMap<MultiblockMachineDefinition, TipSpec> STRUCTURES = new Reference2ObjectOpenHashMap<>();
-    private static final Reference2ObjectOpenHashMap<Block, ObjectList<PartAbility>> BLOCK_ABILITIES = new Reference2ObjectOpenHashMap<>();
-    private static long structureGeneration = Long.MIN_VALUE;
+    @Trans(source = "Requires %s", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要安装%s"))
+    private static final String REQUIRES_STRUCTURE = "requires_structure";
+
+    // Render and recipe viewer threads each cache only their own tooltips for the current pattern generation.
+    private static final ThreadLocal<MachineTooltip> CACHE = ThreadLocal.withInitial(MachineTooltip::new);
+    private final Reference2ObjectOpenHashMap<MultiblockMachineDefinition, TipSpec> structures = new Reference2ObjectOpenHashMap<>();
+    private final Reference2ObjectOpenHashMap<Block, ObjectList<PartAbility>> blockAbilities = new Reference2ObjectOpenHashMap<>();
+    private long structureGeneration = Long.MIN_VALUE;
 
     private MachineTooltip() {}
 
     public static TipSpec forDefinition(MachineDefinition definition) {
         TipSpec.Builder tips = TipSpec.builder();
         if (definition instanceof MultiblockMachineDefinition multiblock) {
-            tips.deferred(context -> structureTips(multiblock));
+            tips.deferred(context -> CACHE.get().structureTips(multiblock));
         } else {
             RecipeModifier.collectTips(definition.getRecipeModifier(),
                     new RecipeModifier.TipContext(definition, ability -> false), tips);
@@ -67,23 +72,23 @@ public final class MachineTooltip {
         return tips.build();
     }
 
-    private static synchronized TipSpec structureTips(MultiblockMachineDefinition definition) {
+    private TipSpec structureTips(MultiblockMachineDefinition definition) {
         long generation = StructurePatternRegistry.generation();
         if (structureGeneration != generation) {
-            STRUCTURES.clear();
-            BLOCK_ABILITIES.clear();
+            structures.clear();
+            blockAbilities.clear();
             for (PartAbility ability : PartAbility.values()) {
                 for (Block block : ability.getAllBlocks()) {
-                    BLOCK_ABILITIES.computeIfAbsent(block, ignored -> new ObjectArrayList<>()).add(ability);
+                    blockAbilities.computeIfAbsent(block, ignored -> new ObjectArrayList<>()).add(ability);
                 }
             }
             structureGeneration = generation;
         }
-        return STRUCTURES.computeIfAbsent(definition, MachineTooltip::describeStructure);
+        return structures.computeIfAbsent(definition, this::describeStructure);
     }
 
-    private static TipSpec describeStructure(MultiblockMachineDefinition definition) {
-        var structure = StructureTooltip.collect(definition, BLOCK_ABILITIES);
+    private TipSpec describeStructure(MultiblockMachineDefinition definition) {
+        var structure = StructureTooltip.collect(definition, blockAbilities);
         var tips = TipSpec.builder().include(structure.tips());
         RecipeModifier.collectTips(definition.getRecipeModifier(),
                 new RecipeModifier.TipContext(definition, structure.abilities()::contains), tips);

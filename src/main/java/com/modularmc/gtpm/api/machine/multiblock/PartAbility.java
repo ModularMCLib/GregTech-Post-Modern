@@ -160,8 +160,29 @@ public class PartAbility {
     public static final PartAbility MUFFLER = new PartAbility("muffler");
     public static final PartAbility TANK_VALVE = new PartAbility("tank_valve");
     public static final PartAbility PASSTHROUGH_HATCH = new PartAbility("passthrough_hatch");
-    public static final PartAbility HYPERTHREAD_HATCH = new PartAbility("hyperthread_hatch");
-    public static final PartAbility PARALLEL_HATCH = new PartAbility("parallel_hatch");
+    public static final PartAbility HYPERTHREAD_HATCH = new PartAbility("hyperthread_hatch")
+            .tips(REGISTRATE.tips("ability.hyperthread_hatch", (tips, text) -> tips.line(
+                    TipRole.SUPPORTED, text.line(lang -> lang
+                            .source("Supports a hyperthread hatch for independent recipes")
+                            .translation(MinecraftLocale.ZH_CN, "支持超线程仓，可同时运行多个配方")))));
+    public static final PartAbility PARALLEL_HATCH = new PartAbility("parallel_hatch")
+            .tips(REGISTRATE.tips("ability.parallel_hatch",
+                    (tips, text) -> {
+                        tips.line(TipRole.SUPPORTED, text.line(line -> line
+                                .source("Supports Parallel Control Hatches")
+                                .translation(MinecraftLocale.ZH_CN, "支持并行控制仓")));
+                        var selected = text.template(line -> line
+                                .source("Parallel recipes selected: %s")
+                                .translation(MinecraftLocale.ZH_CN, "当前设定的并行数：%s"));
+                        tips.dynamicLine(TipRole.DETAIL, context -> {
+                            if (context.machine() instanceof MultiblockControllerMachine controller &&
+                                    controller.isFormed()) {
+                                var hatch = controller.getParallelHatch();
+                                return hatch == null ? null : selected.component(hatch.getCurrentParallel());
+                            }
+                            return null;
+                        });
+                    }));
     public static final PartAbility INPUT_LASER = new PartAbility("input_laser")
             .tips(REGISTRATE.tips("ability.input_laser", (tips, text) -> tips.line(
                     TipRole.SUPPORTED, text.line(line -> line

@@ -7,7 +7,6 @@ import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
@@ -18,7 +17,6 @@ import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
-import com.modularmc.gtpm.common.data.machines.tooltip.MachineTooltips;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -100,26 +98,7 @@ public class GTRecipeModifiers {
     public static final RecipeModifier DEFAULT_ENVIRONMENT_REQUIREMENT = ENVIRONMENT_REQUIREMENT
             .apply(GTMedicalConditions.CARBON_MONOXIDE_POISONING, 1000);
 
-    private static final TipSpec PARALLEL_HATCH_TIPS = REGISTRATE.tips("recipe_modifier.parallel_hatch",
-            (tips, text) -> {
-                tips.line(TipRole.SUPPORTED, text.line(line -> line
-                        .source("Supports Parallel Control Hatches")
-                        .translation(MinecraftLocale.ZH_CN, "支持并行控制仓")));
-                tips.line(TipRole.DETAIL, MachineTooltips.parallelizable());
-                var selected = text.template(line -> line
-                        .source("Parallel recipes selected: %s")
-                        .translation(MinecraftLocale.ZH_CN, "当前设定的并行数：%s"));
-                tips.dynamicLine(TipRole.DETAIL, context -> {
-                    if (context.machine() instanceof MultiblockControllerMachine controller && controller.isFormed()) {
-                        var hatch = controller.getParallelHatch();
-                        return hatch == null ? null : selected.component(hatch.getCurrentParallel());
-                    }
-                    return null;
-                });
-            });
-
-    public static final RecipeModifier PARALLEL = ((RecipeModifier) GTRecipeModifiers::parallel)
-            .tips(context -> context.supports(PartAbility.PARALLEL_HATCH) ? PARALLEL_HATCH_TIPS : TipSpec.EMPTY);
+    public static final RecipeModifier PARALLEL = GTRecipeModifiers::parallel;
     public static final RecipeModifier BATCH_MODE = ((RecipeModifier) GTRecipeModifiers::batchMode)
             .tips(REGISTRATE.tips("recipe_modifier.batch_mode", (tips, text) -> tips.line(
                     TipRole.SUPPORTED, text.line(line -> line

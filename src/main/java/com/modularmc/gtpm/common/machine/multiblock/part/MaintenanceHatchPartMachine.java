@@ -377,16 +377,13 @@ public class MaintenanceHatchPartMachine extends TieredPartMachine
                         }
                         return null;
                     })
-                    .details(TipSpec.builder()
-                            .line(TipRole.DETAIL, example.component(min,
-                                    FormattingUtil.formatNumber2Places(timeMultiplierOf(MIN_DURATION_MULTIPLIER))))
-                            .line(TipRole.DETAIL, example.component(max,
-                                    FormattingUtil.formatNumber2Places(timeMultiplierOf(MAX_DURATION_MULTIPLIER))))
-                            .line(TipRole.DETAIL,
-                                    text.line(lang -> lang
-                                            .source("Shorter recipes increase the rate of maintenance checks")
-                                            .translation(MinecraftLocale.ZH_CN, "缩短配方耗时时，维护检查会更加频繁")))
-                            .build());
+                    .line(TipRole.DETAIL, example.component(min,
+                            FormattingUtil.formatNumber2Places(timeMultiplierOf(MIN_DURATION_MULTIPLIER))))
+                    .line(TipRole.DETAIL, example.component(max,
+                            FormattingUtil.formatNumber2Places(timeMultiplierOf(MAX_DURATION_MULTIPLIER))))
+                    .line(TipRole.DETAIL, text.line(lang -> lang
+                            .source("Shorter recipes increase the rate of maintenance checks")
+                            .translation(MinecraftLocale.ZH_CN, "缩短配方耗时时，维护检查会更加频繁")));
         }));
     }
 

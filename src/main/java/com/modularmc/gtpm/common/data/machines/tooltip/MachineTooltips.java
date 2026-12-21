@@ -116,11 +116,6 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                })
 public final class MachineTooltips {
 
-    @Trans(key = MachineTooltips.PARALLELIZABLE,
-           source = "Can parallelize with Parallel Control Hatches.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "通过并行控制仓让机器同时处理多个相同配方。"))
-    private static final String PARALLELIZABLE = "gtpm.multiblock.parallelizable.tooltip";
-
     @Trans(key = MachineTooltips.EXACTLY_ONE_ENERGY_HATCH,
            source = "§fAccepts Exactly §6One §fEnergy Hatch.",
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§f只允许有且仅有§6一个§f能源仓。"))
@@ -159,10 +154,6 @@ public final class MachineTooltips {
 
     public static Component singleEnergyHatch() {
         return Component.translatable(EXACTLY_ONE_ENERGY_HATCH);
-    }
-
-    public static Component parallelizable() {
-        return Component.translatable(PARALLELIZABLE);
     }
 
     @TransVariants(keyPrefix = "gtpm.machine",

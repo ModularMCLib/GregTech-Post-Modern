@@ -1,10 +1,12 @@
 package com.modularmc.gtpm.api.multiblock.structurepredicate
 
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.tooltip.TipSpec
 
+import net.minecraft.network.chat.Component
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 
@@ -101,10 +103,23 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 		fun collect(definition: MultiblockMachineDefinition, blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>): Summary {
 			val tooltip = StructureTooltip(definition, blockAbilities)
 			val visited = ReferenceOpenHashSet<PatternPredicate>()
-			for (name in definition.structureOrder) {
+			fun read(name: String, target: StructureTooltip) {
+				visited.clear()
 				for (predicate in definition.getPattern(name).getAllPredicates()) {
-					if (visited.add(predicate)) tooltip.visit(predicate)
+					if (visited.add(predicate)) target.visit(predicate)
 				}
+			}
+
+			if (DEFAULT_STRUCTURE in definition.structureNames) read(DEFAULT_STRUCTURE, tooltip)
+			for (name in definition.structureOrder) {
+				if (name == DEFAULT_STRUCTURE) continue
+				val section = StructureTooltip(definition, blockAbilities)
+				section.included.addAll(tooltip.included)
+				read(name, section)
+				val extra = section.tips.build()
+				if (extra === TipSpec.EMPTY) continue
+				val label = Component.translatableWithFallback(definition.id.toLanguageKey("structure", name), name)
+				tooltip.tips.group(Component.translatable("gtpm.tooltip.machine.requires_structure", label), extra)
 			}
 			return Summary(ObjectSets.unmodifiable(tooltip.abilities), tooltip.tips.build())
 		}
