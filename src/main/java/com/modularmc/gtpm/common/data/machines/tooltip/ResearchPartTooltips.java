@@ -36,13 +36,13 @@ public final class ResearchPartTooltips {
                     .translation(MinecraftLocale.ZH_CN, "研究期间两个槽位都会锁定"))));
 
     private static final TipSpec DATA_ACCESS = REGISTRATE.tips("data_access_hatch", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Provides research data to multiblocks")
+            .line(TipRole.FEATURE, text.line(lang -> lang.source("Provides research data to multiblocks")
                     .translation(MinecraftLocale.ZH_CN, "向多方块结构提供研究数据"))));
     private static final TipSpec.Template SLOTS = REGISTRATE.tipText("data_access_hatch.slots",
-            lang -> lang.source("Data Item Slots: §f%s").translation(MinecraftLocale.ZH_CN, "数据物品槽位：§f%s"));
+            lang -> lang.source("Data Item Slots: %s").translation(MinecraftLocale.ZH_CN, "数据物品槽位：%s"));
     public static final TipSpec CREATIVE_DATA_ACCESS = REGISTRATE.tips("creative_data_access_hatch",
             (tips, text) -> tips
-                    .line(TipRole.SUMMARY, text.line(lang -> lang.source("Provides access to all research data")
+                    .line(TipRole.FEATURE, text.line(lang -> lang.source("Provides access to all research data")
                             .translation(MinecraftLocale.ZH_CN, "允许访问所有研究数据")))
                     .dynamic((context, lines) -> CREATIVE_TOOLTIPS.accept(context.stack(), lines))
                     .include(PartTooltips.SHARED));
@@ -51,7 +51,7 @@ public final class ResearchPartTooltips {
 
     public static TipSpec dataAccessHatch(int tier) {
         return TipSpec.builder().include(DATA_ACCESS)
-                .line(TipRole.STAT, SLOTS.component(DataAccessHatchMachine.dataSlots(tier)))
+                .line(TipRole.FEATURE, SLOTS.component(DataAccessHatchMachine.dataSlots(tier)))
                 .include(PartTooltips.EXCLUSIVE).build();
     }
 }

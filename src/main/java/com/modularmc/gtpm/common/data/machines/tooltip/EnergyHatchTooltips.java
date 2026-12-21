@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.machine.trait.NotifiableLaserContainer;
 import com.modularmc.gtpm.api.tooltip.TipLine;
 import com.modularmc.gtpm.api.tooltip.TipMeter;
 import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.machine.multiblock.part.DiodePartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.EnergyHatchPartMachine;
@@ -15,59 +16,63 @@ import com.modularmc.gtpm.common.machine.multiblock.part.LaserHatchPartMachine;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 
+import net.minecraft.ChatFormatting;
+
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 public final class EnergyHatchTooltips {
 
     private static final TipSpec INPUT = REGISTRATE.tips("energy_hatch.input", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Energy Input for Multiblocks")
+            .line(TipRole.FEATURE, text.line(lang -> lang.source("Energy Input for Multiblocks")
                     .translation(MinecraftLocale.ZH_CN, "为多方块结构输入能量"))));
     private static final TipSpec OUTPUT = REGISTRATE.tips("energy_hatch.output", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Energy Output for Multiblocks")
+            .line(TipRole.FEATURE, text.line(lang -> lang.source("Energy Output for Multiblocks")
                     .translation(MinecraftLocale.ZH_CN, "为多方块结构输出能量"))));
     private static final TipSpec SUBSTATION_INPUT = REGISTRATE.tips("substation_hatch.input", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Energy Input for the Power Substation")
+            .line(TipRole.FEATURE, text.line(lang -> lang.source("Energy Input for the Power Substation")
                     .translation(MinecraftLocale.ZH_CN, "为蓄能变电站输入能量"))));
     private static final TipSpec SUBSTATION_OUTPUT = REGISTRATE.tips("substation_hatch.output", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Energy Output for the Power Substation")
+            .line(TipRole.FEATURE, text.line(lang -> lang.source("Energy Output for the Power Substation")
                     .translation(MinecraftLocale.ZH_CN, "为蓄能变电站输出能量"))));
     private static final TipSpec LASER_INPUT = REGISTRATE.tips("laser_hatch.input", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Receives power over a distance")
+            .line(TipSlot.SUMMARY, TipRole.FEATURE, text.line(lang -> lang.source("Receives power over a distance")
                     .translation(MinecraftLocale.ZH_CN, "从远处接收能量"))));
     private static final TipSpec LASER_OUTPUT = REGISTRATE.tips("laser_hatch.output", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Transmits power over a distance")
+            .line(TipSlot.SUMMARY, TipRole.FEATURE, text.line(lang -> lang.source("Transmits power over a distance")
                     .translation(MinecraftLocale.ZH_CN, "向远处传输能量"))));
     private static final TipSpec LASER_CABLES = REGISTRATE.tips("laser_hatch.cables", (tips, text) -> tips
-            .line(TipRole.REQUIREMENT, text.line(lang -> lang.source("Laser cables must run in a straight line")
-                    .translation(MinecraftLocale.ZH_CN, "激光线缆必须呈直线铺设"))));
+            .line(TipSlot.SUMMARY, TipRole.REQUIREMENT,
+                    text.line(lang -> lang.source("§cLaser cables must run in a straight line")
+                            .translation(MinecraftLocale.ZH_CN, "§c激光线缆必须呈直线铺设"))));
     private static final TipSpec DIODE = REGISTRATE.tips("diode", (tips, text) -> tips
-            .line(TipRole.SUMMARY, text.line(lang -> lang.source("Routes energy in one direction and limits amperage")
-                    .translation(MinecraftLocale.ZH_CN, "限制电流并允许能量单向流通")))
+            .line(TipSlot.SUMMARY, TipRole.FEATURE,
+                    text.line(lang -> lang.source("Routes energy in one direction and limits amperage")
+                            .translation(MinecraftLocale.ZH_CN, "限制电流并允许能量单向流通")))
             .line(TipRole.RIGHT_CLICK, text.line(lang -> lang.source("Use a Soft Mallet to change the amperage limit")
                     .translation(MinecraftLocale.ZH_CN, "用软锤右击以切换电流上限"))));
 
     private static final TipSpec.Template VOLTAGE_IN = REGISTRATE.tipText("energy_hatch.voltage_in",
-            lang -> lang.source("Input Voltage: §f%s EU/t (%s§f)")
-                    .translation(MinecraftLocale.ZH_CN, "输入电压：§f%s EU/t（%s§f）"));
+            lang -> lang.source("§aInput Voltage: %s EU/t (%s)")
+                    .translation(MinecraftLocale.ZH_CN, "§a输入电压：%s EU/t（%s）"));
     private static final TipSpec.Template VOLTAGE_OUT = REGISTRATE.tipText("energy_hatch.voltage_out",
-            lang -> lang.source("Output Voltage: §f%s EU/t (%s§f)")
-                    .translation(MinecraftLocale.ZH_CN, "输出电压：§f%s EU/t（%s§f）"));
+            lang -> lang.source("§aOutput Voltage: %s EU/t (%s)")
+                    .translation(MinecraftLocale.ZH_CN, "§a输出电压：%s EU/t（%s）"));
     private static final TipSpec.Template VOLTAGE_BOTH = REGISTRATE.tipText("diode.voltage",
-            lang -> lang.source("Input / Output Voltage: §f%s EU/t (%s§f)")
-                    .translation(MinecraftLocale.ZH_CN, "输入/输出电压：§f%s EU/t（%s§f）"));
+            lang -> lang.source("§aInput / Output Voltage: %s EU/t (%s)")
+                    .translation(MinecraftLocale.ZH_CN, "§a输入/输出电压：%s EU/t（%s）"));
     private static final TipSpec.Template DIODE_AMPS = REGISTRATE.tipText("diode.amperage",
-            lang -> lang.source("Amperage Limit: §f%s–%s A")
-                    .translation(MinecraftLocale.ZH_CN, "电流上限：§f%s–%s A"));
+            lang -> lang.source("§eAmperage Limit: %s–%s A")
+                    .translation(MinecraftLocale.ZH_CN, "§e电流上限：%s–%s A"));
     private static final TipSpec.Template AMPERAGE_IN = REGISTRATE.tipText("energy_hatch.amperage_in",
-            lang -> lang.source("Input Amperage: §f%s A")
-                    .translation(MinecraftLocale.ZH_CN, "输入电流：§f%s A"));
+            lang -> lang.source("§eInput Amperage: %s A")
+                    .translation(MinecraftLocale.ZH_CN, "§e输入电流：%s A"));
     private static final TipSpec.Template AMPERAGE_OUT = REGISTRATE.tipText("energy_hatch.amperage_out",
-            lang -> lang.source("Output Amperage: §f%s A")
-                    .translation(MinecraftLocale.ZH_CN, "输出电流：§f%s A"));
+            lang -> lang.source("§eOutput Amperage: %s A")
+                    .translation(MinecraftLocale.ZH_CN, "§e输出电流：%s A"));
     private static final TipSpec.Template CAPACITY = REGISTRATE.tipText("energy_hatch.capacity",
-            lang -> lang.source("Energy Capacity: §f%s EU").translation(MinecraftLocale.ZH_CN, "能量缓存：§f%s EU"));
+            lang -> lang.source("§cEnergy Capacity: %s EU").translation(MinecraftLocale.ZH_CN, "§c能量缓存：%s EU"));
     private static final TipSpec.Template STORED_ENERGY = REGISTRATE.tipText("energy_hatch.stored",
-            lang -> lang.source("Stored Energy: §f%s / %s EU").translation(MinecraftLocale.ZH_CN, "储能：§f%s / %s EU"));
+            lang -> lang.source("§cStored Energy: %s / %s EU").translation(MinecraftLocale.ZH_CN, "§c储能：%s / %s EU"));
 
     private EnergyHatchTooltips() {}
 
@@ -82,7 +87,8 @@ public final class EnergyHatchTooltips {
     }
 
     public static TipSpec laserHatch(int tier, IO io, int amperage) {
-        return stats(tier, io, amperage, LaserHatchPartMachine.getHatchEnergyCapacity(tier, amperage))
+        return stats(tier, io, amperage, LaserHatchPartMachine.getHatchEnergyCapacity(tier, amperage),
+                ChatFormatting.WHITE)
                 .include(io == IO.OUT ? LASER_OUTPUT : LASER_INPUT)
                 .include(LASER_CABLES).include(PartTooltips.EXCLUSIVE).build();
     }
@@ -97,13 +103,18 @@ public final class EnergyHatchTooltips {
     }
 
     private static TipSpec.Builder stats(int tier, IO io, int amperage, long capacity) {
+        return stats(tier, io, amperage, capacity, ChatFormatting.GRAY);
+    }
+
+    private static TipSpec.Builder stats(int tier, IO io, int amperage, long capacity, ChatFormatting valueColor) {
         TipSpec.Template voltage = io == IO.OUT ? VOLTAGE_OUT : VOLTAGE_IN;
         TipSpec.Template amps = io == IO.OUT ? AMPERAGE_OUT : AMPERAGE_IN;
-        var capacityLine = new TipLine(CAPACITY.component(NumberUtils.formatGrouped(capacity)), TipRole.STAT);
+        var capacityLine = new TipLine(CAPACITY.component(NumberUtils.formatGrouped(capacity))
+                .withStyle(ChatFormatting.WHITE), TipRole.STAT);
         return TipSpec.builder()
-                .line(TipRole.STAT,
-                        voltage.component(NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier]))
-                .line(TipRole.STAT, amps.component(NumberUtils.formatGrouped(amperage)))
+                .line(TipRole.STAT, voltage.component(NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier])
+                        .withStyle(valueColor))
+                .line(TipRole.STAT, amps.component(NumberUtils.formatGrouped(amperage)).withStyle(valueColor))
                 .dynamic((context, lines) -> {
                     var machine = context.machine();
                     if (machine != null) {
@@ -113,7 +124,7 @@ public final class EnergyHatchTooltips {
                             long stored = container.getEnergyStored();
                             long maximum = container.getEnergyCapacity();
                             var text = STORED_ENERGY.component(NumberUtils.formatGrouped(stored),
-                                    NumberUtils.formatGrouped(maximum));
+                                    NumberUtils.formatGrouped(maximum)).withStyle(ChatFormatting.WHITE);
                             lines.add(new TipLine(text, TipRole.STAT,
                                     TipMeter.of(stored, maximum, TipMeter.ENERGY_START, TipMeter.ENERGY_END)));
                             return;

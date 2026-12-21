@@ -120,7 +120,7 @@ import java.util.function.Predicate;
 public class MEPatternBufferPartMachine extends MEBusPartMachine
                                         implements ICraftingProvider, PatternContainer, IDataStickInteractable {
 
-    protected static final int MAX_PATTERN_COUNT = 27;
+    public static final int MAX_PATTERN_COUNT = 27;
 
     private final InternalInventory internalPatternInventory = new InternalInventory() {
 

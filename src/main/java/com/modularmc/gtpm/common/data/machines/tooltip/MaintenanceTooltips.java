@@ -2,11 +2,13 @@ package com.modularmc.gtpm.common.data.machines.tooltip;
 
 import com.modularmc.gtpm.api.machine.multiblock.CleanroomType;
 import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
@@ -23,21 +25,25 @@ public final class MaintenanceTooltips {
     public static final TipSpec AUTOMATIC = maintenance(REGISTRATE.tips("auto_maintenance_hatch", (tips, text) -> tips
             .line(TipRole.SUMMARY, text.line(lang -> lang.source("Automatically handles multiblock maintenance")
                     .translation(MinecraftLocale.ZH_CN, "自动维护多方块结构")))));
-    private static final TipSpec.Template CLEANROOM = REGISTRATE.tipText("cleaning_maintenance_hatch.cleanroom",
-            lang -> lang.source("Provides a §f%s§r environment")
-                    .translation(MinecraftLocale.ZH_CN, "提供§f%s§r环境"));
+    private static final TipSpec CLEANING = REGISTRATE.tips("cleaning_maintenance_hatch", (tips, text) -> tips
+            .line(TipRole.SUPPORTED, text.line(lang -> lang.source("Provides air purification")
+                    .translation(MinecraftLocale.ZH_CN, "附带清洁功能")))
+            .line(TipSlot.FEATURES, TipRole.STAT, text.line(lang -> lang.source("Cleanroom type:")
+                    .translation(MinecraftLocale.ZH_CN, "清洁方式："))));
 
     private MaintenanceTooltips() {}
 
     public static TipSpec maintenance(TipSpec active) {
         return TipSpec.builder()
+                .include(PartTooltips.EXCLUSIVE)
                 .deferred(context -> GTPMConfigHolder.INSTANCE.machines.enableMaintenance ? active : DISABLED)
-                .include(PartTooltips.EXCLUSIVE).build();
+                .build();
     }
 
     public static TipSpec cleaning(CleanroomType cleanroom) {
-        return TipSpec.builder().include(AUTOMATIC)
-                .line(TipRole.SUPPORTED, CLEANROOM.component(Component.translatable(cleanroom.translationKey())))
+        return TipSpec.builder().include(AUTOMATIC).include(CLEANING)
+                .line(TipSlot.FEATURES, TipRole.STAT, Component.literal("  ")
+                        .append(Component.translatable(cleanroom.translationKey()).withStyle(ChatFormatting.GREEN)))
                 .build();
     }
 }
