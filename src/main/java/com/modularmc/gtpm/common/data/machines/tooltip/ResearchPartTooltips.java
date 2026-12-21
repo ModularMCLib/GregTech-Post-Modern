@@ -44,7 +44,7 @@ public final class ResearchPartTooltips {
             (tips, text) -> tips
                     .line(TipRole.FEATURE, text.line(lang -> lang.source("Provides access to all research data")
                             .translation(MinecraftLocale.ZH_CN, "允许访问所有研究数据")))
-                    .dynamic((context, lines) -> CREATIVE_TOOLTIPS.accept(context.stack(), lines))
+                    .include(CREATIVE_TOOLTIPS)
                     .include(PartTooltips.SHARED));
 
     private ResearchPartTooltips() {}

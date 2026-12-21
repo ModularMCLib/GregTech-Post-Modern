@@ -70,7 +70,7 @@ public final class AEPartTooltips {
     private static final TipSpec LINK_PROXY = REGISTRATE.tips("me_pattern_buffer.link", (tips, text) -> tips
             .line(TipRole.RIGHT_CLICK, text.line(lang -> lang
                     .source("§fSneak-right-click the §6ME Pattern Buffer§f with a Data Stick, then right-click the §6ME Pattern Buffer Proxy§f to link them.")
-                    .translation(MinecraftLocale.ZH_CN, "§f手持闪存潜行右键§6ME 样板总成§f，然后右键§6ME 样板总成镜像§f绑定。"))));
+                    .translation(MinecraftLocale.ZH_CN, "§f手持闪存潜行右键§6ME样板总成§f，再右键§6ME样板总成镜像§f绑定。"))));
     public static final TipSpec PATTERN_BUFFER = REGISTRATE.tips("me_pattern_buffer", (tips, text) -> tips
             .line(TipRole.STAT, text.line(lang -> lang.source("§6Pattern capacity: %s")
                     .translation(MinecraftLocale.ZH_CN, "§6样板容量：%s"),
@@ -86,7 +86,7 @@ public final class AEPartTooltips {
     public static final TipSpec PATTERN_BUFFER_PROXY = REGISTRATE.tips("me_pattern_buffer_proxy", (tips, text) -> tips
             .line(TipRole.FEATURE,
                     text.line(lang -> lang.source("§fConnects a single §6ME Pattern Buffer§f to multiple machines.")
-                            .translation(MinecraftLocale.ZH_CN, "§f可以将一个§6ME 样板总成§f连接到多台机器。")))
+                            .translation(MinecraftLocale.ZH_CN, "§f可以将一个§6ME样板总成§f连接到多台机器。")))
             .line(TipRole.FEATURE,
                     text.line(lang -> lang
                             .source("§fAll connected proxies share the patterns in the §6original buffer§f.")

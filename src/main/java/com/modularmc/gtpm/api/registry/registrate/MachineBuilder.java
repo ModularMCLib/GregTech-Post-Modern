@@ -27,6 +27,8 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
+import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.client.renderer.BlockEntityWithBERModelRenderer;
@@ -534,6 +536,16 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
 
     public TYPE appearanceBlock(Supplier<? extends Block> block) {
         appearance = () -> block.get().defaultBlockState();
+        return getThis();
+    }
+
+    /** Keeps mixed description, stat and instruction rows in the order declared by the machine. */
+    public TYPE tip(TipRole role, String key, Object... arguments) {
+        return tip(role, Component.translatable(key, arguments));
+    }
+
+    public TYPE tip(TipRole role, Component line) {
+        tips.line(TipSlot.FEATURES, role, line);
         return getThis();
     }
 

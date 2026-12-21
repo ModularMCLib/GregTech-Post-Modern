@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
+import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
 import com.modularmc.mmclutils.utils.ComponentUtils;
@@ -86,12 +87,14 @@ public final class MachineTooltip {
             var types = new ObjectLinkedOpenHashSet<GTRecipeType>();
             var names = new ObjectArrayList<Component>(recipeTypes.length);
             for (var type : recipeTypes) {
-                if (types.add(type)) names.add(type.getName());
+                if (type != GTRecipeTypes.DUMMY_RECIPES && types.add(type)) names.add(type.getName());
             }
-            var namesText = ComponentUtils.join(names, LIST_SEPARATOR).copy().withStyle(ChatFormatting.WHITE);
-            tips.line(TipSlot.ATTRIBUTES, TipRole.STAT,
-                    Component.translatable("gtpm.tooltip.machine." + RECIPE_TYPES, namesText)
-                            .withStyle(ChatFormatting.YELLOW));
+            if (!names.isEmpty()) {
+                var namesText = ComponentUtils.join(names, LIST_SEPARATOR).copy().withStyle(ChatFormatting.WHITE);
+                tips.line(TipSlot.ATTRIBUTES, TipRole.STAT,
+                        Component.translatable("gtpm.tooltip.machine." + RECIPE_TYPES, namesText)
+                                .withStyle(ChatFormatting.YELLOW));
+            }
         }
         return tips.build();
     }

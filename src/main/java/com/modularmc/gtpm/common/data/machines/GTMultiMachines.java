@@ -18,6 +18,9 @@ import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.TierEffect;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
+import com.modularmc.gtpm.api.tooltip.TipLine;
+import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.renderer.machine.*;
 import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.block.BoilerFireboxType;
@@ -42,6 +45,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
@@ -158,12 +162,12 @@ import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "§e产量乘数：§f%dx，超频后%fx")),
                        @Variant(id = "machine.fusion_reactor.capacity",
-                                source = "§7Maximum Energy Storage: §e%sM EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7储能上限：§e%sM EU")),
+                                source = "§cMaximum Energy Storage: %sM EU",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c储能上限：%sM EU")),
                        @Variant(id = "machine.miner.fluid_usage",
                                 source = "Uses §f%d mB/t §7of §f%s§7, doubled per overclock.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "消耗§f%d mB/t§7的§f%s§7，每次超频都会使消耗量加倍。")),
+                                                            text = "消耗%dmB/t的%s，每超频一档用量翻倍。")),
                        @Variant(id = "machine.miner.multi.description",
                                 source = "A multiblock mining machine that covers a large area and produces huge quantity of ore.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -188,7 +192,7 @@ import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
                        @Variant(id = "machine.power_substation.tooltip.3",
                                 source = "Loses energy equal to §f1%%§7 of total capacity every §f24 hours§7.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "每§f24小时§7损失相当于总容量的§f1%%§r的能量。")),
+                                                            text = "每§f24小时§7损失总容量的§f1%%§7。")),
                        @Variant(id = "machine.power_substation.tooltip.4",
                                 source = "Capped at §f%s kEU/t§7 passive loss per Capacitor Block.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -406,6 +410,7 @@ public class GTMultiMachines {
                     .translation(MinecraftLocale.ZH_CN, "蒸馏塔"))
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.DISTILLATION_RECIPES)
+            .tips(MultiblockTooltips.DISTILLATION_TOWER)
             .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_STAINLESS_CLEAN)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder
@@ -527,11 +532,12 @@ public class GTMultiMachines {
                     .recipeType(GTRecipeTypes.FUSION_RECIPES)
                     .recipeModifier(CLEAN_BATCH_PROCESSING)
                     .tips(FusionReactorMachine.FUSION_OC.tips())
-                    .tooltips(
-                            Component.translatable("gtpm.machine.fusion_reactor.capacity",
-                                    FusionReactorMachine.calculateEnergyStorageFactor(tier, 16) / 1000000L),
-                            Component.translatable("gtpm.multiblock.%s_fusion_reactor.description"
-                                    .formatted(VN[tier].toLowerCase(Locale.ROOT))))
+                    .tip(TipRole.STAT, Component.translatable("gtpm.machine.fusion_reactor.capacity",
+                            NumberUtils.formatGrouped(
+                                    FusionReactorMachine.calculateEnergyStorageFactor(tier, 16) / 1000000L))
+                            .withStyle(ChatFormatting.WHITE))
+                    .tip(TipRole.FEATURE, "gtpm.multiblock.%s_fusion_reactor.description"
+                            .formatted(VN[tier].toLowerCase(Locale.ROOT)))
                     .appearanceBlock(() -> FusionReactorMachine.getCasingState(tier))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder
                             .start(definition)
@@ -567,15 +573,14 @@ public class GTMultiMachines {
                         default -> throw new IllegalArgumentException("Unsupported fluid drilling rig tier: " + tier);
                     })
                     .recipeType(DUMMY_RECIPES)
-                    .tooltips(
-                            Component.translatable("gtpm.machine.fluid_drilling_rig.description"),
-                            Component.translatable("gtpm.machine.fluid_drilling_rig.depletion",
-                                    NumberUtils.formatGrouped(100.0 / FluidDrillMachine.getDepletionChance(tier))),
-                            Component.translatable("gtpm.universal.tooltip.energy_tier_range", GTValues.VNF[tier],
-                                    GTValues.VNF[tier + 1]),
-                            Component.translatable("gtpm.machine.fluid_drilling_rig.production",
-                                    FluidDrillMachine.getRigMultiplier(tier),
-                                    NumberUtils.formatGrouped(FluidDrillMachine.getRigMultiplier(tier) * 1.5)))
+                    .tip(TipRole.FEATURE, "gtpm.machine.fluid_drilling_rig.description")
+                    .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.depletion",
+                            NumberUtils.formatGrouped(100.0 / FluidDrillMachine.getDepletionChance(tier)))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range", GTValues.VNF[tier],
+                            GTValues.VNF[tier + 1])
+                    .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.production",
+                            FluidDrillMachine.getRigMultiplier(tier),
+                            NumberUtils.formatGrouped(FluidDrillMachine.getRigMultiplier(tier) * 1.5))
                     .appearanceBlock(() -> FluidDrillMachine.getCasingState(tier))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                             (definition) -> PatternBuilder.start(definition)
@@ -624,21 +629,16 @@ public class GTMultiMachines {
                                     return models;
                                 });
                             }))
-                    .tooltips(
-                            Component.translatable("gtpm.machine.large_miner.%s.tooltip"
-                                    .formatted(VN[tier].toLowerCase(Locale.ROOT))),
-                            Component.translatable("gtpm.machine.miner.multi.description"))
-                    .tooltipBuilder((stack, tooltip) -> {
-                        int workingAreaChunks = (2 * tier - 5);
-                        tooltip.add(Component.translatable("gtpm.machine.miner.multi.modes"));
-                        tooltip.add(Component.translatable("gtpm.machine.miner.multi.production"));
-                        tooltip.add(Component.translatable("gtpm.machine.miner.fluid_usage", 8 - (tier - 5),
-                                DrillingFluid.getLocalizedName()));
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.working_area_chunks",
-                                workingAreaChunks, workingAreaChunks));
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.energy_tier_range",
-                                GTValues.VNF[tier], GTValues.VNF[tier + 1]));
-                    })
+                    .tip(TipRole.LORE,
+                            "gtpm.machine.large_miner.%s.tooltip".formatted(VN[tier].toLowerCase(Locale.ROOT)))
+                    .tip(TipRole.FEATURE, "gtpm.machine.miner.multi.description")
+                    .tip(TipRole.FEATURE, "gtpm.machine.miner.multi.modes")
+                    .tip(TipRole.BONUS, "gtpm.machine.miner.multi.production")
+                    .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.fluid_usage", 8 - (tier - 5),
+                            DrillingFluid.getLocalizedName())
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area_chunks", 2 * tier - 5, 2 * tier - 5)
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range", GTValues.VNF[tier],
+                            GTValues.VNF[tier + 1])
                     .register(),
             EV, IV, LuV);
 
@@ -650,27 +650,28 @@ public class GTMultiMachines {
             .rotationState(RotationState.NONE)
             .recipeType(DUMMY_RECIPES)
             .appearanceBlock(PLASTCRETE)
-            .tooltips(Component.translatable("gtpm.machine.cleanroom.tooltip.0"),
-                    Component.translatable("gtpm.machine.cleanroom.tooltip.1"),
-                    Component.translatable("gtpm.machine.cleanroom.tooltip.2"),
-                    Component.translatable("gtpm.machine.cleanroom.tooltip.3"))
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.cleanroom.tooltip.0")
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.cleanroom.tooltip.1")
+            .tip(TipRole.BONUS, "gtpm.machine.cleanroom.tooltip.2")
+            .tip(TipRole.STAT, "gtpm.machine.cleanroom.tooltip.3")
             .tooltipBuilder((stack, tooltip) -> {
-                if (GTUtil.isCtrlDown()) {
-                    tooltip.add(Component.empty());
-                    tooltip.add(Component.translatable("gtpm.machine.cleanroom.tooltip.4"));
-                    tooltip.add(Component.translatable("gtpm.machine.cleanroom.tooltip.5"));
-                    tooltip.add(Component.translatable("gtpm.machine.cleanroom.tooltip.6"));
-                    tooltip.add(Component.translatable("gtpm.machine.cleanroom.tooltip.7"));
-                    // tooltip.add(Component.translatable("gtpm.machine.cleanroom.tooltip.8"));
-                    if (GTPM.MODS.AE2.isLoaded()) {
-                        tooltip.add(
-                                Component.translatable(AEConfig.instance().getChannelMode() == ChannelMode.INFINITE ?
-                                        "gtpm.machine.cleanroom.tooltip.ae2.no_channels" :
-                                        "gtpm.machine.cleanroom.tooltip.ae2.channels"));
-                    }
-                    tooltip.add(Component.empty());
-                } else {
-                    tooltip.add(Component.translatable("gtpm.machine.cleanroom.tooltip.hold_ctrl"));
+                if (!GTUtil.isCtrlDown()) {
+                    tooltip.add(new TipLine(Component.translatable("gtpm.machine.cleanroom.tooltip.hold_ctrl"),
+                            TipRole.KEY));
+                    return;
+                }
+                tooltip.add(
+                        new TipLine(Component.translatable("gtpm.machine.cleanroom.tooltip.4"), TipRole.REQUIREMENT));
+                tooltip.add(new TipLine(Component.translatable("gtpm.machine.cleanroom.tooltip.5"), TipRole.FEATURE));
+                tooltip.add(
+                        new TipLine(Component.translatable("gtpm.machine.cleanroom.tooltip.6"), TipRole.UNSUPPORTED));
+                tooltip.add(new TipLine(Component.translatable("gtpm.machine.cleanroom.tooltip.7"), TipRole.FEATURE));
+                if (GTPM.MODS.AE2.isLoaded()) {
+                    tooltip.add(new TipLine(
+                            Component.translatable(AEConfig.instance().getChannelMode() == ChannelMode.INFINITE ?
+                                    "gtpm.machine.cleanroom.tooltip.ae2.no_channels" :
+                                    "gtpm.machine.cleanroom.tooltip.ae2.channels"),
+                            TipRole.FEATURE));
                 }
             })
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
@@ -734,13 +735,13 @@ public class GTMultiMachines {
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
             .appearanceBlock(HIGH_POWER_CASING)
-            .tooltips(Component.translatable("gtpm.machine.active_transformer.tooltip.0"),
-                    Component.translatable("gtpm.machine.active_transformer.tooltip.1"))
-            .tooltipBuilder(
-                    (stack,
-                     components) -> components.add(Component.translatable("gtpm.machine.active_transformer.tooltip.2")
-                             .append(Component.translatable("gtpm.machine.active_transformer.tooltip.3")
-                                     .withStyle(TooltipHelper.RAINBOW_HSL_SLOW))))
+            .tip(TipRole.LORE, "gtpm.machine.active_transformer.tooltip.0")
+            .tip(TipRole.FEATURE, "gtpm.machine.active_transformer.tooltip.1")
+            .tooltipBuilder((stack, components) -> components.add(new TipLine(
+                    Component.translatable("gtpm.machine.active_transformer.tooltip.2")
+                            .append(Component.translatable("gtpm.machine.active_transformer.tooltip.3")
+                                    .withStyle(TooltipHelper.RAINBOW_HSL_SLOW)),
+                    TipRole.BONUS)))
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                     (definition) -> PatternBuilder.start(definition)
                             .appendDefinition()
@@ -756,13 +757,13 @@ public class GTMultiMachines {
                     .translation(MinecraftLocale.ZH_CN, "蓄能变电站"))
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
-            .tooltips(Component.translatable("gtpm.machine.power_substation.tooltip.0"),
-                    Component.translatable("gtpm.machine.power_substation.tooltip.1"),
-                    Component.translatable("gtpm.machine.power_substation.tooltip.2",
-                            PowerSubstationMachine.MAX_BATTERY_LAYERS),
-                    Component.translatable("gtpm.machine.power_substation.tooltip.3"),
-                    Component.translatable("gtpm.machine.power_substation.tooltip.4",
-                            PowerSubstationMachine.PASSIVE_DRAIN_MAX_PER_STORAGE / 1000))
+            .tip(TipRole.SUMMARY, "gtpm.machine.power_substation.tooltip.0")
+            .tip(TipRole.FEATURE, "gtpm.machine.power_substation.tooltip.1")
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.power_substation.tooltip.2",
+                    TipSpec.count(PowerSubstationMachine.MAX_BATTERY_LAYERS))
+            .tip(TipRole.PENALTY, "gtpm.machine.power_substation.tooltip.3")
+            .tip(TipRole.STAT, "gtpm.machine.power_substation.tooltip.4",
+                    TipSpec.count(PowerSubstationMachine.PASSIVE_DRAIN_MAX_PER_STORAGE / 1000))
             .appearanceBlock(CASING_PALLADIUM_SUBSTATION)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                     definition -> PatternBuilder.start(definition, RIGHT, BACK, UP)
@@ -780,10 +781,10 @@ public class GTMultiMachines {
             .rotationState(RotationState.NONE)
             .recipeType(DUMMY_RECIPES)
             .appearanceBlock(BRONZE_HULL)
-            .tooltips(Component.translatable("gtpm.machine.charcoal_pile.tooltip.0"),
-                    Component.translatable("gtpm.machine.charcoal_pile.tooltip.1"),
-                    Component.translatable("gtpm.machine.charcoal_pile.tooltip.2"),
-                    Component.translatable("gtpm.machine.charcoal_pile.tooltip.3"))
+            .tip(TipRole.FEATURE, "gtpm.machine.charcoal_pile.tooltip.0")
+            .tip(TipRole.RIGHT_CLICK, "gtpm.machine.charcoal_pile.tooltip.1")
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.charcoal_pile.tooltip.2")
+            .tip(TipRole.WARNING, "gtpm.machine.charcoal_pile.tooltip.3")
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, (def) -> PatternBuilder.start(def)
                     .appendDefinition()
                     .build())
@@ -806,17 +807,16 @@ public class GTMultiMachines {
                                         "Unsupported bedrock ore miner tier: " + tier);
                             }))
                     .recipeType(DUMMY_RECIPES)
-                    .tooltips(
-                            Component.translatable("gtpm.machine.bedrock_ore_miner.description"),
-                            Component.translatable("gtpm.machine.bedrock_ore_miner.depletion",
-                                    NumberUtils.formatGrouped(
-                                            100.0 / BedrockOreMinerMachine.getDepletionChance(tier))),
-                            Component.translatable("gtpm.universal.tooltip.energy_tier_range",
-                                    GTValues.VNF[tier], GTValues.VNF[tier + 1]),
-                            Component.translatable("gtpm.machine.bedrock_ore_miner.production",
-                                    BedrockOreMinerMachine.getRigMultiplier(tier),
-                                    NumberUtils.formatGrouped(
-                                            BedrockOreMinerMachine.getRigMultiplier(tier) * 1.5)))
+                    .tip(TipRole.FEATURE, "gtpm.machine.bedrock_ore_miner.description")
+                    .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.depletion",
+                            NumberUtils.formatGrouped(
+                                    100.0 / BedrockOreMinerMachine.getDepletionChance(tier)))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range",
+                            GTValues.VNF[tier], GTValues.VNF[tier + 1])
+                    .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.production",
+                            BedrockOreMinerMachine.getRigMultiplier(tier),
+                            NumberUtils.formatGrouped(
+                                    BedrockOreMinerMachine.getRigMultiplier(tier) * 1.5))
                     .appearanceBlock(() -> BedrockOreMinerMachine.getCasingState(tier))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                             (definition) -> PatternBuilder.start(definition)

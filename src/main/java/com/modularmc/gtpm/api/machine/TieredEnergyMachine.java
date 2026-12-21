@@ -21,6 +21,8 @@ import java.util.function.Function;
 
 public class TieredEnergyMachine extends TieredMachine {
 
+    public static final long DEFAULT_AMPERAGE = 1L;
+
     @SaveField
     @SyncToClient
     public final NotifiableEnergyContainer energyContainer;
@@ -77,7 +79,7 @@ public class TieredEnergyMachine extends TieredMachine {
      * @return max amperage received or emitted by this machine
      */
     protected long getMaxInputOutputAmperage() {
-        return 1L;
+        return DEFAULT_AMPERAGE;
     }
 
     /**
