@@ -580,12 +580,12 @@ public class GTMultiMachines {
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.production",
                             FluidDrillMachine.getRigMultiplier(tier),
                             NumberUtils.formatGrouped(FluidDrillMachine.getRigMultiplier(tier) * 1.5))
-                    .appearanceBlock(() -> MiningMultiblockMachine.rigCasing(tier))
+                    .appearanceBlock(MATERIALS_TO_CASINGS.get(MiningMultiblockMachine.rigMaterial(tier)))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                             (definition) -> PatternBuilder.start(definition)
                                     .appendDefinition()
                                     .build())
-                    .workableCasingModel(MiningMultiblockMachine.rigTexture(tier),
+                    .workableCasingModel(MATERIALS_TO_CASING_TEXTURES.get(MiningMultiblockMachine.rigMaterial(tier)),
                             GTPM.id("block/multiblock/fluid_drilling_rig"))
                     .register(),
             MV, HV, EV);
@@ -816,12 +816,12 @@ public class GTMultiMachines {
                             BedrockOreMinerMachine.getRigMultiplier(tier),
                             NumberUtils.formatGrouped(
                                     BedrockOreMinerMachine.getRigMultiplier(tier) * 1.5))
-                    .appearanceBlock(() -> MiningMultiblockMachine.rigCasing(tier))
+                    .appearanceBlock(MATERIALS_TO_CASINGS.get(MiningMultiblockMachine.rigMaterial(tier)))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                             (definition) -> PatternBuilder.start(definition)
                                     .appendDefinition()
                                     .build())
-                    .workableCasingModel(MiningMultiblockMachine.rigTexture(tier),
+                    .workableCasingModel(MATERIALS_TO_CASING_TEXTURES.get(MiningMultiblockMachine.rigMaterial(tier)),
                             GTPM.id("block/multiblock/bedrock_ore_miner"))
                     .register(),
             MV, HV, EV);
