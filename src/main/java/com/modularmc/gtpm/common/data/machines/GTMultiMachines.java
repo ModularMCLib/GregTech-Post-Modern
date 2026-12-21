@@ -183,22 +183,16 @@ import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "所有§f电容§r不需要保持同一电压等级。")),
                        @Variant(id = "machine.power_substation.tooltip.2",
-                                source = "Allows up to §f%d Capacitor Layers§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最多容许§f%d层电容§r。")),
+                                source = "Allows up to §f%s Capacitor Layers§7.",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最多容许§f%s层电容§r。")),
                        @Variant(id = "machine.power_substation.tooltip.3",
                                 source = "Loses energy equal to §f1%%§7 of total capacity every §f24 hours§7.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "每§f24小时§7损失相当于总容量的§f1%%§r的能量。")),
                        @Variant(id = "machine.power_substation.tooltip.4",
-                                source = "Capped at §f%d kEU/t§7 passive loss per Capacitor Block.",
+                                source = "Capped at §f%s kEU/t§7 passive loss per Capacitor Block.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "每个电容的损失上限为§f%d kEU/t§r。")),
-                       @Variant(id = "machine.power_substation.tooltip.5",
-                                source = "Can use",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以使用")),
-                       @Variant(id = "machine.power_substation.tooltip.6",
-                                source = " Laser Hatches§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "激光仓§r。")),
+                                                            text = "每个电容的损失上限为§f%s kEU/t§r。")),
                        @Variant(id = "multiblock.cracking_unit.energy",
                                 source = "Energy Usage: %s%%",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "耗能：%s%%")),
@@ -769,11 +763,6 @@ public class GTMultiMachines {
                     Component.translatable("gtpm.machine.power_substation.tooltip.3"),
                     Component.translatable("gtpm.machine.power_substation.tooltip.4",
                             PowerSubstationMachine.PASSIVE_DRAIN_MAX_PER_STORAGE / 1000))
-            .tooltipBuilder(
-                    (stack,
-                     components) -> components.add(Component.translatable("gtpm.machine.power_substation.tooltip.5")
-                             .append(Component.translatable("gtpm.machine.power_substation.tooltip.6")
-                                     .withStyle(TooltipHelper.RAINBOW_HSL_SLOW))))
             .appearanceBlock(CASING_PALLADIUM_SUBSTATION)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
                     definition -> PatternBuilder.start(definition, RIGHT, BACK, UP)
