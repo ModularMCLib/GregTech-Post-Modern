@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.machine.multiblock.electric;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.block.IFilterType;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
 import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
@@ -18,6 +17,7 @@ import com.modularmc.gtpm.api.machine.multiblock.CleanroomType;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
+import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.electric.HullMachine;
@@ -117,12 +117,7 @@ public class CleanroomMachine extends WorkableElectricMultiblockMachine
         bDist = measurements.getInt("back");
         hDist = measurements.getInt("down");
         initializeAbilities();
-        IFilterType filterType = getMultiblockState(DEFAULT_STRUCTURE).getFacts().get("FilterType");
-        if (filterType != null) {
-            this.cleanroomType = filterType.getCleanroomType();
-        } else {
-            this.cleanroomType = CleanroomType.CLEANROOM;
-        }
+        this.cleanroomType = getTier(StructureTier.FILTER).getCleanroomType();
         cleanroomProviderTrait.setProvidedTypes(Set.of(this.cleanroomType));
 
         // bind cleanroom

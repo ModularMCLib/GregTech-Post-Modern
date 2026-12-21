@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.multiblock.structurepredicate
 
 import com.modularmc.gtpm.api.GTCEuAPI
 import com.modularmc.gtpm.api.multiblock.MultiblockState
+import com.modularmc.gtpm.api.multiblock.StructureTier.COIL
 import com.modularmc.gtpm.api.multiblock.autobuild.BlockCategories
 import com.modularmc.gtpm.api.multiblock.error.PatternStringError
 import com.modularmc.gtpm.api.multiblock.error.StructureIssue
@@ -24,14 +25,20 @@ enum class HeatingCoilPredicate : CategoryPredicate {
 	override fun type(): StructurePredicateType<*> = TYPE
 	override fun diagnose(state: MultiblockState, failure: PatternDiagnostic): PatternDiagnostic {
 		val actual = observeCandidate(state.blockState)
-		return failure.copy(issue = if (actual.matched && state.facts.get<Any>("CoilType") != actual.properties["CoilType"]) StructureIssue.mixed(failure, StructureIssue.text("coils")) else StructureIssue.mismatch(failure, state.predicate.description(state, failure.actual?.block)))
+		val mixed = actual.matched && state.facts.get<Any>(COIL.key) != actual.properties[COIL.key]
+		val issue = if (mixed) {
+			StructureIssue.mixed(failure, StructureIssue.text("coils"))
+		} else {
+			StructureIssue.mismatch(failure, state.predicate.description(state, failure.actual?.block))
+		}
+		return failure.copy(issue = issue)
 	}
 
 	override fun observeCandidate(candidateState: BlockState): PatternObservation {
 		val stats = GTCEuAPI.HEATING_COILS.entries.firstOrNull { it.value.get() == candidateState.block }?.key
 			?: return PatternObservation.of(false)
 		val properties = Object2ObjectLinkedOpenHashMap<String, Any>()
-		properties["CoilType"] = stats
+		properties[COIL.key] = stats
 		properties["coil.temperature"] = stats.coilTemperature
 		properties["coil.tier"] = stats.tier
 		return PatternObservation.of(true, ObjectList.of("coil"), properties)
@@ -40,19 +47,19 @@ enum class HeatingCoilPredicate : CategoryPredicate {
 	override fun observePosition(state: MultiblockState): PatternObservation {
 		val observed = observeCandidate(state.blockState)
 		if (!observed.matched) return observed
-		val current = state.facts.get<Any>("CoilType")
-		return if (current == null || current == observed.properties["CoilType"]) observed else PatternObservation.of(false)
+		val current = state.facts.get<Any>(COIL.key)
+		return if (current == null || current == observed.properties[COIL.key]) observed else PatternObservation.of(false)
 	}
 	override fun acceptPosition(state: MultiblockState, observation: PatternObservation): Boolean {
 		if (!observation.matched) return false
-		state.facts.getOrPut("CoilType", observation.properties["CoilType"]!!)
+		state.facts.getOrPut(COIL.key, observation.properties[COIL.key]!!)
 		return true
 	}
 
 	override fun test(multiblockState: MultiblockState, mutateCount: Boolean): Boolean {
 		for ((stats, block) in GTCEuAPI.HEATING_COILS.entries) {
 			if (!multiblockState.blockState.`is`(block.get())) continue
-			val currentCoil: Any = multiblockState.facts.getOrPut("CoilType", stats)
+			val currentCoil: Any = multiblockState.facts.getOrPut(COIL.key, stats)
 			if (currentCoil != stats) {
 				multiblockState.setError(PatternStringError("gtpm.multiblock.pattern.error.coils"))
 				return false

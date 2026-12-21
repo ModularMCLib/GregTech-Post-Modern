@@ -10,12 +10,12 @@ import com.modularmc.gtpm.api.fluids.PropertyFluidFilter;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
-import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
+import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.multiblock.TierEffect;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.tooltip.TipLine;
@@ -340,8 +340,7 @@ public class GTMultiMachines {
             .register();
 
     public static final MultiblockMachineDefinition PYROLYSE_OVEN = REGISTRATE
-            .multiblock("pyrolyse_oven",
-                    ProcessingMultiblockMachine.FACTORY.withConstructor(CoilWorkableElectricMultiblockMachine::new))
+            .multiblock("pyrolyse_oven", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Pyrolyse Oven")
                     .translation(MinecraftLocale.ZH_CN, "热解炉"))
@@ -375,18 +374,18 @@ public class GTMultiMachines {
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_heatproof"),
                     GTPM.id("block/multiblock/multi_furnace"))
             .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
+                if (controller.isFormed()) {
+                    var coil = controller.getTier(StructureTier.COIL);
                     components.add(Component.translatable("gtpm.multiblock.multi_furnace.heating_coil_level",
-                            coilMachine.getCoilType().getLevel()));
+                            coil.getLevel()));
                     components.add(Component.translatable("gtpm.multiblock.multi_furnace.heating_coil_discount",
-                            coilMachine.getCoilType().getEnergyDiscount()));
+                            coil.getEnergyDiscount()));
                 }
             })
             .register();
 
     public static final MultiblockMachineDefinition CRACKER = REGISTRATE
-            .multiblock("cracker",
-                    ProcessingMultiblockMachine.FACTORY.withConstructor(CoilWorkableElectricMultiblockMachine::new))
+            .multiblock("cracker", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Cracker")
                     .translation(MinecraftLocale.ZH_CN, "裂化机"))
@@ -886,7 +885,7 @@ public class GTMultiMachines {
                                                                                      String key) {
         return (controller, lines) -> {
             if (controller.isFormed()) {
-                var coil = ((CoilWorkableElectricMultiblockMachine) controller).getCoilType();
+                var coil = controller.getTier(StructureTier.COIL);
                 lines.add(Component.translatable(key, effect.value(coil)));
             }
         };

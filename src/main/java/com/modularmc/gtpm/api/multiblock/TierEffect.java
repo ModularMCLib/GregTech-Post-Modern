@@ -8,7 +8,6 @@ import com.modularmc.mmclutils.utils.MathUtils;
 
 import org.jspecify.annotations.NullMarked;
 
-import java.util.function.Function;
 import java.util.function.ToLongFunction;
 
 /** A reusable tier or structure calculation and the description shown before the structure is formed. */
@@ -29,10 +28,5 @@ public record TierEffect<T>(ToLongFunction<T> formula, TipSpec tips) {
                                                                      ToLongFunction<PatternFacts> bonus, TipSpec tips) {
         return new TierEffect<>(machine -> machine.isStructureFormed(structure) ?
                 bonus.applyAsLong(machine.getMultiblockState(structure).getFacts()) : 0, tips);
-    }
-
-    /** Bind the source once at registration. Both the display and the calculation keep the same rule. */
-    public <M> TierEffect<M> from(Function<M, T> source) {
-        return new TierEffect<>(machine -> value(source.apply(machine)), tips);
     }
 }

@@ -12,6 +12,7 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.multiblock.MultiblockMachineTrait;
 import com.modularmc.gtpm.api.multiblock.MultiblockState;
 import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
+import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchResult;
@@ -335,6 +336,30 @@ public class MultiblockControllerMachine extends MetaMachine {
             multiblockStates.put(structureName, state);
         }
         return state;
+    }
+
+    /** Reads the main structure's tier, using its declared default while unformed. */
+    public <T> T getTier(StructureTier<T> tier) {
+        return getTier(DEFAULT_STRUCTURE, tier);
+    }
+
+    public <T> T getTier(String structureName, StructureTier<T> tier) {
+        T value = findTier(structureName, tier);
+        return value == null ? tier.fallback() : value;
+    }
+
+    public <T> @Nullable T findTier(StructureTier<T> tier) {
+        return findTier(DEFAULT_STRUCTURE, tier);
+    }
+
+    /** Returns only a matched value, so absent modules cannot contribute a default bonus. */
+    public <T> @Nullable T findTier(String structureName, StructureTier<T> tier) {
+        if (checkedPatternState != null && checkedPatternState.getStructureName().equals(structureName)) {
+            return checkedPatternMatched ? checkedPatternState.getFacts().get(tier.key()) : null;
+        }
+        if (!formedStructures.getBoolean(structureName)) return null;
+        var state = multiblockStates.get(structureName);
+        return state == null || state.hasError() ? null : state.getFacts().get(tier.key());
     }
 
     public boolean isStructureFormed(String structureName) {

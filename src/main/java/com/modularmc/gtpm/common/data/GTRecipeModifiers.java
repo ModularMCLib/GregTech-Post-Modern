@@ -5,8 +5,8 @@ import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
-import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
+import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
@@ -110,13 +110,13 @@ public class GTRecipeModifiers {
     }
 
     public static final RecipeModifier CRACKING = new RecipeModifier.Described((machine, recipe) -> {
-        double multiplier = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType().crackingPower();
+        double multiplier = ((MultiblockControllerMachine) machine).getTier(StructureTier.COIL).crackingPower();
         return multiplier == 1 ? ModifierFunction.IDENTITY :
                 ModifierFunction.builder().eutMultiplier(multiplier).build();
     }, ICoilType.CRACKING.tips());
 
     public static final RecipeModifier PYROLYSIS = new RecipeModifier.Described((machine, recipe) -> {
-        var coil = ((CoilWorkableElectricMultiblockMachine) machine).getCoilType();
+        var coil = ((MultiblockControllerMachine) machine).getTier(StructureTier.COIL);
         return ModifierFunction.builder().durationMultiplier(100.0 / ICoilType.PYROLYSIS.value(coil)).build();
     }, ICoilType.PYROLYSIS.tips());
 }

@@ -94,7 +94,7 @@ public interface ICoilType {
 
     /** Apply the heat discount before overclocking. This does not mutate the recipe or reserve power. */
     default ModifierFunction blastOverclock(IOverclockMachine furnace, GTRecipe recipe) {
-        int temperature = blastTemperature(furnace.getTier());
+        int temperature = blastTemperature(furnace.getVoltageTier());
         int required = RecipeData.getInt(recipe.data, "ebf_temp");
         if (!RecipeData.contains(recipe.data, "ebf_temp") || required > temperature) {
             return ModifierFunction.cancel(Component.translatable("gtpm.recipe_modifier.coil_temperature_too_low"));

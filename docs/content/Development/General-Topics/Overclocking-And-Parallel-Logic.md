@@ -76,21 +76,23 @@ title: 超频与并行
 
 蒸汽碾磨机、蒸汽熔炼炉和工业熔炉在构造时通过 `attachPersistentTrait("parallel", new ParallelSetting())` 启用右下角设置。默认跟随硬件上限，手动设置从下一次启动生效。硬件降级会限制实际并行，恢复等级后仍沿用玩家的请求。发电机、大型燃烧引擎和大型涡轮按燃料与目标功率决定并行，不显示该设置。
 
+机器自身的等级在注册时通过 `.tier(tier)` 指定。实现 `ITieredMachine` 后，`getTier()` 默认读取机器定义，只有按压力等特殊规则定级的机型需要覆写。电力多方块可以通过 `getVoltageTier()` 读取供电等级。没有固定等级时，`getTier()` 跟随供电等级，显式注册的 ULV 仍为 0。
+
+多方块主机通过 `getTier(StructureTier.COIL)` 读取主结构线圈，通过 `getTier(StructureTier.FILTER)` 读取过滤器。传入结构名可读取子结构，例如 `getTier("heater", StructureTier.COIL)`。没有匹配值时返回该类型的默认值。仅在安装模块后才生效的加成应使用 `findTier("heater", StructureTier.COIL)`，模块缺失或卸载时返回 `null`。服务端在结构成型回调中就能读取本次匹配结果。
+
 ??? example "工业熔炉按线圈等级决定每条线程的并行上限"
 
     ```java
-    private static final TierEffect<MultiSmelterMachine> PARALLELS =
-            ICoilType.SMELTING.from(MultiSmelterMachine::getCoilType);
     public static final MachineFactory FACTORY = new MachineFactory(
-            MultiSmelterMachine::new, OverclockingLogic.LOSSY, PARALLELS.tips());
+            MultiSmelterMachine::new, OverclockingLogic.LOSSY, ICoilType.SMELTING.tips());
 
     @Override
     public long getMaxParallels() {
-        return PARALLELS.value(this);
+        return ICoilType.SMELTING.value(getTier(StructureTier.COIL));
     }
     ```
 
-同一个等级类型的计算和提示放在一起。例如 `ICoilType.SMELTING` 定义每级 32 并行，`from` 指定机型从哪里取线圈。线圈物品、主机设置和加工过程都读取这条规则。热解炉和裂化机直接使用 `GTRecipeModifiers.PYROLYSIS` 和 `GTRecipeModifiers.CRACKING`，修改器会带上对应的线圈提示。
+同一个等级类型的计算和提示放在一起。例如 `ICoilType.SMELTING` 定义每级 32 并行。线圈物品、主机设置和加工过程都读取这条规则。热解炉和裂化机直接使用 `GTRecipeModifiers.PYROLYSIS` 和 `GTRecipeModifiers.CRACKING`，修改器会带上对应的线圈提示。
 
 多方块的物品提示直接显示加工规则。结构允许的并行控制仓、超线程仓和激光输入、输出由候选位置决定，只有附属结构提供的能力会单独标明所需结构。按住 Shift 只补充主结构的尺寸。
 
