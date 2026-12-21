@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -31,7 +30,7 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
     protected final IActionSource actionSource;
 
     public MEHatchPartMachine(BlockEntityCreationInfo info, IO io) {
-        super(info, GTValues.UHV, io, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, CONFIG_SIZE);
+        super(info, io, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, CONFIG_SIZE);
         this.nodeHolder = attachTrait(new GridNodeHolder(this));
         this.actionSource = IActionSource.ofMachine(nodeHolder.getMainNode()::getNode);
     }

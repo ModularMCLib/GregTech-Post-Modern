@@ -88,8 +88,8 @@ public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public PumpMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public PumpMachine(BlockEntityCreationInfo info) {
+        super(info);
         this.cache = attachTrait(
                 new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME * Math.max(1, getTier()), IO.NONE,
                         IO.OUT));

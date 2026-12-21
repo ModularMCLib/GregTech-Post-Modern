@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
@@ -42,7 +41,7 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
     private @Nullable MEPatternBufferPartMachine buffer = null;
 
     public MEPatternBufferProxyPartMachine(BlockEntityCreationInfo info) {
-        super(info, GTValues.LuV, IO.IN);
+        super(info, IO.IN);
     }
 
     @Override

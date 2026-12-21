@@ -77,8 +77,8 @@ public class DiodePartMachine extends TieredIOPartMachine {
     @SaveField(nbtKey = "amp_mode")
     private int amps;
 
-    public DiodePartMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier, IO.BOTH);
+    public DiodePartMachine(BlockEntityCreationInfo info) {
+        super(info, IO.BOTH);
         long tierVoltage = GTValues.V[getTier()];
 
         this.amps = 1;

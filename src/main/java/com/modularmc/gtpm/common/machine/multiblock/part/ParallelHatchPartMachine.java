@@ -5,8 +5,9 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
@@ -32,7 +33,7 @@ import lombok.Getter;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "可同时处理至多§b%d§r§7个配方。")),
                })
-public class ParallelHatchPartMachine extends TieredPartMachine {
+public class ParallelHatchPartMachine extends MultiblockPartMachine implements ITieredMachine {
 
     private final long maxParallel;
 
@@ -41,16 +42,16 @@ public class ParallelHatchPartMachine extends TieredPartMachine {
     @Getter
     private long currentParallel;
 
-    public ParallelHatchPartMachine(BlockEntityCreationInfo info, int tier) {
-        this(info, tier, parallelCapacity(tier));
+    public ParallelHatchPartMachine(BlockEntityCreationInfo info) {
+        this(info, parallelCapacity(info.machineTier()));
     }
 
     public static ParallelHatchPartMachine infinite(BlockEntityCreationInfo info) {
-        return new ParallelHatchPartMachine(info, GTValues.MAX, ParallelLogic.MAX_PARALLEL);
+        return new ParallelHatchPartMachine(info, ParallelLogic.MAX_PARALLEL);
     }
 
-    private ParallelHatchPartMachine(BlockEntityCreationInfo info, int tier, long capacity) {
-        super(info, tier);
+    private ParallelHatchPartMachine(BlockEntityCreationInfo info, long capacity) {
+        super(info);
         maxParallel = capacity;
         currentParallel = capacity;
     }

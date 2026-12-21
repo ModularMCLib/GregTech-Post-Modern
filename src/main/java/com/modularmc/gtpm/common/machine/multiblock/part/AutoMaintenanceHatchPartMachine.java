@@ -1,16 +1,16 @@
 package com.modularmc.gtpm.common.machine.multiblock.part;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.gui.fancy.TooltipsPanel;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 
-public class AutoMaintenanceHatchPartMachine extends TieredPartMachine
-                                             implements IMaintenanceMachine {
+public class AutoMaintenanceHatchPartMachine extends MultiblockPartMachine
+                                             implements ITieredMachine, IMaintenanceMachine {
 
     public AutoMaintenanceHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, GTValues.HV);
+        super(info);
     }
 
     @Override

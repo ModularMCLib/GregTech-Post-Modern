@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.machine.multiblock.part;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -14,8 +13,9 @@ import com.modularmc.gtpm.api.gui.fancy.TooltipsPanel;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -101,8 +101,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "故障的发生概率现为正常值的%f倍。")),
                })
-public class MaintenanceHatchPartMachine extends TieredPartMachine
-                                         implements IMaintenanceMachine {
+public class MaintenanceHatchPartMachine extends MultiblockPartMachine implements ITieredMachine, IMaintenanceMachine {
 
     private static final float MAX_DURATION_MULTIPLIER = 1.1f;
     private static final float MIN_DURATION_MULTIPLIER = 0.9f;
@@ -131,7 +130,7 @@ public class MaintenanceHatchPartMachine extends TieredPartMachine
     protected TickableSubscription maintenanceSubs;
 
     public MaintenanceHatchPartMachine(BlockEntityCreationInfo info, boolean isConfigurable) {
-        super(info, isConfigurable ? GTValues.HV : GTValues.LV);
+        super(info);
         this.isConfigurable = isConfigurable;
         this.itemStackHandler = attachTrait(createInventory());
         this.itemStackHandler.setFilter(itemStack -> itemStack.is(GTItems.DUCT_TAPE.get()));

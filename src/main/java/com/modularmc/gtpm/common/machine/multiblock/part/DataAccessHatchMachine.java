@@ -13,8 +13,9 @@ import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
@@ -42,8 +43,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-public class DataAccessHatchMachine extends TieredPartMachine
-                                    implements IDataAccessMachine, IDataInfoProvider, IMonitorComponent {
+public class DataAccessHatchMachine extends MultiblockPartMachine implements ITieredMachine, IDataAccessMachine,
+                                    IDataInfoProvider, IMonitorComponent {
 
     private final Set<GTRecipeDefinition> recipeDefinitions;
     private final Reference2ObjectOpenHashMap<GTRecipeType, ObjectOpenHashSet<ResourceLocation>> available = new Reference2ObjectOpenHashMap<>();
@@ -52,8 +53,8 @@ public class DataAccessHatchMachine extends TieredPartMachine
     @SaveField
     public final NotifiableItemStackHandler importItems;
 
-    public DataAccessHatchMachine(BlockEntityCreationInfo info, int tier, boolean isCreative) {
-        super(info, tier);
+    public DataAccessHatchMachine(BlockEntityCreationInfo info, boolean isCreative) {
+        super(info);
         this.isCreative = isCreative;
         this.recipeDefinitions = isCreative ? Collections.emptySet() : new ObjectOpenHashSet<>();
         this.importItems = attachTrait(createImportItemHandler());

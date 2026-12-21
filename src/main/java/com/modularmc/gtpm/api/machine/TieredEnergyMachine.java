@@ -1,11 +1,11 @@
 package com.modularmc.gtpm.api.machine;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTProgressBarElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableEnergyContainer;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -19,7 +19,7 @@ import lombok.Getter;
 
 import java.util.function.Function;
 
-public class TieredEnergyMachine extends TieredMachine {
+public class TieredEnergyMachine extends MetaMachine implements ITieredMachine {
 
     public static final long DEFAULT_AMPERAGE = 1L;
 
@@ -29,35 +29,30 @@ public class TieredEnergyMachine extends TieredMachine {
     @Getter
     protected final EnvironmentalExplosionTrait environmentalExplosionTrait;
 
-    public TieredEnergyMachine(BlockEntityCreationInfo info, int tier,
+    public TieredEnergyMachine(BlockEntityCreationInfo info,
                                NotifiableEnergyContainer energyContainer) {
-        super(info, tier);
-        this.energyContainer = attachTrait(energyContainer);
-        environmentalExplosionTrait = attachTrait(new EnvironmentalExplosionTrait(tier, tier * 10,
-                () -> energyContainer.getEnergyStored() > 0));
+        this(info, machine -> energyContainer);
     }
 
-    public TieredEnergyMachine(BlockEntityCreationInfo info, int tier,
+    public TieredEnergyMachine(BlockEntityCreationInfo info,
                                Function<TieredEnergyMachine, NotifiableEnergyContainer> energyContainer) {
-        super(info, tier);
+        super(info);
         this.energyContainer = attachTrait(energyContainer.apply(this));
+        int tier = getTier();
         environmentalExplosionTrait = attachTrait(new EnvironmentalExplosionTrait(tier, tier * 10,
                 () -> this.energyContainer.getEnergyStored() > 0));
     }
 
-    public TieredEnergyMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public TieredEnergyMachine(BlockEntityCreationInfo info) {
+        this(info, TieredEnergyMachine::createContainer);
+    }
 
-        long tierVoltage = GTValues.V[tier];
-        if (isEnergyEmitter()) {
-            energyContainer = attachTrait(NotifiableEnergyContainer.emitterContainer(tierVoltage * 64L, tierVoltage,
-                    getMaxInputOutputAmperage()));
-        } else {
-            energyContainer = attachTrait(NotifiableEnergyContainer.receiverContainer(tierVoltage * 64L, tierVoltage,
-                    getMaxInputOutputAmperage()));
-        }
-        environmentalExplosionTrait = attachTrait(new EnvironmentalExplosionTrait(tier, tier * 10,
-                () -> energyContainer.getEnergyStored() > 0));
+    private NotifiableEnergyContainer createContainer() {
+        long voltage = getTierVoltage();
+        long amperage = getMaxInputOutputAmperage();
+        return isEnergyEmitter() ?
+                NotifiableEnergyContainer.emitterContainer(voltage * 64L, voltage, amperage) :
+                NotifiableEnergyContainer.receiverContainer(voltage * 64L, voltage, amperage);
     }
 
     //////////////////////////////////////

@@ -64,8 +64,8 @@ public class SimpleTieredMachine extends WorkableTieredMachine
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public SimpleTieredMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
-        super(info, tier, tankScalingFunction);
+    public SimpleTieredMachine(BlockEntityCreationInfo info, Int2IntFunction tankScalingFunction) {
+        super(info, tankScalingFunction);
 
         this.autoOutput = attachTrait(new AutoOutputTrait(List.of(exportItems), List.of(exportFluids)));
 
@@ -138,7 +138,7 @@ public class SimpleTieredMachine extends WorkableTieredMachine
 
     @Override
     public long getDisplayRecipeVoltage() {
-        return GTValues.V[this.tier];
+        return getTierVoltage();
     }
 
     //////////////////////////////////////
@@ -178,7 +178,7 @@ public class SimpleTieredMachine extends WorkableTieredMachine
         return slot.bind(chargerInventory, 0)
                 .setCanPutItems(true)
                 .setCanTakeItems(true)
-                .setOnAddedTooltips((slotElement, tooltips) -> addChargerSlotTooltips(tooltips, tier));
+                .setOnAddedTooltips((slotElement, tooltips) -> addChargerSlotTooltips(tooltips, getTier()));
     }
 
     public static void addChargerSlotTooltips(List<Component> tooltips, int tier) {

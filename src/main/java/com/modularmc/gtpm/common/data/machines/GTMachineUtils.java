@@ -311,7 +311,7 @@ public class GTMachineUtils {
                                                              IntFunction<@Nullable Consumer<LocalizationDeclaration.Builder>> primaryTooltip,
                                                              int... tiers) {
         return registerTieredMachines(registrate, name,
-                (info, tier) -> new SimpleTieredMachine(info, tier, tankScalingFunction), (tier, builder) -> {
+                info -> new SimpleTieredMachine(info, tankScalingFunction), (tier, builder) -> {
                     if (hasPollutionDebuff) {
                         builder.recipeModifiers(GTRecipeModifiers.ENVIRONMENT_REQUIREMENT
                                 .apply(GTMedicalConditions.CARBON_MONOXIDE_POISONING, 100 * tier),
@@ -343,7 +343,7 @@ public class GTMachineUtils {
     }
 
     public static MachineDefinition[] registerTieredMachines(String name,
-                                                             BiFunction<BlockEntityCreationInfo, Integer, MetaMachine> factory,
+                                                             Function<BlockEntityCreationInfo, MetaMachine> factory,
                                                              BiFunction<Integer, MachineBuilder<MachineDefinition, ?>, MachineDefinition> builder,
                                                              int... tiers) {
         return registerTieredMachines(REGISTRATE, name, factory, builder, tiers);
@@ -351,14 +351,13 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerTieredMachines(GTRegistrate registrate,
                                                              String name,
-                                                             BiFunction<BlockEntityCreationInfo, Integer, MetaMachine> factory,
+                                                             Function<BlockEntityCreationInfo, MetaMachine> factory,
                                                              BiFunction<Integer, MachineBuilder<MachineDefinition, ?>, MachineDefinition> builder,
                                                              int... tiers) {
         MachineDefinition[] definitions = new MachineDefinition[GTValues.TIER_COUNT];
         for (int tier : tiers) {
             var register = registrate
-                    .machine(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name,
-                            info -> factory.apply(info, tier))
+                    .machine(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name, factory)
                     .tier(tier);
             definitions[tier] = builder.apply(tier, register);
         }
@@ -427,7 +426,7 @@ public class GTMachineUtils {
         final String ioOverlay = io == OUT ? OVERLAY_FLUID_HATCH_OUTPUT : OVERLAY_FLUID_HATCH_INPUT;
         final String emissiveOverlay = io == OUT ? "overlay_pipe_out_emissive" : "overlay_pipe_in_emissive";
         return registerTieredMachines(registrate, name,
-                (holder, tier) -> new FluidHatchPartMachine(holder, tier, io, initialCapacity, slots),
+                holder -> new FluidHatchPartMachine(holder, io, initialCapacity, slots),
                 (tier, builder) -> builder
                         .localization(text -> {
                             text.source(VNF[tier] + ' ' + displayName);
@@ -459,7 +458,7 @@ public class GTMachineUtils {
     public static MachineDefinition[] registerTransformerMachines(GTRegistrate registrate, String langName,
                                                                   int baseAmp) {
         return registerTieredMachines(registrate, "transformer_%da".formatted(baseAmp),
-                (holder, tier) -> new TransformerMachine(holder, tier, baseAmp),
+                holder -> new TransformerMachine(holder, baseAmp),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
                         .itemColor((itemStack, index) -> switch (index) {
@@ -518,7 +517,7 @@ public class GTMachineUtils {
                                                               float hazardStrengthPerOperation,
                                                               int... tiers) {
         return registerTieredMachines(registrate, name,
-                (holder, tier) -> new SimpleGeneratorMachine(holder, tier, hazardStrengthPerOperation * tier,
+                holder -> new SimpleGeneratorMachine(holder, hazardStrengthPerOperation * holder.machineTier(),
                         tankScalingFunction),
                 (tier, builder) -> builder
                         .localization(text -> {
@@ -569,7 +568,7 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerBatteryBuffer(GTRegistrate registrate, int batterySlotSize) {
         return registerTieredMachines(registrate, "battery_buffer_" + batterySlotSize + "x",
-                (holder, tier) -> new BatteryBufferMachine(holder, tier, batterySlotSize),
+                holder -> new BatteryBufferMachine(holder, batterySlotSize),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
                         .model(GTMachineModels.createBatteryBufferModel(batterySlotSize))
@@ -598,7 +597,7 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerCharger(GTRegistrate registrate, int itemSlotSize) {
         return registerTieredMachines(registrate, "charger_" + itemSlotSize + "x",
-                (holder, tier) -> new BatteryBufferMachine(holder, tier, itemSlotSize,
+                holder -> new BatteryBufferMachine(holder, itemSlotSize,
                         BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER, 0),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
@@ -634,7 +633,7 @@ public class GTMachineUtils {
         }
 
         MachineDefinition[] converters = registerTieredMachines(registrate, amperage + "a_energy_converter",
-                (holder, tier) -> new ConverterMachine(holder, tier, amperage),
+                holder -> new ConverterMachine(holder, amperage),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
                         .localization(text -> text
@@ -672,7 +671,7 @@ public class GTMachineUtils {
                                                          PartAbility ability) {
         String name = io == IN ? "target" : "source";
         return registerTieredMachines(registrate, amperage + "a_laser_" + name + "_hatch",
-                (holder, tier) -> new LaserHatchPartMachine(holder, io, tier, amperage), (tier, builder) -> builder
+                holder -> new LaserHatchPartMachine(holder, io, amperage), (tier, builder) -> builder
                         .localization(text -> text
                                 .source(VNF[tier] + "§r " + NumberUtils.formatGrouped(amperage) + "§eA§r Laser " +
                                         FormattingUtil.toEnglishName(name) + " Hatch")
@@ -766,7 +765,7 @@ public class GTMachineUtils {
                     GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name,
                     MachineDefinition::new,
                     MetaMachineBlock::new, QuantumTankMachineItem::new,
-                    (holder) -> new QuantumTankMachine(holder, tier, maxAmount))
+                    holder -> new QuantumTankMachine(holder, maxAmount))
                     .localization(text -> {
                         text.source(toEnglishName(name) + " " + LVT[tier]);
                         String chinese = switch (name) {
@@ -797,8 +796,11 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerQuantumChests(GTRegistrate registrate, String name, int... tiers) {
         return registerTieredMachines(registrate, name,
-                (holder, tier) -> new QuantumChestMachine(holder, tier,
-                        tier == MAX ? Long.MAX_VALUE : 4_000_000 * (long) Math.pow(2, tier - 1)),
+                holder -> {
+                    int tier = holder.machineTier();
+                    return new QuantumChestMachine(holder,
+                            tier == MAX ? Long.MAX_VALUE : 4_000_000 * (long) Math.pow(2, tier - 1));
+                },
                 (tier, builder) -> builder
                         .localization(text -> {
                             text.source(toEnglishName(name) + " " + LVT[tier]);

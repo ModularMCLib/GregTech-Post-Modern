@@ -101,8 +101,8 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     @SaveField
     protected final NotifiableItemStackHandler circuitInventory;
 
-    public FluidHatchPartMachine(BlockEntityCreationInfo info, int tier, IO io, int initialCapacity, int slots) {
-        super(info, tier, io);
+    public FluidHatchPartMachine(BlockEntityCreationInfo info, IO io, int initialCapacity, int slots) {
+        super(info, io);
         this.slots = slots;
         this.tank = attachTrait(createTank(initialCapacity, slots));
 

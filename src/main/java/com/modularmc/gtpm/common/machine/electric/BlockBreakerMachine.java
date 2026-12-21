@@ -78,8 +78,9 @@ public class BlockBreakerMachine extends TieredEnergyMachine
     @SyncToClient
     private boolean isWorkingEnabled = true;
 
-    public BlockBreakerMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public BlockBreakerMachine(BlockEntityCreationInfo info) {
+        super(info);
+        int tier = getTier();
         this.inventorySize = (tier + 1) * (tier + 1);
         this.cache = attachTrait(createCacheItemHandler());
         this.chargerInventory = createChargerItemHandler();

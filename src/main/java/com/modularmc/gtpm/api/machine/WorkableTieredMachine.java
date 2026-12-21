@@ -67,11 +67,11 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     protected boolean isMuffled;
     protected boolean previouslyMuffled = true;
 
-    public WorkableTieredMachine(BlockEntityCreationInfo info, int tier,
+    public WorkableTieredMachine(BlockEntityCreationInfo info,
                                  RecipeLogic recipeLogic, int importSlots,
                                  int exportSlots,
                                  int fluidImportSlots, int fluidExportSlots, Int2IntFunction tankScalingFunction) {
-        super(info, tier);
+        super(info);
         this.overclockTier = getMaxOverclockTier();
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
@@ -88,8 +88,8 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.computation = createComputationPort();
     }
 
-    public WorkableTieredMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
-        super(info, tier);
+    public WorkableTieredMachine(BlockEntityCreationInfo info, Int2IntFunction tankScalingFunction) {
+        super(info);
         this.overclockTier = getMaxOverclockTier();
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;

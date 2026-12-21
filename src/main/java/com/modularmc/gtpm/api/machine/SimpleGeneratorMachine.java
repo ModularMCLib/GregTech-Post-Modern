@@ -34,9 +34,9 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
     @Getter
     private final EnvironmentalHazardEmitterTrait hazardEmitter;
 
-    public SimpleGeneratorMachine(BlockEntityCreationInfo info, int tier,
+    public SimpleGeneratorMachine(BlockEntityCreationInfo info,
                                   float hazardStrengthPerOperation, Int2IntFunction tankScalingFunction) {
-        super(info, tier, tankScalingFunction);
+        super(info, tankScalingFunction);
 
         energyContainer.setSideOutputCondition(side -> !hasFrontFacing() || side == getFrontFacing());
         this.hazardEmitter = attachTrait(
@@ -44,8 +44,8 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
                         hazardStrengthPerOperation));
     }
 
-    public SimpleGeneratorMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
-        this(info, tier, 0.25f, tankScalingFunction);
+    public SimpleGeneratorMachine(BlockEntityCreationInfo info, Int2IntFunction tankScalingFunction) {
+        this(info, 0.25f, tankScalingFunction);
     }
 
     //////////////////////////////////////
@@ -115,7 +115,7 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
 
     @Override
     public long getDisplayRecipeVoltage() {
-        return GTValues.V[this.tier];
+        return getTierVoltage();
     }
 
     //////////////////////////////////////

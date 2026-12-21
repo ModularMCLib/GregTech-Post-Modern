@@ -219,7 +219,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition BASIC_DATA_ACCESS_HATCH = REGISTRATE
-            .machine("basic_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, HV, false))
+            .machine("basic_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, false))
             .localization(text -> text
                     .source("Basic Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "基础数据访问仓"))
@@ -231,7 +231,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition DATA_ACCESS_HATCH = REGISTRATE
-            .machine("data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, EV, false))
+            .machine("data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, false))
             .localization(text -> text
                     .source("Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "数据访问仓"))
@@ -243,7 +243,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition ADVANCED_DATA_ACCESS_HATCH = REGISTRATE
-            .machine("advanced_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, LuV, false))
+            .machine("advanced_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, false))
             .localization(text -> text
                     .source("Advanced Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "高级数据访问仓"))
@@ -255,7 +255,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition CREATIVE_DATA_ACCESS_HATCH = REGISTRATE
-            .machine("creative_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, MAX, true))
+            .machine("creative_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, true))
             .localization(text -> text
                     .source("Creative Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "创造模式数据访问仓"))

@@ -494,7 +494,7 @@ public class GTMachines {
                     text -> text.source("§7Electronics Manufacturer").translation(MinecraftLocale.ZH_CN, "§7电子厂"),
                     text -> text.source("§7Computation Factory").translation(MinecraftLocale.ZH_CN, "§7计算机工厂")));
     public static final MachineDefinition[] MACERATOR = registerTieredMachines("macerator",
-            (holder, tier) -> new SimpleTieredMachine(holder, tier, defaultTankSizeFunction), (tier, builder) -> builder
+            holder -> new SimpleTieredMachine(holder, defaultTankSizeFunction), (tier, builder) -> builder
                     .primaryTooltip(switch (tier) {
                         case LV, MV -> text -> text.source("§7Shredding your Ores without Byproducts")
                                 .translation(MinecraftLocale.ZH_CN, "§7粉碎矿石，但没有副产物");
@@ -717,8 +717,7 @@ public class GTMachines {
             LV, MV, HV, EV);
 
     public static final MachineDefinition[] MINER = registerTieredMachines("miner",
-            (holder, tier) -> new MinerMachine(holder, tier, GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2),
-                    tier * 8, tier),
+            MinerMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.NON_Y_AXIS)
                     .localization(text -> text
@@ -836,6 +835,7 @@ public class GTMachines {
 
     public static final MachineDefinition CREATIVE_FLUID = REGISTRATE
             .machine("creative_tank", CreativeTankMachine::new)
+            .tier(MAX)
             .localization(text -> text
                     .source("Creative Tank")
                     .translation(MinecraftLocale.ZH_CN, "创造模式储罐"))
@@ -857,6 +857,7 @@ public class GTMachines {
 
     public static final MachineDefinition CREATIVE_ITEM = REGISTRATE
             .machine("creative_chest", CreativeChestMachine::new)
+            .tier(MAX)
             .localization(text -> text
                     .source("Creative Chest")
                     .translation(MinecraftLocale.ZH_CN, "创造模式箱子"))
@@ -939,7 +940,7 @@ public class GTMachines {
     // ********** Part **********//
     //////////////////////////////////////
     public static final MachineDefinition[] ITEM_IMPORT_BUS = registerTieredMachines("input_bus",
-            (holder, tier) -> new ItemBusPartMachine(holder, tier, IN),
+            holder -> new ItemBusPartMachine(holder, IN),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Input Bus")
@@ -954,7 +955,7 @@ public class GTMachines {
             ALL_TIERS);
 
     public static final MachineDefinition[] ITEM_EXPORT_BUS = registerTieredMachines("output_bus",
-            (holder, tier) -> new ItemBusPartMachine(holder, tier, OUT),
+            holder -> new ItemBusPartMachine(holder, OUT),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Output Bus")
@@ -1005,7 +1006,7 @@ public class GTMachines {
             PartAbility.EXPORT_FLUIDS_9X);
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH = registerTieredMachines("energy_input_hatch",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 2),
+            holder -> new EnergyHatchPartMachine(holder, IN, 2),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Energy Hatch")
@@ -1019,7 +1020,7 @@ public class GTMachines {
             ALL_TIERS);
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH = registerTieredMachines("energy_output_hatch",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 2),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 2),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Dynamo Hatch")
@@ -1033,7 +1034,7 @@ public class GTMachines {
             ALL_TIERS);
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH_4A = registerTieredMachines("energy_input_hatch_4a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 4),
+            holder -> new EnergyHatchPartMachine(holder, IN, 4),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 4A Energy Hatch")
@@ -1047,7 +1048,7 @@ public class GTMachines {
             GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH_4A = registerTieredMachines("energy_output_hatch_4a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 4),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 4),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 4A Dynamo Hatch")
@@ -1061,7 +1062,7 @@ public class GTMachines {
             GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH_16A = registerTieredMachines("energy_input_hatch_16a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 16),
+            holder -> new EnergyHatchPartMachine(holder, IN, 16),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 16A Energy Hatch")
@@ -1075,7 +1076,7 @@ public class GTMachines {
             GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH_16A = registerTieredMachines("energy_output_hatch_16a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 16),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 16),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 16A Dynamo Hatch")
@@ -1090,7 +1091,7 @@ public class GTMachines {
 
     public static final MachineDefinition[] SUBSTATION_ENERGY_INPUT_HATCH = registerTieredMachines(
             "substation_input_hatch_64a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 64),
+            holder -> new EnergyHatchPartMachine(holder, IN, 64),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 64A Substation Energy Hatch")
@@ -1105,7 +1106,7 @@ public class GTMachines {
 
     public static final MachineDefinition[] SUBSTATION_ENERGY_OUTPUT_HATCH = registerTieredMachines(
             "substation_output_hatch_64a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 64),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 64),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 64A Substation Dynamo Hatch")
@@ -1134,6 +1135,7 @@ public class GTMachines {
 
     public static final MachineDefinition STEAM_IMPORT_BUS = REGISTRATE
             .machine("steam_input_bus", holder -> new SteamItemBusPartMachine(holder, IN))
+            .tier(SteamItemBusPartMachine.TIER)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.STEAM_IMPORT_ITEMS)
             .modelProperty(IS_FORMED, false)
@@ -1147,6 +1149,7 @@ public class GTMachines {
 
     public static final MachineDefinition STEAM_EXPORT_BUS = REGISTRATE
             .machine("steam_output_bus", holder -> new SteamItemBusPartMachine(holder, OUT))
+            .tier(SteamItemBusPartMachine.TIER)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.STEAM_EXPORT_ITEMS)
             .modelProperty(IS_FORMED, false)
@@ -1250,7 +1253,7 @@ public class GTMachines {
             .register();
 
     public static final MachineDefinition[] ITEM_PASSTHROUGH_HATCH = registerTieredMachines("item_passthrough_hatch",
-            (holder, tier) -> new ItemBusPartMachine(holder, tier, IO.BOTH),
+            holder -> new ItemBusPartMachine(holder, IO.BOTH),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Item Passthrough Hatch".formatted(VNF[tier]))
@@ -1264,7 +1267,7 @@ public class GTMachines {
             ELECTRIC_TIERS);
 
     public static final MachineDefinition[] FLUID_PASSTHROUGH_HATCH = registerTieredMachines("fluid_passthrough_hatch",
-            (holder, tier) -> new FluidHatchPartMachine(holder, tier, IO.BOTH,
+            holder -> new FluidHatchPartMachine(holder, IO.BOTH,
                     FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, 1),
             (tier, builder) -> builder
                     .localization(text -> text
@@ -1293,7 +1296,7 @@ public class GTMachines {
 
     public static final MachineDefinition[] DUAL_IMPORT_HATCH = registerTieredMachines(
             "dual_input_hatch",
-            (holder, tier) -> new DualHatchPartMachine(holder, tier, IN),
+            holder -> new DualHatchPartMachine(holder, IN),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Dual Input Hatch".formatted(VNF[tier]))
@@ -1308,7 +1311,7 @@ public class GTMachines {
 
     public static final MachineDefinition[] DUAL_EXPORT_HATCH = registerTieredMachines(
             "dual_output_hatch",
-            (holder, tier) -> new DualHatchPartMachine(holder, tier, OUT),
+            holder -> new DualHatchPartMachine(holder, OUT),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Dual Output Hatch".formatted(VNF[tier]))

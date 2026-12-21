@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -30,7 +29,7 @@ public abstract class MEBusPartMachine extends ItemBusPartMachine implements IGr
     protected final IActionSource actionSource;
 
     public MEBusPartMachine(BlockEntityCreationInfo info, IO io) {
-        super(info, GTValues.LuV, io);
+        super(info, io);
         this.nodeHolder = attachTrait(new GridNodeHolder(this));
         this.actionSource = IActionSource.ofMachine(nodeHolder.getMainNode()::getNode);
     }

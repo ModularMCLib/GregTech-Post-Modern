@@ -8,9 +8,10 @@ import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeThreadSource;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
@@ -43,7 +44,8 @@ import java.util.List;
                                 source = "New jobs must use different recipes.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "新任务不能与其他线程的配方重复。"))
                })
-public final class HyperthreadHatchPartMachine extends TieredPartMachine implements RecipeThreadSource {
+public final class HyperthreadHatchPartMachine extends MultiblockPartMachine
+                                               implements ITieredMachine, RecipeThreadSource {
 
     private static final String DUPLICATES = "gtpm.machine.hyperthread_hatch.duplicates";
 
@@ -55,9 +57,9 @@ public final class HyperthreadHatchPartMachine extends TieredPartMachine impleme
     @SyncBoth
     private boolean allowDuplicates;
 
-    public HyperthreadHatchPartMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
-        currentThreads = threadCapacity(tier);
+    public HyperthreadHatchPartMachine(BlockEntityCreationInfo info) {
+        super(info);
+        currentThreads = threadCapacity(getTier());
     }
 
     public static long threadCapacity(int tier) {
@@ -77,7 +79,7 @@ public final class HyperthreadHatchPartMachine extends TieredPartMachine impleme
 
     @ServerFieldNormalizer(fieldName = "currentThreads")
     private long normalize(long value) {
-        return Math.clamp(value, 1L, threadCapacity(tier));
+        return Math.clamp(value, 1L, threadCapacity(getTier()));
     }
 
     /** Lower limits stop new jobs in excess slots. Paid jobs finish on the controller. */
@@ -126,7 +128,7 @@ public final class HyperthreadHatchPartMachine extends TieredPartMachine impleme
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget widget) {
         return new GTLongInputElement(0, 0, getPageWidth(), getPageHeight(), this::threadCount, this::setThreadCount)
-                .setMin(1).setMax(threadCapacity(tier));
+                .setMin(1).setMax(threadCapacity(getTier()));
     }
 
     @Override
