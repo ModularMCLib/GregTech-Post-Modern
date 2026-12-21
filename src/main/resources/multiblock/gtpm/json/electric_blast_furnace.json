@@ -39,8 +39,7 @@
 						},
 						{ "abilities": "import_fluids" },
 						{ "abilities": "export_fluids" },
-						{ "abilities": "maintenance", "minCount": 1, "maxCount": 1 },
-						{ "abilities": "parallel_hatch", "maxCount": 1, "previewCount": 1 }
+						{ "abilities": "maintenance", "minCount": 1, "maxCount": 1 }
 					]
 				}
 			]
