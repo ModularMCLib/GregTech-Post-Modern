@@ -45,7 +45,7 @@ data class AbilityPredicate(val abilities: ObjectList<PartAbility>, val range: O
 		val existing = excluded?.takeIf { observeCandidate(it.defaultBlockState()).matched }
 		return StructureIssue.alternatives(
 			ObjectArrayList<Component?>().also { labels ->
-				for (ability in abilities) if (existing == null || !ability.isApplicable(existing)) labels.add(Component.translatable("gtpm.multiblock.ability.${ability.name}"))
+				for (ability in abilities) if (existing == null || !ability.isApplicable(existing)) labels.add(Component.translatable(ability.translationKey))
 			},
 		)
 	}
