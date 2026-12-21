@@ -15,7 +15,6 @@ import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
-import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.multiblock.TierEffect;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.tooltip.TipLine;
@@ -60,6 +59,7 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 
 import static com.modularmc.gtpm.api.GTValues.*;
+import static com.modularmc.gtpm.api.multiblock.StructureTier.COIL;
 import static com.modularmc.gtpm.api.multiblock.util.RelativeDirection.*;
 import static com.modularmc.gtpm.common.data.GTBlocks.*;
 import static com.modularmc.gtpm.common.data.GTMaterials.DrillingFluid;
@@ -353,7 +353,7 @@ public class GTMultiMachines {
                     .build())
             .workableCasingModel(GTPM.id("block/casings/voltage/ulv/side"),
                     GTPM.id("block/multiblock/pyrolyse_oven"))
-            .additionalDisplay(coilStat(ICoilType.PYROLYSIS, "gtpm.multiblock.pyrolyse_oven.speed"))
+            .additionalDisplay(coilStat(COIL.pyrolysis, "gtpm.multiblock.pyrolyse_oven.speed"))
             .register();
 
     public static final MultiblockMachineDefinition MULTI_SMELTER = REGISTRATE
@@ -375,7 +375,7 @@ public class GTMultiMachines {
                     GTPM.id("block/multiblock/multi_furnace"))
             .additionalDisplay((controller, components) -> {
                 if (controller.isFormed()) {
-                    var coil = controller.getTier(StructureTier.COIL);
+                    var coil = controller.getTier(COIL);
                     components.add(Component.translatable("gtpm.multiblock.multi_furnace.heating_coil_level",
                             coil.getLevel()));
                     components.add(Component.translatable("gtpm.multiblock.multi_furnace.heating_coil_discount",
@@ -398,7 +398,7 @@ public class GTMultiMachines {
                     .build())
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_clean_stainless_steel"),
                     GTPM.id("block/multiblock/cracking_unit"))
-            .additionalDisplay(coilStat(ICoilType.CRACKING, "gtpm.multiblock.cracking_unit.energy"))
+            .additionalDisplay(coilStat(COIL.cracking, "gtpm.multiblock.cracking_unit.energy"))
             .register();
 
     public static final MultiblockMachineDefinition DISTILLATION_TOWER = REGISTRATE
@@ -885,8 +885,7 @@ public class GTMultiMachines {
                                                                                      String key) {
         return (controller, lines) -> {
             if (controller.isFormed()) {
-                var coil = controller.getTier(StructureTier.COIL);
-                lines.add(Component.translatable(key, effect.value(coil)));
+                lines.add(Component.translatable(key, effect.value(controller)));
             }
         };
     }

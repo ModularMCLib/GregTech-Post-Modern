@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
+import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.common.data.GTMaterials;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -64,18 +65,7 @@ public class CoilBlock extends ActiveBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        long parallels = ICoilType.SMELTING.value(coilType);
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_heat", coilType.getCoilTemperature()));
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_smelter"));
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_parallel_smelter", parallels));
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_energy_smelter",
-                coilType.smeltingPower(parallels)));
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_pyro"));
-        tooltip.add(
-                Component.translatable("block.gtpm.wire_coil.tooltip_speed_pyro", ICoilType.PYROLYSIS.value(coilType)));
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_cracking"));
-        tooltip.add(Component.translatable("block.gtpm.wire_coil.tooltip_energy_cracking",
-                ICoilType.CRACKING.value(coilType)));
+        StructureTier.COIL.appendItemTips(coilType, tooltip);
     }
 
     public enum CoilType implements StringRepresentable, ICoilType {

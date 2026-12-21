@@ -78,21 +78,44 @@ title: 超频与并行
 
 机器自身的等级在注册时通过 `.tier(tier)` 指定。实现 `ITieredMachine` 后，`getTier()` 默认读取机器定义，只有按压力等特殊规则定级的机型需要覆写。电力多方块可以通过 `getVoltageTier()` 读取供电等级。没有固定等级时，`getTier()` 跟随供电等级，显式注册的 ULV 仍为 0。
 
+采矿多方块继承 `MiningMultiblockMachine`。`getMiningTier()` 按总输入功率计算，最多比机型等级提高一档，`isMiningBoosted()` 表示当前是否升档。钻机的矿脉枯竭概率仍按 `getTier()` 计算。
+
 多方块主机通过 `getTier(StructureTier.COIL)` 读取主结构线圈，通过 `getTier(StructureTier.FILTER)` 读取过滤器。传入结构名可读取子结构，例如 `getTier("heater", StructureTier.COIL)`。没有匹配值时返回该类型的默认值。仅在安装模块后才生效的加成应使用 `findTier("heater", StructureTier.COIL)`，模块缺失或卸载时返回 `null`。服务端在结构成型回调中就能读取本次匹配结果。
 
 ??? example "工业熔炉按线圈等级决定每条线程的并行上限"
 
     ```java
     public static final MachineFactory FACTORY = new MachineFactory(
-            MultiSmelterMachine::new, OverclockingLogic.LOSSY, ICoilType.SMELTING.tips());
+            MultiSmelterMachine::new, OverclockingLogic.LOSSY, StructureTier.COIL.smelting.tips());
 
     @Override
     public long getMaxParallels() {
-        return ICoilType.SMELTING.value(getTier(StructureTier.COIL));
+        return StructureTier.COIL.smelting.value(this);
     }
     ```
 
-同一个等级类型的计算和提示放在一起。例如 `ICoilType.SMELTING` 定义每级 32 并行。线圈物品、主机设置和加工过程都读取这条规则。热解炉和裂化机直接使用 `GTRecipeModifiers.PYROLYSIS` 和 `GTRecipeModifiers.CRACKING`，修改器会带上对应的线圈提示。
+在 `CoilTier` 中，`effect(名称, 算法)` 绑定线圈数据，`.tips(...)` 声明主机提示，`.itemTips(...)` 使用同一算法的结果生成线圈物品提示。调用 `.register()` 后保存返回的 `TierEffect`。主机用 `value(this)` 直接读取效果，已经拿到线圈时可用 `valueOf(coil)`。物品按注册顺序显示各项效果，主机只显示自己选择的规则。
+
+例如 `StructureTier.COIL.smelting` 定义每级 32 并行。热解炉和裂化机分别使用 `GTRecipeModifiers.PYROLYSIS` 和 `GTRecipeModifiers.CRACKING`，修改器附带对应的线圈提示。
+
+??? example "按附加结构的线圈等级增加线程"
+
+    在机型注册时声明一次效果，将 `HEATER_THREADS.tips()` 传给主机工厂。指定 `.structure("heater")` 后，附加结构缺失或卸载时贡献为 0。
+
+    ```java
+    private static final TierEffect<ICoilType> HEATER_THREADS = StructureTier.COIL
+            .effect("heater.threads", ICoilType::getLevel)
+            .structure("heater")
+            .tips((tips, text) -> tips.line(TipRole.BONUS, text.line(lang -> lang
+                    .source("Each heater coil level adds one thread.")
+                    .translation(MinecraftLocale.ZH_CN, "加热模块的线圈每级增加 1 条线程。"))))
+            .register();
+
+    @Override
+    public long getMaxThreads() {
+        return HEATER_THREADS.addTo(super.getMaxThreads(), this);
+    }
+    ```
 
 多方块的物品提示直接显示加工规则。结构允许的并行控制仓、超线程仓和激光输入、输出由候选位置决定，只有附属结构提供的能力会单独标明所需结构。按住 Shift 只补充主结构的尺寸。
 

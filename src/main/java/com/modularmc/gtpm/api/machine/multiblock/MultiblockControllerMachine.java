@@ -345,7 +345,7 @@ public class MultiblockControllerMachine extends MetaMachine {
 
     public <T> T getTier(String structureName, StructureTier<T> tier) {
         T value = findTier(structureName, tier);
-        return value == null ? tier.fallback() : value;
+        return value == null ? tier.getFallback() : value;
     }
 
     public <T> @Nullable T findTier(StructureTier<T> tier) {
@@ -355,11 +355,11 @@ public class MultiblockControllerMachine extends MetaMachine {
     /** Returns only a matched value, so absent modules cannot contribute a default bonus. */
     public <T> @Nullable T findTier(String structureName, StructureTier<T> tier) {
         if (checkedPatternState != null && checkedPatternState.getStructureName().equals(structureName)) {
-            return checkedPatternMatched ? checkedPatternState.getFacts().get(tier.key()) : null;
+            return checkedPatternMatched ? checkedPatternState.getFacts().get(tier.getKey()) : null;
         }
         if (!formedStructures.getBoolean(structureName)) return null;
         var state = multiblockStates.get(structureName);
-        return state == null || state.hasError() ? null : state.getFacts().get(tier.key());
+        return state == null || state.hasError() ? null : state.getFacts().get(tier.getKey());
     }
 
     public boolean isStructureFormed(String structureName) {

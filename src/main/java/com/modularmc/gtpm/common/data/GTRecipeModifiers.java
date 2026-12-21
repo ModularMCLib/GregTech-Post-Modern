@@ -1,12 +1,10 @@
 package com.modularmc.gtpm.common.data;
 
-import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
@@ -30,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.function.BiFunction;
 
+import static com.modularmc.gtpm.api.multiblock.StructureTier.COIL;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 @TransVariants(keyPrefix = "gtpm.recipe_modifier",
@@ -110,13 +109,13 @@ public class GTRecipeModifiers {
     }
 
     public static final RecipeModifier CRACKING = new RecipeModifier.Described((machine, recipe) -> {
-        double multiplier = ((MultiblockControllerMachine) machine).getTier(StructureTier.COIL).crackingPower();
+        double multiplier = COIL.crackingPower(((MultiblockControllerMachine) machine).getTier(COIL));
         return multiplier == 1 ? ModifierFunction.IDENTITY :
                 ModifierFunction.builder().eutMultiplier(multiplier).build();
-    }, ICoilType.CRACKING.tips());
+    }, COIL.cracking.tips());
 
     public static final RecipeModifier PYROLYSIS = new RecipeModifier.Described((machine, recipe) -> {
-        var coil = ((MultiblockControllerMachine) machine).getTier(StructureTier.COIL);
-        return ModifierFunction.builder().durationMultiplier(100.0 / ICoilType.PYROLYSIS.value(coil)).build();
-    }, ICoilType.PYROLYSIS.tips());
+        long speed = COIL.pyrolysis.value((MultiblockControllerMachine) machine);
+        return ModifierFunction.builder().durationMultiplier(100.0 / speed).build();
+    }, COIL.pyrolysis.tips());
 }
