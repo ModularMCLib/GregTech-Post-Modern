@@ -28,6 +28,7 @@ import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
 import com.mojang.serialization.DynamicOps
+import it.unimi.dsi.fastutil.bytes.ByteArrayList
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import org.jetbrains.annotations.Nullable
@@ -128,10 +129,14 @@ object FieldCodecs {
 		val raw = Types.raw(type) ?: return null
 		if (CONTEXTUAL_REGISTERED.containsKey(type) || CONTEXTUAL_REGISTERED.containsKey(raw)) return null
 		val binding = REGISTERED[type] ?: REGISTERED[raw]
-		if (binding != null) return binding.stream as StreamCodec<RegistryFriendlyByteBuf, Any>?
+		if (binding != null) {
+			return binding.stream as StreamCodec<RegistryFriendlyByteBuf, Any>?
+				?: FieldOps.stream(binding.codec as Codec<Any>)
+		}
 		if (raw.isArray || CollectionCodecs.isContainer(type)) return FieldNetwork.container(type, raw)
 		if (getContextual(type) != null) return null
 		return mostSpecific(raw, REGISTERED)?.stream as StreamCodec<RegistryFriendlyByteBuf, Any>?
+			?: getTyped<Any>(type)?.let(FieldOps::stream)
 	}
 
 	/** Creates a value through the supplied factory, then restores its annotated saved fields. */
@@ -377,22 +382,7 @@ object FieldCodecs {
 		register(LongArray::class.java, Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream), FieldNetwork.longs)
 		register(
 			ByteArray::class.java,
-			Codec.list(Codec.BYTE).xmap(
-				{ values ->
-					val array = ByteArray(values.size)
-					for (i in values.indices) {
-						array[i] = values[i]
-					}
-					array
-				},
-				{ array ->
-					val values = ArrayList<Byte>(array.size)
-					for (value in array) {
-						values.add(value)
-					}
-					values
-				},
-			),
+			Codec.list(Codec.BYTE).xmap({ values -> ByteArray(values.size) { values[it] } }, ByteArrayList::wrap),
 			ByteBufCodecs.BYTE_ARRAY,
 		)
 

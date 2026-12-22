@@ -9,12 +9,9 @@ import com.mojang.serialization.DynamicOps
 import com.mojang.serialization.JavaOps
 import io.netty.handler.codec.DecoderException
 import io.netty.handler.codec.EncoderException
-import it.unimi.dsi.fastutil.bytes.ByteArrayList
 import it.unimi.dsi.fastutil.bytes.ByteList
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
-import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.ints.IntList
-import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -22,8 +19,13 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 
 /** JavaOps supplies the value model. Only ordinary codecs without a native stream use this binary format. */
 internal object FieldOps : DynamicOps<Any> by JavaOps.INSTANCE {
+	@JvmStatic
 	fun <T : Any> stream(codec: Codec<T>): StreamCodec<RegistryFriendlyByteBuf, T> = StreamCodec.of(
-		{ buffer, value -> write(buffer, codec.encodeStart(buffer.registryAccess().createSerializationContext(this), value).getOrThrow()) },
+		{ buffer, value ->
+			// RegistryOps can leave an empty record at the JavaOps empty prefix (null).
+			val encoded = codec.encodeStart(buffer.registryAccess().createSerializationContext(this), value).getOrThrow()
+			write(buffer, encoded ?: emptyMap<Any, Any>())
+		},
 		{ buffer -> codec.parse(buffer.registryAccess().createSerializationContext(this), read(buffer, 0)).getOrThrow() },
 	)
 
@@ -48,9 +50,9 @@ internal object FieldOps : DynamicOps<Any> by JavaOps.INSTANCE {
 		scalar(7, Float::class.javaObjectType, ByteBufCodecs.FLOAT)
 		scalar(8, Double::class.javaObjectType, ByteBufCodecs.DOUBLE)
 		scalar(9, String::class.java, ByteBufCodecs.STRING_UTF8)
-		scalar(10, ByteList::class.java, ByteBufCodecs.BYTE_ARRAY.map(ByteArrayList::wrap, ByteList::toByteArray))
-		scalar(11, IntList::class.java, FieldNetwork.ints.map(IntArrayList::wrap, IntList::toIntArray))
-		scalar(12, LongList::class.java, FieldNetwork.longs.map(LongArrayList::wrap, LongList::toLongArray))
+		scalar(10, ByteList::class.java, FieldNetwork.byteList)
+		scalar(11, IntList::class.java, FieldNetwork.intList)
+		scalar(12, LongList::class.java, FieldNetwork.longList)
 	}
 
 	private fun write(buffer: RegistryFriendlyByteBuf, value: Any) {

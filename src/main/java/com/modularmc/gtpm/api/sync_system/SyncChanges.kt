@@ -9,6 +9,12 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.RegistryAccess
 import net.minecraft.resources.ResourceLocation
 
+import it.unimi.dsi.fastutil.bytes.ByteArrayList
+import it.unimi.dsi.fastutil.bytes.ByteList
+import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.ints.IntList
+import it.unimi.dsi.fastutil.longs.LongArrayList
+import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
@@ -98,6 +104,12 @@ internal class SyncChanges {
 			is LongArray -> value.copyOf()
 
 			is ByteArray -> value.copyOf()
+
+			is ByteList -> ByteArrayList(value)
+
+			is IntList -> IntArrayList(value)
+
+			is LongList -> LongArrayList(value)
 
 			is Set<*> -> value.mapTo(ObjectLinkedOpenHashSet(value.size), ::detach)
 

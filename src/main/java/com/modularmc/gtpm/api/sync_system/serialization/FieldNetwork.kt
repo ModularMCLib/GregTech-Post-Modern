@@ -11,6 +11,12 @@ import net.neoforged.neoforge.network.connection.ConnectionType
 
 import io.netty.buffer.Unpooled
 import io.netty.handler.codec.DecoderException
+import it.unimi.dsi.fastutil.bytes.ByteArrayList
+import it.unimi.dsi.fastutil.bytes.ByteList
+import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.ints.IntList
+import it.unimi.dsi.fastutil.longs.LongArrayList
+import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
@@ -25,6 +31,10 @@ internal typealias FieldStream = StreamCodec<RegistryFriendlyByteBuf, Any>
 internal object FieldNetwork {
 	val ints: StreamCodec<RegistryFriendlyByteBuf, IntArray> = StreamCodec.of({ buffer, value -> buffer.writeVarIntArray(value) }, { it.readVarIntArray() })
 	val longs: StreamCodec<RegistryFriendlyByteBuf, LongArray> = StreamCodec.of({ buffer, value -> buffer.writeLongArray(value) }, { it.readLongArray() })
+
+	val byteList = ByteBufCodecs.BYTE_ARRAY.map<ByteList>(ByteArrayList::wrap, ByteList::toByteArray)
+	val intList = ints.map<IntList>(IntArrayList::wrap, IntList::toIntArray)
+	val longList = longs.map<LongList>(LongArrayList::wrap, LongList::toLongArray)
 
 	fun <T : Any> encode(stream: StreamCodec<RegistryFriendlyByteBuf, T>, value: T, lookup: HolderLookup.Provider): ByteArray {
 		val buffer = RegistryFriendlyByteBuf(Unpooled.buffer(64), lookup as RegistryAccess, ConnectionType.NEOFORGE)
@@ -57,6 +67,11 @@ internal object FieldNetwork {
 
 	@Suppress("UNCHECKED_CAST") // The resolved element streams and collection factory share the declared generic type.
 	fun container(type: Type, raw: Class<*>): FieldStream? {
+		when (raw) {
+			ByteList::class.java, ByteArrayList::class.java -> return byteList as FieldStream
+			IntList::class.java, IntArrayList::class.java -> return intList as FieldStream
+			LongList::class.java, LongArrayList::class.java -> return longList as FieldStream
+		}
 		if (raw.isArray) {
 			val component = raw.componentType
 			val child = element(component) ?: return null
