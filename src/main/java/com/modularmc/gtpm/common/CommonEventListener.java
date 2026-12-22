@@ -38,7 +38,7 @@ import com.modularmc.gtpm.common.item.armor.QuarkTechSuite;
 import com.modularmc.gtpm.common.item.behavior.ToggleEnergyConsumerBehavior;
 import com.modularmc.gtpm.common.item.datacomponents.FormatStringList;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
-import com.modularmc.gtpm.common.network.packets.SPacketMachineSyncToClient;
+import com.modularmc.gtpm.common.network.MachineSyncBatch;
 import com.modularmc.gtpm.common.network.packets.SPacketSendWorldID;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketAddHazardZone;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketRemoveHazardZone;
@@ -260,9 +260,10 @@ public class CommonEventListener {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void syncFields(ServerTickEvent.Post event) {
         SyncChanges.flush();
+        MachineSyncBatch.flush();
     }
 
     @SubscribeEvent
@@ -321,6 +322,7 @@ public class CommonEventListener {
 
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
+        MachineSyncBatch.clear();
         FormationExecutors.release(event.getServer());
         ServerCache.instance.clear();
         VirtualEnderRegistry.release();
@@ -471,13 +473,13 @@ public class CommonEventListener {
             if (data.isEmpty()) {
                 continue;
             }
-            PacketDistributor.sendToPlayer(player,
-                    new SPacketMachineSyncToClient(syncBlockEntity.getBlockPos(), data, true));
+            MachineSyncBatch.enqueue(player, syncBlockEntity, data, true);
         }
     }
 
     @SubscribeEvent
     public static void onChunkUnWatch(ChunkWatchEvent.UnWatch event) {
+        MachineSyncBatch.unwatch(event.getPlayer(), event.getLevel(), event.getPos());
         ChunkPos pos = event.getPos();
         ServerPlayer player = event.getPlayer();
         var data = EnvironmentalHazardSavedData.getOrCreate(event.getLevel());

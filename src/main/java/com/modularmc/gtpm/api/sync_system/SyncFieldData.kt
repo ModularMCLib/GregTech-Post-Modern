@@ -41,6 +41,9 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 	@Volatile
 	private var encoded: ByteArray? = null
 
+	/** Used for tick batching without materializing deferred chunk or menu opens. */
+	fun encodedSize(): Int = encoded?.size ?: 0
+
 	/** A completed delta shares its bytes across all tracking connections. */
 	fun toBytes(): ByteArray = encoded ?: FieldNetwork.encode(STREAM, this, RegistryAccess.EMPTY).also { encoded = it }
 

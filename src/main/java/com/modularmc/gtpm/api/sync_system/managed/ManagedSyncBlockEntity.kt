@@ -5,8 +5,8 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.common.network.MachineSyncBatch
 import com.modularmc.gtpm.common.network.packets.CPacketMachineSyncToServer
-import com.modularmc.gtpm.common.network.packets.SPacketMachineSyncToClient
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
@@ -26,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.neoforge.network.PacketDistributor
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.jetbrains.annotations.Nullable
 
@@ -131,13 +130,12 @@ abstract class ManagedSyncBlockEntity :
 		if (serverLevel != null) {
 			val changes = storage.pollClientChanges(serverLevel.registryAccess())
 			if (!changes.isEmpty()) {
-				val recipients = ReferenceOpenHashSet(serverLevel.chunkSource.chunkMap.getPlayers(ChunkPos(blockPos), false))
+				val tracking = serverLevel.chunkSource.chunkMap.getPlayers(ChunkPos(blockPos), false)
+				for (player in tracking) MachineSyncBatch.enqueue(player, this, changes, fullSync)
 				for (player in serverLevel.players()) {
 					val holder = (player.containerMenu as? ModularUIContainerMenu)?.uiHolder as? MachineUIHolder
-					if (holder?.getMachine() === this) recipients.add(player)
+					if (holder?.getMachine() === this && player !in tracking) MachineSyncBatch.enqueue(player, this, changes, fullSync)
 				}
-				val packet = SPacketMachineSyncToClient(blockPos, changes, fullSync)
-				for (player in recipients) PacketDistributor.sendToPlayer(player, packet)
 				dirty = true
 			}
 		}

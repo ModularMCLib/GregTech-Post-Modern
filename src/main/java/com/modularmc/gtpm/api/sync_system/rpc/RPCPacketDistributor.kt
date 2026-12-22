@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.sync_system.rpc
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.common.network.MachineSyncBatch
 import com.modularmc.gtpm.common.network.packets.PacketRPCPacket
 
 import net.minecraft.server.level.ServerLevel
@@ -65,6 +66,9 @@ object RPCPacketDistributor {
 
 	@JvmStatic
 	fun rpcToTracking(level: ServerLevel, chunkPos: ChunkPos, packetID: String, vararg args: Any) = PacketDistributor.sendToPlayersTrackingChunk(level, chunkPos, packet(packetID, args))
+
+	@JvmStatic
+	fun sendCoverFields(player: ServerPlayer, id: String, vararg args: Any) = MachineSyncBatch.enqueueCoverFields(player, packet(id, args))
 
 	private fun packet(id: String, args: Array<out Any>): PacketRPCPacket = PacketRPCPacket(id, packets.getValue(id).arguments(args))
 
