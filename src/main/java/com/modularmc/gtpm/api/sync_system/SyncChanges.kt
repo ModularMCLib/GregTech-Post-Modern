@@ -11,7 +11,9 @@ import net.minecraft.resources.ResourceLocation
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
 
+import java.util.Objects
 import java.util.Optional
 
 /** A detached update tree. No holder, player, registry lookup or world escapes into the worker. */
@@ -79,11 +81,25 @@ internal class SyncChanges {
 		fun detach(value: Any?): Any? = when (value) {
 			is BlockPos -> value.immutable()
 
+			is Array<*> -> value.copyOf()
+
+			is BooleanArray -> value.copyOf()
+
+			is CharArray -> value.copyOf()
+
+			is ShortArray -> value.copyOf()
+
+			is FloatArray -> value.copyOf()
+
+			is DoubleArray -> value.copyOf()
+
 			is IntArray -> value.copyOf()
 
 			is LongArray -> value.copyOf()
 
 			is ByteArray -> value.copyOf()
+
+			is Set<*> -> value.mapTo(ObjectLinkedOpenHashSet(value.size), ::detach)
 
 			is Collection<*> -> value.mapTo(ObjectArrayList(value.size), ::detach)
 
@@ -94,12 +110,7 @@ internal class SyncChanges {
 			else -> value
 		}
 
-		fun equalValues(before: Any?, after: Any?): Boolean = when {
-			before is IntArray && after is IntArray -> before.contentEquals(after)
-			before is LongArray && after is LongArray -> before.contentEquals(after)
-			before is ByteArray && after is ByteArray -> before.contentEquals(after)
-			else -> before == after
-		}
+		fun equalValues(before: Any?, after: Any?): Boolean = Objects.deepEquals(before, after)
 
 		@JvmStatic
 		fun flush() {

@@ -329,7 +329,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			if (key !in fieldData) continue
 			val savedValue = fieldData[key]?.orElse(null)
 			val previousClientValue = if (readingClientFields) {
-				copyClientValue(field.handle.get(holder))
+				SyncChanges.detach(field.handle.get(holder))
 			} else {
 				null
 			}
@@ -400,7 +400,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 					PendingServerFieldUpdate(
 						field,
 						current,
-						CollectionCodecs.copyCurrent(field.type.rawType, current),
+						if (field.handle.varType().isArray) SyncChanges.detach(current) else CollectionCodecs.copyCurrent(field.type.rawType, current),
 						FieldSyncHandler.decodeServerCandidate(registries, field, changes),
 					),
 				)
@@ -422,7 +422,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		requestAuthoritativeServerAcks(selectedFields)
 		var changed = false
 		for (update in pendingUpdates) {
-			if (update.oldValue != update.candidate) {
+			if (!SyncChanges.equalValues(update.oldValue, update.candidate)) {
 				changed = true
 				invokeServerChangeListener(update)
 			}
@@ -435,52 +435,9 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		deserializeFieldData(registries, changes, readingClientFields = true, parseExplicitNull = true, fullSync, notifyUnchangedOnFullSync)
 	}
 
-	private fun copyClientValue(value: Any?): Any? = when (value) {
-		is Map<*, *> -> value.entries.associateTo(LinkedHashMap(value.size)) { entry ->
-			copyClientValue(entry.key) to copyClientValue(entry.value)
-		}
-
-		is Set<*> -> value.mapTo(LinkedHashSet(value.size), ::copyClientValue)
-
-		is Collection<*> -> value.map(::copyClientValue)
-
-		is Array<*> -> value.copyOf()
-
-		is BooleanArray -> value.copyOf()
-
-		is ByteArray -> value.copyOf()
-
-		is CharArray -> value.copyOf()
-
-		is ShortArray -> value.copyOf()
-
-		is IntArray -> value.copyOf()
-
-		is LongArray -> value.copyOf()
-
-		is FloatArray -> value.copyOf()
-
-		is DoubleArray -> value.copyOf()
-
-		else -> value
-	}
-
-	private fun clientValuesEqual(previous: Any?, current: Any?): Boolean = when {
-		previous is Array<*> && current is Array<*> -> previous.contentDeepEquals(current)
-		previous is BooleanArray && current is BooleanArray -> previous.contentEquals(current)
-		previous is ByteArray && current is ByteArray -> previous.contentEquals(current)
-		previous is CharArray && current is CharArray -> previous.contentEquals(current)
-		previous is ShortArray && current is ShortArray -> previous.contentEquals(current)
-		previous is IntArray && current is IntArray -> previous.contentEquals(current)
-		previous is LongArray && current is LongArray -> previous.contentEquals(current)
-		previous is FloatArray && current is FloatArray -> previous.contentEquals(current)
-		previous is DoubleArray && current is DoubleArray -> previous.contentEquals(current)
-		else -> previous == current
-	}
-
 	private fun shouldNotifyClientField(field: FieldSyncData, previous: Any?, current: Any?, fullSync: Boolean, notifyUnchangedOnFullSync: Boolean): Boolean {
 		val firstAuthoritativeSync = fullSync && authoritativeClientFields.add(field)
-		return (firstAuthoritativeSync && notifyUnchangedOnFullSync) || !clientValuesEqual(previous, current)
+		return (firstAuthoritativeSync && notifyUnchangedOnFullSync) || !SyncChanges.equalValues(previous, current)
 	}
 
 	private fun notifyClientFields(fields: Collection<FieldSyncData>) {

@@ -11,6 +11,8 @@ import java.lang.reflect.TypeVariable
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
+import java.lang.reflect.Array as ReflectArray
+
 /**
  * Builds collection codecs from declared generic contracts and collection-specific factory tables.
  * Each nullable element occupies a map-shaped slot so lists remain homogeneous in NBT.
@@ -128,6 +130,12 @@ object CollectionCodecs {
 	/** Applies detached decoded contents while preserving the existing container's policies and references. */
 	@JvmStatic
 	fun update(current: Any, decoded: Any): Boolean {
+		if (current.javaClass.isArray) {
+			val size = ReflectArray.getLength(current)
+			if (size != ReflectArray.getLength(decoded)) return false
+			System.arraycopy(decoded, 0, current, 0, size)
+			return true
+		}
 		if (JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)) return false
 		if (JavaCollections.isFixedSize(current)) {
 			@Suppress("UNCHECKED_CAST")

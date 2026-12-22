@@ -84,15 +84,10 @@ object FieldSyncHandler {
 	fun applyValue(holder: Any, field: FieldSyncData, value: Any?) {
 		val current = field.handle.get(holder)
 		if (value === current) return
-		if (current != null && value != null && field.handle.varType().isArray) {
-			val size = ReflectArray.getLength(current)
-			if (size == ReflectArray.getLength(value)) {
-				System.arraycopy(value, 0, current, 0, size)
-				return
-			}
-			require(field.handle.isAccessModeSupported(VarHandle.AccessMode.SET)) { "Sync: expected $size elements for ${field.fieldName}" }
-		}
 		if (current != null && value != null && CollectionCodecs.update(current, value)) return
+		if (current != null && field.handle.varType().isArray) {
+			require(field.handle.isAccessModeSupported(VarHandle.AccessMode.SET)) { "Sync: expected ${ReflectArray.getLength(current)} elements for ${field.fieldName}" }
+		}
 		field.handle.set(holder, value)
 	}
 
