@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.sync_system.managed
 
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
 import com.modularmc.gtpm.common.data.GTDataComponents
 import com.modularmc.gtpm.common.network.packets.PacketRPCMenu
 
@@ -35,7 +36,7 @@ abstract class ItemSyncHolder(val stack: ItemStack, val registries: RegistryAcce
 
 	override fun getParentSyncObject(): ISyncManaged? = null
 
-	override fun createRPCPacket(data: ByteArray): CustomPacketPayload = PacketRPCMenu(menuId, data)
+	override fun createRPCPacket(data: ManagedRPC): CustomPacketPayload = PacketRPCMenu(menuId, data)
 
 	override fun markAsChanged() = saveToStack()
 

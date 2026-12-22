@@ -4,13 +4,11 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 
-import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.RegistryAccess
 import net.minecraft.world.level.block.state.StateHolder
 
 import com.mojang.serialization.Dynamic
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectSet
@@ -221,7 +219,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			when {
 				value == null -> current = null
 
-				codec != null -> current = detach(value)
+				codec != null -> current = SyncChanges.detach(value)
 
 				contextual === ISyncManaged.CODEC && value is ISyncManaged -> {
 					val child = value.getSyncDataHolder()
@@ -282,24 +280,6 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	private object EmptyContainer
 
-	private fun detach(value: Any?): Any? = when (value) {
-		is BlockPos -> value.immutable()
-
-		is IntArray -> value.copyOf()
-
-		is LongArray -> value.copyOf()
-
-		is ByteArray -> value.copyOf()
-
-		is Collection<*> -> value.mapTo(ObjectArrayList(value.size), ::detach)
-
-		is Map<*, *> -> Object2ObjectLinkedOpenHashMap<Any?, Any?>(value.size).also { copy ->
-			for ((key, element) in value) copy[detach(key)] = detach(element)
-		}
-
-		else -> value
-	}
-
 	private fun SyncChanges?.networkData(): SyncFieldData = if (this == null) SyncFieldData.EMPTY else SyncFieldData(this)
 
 	fun getPendingChanges(): SyncFieldData = (pendingClientChanges ?: SyncFieldData.EMPTY).also { pendingClientChanges = null }
@@ -323,7 +303,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val current = if (codec == null) {
 				FieldSyncHandler.encodeDetachedServerCandidate(registries, holder, field)?.value
 			} else {
-				detach(field.handle.get(holder))
+				SyncChanges.detach(field.handle.get(holder))
 			}
 			if (SyncChanges.equalValues(cachedServerData[field], current)) continue
 			val batch = changes ?: SyncChanges().also { changes = it }
@@ -367,7 +347,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				cachedClientValues[field] = currentValue
 				cachedClientData[field] = savedValue?.value
 				if (field.hasSyncBoth) {
-					cachedServerData[field] = if (field.canDetach) detach(currentValue) else savedValue?.value
+					cachedServerData[field] = if (field.canDetach) SyncChanges.detach(currentValue) else savedValue?.value
 				}
 				if (shouldNotifyClientField(
 						field,

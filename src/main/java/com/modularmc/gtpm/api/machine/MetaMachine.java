@@ -38,6 +38,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.client.model.IBlockEntityRendererBakedModel;
@@ -211,7 +212,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     @Override
-    public PacketRPCBlockEntity createRPCPacket(byte[] data) {
+    public PacketRPCBlockEntity createRPCPacket(ManagedRPC data) {
         return new PacketRPCBlockEntity(this, data);
     }
 

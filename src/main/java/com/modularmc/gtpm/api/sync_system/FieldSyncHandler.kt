@@ -32,7 +32,7 @@ object FieldSyncHandler {
 		return encodeNetwork(registries, ordinaryCodec(field), value)
 	}
 
-	private fun encodeNetwork(registries: HolderLookup.Provider, codec: Codec<Any>, value: Any): Dynamic<*> {
+	internal fun encodeNetwork(registries: HolderLookup.Provider, codec: Codec<Any>, value: Any): Dynamic<*> {
 		val ops = registries.createSerializationContext(JsonOps.INSTANCE)
 		return Dynamic(JsonOps.INSTANCE, codec.encodeStart(ops, value).getOrThrow())
 	}

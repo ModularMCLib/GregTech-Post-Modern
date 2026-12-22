@@ -2,6 +2,7 @@ package com.modularmc.gtpm.common.network.packets
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 
 import net.minecraft.core.BlockPos
@@ -16,15 +17,15 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import net.neoforged.neoforge.network.handling.IPayloadContext
 
 /** LDLib2-style bidirectional block holder transport; nested receivers belong to its root storage. */
-class PacketRPCBlockEntity(private val pos: BlockPos, private val blockEntityType: ResourceLocation, private val data: ByteArray) : CustomPacketPayload {
-	constructor(block: BlockEntity, data: ByteArray) : this(block.blockPos, requireNotNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(block.type)), data)
+class PacketRPCBlockEntity(private val pos: BlockPos, private val blockEntityType: ResourceLocation, private val data: ManagedRPC) : CustomPacketPayload {
+	constructor(block: BlockEntity, data: ManagedRPC) : this(block.blockPos, requireNotNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(block.type)), data)
 
-	private constructor(buffer: RegistryFriendlyByteBuf) : this(buffer.readBlockPos(), buffer.readResourceLocation(), buffer.readByteArray())
+	private constructor(buffer: RegistryFriendlyByteBuf) : this(buffer.readBlockPos(), buffer.readResourceLocation(), ManagedRPC(buffer))
 
 	private fun encode(buffer: RegistryFriendlyByteBuf) {
 		buffer.writeBlockPos(pos)
 		buffer.writeResourceLocation(blockEntityType)
-		buffer.writeByteArray(data)
+		data.write(buffer)
 	}
 
 	fun execute(context: IPayloadContext) {

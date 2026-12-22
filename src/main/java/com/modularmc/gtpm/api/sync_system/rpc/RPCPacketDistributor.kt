@@ -1,18 +1,14 @@
 package com.modularmc.gtpm.api.sync_system.rpc
 
 import com.modularmc.gtpm.GTPM
-import com.modularmc.gtpm.api.registry.GTRegistries
+import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.common.network.packets.PacketRPCPacket
 
-import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.ChunkPos
 import net.neoforged.fml.ModList
 import net.neoforged.neoforge.network.PacketDistributor
-import net.neoforged.neoforge.network.connection.ConnectionType
-
-import io.netty.buffer.Unpooled
 
 import java.lang.annotation.ElementType
 import java.lang.reflect.Modifier
@@ -70,24 +66,13 @@ object RPCPacketDistributor {
 	@JvmStatic
 	fun rpcToTracking(level: ServerLevel, chunkPos: ChunkPos, packetID: String, vararg args: Any) = PacketDistributor.sendToPlayersTrackingChunk(level, chunkPos, packet(packetID, args))
 
-	private fun packet(id: String, args: Array<out Any>): PacketRPCPacket {
-		val buffer = RegistryFriendlyByteBuf(Unpooled.buffer(), GTRegistries.builtinRegistry(), ConnectionType.NEOFORGE)
-		return try {
-			requireNotNull(packets[id]) { "Unknown RPC packet: $id" }.serializeArgs(buffer, args)
-			PacketRPCPacket(id, ByteArray(buffer.readableBytes()).also { buffer.readBytes(it) })
-		} finally {
-			buffer.release()
-		}
-	}
+	private fun packet(id: String, args: Array<out Any>): PacketRPCPacket = PacketRPCPacket(id, packets.getValue(id).arguments(args))
 
-	internal fun handle(id: String, sender: RPCSender, data: ByteArray) {
-		val buffer = RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), GTRegistries.builtinRegistry(), ConnectionType.NEOFORGE)
+	internal fun handle(id: String, sender: RPCSender, data: SyncFieldData) {
 		try {
-			requireNotNull(packets[id]) { "Unknown RPC packet: $id" }.invoke(null, sender, buffer)
+			packets.getValue(id).invoke(null, sender, data)
 		} catch (exception: Exception) {
 			GTPM.LOGGER.error("RPC packet {} from {} failed", id, sender, exception)
-		} finally {
-			buffer.release()
 		}
 	}
 }

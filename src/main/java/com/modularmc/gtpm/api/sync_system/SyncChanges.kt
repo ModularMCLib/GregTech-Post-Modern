@@ -3,12 +3,14 @@ package com.modularmc.gtpm.api.sync_system
 import com.modularmc.gtpm.GTPM
 
 import net.minecraft.Util
+import net.minecraft.core.BlockPos
 import net.minecraft.resources.ResourceLocation
 
 import com.google.gson.JsonElement
 import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
 import com.mojang.serialization.JsonOps
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
 /** A detached update tree. No holder, player, registry lookup or world escapes into the worker. */
@@ -66,6 +68,24 @@ internal class SyncChanges {
 
 	companion object {
 		private val batch = ThreadLocal.withInitial { ObjectArrayList<SyncChanges>() }
+
+		fun detach(value: Any?): Any? = when (value) {
+			is BlockPos -> value.immutable()
+
+			is IntArray -> value.copyOf()
+
+			is LongArray -> value.copyOf()
+
+			is ByteArray -> value.copyOf()
+
+			is Collection<*> -> value.mapTo(ObjectArrayList(value.size), ::detach)
+
+			is Map<*, *> -> Object2ObjectLinkedOpenHashMap<Any?, Any?>(value.size).also { copy ->
+				for ((key, element) in value) copy[detach(key)] = detach(element)
+			}
+
+			else -> value
+		}
 
 		fun equalValues(before: Any?, after: Any?): Boolean = when {
 			before is IntArray && after is IntArray -> before.contentEquals(after)

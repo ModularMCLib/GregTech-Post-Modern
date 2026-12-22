@@ -1,24 +1,21 @@
 package com.modularmc.gtpm.api.sync_system.managed
 
 import com.modularmc.gtpm.GTPM
-import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethodMeta
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 
-import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.ChunkPos
 import net.neoforged.neoforge.network.PacketDistributor
-import net.neoforged.neoforge.network.connection.ConnectionType
 
 import com.mojang.serialization.Codec
-import io.netty.buffer.Unpooled
 import org.jetbrains.annotations.Nullable
 
 /**
@@ -45,46 +42,34 @@ interface ISyncManaged {
 	fun getRootStorage(): SyncDataHolder = getParentSyncObject()?.getRootStorage() ?: getSyncDataHolder()
 
 	/** Network roots supply the transport; addon roots override this factory without a central type list. */
-	fun createRPCPacket(data: ByteArray): CustomPacketPayload = requireNotNull(getParentSyncObject()) { "Managed object has no RPC transport" }.createRPCPacket(data)
+	fun createRPCPacket(data: ManagedRPC): CustomPacketPayload = requireNotNull(getParentSyncObject()) { "Managed object has no RPC transport" }.createRPCPacket(data)
 
 	fun getServerLevel(): ServerLevel = requireNotNull(getParentSyncObject()).getServerLevel()
 
 	fun getTrackingPos(): ChunkPos = requireNotNull(getParentSyncObject()).getTrackingPos()
 
-	private fun parseArgs2Bytes(methodName: String, args: Array<out Any>): ByteArray {
+	private fun call(methodName: String, args: Array<out Any>): ManagedRPC {
 		val index = getRootStorage().getManaged().indexOfFirst { it === this }
 		require(index >= 0) { "No such RPC managed object: $methodName" }
 		val method = RPCMethodMeta.getMethods(javaClass).getValue(methodName)
-		val buffer = RegistryFriendlyByteBuf(Unpooled.buffer(), GTRegistries.builtinRegistry(), ConnectionType.NEOFORGE)
-		return try {
-			buffer.writeVarInt(index)
-			buffer.writeUtf(methodName)
-			method.serializeArgs(buffer, args)
-			ByteArray(buffer.readableBytes()).also { buffer.readBytes(it) }
-		} finally {
-			buffer.release()
-		}
+		return ManagedRPC(index, methodName, method.arguments(args))
 	}
 
 	/** Invokes a server method on this object through its owning root. */
-	fun rpcToServer(methodName: String, vararg args: Any) = PacketDistributor.sendToServer(createRPCPacket(parseArgs2Bytes(methodName, args)))
+	fun rpcToServer(methodName: String, vararg args: Any) = PacketDistributor.sendToServer(createRPCPacket(call(methodName, args)))
 
 	/** Sends a client method to one player on the server game thread. */
-	fun rpcToPlayer(player: ServerPlayer, methodName: String, vararg args: Any) = PacketDistributor.sendToPlayer(player, createRPCPacket(parseArgs2Bytes(methodName, args)))
+	fun rpcToPlayer(player: ServerPlayer, methodName: String, vararg args: Any) = PacketDistributor.sendToPlayer(player, createRPCPacket(call(methodName, args)))
 
 	/** Sends a client method to every player tracking this object's block. */
-	fun rpcToTracking(methodName: String, vararg args: Any) = PacketDistributor.sendToPlayersTrackingChunk(getServerLevel(), getTrackingPos(), createRPCPacket(parseArgs2Bytes(methodName, args)))
+	fun rpcToTracking(methodName: String, vararg args: Any) = PacketDistributor.sendToPlayersTrackingChunk(getServerLevel(), getTrackingPos(), createRPCPacket(call(methodName, args)))
 
-	fun handleRPCPacket(sender: RPCSender, data: ByteArray) {
-		val buffer = RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), GTRegistries.builtinRegistry(), ConnectionType.NEOFORGE)
+	fun handleRPCPacket(sender: RPCSender, call: ManagedRPC) {
+		val managed = getRootStorage().getManaged().getOrNull(call.index) ?: return
 		try {
-			val managed = getRootStorage().getManaged().getOrNull(buffer.readVarInt()) ?: return
-			val name = buffer.readUtf()
-			RPCMethodMeta.getMethods(managed.javaClass).getValue(name).invoke(managed, sender, buffer)
+			RPCMethodMeta.getMethods(managed.javaClass).getValue(call.name).invoke(managed, sender, call.arguments)
 		} catch (exception: Exception) {
-			GTPM.LOGGER.error("RPC on {} from {} failed", this, sender, exception)
-		} finally {
-			buffer.release()
+			GTPM.LOGGER.error("RPC {} on {} from {} failed", call.name, this, sender, exception)
 		}
 	}
 
