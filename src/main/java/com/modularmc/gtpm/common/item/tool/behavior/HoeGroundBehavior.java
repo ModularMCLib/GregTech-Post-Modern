@@ -41,7 +41,7 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
     public static final StreamCodec<ByteBuf, HoeGroundBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(HoeGroundBehavior.class, CODEC);
+        FieldCodecs.register(HoeGroundBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected HoeGroundBehavior() {/**/}

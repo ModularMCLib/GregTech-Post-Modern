@@ -39,7 +39,7 @@ public record ToolBehaviors(@Unmodifiable Map<ToolBehaviorType<?>, IToolBehavior
             .map(ToolBehaviors::new, ToolBehaviors::behaviors);
 
     static {
-        FieldCodecs.register(ToolBehaviors.class, CODEC);
+        FieldCodecs.register(ToolBehaviors.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 

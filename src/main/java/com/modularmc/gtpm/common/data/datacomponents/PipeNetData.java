@@ -38,7 +38,7 @@ public final class PipeNetData {
                 Nodes::new);
 
         static {
-            FieldCodecs.register(Nodes.class, CODEC);
+            FieldCodecs.register(Nodes.class, CODEC, STREAM_CODEC);
         }
 
         public Nodes {
@@ -79,7 +79,7 @@ public final class PipeNetData {
         };
 
         static {
-            FieldCodecs.register(NodeEntry.class, CODEC);
+            FieldCodecs.register(NodeEntry.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -97,7 +97,7 @@ public final class PipeNetData {
                 Wire::new);
 
         static {
-            FieldCodecs.register(Wire.class, CODEC);
+            FieldCodecs.register(Wire.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -141,7 +141,7 @@ public final class PipeNetData {
         };
 
         static {
-            FieldCodecs.register(FluidPipe.class, CODEC);
+            FieldCodecs.register(FluidPipe.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -157,7 +157,7 @@ public final class PipeNetData {
                 ItemPipe::new);
 
         static {
-            FieldCodecs.register(ItemPipe.class, CODEC);
+            FieldCodecs.register(ItemPipe.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -171,7 +171,7 @@ public final class PipeNetData {
                 DuctPipe::new);
 
         static {
-            FieldCodecs.register(DuctPipe.class, CODEC);
+            FieldCodecs.register(DuctPipe.class, CODEC, STREAM_CODEC);
         }
     }
 }

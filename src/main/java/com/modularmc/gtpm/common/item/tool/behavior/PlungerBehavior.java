@@ -40,7 +40,7 @@ public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, ICompone
     public static final StreamCodec<ByteBuf, PlungerBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(PlungerBehavior.class, CODEC);
+        FieldCodecs.register(PlungerBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected PlungerBehavior() {/**/}

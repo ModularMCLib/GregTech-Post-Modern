@@ -23,7 +23,7 @@ public record FormatStringList(@With List<String> lines) {
             .map(FormatStringList::new, FormatStringList::lines);
 
     static {
-        FieldCodecs.register(FormatStringList.class, CODEC);
+        FieldCodecs.register(FormatStringList.class, CODEC, STREAM_CODEC);
     }
 
     public static final FormatStringList EMPTY = new FormatStringList(Collections.emptyList());

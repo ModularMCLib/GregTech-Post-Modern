@@ -122,7 +122,7 @@ open class AOEConfigUIBehavior : IToolUIBehavior<AOEConfigUIBehavior> {
 		val STREAM_CODEC: StreamCodec<ByteBuf, AOEConfigUIBehavior> = StreamCodec.unit(INSTANCE)
 
 		init {
-			FieldCodecs.register(AOEConfigUIBehavior::class.java, CODEC)
+			FieldCodecs.register(AOEConfigUIBehavior::class.java, CODEC, STREAM_CODEC)
 		}
 	}
 }

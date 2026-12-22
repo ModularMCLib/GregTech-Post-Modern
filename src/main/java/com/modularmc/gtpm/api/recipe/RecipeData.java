@@ -58,7 +58,7 @@ public final class RecipeData {
     };
 
     static {
-        FieldCodecs.register(RecipeData.class, CODEC);
+        FieldCodecs.register(RecipeData.class, CODEC, STREAM_CODEC);
     }
 
     public static RecipeData get(DataComponentMap components) {

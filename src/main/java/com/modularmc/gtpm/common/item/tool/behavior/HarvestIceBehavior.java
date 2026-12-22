@@ -27,7 +27,7 @@ public class HarvestIceBehavior implements IToolBehavior<HarvestIceBehavior> {
     public static final StreamCodec<ByteBuf, HarvestIceBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(HarvestIceBehavior.class, CODEC);
+        FieldCodecs.register(HarvestIceBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected HarvestIceBehavior() {/**/}

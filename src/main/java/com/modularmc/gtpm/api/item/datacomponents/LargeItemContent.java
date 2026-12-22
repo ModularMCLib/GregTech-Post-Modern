@@ -32,7 +32,7 @@ public record LargeItemContent(@With ItemStack stored, @With long amount) {
             LargeItemContent::new);
 
     static {
-        FieldCodecs.register(LargeItemContent.class, CODEC);
+        FieldCodecs.register(LargeItemContent.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 

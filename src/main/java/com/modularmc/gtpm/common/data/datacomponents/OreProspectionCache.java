@@ -23,7 +23,7 @@ public record OreProspectionCache(List<Entry> entries) {
             .map(OreProspectionCache::new, OreProspectionCache::entries);
 
     static {
-        FieldCodecs.register(OreProspectionCache.class, CODEC);
+        FieldCodecs.register(OreProspectionCache.class, CODEC, STREAM_CODEC);
     }
 
     public OreProspectionCache {
@@ -67,7 +67,7 @@ public record OreProspectionCache(List<Entry> entries) {
         };
 
         static {
-            FieldCodecs.register(Entry.class, CODEC);
+            FieldCodecs.register(Entry.class, CODEC, STREAM_CODEC);
         }
 
         public Entry {

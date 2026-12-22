@@ -45,7 +45,7 @@ public final class CapeData {
                 Registry::new);
 
         static {
-            FieldCodecs.register(Registry.class, CODEC);
+            FieldCodecs.register(Registry.class, CODEC, STREAM_CODEC);
         }
 
         public Registry {

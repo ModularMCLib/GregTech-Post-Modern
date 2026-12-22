@@ -176,7 +176,7 @@ public final class ResearchManager {
                 ResearchItem::new);
 
         static {
-            FieldCodecs.register(ResearchItem.class, CODEC);
+            FieldCodecs.register(ResearchItem.class, CODEC, STREAM_CODEC);
         }
 
         @Override

@@ -51,7 +51,7 @@ public record BindingData(int permissionLevel, UUID uuid) implements TooltipProv
     );
 
     static {
-        FieldCodecs.register(BindingData.class, CODEC);
+        FieldCodecs.register(BindingData.class, CODEC, STREAM_CODEC);
     }
     //spotless:on
 

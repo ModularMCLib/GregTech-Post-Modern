@@ -64,7 +64,7 @@ public record GTArmor(
             GTArmor::new);
 
     static {
-        FieldCodecs.register(GTArmor.class, CODEC);
+        FieldCodecs.register(GTArmor.class, CODEC, STREAM_CODEC);
     }
 
     public static final GTArmor EMPTY = new GTArmor();

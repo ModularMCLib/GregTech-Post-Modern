@@ -27,7 +27,7 @@ public record FluidProspectionCache(List<Entry> entries) {
             .map(FluidProspectionCache::new, FluidProspectionCache::entries);
 
     static {
-        FieldCodecs.register(FluidProspectionCache.class, CODEC);
+        FieldCodecs.register(FluidProspectionCache.class, CODEC, STREAM_CODEC);
     }
 
     public FluidProspectionCache {
@@ -64,7 +64,7 @@ public record FluidProspectionCache(List<Entry> entries) {
         };
 
         static {
-            FieldCodecs.register(Entry.class, CODEC);
+            FieldCodecs.register(Entry.class, CODEC, STREAM_CODEC);
         }
     }
 }

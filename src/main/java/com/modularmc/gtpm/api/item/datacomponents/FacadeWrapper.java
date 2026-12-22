@@ -26,7 +26,7 @@ public record FacadeWrapper(BlockState state) {
     };
 
     static {
-        FieldCodecs.register(FacadeWrapper.class, CODEC);
+        FieldCodecs.register(FacadeWrapper.class, CODEC, STREAM_CODEC);
     }
 
     @Override

@@ -41,7 +41,7 @@ public class TreeFellingBehavior implements IToolBehavior<TreeFellingBehavior> {
     public static final StreamCodec<ByteBuf, TreeFellingBehavior> STREAM_CODEC = ByteBufCodecs.BOOL.map(TreeFellingBehavior::new, TreeFellingBehavior::isEnabled);
 
     static {
-        FieldCodecs.register(TreeFellingBehavior.class, CODEC);
+        FieldCodecs.register(TreeFellingBehavior.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
     @Getter

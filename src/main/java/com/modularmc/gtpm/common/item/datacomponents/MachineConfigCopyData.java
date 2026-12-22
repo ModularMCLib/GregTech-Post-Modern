@@ -29,7 +29,7 @@ public record MachineConfigCopyData(String source, List<ItemStack> itemsToPaste,
     );
 
     static {
-        FieldCodecs.register(MachineConfigCopyData.class, CODEC);
+        FieldCodecs.register(MachineConfigCopyData.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 

@@ -39,7 +39,7 @@ public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
     public static final StreamCodec<ByteBuf, WaxOffBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(WaxOffBehavior.class, CODEC);
+        FieldCodecs.register(WaxOffBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected WaxOffBehavior() {/**/}

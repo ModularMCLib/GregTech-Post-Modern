@@ -74,7 +74,7 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
             EntityDamageBehavior::new);
 
     static {
-        FieldCodecs.register(EntityDamageBehavior.class, CODEC);
+        FieldCodecs.register(EntityDamageBehavior.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 
