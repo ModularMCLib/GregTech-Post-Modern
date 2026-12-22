@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.recipe.RecipeData;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveRolls;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -261,7 +262,7 @@ public final class GTRecipeXEIHelper {
                     FormattingUtil.formatNumber2Places(100d * boostedChance / content.maxChance))
                     .withStyle(ChatFormatting.YELLOW));
             if (content.tierChanceBoost == 0) return;
-            logic = ChanceLogic.OR;
+            logic = GTChanceLogics.OR;
         }
         if (content.chance >= content.maxChance) return;
         if (boostedChance == 0) {
@@ -273,7 +274,7 @@ public final class GTRecipeXEIHelper {
         if (content.tierChanceBoost != 0) {
             float boostedChanceFloat = 100f * boostedChance / content.maxChance;
 
-            if (logic != ChanceLogic.NONE && logic != ChanceLogic.OR) {
+            if (logic != GTChanceLogics.NONE && logic != GTChanceLogics.OR) {
                 tooltips.add(Component.translatable("gtpm.gui.content.chance_base_logic",
                         FormattingUtil.formatNumber2Places(baseChanceFloat), logic.getTranslation())
                         .withStyle(ChatFormatting.YELLOW));
@@ -287,7 +288,7 @@ public final class GTRecipeXEIHelper {
             tooltips.add(FormattingUtil.formatPercentage2Places(key,
                     Math.abs(100f * content.tierChanceBoost / content.maxChance)));
 
-            if (logic != ChanceLogic.NONE && logic != ChanceLogic.OR) {
+            if (logic != GTChanceLogics.NONE && logic != GTChanceLogics.OR) {
                 tooltips.add(Component.translatable("gtpm.gui.content.chance_boosted_logic",
                         FormattingUtil.formatNumber2Places(boostedChanceFloat), logic.getTranslation())
                         .withStyle(ChatFormatting.YELLOW));
@@ -295,7 +296,7 @@ public final class GTRecipeXEIHelper {
                 tooltips.add(FormattingUtil.formatPercentage2Places("gtpm.gui.content.chance_boosted",
                         boostedChanceFloat));
             }
-        } else if (logic != ChanceLogic.NONE && logic != ChanceLogic.OR) {
+        } else if (logic != GTChanceLogics.NONE && logic != GTChanceLogics.OR) {
             tooltips.add(Component.translatable("gtpm.gui.content.chance_no_boost_logic",
                     FormattingUtil.formatNumber2Places(baseChanceFloat), logic.getTranslation())
                     .withStyle(ChatFormatting.YELLOW));

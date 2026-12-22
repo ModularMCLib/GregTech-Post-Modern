@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -269,18 +270,18 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     public ChanceLogic getChanceLogicForCapability(RecipeCapability<?> cap, IO io, boolean isTick) {
         if (io == IO.OUT) {
             if (isTick) {
-                return tickOutputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return tickOutputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             } else {
-                return outputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return outputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             }
         } else if (io == IO.IN) {
             if (isTick) {
-                return tickInputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return tickInputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             } else {
-                return inputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return inputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             }
         }
-        return ChanceLogic.OR;
+        return GTChanceLogics.OR;
     }
 
     public int boostedChance(Content entry) {

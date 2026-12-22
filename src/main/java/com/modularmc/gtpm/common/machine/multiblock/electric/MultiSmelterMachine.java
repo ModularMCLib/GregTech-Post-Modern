@@ -11,7 +11,7 @@ import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 
 import org.jspecify.annotations.NullMarked;
 
-import static com.modularmc.gtpm.api.multiblock.StructureTier.COIL;
+import static com.modularmc.gtpm.common.data.GTStructureTiers.COIL;
 
 @NullMarked
 public final class MultiSmelterMachine extends ProcessingMultiblockMachine {

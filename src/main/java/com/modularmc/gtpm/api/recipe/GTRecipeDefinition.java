@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -152,18 +153,18 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     public ChanceLogic getChanceLogicForCapability(RecipeCapability<?> cap, IO io, boolean isTick) {
         if (io == IO.OUT) {
             if (isTick) {
-                return tickOutputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return tickOutputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             } else {
-                return outputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return outputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             }
         } else if (io == IO.IN) {
             if (isTick) {
-                return tickInputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return tickInputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             } else {
-                return inputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return inputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             }
         }
-        return ChanceLogic.OR;
+        return GTChanceLogics.OR;
     }
 
     @Override

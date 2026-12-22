@@ -2,11 +2,11 @@ package com.modularmc.gtpm.api.multiblock.structurepredicate
 
 import com.modularmc.gtpm.api.GTCEuAPI
 import com.modularmc.gtpm.api.multiblock.MultiblockState
-import com.modularmc.gtpm.api.multiblock.StructureTier.COIL
 import com.modularmc.gtpm.api.multiblock.autobuild.BlockCategories
 import com.modularmc.gtpm.api.multiblock.error.PatternStringError
 import com.modularmc.gtpm.api.multiblock.error.StructureIssue
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternDiagnostic
+import com.modularmc.gtpm.common.data.GTStructureTiers.COIL
 import com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE
 
 import net.minecraft.world.level.block.state.BlockState

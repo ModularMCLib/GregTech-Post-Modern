@@ -6,8 +6,8 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.feature.IVoidable;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 
@@ -32,7 +32,7 @@ public final class RecipeDelivery {
         if (entry.group != null || entry.chance < entry.maxChance) {
             if (recipe.boostedChance(entry) <= 0 ||
                     entry.group == null &&
-                            recipe.getChanceLogicForCapability(capability, IO.OUT, tick) == ChanceLogic.NONE)
+                            recipe.getChanceLogicForCapability(capability, IO.OUT, tick) == GTChanceLogics.NONE)
                 return null;
             copies = MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), multiplier);
         }

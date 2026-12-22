@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
-import com.modularmc.gtpm.common.block.CoilBlock;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 
@@ -18,8 +17,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import org.jspecify.annotations.NullMarked;
-
-import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 /** Shared coil rules in block tooltip order. Each machine uses only its selected effect. */
 @NullMarked
@@ -33,8 +30,8 @@ public final class CoilTier extends StructureTier<ICoilType> {
     private static final int PYROLYSIS_BASE = 75;
     private static final int PYROLYSIS_STEP = 50;
 
-    CoilTier() {
-        super(REGISTRATE, "CoilType", CoilBlock.CoilType.CUPRONICKEL);
+    public CoilTier(Registration<ICoilType> definition) {
+        super(definition);
     }
 
     public final TierEffect<ICoilType> blastFurnace = effect("coil.blast_furnace", ICoilType::getCoilTemperature)

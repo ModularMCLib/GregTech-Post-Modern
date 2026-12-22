@@ -4,8 +4,8 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
-import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.common.data.GTMaterials;
+import com.modularmc.gtpm.common.data.GTStructureTiers;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -65,7 +65,7 @@ public class CoilBlock extends ActiveBlock {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        StructureTier.COIL.appendItemTips(coilType, tooltip);
+        GTStructureTiers.COIL.appendItemTips(coilType, tooltip);
     }
 
     public enum CoilType implements StringRepresentable, ICoilType {

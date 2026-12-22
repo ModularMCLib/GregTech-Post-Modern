@@ -58,7 +58,6 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 public class GCYMMachines {
 
     public static void init() {
-        // All parallel tiers, including the infinite hatch, share one field layout.
         ClassSyncData.getClassData(ParallelHatchPartMachine.class);
         ClassSyncData.getClassData(HyperthreadHatchPartMachine.class);
     }

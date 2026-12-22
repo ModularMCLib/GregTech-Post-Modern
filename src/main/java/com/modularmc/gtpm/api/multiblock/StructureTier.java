@@ -1,15 +1,13 @@
 package com.modularmc.gtpm.api.multiblock;
 
-import com.modularmc.gtpm.api.block.IFilterType;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
-import com.modularmc.gtpm.common.block.CleanroomFilterType;
 
 import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import lombok.Getter;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -19,23 +17,32 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 
-import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
-
 /** Typed pattern fact. Register effects once and keep their handles for the recipe path. */
 @NullMarked
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public class StructureTier<T> {
 
-    public static final CoilTier COIL = new CoilTier();
-    public static final StructureTier<IFilterType> FILTER = new StructureTier<>(REGISTRATE, "FilterType",
-            CleanroomFilterType.FILTER_CASING);
+    public record Registration<T>(GTRegistrate registrate, String key, T fallback) {
 
-    private final GTRegistrate owner;
-    @Getter
-    private final String key;
-    @Getter
-    private final T fallback;
+        public StructureTier<T> register() {
+            return new StructureTier<>(this);
+        }
+
+        public <S extends StructureTier<T>> S register(Function<Registration<T>, S> factory) {
+            return factory.apply(this);
+        }
+    }
+
+    private final Registration<T> definition;
     private final ObjectArrayList<TierEffect<T>> effects = new ObjectArrayList<>();
+
+    public String getKey() {
+        return definition.key();
+    }
+
+    public T getFallback() {
+        return definition.fallback();
+    }
 
     public EffectBuilder effect(String name, ToLongFunction<T> formula) {
         return new EffectBuilder(name, formula);
@@ -67,7 +74,7 @@ public class StructureTier<T> {
         }
 
         public EffectBuilder tips(BiConsumer<TipSpec.Builder, TipSpec.Text> define) {
-            tips = owner.tips(name, define);
+            tips = definition.registrate().tips(name, define);
             return this;
         }
 

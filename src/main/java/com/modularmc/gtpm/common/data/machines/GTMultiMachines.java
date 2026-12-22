@@ -59,12 +59,12 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 
 import static com.modularmc.gtpm.api.GTValues.*;
-import static com.modularmc.gtpm.api.multiblock.StructureTier.COIL;
 import static com.modularmc.gtpm.api.multiblock.util.RelativeDirection.*;
 import static com.modularmc.gtpm.common.data.GTBlocks.*;
 import static com.modularmc.gtpm.common.data.GTMaterials.DrillingFluid;
 import static com.modularmc.gtpm.common.data.GTRecipeModifiers.*;
 import static com.modularmc.gtpm.common.data.GTRecipeTypes.DUMMY_RECIPES;
+import static com.modularmc.gtpm.common.data.GTStructureTiers.COIL;
 import static com.modularmc.gtpm.common.data.machines.GTMachineUtils.*;
 import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;

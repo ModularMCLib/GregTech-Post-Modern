@@ -269,4 +269,6 @@ public final class PartAbility {
                 .flatMap(entry -> entry.getValue().stream())
                 .toList();
     }
+
+    public static void init() {}
 }

@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.function.BiFunction;
 
-import static com.modularmc.gtpm.api.multiblock.StructureTier.COIL;
+import static com.modularmc.gtpm.common.data.GTStructureTiers.COIL;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 @TransVariants(keyPrefix = "gtpm.recipe_modifier",
@@ -118,4 +118,6 @@ public class GTRecipeModifiers {
         long speed = COIL.pyrolysis.value((MultiblockControllerMachine) machine);
         return ModifierFunction.builder().durationMultiplier(100.0 / speed).build();
     }, COIL.pyrolysis.tips());
+
+    public static void init() {}
 }

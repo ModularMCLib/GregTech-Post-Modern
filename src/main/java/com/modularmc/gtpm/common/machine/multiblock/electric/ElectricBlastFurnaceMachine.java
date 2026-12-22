@@ -15,7 +15,7 @@ import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
-import static com.modularmc.gtpm.api.multiblock.StructureTier.COIL;
+import static com.modularmc.gtpm.common.data.GTStructureTiers.COIL;
 
 @NullMarked
 public class ElectricBlastFurnaceMachine extends ProcessingMultiblockMachine {

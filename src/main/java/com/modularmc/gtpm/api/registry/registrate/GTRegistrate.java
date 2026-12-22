@@ -17,6 +17,7 @@ import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
+import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSources;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PredicateType;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.StructurePredicateType;
@@ -219,6 +220,11 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     /** Declares a structure ability with its localized label and optional controller tooltip. */
     public PartAbility.Builder partAbility(String name) {
         return new PartAbility.Builder(this, name);
+    }
+
+    /** The key identifies the matched pattern fact. Effect translations use this mod's namespace. */
+    public <T> StructureTier.Registration<T> structureTier(String key, T fallback) {
+        return new StructureTier.Registration<>(this, key, fallback);
     }
 
     /** Starts a structure predicate and its runtime compiler under this mod's namespace. */

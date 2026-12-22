@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveRolls;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 
 import com.modularmc.mmclutils.api.inventory.FluidStackStrategy;
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
@@ -61,10 +62,10 @@ public final class RecipeProducts {
                     probability = (double) output.group.chance() / groupSpace *
                             recipe.boostedChance(output) / output.maxChance;
                 } else if (output.chance < output.maxChance) {
-                    if (logic == ChanceLogic.NONE || output.chance == 0 && output.tierChanceBoost <= 0) continue;
+                    if (logic == GTChanceLogics.NONE || output.chance == 0 && output.tierChanceBoost <= 0) continue;
                     runs = recipe.getTotalRuns();
-                    probability = logic == ChanceLogic.AND ? combined :
-                            logic == ChanceLogic.XOR ? ExclusiveRolls.weight(recipe, output) / combined :
+                    probability = logic == GTChanceLogics.AND ? combined :
+                            logic == GTChanceLogics.XOR ? ExclusiveRolls.weight(recipe, output) / combined :
                                     (double) recipe.boostedChance(output) / output.maxChance;
                 }
                 if (probability <= 0) continue;
@@ -82,8 +83,8 @@ public final class RecipeProducts {
 
     /** Explicit groups are rolled separately. Only ungrouped chance entries share AND or XOR logic. */
     private static double combinedChance(GTRecipe recipe, ChanceLogic logic, List<Content> entries) {
-        if (logic != ChanceLogic.AND && logic != ChanceLogic.XOR) return 1;
-        boolean joint = logic == ChanceLogic.AND;
+        if (logic != GTChanceLogics.AND && logic != GTChanceLogics.XOR) return 1;
+        boolean joint = logic == GTChanceLogics.AND;
         double value = joint ? 1 : 0;
         for (var entry : entries) {
             if (entry.group != null || entry.chance >= entry.maxChance ||

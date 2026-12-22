@@ -17,8 +17,8 @@ import com.modularmc.gtpm.api.machine.multiblock.CleanroomType;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
-import com.modularmc.gtpm.api.multiblock.StructureTier;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.common.data.GTStructureTiers;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.electric.HullMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.DiodePartMachine;
@@ -117,7 +117,7 @@ public class CleanroomMachine extends WorkableElectricMultiblockMachine
         bDist = measurements.getInt("back");
         hDist = measurements.getInt("down");
         initializeAbilities();
-        this.cleanroomType = getTier(StructureTier.FILTER).getCleanroomType();
+        this.cleanroomType = getTier(GTStructureTiers.FILTER).getCleanroomType();
         cleanroomProviderTrait.setProvidedTypes(Set.of(this.cleanroomType));
 
         // bind cleanroom
