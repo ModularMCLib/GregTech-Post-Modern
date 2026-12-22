@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.tooltip.MachineTooltips;
@@ -56,7 +57,11 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                })
 public class GCYMMachines {
 
-    public static void init() {}
+    public static void init() {
+        // All parallel tiers, including the infinite hatch, share one field layout.
+        ClassSyncData.getClassData(ParallelHatchPartMachine.class);
+        ClassSyncData.getClassData(HyperthreadHatchPartMachine.class);
+    }
 
     private static MachineBuilder<MachineDefinition, ?> controlHatch(MachineBuilder<MachineDefinition, ?> builder,
                                                                      PartAbility ability, String overlay) {
