@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.IGTTool;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
-import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.common.item.LampBlockItem;
 import com.modularmc.gtpm.common.pipelike.cable.Insulation;
 
@@ -29,7 +28,7 @@ public class GTCreativeModeTabs {
 
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> MATERIAL_FLUID = REGISTRATE
             .defaultCreativeTab("material_fluid",
-                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_fluid", REGISTRATE))
+                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_fluid"))
                             .icon(() -> GTItems.FLUID_CELL.asStack())
                             .title(REGISTRATE.addLocalization(
                                     new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.material_fluid"),
@@ -39,7 +38,7 @@ public class GTCreativeModeTabs {
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> MATERIAL_ITEM = REGISTRATE
             .defaultCreativeTab("material_item",
-                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_item", REGISTRATE))
+                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_item"))
                             .icon(() -> ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Aluminium))
                             .title(REGISTRATE.addLocalization(
                                     new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.material_item"),
@@ -49,7 +48,7 @@ public class GTCreativeModeTabs {
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> MATERIAL_BLOCK = REGISTRATE
             .defaultCreativeTab("material_block",
-                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_block", REGISTRATE))
+                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_block"))
                             .icon(() -> ChemicalHelper.get(TagPrefix.block, GTMaterials.Gold))
                             .title(REGISTRATE.addLocalization(
                                     new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.material_block"),
@@ -59,7 +58,7 @@ public class GTCreativeModeTabs {
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> MATERIAL_PIPE = REGISTRATE
             .defaultCreativeTab("material_pipe",
-                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_pipe", REGISTRATE))
+                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("material_pipe"))
                             .icon(() -> ChemicalHelper.get(Insulation.WIRE_DOUBLE.getTagPrefix(), GTMaterials.Copper))
                             .title(REGISTRATE.addLocalization(
                                     new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.material_pipe"),
@@ -69,7 +68,7 @@ public class GTCreativeModeTabs {
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> DECORATION = REGISTRATE
             .defaultCreativeTab("decoration",
-                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("decoration", REGISTRATE))
+                    builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("decoration"))
                             .icon(() -> GTBlocks.COIL_CUPRONICKEL.asStack())
                             .title(REGISTRATE.addLocalization(
                                     new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.decoration"),
@@ -78,7 +77,7 @@ public class GTCreativeModeTabs {
                             .build())
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> TOOL = REGISTRATE.defaultCreativeTab("tool",
-            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("tool", REGISTRATE))
+            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("tool"))
                     .icon(() -> ToolHelper.get(GTToolType.WRENCH, GTMaterials.Steel))
                     .title(REGISTRATE.addLocalization(new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.tool"),
                             text -> text.source(GTPM.MOD_NAME + " Tools")
@@ -86,7 +85,7 @@ public class GTCreativeModeTabs {
                     .build())
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> MACHINE = REGISTRATE.defaultCreativeTab("machine",
-            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("machine", REGISTRATE))
+            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("machine"))
                     .icon(() -> GTMachines.ELECTROLYZER[GTValues.LV].asStack())
                     .title(REGISTRATE.addLocalization(new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.machine"),
                             text -> text.source(GTPM.MOD_NAME + " Machines")
@@ -94,7 +93,7 @@ public class GTCreativeModeTabs {
                     .build())
             .register();
     public static RegistryEntry<CreativeModeTab, CreativeModeTab> ITEM = REGISTRATE.defaultCreativeTab("item",
-            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("item", REGISTRATE))
+            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("item"))
                     .icon(() -> GTItems.BASIC_TAPE.asStack())
                     .title(REGISTRATE.addLocalization(new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.item"),
                             text -> text.source(GTPM.MOD_NAME + " Items")
@@ -104,15 +103,15 @@ public class GTCreativeModeTabs {
 
     public static void init() {}
 
-    public record RegistrateDisplayItemsGenerator(String name, GTRegistrate registrate)
+    private record RegistrateDisplayItemsGenerator(String name)
             implements CreativeModeTab.DisplayItemsGenerator {
 
         @Override
         public void accept(@NotNull CreativeModeTab.ItemDisplayParameters itemDisplayParameters,
                            @NotNull CreativeModeTab.Output output) {
-            var tab = registrate.get(name, Registries.CREATIVE_MODE_TAB);
-            for (var entry : registrate.getAll(Registries.ITEM)) {
-                if (!registrate.isInCreativeTab(entry, tab))
+            var tab = REGISTRATE.get(name, Registries.CREATIVE_MODE_TAB);
+            for (var entry : REGISTRATE.getAll(Registries.ITEM)) {
+                if (!REGISTRATE.isInCreativeTab(entry, tab))
                     continue;
                 Item item = entry.get();
                 switch (item) {
