@@ -234,6 +234,45 @@ public class GTValues {
             "" + RESET,
             "" + RESET };
 
+    public static String chineseVoltageName(int tier) {
+        String name = switch (tier) {
+            case ULV -> "超低压";
+            case LV -> "低压";
+            case MV -> "中压";
+            case HV -> "高压";
+            case EV -> "超高压";
+            case IV -> "强导压";
+            case LuV -> "剧差压";
+            case ZPM -> "零点压";
+            case UV -> "极限压";
+            case UHV -> "极高压";
+            case UEV -> "极超压";
+            case UIV -> "极巨压";
+            case UXV -> "极顶压";
+            case OpV -> "过载压";
+            case MAX -> "上限压";
+            default -> throw new IllegalArgumentException("Unknown tier: " + tier);
+        };
+        return VCF[tier].replace("§l", "") + name + "§r";
+    }
+
+    public static String tieredChineseName(int tier, String name) {
+        String prefix = switch (tier) {
+            case ULV -> "原始";
+            case LV -> "基础";
+            case MV, HV, EV -> "进阶";
+            case IV, LuV, ZPM -> "精英";
+            case UV -> "终极";
+            case UHV, UEV, UIV, UXV -> "史诗";
+            case OpV -> "传奇";
+            case MAX -> "MAX";
+            default -> throw new IllegalArgumentException("Unknown tier: " + tier);
+        };
+        String color = tier <= LV ? "" : VCF[tier];
+        String suffix = VLVT[tier];
+        return color + prefix + name + (suffix.startsWith("§") ? suffix : " " + suffix);
+    }
+
     public static final String[] LVT = new String[] {
             "",
             "I",
