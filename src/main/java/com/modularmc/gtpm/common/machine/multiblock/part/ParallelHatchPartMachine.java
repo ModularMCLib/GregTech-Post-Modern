@@ -94,7 +94,7 @@ public class ParallelHatchPartMachine extends MultiblockPartMachine implements I
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget widget) {
         return new GTLongInputElement(0, 0, getPageWidth(), getPageHeight(), this::getCurrentParallel,
-                this::setCurrentParallel).setMin(1).setMax(maxParallel).showValueOnOverflow();
+                this::setCurrentParallel).setMin(1).setMax(maxParallel);
     }
 
     @Override
