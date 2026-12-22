@@ -1,16 +1,22 @@
 package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
+import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 
 import net.minecraft.core.HolderLookup
+import net.minecraft.core.RegistryAccess
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 
-import com.google.gson.JsonParser
+import com.mojang.datafixers.util.Either
 import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
-import com.mojang.serialization.JsonOps
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 
+import java.nio.ByteBuffer
 import java.util.Optional
 
 import java.util.Map.copyOf as immutableCopyOf
@@ -20,36 +26,46 @@ import java.util.Map.copyOf as immutableCopyOf
  *
  * Missing keys mean "unchanged"; an empty value means the field was explicitly set to `null`.
  */
-class SyncFieldData private constructor(private val direct: Map<ResourceLocation, Optional<Dynamic<*>>>?, private val deferred: Lazy<SyncFieldData>?) {
-	constructor(fields: Map<ResourceLocation, @JvmSuppressWildcards Optional<Dynamic<*>>>) : this(immutableCopyOf(fields), null)
+private typealias StoredFields = Map<ResourceLocation, Optional<Dynamic<*>>>
+internal typealias PackedFields = Object2ObjectLinkedOpenHashMap<ResourceLocation, Optional<ByteArray>>
 
-	/** Ordered opens and client edits can be encoded by Netty, or read directly on a local connection. */
-	internal constructor(changes: SyncChanges) : this(null, lazy(LazyThreadSafetyMode.PUBLICATION, changes::encode))
+class SyncFieldData private constructor(private val stored: StoredFields?, private val packed: PackedFields?, private val deferred: Lazy<SyncFieldData>?) {
+	constructor(fields: Map<ResourceLocation, @JvmSuppressWildcards Optional<Dynamic<*>>>) : this(immutableCopyOf(fields), null, null)
+	internal constructor(changes: SyncChanges) : this(null, null, lazy(LazyThreadSafetyMode.PUBLICATION, changes::encode))
+
+	internal val network: PackedFields? get() = packed ?: deferred?.value?.packed
 
 	@get:JvmName("fields")
-	val fields: Map<ResourceLocation, Optional<Dynamic<*>>> get() = direct ?: deferred!!.value.fields
+	val fields: Map<ResourceLocation, *> get() = stored ?: network!!
 
 	@Volatile
 	private var encoded: ByteArray? = null
 
-	/** Shares one encoded batch across tracking connections. Consumers only read the bytes. */
-	fun toBytes(): ByteArray = encoded ?: CODEC.encodeStart(JsonOps.INSTANCE, this).getOrThrow()
-		.toString().toByteArray().also { encoded = it }
+	/** A completed delta shares its bytes across all tracking connections. */
+	fun toBytes(): ByteArray = encoded ?: FieldNetwork.encode(STREAM, this, RegistryAccess.EMPTY).also { encoded = it }
 
-	fun isEmpty(): Boolean = direct?.isEmpty() == true
+	fun isEmpty(): Boolean = stored?.isEmpty() ?: (packed?.isEmpty() == true)
 
 	operator fun contains(key: ResourceLocation): Boolean = fields.containsKey(key)
 
-	operator fun get(key: ResourceLocation): Optional<Dynamic<*>>? = fields[key]
+	operator fun get(key: ResourceLocation): Optional<Dynamic<*>>? = stored?.get(key)
 
-	fun <T> read(key: ResourceLocation, codec: Codec<T>): T? {
-		val value = fields[key]?.orElse(null) ?: return null
-		return codec.parse(value).getOrThrow()
+	fun <T : Any> read(key: ResourceLocation, codec: Codec<T>): T? {
+		if (stored != null) return codec.parse(stored[key]?.orElse(null) ?: return null).getOrThrow()
+		return read(key, codec, RegistryAccess.EMPTY)
 	}
 
-	fun <T> read(key: ResourceLocation, codec: Codec<T>, registries: HolderLookup.Provider): T? {
-		val value = fields[key]?.orElse(null) ?: return null
-		val ops = registries.createSerializationContext(JsonOps.INSTANCE)
+	fun <T : Any> read(key: ResourceLocation, codec: Codec<T>, registries: HolderLookup.Provider): T? {
+		if (stored == null) {
+			val bytes = network!![key]?.orElse(null) ?: return null
+			if (codec === CODEC) {
+				@Suppress("UNCHECKED_CAST") // The caller requested this exact nested field type.
+				return fromBytes(bytes) as T
+			}
+			return FieldNetwork.decode(FieldCodecs.network(codec), bytes, registries)
+		}
+		val value = stored[key]?.orElse(null) ?: return null
+		val ops = registries.createSerializationContext(BinaryOps)
 		return codec.parse(ops, value.convert(ops).value).getOrThrow()
 	}
 
@@ -62,7 +78,7 @@ class SyncFieldData private constructor(private val direct: Map<ResourceLocation
 	class Builder {
 		private val fields: MutableMap<ResourceLocation, Optional<Dynamic<*>>> = Object2ObjectLinkedOpenHashMap()
 
-		fun putAll(data: SyncFieldData): Builder = apply { fields.putAll(data.fields) }
+		fun putAll(data: SyncFieldData): Builder = apply { fields.putAll(requireNotNull(data.stored)) }
 
 		fun remove(key: ResourceLocation): Builder = apply { fields.remove(key) }
 
@@ -83,11 +99,11 @@ class SyncFieldData private constructor(private val direct: Map<ResourceLocation
 
 		fun <T> put(key: ResourceLocation, codec: Codec<T>, value: T): Builder = put(
 			key,
-			Dynamic(JsonOps.INSTANCE, codec.encodeStart(JsonOps.INSTANCE, value).getOrThrow()),
+			Dynamic(BinaryOps, codec.encodeStart(BinaryOps, value).getOrThrow()),
 		)
 
 		fun <T> put(key: ResourceLocation, codec: Codec<T>, value: T, registries: HolderLookup.Provider): Builder {
-			val ops = registries.createSerializationContext(JsonOps.INSTANCE)
+			val ops = registries.createSerializationContext(BinaryOps)
 			return put(key, Dynamic(ops, codec.encodeStart(ops, value).getOrThrow()))
 		}
 
@@ -98,15 +114,34 @@ class SyncFieldData private constructor(private val direct: Map<ResourceLocation
 		@JvmField
 		val EMPTY = SyncFieldData(emptyMap())
 
+		private val persisted = Codec.unboundedMap(ResourceLocation.CODEC, Codec.PASSTHROUGH.optionalFieldOf("value").codec())
+			.xmap(::SyncFieldData) { requireNotNull(it.stored) }
+
+		/** Saved maps retain their original format. Contextual codecs can also embed a packed child update. */
 		@JvmField
-		val CODEC: Codec<SyncFieldData> = Codec.unboundedMap(ResourceLocation.CODEC, Codec.PASSTHROUGH.optionalFieldOf("value").codec())
-			.xmap(::SyncFieldData) { it.fields }
+		val CODEC: Codec<SyncFieldData> = Codec.either(persisted, Codec.BYTE_BUFFER).xmap(
+			{ data -> data.map({ it }, { buffer -> fromBytes(ByteArray(buffer.remaining()).also { buffer.duplicate().get(it) }) }) },
+			{ data -> if (data.stored != null) Either.left(data) else Either.right(ByteBuffer.wrap(data.toBytes())) },
+		)
+
+		private val entries = ByteBufCodecs.map<RegistryFriendlyByteBuf, ResourceLocation, Optional<ByteArray>, Object2ObjectLinkedOpenHashMap<ResourceLocation, Optional<ByteArray>>>(
+			{ Object2ObjectLinkedOpenHashMap(it) },
+			ResourceLocation.STREAM_CODEC,
+			ByteBufCodecs.optional(ByteBufCodecs.BYTE_ARRAY),
+		)
+		private val STREAM: StreamCodec<RegistryFriendlyByteBuf, SyncFieldData> = ByteBufCodecs.either(entries, BinaryOps.stream(persisted))
+			.map({ it.map(::packed, { value -> value }) }, { data ->
+				val fields = if (data === EMPTY) PackedFields(0) else data.network
+				if (fields == null) Either.right(data) else Either.left(fields)
+			})
+
+		internal fun packed(fields: PackedFields): SyncFieldData = if (fields.isEmpty()) EMPTY else SyncFieldData(null, fields, null)
 
 		@JvmStatic
-		fun fromBytes(bytes: ByteArray): SyncFieldData = CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(bytes.decodeToString())).getOrThrow()
+		fun fromBytes(bytes: ByteArray): SyncFieldData = FieldNetwork.decode(STREAM, bytes, RegistryAccess.EMPTY)
 
 		init {
-			FieldCodecs.register(SyncFieldData::class.java, CODEC)
+			FieldCodecs.register(SyncFieldData::class.java, CODEC, STREAM)
 		}
 
 		@JvmStatic

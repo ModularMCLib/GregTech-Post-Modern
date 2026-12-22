@@ -7,6 +7,8 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer
 
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 
 import com.mojang.serialization.Codec
@@ -57,6 +59,9 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 	@field:Nullable
 	var contextualCodec: ContextualFieldCodec<*>?
 
+	internal var stream: StreamCodec<RegistryFriendlyByteBuf, Any>? = null
+		private set
+
 	internal var canDetach = false
 		private set
 
@@ -77,17 +82,20 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 		contextualCodec = FieldCodecs.getContextual(field.genericType)
 		type = TypeDeclaration(field.genericType)
 		if (hasSyncToClient || hasSyncBoth || hasSyncToServer) {
+			stream = FieldCodecs.network(field.genericType)
 			canDetach = FieldCodecs.canDetach(field.genericType)
 		}
 	}
 
 	fun setCodec(codec: Codec<*>?) {
+		stream = null
 		canDetach = false
 		this.codec = codec
 		contextualCodec = null
 	}
 
 	fun setContextualCodec(contextualCodec: ContextualFieldCodec<*>?) {
+		stream = null
 		canDetach = false
 		this.contextualCodec = contextualCodec
 	}

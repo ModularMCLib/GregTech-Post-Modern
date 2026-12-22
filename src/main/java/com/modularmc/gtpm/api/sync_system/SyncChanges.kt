@@ -1,21 +1,22 @@
 package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
+import com.modularmc.gtpm.api.sync_system.serialization.FieldStream
 
 import net.minecraft.Util
 import net.minecraft.core.BlockPos
+import net.minecraft.core.RegistryAccess
 import net.minecraft.resources.ResourceLocation
 
-import com.google.gson.JsonElement
-import com.mojang.serialization.Codec
-import com.mojang.serialization.Dynamic
-import com.mojang.serialization.JsonOps
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
+import java.util.Optional
+
 /** A detached update tree. No holder, player, registry lookup or world escapes into the worker. */
 internal class SyncChanges {
-	private class Field(val key: ResourceLocation, val previous: Any?, val value: Any?, val codec: Codec<Any>?, val force: Boolean)
+	private class Field(val key: ResourceLocation, val previous: Any?, val value: Any?, val stream: FieldStream?, val force: Boolean)
 
 	private val fields = ObjectArrayList<Field>(2)
 
@@ -27,8 +28,8 @@ internal class SyncChanges {
 	var failed = false
 		private set
 
-	fun add(key: ResourceLocation, previous: Any?, value: Any?, codec: Codec<Any>?, force: Boolean) {
-		fields.add(Field(key, previous, value, codec, force))
+	fun add(key: ResourceLocation, previous: Any?, value: Any?, stream: FieldStream?, force: Boolean) {
+		fields.add(Field(key, previous, value, stream, force))
 	}
 
 	fun submit() {
@@ -37,21 +38,27 @@ internal class SyncChanges {
 	}
 
 	fun encode(): SyncFieldData {
-		var changes: SyncFieldData.Builder? = null
+		var changes: PackedFields? = null
 		for (field in fields) {
 			val value = field.value
 			if (!field.force && equalValues(field.previous, value)) continue
-			val child = (value as? SyncChanges)?.encode()
-			if (child != null && child.isEmpty() && !field.force) continue
-			val builder = changes ?: SyncFieldData.builder().also { changes = it }
-			when {
-				child != null -> builder.put(field.key, child)
-				value == null -> builder.put(field.key, null)
-				field.codec != null -> builder.put(field.key, field.codec, value)
-				else -> builder.put(field.key, Dynamic(JsonOps.INSTANCE, value as JsonElement))
+			val bytes = when {
+				value == null -> null
+
+				value is SyncChanges -> {
+					val child = value.encode()
+					if (child.isEmpty() && !field.force) continue
+					child.toBytes()
+				}
+
+				field.stream != null -> FieldNetwork.encode(field.stream, value, RegistryAccess.EMPTY)
+
+				else -> value as ByteArray
 			}
+			val entries = changes ?: PackedFields(fields.size).also { changes = it }
+			entries[field.key] = Optional.ofNullable(bytes)
 		}
-		return changes?.build() ?: SyncFieldData.EMPTY
+		return SyncFieldData.packed(changes ?: return SyncFieldData.EMPTY)
 	}
 
 	private fun prepare() {

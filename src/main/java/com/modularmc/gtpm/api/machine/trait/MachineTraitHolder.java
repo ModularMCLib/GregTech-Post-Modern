@@ -10,7 +10,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.Dynamic;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.Nullable;
@@ -200,8 +199,8 @@ public final class MachineTraitHolder {
                                          boolean parseExplicitNull, boolean fullSync,
                                          boolean notifyUnchangedOnFullSync) {
         if (isClientSync) {
-            for (Map.Entry<ResourceLocation, Optional<Dynamic<?>>> entry : data.fields().entrySet()) {
-                String key = entry.getKey().getPath();
+            for (ResourceLocation field : data.fields().keySet()) {
+                String key = field.getPath();
                 int index;
                 try {
                     index = Integer.parseInt(key);
@@ -216,21 +215,21 @@ public final class MachineTraitHolder {
                     continue;
                 }
                 traits.get(index).getSyncDataHolder()
-                        .deserializeFieldData(lookup, data.read(entry.getKey(), SyncFieldData.CODEC), true,
+                        .deserializeFieldData(lookup, data.read(field, SyncFieldData.CODEC), true,
                                 parseExplicitNull, fullSync, notifyUnchangedOnFullSync);
             }
             return;
         }
 
-        for (Map.Entry<ResourceLocation, Optional<Dynamic<?>>> entry : data.fields().entrySet()) {
-            String key = entry.getKey().getPath();
+        for (ResourceLocation field : data.fields().keySet()) {
+            String key = field.getPath();
             var trait = getPersistentTrait(key);
             if (trait == null) {
                 GTPM.LOGGER.warn("Attempted to deserialise syncable trait '{}', but no syncable trait has that ID",
                         key);
                 continue;
             }
-            trait.getSyncDataHolder().deserializeFieldData(lookup, data.read(entry.getKey(), SyncFieldData.CODEC),
+            trait.getSyncDataHolder().deserializeFieldData(lookup, data.read(field, SyncFieldData.CODEC),
                     isClientSync, parseExplicitNull, fullSync, notifyUnchangedOnFullSync);
         }
     }

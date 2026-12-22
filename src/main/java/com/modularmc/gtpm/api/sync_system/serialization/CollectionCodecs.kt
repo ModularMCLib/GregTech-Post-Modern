@@ -167,7 +167,7 @@ object CollectionCodecs {
 		return construction.finish(copy)
 	}
 
-	private fun construction(type: Type, current: Any?): Construction {
+	internal fun construction(type: Type, current: Any?): Construction {
 		val declared = requireNotNull(Types.raw(type))
 		(current?.javaClass?.let(factories::get) ?: factories[declared])?.let { return it(type, current) }
 		return FastutilCollections.construction(type, current)

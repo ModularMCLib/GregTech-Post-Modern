@@ -2,7 +2,9 @@
 
 package com.modularmc.gtpm.api.sync_system
 
+import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
+import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 import com.modularmc.gtpm.api.sync_system.serialization.SyncCodec
 import com.modularmc.gtpm.api.sync_system.serialization.Types
 
@@ -10,11 +12,15 @@ import com.modularmc.mmclutils.api.data.TriState
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.UUIDUtil
+import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.neoforge.fluids.FluidStack
 
@@ -46,13 +52,18 @@ import java.lang.reflect.Array as ReflectArray
 
 object FieldCodecs {
 	private val detached: Set<Type>
-	private val REGISTERED = ConcurrentHashMap<Type, Codec<*>>()
+	private data class Binding(val codec: Codec<*>, val stream: StreamCodec<in RegistryFriendlyByteBuf, *>?)
+
+	private val REGISTERED = ConcurrentHashMap<Type, Binding>()
 	private val REGISTERED_SUPPLIERS = ConcurrentHashMap<Class<*>, Supplier<Codec<*>>>()
 	private val FACTORIES = ConcurrentHashMap<Class<*>, Supplier<*>>()
 	private val CONTEXTUAL_REGISTERED = ConcurrentHashMap<Type, ContextualFieldCodec<*>>()
 
 	@Volatile
 	private var typeCache = ConcurrentHashMap<Type, Optional<Codec<*>>>()
+
+	@Volatile
+	private var networkCache = ConcurrentHashMap<Type, Optional<StreamCodec<RegistryFriendlyByteBuf, Any>>>()
 
 	@Volatile
 	private var contextualCache = ConcurrentHashMap<Type, Optional<ContextualFieldCodec<*>>>()
@@ -76,6 +87,7 @@ object FieldCodecs {
 		if (key in detached) return true
 		if (!CollectionCodecs.isContainer(type) || REGISTERED.containsKey(type)) return false
 		val raw = Types.raw(type) ?: return false
+		if (CONTEXTUAL_REGISTERED.containsKey(raw) || REGISTERED.containsKey(raw)) return false
 		val contract = if (Map::class.java.isAssignableFrom(raw)) Map::class.java else Collection::class.java
 		return Types.arguments(type, contract)?.all(::canDetach) == true
 	}
@@ -89,11 +101,37 @@ object FieldCodecs {
 		return cached(typeCache, normalized, FieldCodecs::generateOrGetCodec)
 	}
 
+	/** Registers persistence and the optional network fast path together during type initialization. */
 	@JvmStatic
-	fun register(type: Type, codec: Codec<*>) {
-		REGISTERED.putIfAbsent(type, codec)
+	@JvmOverloads
+	fun <T> register(type: Type, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null) {
+		REGISTERED.putIfAbsent(type, Binding(codec, stream))
 		typeCache = ConcurrentHashMap()
 		contextualCache = ConcurrentHashMap()
+		networkCache = ConcurrentHashMap()
+	}
+
+	@Suppress("UNCHECKED_CAST") // This convenience lookup is for callers reading a field by its registered codec.
+	internal fun <T : Any> network(codec: Codec<T>): StreamCodec<RegistryFriendlyByteBuf, T> {
+		val binding = REGISTERED.values.firstOrNull { it.codec === codec }
+		return binding?.stream as StreamCodec<RegistryFriendlyByteBuf, T>? ?: BinaryOps.stream(codec)
+	}
+
+	internal fun network(type: Type): StreamCodec<RegistryFriendlyByteBuf, Any>? {
+		val key = PRIMITIVE_TO_BOXED[type] ?: type
+		initialize(key)
+		return cached(networkCache, key, ::resolveNetwork)
+	}
+
+	@Suppress("UNCHECKED_CAST") // A binding pairs the stream with the same declared T as its codec.
+	private fun resolveNetwork(type: Type): StreamCodec<RegistryFriendlyByteBuf, Any>? {
+		val raw = Types.raw(type) ?: return null
+		if (CONTEXTUAL_REGISTERED.containsKey(type) || CONTEXTUAL_REGISTERED.containsKey(raw)) return null
+		val binding = REGISTERED[type] ?: REGISTERED[raw]
+		if (binding != null) return binding.stream as StreamCodec<RegistryFriendlyByteBuf, Any>?
+		if (raw.isArray || CollectionCodecs.isContainer(type)) return FieldNetwork.container(type, raw)
+		if (getContextual(type) != null) return null
+		return mostSpecific(raw, REGISTERED)?.stream as StreamCodec<RegistryFriendlyByteBuf, Any>?
 	}
 
 	/** Creates a value through the supplied factory, then restores its annotated saved fields. */
@@ -111,6 +149,7 @@ object FieldCodecs {
 	fun registerSupplier(type: Class<*>, supplier: Supplier<Codec<*>>) {
 		REGISTERED_SUPPLIERS.putIfAbsent(type, supplier)
 		typeCache = ConcurrentHashMap()
+		networkCache = ConcurrentHashMap()
 	}
 
 	@JvmStatic
@@ -141,6 +180,7 @@ object FieldCodecs {
 	fun registerContextual(type: Type, codec: ContextualFieldCodec<*>) {
 		CONTEXTUAL_REGISTERED.putIfAbsent(type, codec)
 		contextualCache = ConcurrentHashMap()
+		networkCache = ConcurrentHashMap()
 	}
 
 	@Suppress("UNCHECKED_CAST")
@@ -150,7 +190,7 @@ object FieldCodecs {
 
 	@Nullable
 	private fun generateOrGetCodec(type: Type): Codec<*>? {
-		var registered = REGISTERED[type]
+		var registered = REGISTERED[type]?.codec
 		if (registered != null) return registered
 
 		if (type is ParameterizedType && type.rawType == Optional::class.java) {
@@ -160,7 +200,7 @@ object FieldCodecs {
 		val declaration = TypeDeclaration(type)
 		val clazz = declaration.classValue ?: return null
 
-		registered = REGISTERED[clazz]
+		registered = REGISTERED[clazz]?.codec
 		if (registered != null) return registered
 		if (CollectionCodecs.isContainer(type)) {
 			return CollectionCodecs.codec(type, null) { element, _, name ->
@@ -172,7 +212,7 @@ object FieldCodecs {
 		if (clazz.isArray) return makeArrayCodec(clazz.componentType)
 		if (clazz.isEnum) return makeEnumCodec(clazz)
 
-		return mostSpecific(clazz, REGISTERED_SUPPLIERS)?.get() ?: mostSpecific(clazz, REGISTERED)
+		return mostSpecific(clazz, REGISTERED_SUPPLIERS)?.get() ?: mostSpecific(clazz, REGISTERED)?.codec
 	}
 
 	@Suppress("UNCHECKED_CAST")
@@ -188,7 +228,7 @@ object FieldCodecs {
 				array
 			},
 			{ array ->
-				val values = ArrayList<Any>(ReflectArray.getLength(array))
+				val values = ObjectArrayList<Any>(ReflectArray.getLength(array))
 				for (i in 0 until ReflectArray.getLength(array)) {
 					values.add(ReflectArray.get(array, i))
 				}
@@ -324,17 +364,17 @@ object FieldCodecs {
 	}
 
 	init {
-		register(Int::class.javaObjectType, Codec.INT)
-		register(Long::class.javaObjectType, Codec.LONG)
-		register(Float::class.javaObjectType, Codec.FLOAT)
-		register(Double::class.javaObjectType, Codec.DOUBLE)
-		register(Short::class.javaObjectType, Codec.SHORT)
-		register(Byte::class.javaObjectType, Codec.BYTE)
-		register(Boolean::class.javaObjectType, Codec.BOOL)
+		register(Int::class.javaObjectType, Codec.INT, ByteBufCodecs.VAR_INT)
+		register(Long::class.javaObjectType, Codec.LONG, ByteBufCodecs.VAR_LONG)
+		register(Float::class.javaObjectType, Codec.FLOAT, ByteBufCodecs.FLOAT)
+		register(Double::class.javaObjectType, Codec.DOUBLE, ByteBufCodecs.DOUBLE)
+		register(Short::class.javaObjectType, Codec.SHORT, ByteBufCodecs.SHORT)
+		register(Byte::class.javaObjectType, Codec.BYTE, ByteBufCodecs.BYTE)
+		register(Boolean::class.javaObjectType, Codec.BOOL, ByteBufCodecs.BOOL)
 		register(Char::class.javaObjectType, Codec.STRING.xmap({ value -> value[0] }, { value -> value.toString() }))
 
-		register(IntArray::class.java, Codec.INT_STREAM.xmap(IntStream::toArray, Arrays::stream))
-		register(LongArray::class.java, Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream))
+		register(IntArray::class.java, Codec.INT_STREAM.xmap(IntStream::toArray, Arrays::stream), FieldNetwork.ints)
+		register(LongArray::class.java, Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream), FieldNetwork.longs)
 		register(
 			ByteArray::class.java,
 			Codec.list(Codec.BYTE).xmap(
@@ -353,18 +393,19 @@ object FieldCodecs {
 					values
 				},
 			),
+			ByteBufCodecs.BYTE_ARRAY,
 		)
 
-		register(ResourceLocation::class.java, ResourceLocation.CODEC)
-		register(String::class.java, Codec.STRING)
-		register(UUID::class.java, UUIDUtil.CODEC)
+		register(ResourceLocation::class.java, ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC)
+		register(String::class.java, Codec.STRING, ByteBufCodecs.STRING_UTF8)
+		register(UUID::class.java, UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC)
 		register(TriState::class.java, TriState.CODEC)
 
-		register(BlockPos::class.java, BlockPos.CODEC)
+		register(BlockPos::class.java, BlockPos.CODEC, BlockPos.STREAM_CODEC)
 		detached = ObjectOpenHashSet(REGISTERED.keys)
-		register(BlockState::class.java, BlockState.CODEC)
-		register(Component::class.java, ComponentSerialization.CODEC)
-		register(ItemStack::class.java, ItemStack.OPTIONAL_CODEC)
-		register(FluidStack::class.java, FluidStack.OPTIONAL_CODEC)
+		register(BlockState::class.java, BlockState.CODEC, ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY))
+		register(Component::class.java, ComponentSerialization.CODEC, ComponentSerialization.STREAM_CODEC)
+		register(ItemStack::class.java, ItemStack.OPTIONAL_CODEC, ItemStack.OPTIONAL_STREAM_CODEC)
+		register(FluidStack::class.java, FluidStack.OPTIONAL_CODEC, FluidStack.OPTIONAL_STREAM_CODEC)
 	}
 }

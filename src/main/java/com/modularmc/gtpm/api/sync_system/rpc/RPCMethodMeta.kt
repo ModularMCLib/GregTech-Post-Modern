@@ -2,9 +2,10 @@ package com.modularmc.gtpm.api.sync_system.rpc
 
 import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
-import com.modularmc.gtpm.api.sync_system.FieldSyncHandler
 import com.modularmc.gtpm.api.sync_system.SyncChanges
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
+import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 
@@ -21,7 +22,10 @@ class RPCMethodMeta(private val method: Method) {
 		type == SyncFieldData::class.java || FieldCodecs.canDetach(type)
 	}
 	private val codecs by lazy(LazyThreadSafetyMode.PUBLICATION) {
-		argumentTypes.map { type -> FieldCodecs.getTyped<Any>(type) ?: error("No RPC codec for $type in $method") }
+		Array(argumentTypes.size) { index ->
+			val type = argumentTypes[index]
+			FieldCodecs.network(type) ?: BinaryOps.stream(FieldCodecs.getTyped<Any>(type) ?: error("No RPC codec for $type in $method"))
+		}
 	}
 
 	init {
@@ -37,8 +41,8 @@ class RPCMethodMeta(private val method: Method) {
 			if (detached[index]) {
 				fields.add(keys[index], null, SyncChanges.detach(value), codec, true)
 			} else {
-				val encoded = FieldSyncHandler.encodeNetwork(GTRegistries.builtinRegistry(), codec, value)
-				fields.add(keys[index], null, encoded.value, null, true)
+				val encoded = FieldNetwork.encode(codec, value, GTRegistries.builtinRegistry())
+				fields.add(keys[index], null, encoded, null, true)
 			}
 		}
 		return SyncFieldData(fields)
@@ -47,7 +51,8 @@ class RPCMethodMeta(private val method: Method) {
 	fun invoke(instance: Any?, sender: RPCSender, fields: SyncFieldData) {
 		val registries = GTRegistries.builtinRegistry()
 		val values = Array(codecs.size) { index ->
-			requireNotNull(fields.read(keys[index], codecs[index], registries)) { "Missing RPC argument $index for $method" }
+			val bytes = requireNotNull(fields.network?.get(keys[index])?.orElse(null)) { "Missing RPC argument $index for $method" }
+			FieldNetwork.decode(codecs[index], bytes, registries)
 		}
 		method.invoke(instance, *(if (hasSender) arrayOf(sender, *values) else values))
 	}
