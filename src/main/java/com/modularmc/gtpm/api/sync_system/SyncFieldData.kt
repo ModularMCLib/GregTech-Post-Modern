@@ -1,8 +1,8 @@
 package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.GTPM
-import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
+import com.modularmc.gtpm.api.sync_system.serialization.FieldOps
 
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.RegistryAccess
@@ -68,7 +68,7 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 			return FieldNetwork.decode(FieldCodecs.network(codec), bytes, registries)
 		}
 		val value = stored[key]?.orElse(null) ?: return null
-		val ops = registries.createSerializationContext(BinaryOps)
+		val ops = registries.createSerializationContext(FieldOps)
 		return codec.parse(ops, value.convert(ops).value).getOrThrow()
 	}
 
@@ -102,11 +102,11 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 
 		fun <T> put(key: ResourceLocation, codec: Codec<T>, value: T): Builder = put(
 			key,
-			Dynamic(BinaryOps, codec.encodeStart(BinaryOps, value).getOrThrow()),
+			Dynamic(FieldOps, codec.encodeStart(FieldOps, value).getOrThrow()),
 		)
 
 		fun <T> put(key: ResourceLocation, codec: Codec<T>, value: T, registries: HolderLookup.Provider): Builder {
-			val ops = registries.createSerializationContext(BinaryOps)
+			val ops = registries.createSerializationContext(FieldOps)
 			return put(key, Dynamic(ops, codec.encodeStart(ops, value).getOrThrow()))
 		}
 
@@ -132,7 +132,7 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 			ResourceLocation.STREAM_CODEC,
 			ByteBufCodecs.optional(ByteBufCodecs.BYTE_ARRAY),
 		)
-		private val STREAM: StreamCodec<RegistryFriendlyByteBuf, SyncFieldData> = ByteBufCodecs.either(entries, BinaryOps.stream(persisted))
+		private val STREAM: StreamCodec<RegistryFriendlyByteBuf, SyncFieldData> = ByteBufCodecs.either(entries, FieldOps.stream(persisted))
 			.map({ it.map(::packed, { value -> value }) }, { data ->
 				val fields = if (data === EMPTY) PackedFields(0) else data.network
 				if (fields == null) Either.right(data) else Either.left(fields)

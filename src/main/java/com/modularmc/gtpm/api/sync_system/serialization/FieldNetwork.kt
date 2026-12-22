@@ -50,7 +50,7 @@ internal object FieldNetwork {
 	private fun element(type: Type): FieldStream? {
 		FieldCodecs.network(type)?.let { return it }
 		if (FieldCodecs.getContextual(type) != null) return null
-		return FieldCodecs.getTyped<Any>(type)?.let(BinaryOps::stream)
+		return FieldCodecs.getTyped<Any>(type)?.let(FieldOps::stream)
 	}
 
 	private fun nullable(stream: FieldStream) = ByteBufCodecs.optional(stream).map({ it.orElse(null) }, { Optional.ofNullable(it) })

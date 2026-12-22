@@ -1,9 +1,9 @@
 package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
-import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
+import com.modularmc.gtpm.api.sync_system.serialization.FieldOps
 import com.modularmc.gtpm.api.sync_system.serialization.FieldStream
 
 import net.minecraft.core.HolderLookup
@@ -26,17 +26,17 @@ object FieldSyncHandler {
 		val value = field.handle.get(holder) ?: return null
 		val codec = codec(registries, holder, field, value, writeClientFields, fullSync, readOnly = readOnly)
 		if (writeClientFields) {
-			val ops = registries.createSerializationContext(BinaryOps)
+			val ops = registries.createSerializationContext(FieldOps)
 			return Dynamic(ops, codec.encodeStart(ops, value).getOrThrow())
 		}
 		val ops = registries.createSerializationContext(NbtOps.INSTANCE)
 		return Dynamic(ops, codec.encodeStart(ops, value).getOrThrow())
 	}
 
-	internal fun ordinaryNetwork(field: FieldSyncData): FieldStream = field.stream ?: BinaryOps.stream(ordinaryCodec(field))
+	internal fun ordinaryNetwork(field: FieldSyncData): FieldStream = field.stream ?: FieldOps.stream(ordinaryCodec(field))
 
 	internal fun encodeNetwork(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, value: Any, full: Boolean, readOnly: Boolean): ByteArray {
-		val stream = field.stream ?: BinaryOps.stream(codec(registries, holder, field, value, true, full, readOnly = readOnly))
+		val stream = field.stream ?: FieldOps.stream(codec(registries, holder, field, value, true, full, readOnly = readOnly))
 		return FieldNetwork.encode(stream, value, registries)
 	}
 
@@ -50,7 +50,7 @@ object FieldSyncHandler {
 		if (contextual === ISyncManaged.CODEC || (current != null && contextual?.indexedChildren(current) != null)) {
 			return codec.parse(JavaOps.INSTANCE, ByteArrayList.wrap(bytes)).getOrThrow()
 		}
-		return FieldNetwork.decode(BinaryOps.stream(codec), bytes, registries)
+		return FieldNetwork.decode(FieldOps.stream(codec), bytes, registries)
 	}
 
 	internal fun decodeServerCandidate(registries: HolderLookup.Provider, field: FieldSyncData, data: SyncFieldData): Any? {

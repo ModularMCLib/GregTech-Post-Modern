@@ -4,8 +4,8 @@ import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
 import com.modularmc.gtpm.api.sync_system.SyncChanges
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
-import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
+import com.modularmc.gtpm.api.sync_system.serialization.FieldOps
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 
@@ -24,7 +24,7 @@ class RPCMethodMeta(private val method: Method) {
 	private val codecs by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		Array(argumentTypes.size) { index ->
 			val type = argumentTypes[index]
-			FieldCodecs.network(type) ?: BinaryOps.stream(FieldCodecs.getTyped<Any>(type) ?: error("No RPC codec for $type in $method"))
+			FieldCodecs.network(type) ?: FieldOps.stream(FieldCodecs.getTyped<Any>(type) ?: error("No RPC codec for $type in $method"))
 		}
 	}
 

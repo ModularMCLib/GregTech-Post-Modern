@@ -21,7 +21,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 
 /** JavaOps supplies the value model. Only ordinary codecs without a native stream use this binary format. */
-internal object BinaryOps : DynamicOps<Any> by JavaOps.INSTANCE {
+internal object FieldOps : DynamicOps<Any> by JavaOps.INSTANCE {
 	fun <T : Any> stream(codec: Codec<T>): StreamCodec<RegistryFriendlyByteBuf, T> = StreamCodec.of(
 		{ buffer, value -> write(buffer, codec.encodeStart(buffer.registryAccess().createSerializationContext(this), value).getOrThrow()) },
 		{ buffer -> codec.parse(buffer.registryAccess().createSerializationContext(this), read(buffer, 0)).getOrThrow() },

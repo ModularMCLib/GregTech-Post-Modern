@@ -2,9 +2,9 @@
 
 package com.modularmc.gtpm.api.sync_system
 
-import com.modularmc.gtpm.api.sync_system.serialization.BinaryOps
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
+import com.modularmc.gtpm.api.sync_system.serialization.FieldOps
 import com.modularmc.gtpm.api.sync_system.serialization.SyncCodec
 import com.modularmc.gtpm.api.sync_system.serialization.Types
 
@@ -114,7 +114,7 @@ object FieldCodecs {
 	@Suppress("UNCHECKED_CAST") // This convenience lookup is for callers reading a field by its registered codec.
 	internal fun <T : Any> network(codec: Codec<T>): StreamCodec<RegistryFriendlyByteBuf, T> {
 		val binding = REGISTERED.values.firstOrNull { it.codec === codec }
-		return binding?.stream as StreamCodec<RegistryFriendlyByteBuf, T>? ?: BinaryOps.stream(codec)
+		return binding?.stream as StreamCodec<RegistryFriendlyByteBuf, T>? ?: FieldOps.stream(codec)
 	}
 
 	internal fun network(type: Type): StreamCodec<RegistryFriendlyByteBuf, Any>? {
