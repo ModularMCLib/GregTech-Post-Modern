@@ -44,7 +44,6 @@ import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.BlockEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 import com.modularmc.registrate.util.nullness.NonNullFunction;
-import com.modularmc.registrate.util.nullness.NonNullSupplier;
 
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.client.color.block.BlockColor;
@@ -89,7 +88,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -287,46 +285,57 @@ public class GTBlocks {
             GTPM.id("block/casings/solid/machine_primitive_bricks"),
             text -> text.source("Firebricks")
                     .translation(MinecraftLocale.ZH_CN, "耐火砖块"));
-    public static final BlockEntry<Block> CASING_BRONZE_BRICKS = createCasingBlock("steam_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
-            text -> text.source("Steam Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "蒸汽机械方块"));
-    public static final BlockEntry<Block> CASING_INVAR_HEATPROOF = createCasingBlock("heatproof_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_heatproof"),
-            text -> text.source("Heat Proof Invar Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "殷钢隔热机械方块"));
-    public static final BlockEntry<Block> CASING_ALUMINIUM_FROSTPROOF = createCasingBlock("frostproof_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_frost_proof"),
-            text -> text.source("Frost Proof Aluminium Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "铝制防冻机械方块"));
-    public static final BlockEntry<Block> CASING_STEEL_SOLID = createCasingBlock("solid_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_solid_steel"),
-            text -> text.source("Solid Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "脱氧钢机械方块"));
-    public static final BlockEntry<Block> CASING_STAINLESS_CLEAN = createCasingBlock("clean_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_clean_stainless_steel"),
-            text -> text.source("Clean Stainless Steel Casing")
-                    .translation(MinecraftLocale.ZH_CN, "洁净不锈钢机械方块"));
-    public static final BlockEntry<Block> CASING_TITANIUM_STABLE = createCasingBlock("stable_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_stable_titanium"),
-            text -> text.source("Stable Titanium Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "加强钛机械方块"));
-    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_ROBUST = createCasingBlock("robust_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_robust_tungstensteel"),
-            text -> text.source("Robust Tungstensteel Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "强化钨钢机械方块"));
-    public static final BlockEntry<Block> CASING_PTFE_INERT = createCasingBlock("inert_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_inert_ptfe"),
-            text -> text.source("Chemically Inert PTFE Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "聚四氟乙烯化学惰性机械方块"));
-    public static final BlockEntry<Block> CASING_HSSE_STURDY = createCasingBlock("sturdy_machine_casing",
-            GTPM.id("block/casings/solid/machine_casing_sturdy_hsse"),
-            text -> text.source("Sturdy HSS-E Machine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "坚固高速钢-E机械方块"));
-    public static final BlockEntry<Block> CASING_PALLADIUM_SUBSTATION = createCasingBlock("palladium_substation_casing",
-            GTPM.id("block/casings/solid/machine_casing_palladium_substation"),
-            text -> text.source("Palladium Substation Casing")
-                    .translation(MinecraftLocale.ZH_CN, "镀钯变电站机械方块"));
+    public static final BlockEntry<Block> CASING_BRONZE_BRICKS = REGISTRATE
+            .casingBlock("steam_machine_casing", GTPM.id("block/casings/solid/machine_casing_bronze_plated_bricks"))
+            .localization(text -> text.source("Steam Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "蒸汽机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_INVAR_HEATPROOF = REGISTRATE
+            .casingBlock("heatproof_machine_casing", GTPM.id("block/casings/solid/machine_casing_heatproof"))
+            .localization(text -> text.source("Heat Proof Invar Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "殷钢隔热机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_ALUMINIUM_FROSTPROOF = REGISTRATE
+            .casingBlock("frostproof_machine_casing", GTPM.id("block/casings/solid/machine_casing_frost_proof"))
+            .localization(text -> text.source("Frost Proof Aluminium Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "铝制防冻机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_STEEL_SOLID = REGISTRATE
+            .casingBlock("solid_machine_casing", GTPM.id("block/casings/solid/machine_casing_solid_steel"))
+            .localization(text -> text.source("Solid Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "脱氧钢机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_STAINLESS_CLEAN = REGISTRATE
+            .casingBlock("clean_machine_casing", GTPM.id("block/casings/solid/machine_casing_clean_stainless_steel"))
+            .localization(text -> text.source("Clean Stainless Steel Casing")
+                    .translation(MinecraftLocale.ZH_CN, "洁净不锈钢机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TITANIUM_STABLE = REGISTRATE
+            .casingBlock("stable_machine_casing", GTPM.id("block/casings/solid/machine_casing_stable_titanium"))
+            .localization(text -> text.source("Stable Titanium Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "加强钛机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_ROBUST = REGISTRATE
+            .casingBlock("robust_machine_casing", GTPM.id("block/casings/solid/machine_casing_robust_tungstensteel"))
+            .localization(text -> text.source("Robust Tungstensteel Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "强化钨钢机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_PTFE_INERT = REGISTRATE
+            .casingBlock("inert_machine_casing", GTPM.id("block/casings/solid/machine_casing_inert_ptfe"))
+            .localization(text -> text.source("Chemically Inert PTFE Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "聚四氟乙烯化学惰性机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_HSSE_STURDY = REGISTRATE
+            .casingBlock("sturdy_machine_casing", GTPM.id("block/casings/solid/machine_casing_sturdy_hsse"))
+            .localization(text -> text.source("Sturdy HSS-E Machine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "坚固高速钢-E机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_PALLADIUM_SUBSTATION = REGISTRATE
+            .casingBlock("palladium_substation_casing",
+                    GTPM.id("block/casings/solid/machine_casing_palladium_substation"))
+            .localization(text -> text.source("Palladium Substation Casing")
+                    .translation(MinecraftLocale.ZH_CN, "镀钯变电站机械方块"))
+            .register();
     public static final BlockEntry<TransparentBlock> CASING_TEMPERED_GLASS = createGlassCasingBlock("tempered_glass",
             GTPM.id("block/casings/transparent/tempered_glass"), () -> RenderType::translucent,
             text -> text.source("Tempered Glass")
@@ -361,84 +370,104 @@ public class GTBlocks {
     }
 
     // Assembly Line
-    public static final BlockEntry<Block> CASING_GRATE = createCasingBlock("assembly_line_grating",
-            GTPM.id("block/casings/pipe/machine_casing_grate"),
-            text -> text.source("Assembly Line Grating")
-                    .translation(MinecraftLocale.ZH_CN, "装配线格栅"));
-    public static final BlockEntry<Block> CASING_ASSEMBLY_CONTROL = createCasingBlock("assembly_line_casing",
-            GTPM.id("block/casings/mechanic/machine_casing_assembly_control"),
-            text -> text.source("Assembly Line Casing")
-                    .translation(MinecraftLocale.ZH_CN, "装配线外壳"));
+    public static final BlockEntry<Block> CASING_GRATE = REGISTRATE
+            .casingBlock("assembly_line_grating", GTPM.id("block/casings/pipe/machine_casing_grate"))
+            .localization(text -> text.source("Assembly Line Grating")
+                    .translation(MinecraftLocale.ZH_CN, "装配线格栅"))
+            .register();
+    public static final BlockEntry<Block> CASING_ASSEMBLY_CONTROL = REGISTRATE
+            .casingBlock("assembly_line_casing", GTPM.id("block/casings/mechanic/machine_casing_assembly_control"))
+            .localization(text -> text.source("Assembly Line Casing")
+                    .translation(MinecraftLocale.ZH_CN, "装配线外壳"))
+            .register();
     public static final BlockEntry<TransparentBlock> CASING_LAMINATED_GLASS = createGlassCasingBlock("laminated_glass",
             GTPM.id("block/casings/transparent/laminated_glass"), () -> RenderType::cutoutMipped,
             text -> text.source("Laminated Glass")
                     .translation(MinecraftLocale.ZH_CN, "夹层玻璃"));
-    public static final BlockEntry<ActiveBlock> CASING_ASSEMBLY_LINE = createActiveCasing("assembly_line_unit",
-            "block/variant/assembly_line",
-            text -> text.source("Assembly Control Casing")
-                    .translation(MinecraftLocale.ZH_CN, "装配线控制外壳"));
+    public static final BlockEntry<ActiveBlock> CASING_ASSEMBLY_LINE = REGISTRATE
+            .activeCasing("assembly_line_unit", GTPM.id("block/variant/assembly_line"))
+            .localization(text -> text.source("Assembly Control Casing")
+                    .translation(MinecraftLocale.ZH_CN, "装配线控制外壳"))
+            .register();
 
     // Gear Boxes
-    public static final BlockEntry<Block> CASING_BRONZE_GEARBOX = createCasingBlock("bronze_gearbox",
-            GTPM.id("block/casings/gearbox/machine_casing_gearbox_bronze"),
-            text -> text.source("Bronze Gearbox Casing")
-                    .translation(MinecraftLocale.ZH_CN, "青铜齿轮箱机械方块"));
-    public static final BlockEntry<Block> CASING_STEEL_GEARBOX = createCasingBlock("steel_gearbox",
-            GTPM.id("block/casings/gearbox/machine_casing_gearbox_steel"),
-            text -> text.source("Steel Gearbox Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钢齿轮箱机械方块"));
-    public static final BlockEntry<Block> CASING_STAINLESS_STEEL_GEARBOX = createCasingBlock("stainless_steel_gearbox",
-            GTPM.id("block/casings/gearbox/machine_casing_gearbox_stainless_steel"),
-            text -> text.source("Stainless Steel Gearbox Casing")
-                    .translation(MinecraftLocale.ZH_CN, "不锈钢齿轮箱机械方块"));
-    public static final BlockEntry<Block> CASING_TITANIUM_GEARBOX = createCasingBlock("titanium_gearbox",
-            GTPM.id("block/casings/gearbox/machine_casing_gearbox_titanium"),
-            text -> text.source("Titanium Gearbox Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钛齿轮箱机械方块"));
-    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_GEARBOX = createCasingBlock("tungstensteel_gearbox",
-            GTPM.id("block/casings/gearbox/machine_casing_gearbox_tungstensteel"),
-            text -> text.source("Tungstensteel Gearbox Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钨钢齿轮箱机械方块"));
+    public static final BlockEntry<Block> CASING_BRONZE_GEARBOX = REGISTRATE
+            .casingBlock("bronze_gearbox", GTPM.id("block/casings/gearbox/machine_casing_gearbox_bronze"))
+            .localization(text -> text.source("Bronze Gearbox Casing")
+                    .translation(MinecraftLocale.ZH_CN, "青铜齿轮箱机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_STEEL_GEARBOX = REGISTRATE
+            .casingBlock("steel_gearbox", GTPM.id("block/casings/gearbox/machine_casing_gearbox_steel"))
+            .localization(text -> text.source("Steel Gearbox Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钢齿轮箱机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_STAINLESS_STEEL_GEARBOX = REGISTRATE
+            .casingBlock("stainless_steel_gearbox",
+                    GTPM.id("block/casings/gearbox/machine_casing_gearbox_stainless_steel"))
+            .localization(text -> text.source("Stainless Steel Gearbox Casing")
+                    .translation(MinecraftLocale.ZH_CN, "不锈钢齿轮箱机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TITANIUM_GEARBOX = REGISTRATE
+            .casingBlock("titanium_gearbox", GTPM.id("block/casings/gearbox/machine_casing_gearbox_titanium"))
+            .localization(text -> text.source("Titanium Gearbox Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钛齿轮箱机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_GEARBOX = REGISTRATE
+            .casingBlock("tungstensteel_gearbox", GTPM.id("block/casings/gearbox/machine_casing_gearbox_tungstensteel"))
+            .localization(text -> text.source("Tungstensteel Gearbox Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钨钢齿轮箱机械方块"))
+            .register();
 
     // Turbine Casings
-    public static final BlockEntry<Block> CASING_STEEL_TURBINE = createCasingBlock("steel_turbine_casing",
-            GTPM.id("block/casings/mechanic/machine_casing_turbine_steel"),
-            text -> text.source("Magnalium Turbine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "镁铝合金涡轮机械方块"));
-    public static final BlockEntry<Block> CASING_TITANIUM_TURBINE = createCasingBlock("titanium_turbine_casing",
-            GTPM.id("block/casings/mechanic/machine_casing_turbine_titanium"),
-            text -> text.source("Titanium Turbine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钛涡轮机械方块"));
-    public static final BlockEntry<Block> CASING_STAINLESS_TURBINE = createCasingBlock("stainless_steel_turbine_casing",
-            GTPM.id("block/casings/mechanic/machine_casing_turbine_stainless_steel"),
-            text -> text.source("Stainless Turbine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "不锈钢涡轮机械方块"));
-    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_TURBINE = createCasingBlock(
-            "tungstensteel_turbine_casing", GTPM.id("block/casings/mechanic/machine_casing_turbine_tungstensteel"),
-            text -> text.source("Tungstensteel Turbine Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钨钢涡轮机械方块"));
+    public static final BlockEntry<Block> CASING_STEEL_TURBINE = REGISTRATE
+            .casingBlock("steel_turbine_casing", GTPM.id("block/casings/mechanic/machine_casing_turbine_steel"))
+            .localization(text -> text.source("Magnalium Turbine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "镁铝合金涡轮机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TITANIUM_TURBINE = REGISTRATE
+            .casingBlock("titanium_turbine_casing", GTPM.id("block/casings/mechanic/machine_casing_turbine_titanium"))
+            .localization(text -> text.source("Titanium Turbine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钛涡轮机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_STAINLESS_TURBINE = REGISTRATE
+            .casingBlock("stainless_steel_turbine_casing",
+                    GTPM.id("block/casings/mechanic/machine_casing_turbine_stainless_steel"))
+            .localization(text -> text.source("Stainless Turbine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "不锈钢涡轮机械方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_TURBINE = REGISTRATE
+            .casingBlock("tungstensteel_turbine_casing",
+                    GTPM.id("block/casings/mechanic/machine_casing_turbine_tungstensteel"))
+            .localization(text -> text.source("Tungstensteel Turbine Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钨钢涡轮机械方块"))
+            .register();
 
     // Pipe casings
-    public static final BlockEntry<Block> CASING_BRONZE_PIPE = createCasingBlock("bronze_pipe_casing",
-            GTPM.id("block/casings/pipe/machine_casing_pipe_bronze"),
-            text -> text.source("Bronze Pipe Casing")
-                    .translation(MinecraftLocale.ZH_CN, "青铜管道方块"));
-    public static final BlockEntry<Block> CASING_STEEL_PIPE = createCasingBlock("steel_pipe_casing",
-            GTPM.id("block/casings/pipe/machine_casing_pipe_steel"),
-            text -> text.source("Steel Pipe Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钢管道方块"));
-    public static final BlockEntry<Block> CASING_TITANIUM_PIPE = createCasingBlock("titanium_pipe_casing",
-            GTPM.id("block/casings/pipe/machine_casing_pipe_titanium"),
-            text -> text.source("Titanium Pipe Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钛管道方块"));
-    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_PIPE = createCasingBlock("tungstensteel_pipe_casing",
-            GTPM.id("block/casings/pipe/machine_casing_pipe_tungstensteel"),
-            text -> text.source("Tungstensteel Pipe Casing")
-                    .translation(MinecraftLocale.ZH_CN, "钨钢管道方块"));
-    public static final BlockEntry<Block> CASING_POLYTETRAFLUOROETHYLENE_PIPE = createCasingBlock("ptfe_pipe_casing",
-            GTPM.id("block/casings/pipe/machine_casing_pipe_polytetrafluoroethylene"),
-            text -> text.source("PTFE Pipe Casing")
-                    .translation(MinecraftLocale.ZH_CN, "聚四氟乙烯管道方块"));
+    public static final BlockEntry<Block> CASING_BRONZE_PIPE = REGISTRATE
+            .casingBlock("bronze_pipe_casing", GTPM.id("block/casings/pipe/machine_casing_pipe_bronze"))
+            .localization(text -> text.source("Bronze Pipe Casing")
+                    .translation(MinecraftLocale.ZH_CN, "青铜管道方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_STEEL_PIPE = REGISTRATE
+            .casingBlock("steel_pipe_casing", GTPM.id("block/casings/pipe/machine_casing_pipe_steel"))
+            .localization(text -> text.source("Steel Pipe Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钢管道方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TITANIUM_PIPE = REGISTRATE
+            .casingBlock("titanium_pipe_casing", GTPM.id("block/casings/pipe/machine_casing_pipe_titanium"))
+            .localization(text -> text.source("Titanium Pipe Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钛管道方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_TUNGSTENSTEEL_PIPE = REGISTRATE
+            .casingBlock("tungstensteel_pipe_casing", GTPM.id("block/casings/pipe/machine_casing_pipe_tungstensteel"))
+            .localization(text -> text.source("Tungstensteel Pipe Casing")
+                    .translation(MinecraftLocale.ZH_CN, "钨钢管道方块"))
+            .register();
+    public static final BlockEntry<Block> CASING_POLYTETRAFLUOROETHYLENE_PIPE = REGISTRATE
+            .casingBlock("ptfe_pipe_casing", GTPM.id("block/casings/pipe/machine_casing_pipe_polytetrafluoroethylene"))
+            .localization(text -> text.source("PTFE Pipe Casing")
+                    .translation(MinecraftLocale.ZH_CN, "聚四氟乙烯管道方块"))
+            .register();
     public static final BlockEntry<MinerPipeBlock> MINER_PIPE = REGISTRATE.block("miner_pipe", MinerPipeBlock::new)
             .localization(text -> text
                     .source("Miner Pipe")
@@ -568,12 +597,16 @@ public class GTBlocks {
                     .translation(MinecraftLocale.ZH_CN, "终极电容（§4UHV§r）"));
 
     // Intake casing
-    public static final BlockEntry<ActiveBlock> CASING_ENGINE_INTAKE = createActiveCasing("engine_intake_casing", "block/variant/engine_intake",
-            text -> text.source("Engine Intake Casing")
-                    .translation(MinecraftLocale.ZH_CN, "引擎进气机械方块"));
-    public static final BlockEntry<ActiveBlock> CASING_EXTREME_ENGINE_INTAKE = createActiveCasing("extreme_engine_intake_casing", "block/variant/extreme_engine_intake",
-            text -> text.source("Extreme Engine Intake Casing")
-                    .translation(MinecraftLocale.ZH_CN, "极限引擎进气机械方块"));
+    public static final BlockEntry<ActiveBlock> CASING_ENGINE_INTAKE = REGISTRATE
+            .activeCasing("engine_intake_casing", GTPM.id("block/variant/engine_intake"))
+            .localization(text -> text.source("Engine Intake Casing")
+                    .translation(MinecraftLocale.ZH_CN, "引擎进气机械方块"))
+            .register();
+    public static final BlockEntry<ActiveBlock> CASING_EXTREME_ENGINE_INTAKE = REGISTRATE
+            .activeCasing("extreme_engine_intake_casing", GTPM.id("block/variant/extreme_engine_intake"))
+            .localization(text -> text.source("Extreme Engine Intake Casing")
+                    .translation(MinecraftLocale.ZH_CN, "极限引擎进气机械方块"))
+            .register();
 
     // Fusion
     public static final Map<IFusionCasingType, Supplier<FusionCasingBlock>> ALL_FUSION_CASINGS = new HashMap<>();
@@ -598,9 +631,11 @@ public class GTBlocks {
                     .translation(MinecraftLocale.ZH_CN, "聚变玻璃"));
 
     // Cleanroom
-    public static final BlockEntry<Block> PLASTCRETE = createCasingBlock("plascrete", GTPM.id("block/casings/cleanroom/plascrete"),
-            text -> text.source("Plascrete")
-                    .translation(MinecraftLocale.ZH_CN, "塑料混凝土"));
+    public static final BlockEntry<Block> PLASTCRETE = REGISTRATE
+            .casingBlock("plascrete", GTPM.id("block/casings/cleanroom/plascrete"))
+            .localization(text -> text.source("Plascrete")
+                    .translation(MinecraftLocale.ZH_CN, "塑料混凝土"))
+            .register();
     public static final BlockEntry<Block> FILTER_CASING = createCleanroomFilter(CleanroomFilterType.FILTER_CASING,
             BlockTooltips.FILTER_CASING,
             text -> text.source("Filter Casing")
@@ -679,10 +714,11 @@ public class GTBlocks {
             .item(BlockItem::new)
             .build()
             .register();
-    public static final BlockEntry<Block> HIGH_POWER_CASING = createCasingBlock("high_power_casing",
-            GTPM.id("block/casings/hpca/high_power_casing"),
-            text -> text.source("High Power Casing")
-                    .translation(MinecraftLocale.ZH_CN, "高能机械方块"));
+    public static final BlockEntry<Block> HIGH_POWER_CASING = REGISTRATE
+            .casingBlock("high_power_casing", GTPM.id("block/casings/hpca/high_power_casing"))
+            .localization(text -> text.source("High Power Casing")
+                    .translation(MinecraftLocale.ZH_CN, "高能机械方块"))
+            .register();
 
     @SuppressWarnings("SameParameterValue")
     private static BlockEntry<Block> createSidedCasingBlock(String name, ResourceLocation texture,
@@ -722,44 +758,6 @@ public class GTBlocks {
                 .exBlockstate(GTModels.cubeAllModel(texture))
                 .onRegister(GLASS::add)
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE)
-                .item(BlockItem::new)
-                .build()
-                .register();
-    }
-
-    public static BlockEntry<Block> createCasingBlock(String name, ResourceLocation texture) {
-        return createCasingBlock(name, Block::new, texture, () -> Blocks.IRON_BLOCK,
-                () -> RenderType::solid);
-    }
-
-    static BlockEntry<Block> createCasingBlock(String name, ResourceLocation texture,
-                                               Consumer<LocalizationDeclaration.Builder> localization) {
-        return createCasingBlock(name, Block::new, texture, () -> Blocks.IRON_BLOCK, () -> RenderType::solid,
-                localization);
-    }
-
-    public static BlockEntry<Block> createCasingBlock(String name,
-                                                      NonNullFunction<BlockBehaviour.Properties, Block> blockSupplier,
-                                                      ResourceLocation texture,
-                                                      NonNullSupplier<? extends Block> properties,
-                                                      Supplier<Supplier<RenderType>> type) {
-        return createCasingBlock(name, blockSupplier, texture, properties, type, null);
-    }
-
-    private static BlockEntry<Block> createCasingBlock(String name,
-                                                       NonNullFunction<BlockBehaviour.Properties, Block> blockSupplier,
-                                                       ResourceLocation texture,
-                                                       NonNullSupplier<? extends Block> properties,
-                                                       Supplier<Supplier<RenderType>> type,
-                                                       @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
-        var builder = REGISTRATE.block(name, blockSupplier);
-        if (localization != null) builder.localization(localization);
-        return builder
-                .initialProperties(properties)
-                .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .addLayer(type)
-                .exBlockstate(GTModels.cubeAllModel(texture))
-                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                 .item(BlockItem::new)
                 .build()
                 .register();
@@ -880,25 +878,6 @@ public class GTBlocks {
                 .register();
         GTCEuAPI.CLEANROOM_FILTERS.put(filterType, filterBlock);
         return filterBlock;
-    }
-
-    protected static BlockEntry<ActiveBlock> createActiveCasing(String name, String baseModelPath) {
-        return createActiveCasing(name, baseModelPath, null);
-    }
-
-    static BlockEntry<ActiveBlock> createActiveCasing(String name, String baseModelPath,
-                                                      @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
-        var builder = REGISTRATE.block(name, ActiveBlock::new);
-        if (localization != null) builder.localization(localization);
-        return builder
-                .initialProperties(() -> Blocks.IRON_BLOCK)
-                .addLayer(() -> RenderType::cutoutMipped)
-                .blockstate(() -> GTModels.createActiveModel(GTPM.id(baseModelPath)))
-                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
-                .item(BlockItem::new)
-                .model(() -> (ctx, prov) -> prov.withExistingParent(prov.name(ctx), GTPM.id(baseModelPath)))
-                .build()
-                .register();
     }
 
     private static BlockEntry<ActiveBlock> createFireboxCasing(BoilerFireboxType type,
@@ -1446,98 +1425,128 @@ public class GTBlocks {
             .register();
 
     // Decoration Stuff
-    public static final BlockEntry<Block> ACID_HAZARD_SIGN_BLOCK = createCasingBlock("acid_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_acidhazard"),
-            text -> text.source("Acid Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "强酸危害警示方块"));
-    public static final BlockEntry<Block> ANTIMATTER_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "antimatter_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_antimatterhazard"),
-            text -> text.source("Antimatter Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "反物质危害警示方块"));
-    public static final BlockEntry<Block> BIO_HAZARD_SIGN_BLOCK = createCasingBlock("bio_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_biohazard"),
-            text -> text.source("Bio Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "生化危害警示方块"));
-    public static final BlockEntry<Block> BOSS_HAZARD_SIGN_BLOCK = createCasingBlock("boss_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_bosshazard"),
-            text -> text.source("Boss Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "Boss危害警示方块"));
-    public static final BlockEntry<Block> CAUSALITY_HAZARD_SIGN_BLOCK = createCasingBlock("causality_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_causalityhazard"),
-            text -> text.source("Causality Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "因果律危害警示方块"));
-    public static final BlockEntry<Block> EXPLOSION_HAZARD_SIGN_BLOCK = createCasingBlock("explosion_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_explosionhazard"),
-            text -> text.source("Explosion Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "爆炸危害警示方块"));
-    public static final BlockEntry<Block> FIRE_HAZARD_SIGN_BLOCK = createCasingBlock("fire_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_firehazard"),
-            text -> text.source("Fire Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "易燃危害警示方块"));
-    public static final BlockEntry<Block> FROST_HAZARD_SIGN_BLOCK = createCasingBlock("frost_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_frosthazard"),
-            text -> text.source("Frost Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "低温危害警示方块"));
-    public static final BlockEntry<Block> GENERIC_HAZARD_SIGN_BLOCK = createCasingBlock("generic_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_generichazard"),
-            text -> text.source("Generic Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "泛用危害警示方块"));
-    public static final BlockEntry<Block> GREGIFICATION_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "gregification_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_gregificationhazard"),
-            text -> text.source("Gregification Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "格雷化危害警示方块"));
-    public static final BlockEntry<Block> HIGH_PRESSURE_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "high_pressure_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_highpressurehazard"),
-            text -> text.source("High Pressure Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "高压力危害警示方块"));
-    public static final BlockEntry<Block> HIGH_VOLTAGE_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "high_voltage_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_highvoltagehazard"),
-            text -> text.source("High Voltage Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "高压电危害警示方块"));
-    public static final BlockEntry<Block> HIGH_TEMPERATURE_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "high_temperature_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_hightemperaturehazard"),
-            text -> text.source("High Temperature Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "高温危害警示方块"));
-    public static final BlockEntry<Block> LASER_HAZARD_SIGN_BLOCK = createCasingBlock("laser_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_laserhazard"),
-            text -> text.source("Laser Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "激光危害警示方块"));
-    public static final BlockEntry<Block> MAGIC_HAZARD_SIGN_BLOCK = createCasingBlock("magic_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_magichazard"),
-            text -> text.source("Magic Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "魔力危害警示方块"));
-    public static final BlockEntry<Block> MAGNETIC_HAZARD_SIGN_BLOCK = createCasingBlock("magnetic_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_magneticfieldhazard"),
-            text -> text.source("Magnetic Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "强磁危害警示方块"));
-    public static final BlockEntry<Block> MOB_INFESTATION_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "mob_infestation_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_mobhazard"),
-            text -> text.source("Mob Infestation Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "怪物侵袭危害警示方块"));
-    public static final BlockEntry<Block> MOB_SPAWNER_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "mob_spawner_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_mobspawnhazard"),
-            text -> text.source("Mob Spawner Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "刷怪笼危害警示方块"));
-    public static final BlockEntry<Block> NOISE_HAZARD_SIGN_BLOCK = createCasingBlock("noise_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_noisehazard"),
-            text -> text.source("Noise Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "噪声危害警示方块"));
-    public static final BlockEntry<Block> RADIOACTIVE_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "radioactive_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_radioactivehazard"),
-            text -> text.source("Radioactive Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "辐射危害警示方块"));
-    public static final BlockEntry<Block> SPATIAL_STORAGE_HAZARD_SIGN_BLOCK = createCasingBlock(
-            "spatial_storage_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_spatialhazard"),
-            text -> text.source("Spatial Storage Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "空间存储危害警示方块"));
-    public static final BlockEntry<Block> TURRET_HAZARD_SIGN_BLOCK = createCasingBlock("turret_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_turrethazard"),
-            text -> text.source("Turret Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "炮塔危害警示方块"));
-    public static final BlockEntry<Block> VOID_HAZARD_SIGN_BLOCK = createCasingBlock("void_hazard_sign_block",
-            GTPM.id("block/casings/signs/machine_casing_voidhazard"),
-            text -> text.source("Void Hazard Sign Block")
-                    .translation(MinecraftLocale.ZH_CN, "虚空危害警示方块"));
+    public static final BlockEntry<Block> ACID_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("acid_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_acidhazard"))
+            .localization(text -> text.source("Acid Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "强酸危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> ANTIMATTER_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("antimatter_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_antimatterhazard"))
+            .localization(text -> text.source("Antimatter Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "反物质危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> BIO_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("bio_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_biohazard"))
+            .localization(text -> text.source("Bio Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "生化危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> BOSS_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("boss_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_bosshazard"))
+            .localization(text -> text.source("Boss Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "Boss危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> CAUSALITY_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("causality_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_causalityhazard"))
+            .localization(text -> text.source("Causality Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "因果律危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> EXPLOSION_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("explosion_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_explosionhazard"))
+            .localization(text -> text.source("Explosion Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "爆炸危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> FIRE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("fire_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_firehazard"))
+            .localization(text -> text.source("Fire Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "易燃危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> FROST_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("frost_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_frosthazard"))
+            .localization(text -> text.source("Frost Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "低温危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> GENERIC_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("generic_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_generichazard"))
+            .localization(text -> text.source("Generic Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "泛用危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> GREGIFICATION_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("gregification_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_gregificationhazard"))
+            .localization(text -> text.source("Gregification Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "格雷化危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> HIGH_PRESSURE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("high_pressure_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_highpressurehazard"))
+            .localization(text -> text.source("High Pressure Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "高压力危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> HIGH_VOLTAGE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("high_voltage_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_highvoltagehazard"))
+            .localization(text -> text.source("High Voltage Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "高压电危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> HIGH_TEMPERATURE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("high_temperature_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_hightemperaturehazard"))
+            .localization(text -> text.source("High Temperature Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "高温危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> LASER_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("laser_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_laserhazard"))
+            .localization(text -> text.source("Laser Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "激光危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> MAGIC_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("magic_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_magichazard"))
+            .localization(text -> text.source("Magic Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "魔力危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> MAGNETIC_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("magnetic_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_magneticfieldhazard"))
+            .localization(text -> text.source("Magnetic Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "强磁危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> MOB_INFESTATION_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("mob_infestation_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_mobhazard"))
+            .localization(text -> text.source("Mob Infestation Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "怪物侵袭危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> MOB_SPAWNER_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("mob_spawner_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_mobspawnhazard"))
+            .localization(text -> text.source("Mob Spawner Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "刷怪笼危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> NOISE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("noise_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_noisehazard"))
+            .localization(text -> text.source("Noise Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "噪声危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> RADIOACTIVE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("radioactive_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_radioactivehazard"))
+            .localization(text -> text.source("Radioactive Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "辐射危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> SPATIAL_STORAGE_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("spatial_storage_hazard_sign_block",
+                    GTPM.id("block/casings/signs/machine_casing_spatialhazard"))
+            .localization(text -> text.source("Spatial Storage Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "空间存储危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> TURRET_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("turret_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_turrethazard"))
+            .localization(text -> text.source("Turret Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "炮塔危害警示方块"))
+            .register();
+    public static final BlockEntry<Block> VOID_HAZARD_SIGN_BLOCK = REGISTRATE
+            .casingBlock("void_hazard_sign_block", GTPM.id("block/casings/signs/machine_casing_voidhazard"))
+            .localization(text -> text.source("Void Hazard Sign Block")
+                    .translation(MinecraftLocale.ZH_CN, "虚空危害警示方块"))
+            .register();
     @TransVariants(keyPrefix = "block.gtpm.yellow_stripes_block",
                    value = {
                            @Variant(id = "a",
@@ -1553,14 +1562,16 @@ public class GTBlocks {
                                     source = "Yellow Stripes Block",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "黄色路障方块")),
                    })
-    public static final BlockEntry<Block> YELLOW_STRIPES_BLOCK_A = createCasingBlock("yellow_stripes_block_a",
-            GTPM.id("block/casings/signs/machine_casing_stripes_a"),
-            text -> text.source("Yellow Stripes Block A")
-                    .translation(MinecraftLocale.ZH_CN, "黄色路障方块A"));
-    public static final BlockEntry<Block> YELLOW_STRIPES_BLOCK_B = createCasingBlock("yellow_stripes_block_b",
-            GTPM.id("block/casings/signs/machine_casing_stripes_b"),
-            text -> text.source("Yellow Stripes Block B")
-                    .translation(MinecraftLocale.ZH_CN, "黄色路障方块B"));
+    public static final BlockEntry<Block> YELLOW_STRIPES_BLOCK_A = REGISTRATE
+            .casingBlock("yellow_stripes_block_a", GTPM.id("block/casings/signs/machine_casing_stripes_a"))
+            .localization(text -> text.source("Yellow Stripes Block A")
+                    .translation(MinecraftLocale.ZH_CN, "黄色路障方块A"))
+            .register();
+    public static final BlockEntry<Block> YELLOW_STRIPES_BLOCK_B = REGISTRATE
+            .casingBlock("yellow_stripes_block_b", GTPM.id("block/casings/signs/machine_casing_stripes_b"))
+            .localization(text -> text.source("Yellow Stripes Block B")
+                    .translation(MinecraftLocale.ZH_CN, "黄色路障方块B"))
+            .register();
 
     public static Table<StoneBlockType, StoneTypes, BlockEntry<Block>> STONE_BLOCKS;
     public static Map<TagPrefix, Supplier<BlockState>> COBBLE_BLOCKS = new HashMap<>();
