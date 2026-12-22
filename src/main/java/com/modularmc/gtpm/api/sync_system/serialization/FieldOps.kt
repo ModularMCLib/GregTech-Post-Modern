@@ -3,9 +3,9 @@ package com.modularmc.gtpm.api.sync_system.serialization
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
+import net.minecraft.resources.DelegatingOps
 
 import com.mojang.serialization.Codec
-import com.mojang.serialization.DynamicOps
 import com.mojang.serialization.JavaOps
 import io.netty.handler.codec.DecoderException
 import io.netty.handler.codec.EncoderException
@@ -18,14 +18,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 
 /** JavaOps supplies the value model. Only ordinary codecs without a native stream use this binary format. */
-internal object FieldOps : DynamicOps<Any> by JavaOps.INSTANCE {
+internal object FieldOps : DelegatingOps<Any>(JavaOps.INSTANCE) {
 	@JvmStatic
 	fun <T : Any> stream(codec: Codec<T>): StreamCodec<RegistryFriendlyByteBuf, T> = StreamCodec.of(
-		{ buffer, value ->
-			// RegistryOps can leave an empty record at the JavaOps empty prefix (null).
-			val encoded = codec.encodeStart(buffer.registryAccess().createSerializationContext(this), value).getOrThrow()
-			write(buffer, encoded ?: emptyMap<Any, Any>())
-		},
+		{ buffer, value -> write(buffer, codec.encodeStart(buffer.registryAccess().createSerializationContext(this), value).getOrThrow()) },
 		{ buffer -> codec.parse(buffer.registryAccess().createSerializationContext(this), read(buffer, 0)).getOrThrow() },
 	)
 
