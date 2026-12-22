@@ -45,6 +45,7 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.ItemStackMapIngredie
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.ItemTagMapIngredient;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor;
 import com.modularmc.gtpm.common.block.CableBlock;
 import com.modularmc.gtpm.common.block.DuctPipeBlock;
@@ -411,6 +412,7 @@ public class CommonProxy {
 
     @SubscribeEvent
     public static void loadComplete(FMLLoadCompleteEvent event) {
+        event.enqueueWork(ClassSyncData::init);
         event.enqueueWork(StructurePatternRegistry::reloadAllPatternsAsync);
     }
 

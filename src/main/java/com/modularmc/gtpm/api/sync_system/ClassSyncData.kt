@@ -13,18 +13,22 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 
+import net.minecraft.Util
 import net.minecraft.resources.ResourceLocation
+import net.neoforged.fml.ModList
 
 import com.mojang.serialization.Codec
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
+import java.lang.annotation.ElementType
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.util.Comparator
+import java.util.concurrent.CompletableFuture
 
 /**
  * Static data for [com.modularmc.gtpm.api.sync_system.managed.ISyncManaged] classes.
@@ -291,6 +295,29 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 		private val LOOKUP: MethodHandles.Lookup = MethodHandles.lookup()
 		private val CACHE: ClassValue<ClassSyncData> = object : ClassValue<ClassSyncData>() {
 			override fun computeValue(type: Class<*>): ClassSyncData = ClassSyncData(type)
+		}
+
+		@JvmStatic
+		fun init() {
+			val scan = ModList.get().getModFileById(GTPM.MOD_ID).file.scanResult
+			val ae2 = GTPM.MODS.AE2.isLoaded
+			CompletableFuture.runAsync({
+				val names = ObjectOpenHashSet<String>()
+				for (marker in arrayOf(SaveField::class.java, ItemSave::class.java, SyncToClient::class.java, SyncToServer::class.java, SyncBoth::class.java)) {
+					for (field in scan.getAnnotatedBy(marker, ElementType.FIELD)) {
+						val name = field.clazz().className
+						if (ae2 || ".integration.ae2." !in name) names.add(name)
+					}
+				}
+				val loader = ClassSyncData::class.java.classLoader
+				for (name in names) {
+					getClassData(loader.loadClass(name))
+				}
+				GTPM.LOGGER.info("Prepared sync fields for {} classes", names.size)
+			}, Util.backgroundExecutor()).exceptionally { error ->
+				GTPM.LOGGER.error("Failed to prepare sync fields", error)
+				null
+			}
 		}
 
 		/**
