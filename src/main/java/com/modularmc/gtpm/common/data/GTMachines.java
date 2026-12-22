@@ -512,7 +512,7 @@ public class GTMachines {
                     })
                     .localization(text -> text
                             .source("%s Macerator %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "研磨机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "研磨机" + VLVT_ZH[tier]))
                     .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTPM.id("macerator"),
                             GTRecipeTypes.MACERATOR_RECIPES))
                     .rotationState(RotationState.NON_Y_AXIS)
@@ -561,7 +561,7 @@ public class GTMachines {
                     })
                     .localization(text -> text
                             .source("%s Rock Crusher %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "碎岩机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "碎岩机" + VLVT_ZH[tier]))
                     .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTPM.id("rock_crusher"),
                             GTRecipeTypes.ROCK_BREAKER_RECIPES))
                     .rotationState(RotationState.NON_Y_AXIS)
@@ -576,7 +576,7 @@ public class GTMachines {
             AirScrubberMachine::new, (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Air Scrubber %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "空气净化器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "空气净化器" + VLVT_ZH[tier]))
                     .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTPM.id("air_scrubber"),
                             GTRecipeTypes.AIR_SCRUBBER_RECIPES))
                     .rotationState(RotationState.NON_Y_AXIS)
@@ -675,7 +675,7 @@ public class GTMachines {
                     .tieredHullModel(GTPM.id("block/machine/template/pump_machine"))
                     .localization(text -> text
                             .source("%s Pump %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "泵")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "泵" + VLVT_ZH[tier]))
                     .tip(TipRole.LORE, "gtpm.machine.pump.tooltip")
                     .tips(auxiliaryPower(tier))
                     .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity",
@@ -691,7 +691,7 @@ public class GTMachines {
                     .model(createFisherModel())
                     .localization(text -> text
                             .source("%s Fisher %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "捕鱼机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "捕鱼机" + VLVT_ZH[tier]))
                     .tip(TipRole.FEATURE, "gtpm.machine.fisher.tooltip")
                     .tip(TipRole.FEATURE, "gtpm.machine.fisher.speed", FisherMachine.calcMaxProgress(tier))
                     .tip(TipRole.REQUIREMENT, "gtpm.machine.fisher.requirement", FisherMachine.WATER_CHECK_SIZE,
@@ -708,7 +708,7 @@ public class GTMachines {
                     .localization(text -> text
                             .source("%s Block Breaker %s".formatted(VLVH[tier], VLVT[tier]))
                             .translation(MinecraftLocale.ZH_CN,
-                                    tieredChineseName(tier, tier == HV ? "方块破坏机" : "方块破坏器")))
+                                    VLVH_ZH[tier] + (tier == HV ? "方块破坏机" : "方块破坏器") + VLVT_ZH[tier]))
                     .tip(TipRole.FEATURE, "gtpm.machine.block_breaker.tooltip")
                     .tip(TipRole.STAT, "gtpm.machine.block_breaker.speed_bonus",
                             (int) (BlockBreakerMachine.getEfficiencyMultiplier(tier) * 100))
@@ -722,7 +722,7 @@ public class GTMachines {
                     .rotationState(RotationState.NON_Y_AXIS)
                     .localization(text -> text
                             .source("%s Miner %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "采矿机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "采矿机" + VLVT_ZH[tier]))
                     .recipeType(DUMMY_RECIPES)
                     .workableTieredHullModel(GTPM.id("block/machines/miner"))
                     .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.tooltip",
@@ -746,7 +746,7 @@ public class GTMachines {
                     .rotationState(RotationState.NONE)
                     .localization(text -> text
                             .source("%s World Accelerator %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "世界加速器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "世界加速器" + VLVT_ZH[tier]))
                     .recipeType(DUMMY_RECIPES)
                     .modelProperty(GTMachineModelProperties.IS_RANDOM_TICK_MODE, true)
                     .modelProperty(GTMachineModelProperties.IS_WORKING_ENABLED, true)
@@ -767,7 +767,7 @@ public class GTMachines {
                     .rotationState(RotationState.NONE)
                     .localization(text -> text
                             .source("%s Item Collector %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "物品收集器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "物品收集器" + VLVT_ZH[tier]))
                     .recipeType(DUMMY_RECIPES)
                     .modelProperty(GTMachineModelProperties.IS_ACTIVE, false)
                     .modelProperty(GTMachineModelProperties.IS_WORKING_ENABLED, false)
@@ -788,7 +788,7 @@ public class GTMachines {
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Buffer %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "缓存器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "缓存器" + VLVT_ZH[tier]))
                     .rotationState(RotationState.NONE)
                     .model(createSingleOverlayTieredHullMachineModel(GTPM.id("block/overlay/machine/overlay_buffer"),
                             GTPM.id("block/overlay/machine/overlay_buffer_emissive")))

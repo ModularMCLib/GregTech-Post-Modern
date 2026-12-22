@@ -288,7 +288,8 @@ public class GTMachineUtils {
                                 if (recipeName != null) {
                                     String chinese = recipeName.translations().get(MinecraftLocale.ZH_CN);
                                     if (chinese != null) {
-                                        text.translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, chinese));
+                                        text.translation(MinecraftLocale.ZH_CN,
+                                                VLVH_ZH[tier] + chinese + VLVT_ZH[tier]);
                                     }
                                 }
                             })
@@ -443,7 +444,7 @@ public class GTMachineUtils {
                             };
                             if (type != null) {
                                 text.translation(MinecraftLocale.ZH_CN,
-                                        "%s%s（%s§r）".formatted(chineseVoltageName(tier), type,
+                                        "%s%s（%s§r）".formatted(VOLTAGE_NAMES_ZH[tier], type,
                                                 VNF[tier].replace("§l", "")));
                             }
                         })
@@ -490,7 +491,7 @@ public class GTMachineUtils {
                                 default -> null;
                             };
                             if (chinese != null)
-                                text.translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, chinese));
+                                text.translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + chinese + VLVT_ZH[tier]);
                         })
                         .editableUI(SimpleGeneratorMachine.EDITABLE_UI_CREATOR.apply(GTPM.id(name), recipeType))
                         .rotationState(RotationState.ALL)
@@ -538,7 +539,7 @@ public class GTMachineUtils {
                                         VCF[tier] + VOLTAGE_NAMES[tier] + ChatFormatting.RESET,
                                         batterySlotSize))
                                 .translation(MinecraftLocale.ZH_CN,
-                                        "%sx%s电池箱（%s§r）".formatted(batterySlotSize, chineseVoltageName(tier),
+                                        "%sx%s电池箱（%s§r）".formatted(batterySlotSize, VOLTAGE_NAMES_ZH[tier],
                                                 VNF[tier])))
                         .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity",
                                 batterySlotSize)
@@ -569,7 +570,7 @@ public class GTMachineUtils {
                                         VCF[tier] + VOLTAGE_NAMES[tier] + ChatFormatting.RESET,
                                         itemSlotSize))
                                 .translation(MinecraftLocale.ZH_CN,
-                                        "%sx%s闪聚充电箱（%s§r）".formatted(itemSlotSize, chineseVoltageName(tier),
+                                        "%sx%s闪聚充电箱（%s§r）".formatted(itemSlotSize, VOLTAGE_NAMES_ZH[tier],
                                                 VNF[tier])))
                         .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity", itemSlotSize)
                         .tip(TipRole.STAT, "gtpm.universal.tooltip.voltage_in_out",

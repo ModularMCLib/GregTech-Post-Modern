@@ -234,44 +234,43 @@ public class GTValues {
             "" + RESET,
             "" + RESET };
 
-    public static String chineseVoltageName(int tier) {
-        String name = switch (tier) {
-            case ULV -> "超低压";
-            case LV -> "低压";
-            case MV -> "中压";
-            case HV -> "高压";
-            case EV -> "超高压";
-            case IV -> "强导压";
-            case LuV -> "剧差压";
-            case ZPM -> "零点压";
-            case UV -> "极限压";
-            case UHV -> "极高压";
-            case UEV -> "极超压";
-            case UIV -> "极巨压";
-            case UXV -> "极顶压";
-            case OpV -> "过载压";
-            case MAX -> "上限压";
-            default -> throw new IllegalArgumentException("Unknown tier: " + tier);
-        };
-        return VCF[tier].replace("§l", "") + name + "§r";
-    }
+    public static final String[] VOLTAGE_NAMES_ZH = new String[] {
+            DARK_GRAY + "超低压" + RESET,
+            GRAY + "低压" + RESET,
+            AQUA + "中压" + RESET,
+            GOLD + "高压" + RESET,
+            DARK_PURPLE + "超高压" + RESET,
+            BLUE + "强导压" + RESET,
+            LIGHT_PURPLE + "剧差压" + RESET,
+            RED + "零点压" + RESET,
+            DARK_AQUA + "极限压" + RESET,
+            DARK_RED + "极高压" + RESET,
+            GREEN + "极超压" + RESET,
+            DARK_GREEN + "极巨压" + RESET,
+            YELLOW + "极顶压" + RESET,
+            BLUE + "过载压" + RESET,
+            RED + "上限压" + RESET };
 
-    public static String tieredChineseName(int tier, String name) {
-        String prefix = switch (tier) {
-            case ULV -> "原始";
-            case LV -> "基础";
-            case MV, HV, EV -> "进阶";
-            case IV, LuV, ZPM -> "精英";
-            case UV -> "终极";
-            case UHV, UEV, UIV, UXV -> "史诗";
-            case OpV -> "传奇";
-            case MAX -> "MAX";
-            default -> throw new IllegalArgumentException("Unknown tier: " + tier);
-        };
-        String color = tier <= LV ? "" : VCF[tier];
-        String suffix = VLVT[tier];
-        return color + prefix + name + (suffix.startsWith("§") ? suffix : " " + suffix);
-    }
+    public static final String[] VLVH_ZH = new String[] {
+            "原始",
+            "基础",
+            AQUA + "进阶",
+            GOLD + "进阶",
+            DARK_PURPLE + "进阶",
+            BLUE + "精英",
+            LIGHT_PURPLE + "精英",
+            RED + "精英",
+            DARK_AQUA + "终极",
+            DARK_RED + "史诗",
+            GREEN + "史诗",
+            DARK_GREEN + "史诗",
+            YELLOW + "史诗",
+            BLUE.toString() + BOLD + "传奇",
+            RED.toString() + BOLD + "MAX" };
+
+    public static final String[] VLVT_ZH = Arrays.stream(VLVT)
+            .map(suffix -> suffix.startsWith("§") ? suffix : " " + suffix)
+            .toArray(String[]::new);
 
     public static final String[] LVT = new String[] {
             "",
