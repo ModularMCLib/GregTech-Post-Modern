@@ -596,7 +596,7 @@ public class GTMachines {
     private static MachineDefinition[] registerRecipeMachines(String name, GTRecipeType recipeType,
                                                               Int2IntFunction tankScaling, boolean pollution,
                                                               IntFunction<@Nullable Consumer<LocalizationDeclaration.Builder>> tooltip) {
-        return registerSimpleMachines(name, recipeType, tankScaling, pollution, tooltip, ELECTRIC_TIERS);
+        return registerSimpleMachines(REGISTRATE, name, recipeType, tankScaling, pollution, tooltip, ELECTRIC_TIERS);
     }
 
     private static IntFunction<@Nullable Consumer<LocalizationDeclaration.Builder>> standardTooltip(
@@ -883,56 +883,58 @@ public class GTMachines {
     public static final MachineDefinition[] SUPER_TANK = registerQuantumTanks("super_tank", LOW_TIERS);
     public static final MachineDefinition[] QUANTUM_TANK = registerQuantumTanks("quantum_tank", HIGH_TIERS);
 
-    public static MachineDefinition WOODEN_CRATE = crate(GTMaterials.Wood, 27)
+    public static MachineDefinition WOODEN_CRATE = crate(REGISTRATE, GTMaterials.Wood, 27)
             .localization(text -> text.source("Wooden Crate").translation(MinecraftLocale.ZH_CN, "木板条箱"))
             .register();
-    public static MachineDefinition BRONZE_CRATE = crate(GTMaterials.Bronze, 54)
+    public static MachineDefinition BRONZE_CRATE = crate(REGISTRATE, GTMaterials.Bronze, 54)
             .localization(text -> text.source("Bronze Crate").translation(MinecraftLocale.ZH_CN, "青铜板条箱"))
             .register();
-    public static MachineDefinition STEEL_CRATE = crate(GTMaterials.Steel, 72)
+    public static MachineDefinition STEEL_CRATE = crate(REGISTRATE, GTMaterials.Steel, 72)
             .localization(text -> text.source("Steel Crate").translation(MinecraftLocale.ZH_CN, "钢板条箱"))
             .register();
-    public static MachineDefinition ALUMINIUM_CRATE = crate(GTMaterials.Aluminium, 90)
+    public static MachineDefinition ALUMINIUM_CRATE = crate(REGISTRATE, GTMaterials.Aluminium, 90)
             .localization(text -> text.source("Aluminium Crate").translation(MinecraftLocale.ZH_CN, "铝板条箱"))
             .register();
-    public static MachineDefinition STAINLESS_STEEL_CRATE = crate(GTMaterials.StainlessSteel, 108)
+    public static MachineDefinition STAINLESS_STEEL_CRATE = crate(REGISTRATE, GTMaterials.StainlessSteel, 108)
             .localization(text -> text.source("Stainless Steel Crate").translation(MinecraftLocale.ZH_CN, "不锈钢板条箱"))
             .register();
-    public static MachineDefinition TITANIUM_CRATE = crate(GTMaterials.Titanium, 126)
+    public static MachineDefinition TITANIUM_CRATE = crate(REGISTRATE, GTMaterials.Titanium, 126)
             .localization(text -> text.source("Titanium Crate").translation(MinecraftLocale.ZH_CN, "钛板条箱"))
             .register();
-    public static MachineDefinition TUNGSTENSTEEL_CRATE = crate(GTMaterials.TungstenSteel, 144)
+    public static MachineDefinition TUNGSTENSTEEL_CRATE = crate(REGISTRATE, GTMaterials.TungstenSteel, 144)
             .localization(text -> text.source("Tungstensteel Crate").translation(MinecraftLocale.ZH_CN, "钨钢板条箱"))
             .register();
 
-    public static final MachineDefinition WOODEN_DRUM = drum(GTMaterials.Wood, 16 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Wooden Barrel").translation(MinecraftLocale.ZH_CN, "木桶"))
-            .register();
-    public static final MachineDefinition BRONZE_DRUM = drum(GTMaterials.Bronze, 32 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Bronze Drum").translation(MinecraftLocale.ZH_CN, "青铜桶"))
-            .register();
-    public static final MachineDefinition STEEL_DRUM = drum(GTMaterials.Steel, 64 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Steel Drum").translation(MinecraftLocale.ZH_CN, "钢桶"))
-            .register();
-    public static final MachineDefinition ALUMINIUM_DRUM = drum(GTMaterials.Aluminium, 128 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Aluminium Drum").translation(MinecraftLocale.ZH_CN, "铝桶"))
-            .register();
-    public static final MachineDefinition STAINLESS_STEEL_DRUM = drum(GTMaterials.StainlessSteel,
-            256 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Stainless Steel Drum")
-                    .translation(MinecraftLocale.ZH_CN, "不锈钢桶"))
-            .register();
-    public static final MachineDefinition GOLD_DRUM = drum(GTMaterials.Gold, 32 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Gold Drum").translation(MinecraftLocale.ZH_CN, "金桶"))
-            .register();
-    public static final MachineDefinition TITANIUM_DRUM = drum(GTMaterials.Titanium, 512 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Titanium Drum").translation(MinecraftLocale.ZH_CN, "钛桶"))
-            .register();
-    public static final MachineDefinition TUNGSTENSTEEL_DRUM = drum(GTMaterials.TungstenSteel,
-            1024 * FluidType.BUCKET_VOLUME)
-            .localization(text -> text.source("Tungstensteel Drum")
-                    .translation(MinecraftLocale.ZH_CN, "钨钢桶"))
-            .register();
+    public static MachineDefinition WOODEN_DRUM = registerDrum(GTMaterials.Wood,
+            builder -> builder
+                    .localization(text -> text.source("Wooden Barrel").translation(MinecraftLocale.ZH_CN, "木桶")),
+            16 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition BRONZE_DRUM = registerDrum(GTMaterials.Bronze,
+            builder -> builder
+                    .localization(text -> text.source("Bronze Drum").translation(MinecraftLocale.ZH_CN, "青铜桶")),
+            32 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition STEEL_DRUM = registerDrum(GTMaterials.Steel,
+            builder -> builder.localization(text -> text.source("Steel Drum").translation(MinecraftLocale.ZH_CN, "钢桶")),
+            64 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition ALUMINIUM_DRUM = registerDrum(GTMaterials.Aluminium,
+            builder -> builder
+                    .localization(text -> text.source("Aluminium Drum").translation(MinecraftLocale.ZH_CN, "铝桶")),
+            128 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition STAINLESS_STEEL_DRUM = registerDrum(GTMaterials.StainlessSteel,
+            builder -> builder.localization(text -> text.source("Stainless Steel Drum")
+                    .translation(MinecraftLocale.ZH_CN, "不锈钢桶")),
+            256 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition GOLD_DRUM = registerDrum(GTMaterials.Gold,
+            builder -> builder.localization(text -> text.source("Gold Drum").translation(MinecraftLocale.ZH_CN, "金桶")),
+            32 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition TITANIUM_DRUM = registerDrum(GTMaterials.Titanium,
+            builder -> builder
+                    .localization(text -> text.source("Titanium Drum").translation(MinecraftLocale.ZH_CN, "钛桶")),
+            512 * FluidType.BUCKET_VOLUME);
+    public static MachineDefinition TUNGSTENSTEEL_DRUM = registerDrum(GTMaterials.TungstenSteel,
+            builder -> builder.localization(text -> text.source("Tungstensteel Drum")
+                    .translation(MinecraftLocale.ZH_CN, "钨钢桶")),
+            1024 * FluidType.BUCKET_VOLUME);
 
     //////////////////////////////////////
     // ********** Part **********//

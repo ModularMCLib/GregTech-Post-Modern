@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.misc.forge.ThermalFluidHandlerItemStack;
 import com.modularmc.gtpm.common.data.GTDataComponents;
+import com.modularmc.gtpm.common.data.machines.GTMachineUtils;
 
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -18,12 +19,14 @@ public class DrumMachineItem extends MetaMachineItem {
 
     @NotNull
     private final Material mat;
-    private final int capacity;
 
-    public DrumMachineItem(MetaMachineBlock block, Properties properties, @NotNull Material mat, int capacity) {
+    protected DrumMachineItem(MetaMachineBlock block, Properties properties, @NotNull Material mat) {
         super(block, properties);
         this.mat = mat;
-        this.capacity = capacity;
+    }
+
+    public static DrumMachineItem create(MetaMachineBlock block, Properties properties, @NotNull Material mat) {
+        return new DrumMachineItem(block, properties, mat);
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
@@ -31,7 +34,7 @@ public class DrumMachineItem extends MetaMachineItem {
             FluidPipeProperties property = mat.getProperty(PropertyKey.FLUID_PIPE);
             event.registerItem(Capabilities.FluidHandler.ITEM,
                     (stack, ignored) -> new ThermalFluidHandlerItemStack(stack,
-                            capacity,
+                            GTMachineUtils.DRUM_CAPACITY.getInt(getDefinition()),
                             property.getMaxFluidTemperature(), property.isGasProof(), property.isAcidProof(),
                             property.isCryoProof(),
                             property.isPlasmaProof()),
@@ -39,7 +42,7 @@ public class DrumMachineItem extends MetaMachineItem {
         } else {
             event.registerItem(Capabilities.FluidHandler.ITEM,
                     (stack, ignored) -> new FluidHandlerItemStack(GTDataComponents.FLUID_CONTENT, stack,
-                            capacity),
+                            GTMachineUtils.DRUM_CAPACITY.getInt(getDefinition())),
                     this);
         }
     }

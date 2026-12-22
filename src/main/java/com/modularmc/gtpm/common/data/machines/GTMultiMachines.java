@@ -222,28 +222,28 @@ public class GTMultiMachines {
     //////////////////////////////////////
     // ******* Multiblock *******//
     //////////////////////////////////////
-    public static final MultiblockMachineDefinition LARGE_BOILER_BRONZE = largeBoiler("bronze",
+    public static final MultiblockMachineDefinition LARGE_BOILER_BRONZE = largeBoiler(REGISTRATE, "bronze",
             CASING_BRONZE_BRICKS, FIREBOX_BRONZE,
             GTPM.id("block/casings/solid/machine_casing_bronze_plated_bricks"), BoilerFireboxType.BRONZE_FIREBOX,
             GTPMConfigHolder.INSTANCE.machines.largeBoilers.bronzeBoilerMaxTemperature,
             GTPMConfigHolder.INSTANCE.machines.largeBoilers.bronzeBoilerHeatSpeed)
             .localization(text -> text.source("Large Bronze Boiler").translation(MinecraftLocale.ZH_CN, "大型青铜锅炉"))
             .register();
-    public static final MultiblockMachineDefinition LARGE_BOILER_STEEL = largeBoiler("steel",
+    public static final MultiblockMachineDefinition LARGE_BOILER_STEEL = largeBoiler(REGISTRATE, "steel",
             CASING_STEEL_SOLID, FIREBOX_STEEL,
             GTPM.id("block/casings/solid/machine_casing_solid_steel"), BoilerFireboxType.STEEL_FIREBOX,
             GTPMConfigHolder.INSTANCE.machines.largeBoilers.steelBoilerMaxTemperature,
             GTPMConfigHolder.INSTANCE.machines.largeBoilers.steelBoilerHeatSpeed)
             .localization(text -> text.source("Large Steel Boiler").translation(MinecraftLocale.ZH_CN, "大型钢锅炉"))
             .register();
-    public static final MultiblockMachineDefinition LARGE_BOILER_TITANIUM = largeBoiler("titanium",
+    public static final MultiblockMachineDefinition LARGE_BOILER_TITANIUM = largeBoiler(REGISTRATE, "titanium",
             CASING_TITANIUM_STABLE, FIREBOX_TITANIUM,
             GTPM.id("block/casings/solid/machine_casing_stable_titanium"), BoilerFireboxType.TITANIUM_FIREBOX,
             GTPMConfigHolder.INSTANCE.machines.largeBoilers.titaniumBoilerMaxTemperature,
             GTPMConfigHolder.INSTANCE.machines.largeBoilers.titaniumBoilerHeatSpeed)
             .localization(text -> text.source("Large Titanium Boiler").translation(MinecraftLocale.ZH_CN, "大型钛锅炉"))
             .register();
-    public static final MultiblockMachineDefinition LARGE_BOILER_TUNGSTENSTEEL = largeBoiler(
+    public static final MultiblockMachineDefinition LARGE_BOILER_TUNGSTENSTEEL = largeBoiler(REGISTRATE,
             "tungstensteel",
             CASING_TUNGSTENSTEEL_ROBUST, FIREBOX_TUNGSTENSTEEL,
             GTPM.id("block/casings/solid/machine_casing_robust_tungstensteel"),
@@ -683,40 +683,48 @@ public class GTMultiMachines {
                     GTPM.id("block/multiblock/cleanroom"))
             .register();
 
-    public static final MultiblockMachineDefinition LARGE_COMBUSTION_ENGINE = largeCombustionEngine(
+    public static final MultiblockMachineDefinition LARGE_COMBUSTION_ENGINE = largeCombustionEngine(REGISTRATE,
             "large_combustion_engine", EV, CASING_TITANIUM_STABLE,
             GTPM.id("block/casings/solid/machine_casing_stable_titanium"),
             GTPM.id("block/multiblock/generator/large_combustion_engine"))
             .localization(text -> text.source("Large Combustion Engine").translation(MinecraftLocale.ZH_CN, "大型内燃引擎"))
             .register();
 
-    public static final MultiblockMachineDefinition EXTREME_COMBUSTION_ENGINE = largeCombustionEngine(
+    public static final MultiblockMachineDefinition EXTREME_COMBUSTION_ENGINE = largeCombustionEngine(REGISTRATE,
             "extreme_combustion_engine", IV, CASING_TUNGSTENSTEEL_ROBUST,
             GTPM.id("block/casings/solid/machine_casing_robust_tungstensteel"),
             GTPM.id("block/multiblock/generator/extreme_combustion_engine"))
             .localization(text -> text.source("Extreme Combustion Engine").translation(MinecraftLocale.ZH_CN, "极限内燃引擎"))
             .register();
 
-    public static final MultiblockMachineDefinition LARGE_STEAM_TURBINE = largeTurbine(
-            "steam_large_turbine", HV, GTRecipeTypes.STEAM_TURBINE_FUELS, CASING_STEEL_TURBINE,
+    public static final MultiblockMachineDefinition LARGE_STEAM_TURBINE = registerLargeTurbine(
+            REGISTRATE, "steam_large_turbine",
+            HV,
+            GTRecipeTypes.STEAM_TURBINE_FUELS,
+            CASING_STEEL_TURBINE, CASING_STEEL_GEARBOX,
             GTPM.id("block/casings/mechanic/machine_casing_turbine_steel"),
-            GTPM.id("block/multiblock/generator/large_steam_turbine"))
-            .localization(text -> text.source("Large Steam Turbine").translation(MinecraftLocale.ZH_CN, "大型蒸汽涡轮"))
-            .register();
+            GTPM.id("block/multiblock/generator/large_steam_turbine"),
+            false,
+            text -> text.source("Large Steam Turbine").translation(MinecraftLocale.ZH_CN, "大型蒸汽涡轮"));
 
-    public static final MultiblockMachineDefinition LARGE_GAS_TURBINE = largeTurbine(
-            "gas_large_turbine", EV, GTRecipeTypes.GAS_TURBINE_FUELS, CASING_STAINLESS_TURBINE,
+    public static final MultiblockMachineDefinition LARGE_GAS_TURBINE = registerLargeTurbine(
+            REGISTRATE, "gas_large_turbine", EV,
+            GTRecipeTypes.GAS_TURBINE_FUELS,
+            CASING_STAINLESS_TURBINE, CASING_STAINLESS_STEEL_GEARBOX,
             GTPM.id("block/casings/mechanic/machine_casing_turbine_stainless_steel"),
-            GTPM.id("block/multiblock/generator/large_gas_turbine"))
-            .localization(text -> text.source("Large Gas Turbine").translation(MinecraftLocale.ZH_CN, "大型燃气涡轮"))
-            .register();
+            GTPM.id("block/multiblock/generator/large_gas_turbine"),
+            true,
+            text -> text.source("Large Gas Turbine").translation(MinecraftLocale.ZH_CN, "大型燃气涡轮"));
 
-    public static final MultiblockMachineDefinition LARGE_PLASMA_TURBINE = largeTurbine(
-            "plasma_large_turbine", IV, GTRecipeTypes.PLASMA_GENERATOR_FUELS, CASING_TUNGSTENSTEEL_TURBINE,
+    public static final MultiblockMachineDefinition LARGE_PLASMA_TURBINE = registerLargeTurbine(
+            REGISTRATE, "plasma_large_turbine",
+            IV,
+            GTRecipeTypes.PLASMA_GENERATOR_FUELS,
+            CASING_TUNGSTENSTEEL_TURBINE, CASING_TUNGSTENSTEEL_GEARBOX,
             GTPM.id("block/casings/mechanic/machine_casing_turbine_tungstensteel"),
-            GTPM.id("block/multiblock/generator/large_plasma_turbine"))
-            .localization(text -> text.source("Large Plasma Turbine").translation(MinecraftLocale.ZH_CN, "大型等离子涡轮"))
-            .register();
+            GTPM.id("block/multiblock/generator/large_plasma_turbine"),
+            false,
+            text -> text.source("Large Plasma Turbine").translation(MinecraftLocale.ZH_CN, "大型等离子涡轮"));
 
     public static final MultiblockMachineDefinition ACTIVE_TRANSFORMER = REGISTRATE
             .multiblock("active_transformer", ActiveTransformerMachine::new)
@@ -819,22 +827,22 @@ public class GTMultiMachines {
             MV, HV, EV);
 
     // Multiblock Tanks
-    public static final MachineDefinition WOODEN_TANK_VALVE = tankValve("wooden_tank_valve", false)
+    public static final MachineDefinition WOODEN_TANK_VALVE = tankValve(REGISTRATE, "wooden_tank_valve", false)
             .localization(text -> text.source("Wooden Tank Valve").translation(MinecraftLocale.ZH_CN, "木制储罐阀门"))
             .sidedWorkableCasingModel(GTPM.id("block/casings/wood_wall"), TANK_VALVE_OVERLAY)
             .register();
-    public static final MultiblockMachineDefinition WOODEN_MULTIBLOCK_TANK = multiblockTank(
+    public static final MultiblockMachineDefinition WOODEN_MULTIBLOCK_TANK = multiblockTank(REGISTRATE,
             "wooden_multiblock_tank", 250 * 1000, CASING_WOOD_WALL,
             new PropertyFluidFilter(340, false, false, false, false))
             .localization(text -> text.source("Wooden Multiblock Tank").translation(MinecraftLocale.ZH_CN, "木制多方块储罐"))
             .sidedWorkableCasingModel(GTPM.id("block/casings/wood_wall"), MULTIBLOCK_TANK_OVERLAY)
             .register();
 
-    public static final MachineDefinition BRONZE_TANK_VALVE = tankValve("bronze_tank_valve", true)
+    public static final MachineDefinition BRONZE_TANK_VALVE = tankValve(REGISTRATE, "bronze_tank_valve", true)
             .localization(text -> text.source("Bronze Tank Valve").translation(MinecraftLocale.ZH_CN, "青铜储罐阀门"))
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_bronze_plated_bricks"), TANK_VALVE_OVERLAY)
             .register();
-    public static final MultiblockMachineDefinition BRONZE_MULTIBLOCK_TANK = multiblockTank(
+    public static final MultiblockMachineDefinition BRONZE_MULTIBLOCK_TANK = multiblockTank(REGISTRATE,
             "bronze_multiblock_tank", 500 * 1000, CASING_BRONZE_BRICKS,
             new PropertyFluidFilter(1696, true, false, false, false))
             .localization(text -> text.source("Bronze Multiblock Tank").translation(MinecraftLocale.ZH_CN, "青铜多方块储罐"))
@@ -842,11 +850,11 @@ public class GTMultiMachines {
                     MULTIBLOCK_TANK_OVERLAY)
             .register();
 
-    public static final MachineDefinition STEEL_TANK_VALVE = tankValve("steel_tank_valve", true)
+    public static final MachineDefinition STEEL_TANK_VALVE = tankValve(REGISTRATE, "steel_tank_valve", true)
             .localization(text -> text.source("Steel Tank Valve").translation(MinecraftLocale.ZH_CN, "钢制储罐阀门"))
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_solid_steel"), TANK_VALVE_OVERLAY)
             .register();
-    public static final MultiblockMachineDefinition STEEL_MULTIBLOCK_TANK = multiblockTank(
+    public static final MultiblockMachineDefinition STEEL_MULTIBLOCK_TANK = multiblockTank(REGISTRATE,
             "steel_multiblock_tank", 1000 * 1000, CASING_STEEL_SOLID, null)
             .localization(text -> text.source("Steel Multiblock Tank").translation(MinecraftLocale.ZH_CN, "钢制多方块储罐"))
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_solid_steel"), MULTIBLOCK_TANK_OVERLAY)

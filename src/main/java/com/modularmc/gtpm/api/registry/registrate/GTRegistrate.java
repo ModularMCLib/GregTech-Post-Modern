@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.api.registry.registrate;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
@@ -29,11 +28,8 @@ import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTLanguageProvider;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
-import com.modularmc.gtpm.common.data.models.GTModels;
-import com.modularmc.gtpm.data.recipe.CustomTags;
 
 import com.modularmc.registrate.AbstractRegistrate;
-import com.modularmc.registrate.builders.BlockBuilder;
 import com.modularmc.registrate.builders.base.Builder;
 import com.modularmc.registrate.builders.base.NoConfigBuilder;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
@@ -47,7 +43,6 @@ import com.modularmc.registrate.util.entry.RegistryEntry;
 import com.modularmc.registrate.util.nullness.NonNullFunction;
 import com.modularmc.registrate.util.nullness.NonNullSupplier;
 
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -55,7 +50,6 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -63,7 +57,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -407,28 +400,6 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     }
 
     // Blocks
-    public BlockBuilder<Block, GTRegistrate> casingBlock(String name, ResourceLocation texture) {
-        return block(name, Block::new)
-                .initialProperties(() -> Blocks.IRON_BLOCK)
-                .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .addLayer(() -> RenderType::solid)
-                .exBlockstate(GTModels.cubeAllModel(texture))
-                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
-                .item(BlockItem::new)
-                .build();
-    }
-
-    public BlockBuilder<ActiveBlock, GTRegistrate> activeCasing(String name, ResourceLocation model) {
-        return block(name, ActiveBlock::new)
-                .initialProperties(() -> Blocks.IRON_BLOCK)
-                .addLayer(() -> RenderType::cutoutMipped)
-                .blockstate(() -> GTModels.createActiveModel(model))
-                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
-                .item(BlockItem::new)
-                .model(() -> (ctx, prov) -> prov.withExistingParent(prov.name(ctx), model))
-                .build();
-    }
-
     @Override
     public <T extends Block> GTBlockBuilder<T, GTRegistrate> block(NonNullFunction<BlockBehaviour.Properties, T> factory) {
         return block(this, factory);
