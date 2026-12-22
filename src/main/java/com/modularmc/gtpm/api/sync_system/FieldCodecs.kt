@@ -22,8 +22,8 @@ import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
 import com.mojang.serialization.DynamicOps
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import org.jetbrains.annotations.Nullable
 
 import java.lang.invoke.MethodHandles
@@ -36,6 +36,7 @@ import java.util.Arrays
 import java.util.HashMap
 import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Supplier
 import java.util.stream.IntStream
 import java.util.stream.LongStream
@@ -44,14 +45,17 @@ import java.lang.Enum as JavaEnum
 import java.lang.reflect.Array as ReflectArray
 
 object FieldCodecs {
-	private val detached: Map<Type, Codec<*>>
-	private val codecLock = Any()
-	private val REGISTERED: MutableMap<Type, Codec<*>> = Object2ObjectOpenHashMap()
-	private val REGISTERED_SUPPLIERS: MutableMap<Class<*>, Supplier<Codec<*>>> = Object2ObjectOpenHashMap()
-	private val FACTORIES: MutableMap<Class<*>, Supplier<*>> = Object2ObjectOpenHashMap()
-	private val TYPE_CACHE: MutableMap<Type, Codec<*>?> = Object2ObjectOpenHashMap()
-	private val CONTEXTUAL_REGISTERED: MutableMap<Type, ContextualFieldCodec<*>> = Object2ObjectOpenHashMap()
-	private val CONTEXTUAL_TYPE_CACHE: MutableMap<Type, ContextualFieldCodec<*>?> = Object2ObjectOpenHashMap()
+	private val detached: Set<Type>
+	private val REGISTERED = ConcurrentHashMap<Type, Codec<*>>()
+	private val REGISTERED_SUPPLIERS = ConcurrentHashMap<Class<*>, Supplier<Codec<*>>>()
+	private val FACTORIES = ConcurrentHashMap<Class<*>, Supplier<*>>()
+	private val CONTEXTUAL_REGISTERED = ConcurrentHashMap<Type, ContextualFieldCodec<*>>()
+
+	@Volatile
+	private var typeCache = ConcurrentHashMap<Type, Optional<Codec<*>>>()
+
+	@Volatile
+	private var contextualCache = ConcurrentHashMap<Type, Optional<ContextualFieldCodec<*>>>()
 
 	private val PRIMITIVE_TO_BOXED: Map<Type, Type> = mapOf(
 		Boolean::class.javaPrimitiveType!! to Boolean::class.javaObjectType,
@@ -65,19 +69,15 @@ object FieldCodecs {
 		Void.TYPE to Void::class.java,
 	)
 
-	/** Resolve built-in value codecs once. A worker must never look up a live holder or a registry. */
-	@Suppress("UNCHECKED_CAST") // The declared field type also determines each collection element codec.
-	internal fun detachedCodec(type: Type): Codec<Any>? {
+	/** Only built-in values and containers made entirely of them can use their ordinary codec off-thread. */
+	internal fun canDetach(type: Type): Boolean {
 		val key = PRIMITIVE_TO_BOXED[type] ?: type
-		detached[key]?.let { return it as Codec<Any> }
-		if (!CollectionCodecs.isContainer(type) || type in CONTEXTUAL_REGISTERED || type in REGISTERED) return null
-		val raw = Types.raw(type) ?: return null
+		if (CONTEXTUAL_REGISTERED.containsKey(key)) return false
+		if (key in detached) return true
+		if (!CollectionCodecs.isContainer(type) || REGISTERED.containsKey(type)) return false
+		val raw = Types.raw(type) ?: return false
 		val contract = if (Map::class.java.isAssignableFrom(raw)) Map::class.java else Collection::class.java
-		val elements = Object2ObjectOpenHashMap<Type, Codec<Any?>>()
-		for (argument in Types.arguments(type, contract) ?: return null) {
-			elements[argument] = (detachedCodec(argument) ?: return null) as Codec<Any?>
-		}
-		return CollectionCodecs.codec(type, null) { element, _, _ -> elements.getValue(element) }
+		return Types.arguments(type, contract)?.all(::canDetach) == true
 	}
 
 	@JvmStatic
@@ -86,14 +86,14 @@ object FieldCodecs {
 		if (type is WildcardType) return get(type.upperBounds.single())
 		val normalized = if (type is Class<*> && type.isPrimitive) PRIMITIVE_TO_BOXED[type] ?: type else type
 		initialize(normalized)
-		return cached(TYPE_CACHE, normalized, FieldCodecs::generateOrGetCodec)
+		return cached(typeCache, normalized, FieldCodecs::generateOrGetCodec)
 	}
 
 	@JvmStatic
-	fun register(type: Type, codec: Codec<*>): Unit = synchronized(codecLock) {
+	fun register(type: Type, codec: Codec<*>) {
 		REGISTERED.putIfAbsent(type, codec)
-		TYPE_CACHE.clear()
-		CONTEXTUAL_TYPE_CACHE.clear()
+		typeCache = ConcurrentHashMap()
+		contextualCache = ConcurrentHashMap()
 	}
 
 	/** Creates a value through the supplied factory, then restores its annotated saved fields. */
@@ -101,18 +101,16 @@ object FieldCodecs {
 	fun <T : Any> createCodec(factory: Supplier<T>): Codec<T> = SyncCodec(factory)
 
 	@JvmStatic
-	fun <T : Any> registerFactory(type: Class<T>, factory: Supplier<T>): Unit = synchronized(codecLock) {
+	fun <T : Any> registerFactory(type: Class<T>, factory: Supplier<T>) {
 		FACTORIES[type] = factory
 	}
 
-	internal fun create(type: Class<*>): Any = synchronized(codecLock) {
-		requireNotNull(FACTORIES[type]) { "No sync factory registered for ${type.name}" }
-	}.get()
+	internal fun create(type: Class<*>): Any = requireNotNull(FACTORIES[type]) { "No sync factory registered for ${type.name}" }.get()
 
 	@JvmStatic
-	fun registerSupplier(type: Class<*>, supplier: Supplier<Codec<*>>): Unit = synchronized(codecLock) {
+	fun registerSupplier(type: Class<*>, supplier: Supplier<Codec<*>>) {
 		REGISTERED_SUPPLIERS.putIfAbsent(type, supplier)
-		TYPE_CACHE.clear()
+		typeCache = ConcurrentHashMap()
 	}
 
 	@JvmStatic
@@ -121,7 +119,7 @@ object FieldCodecs {
 		if (type is WildcardType) return getContextual(type.upperBounds.single())
 		val normalized = if (type is Class<*> && type.isPrimitive) PRIMITIVE_TO_BOXED[type] ?: type else type
 		initialize(normalized)
-		return cached(CONTEXTUAL_TYPE_CACHE, normalized, FieldCodecs::generateOrGetContextualCodec)
+		return cached(contextualCache, normalized, FieldCodecs::generateOrGetContextualCodec)
 	}
 
 	@Nullable
@@ -140,9 +138,9 @@ object FieldCodecs {
 	}
 
 	@JvmStatic
-	fun registerContextual(type: Type, codec: ContextualFieldCodec<*>): Unit = synchronized(codecLock) {
+	fun registerContextual(type: Type, codec: ContextualFieldCodec<*>) {
 		CONTEXTUAL_REGISTERED.putIfAbsent(type, codec)
-		CONTEXTUAL_TYPE_CACHE.clear()
+		contextualCache = ConcurrentHashMap()
 	}
 
 	@Suppress("UNCHECKED_CAST")
@@ -285,12 +283,14 @@ object FieldCodecs {
 		)
 	}
 
-	private fun <T> cached(cache: MutableMap<Type, T?>, type: Type, generate: (Type) -> T?): T? = synchronized(codecLock) {
-		if (cache.containsKey(type)) return cache[type]
-		generate(type).also { cache[type] = it }
+	/** Codec generation may resolve other types recursively. Publish only into the cache generation we read. */
+	private fun <T : Any> cached(cache: ConcurrentHashMap<Type, Optional<T>>, type: Type, generate: (Type) -> T?): T? {
+		val found = cache[type]
+		if (found != null) return found.orElse(null)
+		val value = Optional.ofNullable(generate(type))
+		return (cache.putIfAbsent(type, value) ?: value).orElse(null)
 	}
 
-	/** Initializes type-owned registrations before taking the cache lock, including container element types. */
 	private fun initialize(type: Type) {
 		when (type) {
 			is Class<*> -> if (type.isArray) {
@@ -361,7 +361,7 @@ object FieldCodecs {
 		register(TriState::class.java, TriState.CODEC)
 
 		register(BlockPos::class.java, BlockPos.CODEC)
-		detached = Object2ObjectOpenHashMap(REGISTERED)
+		detached = ObjectOpenHashSet(REGISTERED.keys)
 		register(BlockState::class.java, BlockState.CODEC)
 		register(Component::class.java, ComponentSerialization.CODEC)
 		register(ItemStack::class.java, ItemStack.OPTIONAL_CODEC)

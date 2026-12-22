@@ -199,7 +199,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val value = field.handle.get(holder)
 			val last = cachedClientValues[field]
 			val force = full || dirtySyncFields.contains(field.fieldName)
-			val codec = field.detachedCodec
+			val codec = if (field.canDetach) FieldSyncHandler.ordinaryCodec(field) else null
 
 			@Suppress("UNCHECKED_CAST") // Typed by the field handle used above.
 			val contextual = field.contextualCodec as ContextualFieldCodec<Any>?
@@ -319,7 +319,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	fun collectServerNetworkChanges(registries: RegistryAccess): SyncFieldData {
 		var changes: SyncChanges? = null
 		for (field in syncData.getOrderedServerUpdateFields()) {
-			val codec = field.detachedCodec
+			val codec = if (field.canDetach) FieldSyncHandler.ordinaryCodec(field) else null
 			val current = if (codec == null) {
 				FieldSyncHandler.encodeDetachedServerCandidate(registries, holder, field)?.value
 			} else {
@@ -367,7 +367,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				cachedClientValues[field] = currentValue
 				cachedClientData[field] = savedValue?.value
 				if (field.hasSyncBoth) {
-					cachedServerData[field] = if (field.detachedCodec != null) detach(currentValue) else savedValue?.value
+					cachedServerData[field] = if (field.canDetach) detach(currentValue) else savedValue?.value
 				}
 				if (shouldNotifyClientField(
 						field,
