@@ -40,12 +40,12 @@ public class SPacketMachineSyncToClient implements CustomPacketPayload {
     }
 
     public SPacketMachineSyncToClient(RegistryFriendlyByteBuf buffer) {
-        this(buffer.readBlockPos(), SyncFieldData.STREAM_CODEC.decode(buffer), buffer.readBoolean());
+        this(buffer.readBlockPos(), SyncFieldData.fromBytes(buffer.readByteArray()), buffer.readBoolean());
     }
 
     public void encode(RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(pos);
-        SyncFieldData.STREAM_CODEC.encode(buffer, data);
+        buffer.writeByteArray(data.toBytes());
         buffer.writeBoolean(fullSync);
     }
 

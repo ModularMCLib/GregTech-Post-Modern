@@ -39,7 +39,6 @@ public final class PipeNetData {
 
         static {
             FieldCodecs.register(Nodes.class, CODEC);
-            FieldCodecs.registerStream(Nodes.class, STREAM_CODEC);
         }
 
         public Nodes {
@@ -81,7 +80,6 @@ public final class PipeNetData {
 
         static {
             FieldCodecs.register(NodeEntry.class, CODEC);
-            FieldCodecs.registerStream(NodeEntry.class, STREAM_CODEC);
         }
     }
 
@@ -100,7 +98,6 @@ public final class PipeNetData {
 
         static {
             FieldCodecs.register(Wire.class, CODEC);
-            FieldCodecs.registerStream(Wire.class, STREAM_CODEC);
         }
     }
 
@@ -145,7 +142,6 @@ public final class PipeNetData {
 
         static {
             FieldCodecs.register(FluidPipe.class, CODEC);
-            FieldCodecs.registerStream(FluidPipe.class, STREAM_CODEC);
         }
     }
 
@@ -162,7 +158,6 @@ public final class PipeNetData {
 
         static {
             FieldCodecs.register(ItemPipe.class, CODEC);
-            FieldCodecs.registerStream(ItemPipe.class, STREAM_CODEC);
         }
     }
 
@@ -177,7 +172,6 @@ public final class PipeNetData {
 
         static {
             FieldCodecs.register(DuctPipe.class, CODEC);
-            FieldCodecs.registerStream(DuctPipe.class, STREAM_CODEC);
         }
     }
 }

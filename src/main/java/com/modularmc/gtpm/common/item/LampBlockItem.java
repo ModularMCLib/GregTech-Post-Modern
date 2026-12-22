@@ -70,7 +70,6 @@ public class LampBlockItem extends BlockItem {
 
         static {
             FieldCodecs.register(LampData.class, CODEC);
-            FieldCodecs.registerStream(LampData.class, STREAM_CODEC);
         }
     }
 }

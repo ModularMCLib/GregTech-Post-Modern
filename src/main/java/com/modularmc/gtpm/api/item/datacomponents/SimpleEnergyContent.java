@@ -26,7 +26,6 @@ public record SimpleEnergyContent(long maxCharge, long charge, boolean infinite,
 
     static {
         FieldCodecs.register(SimpleEnergyContent.class, CODEC);
-        FieldCodecs.registerStream(SimpleEnergyContent.class, STREAM_CODEC);
     }
 
     public SimpleEnergyContent(long maxCharge, long charge) {

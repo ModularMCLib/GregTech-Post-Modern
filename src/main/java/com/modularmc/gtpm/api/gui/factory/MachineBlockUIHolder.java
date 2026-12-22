@@ -3,7 +3,6 @@ package com.modularmc.gtpm.api.gui.factory;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
-import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 
 import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
@@ -100,7 +99,7 @@ public final class MachineBlockUIHolder implements MachineUIHolder, MenuProvider
     public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(pos);
         IUIMachine.BLOCK_STATE_CODEC.encode(buffer, blockState);
-        SyncFieldData.STREAM_CODEC.encode(buffer, machine.getSyncDataHolder().getClientData(player.registryAccess()));
+        buffer.writeByteArray(machine.getSyncDataHolder().getClientData(player.registryAccess()).toBytes());
     }
 
     @Override

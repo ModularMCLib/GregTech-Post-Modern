@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtOps
 
 import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
+import com.mojang.serialization.JsonOps
 import org.jetbrains.annotations.ApiStatus
 
 import java.lang.invoke.VarHandle
@@ -16,8 +17,10 @@ object FieldSyncHandler {
 	@JvmStatic
 	fun serializeFieldData(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, writeClientFields: Boolean, fullSync: Boolean, readOnly: Boolean = false): Dynamic<*>? {
 		val value = field.handle.get(holder) ?: return null
+		val codec = codec(registries, holder, field, value, writeClientFields, fullSync, readOnly = readOnly)
+		if (writeClientFields) return encodeNetwork(registries, codec, value)
 		val ops = registries.createSerializationContext(NbtOps.INSTANCE)
-		return Dynamic(ops, codec(registries, holder, field, value, writeClientFields, fullSync, readOnly = readOnly).encodeStart(ops, value).getOrThrow())
+		return Dynamic(ops, codec.encodeStart(ops, value).getOrThrow())
 	}
 
 	@JvmStatic
@@ -26,8 +29,12 @@ object FieldSyncHandler {
 	@JvmStatic
 	fun encodeDetachedServerCandidate(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData): Dynamic<*>? {
 		val value = field.handle.get(holder) ?: return null
-		val ops = registries.createSerializationContext(NbtOps.INSTANCE)
-		return Dynamic(ops, ordinaryCodec(field).encodeStart(ops, value).getOrThrow())
+		return encodeNetwork(registries, ordinaryCodec(field), value)
+	}
+
+	private fun encodeNetwork(registries: HolderLookup.Provider, codec: Codec<Any>, value: Any): Dynamic<*> {
+		val ops = registries.createSerializationContext(JsonOps.INSTANCE)
+		return Dynamic(JsonOps.INSTANCE, codec.encodeStart(ops, value).getOrThrow())
 	}
 
 	@JvmOverloads
@@ -73,8 +80,9 @@ object FieldSyncHandler {
 	@Suppress("UNCHECKED_CAST")
 	private fun ordinaryCodec(field: FieldSyncData): Codec<Any> = field.codec as Codec<Any>? ?: throw IllegalArgumentException("Sync: missing Codec for ${field.fieldName}: ${field.type}")
 
-	private fun <T> decode(registries: HolderLookup.Provider, codec: Codec<T>, value: Dynamic<*>?): T? {
-		val ops = registries.createSerializationContext(NbtOps.INSTANCE)
-		return value?.convert(ops)?.let { codec.parse(ops, it.value).getOrThrow() }
+	private fun <T, V> decode(registries: HolderLookup.Provider, codec: Codec<T>, value: Dynamic<V>?): T? {
+		if (value == null) return null
+		val ops = registries.createSerializationContext(value.ops)
+		return codec.parse(ops, value.value).getOrThrow()
 	}
 }

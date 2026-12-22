@@ -3,20 +3,15 @@
 package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
-import com.modularmc.gtpm.api.sync_system.serialization.StreamFieldCodec
 import com.modularmc.gtpm.api.sync_system.serialization.SyncCodec
 import com.modularmc.gtpm.api.sync_system.serialization.Types
 
 import com.modularmc.mmclutils.api.data.TriState
 
 import net.minecraft.core.BlockPos
-import net.minecraft.core.RegistryAccess
 import net.minecraft.core.UUIDUtil
-import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
-import net.minecraft.network.codec.ByteBufCodecs
-import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.item.ItemStack
@@ -49,12 +44,11 @@ import java.lang.Enum as JavaEnum
 import java.lang.reflect.Array as ReflectArray
 
 object FieldCodecs {
+	private val detached: Map<Type, Codec<*>>
 	private val codecLock = Any()
 	private val REGISTERED: MutableMap<Type, Codec<*>> = Object2ObjectOpenHashMap()
 	private val REGISTERED_SUPPLIERS: MutableMap<Class<*>, Supplier<Codec<*>>> = Object2ObjectOpenHashMap()
 	private val FACTORIES: MutableMap<Class<*>, Supplier<*>> = Object2ObjectOpenHashMap()
-	private val STREAM_REGISTERED: MutableMap<Type, StreamCodec<RegistryFriendlyByteBuf, *>> = Object2ObjectOpenHashMap()
-	private val STREAM_TYPE_CACHE: MutableMap<Type, StreamCodec<RegistryFriendlyByteBuf, *>?> = Object2ObjectOpenHashMap()
 	private val TYPE_CACHE: MutableMap<Type, Codec<*>?> = Object2ObjectOpenHashMap()
 	private val CONTEXTUAL_REGISTERED: MutableMap<Type, ContextualFieldCodec<*>> = Object2ObjectOpenHashMap()
 	private val CONTEXTUAL_TYPE_CACHE: MutableMap<Type, ContextualFieldCodec<*>?> = Object2ObjectOpenHashMap()
@@ -71,6 +65,21 @@ object FieldCodecs {
 		Void.TYPE to Void::class.java,
 	)
 
+	/** Resolve built-in value codecs once. A worker must never look up a live holder or a registry. */
+	@Suppress("UNCHECKED_CAST") // The declared field type also determines each collection element codec.
+	internal fun detachedCodec(type: Type): Codec<Any>? {
+		val key = PRIMITIVE_TO_BOXED[type] ?: type
+		detached[key]?.let { return it as Codec<Any> }
+		if (!CollectionCodecs.isContainer(type) || type in CONTEXTUAL_REGISTERED || type in REGISTERED) return null
+		val raw = Types.raw(type) ?: return null
+		val contract = if (Map::class.java.isAssignableFrom(raw)) Map::class.java else Collection::class.java
+		val elements = Object2ObjectOpenHashMap<Type, Codec<Any?>>()
+		for (argument in Types.arguments(type, contract) ?: return null) {
+			elements[argument] = (detachedCodec(argument) ?: return null) as Codec<Any?>
+		}
+		return CollectionCodecs.codec(type, null) { element, _, _ -> elements.getValue(element) }
+	}
+
 	@JvmStatic
 	@Nullable
 	fun get(type: Type): Codec<*>? {
@@ -85,19 +94,11 @@ object FieldCodecs {
 		REGISTERED.putIfAbsent(type, codec)
 		TYPE_CACHE.clear()
 		CONTEXTUAL_TYPE_CACHE.clear()
-		STREAM_TYPE_CACHE.clear()
 	}
 
 	/** Creates a value through the supplied factory, then restores its annotated saved fields. */
 	@JvmStatic
 	fun <T : Any> createCodec(factory: Supplier<T>): Codec<T> = SyncCodec(factory)
-
-	@JvmStatic
-	fun <T : Any> createStreamCodec(factory: Supplier<T>): StreamCodec<RegistryFriendlyByteBuf, T> = ByteBufCodecs.fromCodecWithRegistries(createCodec(factory))
-
-	/** Supplies an annotated transient field with its existing registry-aware network encoding. */
-	@JvmStatic
-	fun <T : Any> fromStreamCodec(codec: StreamCodec<in RegistryFriendlyByteBuf, T>, registries: RegistryAccess): Codec<T> = StreamFieldCodec.create(codec, registries)
 
 	@JvmStatic
 	fun <T : Any> registerFactory(type: Class<T>, factory: Supplier<T>): Unit = synchronized(codecLock) {
@@ -260,24 +261,6 @@ object FieldCodecs {
 		}
 	}
 
-	@JvmStatic
-	@Suppress("UNCHECKED_CAST") // A codec accepting a base ByteBuf also accepts RegistryFriendlyByteBuf.
-	fun <T> registerStream(type: Type, codec: StreamCodec<in RegistryFriendlyByteBuf, T>): Unit = synchronized(codecLock) {
-		STREAM_REGISTERED.putIfAbsent(type, codec as StreamCodec<RegistryFriendlyByteBuf, T>)
-		STREAM_TYPE_CACHE.clear()
-	}
-
-	@JvmStatic
-	fun getStream(type: Type): StreamCodec<RegistryFriendlyByteBuf, *>? {
-		if (type is WildcardType) return getStream(type.upperBounds.single())
-		val normalized = if (type is Class<*> && type.isPrimitive) PRIMITIVE_TO_BOXED[type] ?: type else type
-		initialize(normalized)
-		return cached(STREAM_TYPE_CACHE, normalized) {
-			STREAM_REGISTERED[normalized] ?: Types.raw(normalized)?.let { mostSpecific(it, STREAM_REGISTERED) }
-				?: get(normalized)?.let { ByteBufCodecs.fromCodecWithRegistries(it) }
-		}
-	}
-
 	@Suppress("UNCHECKED_CAST", "rawtypes")
 	private fun makeEnumCodec(clazz: Class<*>): Codec<*> {
 		if (StringRepresentable::class.java.isAssignableFrom(clazz)) {
@@ -378,23 +361,10 @@ object FieldCodecs {
 		register(TriState::class.java, TriState.CODEC)
 
 		register(BlockPos::class.java, BlockPos.CODEC)
+		detached = Object2ObjectOpenHashMap(REGISTERED)
 		register(BlockState::class.java, BlockState.CODEC)
 		register(Component::class.java, ComponentSerialization.CODEC)
 		register(ItemStack::class.java, ItemStack.OPTIONAL_CODEC)
 		register(FluidStack::class.java, FluidStack.OPTIONAL_CODEC)
-
-		registerStream(Boolean::class.javaObjectType, ByteBufCodecs.BOOL)
-		registerStream(Byte::class.javaObjectType, ByteBufCodecs.BYTE)
-		registerStream(Short::class.javaObjectType, ByteBufCodecs.SHORT)
-		registerStream(Int::class.javaObjectType, ByteBufCodecs.VAR_INT)
-		registerStream(Long::class.javaObjectType, ByteBufCodecs.VAR_LONG)
-		registerStream(Float::class.javaObjectType, ByteBufCodecs.FLOAT)
-		registerStream(Double::class.javaObjectType, ByteBufCodecs.DOUBLE)
-		registerStream(String::class.java, ByteBufCodecs.STRING_UTF8)
-		registerStream(UUID::class.java, UUIDUtil.STREAM_CODEC)
-		registerStream(ResourceLocation::class.java, ResourceLocation.STREAM_CODEC)
-		registerStream(BlockPos::class.java, BlockPos.STREAM_CODEC)
-		registerStream(ItemStack::class.java, ItemStack.OPTIONAL_STREAM_CODEC)
-		registerStream(FluidStack::class.java, FluidStack.OPTIONAL_STREAM_CODEC)
 	}
 }

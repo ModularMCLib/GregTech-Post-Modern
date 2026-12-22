@@ -28,7 +28,6 @@ public class HarvestIceBehavior implements IToolBehavior<HarvestIceBehavior> {
 
     static {
         FieldCodecs.register(HarvestIceBehavior.class, CODEC);
-        FieldCodecs.registerStream(HarvestIceBehavior.class, STREAM_CODEC);
     }
 
     protected HarvestIceBehavior() {/**/}

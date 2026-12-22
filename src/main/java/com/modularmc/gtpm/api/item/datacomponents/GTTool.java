@@ -26,7 +26,6 @@ public record GTTool(Optional<Integer> enchantability, int lastCraftingUse) {
 
     static {
         FieldCodecs.register(GTTool.class, CODEC);
-        FieldCodecs.registerStream(GTTool.class, STREAM_CODEC);
     }
 
     public GTTool() {

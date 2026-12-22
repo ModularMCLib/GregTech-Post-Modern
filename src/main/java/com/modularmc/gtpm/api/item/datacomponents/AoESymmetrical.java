@@ -34,7 +34,6 @@ public record AoESymmetrical(int maxColumn, int maxRow, int maxLayer, int column
 
     static {
         FieldCodecs.register(AoESymmetrical.class, CODEC);
-        FieldCodecs.registerStream(AoESymmetrical.class, STREAM_CODEC);
     }
 
     public static final AoESymmetrical ZERO = new AoESymmetrical(0, 0, 0, 0, 0, 0);

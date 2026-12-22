@@ -177,7 +177,6 @@ public final class ResearchManager {
 
         static {
             FieldCodecs.register(ResearchItem.class, CODEC);
-            FieldCodecs.registerStream(ResearchItem.class, STREAM_CODEC);
         }
 
         @Override

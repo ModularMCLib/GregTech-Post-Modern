@@ -39,7 +39,6 @@ public class HarvestCropsBehavior implements IToolBehavior<HarvestCropsBehavior>
 
     static {
         FieldCodecs.register(HarvestCropsBehavior.class, CODEC);
-        FieldCodecs.registerStream(HarvestCropsBehavior.class, STREAM_CODEC);
     }
 
     protected HarvestCropsBehavior() {/**/}

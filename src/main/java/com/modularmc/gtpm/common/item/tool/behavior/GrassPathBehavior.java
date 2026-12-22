@@ -40,7 +40,6 @@ public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
 
     static {
         FieldCodecs.register(GrassPathBehavior.class, CODEC);
-        FieldCodecs.registerStream(GrassPathBehavior.class, STREAM_CODEC);
     }
 
     protected GrassPathBehavior() {/**/}

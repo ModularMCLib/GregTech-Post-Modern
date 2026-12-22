@@ -48,7 +48,6 @@ public class BlockRotatingBehavior implements IToolBehavior<BlockRotatingBehavio
 
     static {
         FieldCodecs.register(BlockRotatingBehavior.class, CODEC);
-        FieldCodecs.registerStream(BlockRotatingBehavior.class, STREAM_CODEC);
     }
 
     protected BlockRotatingBehavior() {}

@@ -39,7 +39,6 @@ public class LogStripBehavior implements IToolBehavior<LogStripBehavior> {
 
     static {
         FieldCodecs.register(LogStripBehavior.class, CODEC);
-        FieldCodecs.registerStream(LogStripBehavior.class, STREAM_CODEC);
     }
 
     protected LogStripBehavior() {/**/}

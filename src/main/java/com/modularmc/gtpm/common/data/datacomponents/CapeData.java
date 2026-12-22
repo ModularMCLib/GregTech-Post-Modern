@@ -46,7 +46,6 @@ public final class CapeData {
 
         static {
             FieldCodecs.register(Registry.class, CODEC);
-            FieldCodecs.registerStream(Registry.class, STREAM_CODEC);
         }
 
         public Registry {

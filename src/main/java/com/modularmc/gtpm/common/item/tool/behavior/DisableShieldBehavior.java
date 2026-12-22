@@ -26,7 +26,6 @@ public class DisableShieldBehavior implements IToolBehavior<DisableShieldBehavio
 
     static {
         FieldCodecs.register(DisableShieldBehavior.class, CODEC);
-        FieldCodecs.registerStream(DisableShieldBehavior.class, STREAM_CODEC);
     }
 
     protected DisableShieldBehavior() {/**/}

@@ -32,14 +32,14 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 	constructor(buffer: RegistryFriendlyByteBuf) : this(
 		buffer.readBlockPos(),
 		buffer.readResourceLocation(),
-		SyncFieldData.STREAM_CODEC.decode(buffer),
+		SyncFieldData.fromBytes(buffer.readByteArray()),
 		if (buffer.readBoolean()) MachineTraitTarget.decode(buffer) else null,
 	)
 
 	open fun encode(buffer: RegistryFriendlyByteBuf) {
 		buffer.writeBlockPos(pos)
 		buffer.writeResourceLocation(blockEntityTypeId)
-		SyncFieldData.STREAM_CODEC.encode(buffer, data)
+		buffer.writeByteArray(data.toBytes())
 		buffer.writeBoolean(traitTarget != null)
 		traitTarget?.encode(buffer)
 	}

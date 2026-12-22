@@ -42,7 +42,6 @@ public class TreeFellingBehavior implements IToolBehavior<TreeFellingBehavior> {
 
     static {
         FieldCodecs.register(TreeFellingBehavior.class, CODEC);
-        FieldCodecs.registerStream(TreeFellingBehavior.class, STREAM_CODEC);
     }
     // spotless:on
     @Getter

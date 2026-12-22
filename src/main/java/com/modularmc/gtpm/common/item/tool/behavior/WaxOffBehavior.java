@@ -40,7 +40,6 @@ public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
 
     static {
         FieldCodecs.register(WaxOffBehavior.class, CODEC);
-        FieldCodecs.registerStream(WaxOffBehavior.class, STREAM_CODEC);
     }
 
     protected WaxOffBehavior() {/**/}

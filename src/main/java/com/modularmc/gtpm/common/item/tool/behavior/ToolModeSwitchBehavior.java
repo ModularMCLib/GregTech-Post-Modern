@@ -60,7 +60,6 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
 
     static {
         FieldCodecs.register(ToolModeSwitchBehavior.class, CODEC);
-        FieldCodecs.registerStream(ToolModeSwitchBehavior.class, STREAM_CODEC);
     }
 
     protected ToolModeSwitchBehavior() {}
@@ -132,7 +131,6 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
 
         static {
             FieldCodecs.register(ModeType.class, CODEC);
-            FieldCodecs.registerStream(ModeType.class, STREAM_CODEC);
         }
 
         @Getter

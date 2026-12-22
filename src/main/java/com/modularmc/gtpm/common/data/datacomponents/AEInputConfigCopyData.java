@@ -39,7 +39,6 @@ public record AEInputConfigCopyData(List<@Nullable GenericStack> stacks, byte gh
 
     static {
         FieldCodecs.register(AEInputConfigCopyData.class, CODEC);
-        FieldCodecs.registerStream(AEInputConfigCopyData.class, STREAM_CODEC);
     }
 
     public AEInputConfigCopyData {

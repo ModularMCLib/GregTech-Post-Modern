@@ -42,7 +42,6 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
 
     static {
         FieldCodecs.register(HoeGroundBehavior.class, CODEC);
-        FieldCodecs.registerStream(HoeGroundBehavior.class, STREAM_CODEC);
     }
 
     protected HoeGroundBehavior() {/**/}

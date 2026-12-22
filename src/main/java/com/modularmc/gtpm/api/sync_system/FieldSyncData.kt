@@ -57,6 +57,9 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 	@field:Nullable
 	var contextualCodec: ContextualFieldCodec<*>?
 
+	internal var detachedCodec: Codec<Any>? = null
+		private set
+
 	@JvmField
 	val type: TypeDeclaration
 
@@ -73,14 +76,19 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 		codec = FieldCodecs.get(field.genericType)
 		contextualCodec = FieldCodecs.getContextual(field.genericType)
 		type = TypeDeclaration(field.genericType)
+		if (hasSyncToClient || hasSyncBoth || hasSyncToServer) {
+			detachedCodec = FieldCodecs.detachedCodec(field.genericType)
+		}
 	}
 
 	fun setCodec(codec: Codec<*>?) {
+		detachedCodec = null
 		this.codec = codec
 		contextualCodec = null
 	}
 
 	fun setContextualCodec(contextualCodec: ContextualFieldCodec<*>?) {
+		detachedCodec = null
 		this.contextualCodec = contextualCodec
 	}
 }

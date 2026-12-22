@@ -32,7 +32,6 @@ public record LargeFluidContent(@With FluidStack stored, @With long amount) {
 
     static {
         FieldCodecs.register(LargeFluidContent.class, CODEC);
-        FieldCodecs.registerStream(LargeFluidContent.class, STREAM_CODEC);
     }
     // spotless:on
 

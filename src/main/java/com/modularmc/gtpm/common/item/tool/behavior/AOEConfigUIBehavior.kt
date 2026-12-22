@@ -13,7 +13,6 @@ import com.modularmc.gtpm.api.sync_system.FieldCodecs
 import com.modularmc.gtpm.common.data.GTDataComponents
 import com.modularmc.gtpm.common.data.GTToolBehaviors
 
-import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.player.Player
@@ -124,7 +123,6 @@ open class AOEConfigUIBehavior : IToolUIBehavior<AOEConfigUIBehavior> {
 
 		init {
 			FieldCodecs.register(AOEConfigUIBehavior::class.java, CODEC)
-			FieldCodecs.registerStream(AOEConfigUIBehavior::class.java, STREAM_CODEC.cast<RegistryFriendlyByteBuf>())
 		}
 	}
 }

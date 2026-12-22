@@ -46,7 +46,6 @@ public abstract class VirtualEntry implements ISyncManaged {
     static {
         ContextualFieldCodec<VirtualEntry> codec = VirtualEntry::codec;
         FieldCodecs.registerContextual(VirtualEntry.class, codec);
-        FieldCodecs.registerStream(VirtualEntry.class, STREAM_CODEC);
     }
 
     @Setter

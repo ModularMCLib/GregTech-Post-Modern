@@ -28,7 +28,6 @@ public class KeyStorage implements Iterable<Object2LongMap.Entry<AEKey>>, ISyncM
 
     static {
         FieldCodecs.register(AEKey.class, AEKey.CODEC);
-        FieldCodecs.registerStream(AEKey.class, AEKey.STREAM_CODEC);
     }
 
     @SaveField

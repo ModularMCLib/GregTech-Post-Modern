@@ -24,7 +24,6 @@ public record OreProspectionCache(List<Entry> entries) {
 
     static {
         FieldCodecs.register(OreProspectionCache.class, CODEC);
-        FieldCodecs.registerStream(OreProspectionCache.class, STREAM_CODEC);
     }
 
     public OreProspectionCache {
@@ -69,7 +68,6 @@ public record OreProspectionCache(List<Entry> entries) {
 
         static {
             FieldCodecs.register(Entry.class, CODEC);
-            FieldCodecs.registerStream(Entry.class, STREAM_CODEC);
         }
 
         public Entry {

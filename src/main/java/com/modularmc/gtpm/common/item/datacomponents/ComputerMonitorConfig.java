@@ -44,7 +44,6 @@ public record ComputerMonitorConfig(@With List<String> lines, @With List<String>
 
     static {
         FieldCodecs.register(ComputerMonitorConfig.class, CODEC);
-        FieldCodecs.registerStream(ComputerMonitorConfig.class, STREAM_CODEC);
     }
     //spotless:on
 

@@ -36,10 +36,8 @@ public final class MachineTraitHolder {
         }
 
         @Override
-        public boolean shouldSyncField(MachineTraitHolder holder, Context<MachineTraitHolder> context, boolean fullSync,
-                                       boolean manuallyDirty) {
-            return !context.isClientSync() ? fullSync || manuallyDirty :
-                    holder.scanAndMarkClientChanges(context.lookup(), fullSync || manuallyDirty);
+        public List<MachineTrait> indexedChildren(MachineTraitHolder holder) {
+            return holder.traits;
         }
     };
 
@@ -182,19 +180,6 @@ public final class MachineTraitHolder {
                     trait.getSyncDataHolder().serializeToFieldData(lookup, false, fullSync)));
         }
         return builder.build();
-    }
-
-    public boolean scanAndMarkClientChanges(HolderLookup.Provider lookup, boolean fullSync) {
-        boolean changed = false;
-        for (MachineTrait trait : traits) {
-            if (fullSync) {
-                trait.getSyncDataHolder().resyncAllFields();
-                changed = true;
-            } else if (trait.getSyncDataHolder().scanAndMarkChanges(lookup)) {
-                changed = true;
-            }
-        }
-        return changed;
     }
 
     public void deserializeSyncFieldData(HolderLookup.Provider lookup, SyncFieldData data, boolean isClientSync) {

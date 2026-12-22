@@ -41,7 +41,6 @@ public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, ICompone
 
     static {
         FieldCodecs.register(PlungerBehavior.class, CODEC);
-        FieldCodecs.registerStream(PlungerBehavior.class, STREAM_CODEC);
     }
 
     protected PlungerBehavior() {/**/}

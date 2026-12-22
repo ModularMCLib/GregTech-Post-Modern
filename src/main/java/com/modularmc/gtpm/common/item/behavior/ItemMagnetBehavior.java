@@ -462,7 +462,6 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
 
         static {
             FieldCodecs.register(MagnetComponent.class, CODEC);
-            FieldCodecs.registerStream(MagnetComponent.class, STREAM_CODEC);
         }
 
         public static final MagnetComponent EMPTY = new MagnetComponent(false, Filter.SIMPLE);

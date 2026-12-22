@@ -40,7 +40,6 @@ public record ToolBehaviors(@Unmodifiable Map<ToolBehaviorType<?>, IToolBehavior
 
     static {
         FieldCodecs.register(ToolBehaviors.class, CODEC);
-        FieldCodecs.registerStream(ToolBehaviors.class, STREAM_CODEC);
     }
     // spotless:on
 

@@ -39,7 +39,6 @@ public class ScrapeBehavior implements IToolBehavior<ScrapeBehavior> {
 
     static {
         FieldCodecs.register(ScrapeBehavior.class, CODEC);
-        FieldCodecs.registerStream(ScrapeBehavior.class, STREAM_CODEC);
     }
 
     protected ScrapeBehavior() {/**/}

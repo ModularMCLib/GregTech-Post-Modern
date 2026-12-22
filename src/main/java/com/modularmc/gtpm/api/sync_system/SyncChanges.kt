@@ -1,25 +1,32 @@
 package com.modularmc.gtpm.api.sync_system
 
+import com.modularmc.gtpm.GTPM
+
 import net.minecraft.Util
-import net.minecraft.nbt.NbtOps
-import net.minecraft.nbt.Tag
 import net.minecraft.resources.ResourceLocation
 
+import com.google.gson.JsonElement
+import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
+import com.mojang.serialization.JsonOps
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
-/** One ordered sync update. Only detached field data crosses the server tick boundary. */
+/** A detached update tree. No holder, player, registry lookup or world escapes into the worker. */
 internal class SyncChanges {
-	private class Field(val key: ResourceLocation, val before: Tag?, val after: Tag?, val force: Boolean)
+	private class Field(val key: ResourceLocation, val previous: Any?, val value: Any?, val codec: Codec<Any>?, val force: Boolean)
 
-	private val fields = ObjectArrayList<Field>(4)
+	private val fields = ObjectArrayList<Field>(2)
 
 	@Volatile
 	var result: SyncFieldData? = null
 		private set
 
-	fun add(key: ResourceLocation, before: Tag?, after: Tag?, force: Boolean) {
-		fields.add(Field(key, before, after, force))
+	@Volatile
+	var failed = false
+		private set
+
+	fun add(key: ResourceLocation, previous: Any?, value: Any?, codec: Codec<Any>?, force: Boolean) {
+		fields.add(Field(key, previous, value, codec, force))
 	}
 
 	fun submit() {
@@ -27,27 +34,59 @@ internal class SyncChanges {
 		batch.get().add(this)
 	}
 
-	private fun compare() {
+	fun encode(): SyncFieldData {
 		var changes: SyncFieldData.Builder? = null
 		for (field in fields) {
-			if (!field.force && field.before == field.after) continue
-			if (changes == null) changes = SyncFieldData.builder()
-			changes.put(field.key, field.after?.let { Dynamic(NbtOps.INSTANCE, it) })
+			val value = field.value
+			if (!field.force && equalValues(field.previous, value)) continue
+			val child = (value as? SyncChanges)?.encode()
+			if (child != null && child.isEmpty() && !field.force) continue
+			val builder = changes ?: SyncFieldData.builder().also { changes = it }
+			when {
+				child != null -> builder.put(field.key, child)
+				value == null -> builder.put(field.key, null)
+				field.codec != null -> builder.put(field.key, field.codec, value)
+				else -> builder.put(field.key, Dynamic(JsonOps.INSTANCE, value as JsonElement))
+			}
 		}
-		fields.clear()
-		result = changes?.build() ?: SyncFieldData.EMPTY
+		return changes?.build() ?: SyncFieldData.EMPTY
+	}
+
+	private fun prepare() {
+		try {
+			val data = encode()
+			if (!data.isEmpty()) data.toBytes()
+			fields.clear()
+			result = data
+		} catch (error: RuntimeException) {
+			GTPM.LOGGER.error("Sync: Failed to encode {}, requesting a full update", fields.map { it.key }, error)
+			failed = true
+		}
 	}
 
 	companion object {
 		private val batch = ThreadLocal.withInitial { ObjectArrayList<SyncChanges>() }
+
+		fun equalValues(before: Any?, after: Any?): Boolean = when {
+			before is IntArray && after is IntArray -> before.contentEquals(after)
+			before is LongArray && after is LongArray -> before.contentEquals(after)
+			before is ByteArray && after is ByteArray -> before.contentEquals(after)
+			else -> before == after
+		}
 
 		@JvmStatic
 		fun flush() {
 			val work = batch.get()
 			if (work.isEmpty()) return
 			batch.remove()
-			Util.backgroundExecutor().execute {
-				for (update in work) update.compare()
+			var start = 0
+			while (start < work.size) {
+				val first = start
+				val end = minOf(first + 128, work.size)
+				Util.backgroundExecutor().execute {
+					for (i in first until end) work[i].prepare()
+				}
+				start = end
 			}
 		}
 	}
