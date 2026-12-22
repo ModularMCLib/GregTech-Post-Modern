@@ -117,14 +117,19 @@ abstract class ManagedSyncBlockEntity :
 		level?.blockEntityChanged(blockPos)
 	}
 
+	override fun setRemoved() {
+		getSyncDataHolder().resyncAllFields()
+		super.setRemoved()
+	}
+
 	@MustBeInvokedByOverriders
 	open fun serverTick() {
 		setChanged()
 		val serverLevel = level as? ServerLevel
 		val storage = getSyncDataHolder()
 		val fullSync = storage.isFullSyncPending()
-		if (serverLevel != null && storage.scanAndMarkChanges(serverLevel.registryAccess())) {
-			val changes = storage.collectClientNetworkChanges(serverLevel.registryAccess(), false)
+		if (serverLevel != null) {
+			val changes = storage.pollClientChanges(serverLevel.registryAccess())
 			if (!changes.isEmpty()) {
 				val recipients = ReferenceOpenHashSet(serverLevel.chunkSource.chunkMap.getPlayers(ChunkPos(blockPos), false))
 				for (player in serverLevel.players()) {
@@ -133,8 +138,8 @@ abstract class ManagedSyncBlockEntity :
 				}
 				val packet = SPacketMachineSyncToClient(blockPos, changes, fullSync)
 				for (player in recipients) PacketDistributor.sendToPlayer(player, packet)
+				dirty = true
 			}
-			dirty = true
 		}
 		if (dirty) {
 			level!!.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)

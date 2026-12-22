@@ -27,9 +27,9 @@ public interface SyncMenu {
         if (managed instanceof ItemSyncHolder item) item.saveToStack();
         var storage = managed.getSyncDataHolder();
         boolean fullSync = storage.isFullSyncPending();
-        if (storage.scanAndMarkChanges(player.registryAccess())) {
-            PacketDistributor.sendToPlayer(player,
-                    new PacketMenuSync(containerId, fullSync, storage.getPendingChanges()));
+        var changes = storage.pollClientChanges(player.registryAccess());
+        if (!changes.isEmpty()) {
+            PacketDistributor.sendToPlayer(player, new PacketMenuSync(containerId, fullSync, changes));
         }
     }
 

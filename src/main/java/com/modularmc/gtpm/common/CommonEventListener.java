@@ -18,6 +18,7 @@ import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEnderRegistry;
 import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
 import com.modularmc.gtpm.api.multiblock.scheduling.FormationExecutors;
 import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.api.sync_system.SyncChanges;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.client.TooltipsHandler;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
@@ -257,6 +258,11 @@ public class CommonEventListener {
                 LocalizedHazardSavedData.getOrCreate(serverLevel).tick();
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void syncFields(ServerTickEvent.Post event) {
+        SyncChanges.flush();
     }
 
     @SubscribeEvent

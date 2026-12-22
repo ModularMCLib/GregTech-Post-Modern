@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.RegistryAccess
+import net.minecraft.nbt.Tag
 
 import com.mojang.serialization.Dynamic
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -75,6 +76,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	@field:Nullable
 	private var pendingClientChanges: SyncFieldData? = null
 	private var resyncAll = true
+	private var comparison: SyncChanges? = null
 
 	init {
 		for (field in syncData.getClientSyncFields()) {
@@ -93,6 +95,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	}
 
 	fun resyncAllFields() {
+		comparison = null
 		resyncAll = true
 		holder.markAsChanged()
 	}
@@ -130,11 +133,12 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	}
 
 	fun serializeFullClientSyncData(registries: HolderLookup.Provider): SyncFieldData {
+		comparison = null
 		val builder = SyncFieldData.builder()
 		for (field in syncData.getClientSyncFields()) {
 			val encoded = FieldSyncHandler.serializeFieldData(registries, holder, field, true, fullSync = true)
 			builder.put(field.componentKey, encoded)
-			cachedClientData[field] = encoded?.value
+			cachedClientData[field] = (encoded?.value as Tag?)?.copy()
 			val currentValue = field.handle.get(holder)
 			cachedClientValues[field] = currentValue
 			if (field.hasSyncBoth) {
@@ -193,45 +197,66 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	}
 
 	fun scanAndMarkChanges(registries: HolderLookup.Provider): Boolean {
-		val changes = SyncFieldData.builder()
-		var hasChanges = false
-		val fullSync = resyncAll
+		var changes: SyncFieldData.Builder? = null
+		scanFields(registries) { field, encoded, force ->
+			if (force || encoded?.value != cachedClientData[field]) {
+				val builder = changes ?: SyncFieldData.builder().also { changes = it }
+				builder.put(field.componentKey, encoded)
+				cachedClientData[field] = encoded?.value
+			}
+		}
+		pendingClientChanges = changes?.build() ?: return false
+		return true
+	}
 
+	/** Called on the server tick by a block or menu owner. Initial state is immediate, then at most one delta is in flight. */
+	fun pollClientChanges(registries: RegistryAccess): SyncFieldData {
+		if (resyncAll) return serializeFullClientSyncData(registries)
+		val pending = comparison
+		val ready = if (pending == null) SyncFieldData.EMPTY else pending.result ?: return SyncFieldData.EMPTY
+		var next: SyncChanges? = null
+		scanFields(registries) { field, encoded, force ->
+			val previous = cachedClientData[field] as Tag?
+			val current = (encoded?.value as Tag?)?.copy()
+			val work = next ?: (pending ?: SyncChanges()).also { next = it }
+			work.add(field.componentKey, previous, current, force)
+			cachedClientData[field] = current
+		}
+		comparison = next
+		next?.submit()
+		return ready
+	}
+
+	private inline fun scanFields(registries: HolderLookup.Provider, collect: (FieldSyncData, Dynamic<*>?, Boolean) -> Unit) {
+		val fullSync = resyncAll
 		for (field in syncData.getClientSyncFields()) {
 			val currentValue = field.handle.get(holder)
 			val previousValue = cachedClientValues[field]
 			val manuallyDirty = dirtySyncFields.contains(field.fieldName)
-			val container = currentValue is Map<*, *> || currentValue is Collection<*> || field.handle.varType().isArray
+			val force = fullSync || manuallyDirty
 			val immutable = field.contextualCodec?.isImmutable() == true
-			if (!fullSync && !manuallyDirty && immutable && currentValue === previousValue) continue
-			val encoded = if (field.contextualCodec != null && !immutable && !container) {
-				if (!fullSync && !manuallyDirty && currentValue == previousValue &&
+			if (!force && currentValue === previousValue &&
+				(immutable || currentValue == null || field.handle.varType().isPrimitive || currentValue is String || currentValue is Enum<*>)
+			) {
+				continue
+			}
+			val contextual = field.contextualCodec != null && !immutable &&
+				currentValue !is Map<*, *> && currentValue !is Collection<*> && !field.handle.varType().isArray
+			val encoded = if (contextual) {
+				if (!force && currentValue == previousValue &&
 					!shouldSyncContextualField(registries, field, currentValue, fullSync, manuallyDirty)
 				) {
 					continue
 				}
 				FieldSyncHandler.serializeFieldData(registries, holder, field, true, fullSync)
 			} else {
-				val value = FieldSyncHandler.serializeFieldData(registries, holder, field, true, fullSync = true, readOnly = true)
-				if (!fullSync && !manuallyDirty && value?.value == cachedClientData[field]) {
-					cachedClientValues[field] = currentValue
-					continue
-				}
-				value
+				FieldSyncHandler.serializeFieldData(registries, holder, field, true, fullSync = true, readOnly = true)
 			}
-			changes.put(field.componentKey, encoded)
+			collect(field, encoded, force || contextual)
 			cachedClientValues[field] = currentValue
-			cachedClientData[field] = encoded?.value
-			hasChanges = true
 		}
-
 		resyncAll = false
 		dirtySyncFields.clear()
-		if (hasChanges) {
-			pendingClientChanges = changes.build()
-			return true
-		}
-		return false
 	}
 
 	@Suppress("UNCHECKED_CAST")
@@ -262,6 +287,10 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	fun collectClientNetworkChanges(registries: RegistryAccess, force: Boolean): SyncFieldData {
 		if (force) {
+			if (comparison != null) {
+				resyncAllFields()
+				return getClientData(registries)
+			}
 			pendingClientChanges = serializeFullClientSyncData(registries)
 		}
 
@@ -521,7 +550,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			}
 		}
 		if (marked) {
-			holder.markAsChanged()
+			if (comparison != null) resyncAllFields() else holder.markAsChanged()
 		}
 	}
 
