@@ -65,6 +65,8 @@ internal class SyncChanges {
 		for (field in fields) {
 			val value = field.value
 			val encoded = when {
+				value is CollectionDelta.Pending -> value.encode(RegistryAccess.EMPTY)
+
 				field.stream is CollectionDelta && field.previous != null && value != null ->
 					field.stream.changes(field.previous, value, RegistryAccess.EMPTY) ?: continue
 
@@ -133,6 +135,8 @@ internal class SyncChanges {
 			is LongArray -> value.copyOf()
 
 			is ByteArray -> value.copyOf()
+
+			is TrackedCollection -> value.copy()
 
 			is ByteList -> ByteArrayList(value)
 

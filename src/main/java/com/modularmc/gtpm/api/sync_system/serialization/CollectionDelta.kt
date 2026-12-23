@@ -1,7 +1,9 @@
 package com.modularmc.gtpm.api.sync_system.serialization
 
+import com.modularmc.gtpm.api.sync_system.CollectionWrites
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
 import com.modularmc.gtpm.api.sync_system.SyncChanges
+import com.modularmc.gtpm.api.sync_system.TrackedCollection
 
 import net.minecraft.core.HolderLookup
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -23,8 +25,59 @@ import java.util.SequencedSet
 import java.lang.reflect.Array as ReflectArray
 
 /** A field's ordinary stream is still used for initial values, replacements and dense changes. */
-internal class CollectionDelta private constructor(private val full: FieldStream, private val element: StreamCodec<RegistryFriendlyByteBuf, Optional<Any>>, private val key: StreamCodec<RegistryFriendlyByteBuf, Optional<Any>>?) : FieldStream by full {
+internal class CollectionDelta private constructor(val trackable: Boolean, private val full: FieldStream, private val element: StreamCodec<RegistryFriendlyByteBuf, Optional<Any>>, private val key: StreamCodec<RegistryFriendlyByteBuf, Optional<Any>>?) : FieldStream by full {
 	class Patch(val bytes: ByteArray)
+
+	/** Only immutable entries leave the owner thread. A full replacement uses the regular field stream. */
+	class Pending(val encode: (HolderLookup.Provider) -> Patch)
+
+	fun capture(value: TrackedCollection, replace: Boolean, detach: Boolean, lookup: HolderLookup.Provider): Any? {
+		val update = if (replace) value else collect(value.writes, value) ?: return null
+		if (update is Pending) return if (detach) update else update.encode(lookup)
+		return if (detach) value.copy() else FieldNetwork.encode(full, value, lookup)
+	}
+
+	private fun collect(writes: CollectionWrites, after: Any): Any? {
+		val base = writes.baseSize
+		val size = length(after)
+		if (writes.full || size == 0) return after
+		if (after is List<*>) {
+			val tail = writes.tail
+			if (size - tail > size / 2) return after
+			val indices = IntArrayList(2)
+			writes.indices?.let { old ->
+				val entries = old.int2ObjectEntrySet().fastIterator()
+				while (entries.hasNext()) {
+					val entry = entries.next()
+					val index = entry.intKey
+					if (index < tail && entry.value != after[index]) indices.add(index)
+				}
+			}
+			if (indices.size > 1) indices.sort(null)
+			for (i in tail until size) indices.add(i)
+			if (indices.size * 2 > size) return after
+			if (indices.isEmpty() && size == base) return null
+			val values = Array(indices.size) { after[indices.getInt(it)] }
+			return Pending { lookup -> writeIndices(base, size, indices, lookup) { j, _ -> values[j] } }
+		}
+
+		val map = after as? Map<*, *>
+		val keys = map?.keys ?: after as Set<*>
+		val removed = ObjectArrayList<Any?>(1)
+		val changed = ObjectArrayList<Any?>(1)
+		val values = ObjectArrayList<Any?>(1)
+		writes.forEachKey { k, old ->
+			if (k !in keys) {
+				if (old !== CollectionWrites.ABSENT) removed.add(k)
+			} else if (old === CollectionWrites.ABSENT || (map != null && old != map[k])) {
+				changed.add(k)
+				if (map != null) values.add(map[k])
+			}
+		}
+		if (removed.size + changed.size > size / 2) return after
+		if (removed.isEmpty() && changed.isEmpty()) return null
+		return Pending { lookup -> writeKeys(base, removed, changed, lookup) { j, _ -> values[j] } }
+	}
 
 	/** Return null for an unchanged field. Only stable, detached values may reach a worker. */
 	fun changes(before: Any, after: Any, lookup: HolderLookup.Provider): Any? {
@@ -45,19 +98,21 @@ internal class CollectionDelta private constructor(private val full: FieldStream
 		}
 		if (changed.isEmpty() && size == oldSize) return null
 		if (size == 0) return FieldNetwork.encode(full, after, lookup)
-		return Patch(
-			FieldNetwork.write(lookup) { buffer ->
-				buffer.writeVarInt(oldSize)
-				buffer.writeVarInt(size)
-				buffer.writeVarInt(changed.size)
-				for (j in changed.indices) {
-					val i = changed.getInt(j)
-					buffer.writeVarInt(i)
-					element.encode(buffer, Optional.ofNullable(at(after, i)))
-				}
-			},
-		)
+		return writeIndices(oldSize, size, changed, lookup) { _, i -> at(after, i) }
 	}
+
+	private inline fun writeIndices(oldSize: Int, size: Int, changed: IntArrayList, lookup: HolderLookup.Provider, value: (Int, Int) -> Any?): Patch = Patch(
+		FieldNetwork.write(lookup) { buffer ->
+			buffer.writeVarInt(oldSize)
+			buffer.writeVarInt(size)
+			buffer.writeVarInt(changed.size)
+			for (j in changed.indices) {
+				val i = changed.getInt(j)
+				buffer.writeVarInt(i)
+				element.encode(buffer, Optional.ofNullable(value(j, i)))
+			}
+		},
+	)
 
 	private fun keyed(oldKeys: Set<*>, keys: Set<*>, before: Map<*, *>?, after: Map<*, *>?, lookup: HolderLookup.Provider): Any? {
 		val removed = ObjectArrayList<Any?>()
@@ -99,16 +154,21 @@ internal class CollectionDelta private constructor(private val full: FieldStream
 			}
 		}
 		if (removed.isEmpty() && changed.isEmpty()) return null
+		return writeKeys(oldKeys.size, removed, changed, lookup) { _, k -> after?.get(k) }
+	}
+
+	private inline fun writeKeys(oldSize: Int, removed: ObjectArrayList<Any?>, changed: ObjectArrayList<Any?>, lookup: HolderLookup.Provider, value: (Int, Any?) -> Any?): Patch {
 		val keysCodec = key ?: element
 		return Patch(
 			FieldNetwork.write(lookup) { buffer ->
-				buffer.writeVarInt(oldKeys.size)
+				buffer.writeVarInt(oldSize)
 				buffer.writeVarInt(removed.size)
 				for (k in removed) keysCodec.encode(buffer, Optional.ofNullable(k))
 				buffer.writeVarInt(changed.size)
-				for (k in changed) {
+				for (j in changed.indices) {
+					val k = changed[j]
 					keysCodec.encode(buffer, Optional.ofNullable(k))
-					if (after != null) element.encode(buffer, Optional.ofNullable(after[k]))
+					if (key != null) element.encode(buffer, Optional.ofNullable(value(j, k)))
 				}
 			},
 		)
@@ -211,7 +271,8 @@ internal class CollectionDelta private constructor(private val full: FieldStream
 			if ((map || Set::class.java.isAssignableFrom(raw)) && !FieldCodecs.isStableKey(types.first())) return null
 			val child = FieldCodecs.network(types.last()) ?: return null
 			val keys = if (map) ByteBufCodecs.optional(FieldCodecs.network(types.first()) ?: return null) else null
-			return CollectionDelta(stream, ByteBufCodecs.optional(child), keys)
+			val trackable = types.all(FieldCodecs::isImmutableElement)
+			return CollectionDelta(trackable, stream, ByteBufCodecs.optional(child), keys)
 		}
 	}
 }

@@ -17,6 +17,7 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodType
 import java.lang.invoke.VarHandle
 import java.lang.reflect.Field
+import java.lang.reflect.Modifier
 
 /**
  * Information about the sync behaviour of fields with sync annotations in ISyncManaged classes
@@ -69,6 +70,21 @@ class FieldSyncData internal constructor(
 	internal var stream: StreamCodec<RegistryFriendlyByteBuf, Any>? = null
 		private set
 
+	internal var tracking: CollectionDelta? = null
+		private set
+
+	/** Install a registered accessor only during field binding. Later replacement values may belong to another owner. */
+	internal fun bind(owner: Any, fields: List<FieldSyncData>): Any? {
+		val value = read(owner) ?: return null
+		if (tracking == null || value is TrackedCollection) return value
+		if (fields.any { it !== this && it.container && it.read(owner) === value }) return value
+		val tracked = CollectionAccessors.bind(value) ?: return value
+		if (!handle.varType().isInstance(tracked)) return value
+		handle.set(owner, tracked)
+		return tracked
+	}
+
+	internal val notifyClient: Boolean get() = triggerClientRerender || changeListenerHandles.isNotEmpty()
 	internal val scalar = field.type.isPrimitive || field.type.isEnum || StateHolder::class.java.isAssignableFrom(field.type)
 	internal val container = field.type.isArray || Collection::class.java.isAssignableFrom(field.type) || Map::class.java.isAssignableFrom(field.type)
 
@@ -94,11 +110,15 @@ class FieldSyncData internal constructor(
 			} else {
 				network
 			}
+			if (field.type.isInterface && Modifier.isPrivate(field.modifiers) && !Modifier.isFinal(field.modifiers)) {
+				tracking = (stream as? CollectionDelta)?.takeIf { it.trackable }
+			}
 		}
 	}
 
 	fun setCodec(codec: Codec<*>?) {
 		stream = null
+		tracking = null
 		canDetach = false
 		this.codec = codec
 		contextualCodec = null
@@ -106,6 +126,7 @@ class FieldSyncData internal constructor(
 
 	fun setContextualCodec(contextualCodec: ContextualFieldCodec<*>?) {
 		stream = null
+		tracking = null
 		canDetach = false
 		this.contextualCodec = contextualCodec
 	}

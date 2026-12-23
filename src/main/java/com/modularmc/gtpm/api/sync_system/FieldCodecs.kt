@@ -96,6 +96,9 @@ object FieldCodecs {
 
 	internal fun canCompare(type: Type): Boolean = canDetach(type) || isStableKey(type) || type == ItemStack::class.java || type == FluidStack::class.java
 
+	/** Immutable entries cannot change behind a collection accessor through a retained reference. */
+	internal fun isImmutableElement(type: Type) = (PRIMITIVE_TO_BOXED[type] ?: type) in immutable || Types.raw(type)?.isEnum == true
+
 	internal fun isStableKey(type: Type): Boolean {
 		val raw = Types.raw(type) ?: return false
 		return raw.isEnum || type in immutable || (!raw.isArray && !CollectionCodecs.isContainer(type) && canDetach(type))
@@ -419,9 +422,10 @@ object FieldCodecs {
 		return result
 	}
 
-	private fun <T> registerDetached(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null) {
+	private fun <T> registerDetached(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null, mutable: Boolean = false) {
 		register(type, codec, stream)
 		detached.add(type)
+		if (!mutable && !type.isArray && !CollectionCodecs.isContainer(type)) immutable.add(type)
 	}
 
 	private fun <T : Any> registerList(type: Class<T>, concrete: Class<out T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>) {
@@ -454,7 +458,7 @@ object FieldCodecs {
 		registerDetached(UUID::class.java, UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC)
 		registerDetached(TriState::class.java, TriState.CODEC)
 
-		registerDetached(BlockPos::class.java, BlockPos.CODEC, BlockPos.STREAM_CODEC)
+		registerDetached(BlockPos::class.java, BlockPos.CODEC, BlockPos.STREAM_CODEC, mutable = true)
 		registerList(ByteList::class.java, ByteArrayList::class.java, FieldNetwork.byteList)
 		registerList(IntList::class.java, IntArrayList::class.java, FieldNetwork.intList)
 		registerList(LongList::class.java, LongArrayList::class.java, FieldNetwork.longList)

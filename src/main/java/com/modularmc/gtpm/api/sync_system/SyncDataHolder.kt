@@ -39,7 +39,7 @@ data class ServerFieldUpdateResult(val accepted: Boolean, val changed: Boolean, 
 class SyncDataHolder(private val holder: ISyncManaged) {
 	private val syncData: ClassSyncData = ClassSyncData.getClassData(holder.javaClass)
 	private val clientFields = syncData.getOrderedClientSyncFields()
-	private val cachedClientValues = Array<Any?>(clientFields.size) { clientFields[it].read(holder) }
+	private val cachedClientValues = Array<Any?>(clientFields.size) { clientFields[it].bind(holder, syncData.getManagedFields()) }
 	private val cachedClientData = arrayOfNulls<Any>(clientFields.size)
 	private val cachedServerData = arrayOfNulls<Any>(syncData.getOrderedServerUpdateFields().size)
 	private var dirtySyncFields: BitSet? = null
@@ -211,6 +211,17 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	/** Detached work may finish on its own, but must never overwrite the next observer's full data. */
 	internal fun pauseClientUpdates() {
+		if (hasClientBaseline) {
+			for (i in clientFields.indices) {
+				val value = cachedClientValues[i] ?: continue
+				if (value === EmptyContainer) continue
+				when (value) {
+					is TrackedCollection -> value.writes.pause()
+					is ISyncManaged -> value.getSyncDataHolder().pauseClientUpdates()
+					else -> clientFields[i].contextual?.indexedChildren(value)?.forEach { it?.getSyncDataHolder()?.pauseClientUpdates() }
+				}
+			}
+		}
 		hasClientBaseline = false
 		requested = false
 		comparison = null
@@ -234,11 +245,32 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		val dirty = dirtySyncFields
 		for (index in clientFields.indices) {
 			val field = clientFields[index]
-			val value = field.read(holder)
 			val last = cachedClientValues[index]
+			val value = if (full && last == null) field.bind(holder, syncData.getManagedFields()) else field.read(holder)
 			val force = full || dirty?.get(index) == true
 			val contextual = field.contextual
 			val container = field.container
+			val tracking = field.tracking
+			if (tracking != null && value !== last && !readOnly && last is TrackedCollection) last.writes.pause()
+			if (tracking != null && value is TrackedCollection) {
+				val writes = value.writes
+				val replace = force || value !== last
+				if (!replace && !writes.changed) continue
+				val current = tracking.capture(value, replace, field.canDetach, registries)
+				if (current != null) {
+					val batch = changes ?: (reuse ?: SyncChanges()).also { changes = it }
+					batch.add(field.componentKey, null, current, if (field.canDetach) tracking else null, true)
+				}
+				if (readOnly) {
+					if (hasClientBaseline && (value !== last || writes.changed)) markDirty(index)
+				} else {
+					writes.begin(value.size)
+					cachedClientValues[index] = value
+					cachedClientData[index] = null
+					if (full && field.hasSyncBoth) cachedServerData[syncData.serverIndex[index]] = CollectionWrites.Revision(writes)
+				}
+				continue
+			}
 			if (!force) {
 				if (value === last && (value == null || field.scalar || (!inspect && (container || contextual == null)) || contextual?.isImmutable() == true)) continue
 				if (field.canDetach && !container && value == last) continue
@@ -360,11 +392,14 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val field = fields[index]
 			val value = field.read(holder)
 			val codec = if (field.canDetach) field.stream else null
+			val previous = cachedServerData[index]
+			val tracked = if (field.tracking != null) value as? TrackedCollection else null
+			if (tracked != null && previous is CollectionWrites.Revision && previous.matches(tracked.writes)) continue
 			val current = if (codec != null) SyncChanges.detach(value) else value?.let { FieldNetwork.encode(FieldSyncHandler.ordinaryNetwork(field), it, registries) }
-			if (SyncChanges.equalValues(cachedServerData[index], current)) continue
+			if (SyncChanges.equalValues(previous, current)) continue
 			val batch = changes ?: SyncChanges().also { changes = it }
 			batch.add(field.componentKey, null, current, codec, true)
-			cachedServerData[index] = current
+			cachedServerData[index] = tracked?.let { CollectionWrites.Revision(it.writes) } ?: current
 		}
 		return changes.networkData()
 	}
@@ -392,10 +427,11 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			if (patches != null && key in patches) {
 				require(changedClientFields != null && !fullSync) { "Element updates require an established client field" }
 				applyElements(index, field, requireNotNull(packed?.orElse(null)) { "Missing element update for $key" }, registries)
-				changedClientFields.add(field)
+				if (field.notifyClient) changedClientFields.add(field)
 				continue
 			}
-			val previousClientValue = if (readingClientFields) SyncChanges.detach(field.read(holder)) else null
+			if (readingClientFields && cachedClientValues[index] == null && field.tracking != null) field.bind(holder, syncData.getManagedFields())
+			val previousClientValue = if (readingClientFields && field.notifyClient) SyncChanges.detach(field.read(holder)) else null
 			val bytes = packed?.orElse(null)
 			if (packed == null) {
 				FieldSyncHandler.deserializeFieldData(registries, holder, field, saved?.orElse(null), readingClientFields, parseExplicitNull, fullSync, notifyUnchangedOnFullSync)
@@ -408,12 +444,8 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				val currentValue = field.read(holder)
 				cachedClientValues[index] = currentValue
 				cachedClientData[index] = bytes ?: saved?.orElse(null)?.value
-				if (field.hasSyncBoth) {
-					val confirmed = if (field.canDetach) SyncChanges.detach(currentValue) else cachedClientData[index]
-					cachedServerData[syncData.serverIndex[index]] = confirmed
-					if (field.stream is CollectionDelta) cachedClientData[index] = confirmed
-				}
-				if (shouldNotifyClientField(index, previousClientValue, currentValue, fullSync, notifyUnchangedOnFullSync)) {
+				if (field.hasSyncBoth) confirm(index, field, currentValue)
+				if (field.notifyClient && shouldNotifyClientField(index, previousClientValue, currentValue, fullSync, notifyUnchangedOnFullSync)) {
 					changedClientFields.add(field)
 				}
 			}
@@ -436,11 +468,15 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		val writable = copy?.create()?.also { CollectionCodecs.update(it, base) } ?: base
 		delta.apply(writable, bytes, registries)
 		if (writable !== target) FieldSyncHandler.applyValue(holder, field, copy?.finish?.invoke(writable) ?: writable)
-		if (field.hasSyncBoth) {
-			val confirmed = SyncChanges.detach(writable)
-			cachedClientData[index] = confirmed
-			cachedServerData[syncData.serverIndex[index]] = confirmed
-		}
+		if (field.hasSyncBoth) confirm(index, field, field.read(holder))
+	}
+
+	/** Keep speculative client writes separate from the last state confirmed by the server. */
+	private fun confirm(index: Int, field: FieldSyncData, value: Any?) {
+		val tracked = if (field.tracking != null) value as? TrackedCollection else null
+		val confirmed = if (field.canDetach) SyncChanges.detach(value) else cachedClientData[index]
+		cachedServerData[syncData.serverIndex[index]] = tracked?.let { CollectionWrites.Revision(it.writes) } ?: confirmed
+		if (field.stream is CollectionDelta) cachedClientData[index] = confirmed
 	}
 
 	fun applyServerNetworkUpdate(registries: RegistryAccess, changes: SyncFieldData) {
