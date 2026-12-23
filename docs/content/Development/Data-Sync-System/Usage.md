@@ -10,13 +10,15 @@ title: 持有者与 Codec
 
 | 类型 | 用途 |
 | --- | --- |
-| `ManagedSyncBlockEntity` | 普通方块实体。世界保存通过 `gtpm_sync_data` 下的 `SyncFieldData` 写入。服务端 `serverTick()` 扫描字段，初始状态与增量通过同步包发送给相应客户端。 |
+| `ManagedSyncBlockEntity` | 普通方块实体。世界存档在 `gtpm_sync_data` 下保存二进制字段数据。只有玩家追踪所在区块或打开对应机器菜单时，服务端才采集网络更新。 |
 | `ISyncManaged` | 需要主动跟踪字段、同步或执行实例 RPC 的对象。实现 `getSyncDataHolder()`，并通过 `getParentSyncObject()` 接入拥有同步生命周期的宿主。机器、机器 trait 和覆板已有该接入点。 |
 | `ISyncAnnotated` | 用字段描述的值对象。通过所在受管字段或自身 Codec 读写。构造器或工厂提供存档缺省值。 |
-| `ManagedSavedData` | 跨区块或全局的原版 `SavedData`。默认键为 `gtpm_sync_data`，子类也可指定保存键。 |
+| `ManagedSavedData` | 跨区块或全局的原版 `SavedData`，受管字段以二进制写入 `gtpm_sync_data`。 |
 | `ItemSyncHolder` 与 `SyncItem` | 每个物品栈的字段状态。`ItemSyncHolder.create(stack, registries)` 通过物品的工厂创建实例并读取 `gtpm:item_data` 组件。`saveToStack()` 写回数据，`SyncMenu` 在界面生命周期中驱动双向同步。 |
 
-自定义方块实体在服务端 ticker 调用 `serverTick()`。覆盖该方法时调用 `super.serverTick()`，让持有者发送字段变更。已有机器、trait 或覆板子类直接为字段添加所需注解。 [字段注解](Annotations.md)
+每个类选用 `ISyncManaged` 或 `ISyncAnnotated` 中的一种。自定义方块实体在服务端 ticker 调用 `serverTick()`。覆盖该方法时调用 `super.serverTick()`，让持有者发送字段变更。已有机器、trait 或覆板子类直接使用[字段注解](Annotations.md)。
+
+在所属游戏线程修改字段。普通赋值由观察期间的字段比较发现。可变库存应复用持有者的内容变化通知，避免逐处手动标脏。经外部引用原地修改且未触发通知的内容，每 20 tick 错峰核对。保存世界和卸载区块前会单独核对仍然干净的区块，独立于玩家追踪状态。
 
 机器掉落物字段由 `@ItemSave` 指定。手持物品的 `ItemSyncHolder` 直接使用 `@SaveField`，例如终端的主机绑定和结构选项。
 
@@ -27,13 +29,16 @@ title: 持有者与 Codec
 
 | 接口 | 用途 |
 | --- | --- |
-| `FieldCodecs.register(type, codec)` | 注册可独立编码的值，包括记录、注册表引用和带有原生 Codec 的领域对象。 |
-| `FieldCodecs.registerStream(type, streamCodec)` | 注册网络编码，支持基于 `ByteBuf` 或 `RegistryFriendlyByteBuf` 的 `StreamCodec`。 |
-| `FieldCodecs.registerContextual(type, codec)` | 根据当前值、注册表、字段信息或同步上下文提供 `Codec<T>`。例如解码时更新既有容器。 |
+| `FieldCodecs.register(type, codec)` | 注册独立的值类型，网络通过二进制 `FieldOps` 调用这个 Codec。 |
+| `FieldCodecs.register(type, codec, stream)` | 一次注册存档 Codec 和网络 StreamCodec。后者可接受 `RegistryFriendlyByteBuf` 或其父类型。 |
+| `FieldCodecs.registerContextual(type, codec)` | 注册 `ContextualFieldCodec`，按持有者、当前实例和同步方向选择编码方式。 |
+| `FieldCodecs.registerContextual(type, factory, network, comparison)` | 一次提供依赖上下文的存档和网络编码器工厂，以及存档比较规则。 |
 | `FieldCodecs.registerFactory(type, factory)` | 为需在解码时创建的受管类型提供实例工厂。 |
-| `FieldCodecs.createCodec(factory)` | 从工厂创建的对象及其 `@SaveField` 生成 Codec。`createStreamCodec(factory)` 提供使用注册表的网络编码。 |
+| `FieldCodecs.createCodec(factory)` | 从工厂创建的对象及其 `@SaveField` 生成 Codec。 |
 
-在领域类型或实际使用点注册其 Codec，并在字段元数据首次解析前完成注册。已注册的独立 Codec 可同时供保存与同步路径使用。对只需同步的类型，可以注册网络 Codec。对同时保存与同步的类型，提供持久化 Codec，并按需要注册独立的网络 Codec。
+在字段元数据首次解析前完成注册。依赖当前实例的编码器在所属游戏线程执行。若网络编码无法使用 `FieldOps`，注册原生 `StreamCodec`。RPC 参数须能独立解码，不可依赖目标字段的当前实例。
+
+存档比较规则只接收非空字段值。返回值必须不可变，且相等时两份存档内容必须等价。无法保证时返回 `null`，系统会核对该实体的存档字节。比较过程不能修改持有者或消费网络增量。
 
 ??? example "注册可保存的坐标值"
 
@@ -50,4 +55,4 @@ title: 持有者与 Codec
 
     在附属模组初始化时调用 `ScanTarget.registerFieldCodec()`。受管对象可将 `ScanTarget` 用作保存或同步字段。
 
-持久化以 `SyncFieldData.CODEC` 和相应的注册表上下文写入。网络字段按自身 Codec 直接编码。上下文 Codec 提供值的编码方式，调用者选择保存或网络场景。 [FieldCodecs 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmclib/gtpm/api/sync_system/FieldCodecs.kt)
+持久化以 `SyncFieldData.CODEC` 和相应的注册表上下文写入。网络字段按自身 Codec 直接编码。上下文 Codec 提供值的编码方式，调用者选择保存或网络场景。 [FieldCodecs 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmc/gtpm/api/sync_system/FieldCodecs.kt)

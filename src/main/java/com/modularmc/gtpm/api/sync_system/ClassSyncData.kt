@@ -12,27 +12,25 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage
-import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 
 import net.minecraft.Util
 import net.minecraft.resources.ResourceLocation
 import net.neoforged.fml.ModList
 
 import com.mojang.serialization.Codec
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.lang.annotation.ElementType
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
-import java.lang.reflect.Field
-import java.lang.reflect.Method
-import java.lang.reflect.Modifier
-import java.util.Comparator
 import java.util.concurrent.CompletableFuture
 
 /**
- * Static data for [com.modularmc.gtpm.api.sync_system.managed.ISyncManaged] classes.
+ * Cached metadata for classes implementing either [ISyncManaged] or [ISyncAnnotated].
+ * Annotations describe instance members. Declare callbacks alongside their target fields, using
+ * the signatures on the annotations. Inherited fields keep their declaring class's bindings.
  */
 class ClassSyncData private constructor(clazz: Class<*>) {
 	private val managedFields: MutableList<FieldSyncData> = ObjectArrayList()
@@ -41,7 +39,6 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 	private val itemSaveFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
 	private val serverSyncFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
 	private val bothSyncFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
-	private val serverUpdateFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
 	private val orderedClientSyncFields: Array<FieldSyncData>
 	private val orderedServerUpdateFields: Array<FieldSyncData>
 	internal val savedFields: Array<FieldSyncData>
@@ -49,174 +46,53 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 	internal val serverIndex: IntArray
 
 	init {
-		val isManaged = ISyncManaged::class.java.isAssignableFrom(clazz)
-		val isAnnotated = ISyncAnnotated::class.java.isAssignableFrom(clazz)
-
-		if (!isManaged && !isAnnotated) {
-			throw IllegalArgumentException("Cannot create class sync data for non-sync class")
-		}
-		if (isManaged && isAnnotated) {
-			throw IllegalArgumentException("Class ${clazz.name} cannot inherit both ISyncAnnotated and ISyncManaged")
-		}
-
-		val privateLookup = try {
-			MethodHandles.privateLookupIn(clazz, LOOKUP)
-		} catch (e: IllegalAccessException) {
-			GTPM.LOGGER.error("Sync: Failed to create method handle lookup for class {}", clazz)
-			throw e
-		}
-
-		val changeListeners = HashMap<String, MutableList<MethodHandle>>()
-		val clientListenerTargets = HashSet<String>()
-		val serverNormalizerMethods = HashMap<String, Method>()
-		val serverChangeListenerMethods = HashMap<String, Method>()
-
+		val lookup = MethodHandles.privateLookupIn(clazz, LOOKUP)
+		val listeners = Object2ObjectOpenHashMap<String, ObjectArrayList<MethodHandle>>()
+		val normalizers = Object2ObjectOpenHashMap<String, MethodHandle>()
+		val serverListeners = Object2ObjectOpenHashMap<String, MethodHandle>()
 		for (method in clazz.declaredMethods) {
-			val clientListener = method.getAnnotation(ClientFieldChangeListener::class.java)
-			if (clientListener != null) {
-				if (Modifier.isStatic(method.modifiers)) {
-					throw IllegalArgumentException("Cannot apply syncdata annotation to static method: ${clazz.name}.${method.name}")
-				}
-
-				val handle = try {
-					privateLookup.unreflect(method)
-				} catch (e: IllegalAccessException) {
-					GTPM.LOGGER.error("Sync: Failed to acquire method handle for method {} {}", method.name, clazz.name)
-					GTPM.LOGGER.error(e)
-					continue
-				}
-
-				for (fieldName in clientListener.fieldName) {
-					changeListeners.computeIfAbsent(fieldName) { ObjectArrayList() }.add(handle)
-					clientListenerTargets.add(fieldName)
+			method.getAnnotation(ClientFieldChangeListener::class.java)?.let { annotation ->
+				val handle = lookup.unreflect(method)
+				for (name in annotation.fieldName) listeners.getOrPut(name) { ObjectArrayList() }.add(handle)
+			}
+			method.getAnnotation(ServerFieldNormalizer::class.java)?.let { annotation ->
+				val handle = lookup.unreflect(method)
+				for (name in annotation.fieldName) {
+					require(normalizers.put(name, handle) == null) { "Duplicate normalizer for ${clazz.name}.$name" }
 				}
 			}
-
-			val normalizer = method.getAnnotation(ServerFieldNormalizer::class.java)
-			if (normalizer != null) {
-				validateServerMethodDeclaration(clazz, method, "@ServerFieldNormalizer")
-				for (fieldName in normalizer.fieldName) {
-					val previous = serverNormalizerMethods.put(fieldName, method)
-					if (previous != null) {
-						throw IllegalArgumentException(
-							"Duplicate @ServerFieldNormalizer for ${clazz.name}.$fieldName: ${previous.name}, ${method.name}",
-						)
-					}
-				}
-			}
-
-			val serverListener = method.getAnnotation(ServerFieldChangeListener::class.java)
-			if (serverListener != null) {
-				validateServerMethodDeclaration(clazz, method, "@ServerFieldChangeListener")
-				for (fieldName in serverListener.fieldName) {
-					val previous = serverChangeListenerMethods.put(fieldName, method)
-					if (previous != null) {
-						throw IllegalArgumentException(
-							"Duplicate @ServerFieldChangeListener for ${clazz.name}.$fieldName: ${previous.name}, ${method.name}",
-						)
-					}
-				}
+			method.getAnnotation(ServerFieldChangeListener::class.java)?.let { annotation ->
+				val handle = lookup.unreflect(method)
+				for (name in annotation.fieldName) serverListeners[name] = handle
 			}
 		}
-
-		val localFieldsByName = HashMap<String, FieldSyncData>()
-		val localSaveKeys = HashSet<String>()
-		val localItemKeys = HashSet<String>()
-		val localClientSyncKeys = HashSet<String>()
-		val localServerSyncKeys = HashSet<String>()
 
 		for (field in clazz.declaredFields) {
-			val hasSaveField = field.isAnnotationPresent(SaveField::class.java)
-			val hasItemSave = field.isAnnotationPresent(ItemSave::class.java)
-			val hasClientSync = field.isAnnotationPresent(SyncToClient::class.java)
-			val hasServerSync = field.isAnnotationPresent(SyncToServer::class.java)
-			val hasSyncBoth = field.isAnnotationPresent(SyncBoth::class.java)
-			if (!hasSaveField && !hasItemSave && !hasClientSync && !hasServerSync && !hasSyncBoth) continue
+			val save = field.getAnnotation(SaveField::class.java)
+			val item = field.isAnnotationPresent(ItemSave::class.java)
+			val client = field.isAnnotationPresent(SyncToClient::class.java)
+			val server = field.isAnnotationPresent(SyncToServer::class.java)
+			val both = field.isAnnotationPresent(SyncBoth::class.java)
+			if (save == null && !item && !client && !server && !both) continue
 
-			if (Modifier.isStatic(field.modifiers)) {
-				throw IllegalArgumentException("Cannot apply syncdata annotations to static field: ${field.declaringClass.name}.${field.name}")
+			val listener = serverListeners[field.name]?.let {
+				// A no-argument listener's only parameter is its receiver.
+				if (it.type().parameterCount() == 1) MethodHandles.dropArguments(it, 1, field.type, field.type) else it
 			}
-			if ((hasServerSync || hasSyncBoth) && Modifier.isFinal(field.modifiers) && !CollectionCodecs.isContainer(field.genericType)) {
-				throw IllegalArgumentException(
-					"@SyncToServer and @SyncBoth require a writable field: ${field.declaringClass.name}.${field.name}",
-				)
-			}
-
-			val handle = try {
-				privateLookup.unreflectVarHandle(field)
-			} catch (e: IllegalAccessException) {
-				GTPM.LOGGER.error("Sync: Failed to acquire variable handle for field {} {}", field.name, clazz.name)
-				throw e
-			}
-
-			val normalizerMethod = serverNormalizerMethods.remove(field.name)
-			val serverChangeListenerMethod = serverChangeListenerMethods.remove(field.name)
-			if (normalizerMethod != null && !hasSyncBoth) {
-				throw IllegalArgumentException(
-					"@ServerFieldNormalizer requires @SyncBoth for authoritative acknowledgements: ${clazz.name}.${field.name}",
-				)
-			}
-			if (serverChangeListenerMethod != null && !hasServerSync && !hasSyncBoth) {
-				throw IllegalArgumentException(
-					"@ServerFieldChangeListener requires @SyncToServer or @SyncBoth: ${clazz.name}.${field.name}",
-				)
-			}
-			val normalizerHandle = normalizerMethod?.let {
-				validateNormalizerSignature(clazz, field, it)
-				unreflectServerMethod(privateLookup, clazz, it, "@ServerFieldNormalizer")
-			}
-			val serverChangeListenerHandle = serverChangeListenerMethod?.let {
-				validateServerListenerSignature(clazz, field, it)
-				val listener = unreflectServerMethod(privateLookup, clazz, it, "@ServerFieldChangeListener")
-				if (it.parameterCount == 0) MethodHandles.dropArguments(listener, 1, field.type, field.type) else listener
-			}
-
-			val syncData = FieldSyncData(
-				field,
-				handle,
-				changeListeners.getOrDefault(field.name, listOf()),
-				normalizerHandle,
-				serverChangeListenerHandle,
+			val data = FieldSyncData(
+				field, lookup.unreflectVarHandle(field), listeners[field.name].orEmpty(),
+				if (both) normalizers.remove(field.name) else null, listener,
+				saveField = save, hasItemSave = item, hasSyncToClient = client, hasSyncToServer = server, hasSyncBoth = both,
 			)
-			if (localFieldsByName.put(syncData.fieldName, syncData) != null) {
-				throw IllegalArgumentException("Duplicate managed field name in ${clazz.name}: ${syncData.fieldName}")
-			}
-			managedFields.add(syncData)
-			if (hasClientSync) {
-				checkDuplicateKey(localClientSyncKeys, syncData.nbtSaveKey, clazz, "client sync")
-				clientSyncFields.add(syncData)
-			}
-			if (hasSaveField) {
-				checkDuplicateKey(localSaveKeys, syncData.nbtSaveKey, clazz, "save")
-				serverSaveFields.add(syncData)
-			}
-			if (hasItemSave) {
-				checkDuplicateKey(localItemKeys, syncData.nbtSaveKey, clazz, "item")
-				itemSaveFields.add(syncData)
-			}
-			if (hasServerSync) {
-				checkDuplicateKey(localServerSyncKeys, syncData.fieldName, clazz, "server sync")
-				serverSyncFields.add(syncData)
-				serverUpdateFields.add(syncData)
-			}
-			if (hasSyncBoth) {
-				checkDuplicateKey(localClientSyncKeys, syncData.nbtSaveKey, clazz, "client sync")
-				checkDuplicateKey(localServerSyncKeys, syncData.fieldName, clazz, "server sync")
-				bothSyncFields.add(syncData)
-				clientSyncFields.add(syncData)
-				serverSyncFields.add(syncData)
-				serverUpdateFields.add(syncData)
-			}
+			managedFields.add(data)
+			if (save != null) serverSaveFields.add(data)
+			if (item) itemSaveFields.add(data)
+			if (client || both) clientSyncFields.add(data)
+			if (server || both) serverSyncFields.add(data)
+			if (both) bothSyncFields.add(data)
 		}
-
-		if (serverNormalizerMethods.isNotEmpty()) {
-			val fieldName = serverNormalizerMethods.keys.minOf { it }
-			throw IllegalArgumentException("@ServerFieldNormalizer targets unknown field: ${clazz.name}.$fieldName")
-		}
-		if (serverChangeListenerMethods.isNotEmpty()) {
-			val fieldName = serverChangeListenerMethods.keys.minOf { it }
-			throw IllegalArgumentException("@ServerFieldChangeListener targets unknown field: ${clazz.name}.$fieldName")
-		}
+		// Never accept client input if a declared normalizer would be skipped.
+		require(normalizers.isEmpty()) { "Unbound @SyncBoth normalizers in ${clazz.name}: ${normalizers.keys}" }
 
 		val parent = clazz.superclass
 		if (parent != null && (ISyncManaged::class.java.isAssignableFrom(parent) || ISyncAnnotated::class.java.isAssignableFrom(parent))) {
@@ -227,26 +103,19 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 			itemSaveFields.addAll(parentHandles.itemSaveFields)
 			serverSyncFields.addAll(parentHandles.serverSyncFields)
 			bothSyncFields.addAll(parentHandles.bothSyncFields)
-			serverUpdateFields.addAll(parentHandles.serverUpdateFields)
 		}
-		validateUniqueServerUpdateComponentKeys(clazz, serverUpdateFields)
-
-		for (fieldName in clientListenerTargets) {
-			val localField = localFieldsByName[fieldName]
-			if (localField != null && !localField.hasSyncToClient && !localField.hasSyncBoth) {
-				throw IllegalArgumentException("@ClientFieldChangeListener targets a field that never syncs to client: ${clazz.name}.$fieldName")
-			}
-			if (localField == null && clientSyncFields.stream().noneMatch { field -> field.fieldName == fieldName }) {
-				throw IllegalArgumentException("@ClientFieldChangeListener targets unknown field: ${clazz.name}.$fieldName")
-			}
+		// Two fields sharing a key would overwrite a saved value or apply one packet to both fields.
+		fun checkKeys(fields: Set<FieldSyncData>) {
+			val keys = ObjectOpenHashSet<ResourceLocation>(fields.size)
+			for (field in fields) require(keys.add(field.componentKey)) { "Duplicate key ${field.componentKey} in ${clazz.name}" }
 		}
+		checkKeys(serverSaveFields)
+		checkKeys(itemSaveFields)
+		checkKeys(clientSyncFields)
+		checkKeys(serverSyncFields)
 
-		orderedClientSyncFields = clientSyncFields.stream()
-			.sorted(Comparator.comparing { field: FieldSyncData -> field.nbtSaveKey })
-			.toArray { size -> arrayOfNulls<FieldSyncData>(size) }
-		orderedServerUpdateFields = serverUpdateFields.stream()
-			.sorted(Comparator.comparing { field: FieldSyncData -> field.fieldName })
-			.toArray { size -> arrayOfNulls<FieldSyncData>(size) }
+		orderedClientSyncFields = clientSyncFields.toTypedArray().apply { sortBy { it.nbtSaveKey } }
+		orderedServerUpdateFields = serverSyncFields.toTypedArray().apply { sortBy { it.fieldName } }
 		savedFields = serverSaveFields.toTypedArray()
 		storages = savedFields.filter { ManagedStorage::class.java.isAssignableFrom(it.handle.varType()) }.toTypedArray()
 		// Inherited descriptors are shared. Positions belong to this class, and the two directions sort differently.
@@ -268,7 +137,7 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 
 	fun getBothSyncFields(): Set<FieldSyncData> = bothSyncFields
 
-	fun getServerUpdateFields(): Set<FieldSyncData> = serverUpdateFields
+	fun getServerUpdateFields(): Set<FieldSyncData> = serverSyncFields
 
 	fun getOrderedClientSyncFields(): Array<FieldSyncData> = orderedClientSyncFields
 
@@ -283,10 +152,7 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 	 * @param codec The custom codec
 	 */
 	fun setCustomCodecForField(fieldName: String, codec: Codec<*>) {
-		managedFields.stream()
-			.filter { f -> f.fieldName == fieldName }
-			.findFirst()
-			.ifPresent { fieldData -> fieldData.setCodec(codec) }
+		managedFields.firstOrNull { it.fieldName == fieldName }?.setCodec(codec)
 	}
 
 	/**
@@ -296,10 +162,7 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 	 * @param codec The custom contextual codec
 	 */
 	fun setCustomContextualCodecForField(fieldName: String, codec: ContextualFieldCodec<*>) {
-		managedFields.stream()
-			.filter { f -> f.fieldName == fieldName }
-			.findFirst()
-			.ifPresent { fieldData -> fieldData.setContextualCodec(codec) }
+		managedFields.firstOrNull { it.fieldName == fieldName }?.setContextualCodec(codec)
 	}
 
 	companion object {
@@ -336,58 +199,5 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 		 */
 		@JvmStatic
 		fun getClassData(cls: Class<*>): ClassSyncData = CACHE.get(cls)
-
-		private fun validateServerMethodDeclaration(clazz: Class<*>, method: Method, annotationName: String) {
-			if (Modifier.isStatic(method.modifiers)) {
-				throw IllegalArgumentException("$annotationName cannot target a static method: ${clazz.name}.${method.name}")
-			}
-		}
-
-		private fun validateNormalizerSignature(clazz: Class<*>, field: Field, method: Method) {
-			if (method.parameterCount != 1 || method.parameterTypes[0] != field.type || method.returnType != field.type) {
-				throw IllegalArgumentException(
-					"@ServerFieldNormalizer must have signature ${field.type.typeName} ${method.name}(${field.type.typeName}) for ${clazz.name}.${field.name}",
-				)
-			}
-		}
-
-		private fun validateServerListenerSignature(clazz: Class<*>, field: Field, method: Method) {
-			if (
-				method.returnType != Void.TYPE ||
-				(method.parameterCount != 0 && !method.parameterTypes.contentEquals(arrayOf(field.type, field.type)))
-			) {
-				throw IllegalArgumentException(
-					"@ServerFieldChangeListener must return void and accept no arguments or (${field.type.typeName}, ${field.type.typeName}) for ${clazz.name}.${field.name}",
-				)
-			}
-		}
-
-		private fun unreflectServerMethod(privateLookup: MethodHandles.Lookup, clazz: Class<*>, method: Method, annotationName: String): MethodHandle = try {
-			privateLookup.unreflect(method)
-		} catch (e: IllegalAccessException) {
-			GTPM.LOGGER.error("Sync: Failed to acquire $annotationName method handle for {} {}", method.name, clazz.name, e)
-			throw e
-		}
-
-		private fun validateUniqueServerUpdateComponentKeys(owner: Class<*>, fields: Set<FieldSyncData>) {
-			val fieldsByKey = HashMap<ResourceLocation, FieldSyncData>()
-			for (field in fields) {
-				val previous = fieldsByKey.put(field.componentKey, field)
-				if (previous != null) {
-					throw IllegalArgumentException(
-						"Duplicate server update component key ${field.componentKey} in ${owner.name}: " +
-							"${describeServerUpdateField(previous)} conflicts with ${describeServerUpdateField(field)}",
-					)
-				}
-			}
-		}
-
-		private fun describeServerUpdateField(field: FieldSyncData): String = "${field.handle.coordinateTypes().first().name}.${field.fieldName}"
-
-		private fun checkDuplicateKey(keys: MutableSet<String>, key: String, owner: Class<*>, kind: String) {
-			if (!keys.add(key)) {
-				throw IllegalArgumentException("Duplicate $kind key in ${owner.name}: $key")
-			}
-		}
 	}
 }

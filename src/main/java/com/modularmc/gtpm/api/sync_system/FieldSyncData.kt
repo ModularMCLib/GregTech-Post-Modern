@@ -1,11 +1,7 @@
 package com.modularmc.gtpm.api.sync_system
 
-import com.modularmc.gtpm.api.sync_system.annotations.ItemSave
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
-import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth
-import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
-import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -25,7 +21,18 @@ import java.lang.reflect.Field
  * Information about the sync behaviour of fields with sync annotations in ISyncManaged classes
  */
 @ApiStatus.Internal
-class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val changeListenerHandles: List<MethodHandle>, @JvmField @field:Nullable val serverNormalizerHandle: MethodHandle?, @JvmField @field:Nullable val serverChangeListenerHandle: MethodHandle?) {
+class FieldSyncData internal constructor(
+	field: Field,
+	@JvmField val handle: VarHandle,
+	@JvmField val changeListenerHandles: List<MethodHandle>,
+	@JvmField @field:Nullable val serverNormalizerHandle: MethodHandle?,
+	@JvmField @field:Nullable val serverChangeListenerHandle: MethodHandle?,
+	saveField: SaveField?,
+	@JvmField val hasItemSave: Boolean,
+	@JvmField val hasSyncToClient: Boolean,
+	@JvmField val hasSyncToServer: Boolean,
+	@JvmField val hasSyncBoth: Boolean,
+) {
 	// Adapt once per declared field instead of resolving the variable VarHandle signature on every read.
 	private val getter = handle.toMethodHandle(VarHandle.AccessMode.GET).asType(MethodType.genericMethodType(1))
 
@@ -45,18 +52,6 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 
 	@JvmField
 	val hasSaveField: Boolean
-
-	@JvmField
-	val hasItemSave: Boolean
-
-	@JvmField
-	val hasSyncToClient: Boolean
-
-	@JvmField
-	val hasSyncToServer: Boolean
-
-	@JvmField
-	val hasSyncBoth: Boolean
 
 	@JvmField
 	@field:Nullable
@@ -79,12 +74,7 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 	val type: TypeDeclaration
 
 	init {
-		val saveField = field.getAnnotation(SaveField::class.java)
 		hasSaveField = saveField != null
-		hasItemSave = field.isAnnotationPresent(ItemSave::class.java)
-		hasSyncToClient = field.isAnnotationPresent(SyncToClient::class.java)
-		hasSyncToServer = field.isAnnotationPresent(SyncToServer::class.java)
-		hasSyncBoth = field.isAnnotationPresent(SyncBoth::class.java)
 		nbtSaveKey = saveField?.nbtKey?.takeIf { it.isNotBlank() } ?: fieldName
 		componentKey = SyncFieldData.key(nbtSaveKey)
 		triggerClientRerender = field.isAnnotationPresent(RerenderOnChanged::class.java)
