@@ -209,7 +209,7 @@ internal object CollectionAccessors {
 
 		override fun clear() = clear(data.keys, writes)
 		override fun object2LongEntrySet(): ObjectSet<Object2LongMap.Entry<Any?>> = Entries<Object2LongMap.Entry<Any?>>(this) {
-			tracking(data.keys.iterator(), writes, { data.read(it) }, onChange) { k ->
+			tracking<Any?, Long, Object2LongMap.Entry<Any?>>(data.keys.iterator(), writes, { data.read(it) }, onChange) { k ->
 				object : PrimitiveAccessors.Count() {
 					override val key = k
 					override fun getLongValue() = data.read(k)

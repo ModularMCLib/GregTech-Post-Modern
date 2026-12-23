@@ -10,7 +10,7 @@ final class PrimitiveAccessors {
 
     private PrimitiveAccessors() {}
 
-    abstract static class Counts extends AbstractObject2LongMap<Object> {
+    abstract static class Counts extends AbstractObject2LongMap<@Nullable Object> {
 
         @Override
         public final long put(@Nullable Object key, long value) {
@@ -30,7 +30,7 @@ final class PrimitiveAccessors {
         protected abstract int setInt(int index, int value);
     }
 
-    abstract static class Count implements Object2LongMap.Entry<Object> {
+    abstract static class Count implements Object2LongMap.Entry<@Nullable Object> {
 
         @Override
         public final long setValue(long value) {
