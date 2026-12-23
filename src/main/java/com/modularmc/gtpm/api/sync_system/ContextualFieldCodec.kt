@@ -3,6 +3,8 @@ package com.modularmc.gtpm.api.sync_system
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 
 import net.minecraft.core.HolderLookup
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
 
 import com.mojang.serialization.Codec
 
@@ -14,6 +16,9 @@ import com.mojang.serialization.Codec
 interface ContextualFieldCodec<T> {
 	/** Decoding may update the existing instance in [Context.currentValue] after the payload has decoded. */
 	fun codec(context: Context<T>): Codec<T>
+
+	/** Resolve a network codec on the owning game thread. A null result uses [codec] with FieldOps. */
+	fun stream(context: Context<T>): StreamCodec<RegistryFriendlyByteBuf, T>? = null
 
 	/** Immutable values encode their complete contents and only change when the field is replaced. */
 	fun isImmutable(): Boolean = false

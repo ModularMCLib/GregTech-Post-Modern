@@ -29,6 +29,11 @@ import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
 import com.mojang.serialization.DynamicOps
 import it.unimi.dsi.fastutil.bytes.ByteArrayList
+import it.unimi.dsi.fastutil.bytes.ByteList
+import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.ints.IntList
+import it.unimi.dsi.fastutil.longs.LongArrayList
+import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import org.jetbrains.annotations.Nullable
@@ -52,7 +57,7 @@ import java.lang.Enum as JavaEnum
 import java.lang.reflect.Array as ReflectArray
 
 object FieldCodecs {
-	private val detached: Set<Type>
+	private val detached = ObjectOpenHashSet<Type>()
 	private data class Binding(val codec: Codec<*>, val stream: StreamCodec<in RegistryFriendlyByteBuf, *>?)
 
 	private val REGISTERED = ConcurrentHashMap<Type, Binding>()
@@ -181,13 +186,15 @@ object FieldCodecs {
 		return mostSpecific(clazz, CONTEXTUAL_REGISTERED)
 	}
 
-	/** Bind a contextual codec and its immutable save comparison together when registering the field type. */
+	/** Register persistence, contextual network encoding and save comparison together. */
 	@JvmStatic
-	fun <T : Any> registerContextual(type: Class<T>, factory: (ContextualFieldCodec.Context<T>) -> Codec<T>, comparison: (T) -> Any?) {
+	fun <T : Any> registerContextual(type: Class<T>, factory: (ContextualFieldCodec.Context<T>) -> Codec<T>, network: (ContextualFieldCodec.Context<T>) -> StreamCodec<RegistryFriendlyByteBuf, T>, comparison: (T) -> Any?) {
 		registerContextual(
 			type,
 			object : ContextualFieldCodec<T> {
 				override fun codec(context: ContextualFieldCodec.Context<T>): Codec<T> = factory(context)
+
+				override fun stream(context: ContextualFieldCodec.Context<T>): StreamCodec<RegistryFriendlyByteBuf, T> = network(context)
 
 				override fun savedValue(value: T): Any? = comparison(value)
 			},
@@ -272,6 +279,12 @@ object FieldCodecs {
 				val values = ObjectArrayList<Any?>(value.size)
 				for (entry in value) values.add(if (entry == null) null else element.savedValue(entry) ?: return null)
 				return values
+			}
+
+			override fun stream(context: ContextualFieldCodec.Context<Any>) = FieldNetwork.array(componentType) { index ->
+				val current = (context.currentValue as? Array<*>)?.getOrNull(index)
+				val child = nestedContext(context, componentType, current, "${context.fieldName}[$index]")
+				FieldNetwork.nullable(element.stream(child) ?: FieldOps.stream(element.codec(child)))
 			}
 
 			override fun codec(context: ContextualFieldCodec.Context<Any>): Codec<Any> = sequenceCodec { index ->
@@ -388,31 +401,45 @@ object FieldCodecs {
 		return result
 	}
 
-	init {
-		register(Int::class.javaObjectType, Codec.INT, ByteBufCodecs.VAR_INT)
-		register(Long::class.javaObjectType, Codec.LONG, ByteBufCodecs.VAR_LONG)
-		register(Float::class.javaObjectType, Codec.FLOAT, ByteBufCodecs.FLOAT)
-		register(Double::class.javaObjectType, Codec.DOUBLE, ByteBufCodecs.DOUBLE)
-		register(Short::class.javaObjectType, Codec.SHORT, ByteBufCodecs.SHORT)
-		register(Byte::class.javaObjectType, Codec.BYTE, ByteBufCodecs.BYTE)
-		register(Boolean::class.javaObjectType, Codec.BOOL, ByteBufCodecs.BOOL)
-		register(Char::class.javaObjectType, Codec.STRING.xmap({ value -> value[0] }, { value -> value.toString() }))
+	private fun <T> registerDetached(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null) {
+		register(type, codec, stream)
+		detached.add(type)
+	}
 
-		register(IntArray::class.java, Codec.INT_STREAM.xmap(IntStream::toArray, Arrays::stream), FieldNetwork.ints)
-		register(LongArray::class.java, Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream), FieldNetwork.longs)
-		register(
+	private fun <T : Any> registerList(type: Class<T>, concrete: Class<out T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>) {
+		val codec = requireNotNull(getTyped<T>(type))
+		registerDetached(type, codec, stream)
+		register(concrete, codec, stream)
+		detached.add(concrete)
+	}
+
+	init {
+		registerDetached(Int::class.javaObjectType, Codec.INT, ByteBufCodecs.VAR_INT)
+		registerDetached(Long::class.javaObjectType, Codec.LONG, ByteBufCodecs.VAR_LONG)
+		registerDetached(Float::class.javaObjectType, Codec.FLOAT, ByteBufCodecs.FLOAT)
+		registerDetached(Double::class.javaObjectType, Codec.DOUBLE, ByteBufCodecs.DOUBLE)
+		registerDetached(Short::class.javaObjectType, Codec.SHORT, ByteBufCodecs.SHORT)
+		registerDetached(Byte::class.javaObjectType, Codec.BYTE, ByteBufCodecs.BYTE)
+		registerDetached(Boolean::class.javaObjectType, Codec.BOOL, ByteBufCodecs.BOOL)
+		registerDetached(Char::class.javaObjectType, Codec.STRING.xmap({ value -> value[0] }, { value -> value.toString() }))
+
+		registerDetached(IntArray::class.java, Codec.INT_STREAM.xmap(IntStream::toArray, Arrays::stream), FieldNetwork.ints)
+		registerDetached(LongArray::class.java, Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream), FieldNetwork.longs)
+		registerDetached(
 			ByteArray::class.java,
 			Codec.list(Codec.BYTE).xmap({ values -> ByteArray(values.size) { values[it] } }, ByteArrayList::wrap),
 			ByteBufCodecs.BYTE_ARRAY,
 		)
 
-		register(ResourceLocation::class.java, ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC)
-		register(String::class.java, Codec.STRING, ByteBufCodecs.STRING_UTF8)
-		register(UUID::class.java, UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC)
-		register(TriState::class.java, TriState.CODEC)
+		registerDetached(ResourceLocation::class.java, ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC)
+		registerDetached(String::class.java, Codec.STRING, ByteBufCodecs.STRING_UTF8)
+		registerDetached(UUID::class.java, UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC)
+		registerDetached(TriState::class.java, TriState.CODEC)
 
-		register(BlockPos::class.java, BlockPos.CODEC, BlockPos.STREAM_CODEC)
-		detached = ObjectOpenHashSet(REGISTERED.keys)
+		registerDetached(BlockPos::class.java, BlockPos.CODEC, BlockPos.STREAM_CODEC)
+		registerList(ByteList::class.java, ByteArrayList::class.java, FieldNetwork.byteList)
+		registerList(IntList::class.java, IntArrayList::class.java, FieldNetwork.intList)
+		registerList(LongList::class.java, LongArrayList::class.java, FieldNetwork.longList)
 		register(BlockState::class.java, BlockState.CODEC, ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY))
 		register(Component::class.java, ComponentSerialization.CODEC, ComponentSerialization.STREAM_CODEC)
 		register(ItemStack::class.java, ItemStack.OPTIONAL_CODEC, ItemStack.OPTIONAL_STREAM_CODEC)

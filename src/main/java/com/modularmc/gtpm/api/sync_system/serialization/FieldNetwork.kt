@@ -63,32 +63,29 @@ internal object FieldNetwork {
 		return FieldCodecs.getTyped<Any>(type)?.let(FieldOps::stream)
 	}
 
-	private fun nullable(stream: FieldStream) = ByteBufCodecs.optional(stream).map({ it.orElse(null) }, { Optional.ofNullable(it) })
+	fun nullable(stream: FieldStream) = ByteBufCodecs.optional(stream).map({ it.orElse(null) }, { Optional.ofNullable(it) })
+
+	fun array(component: Class<*>, stream: (Int) -> FieldStream): FieldStream = StreamCodec.of(
+		{ buffer, array ->
+			val size = ReflectArray.getLength(array)
+			buffer.writeVarInt(size)
+			for (i in 0 until size) stream(i).encode(buffer, ReflectArray.get(array, i))
+		},
+		{ buffer ->
+			val size = ByteBufCodecs.readCount(buffer, buffer.readableBytes())
+			ReflectArray.newInstance(component, size).also { array ->
+				for (i in 0 until size) ReflectArray.set(array, i, stream(i).decode(buffer))
+			}
+		},
+	)
 
 	@Suppress("UNCHECKED_CAST") // The resolved element streams and collection factory share the declared generic type.
 	fun container(type: Type, raw: Class<*>): FieldStream? {
-		when (raw) {
-			ByteList::class.java, ByteArrayList::class.java -> return byteList as FieldStream
-			IntList::class.java, IntArrayList::class.java -> return intList as FieldStream
-			LongList::class.java, LongArrayList::class.java -> return longList as FieldStream
-		}
 		if (raw.isArray) {
 			val component = raw.componentType
 			val child = element(component) ?: return null
 			val stream = if (component.isPrimitive) child else nullable(child)
-			return StreamCodec.of(
-				{ buffer, array ->
-					val size = ReflectArray.getLength(array)
-					buffer.writeVarInt(size)
-					for (i in 0 until size) stream.encode(buffer, ReflectArray.get(array, i))
-				},
-				{ buffer ->
-					val size = ByteBufCodecs.readCount(buffer, buffer.readableBytes())
-					ReflectArray.newInstance(component, size).also { array ->
-						for (i in 0 until size) ReflectArray.set(array, i, stream.decode(buffer))
-					}
-				},
-			)
+			return array(component) { stream }
 		}
 		val map = Map::class.java.isAssignableFrom(raw)
 		val args = Types.arguments(type, if (map) Map::class.java else Collection::class.java) ?: return null

@@ -18,12 +18,16 @@ import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity, ManagedStorage {
 
     static {
         FieldCodecs.registerContextual(CustomItemStackHandler.class, context -> context.currentValue().codec(),
+                context -> ItemStack.OPTIONAL_LIST_STREAM_CODEC.map(
+                        items -> context.currentValue().replaceContents(items),
+                        handler -> handler.stacks),
                 handler -> handler.isEmpty() ? handler.stacks.size() : null);
     }
 
@@ -128,12 +132,14 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
     }
 
     public Codec<CustomItemStackHandler> codec() {
-        return ItemStack.OPTIONAL_CODEC.listOf().xmap(items -> {
-            for (int i = 0; i < stacks.size(); i++) {
-                stacks.set(i, items.get(i).copy());
-            }
-            notifyChange();
-            return this;
-        }, handler -> handler.stacks.stream().map(ItemStack::copy).toList());
+        return ItemStack.OPTIONAL_CODEC.listOf().xmap(this::replaceContents,
+                handler -> handler.stacks.stream().map(ItemStack::copy).toList());
+    }
+
+    private CustomItemStackHandler replaceContents(List<ItemStack> items) {
+        if (items.size() != stacks.size()) throw new IllegalArgumentException("Unexpected item slot count");
+        for (int i = 0; i < stacks.size(); i++) stacks.set(i, items.get(i));
+        notifyChange();
+        return this;
     }
 }

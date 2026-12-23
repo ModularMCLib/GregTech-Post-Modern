@@ -17,6 +17,8 @@ public class CustomFluidTank extends FluidTank implements IFluidHandlerModifiabl
 
     static {
         FieldCodecs.registerContextual(CustomFluidTank.class, context -> context.currentValue().codec(),
+                context -> FluidStack.OPTIONAL_STREAM_CODEC.map(stack -> context.currentValue().replaceContents(stack),
+                        CustomFluidTank::getFluid),
                 handler -> handler.isEmpty() ? Boolean.TRUE : null);
     }
 
@@ -57,9 +59,11 @@ public class CustomFluidTank extends FluidTank implements IFluidHandlerModifiabl
     }
 
     public Codec<CustomFluidTank> codec() {
-        return FluidStack.OPTIONAL_CODEC.xmap(stack -> {
-            setFluid(stack);
-            return this;
-        }, tank -> tank.getFluid().copy());
+        return FluidStack.OPTIONAL_CODEC.xmap(this::replaceContents, tank -> tank.getFluid().copy());
+    }
+
+    private CustomFluidTank replaceContents(FluidStack stack) {
+        setFluid(stack);
+        return this;
     }
 }

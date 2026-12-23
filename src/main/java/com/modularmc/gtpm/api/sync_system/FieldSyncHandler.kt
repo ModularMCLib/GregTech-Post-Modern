@@ -31,17 +31,20 @@ object FieldSyncHandler {
 	internal fun ordinaryNetwork(field: FieldSyncData): FieldStream = field.stream ?: FieldOps.stream(ordinaryCodec(field))
 
 	internal fun encodeNetwork(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, value: Any, full: Boolean, readOnly: Boolean): ByteArray {
-		val stream = field.stream ?: FieldOps.stream(codec(registries, holder, field, value, true, full, readOnly = readOnly))
+		field.stream?.let { return FieldNetwork.encode(it, value, registries) }
+		val context = ContextualFieldCodec.Context(holder, field.type, value, field.fieldName, true, full, registries, readOnly = readOnly)
+		val contextual = field.contextual()
+		val stream = contextual?.stream(context) ?: FieldOps.stream(contextual?.codec(context) ?: ordinaryCodec(field))
 		return FieldNetwork.encode(stream, value, registries)
 	}
 
 	internal fun decodeNetwork(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, bytes: ByteArray, full: Boolean, parseExplicitNull: Boolean, notify: Boolean): Any {
 		field.stream?.let { return FieldNetwork.decode(it, bytes, registries) }
 		val current = field.handle.get(holder)
-		val codec = codec(registries, holder, field, current, true, full, parseExplicitNull, notify)
-
-		@Suppress("UNCHECKED_CAST") // Only the declaring codec can expose the field's indexed children.
-		val contextual = field.contextualCodec as ContextualFieldCodec<Any>?
+		val context = ContextualFieldCodec.Context(holder, field.type, current, field.fieldName, true, full, registries, parseExplicitNull, notify)
+		val contextual = field.contextual()
+		contextual?.stream(context)?.let { return FieldNetwork.decode(it, bytes, registries) }
+		val codec = contextual?.codec(context) ?: ordinaryCodec(field)
 		if (contextual === ISyncManaged.CODEC || (current != null && contextual?.indexedChildren(current) != null)) {
 			return codec.parse(JavaOps.INSTANCE, ByteArrayList.wrap(bytes)).getOrThrow()
 		}
@@ -86,12 +89,12 @@ object FieldSyncHandler {
 		field.handle.set(holder, value)
 	}
 
-	@Suppress("UNCHECKED_CAST")
-	private fun codec(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, current: Any?, clientSync: Boolean, fullSync: Boolean, parseExplicitNull: Boolean = false, notifyUnchangedOnFullSync: Boolean = true, readOnly: Boolean = false): Codec<Any> {
-		val contextual = field.contextualCodec as ContextualFieldCodec<Any>?
-		return contextual?.codec(ContextualFieldCodec.Context(holder, field.type, current, field.fieldName, clientSync, fullSync, registries, parseExplicitNull, notifyUnchangedOnFullSync, readOnly))
+	@Suppress("UNCHECKED_CAST") // Field metadata binds this codec to the declared type of the current value.
+	private fun FieldSyncData.contextual() = contextualCodec as ContextualFieldCodec<Any>?
+
+	private fun codec(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, current: Any?, clientSync: Boolean, fullSync: Boolean, parseExplicitNull: Boolean = false, notifyUnchangedOnFullSync: Boolean = true, readOnly: Boolean = false): Codec<Any> =
+		field.contextual()?.codec(ContextualFieldCodec.Context(holder, field.type, current, field.fieldName, clientSync, fullSync, registries, parseExplicitNull, notifyUnchangedOnFullSync, readOnly))
 			?: ordinaryCodec(field)
-	}
 
 	@Suppress("UNCHECKED_CAST")
 	internal fun ordinaryCodec(field: FieldSyncData): Codec<Any> = field.codec as Codec<Any>? ?: throw IllegalArgumentException("Sync: missing Codec for ${field.fieldName}: ${field.type}")
