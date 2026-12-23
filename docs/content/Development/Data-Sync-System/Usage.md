@@ -43,7 +43,23 @@ title: 持有者与 Codec
 
 ## 集合更新
 
-首次观察时，服务端发送完整字段。之后，支持元素比较的集合自动按下表更新。机器代码仍然直接修改集合，无需记录操作日志。检查时仍需读取内容，单次网络更新的大小主要取决于变化的元素。
+首次观察时，服务端发送完整字段。机器保留普通的集合声明，在所属游戏线程直接调用集合方法，无需在写入后手动标脏。
+
+```java
+@SyncToClient
+private List<String> labels = new ArrayList<>();
+
+@SyncBoth
+private Object2LongMap<ResourceLocation> counts = new Object2LongLinkedOpenHashMap<>();
+```
+
+绑定时，系统按实际集合类型查找 `CollectionAccessors` 中的访问器。上例的 `labels.set(i, text)` 记录下标，`counts.put(key, amount)` 记录资源键。未写入时仅检查引用和版本。一次采集前对同一位置的多次写入会合并，列表插删从首个受影响的下标开始处理。迭代器、子列表、键集、值集合和 `Entry.setValue` 共用写入通知。停止观察后释放待发记录，再次观察时重新发送全量。
+
+自动接管要求字段为私有、可重新赋值的接口类型，由一个字段独占，且元素、键和值都具有不可变语义。当前支持 `ArrayList`、`ObjectArrayList`、`IntArrayList`、`HashSet`、`LinkedHashSet`、`ObjectOpenHashSet`、`ObjectLinkedOpenHashSet`、`HashMap` 以及 FastUtil 的 `Object2Object` 和 `Object2Long` 两类开放寻址哈希表及其链式版本。实际类型必须精确匹配注册项。
+
+访问器沿用原集合存放数据。绑定后请通过字段取引用，避免在绑定前把原集合或其视图交给外部写入。旧引用可以绕过通知，存盘和卸载时仍会独立核对实际内容。需要保留实例身份或允许共享写入时可声明为 `final`。公开字段、具体类型、已识别的共享引用、未注册的实现、数组以及含可变元素的集合继续使用内容通知和错峰检查。扩展集合支持时，在 `CollectionAccessors` 注册读取、写入、删除和变化通知方法。自定义排序、只读限制和额外副作用需要单独考虑。
+
+支持元素比较的集合按下表传输变化。
 
 | 字段 | 更新内容 |
 | --- | --- |
