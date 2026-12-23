@@ -2,9 +2,11 @@ package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
+import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jetbrains.annotations.UnmodifiableView;
 
+import java.lang.invoke.VarHandle.AccessMode;
 import java.util.*;
 import java.util.Optional;
 
@@ -35,8 +38,8 @@ public final class MachineTraitHolder {
         }
 
         @Override
-        public List<MachineTrait> indexedChildren(MachineTraitHolder holder) {
-            return holder.traits;
+        public List<@Nullable MachineTrait> indexedChildren(MachineTraitHolder holder) {
+            return holder.clientTraits();
         }
     };
 
@@ -47,6 +50,7 @@ public final class MachineTraitHolder {
     private final MetaMachine machine;
     private final List<MachineTrait> traits;
     private final List<MachineTrait> syncTraits;
+    private @Nullable List<@Nullable MachineTrait> clientTraits;
     private final Map<MachineTraitType<?>, List<MachineTrait>> traitsByType;
 
     private final Map<String, MachineTrait> traitsToSave;
@@ -99,10 +103,33 @@ public final class MachineTraitHolder {
         traits.add(trait);
         traits.sort(Comparator.comparingInt(MachineTrait::getTraitPriority).reversed());
         syncTraits.add(trait);
+        clientTraits = null;
         machine.getSyncDataHolder().attachRPC(trait);
 
         trait.setMachine(machine);
         return trait;
+    }
+
+    private List<@Nullable MachineTrait> clientTraits() {
+        if (clientTraits != null) return clientTraits;
+
+        // Direct fields are assigned after attachTrait returns. Resolve aliases on the first capture.
+        var children = new ObjectArrayList<@Nullable MachineTrait>(traits);
+        for (int i = 0; i < traits.size(); i++) {
+            if (ClassSyncData.getClassData(traits.get(i).getClass()).getClientSyncFields().isEmpty()) {
+                children.set(i, null);
+            }
+        }
+        for (var field : ClassSyncData.getClassData(machine.getClass()).getOrderedClientSyncFields()) {
+            if (field.contextualCodec != ISyncManaged.Companion.getCODEC() ||
+                    field.handle.isAccessModeSupported(AccessMode.SET))
+                continue;
+            var direct = field.handle.get(machine);
+            for (int i = 0; i < children.size(); i++) {
+                if (children.get(i) == direct) children.set(i, null);
+            }
+        }
+        return clientTraits = children;
     }
 
     /**

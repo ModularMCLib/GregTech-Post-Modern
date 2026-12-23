@@ -18,8 +18,11 @@ interface ContextualFieldCodec<T> {
 	/** Immutable values encode their complete contents and only change when the field is replaced. */
 	fun isImmutable(): Boolean = false
 
-	/** Indexed children are read on the owner thread and use their list positions as wire keys. Other codecs return null. */
-	fun indexedChildren(value: T): List<@JvmWildcard ISyncManaged>? = null
+	/**
+	 * Read on the owner thread. Positions are wire keys, so an omitted child leaves a null slot.
+	 * A null list means this codec handles the entire value itself.
+	 */
+	fun indexedChildren(value: T): List<@JvmWildcard ISyncManaged?>? = null
 
 	fun shouldSyncField(value: T, context: Context<T>, fullSync: Boolean, manuallyDirty: Boolean): Boolean {
 		if (!context.isClientSync || value !is ISyncManaged) return fullSync || manuallyDirty

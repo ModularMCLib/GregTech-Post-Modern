@@ -275,10 +275,10 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		return changes
 	}
 
-	private fun captureChildren(children: List<ISyncManaged>, registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean): SyncChanges? {
+	private fun captureChildren(children: List<ISyncManaged?>, registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean): SyncChanges? {
 		var changes: SyncChanges? = null
 		for (index in children.indices) {
-			val storage = children[index].getSyncDataHolder()
+			val storage = children[index]?.getSyncDataHolder() ?: continue
 			val required = full || storage.isFullSyncPending()
 			val child = storage.capture(registries, required, readOnly) ?: if (full) SyncChanges() else continue
 			val batch = changes ?: SyncChanges().also { changes = it }
