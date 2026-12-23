@@ -42,9 +42,7 @@ public class ResourceBorderTexture extends ResourceTexture {
     public ResourceBorderTexture copy() {
         var copy = new ResourceBorderTexture(imageLocation.toString(), imageSize.width, imageSize.height,
                 borderSize.width, borderSize.height);
-        copy.color = color;
-        copy.dynamicColor = dynamicColor;
-        copy.copyTransform(this);
+        copyStyleTo(copy);
         return copy;
     }
 
@@ -58,6 +56,12 @@ public class ResourceBorderTexture extends ResourceTexture {
     @OnlyIn(Dist.CLIENT)
     protected void drawSubAreaInternal(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
                                        float drawnV, float drawnWidth, float drawnHeight) {
+        // Native-size slots need just one quad. Tiny controls cannot fit two full borders.
+        if ((width == imageSize.width && height == imageSize.height) ||
+                width < 2 * borderSize.width || height < 2 * borderSize.height) {
+            super.drawSubAreaInternal(graphics, x, y, width, height, 0, 0, 1, 1);
+            return;
+        }
         float cornerWidth = borderSize.width * 1f / imageSize.width;
         float cornerHeight = borderSize.height * 1f / imageSize.height;
 

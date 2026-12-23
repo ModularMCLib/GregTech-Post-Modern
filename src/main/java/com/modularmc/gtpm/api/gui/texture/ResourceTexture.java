@@ -31,7 +31,8 @@ public class ResourceTexture extends TransformTexture {
     public float imageWidth = 1;
     public float imageHeight = 1;
     protected int color = -1;
-    protected IntSupplier dynamicColor = () -> color;
+    private final IntSupplier fixedColor = () -> color;
+    protected IntSupplier dynamicColor = fixedColor;
 
     public ResourceTexture(String imageLocation) {
         this(ResourceLocation.parse(imageLocation));
@@ -52,10 +53,19 @@ public class ResourceTexture extends TransformTexture {
     public ResourceTexture getSubTexture(float offsetX, float offsetY, float width, float height) {
         var texture = new ResourceTexture(imageLocation, this.offsetX + imageWidth * offsetX,
                 this.offsetY + imageHeight * offsetY, imageWidth * width, imageHeight * height);
-        texture.color = color;
-        texture.dynamicColor = dynamicColor;
-        texture.copyTransform(this);
+        copyStyleTo(texture);
         return texture;
+    }
+
+    protected void copyStyleTo(ResourceTexture texture) {
+        texture.color = color;
+        // A fixed tint belongs to the copy. An explicit supplier remains shared.
+        if (dynamicColor != fixedColor) texture.dynamicColor = dynamicColor;
+        texture.copyTransform(this);
+    }
+
+    ResourceLocation renderLocation() {
+        return imageLocation;
     }
 
     public ResourceTexture getSubTexture(double offsetX, double offsetY, double width, double height) {
@@ -104,7 +114,7 @@ public class ResourceTexture extends TransformTexture {
         Tesselator tessellator = Tesselator.getInstance();
         BufferBuilder buffer = tessellator.begin(VertexFormat.Mode.QUADS, POSITION_TEX_COLOR);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, imageLocation);
+        RenderSystem.setShaderTexture(0, renderLocation());
         var matrix = graphics.pose().last().pose();
         int drawColor = dynamicColor.getAsInt();
         buffer.addVertex(matrix, x, y + height, 0).setUv(imageU, imageV + areaHeight).setColor(drawColor);
