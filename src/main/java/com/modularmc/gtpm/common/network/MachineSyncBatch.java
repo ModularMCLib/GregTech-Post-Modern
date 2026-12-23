@@ -49,6 +49,12 @@ public final class MachineSyncBatch {
         forPlayer(player).machines.add(new Pending(source, data, full));
     }
 
+    /** An opening menu carries newer full data immediately, ahead of this tick's queued world updates. */
+    public static void openMenu(ServerPlayer player, ManagedSyncBlockEntity source) {
+        var batch = PENDING.get().get(player);
+        if (batch != null) batch.machines.removeIf(update -> update.source == source);
+    }
+
     public static void enqueue(ServerPlayer player, PacketMenuSync menu) {
         forPlayer(player).menus.add(menu);
     }
