@@ -9,6 +9,7 @@ import com.modularmc.gtpm.common.network.packets.SPacketMachineSyncToClient.Upda
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -60,8 +61,19 @@ public final class MachineSyncBatch {
         MachineObservers.clear();
         var batch = PENDING.get().get(player);
         if (batch != null && batch.level == level) {
-            batch.machines.removeIf(update -> ChunkPos.asLong(update.source.getBlockPos()) == chunk.toLong());
+            var menu = MachineObservers.openMachine(player.containerMenu);
+            batch.machines.removeIf(
+                    update -> update.source != menu && ChunkPos.asLong(update.source.getBlockPos()) == chunk.toLong());
         }
+    }
+
+    public static void closeMenu(ServerPlayer player, AbstractContainerMenu container) {
+        var source = MachineObservers.openMachine(container);
+        if (source == null) return;
+        var batch = PENDING.get().get(player);
+        if (batch == null || batch.machines.isEmpty()) return;
+        var tracking = batch.level.getChunkSource().chunkMap.getPlayers(new ChunkPos(source.getBlockPos()), false);
+        if (!tracking.contains(player)) batch.machines.removeIf(update -> update.source == source);
     }
 
     public static void flush() {

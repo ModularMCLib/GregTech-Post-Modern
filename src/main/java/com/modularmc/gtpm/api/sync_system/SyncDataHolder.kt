@@ -78,6 +78,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	private var pendingClientChanges: SyncFieldData? = null
 	internal var requested = false
 	private var resyncAll = true
+	private var hasClientBaseline = false
 	private var comparison: SyncChanges? = null
 
 	/**
@@ -192,6 +193,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	/** Detached work may finish on its own, but must never overwrite the next observer's full data. */
 	internal fun pauseClientUpdates() {
+		hasClientBaseline = false
 		requested = false
 		comparison = null
 		pendingClientChanges = null
@@ -282,6 +284,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		}
 		if (!readOnly) {
 			if (full) {
+				hasClientBaseline = true
 				comparison = null
 				pendingClientChanges = null
 			}
@@ -311,12 +314,11 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	fun collectClientNetworkChanges(registries: RegistryAccess, force: Boolean): SyncFieldData {
 		if (!force) return getPendingChanges()
-		if (comparison != null) {
-			pauseClientUpdates()
-			return getClientData(registries)
-		}
-		// A new observer must not consume a change owed to players already tracking this machine.
-		return if (resyncAll) serializeFullClientSyncData(registries) else getClientData(registries)
+		// Only the first observer can advance the baseline. Further joins must leave the
+		// authoritative update owed to existing viewers intact, including a failed comparison.
+		if (!hasClientBaseline) return serializeFullClientSyncData(registries)
+		if (comparison != null) resyncAllFields()
+		return getClientData(registries)
 	}
 
 	fun collectServerNetworkChanges(registries: RegistryAccess): SyncFieldData {
@@ -419,7 +421,11 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 					PendingServerFieldUpdate(
 						field,
 						current,
-						if (field.handle.varType().isArray) SyncChanges.detach(current) else CollectionCodecs.copyCurrent(field.type.rawType, current),
+						when {
+							current is Array<*> -> current.copyOf()
+							field.handle.varType().isArray -> SyncChanges.detach(current)
+							else -> CollectionCodecs.copyCurrent(field.type.rawType, current)
+						},
 						FieldSyncHandler.decodeServerCandidate(registries, field, changes),
 					),
 				)

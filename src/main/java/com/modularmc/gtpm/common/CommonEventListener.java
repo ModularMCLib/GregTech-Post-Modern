@@ -463,7 +463,10 @@ public class CommonEventListener {
 
     @SubscribeEvent
     public static void onMachineMenuChange(PlayerContainerEvent event) {
-        if (event.getEntity() instanceof ServerPlayer) MachineObservers.clear();
+        if (event.getEntity() instanceof ServerPlayer player) {
+            MachineObservers.clear();
+            if (event instanceof PlayerContainerEvent.Close) MachineSyncBatch.closeMenu(player, event.getContainer());
+        }
     }
 
     @SubscribeEvent

@@ -7,6 +7,7 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.ChunkPos;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -27,6 +28,13 @@ public final class MachineObservers {
 
     private MachineObservers() {}
 
+    static @Nullable ManagedSyncBlockEntity openMachine(AbstractContainerMenu container) {
+        if (container instanceof ModularUIContainerMenu menu &&
+                menu.uiHolder instanceof MachineUIHolder holder)
+            return holder.getMachine();
+        return null;
+    }
+
     public static List<ServerPlayer> viewers(ServerLevel level, ManagedSyncBlockEntity source) {
         if (level.players().isEmpty()) return List.of();
         var cache = CURRENT.get();
@@ -34,12 +42,9 @@ public final class MachineObservers {
             cache.reset();
             cache.level = level;
             for (var player : level.players()) {
-                if (player.containerMenu instanceof ModularUIContainerMenu menu &&
-                        menu.uiHolder instanceof MachineUIHolder holder) {
-                    var machine = holder.getMachine();
-                    if (machine != null)
-                        cache.menus.computeIfAbsent(machine, ignored -> new ObjectArrayList<>(1)).add(player);
-                }
+                var machine = openMachine(player.containerMenu);
+                if (machine != null)
+                    cache.menus.computeIfAbsent(machine, ignored -> new ObjectArrayList<>(1)).add(player);
             }
         }
         long pos = ChunkPos.asLong(source.getBlockPos());
