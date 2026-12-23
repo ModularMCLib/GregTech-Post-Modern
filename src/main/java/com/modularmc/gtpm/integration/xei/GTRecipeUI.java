@@ -12,6 +12,7 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
@@ -125,6 +126,15 @@ public final class GTRecipeUI {
 
     private static final int TEXT_X = 3;
     private static final int LINE_HEIGHT = GTRecipeXEIHelper.LINE_HEIGHT;
+    // Minecraft's chat colors assume a dark background. Keep the voltage hues legible on both surfaces.
+    private static final int[] LIGHT_TIERS = {
+            0x45474B, 0x414851, 0x006583, 0x9A5100, 0x773D92, 0x1D4199, 0xA23178, 0xA32329,
+            0x006869, 0x77131B, 0x1D6723, 0x16531C, 0x856000, 0x2049A0, 0xA31D1D
+    };
+    private static final int[] DARK_TIERS = {
+            0xACB4C0, 0xD0D5D8, 0x55FFFF, 0xFFAA00, 0xDA8EFA, 0x859CFF, 0xFF8AFF, 0xFF6666,
+            0x7ED6EC, 0xFF7777, 0x7DFF8A, 0x62DE83, 0xFFFF65, 0x9DABFF, 0xFF6666
+    };
 
     private GTRecipeUI() {}
 
@@ -228,6 +238,8 @@ public final class GTRecipeUI {
 
         private UI createUI() {
             root = new UIElement();
+            root.style(style -> style.backgroundTexture(GuiTextures.colorRect(
+                    OreTexture.isDark() ? 0xFF282F3C : 0xFFC6C6C6)));
             root.layout(layout -> {
                 layout.positionType(TaffyPosition.ABSOLUTE);
                 layout.width(rootSize.width());
@@ -279,7 +291,7 @@ public final class GTRecipeUI {
             long eu = RecipeHelper.getRealEUtWithIO(recipe);
             for (Component text : GTRecipeXEIHelper.getRecipeParaText(recipe, recipe.duration, eu)) {
                 textsY += LINE_HEIGHT;
-                GTLabelElement label = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X, true);
+                GTLabelElement label = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X);
                 root.addChild(label);
                 recipeParaTexts.add(label);
             }
@@ -291,7 +303,7 @@ public final class GTRecipeUI {
                 Component text = Component.translatable(eu > 0 ? "gtpm.recipe.eu" : "gtpm.recipe.eu_inverted",
                         FormattingUtil.formatNumber2Places(minAmperage), GTValues.VN[minVoltageTier])
                         .withStyle(ChatFormatting.UNDERLINE);
-                recipeVoltageText = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X, true);
+                recipeVoltageText = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X);
                 recipeVoltageTooltipEUt = Math.abs(eu);
                 recipeVoltageText.addEventListener(UIEvents.HOVER_TOOLTIPS,
                         event -> event.hoverTooltips = new HoverTooltips(List.of(createRecipeVoltageTooltip()), null,
@@ -308,9 +320,7 @@ public final class GTRecipeUI {
 
         private void addVoltageTierText(int y) {
             int x = getVoltageXOffset(tier, rootSize.width());
-            voltageTextWidget = createLabel(Component.literal(GTValues.VNF[tier]), x, y, rootSize.width() - x,
-                    false);
-            voltageTextWidget.textStyle(textStyle -> textStyle.textColor(-1).textShadow(false));
+            voltageTextWidget = createLabel(tierText(tier), x, y, rootSize.width() - x);
             root.addChild(voltageTextWidget);
 
             voltageClickArea = new UIElement();
@@ -361,7 +371,7 @@ public final class GTRecipeUI {
                 recipeParaTexts.get(i).setValue(texts.get(i));
             }
             if (voltageTextWidget != null) {
-                voltageTextWidget.setValue(Component.literal(preview.tierText()));
+                voltageTextWidget.setValue(tierText(tier));
                 int x = getVoltageXOffset(tier, rootSize.width());
                 voltageTextWidget.layout(layout -> {
                     layout.left(x);
@@ -385,7 +395,6 @@ public final class GTRecipeUI {
         private OverclockPreview calculateOverclockPreview() {
             long inputEUt = recipe.getInputEUt();
             int duration = recipe.duration;
-            String tierText = GTValues.VNF[tier];
 
             if (tier > minTier && inputEUt > 0) {
                 int overclocks = tier - minTier;
@@ -395,9 +404,8 @@ public final class GTRecipeUI {
                 var result = overclockingLogic.calculate(inputEUt, recipe.duration, overclocks, GTValues.V[tier], 0, 1);
                 duration /= result.speedFactor();
                 inputEUt *= result.powerFactor();
-                tierText = tierText.formatted(ChatFormatting.ITALIC);
             }
-            return new OverclockPreview(duration, inputEUt, tierText);
+            return new OverclockPreview(duration, inputEUt);
         }
 
         private List<Component> getVoltageTierTooltips() {
@@ -417,7 +425,12 @@ public final class GTRecipeUI {
         }
     }
 
-    private record OverclockPreview(int duration, long eut, String tierText) {}
+    private record OverclockPreview(int duration, long eut) {}
+
+    private static Component tierText(int tier) {
+        int color = (OreTexture.isDark() ? DARK_TIERS : LIGHT_TIERS)[tier];
+        return Component.literal(GTValues.VN[tier]).withColor(color);
+    }
 
     private static void addCWUInfo(UIElement root, RecipeUISize rootSize, GTRecipeDefinition recipe,
                                    List<Content> contents, boolean perTick, int[] yOffset) {
@@ -428,14 +441,14 @@ public final class GTRecipeUI {
             long cwu = CWURecipeCapability.sum(contents);
             yOffset[0] += LINE_HEIGHT;
             root.addChild(createLabel(Component.translatable("gtpm.recipe.computation_per_tick",
-                    NumberUtils.formatGrouped(cwu)), TEXT_X, yOffset[0], rootSize.width() - 2 * TEXT_X, false));
+                    NumberUtils.formatGrouped(cwu)), TEXT_X, yOffset[0], rootSize.width() - 2 * TEXT_X));
         }
         long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
         if (work > 0) {
             yOffset[0] += LINE_HEIGHT;
             root.addChild(createLabel(Component.translatable("gtpm.recipe.total_computation",
                     NumberUtils.formatGrouped(work)), TEXT_X, yOffset[0],
-                    rootSize.width() - 2 * TEXT_X, false));
+                    rootSize.width() - 2 * TEXT_X));
         }
     }
 
@@ -450,13 +463,13 @@ public final class GTRecipeUI {
                 root.addChild(createDimensionMarker(dimCondition, rootSize));
             } else {
                 yOffset += LINE_HEIGHT;
-                root.addChild(createLabel(tooltip, TEXT_X, yOffset, rootSize.width() - 2 * TEXT_X, false));
+                root.addChild(createLabel(tooltip, TEXT_X, yOffset, rootSize.width() - 2 * TEXT_X));
             }
         }
         for (var dataInfo : recipe.recipeType.getDataInfos()) {
             yOffset += LINE_HEIGHT;
             root.addChild(createLabel(Component.literal(dataInfo.apply(recipe.data)), TEXT_X, yOffset,
-                    rootSize.width() - 2 * TEXT_X, false));
+                    rootSize.width() - 2 * TEXT_X));
         }
     }
 
@@ -488,14 +501,9 @@ public final class GTRecipeUI {
         return slot;
     }
 
-    private static GTLabelElement createLabel(Component text, int x, int y, int width, boolean legacyWhiteText) {
+    private static GTLabelElement createLabel(Component text, int x, int y, int width) {
         GTLabelElement label = new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text);
-        label.textStyle(textStyle -> {
-            textStyle.textWrap(TextWrap.NONE);
-            if (legacyWhiteText) {
-                textStyle.textColor(-1).textShadow(true);
-            }
-        });
+        label.textStyle(style -> style.textWrap(TextWrap.NONE).textColor(OreTexture.textColor()).textShadow(false));
         return label;
     }
 
@@ -520,10 +528,6 @@ public final class GTRecipeUI {
         String recipeId = String.valueOf(recipe.id);
         GTButtonElement button = new GTButtonElement(rootSize.width() - 18, rootSize.height() - 30, 15, 15);
         button.setText(Component.literal("ID"));
-        button.buttonStyle(style -> style
-                .baseTexture(GuiTextures.BUTTON)
-                .hoverTexture(GuiTextures.BUTTON)
-                .pressedTexture(GuiTextures.BUTTON));
         button.setOnClick(event -> Minecraft.getInstance().keyboardHandler.setClipboard(recipeId));
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
                 List.of(Component.literal("click to copy: " + recipeId)), null, null, null));
