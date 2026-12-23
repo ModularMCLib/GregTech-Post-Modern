@@ -65,12 +65,6 @@ abstract class ManagedSyncBlockEntity :
 		getSyncDataHolder().loadFields(tag, registries)
 	}
 
-	/**
-	 * Loads BE data from client update packet
-	 */
-	@MustBeInvokedByOverriders
-	open fun clientLoad(tag: CompoundTag, registries: HolderLookup.Provider) {}
-
 	final override fun handleUpdateTag(tag: CompoundTag, registries: HolderLookup.Provider) {}
 
 	final override fun onDataPacket(net: Connection, pkt: ClientboundBlockEntityDataPacket, registries: HolderLookup.Provider) {}

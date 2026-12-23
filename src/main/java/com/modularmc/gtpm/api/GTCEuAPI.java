@@ -15,8 +15,8 @@ import java.util.function.Supplier;
 
 public class GTCEuAPI {
 
-    public static final int GT_DATA_VERSION = 4;
-    public static final String NETWORK_VERSION = "26.12.23.1";
+    public static final int GT_DATA_VERSION = 5;
+    public static final String NETWORK_VERSION = "26.12.24.1";
 
     /** Will always be available */
     public static GTPM instance;
