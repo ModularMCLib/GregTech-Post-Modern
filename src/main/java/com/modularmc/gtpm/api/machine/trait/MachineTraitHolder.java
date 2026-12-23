@@ -107,6 +107,7 @@ public final class MachineTraitHolder {
         machine.getSyncDataHolder().attachRPC(trait);
 
         trait.setMachine(machine);
+        machine.onFieldWrite(true, false);
         return trait;
     }
 

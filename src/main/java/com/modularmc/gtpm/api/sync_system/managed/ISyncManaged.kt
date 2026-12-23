@@ -88,7 +88,9 @@ interface ISyncManaged {
 	 * have no parent and will be captured when attached.
 	 */
 	fun onFieldWrite(sync: Boolean, persist: Boolean) {
-		getParentSyncObject()?.onFieldWrite(sync, persist)
+		val parent = getParentSyncObject() ?: return
+		if (sync) getSyncDataHolder().requested = true
+		parent.onFieldWrite(sync, persist)
 	}
 
 	/**
@@ -102,7 +104,9 @@ interface ISyncManaged {
 	 * Function called to notify the server that this object has been updated and must be synced to clients
 	 */
 	fun markAsChanged() {
-		getParentSyncObject()?.markAsChanged()
+		val parent = getParentSyncObject() ?: return
+		getSyncDataHolder().requested = true
+		parent.markAsChanged()
 	}
 
 	companion object {

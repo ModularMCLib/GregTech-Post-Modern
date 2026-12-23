@@ -35,7 +35,6 @@ abstract class ManagedSyncBlockEntity :
 	BlockEntity,
 	ISyncManaged {
 	private var dirty = false
-	private var syncRequested = true
 	private var lastSaveRequest = Long.MIN_VALUE
 
 	constructor(info: BlockEntityCreationInfo) : super(info.type(), info.pos(), info.state())
@@ -103,7 +102,7 @@ abstract class ManagedSyncBlockEntity :
 	final override fun onFieldWrite(sync: Boolean, persist: Boolean) {
 		val serverLevel = level as? ServerLevel ?: return
 		if (isRemoved) return
-		if (sync) syncRequested = true
+		if (sync) getSyncDataHolder().requested = true
 		if (persist && lastSaveRequest != serverLevel.gameTime) {
 			lastSaveRequest = serverLevel.gameTime
 			setChanged()
@@ -116,7 +115,8 @@ abstract class ManagedSyncBlockEntity :
 	}
 
 	override fun setChanged() {
-		level?.blockEntityChanged(blockPos)
+		val serverLevel = level as? ServerLevel ?: return
+		serverLevel.chunkSource.getChunkNow(blockPos.x shr 4, blockPos.z shr 4)?.isUnsaved = true
 	}
 
 	override fun setRemoved() {
@@ -130,21 +130,20 @@ abstract class ManagedSyncBlockEntity :
 		val storage = getSyncDataHolder()
 		val full = storage.isFullSyncPending()
 		// In-place edits to foreign objects and collections may not execute a field write.
-		val scan = syncRequested || full || (serverLevel.gameTime + blockPos.hashCode()) % 20L == 0L
+		val inspect = (serverLevel.gameTime + blockPos.hashCode()) % 20L == 0L
+		val scan = storage.requested || full || inspect
 		if (!scan && !storage.hasPendingComparison && !dirty) return
 
 		val viewers = MachineObservers.viewers(serverLevel, this)
 		if (viewers.isEmpty()) {
 			storage.pauseClientUpdates()
-			syncRequested = false
 			dirty = false
 			return
 		}
 		if (!storage.comparing) {
-			syncRequested = false
-			val changes = storage.pollClientChanges(serverLevel.registryAccess(), scan)
+			val changes = storage.pollClientChanges(serverLevel.registryAccess(), scan, onlyRequested = !inspect && !dirty)
 			if (!changes.isEmpty()) {
-				for (player in viewers) MachineSyncBatch.enqueue(player, this, changes, full)
+				for (index in viewers.indices) MachineSyncBatch.enqueue(viewers[index], this, changes, full)
 				dirty = true
 			}
 		}

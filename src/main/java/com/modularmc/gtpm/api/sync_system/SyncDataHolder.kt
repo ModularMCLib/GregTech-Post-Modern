@@ -76,6 +76,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	@field:Nullable
 	private var pendingClientChanges: SyncFieldData? = null
+	internal var requested = false
 	private var resyncAll = true
 	private var comparison: SyncChanges? = null
 
@@ -191,21 +192,24 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	/** Detached work may finish on its own, but must never overwrite the next observer's full data. */
 	internal fun pauseClientUpdates() {
+		requested = false
 		comparison = null
 		pendingClientChanges = null
 		resyncAll = true
 	}
 
-	internal fun pollClientChanges(registries: RegistryAccess, scan: Boolean): SyncFieldData {
+	internal fun pollClientChanges(registries: RegistryAccess, scan: Boolean, onlyRequested: Boolean = false): SyncFieldData {
 		if (isFullSyncPending()) return serializeFullClientSyncData(registries)
 		val pending = comparison
 		val ready = if (pending == null) SyncFieldData.EMPTY else pending.result ?: return SyncFieldData.EMPTY
-		comparison = if (scan) capture(registries, full = false, reuse = pending) else null
+		comparison = if (scan) capture(registries, full = false, reuse = pending, onlyRequested = onlyRequested) else null
 		comparison?.submit()
 		return ready
 	}
 
-	private fun capture(registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean = false, reuse: SyncChanges? = null): SyncChanges? {
+	private fun capture(registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean = false, reuse: SyncChanges? = null, onlyRequested: Boolean = false): SyncChanges? {
+		if (onlyRequested && !full && !requested) return null
+		if (!readOnly) requested = false
 		var changes: SyncChanges? = null
 		val dirty = dirtySyncFields
 		for (index in clientFields.indices) {
@@ -246,12 +250,12 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				managed && value is ISyncManaged -> {
 					val child = value.getSyncDataHolder()
 					required = force || value !== last || child.isFullSyncPending()
-					current = child.capture(registries, required, readOnly) ?: if (required) SyncChanges() else continue
+					current = child.capture(registries, required, readOnly, onlyRequested = onlyRequested) ?: if (required) SyncChanges() else continue
 				}
 
 				children != null -> {
 					required = force || value !== last
-					current = captureChildren(children, registries, required, readOnly) ?: if (required) SyncChanges() else continue
+					current = captureChildren(children, registries, required, readOnly, onlyRequested) ?: if (required) SyncChanges() else continue
 				}
 
 				else -> {
@@ -287,12 +291,12 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		return changes
 	}
 
-	private fun captureChildren(children: List<ISyncManaged?>, registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean): SyncChanges? {
+	private fun captureChildren(children: List<ISyncManaged?>, registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean, onlyRequested: Boolean): SyncChanges? {
 		var changes: SyncChanges? = null
 		for (index in children.indices) {
 			val storage = children[index]?.getSyncDataHolder() ?: continue
 			val required = full || storage.isFullSyncPending()
-			val child = storage.capture(registries, required, readOnly) ?: if (full) SyncChanges() else continue
+			val child = storage.capture(registries, required, readOnly, onlyRequested = onlyRequested) ?: if (full) SyncChanges() else continue
 			val batch = changes ?: SyncChanges().also { changes = it }
 			batch.add(SyncFieldData.key(index.toString()), null, child, null, required)
 		}

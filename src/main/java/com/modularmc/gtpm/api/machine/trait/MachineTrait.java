@@ -104,12 +104,6 @@ public abstract class MachineTrait implements ISyncManaged {
         return capabilityValidator.test(side);
     }
 
-    @Override
-    public void markAsChanged() {
-        if (machine == null) return;
-        getMachine().markAsChanged();
-    }
-
     public MachineRenderState getRenderState() {
         return getMachine().getRenderState();
     }
