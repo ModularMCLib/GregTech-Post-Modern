@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
+import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 
@@ -186,10 +187,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	}
 
 	/** Full packets preserve ordering with menu/chunk opens. Subsequent scans have at most one batch in flight. */
-	fun pollClientChanges(registries: RegistryAccess): SyncFieldData = pollClientChanges(registries, true)
-
-	internal val hasPendingComparison: Boolean get() = comparison != null
-	internal val comparing: Boolean get() = comparison?.let { it.result == null && !it.failed } == true
+	fun pollClientChanges(registries: RegistryAccess): SyncFieldData = pollClientChanges(registries, inspectContents = true)
 
 	/** Detached work may finish on its own, but must never overwrite the next observer's full data. */
 	internal fun pauseClientUpdates() {
@@ -200,17 +198,17 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		resyncAll = true
 	}
 
-	internal fun pollClientChanges(registries: RegistryAccess, scan: Boolean, onlyRequested: Boolean = false): SyncFieldData {
+	internal fun pollClientChanges(registries: RegistryAccess, inspectContents: Boolean): SyncFieldData {
 		if (isFullSyncPending()) return serializeFullClientSyncData(registries)
 		val pending = comparison
 		val ready = if (pending == null) SyncFieldData.EMPTY else pending.result ?: return SyncFieldData.EMPTY
-		comparison = if (scan) capture(registries, full = false, reuse = pending, onlyRequested = onlyRequested) else null
+		comparison = capture(registries, full = false, reuse = pending, inspectContents = inspectContents)
 		comparison?.submit()
 		return ready
 	}
 
-	private fun capture(registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean = false, reuse: SyncChanges? = null, onlyRequested: Boolean = false): SyncChanges? {
-		if (onlyRequested && !full && !requested) return null
+	private fun capture(registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean = false, reuse: SyncChanges? = null, inspectContents: Boolean = true): SyncChanges? {
+		val inspect = inspectContents || requested
 		if (!readOnly) requested = false
 		var changes: SyncChanges? = null
 		val dirty = dirtySyncFields
@@ -220,8 +218,9 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val last = cachedClientValues[index]
 			val force = full || dirty?.get(index) == true
 			if (!force) {
-				if (value === last && (value == null || field.scalar)) continue
+				if (value === last && (value == null || field.scalar || (!inspect && (field.container || field.contextualCodec == null)))) continue
 				if (field.canDetach && !field.container && value == last) continue
+				if (!inspect && last === EmptyContainer && value != null) continue
 			}
 
 			@Suppress("UNCHECKED_CAST") // Typed by the field handle used above.
@@ -229,14 +228,11 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val managed = contextual === ISyncManaged.CODEC
 			if (!force && !managed && value === last && (value is Enum<*> || value is StateHolder<*, *> || contextual?.isImmutable() == true)) continue
 			val container = field.container || (!managed && (value is Map<*, *> || value is Collection<*>))
-			val empty = if (!container) {
-				false
-			} else {
-				when (value) {
-					is Collection<*> -> value.isEmpty()
-					is Map<*, *> -> value.isEmpty()
-					else -> false
-				}
+			val empty = when {
+				container && value is Collection<*> -> value.isEmpty()
+				container && value is Map<*, *> -> value.isEmpty()
+				(force || inspect) && value is ManagedStorage -> value.isEmpty
+				else -> false
 			}
 			if (!force && empty && last === EmptyContainer) continue
 
@@ -252,16 +248,17 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				managed && value is ISyncManaged -> {
 					val child = value.getSyncDataHolder()
 					required = force || value !== last || child.isFullSyncPending()
-					current = child.capture(registries, required, readOnly, onlyRequested = onlyRequested) ?: if (required) SyncChanges() else continue
+					current = child.capture(registries, required, readOnly, inspectContents = inspectContents) ?: if (required) SyncChanges() else continue
 				}
 
 				children != null -> {
 					required = force || value !== last
-					current = captureChildren(children, registries, required, readOnly, onlyRequested) ?: if (required) SyncChanges() else continue
+					current = captureChildren(children, registries, required, readOnly, inspectContents) ?: if (required) SyncChanges() else continue
 				}
 
 				else -> {
-					val owned = contextual != null && !contextual.isImmutable() && !container
+					val owned = contextual != null && !container && (contextual.tracksChanges() || value is ISyncManaged)
+					if (!owned && !inspect && !force && value === last) continue
 					if (owned && !force && value == last) {
 						val context = ContextualFieldCodec.Context(holder, field.type, value, field.fieldName, true, false, registries)
 						if (!contextual.shouldSyncField(value, context, false, false)) continue
@@ -275,7 +272,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			if (!readOnly) {
 				cachedClientValues[index] = when {
 					empty -> EmptyContainer
-					codec == null -> value
+					codec == null || container -> value
 					else -> current
 				}
 				if (current !is SyncChanges) cachedClientData[index] = current
@@ -294,12 +291,12 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		return changes
 	}
 
-	private fun captureChildren(children: List<ISyncManaged?>, registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean, onlyRequested: Boolean): SyncChanges? {
+	private fun captureChildren(children: List<ISyncManaged?>, registries: HolderLookup.Provider, full: Boolean, readOnly: Boolean, inspectContents: Boolean): SyncChanges? {
 		var changes: SyncChanges? = null
 		for (index in children.indices) {
 			val storage = children[index]?.getSyncDataHolder() ?: continue
 			val required = full || storage.isFullSyncPending()
-			val child = storage.capture(registries, required, readOnly, onlyRequested = onlyRequested) ?: if (full) SyncChanges() else continue
+			val child = storage.capture(registries, required, readOnly, inspectContents = inspectContents) ?: if (full) SyncChanges() else continue
 			val batch = changes ?: SyncChanges().also { changes = it }
 			batch.add(SyncFieldData.key(index.toString()), null, child, null, required)
 		}

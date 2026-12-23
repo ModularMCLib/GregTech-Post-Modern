@@ -67,6 +67,14 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
     }
 
     @Override
+    public boolean isEmpty() {
+        for (int i = 0; i < stacks.size(); i++) {
+            if (!stacks.get(i).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    @Override
     public void onContentsChanged(int slot) {
         notifyChange();
     }

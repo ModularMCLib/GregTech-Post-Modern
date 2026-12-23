@@ -24,6 +24,9 @@ interface ContextualFieldCodec<T> {
 	 */
 	fun indexedChildren(value: T): List<@JvmWildcard ISyncManaged?>? = null
 
+	/** Return true for a codec that maintains its own deltas and must be polled while observed. */
+	fun tracksChanges(): Boolean = false
+
 	fun shouldSyncField(value: T, context: Context<T>, fullSync: Boolean, manuallyDirty: Boolean): Boolean {
 		if (!context.isClientSync || value !is ISyncManaged) return fullSync || manuallyDirty
 		if (fullSync || manuallyDirty) {

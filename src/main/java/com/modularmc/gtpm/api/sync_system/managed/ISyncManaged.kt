@@ -83,7 +83,7 @@ interface ISyncManaged {
 	fun getParentSyncObject(): ISyncManaged?
 
 	/**
-	 * Called by the build-generated writer after a changed assignment on the owning game thread.
+	 * Reports a committed content or network change on the owning game thread.
 	 * Notifications reach the root without forcing a field into the next delta. Detached children
 	 * have no parent and will be captured when attached.
 	 */

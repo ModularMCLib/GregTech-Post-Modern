@@ -167,24 +167,19 @@ abstract class ManagedSyncBlockEntity :
 	open fun serverTick() {
 		val serverLevel = level as? ServerLevel ?: return
 		val storage = getSyncDataHolder()
-		val full = storage.isFullSyncPending()
-		// In-place edits to foreign objects and collections may not execute a field write.
-		val inspect = (serverLevel.gameTime + blockPos.hashCode()) % 20L == 0L
-		val scan = storage.requested || full || inspect
-		if (!scan && !storage.hasPendingComparison && !dirty) return
-
 		val viewers = MachineObservers.viewers(serverLevel, this)
 		if (viewers.isEmpty()) {
 			storage.pauseClientUpdates()
 			dirty = false
 			return
 		}
-		if (!storage.comparing) {
-			val changes = storage.pollClientChanges(serverLevel.registryAccess(), scan, onlyRequested = !inspect && !dirty)
-			if (!changes.isEmpty()) {
-				for (index in viewers.indices) MachineSyncBatch.enqueue(viewers[index], this, changes, full)
-				dirty = true
-			}
+		// Compare simple values directly. Only inspect escaped mutable contents periodically.
+		val inspect = (serverLevel.gameTime + blockPos.hashCode()) % 20L == 0L
+		val full = storage.isFullSyncPending()
+		val changes = storage.pollClientChanges(serverLevel.registryAccess(), inspect)
+		if (!changes.isEmpty()) {
+			for (index in viewers.indices) MachineSyncBatch.enqueue(viewers[index], this, changes, full)
+			dirty = true
 		}
 		if (dirty) {
 			serverLevel.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)

@@ -200,6 +200,11 @@ public final class RecipeSchedule {
             }
 
             @Override
+            public boolean tracksChanges() {
+                return true;
+            }
+
+            @Override
             public boolean shouldSyncField(RecipeSchedule value, Context<RecipeSchedule> context, boolean fullSync,
                                            boolean manuallyDirty) {
                 boolean dirty = value.changed;
