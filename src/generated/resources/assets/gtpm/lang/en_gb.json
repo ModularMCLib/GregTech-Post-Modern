@@ -1918,6 +1918,7 @@
     "config.gtpm.option.tungstensteelBoilerHeatSpeed": "tungstensteelBoilerHeatSpeed",
     "config.gtpm.option.tungstensteelBoilerMaxTemperature": "tungstensteelBoilerMaxTemperature",
     "config.gtpm.option.type": "type",
+    "config.gtpm.option.uiTheme": "uiTheme",
     "config.gtpm.option.universalHazards": "universalHazards",
     "config.gtpm.option.updateIntervals": "updateIntervals",
     "config.gtpm.option.useVBO": "useVBO",
