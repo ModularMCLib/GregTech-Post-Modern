@@ -61,6 +61,8 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,7 +79,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -92,6 +96,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -288,8 +293,24 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
+    public static void onChunkSaved(ChunkDataEvent.Save event) {
+        var source = event.getChunk();
+        if (source instanceof ImposterProtoChunk proto) source = proto.getWrapped();
+        if (!(source instanceof LevelChunk chunk)) return;
+        var entities = chunk.getBlockEntities();
+        if (entities.isEmpty()) return;
+        for (var entry : event.getData().getList("block_entities", Tag.TAG_COMPOUND)) {
+            var tag = (CompoundTag) entry;
+            if (entities.get(BlockEntity.getPosFromTag(tag)) instanceof ManagedSyncBlockEntity machine) {
+                machine.rememberStoredContents(tag);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void multiblockChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
+            ManagedSyncBlockEntity.checkStoredContents(chunk);
             MultiblockWorldSavedData.getOrCreate(level).clearChunkIndex(chunk);
         }
     }

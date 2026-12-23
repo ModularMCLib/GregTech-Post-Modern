@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.chunk.LevelChunk
 import net.neoforged.neoforge.network.PacketDistributor
 
 import org.jetbrains.annotations.MustBeInvokedByOverriders
@@ -36,6 +37,8 @@ abstract class ManagedSyncBlockEntity :
 	ISyncManaged {
 	private var dirty = false
 	private var lastSaveRequest = Long.MIN_VALUE
+	private var storedContents: ByteArray? = null
+	private var loadingFields = false
 
 	constructor(info: BlockEntityCreationInfo) : super(info.type(), info.pos(), info.state())
 
@@ -62,7 +65,39 @@ abstract class ManagedSyncBlockEntity :
 	@MustBeInvokedByOverriders
 	override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
 		super.loadAdditional(tag, registries)
-		getSyncDataHolder().loadFields(tag, registries)
+		loadingFields = true
+		try {
+			getSyncDataHolder().loadFields(tag, registries)
+			rememberStoredContents(tag)
+		} finally {
+			loadingFields = false
+		}
+	}
+
+	/** Only actual chunk serialization and load advance this baseline. Other callers may copy a BE at any time. */
+	fun rememberStoredContents(tag: CompoundTag) {
+		storedContents = tag.getByteArray(SAVED_FIELDS)
+	}
+
+	private fun storedContentsChanged(registries: HolderLookup.Provider): Boolean {
+		val previous = storedContents ?: return true
+		val data = getSyncDataHolder().serializeToSaveFieldData(registries)
+		return if (data.isEmpty()) previous.isNotEmpty() else !previous.contentEquals(data.toBytes())
+	}
+
+	companion object {
+		/** Check escaping references at world-save and unload boundaries only, independently of viewers. */
+		@JvmStatic
+		fun checkStoredContents(chunk: LevelChunk) {
+			if (chunk.isUnsaved) return
+			val level = chunk.level as? ServerLevel ?: return
+			for (entity in chunk.blockEntities.values) {
+				if (entity is ManagedSyncBlockEntity && entity.storedContentsChanged(level.registryAccess())) {
+					chunk.isUnsaved = true
+					return
+				}
+			}
+		}
 	}
 
 	final override fun handleUpdateTag(tag: CompoundTag, registries: HolderLookup.Provider) {}
@@ -94,22 +129,32 @@ abstract class ManagedSyncBlockEntity :
 	}
 
 	final override fun onFieldWrite(sync: Boolean, persist: Boolean) {
-		if (level !is ServerLevel || isRemoved) return
+		val world = level as? ServerLevel ?: return
+		if (isRemoved || loadingFields) return
 		if (sync) getSyncDataHolder().requested = true
-		if (persist) setChanged()
+		if (persist) requestSave(world)
 	}
 
 	final override fun markAsChanged() {
+		if (loadingFields) return
 		dirty = true
 		onFieldWrite(sync = true, persist = true)
 	}
 
+	// Explicit vanilla calls also notify surrounding blocks, even after another write in this tick.
 	override fun setChanged() {
-		val serverLevel = level as? ServerLevel ?: return
+		if (loadingFields) return
+		val world = level ?: return
+		if (world is ServerLevel) requestSave(world) else world.blockEntityChanged(blockPos)
+		if (!blockState.isAir) world.updateNeighbourForOutputSignal(blockPos, blockState.block)
+	}
+
+	private fun requestSave(serverLevel: ServerLevel) {
 		val tick = serverLevel.gameTime
 		if (lastSaveRequest == tick) return
 		val chunk = serverLevel.chunkSource.getChunkNow(blockPos.x shr 4, blockPos.z shr 4) ?: return
 		chunk.isUnsaved = true
+		storedContents = null
 		lastSaveRequest = tick
 	}
 

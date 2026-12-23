@@ -9,7 +9,7 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.Tag
 import net.minecraft.world.level.saveddata.SavedData
 
-private val SAVED_FIELDS = "${GTPM.MOD_ID}_sync_data"
+internal val SAVED_FIELDS = "${GTPM.MOD_ID}_sync_data"
 
 // Vanilla owns the outer tag. Nested field values use the same byte format as SyncFieldData.
 internal fun SyncDataHolder.saveFields(tag: CompoundTag, registries: HolderLookup.Provider) {

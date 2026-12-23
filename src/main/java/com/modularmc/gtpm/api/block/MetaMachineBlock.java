@@ -334,6 +334,11 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     @Override
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
     public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return 0;

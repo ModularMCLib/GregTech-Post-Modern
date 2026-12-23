@@ -13,6 +13,7 @@ import com.modularmc.gtpm.common.machine.trait.EnvironmentalExplosionTrait;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 
 import lombok.Getter;
@@ -28,6 +29,7 @@ public class TieredEnergyMachine extends MetaMachine implements ITieredMachine {
     public final NotifiableEnergyContainer energyContainer;
     @Getter
     protected final EnvironmentalExplosionTrait environmentalExplosionTrait;
+    private int comparatorSignal;
 
     public TieredEnergyMachine(BlockEntityCreationInfo info,
                                NotifiableEnergyContainer energyContainer) {
@@ -38,6 +40,7 @@ public class TieredEnergyMachine extends MetaMachine implements ITieredMachine {
                                Function<TieredEnergyMachine, NotifiableEnergyContainer> energyContainer) {
         super(info);
         this.energyContainer = attachTrait(energyContainer.apply(this));
+        this.energyContainer.addChangedListener(this::updateComparator);
         int tier = getTier();
         environmentalExplosionTrait = attachTrait(new EnvironmentalExplosionTrait(tier, tier * 10,
                 () -> this.energyContainer.getEnergyStored() > 0));
@@ -58,6 +61,20 @@ public class TieredEnergyMachine extends MetaMachine implements ITieredMachine {
     //////////////////////////////////////
     // ********** MISC ***********//
     //////////////////////////////////////
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        comparatorSignal = getAnalogOutputSignal();
+    }
+
+    private void updateComparator() {
+        if (!(getLevel() instanceof ServerLevel level)) return;
+        int signal = getAnalogOutputSignal();
+        if (signal == comparatorSignal) return;
+        comparatorSignal = signal;
+        level.updateNeighbourForOutputSignal(getBlockPos(), getBlockState().getBlock());
+    }
+
     @Override
     public int getAnalogOutputSignal() {
         long energyStored = energyContainer.getEnergyStored();

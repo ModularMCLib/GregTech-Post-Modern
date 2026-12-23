@@ -279,12 +279,12 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     public void addProxy(MEPatternBufferProxyPartMachine proxy) {
-        if (proxies.add(proxy.getBlockPos())) setChanged();
+        if (proxies.add(proxy.getBlockPos())) onFieldWrite(false, true);
         proxyMachines.add(proxy);
     }
 
     public void removeProxy(MEPatternBufferProxyPartMachine proxy) {
-        if (proxies.remove(proxy.getBlockPos())) setChanged();
+        if (proxies.remove(proxy.getBlockPos())) onFieldWrite(false, true);
         proxyMachines.remove(proxy);
     }
 
@@ -309,7 +309,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 stalePositions.add(pos);
             }
         }
-        if (proxies.removeAll(stalePositions)) setChanged();
+        if (proxies.removeAll(stalePositions)) onFieldWrite(false, true);
         proxyMachines.clear();
         proxyMachines.addAll(resolvedProxies);
         return Collections.unmodifiableSet(proxyMachines);
@@ -561,7 +561,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         public void onContentsChanged() {
             itemStacks = null;
             fluidStacks = null;
-            setChanged();
+            onFieldWrite(false, true);
             onContentsChanged.run();
         }
 
