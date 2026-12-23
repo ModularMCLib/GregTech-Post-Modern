@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.api.transfer.item;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage;
 
@@ -24,8 +23,8 @@ import java.util.function.Predicate;
 public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity, ManagedStorage {
 
     static {
-        ContextualFieldCodec<CustomItemStackHandler> codec = CustomItemStackHandler::codec;
-        FieldCodecs.registerContextual(CustomItemStackHandler.class, codec);
+        FieldCodecs.registerContextual(CustomItemStackHandler.class, context -> context.currentValue().codec(),
+                handler -> handler.isEmpty() ? handler.stacks.size() : null);
     }
 
     @Getter
@@ -126,10 +125,6 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
             Block.popResource(world, pos, stack);
         }
         clear();
-    }
-
-    public static Codec<CustomItemStackHandler> codec(ContextualFieldCodec.Context<CustomItemStackHandler> context) {
-        return context.currentValue().codec();
     }
 
     public Codec<CustomItemStackHandler> codec() {

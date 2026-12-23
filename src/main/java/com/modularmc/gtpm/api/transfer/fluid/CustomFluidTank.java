@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.transfer.fluid;
 
-import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage;
 
@@ -17,8 +16,8 @@ import java.util.function.Predicate;
 public class CustomFluidTank extends FluidTank implements IFluidHandlerModifiable, ManagedStorage {
 
     static {
-        ContextualFieldCodec<CustomFluidTank> codec = CustomFluidTank::codec;
-        FieldCodecs.registerContextual(CustomFluidTank.class, codec);
+        FieldCodecs.registerContextual(CustomFluidTank.class, context -> context.currentValue().codec(),
+                handler -> handler.isEmpty() ? Boolean.TRUE : null);
     }
 
     @Getter
@@ -55,10 +54,6 @@ public class CustomFluidTank extends FluidTank implements IFluidHandlerModifiabl
     public void setFluid(FluidStack stack) {
         super.setFluid(stack);
         this.onContentsChanged();
-    }
-
-    public static Codec<CustomFluidTank> codec(ContextualFieldCodec.Context<CustomFluidTank> context) {
-        return context.currentValue().codec();
     }
 
     public Codec<CustomFluidTank> codec() {

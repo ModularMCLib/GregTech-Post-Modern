@@ -19,6 +19,12 @@ interface ContextualFieldCodec<T> {
 	fun isImmutable(): Boolean = false
 
 	/**
+	 * Called on the game thread at save boundaries with a non-null field. Return an immutable value
+	 * covering all persisted state, or null to compare the serialized bytes. Do not consume deltas.
+	 */
+	fun savedValue(value: T): Any? = if (isImmutable()) value else null
+
+	/**
 	 * Read on the owner thread. Positions are wire keys, so an omitted child leaves a null slot.
 	 * A null list means this codec handles the entire value itself.
 	 */

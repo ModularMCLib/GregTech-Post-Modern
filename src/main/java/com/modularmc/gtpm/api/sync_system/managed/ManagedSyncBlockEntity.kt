@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
 import net.neoforged.neoforge.network.PacketDistributor
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.jetbrains.annotations.Nullable
 
@@ -37,7 +38,8 @@ abstract class ManagedSyncBlockEntity :
 	ISyncManaged {
 	private var dirty = false
 	private var lastSaveRequest = Long.MIN_VALUE
-	private var storedContents: ByteArray? = null
+	private var storedContents: Any? = null
+	private var pendingSave: Pair<ByteArray, ObjectArrayList<Any?>>? = null
 	private var loadingFields = false
 
 	constructor(info: BlockEntityCreationInfo) : super(info.type(), info.pos(), info.state())
@@ -56,7 +58,10 @@ abstract class ManagedSyncBlockEntity :
 	final override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
 		lastSaveRequest = Long.MIN_VALUE
 		super.saveAdditional(tag, registries)
-		getSyncDataHolder().saveFields(tag, registries)
+		val storage = getSyncDataHolder()
+		val values = storage.savedValues()
+		storage.saveFields(tag, registries)
+		pendingSave = values?.let { tag.getByteArray(SAVED_FIELDS) to it }
 	}
 
 	/**
@@ -67,20 +72,25 @@ abstract class ManagedSyncBlockEntity :
 		super.loadAdditional(tag, registries)
 		loadingFields = true
 		try {
-			getSyncDataHolder().loadFields(tag, registries)
-			rememberStoredContents(tag)
+			val storage = getSyncDataHolder()
+			storage.loadFields(tag, registries)
+			storedContents = storage.savedValues() ?: tag.getByteArray(SAVED_FIELDS)
+			pendingSave = null
 		} finally {
 			loadingFields = false
 		}
 	}
 
-	/** Only actual chunk serialization and load advance this baseline. Other callers may copy a BE at any time. */
+	/** Only accept values captured with this chunk's actual bytes. Other callers may copy a BE at any time. */
 	fun rememberStoredContents(tag: CompoundTag) {
-		storedContents = tag.getByteArray(SAVED_FIELDS)
+		val bytes = tag.getByteArray(SAVED_FIELDS)
+		storedContents = pendingSave?.takeIf { it.first === bytes }?.second ?: bytes
+		pendingSave = null
 	}
 
 	private fun storedContentsChanged(registries: HolderLookup.Provider): Boolean {
 		val previous = storedContents ?: return true
+		if (previous !is ByteArray) return previous != getSyncDataHolder().savedValues()
 		val data = getSyncDataHolder().serializeToSaveFieldData(registries)
 		return if (data.isEmpty()) previous.isNotEmpty() else !previous.contentEquals(data.toBytes())
 	}

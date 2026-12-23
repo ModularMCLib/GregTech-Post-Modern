@@ -161,6 +161,27 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		serializeToSaveFieldData(registries)
 	}
 
+	/** Fall back to the actual serialized bytes if any field lacks an immutable comparison value. */
+	internal fun savedValues(): ObjectArrayList<Any?>? {
+		val values = ObjectArrayList<Any?>(syncData.savedFields.size + 1)
+		values.add(holder.javaClass)
+		for (field in syncData.savedFields) {
+			val value = field.read(holder)
+
+			@Suppress("UNCHECKED_CAST") // The field's declared type selects its contextual codec.
+			val codec = field.contextualCodec as ContextualFieldCodec<Any>?
+			values.add(
+				when {
+					value == null -> null
+					codec != null -> codec.savedValue(value) ?: return null
+					field.scalar -> value
+					else -> return null
+				},
+			)
+		}
+		return values
+	}
+
 	fun serializeToSaveFieldData(registries: HolderLookup.Provider): SyncFieldData {
 		val builder = SyncFieldData.builder()
 		for (field in syncData.getServerSaveFields()) {

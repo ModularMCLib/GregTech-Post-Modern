@@ -181,6 +181,19 @@ object FieldCodecs {
 		return mostSpecific(clazz, CONTEXTUAL_REGISTERED)
 	}
 
+	/** Bind a contextual codec and its immutable save comparison together when registering the field type. */
+	@JvmStatic
+	fun <T : Any> registerContextual(type: Class<T>, factory: (ContextualFieldCodec.Context<T>) -> Codec<T>, comparison: (T) -> Any?) {
+		registerContextual(
+			type,
+			object : ContextualFieldCodec<T> {
+				override fun codec(context: ContextualFieldCodec.Context<T>): Codec<T> = factory(context)
+
+				override fun savedValue(value: T): Any? = comparison(value)
+			},
+		)
+	}
+
 	@JvmStatic
 	fun registerContextual(type: Type, codec: ContextualFieldCodec<*>) {
 		CONTEXTUAL_REGISTERED.putIfAbsent(type, codec)
@@ -252,8 +265,15 @@ object FieldCodecs {
 
 	@Suppress("UNCHECKED_CAST") // Array element nulls use the same optional slots as other containers.
 	private fun makeContextualArrayCodec(componentType: Class<*>): ContextualFieldCodec<*>? {
-		if (getContextual(componentType) == null) return null
+		val element = getContextual(componentType) as ContextualFieldCodec<Any>? ?: return null
 		return object : ContextualFieldCodec<Any> {
+			override fun savedValue(value: Any): Any? {
+				if (value !is Array<*>) return null
+				val values = ObjectArrayList<Any?>(value.size)
+				for (entry in value) values.add(if (entry == null) null else element.savedValue(entry) ?: return null)
+				return values
+			}
+
 			override fun codec(context: ContextualFieldCodec.Context<Any>): Codec<Any> = sequenceCodec { index ->
 				val current = context.currentValue?.takeIf { index < ReflectArray.getLength(it) }?.let { ReflectArray.get(it, index) }
 				nullable(elementCodec(componentType, current, context, "${context.fieldName}[$index]") as Codec<Any>)

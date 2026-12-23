@@ -38,6 +38,11 @@ public final class MachineTraitHolder {
         }
 
         @Override
+        public @Nullable Object savedValue(MachineTraitHolder holder) {
+            return holder.traitsToSave.isEmpty() ? List.of() : null;
+        }
+
+        @Override
         public List<@Nullable MachineTrait> indexedChildren(MachineTraitHolder holder) {
             return holder.clientTraits();
         }

@@ -111,6 +111,8 @@ interface ISyncManaged {
 
 	companion object {
 		val CODEC: ContextualFieldCodec<ISyncManaged> = object : ContextualFieldCodec<ISyncManaged> {
+			override fun savedValue(value: ISyncManaged): Any? = value.getSyncDataHolder().savedValues()
+
 			override fun codec(context: ContextualFieldCodec.Context<ISyncManaged>): Codec<ISyncManaged> = SyncFieldData.CODEC.xmap(
 				{ data ->
 					val value = context.currentValue ?: FieldCodecs.create(requireNotNull(context.type.classValue)) as ISyncManaged
