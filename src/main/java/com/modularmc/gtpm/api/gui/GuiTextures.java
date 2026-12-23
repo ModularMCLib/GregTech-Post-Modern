@@ -168,7 +168,7 @@ public class GuiTextures {
     public static final ResourceTexture BUTTON_ALLOW_IMPORT_EXPORT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_allow_import_export.png");
     public static final ResourceTexture BUTTON_BLACKLIST = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_blacklist.png");
+            "gtpm:textures/gui/ore/icon/blacklist.png");
     public static final ResourceTexture BUTTON_CHUNK_MODE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_chunk_mode.png");
     public static final ResourceTexture BUTTON_CLEAR_GRID = new ResourceTexture(
@@ -176,30 +176,31 @@ public class GuiTextures {
     public static final ResourceTexture BUTTON_FILTER_DAMAGE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_filter_damage.png");
     public static final ResourceTexture BUTTON_DISTINCT_BUSES = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_distinct_buses.png");
+            "gtpm:textures/gui/ore/icon/distinct_buses.png");
     public static final ResourceTexture BUTTON_POWER = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_power.png");
+            "gtpm:textures/gui/ore/icon/power.png");
     public static final ResourceTexture BUTTON_BATCH = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_batch.png");
+            "gtpm:textures/gui/ore/icon/batch.png");
     public static final ResourceTexture BUTTON_FILTER_NBT = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_filter_nbt.png");
+            "gtpm:textures/gui/ore/icon/filter_nbt.png");
     public static final ResourceTexture BUTTON_FLUID_OUTPUT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_fluid_output_overlay.png");
     public static final ResourceTexture BUTTON_ITEM_OUTPUT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_item_output_overlay.png");
-    public static final ResourceTexture BUTTON_LOCK = new ResourceTexture("gtpm:textures/gui/widget/button_lock.png");
+    public static final ResourceTexture BUTTON_LOCK = new ResourceTexture("gtpm:textures/gui/ore/icon/lock.png");
+    public static final ResourceTexture BUTTON_UNLOCK = new ResourceTexture("gtpm:textures/gui/ore/icon/unlock.png");
     public static final ResourceTexture BUTTON_VOID = new ResourceTexture("gtpm:textures/gui/widget/button_void.png");
     public static final ResourceTexture BUTTON_VOID_PARTIAL = new ResourceTexture(
             "gtpm:textures/gui/widget/button_void_partial.png");
     public static final ResourceTexture BUTTON_VOID_MULTIBLOCK = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_void_multiblock.png");
+            "gtpm:textures/gui/ore/icon/void_multiblock.png");
     public static final ResourceTexture BUTTON_LEFT = new ResourceTexture("gtpm:textures/gui/widget/left.png");
     public static final ResourceTexture BUTTON_PUBLIC_PRIVATE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_public_private.png");
     public static final ResourceTexture BUTTON_CHECK = new ResourceTexture(
             "gtpm:textures/gui/widget/button_check.png");
     public static final ResourceTexture BUTTON_STRUCTURE_CHECK = new ResourceTexture(
-            "gtpm:textures/gui/widget/structure_check.png");
+            "gtpm:textures/gui/ore/icon/structure_check.png");
     public static final ResourceTexture BUTTON_LIST = new ResourceTexture(
             "gtpm:textures/gui/widget/button_list.png");
     public static final ResourceTexture BUTTON_RIGHT = new ResourceTexture("gtpm:textures/gui/widget/right.png");
