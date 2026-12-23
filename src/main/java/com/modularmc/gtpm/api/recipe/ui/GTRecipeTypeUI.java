@@ -377,7 +377,13 @@ public class GTRecipeTypeUI {
                     recipeType.registryName);
         }
 
-        if (!isXEI && GTPM.MODS.isAnyRecipeViewerLoaded()) {
+        if (isXEI) {
+            // A preview wraps to the next cycle. Interpolating across that jump makes the bar run backwards.
+            progressElements.stream().flatMap(UIElement::selfAndAllChildren)
+                    .filter(GTProgressBarElement.class::isInstance)
+                    .map(GTProgressBarElement.class::cast)
+                    .forEach(bar -> bar.getProgressBarStyle().interpolate(false));
+        } else if (GTPM.MODS.isAnyRecipeViewerLoaded()) {
             progressElements.forEach(this::addRecipeViewerButton);
         }
 
