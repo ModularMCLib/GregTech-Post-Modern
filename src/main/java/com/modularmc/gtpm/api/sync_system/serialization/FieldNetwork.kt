@@ -36,20 +36,24 @@ internal object FieldNetwork {
 	val intList = ints.map<IntList>(IntArrayList::wrap, IntList::toIntArray)
 	val longList = longs.map<LongList>(LongArrayList::wrap, LongList::toLongArray)
 
-	fun <T : Any> encode(stream: StreamCodec<RegistryFriendlyByteBuf, T>, value: T, lookup: HolderLookup.Provider): ByteArray {
+	fun <T : Any> encode(stream: StreamCodec<RegistryFriendlyByteBuf, T>, value: T, lookup: HolderLookup.Provider): ByteArray = write(lookup) { stream.encode(it, value) }
+
+	inline fun write(lookup: HolderLookup.Provider, write: (RegistryFriendlyByteBuf) -> Unit): ByteArray {
 		val buffer = RegistryFriendlyByteBuf(Unpooled.buffer(64), lookup as RegistryAccess, ConnectionType.NEOFORGE)
 		return try {
-			stream.encode(buffer, value)
+			write(buffer)
 			ByteArray(buffer.readableBytes()).also { buffer.readBytes(it) }
 		} finally {
 			buffer.release()
 		}
 	}
 
-	fun <T : Any> decode(stream: StreamCodec<RegistryFriendlyByteBuf, T>, bytes: ByteArray, lookup: HolderLookup.Provider): T {
+	fun <T : Any> decode(stream: StreamCodec<RegistryFriendlyByteBuf, T>, bytes: ByteArray, lookup: HolderLookup.Provider): T = read(bytes, lookup, stream::decode)
+
+	inline fun <T> read(bytes: ByteArray, lookup: HolderLookup.Provider, read: (RegistryFriendlyByteBuf) -> T): T {
 		val buffer = RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), lookup as RegistryAccess, ConnectionType.NEOFORGE)
 		return try {
-			val value = stream.decode(buffer)
+			val value = read(buffer)
 			if (buffer.isReadable) throw DecoderException("Trailing bytes in sync field")
 			value
 		} finally {

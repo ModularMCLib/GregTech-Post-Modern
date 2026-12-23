@@ -11,12 +11,14 @@ import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 
-import com.mojang.datafixers.util.Either
 import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
+import io.netty.handler.codec.DecoderException
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.nio.ByteBuffer
+import java.util.BitSet
 import java.util.Optional
 
 import java.util.Map.copyOf as immutableCopyOf
@@ -29,11 +31,13 @@ import java.util.Map.copyOf as immutableCopyOf
 private typealias StoredFields = Map<ResourceLocation, Optional<Dynamic<*>>>
 internal typealias PackedFields = Object2ObjectLinkedOpenHashMap<ResourceLocation, Optional<ByteArray>>
 
-class SyncFieldData private constructor(private val stored: StoredFields?, private val packed: PackedFields?, private val deferred: Lazy<SyncFieldData>?) {
+class SyncFieldData private constructor(private val stored: StoredFields?, private val packed: PackedFields?, private val deferred: Lazy<SyncFieldData>?, private val changedElements: Set<ResourceLocation>? = null) {
 	constructor(fields: Map<ResourceLocation, @JvmSuppressWildcards Optional<Dynamic<*>>>) : this(immutableCopyOf(fields), null, null)
 	internal constructor(changes: SyncChanges) : this(null, null, lazy(LazyThreadSafetyMode.PUBLICATION, changes::encode))
 
 	internal val network: PackedFields? get() = packed ?: deferred?.value?.packed
+
+	internal val patches: Set<ResourceLocation>? get() = deferred?.value?.changedElements ?: changedElements
 
 	@get:JvmName("fields")
 	val fields: Map<ResourceLocation, *> get() = stored ?: network!!
@@ -61,6 +65,7 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 	fun <T : Any> read(key: ResourceLocation, codec: Codec<T>, registries: HolderLookup.Provider): T? {
 		if (stored == null) {
 			val bytes = network!![key]?.orElse(null) ?: return null
+			if (patches?.contains(key) == true) throw DecoderException("Element update for $key requires the current field")
 			if (codec === CODEC) {
 				@Suppress("UNCHECKED_CAST") // The caller requested this exact nested field type.
 				return fromBytes(bytes) as T
@@ -131,13 +136,49 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 			ResourceLocation.STREAM_CODEC,
 			ByteBufCodecs.optional(ByteBufCodecs.BYTE_ARRAY),
 		)
-		private val STREAM: StreamCodec<RegistryFriendlyByteBuf, SyncFieldData> = ByteBufCodecs.either(entries, FieldOps.stream(persisted))
-			.map({ it.map(::packed, { value -> value }) }, { data ->
-				val fields = if (data === EMPTY) PackedFields(0) else data.network
-				if (fields == null) Either.right(data) else Either.left(fields)
-			})
+		private val saved = FieldOps.stream(persisted)
+		private const val STORED = 0
+		private const val VALUES = 1
+		private const val ELEMENTS = 2
 
-		internal fun packed(fields: PackedFields): SyncFieldData = if (fields.isEmpty()) EMPTY else SyncFieldData(null, fields, null)
+		// Only batches containing element updates need a mask. Bits follow field insertion order.
+		private val STREAM = StreamCodec.of<RegistryFriendlyByteBuf, SyncFieldData>(
+			{ buffer, data ->
+				val fields = if (data === EMPTY) PackedFields(0) else data.network
+				val patches = data.patches
+				if (fields == null) {
+					buffer.writeByte(STORED)
+					saved.encode(buffer, data)
+				} else {
+					buffer.writeByte(if (patches == null) VALUES else ELEMENTS)
+					entries.encode(buffer, fields)
+					if (patches != null) {
+						val mask = BitSet(fields.size)
+						fields.keys.forEachIndexed { index, key -> if (key in patches) mask.set(index) }
+						buffer.writeFixedBitSet(mask, fields.size)
+					}
+				}
+			},
+			{ buffer ->
+				when (buffer.readUnsignedByte().toInt()) {
+					STORED -> saved.decode(buffer)
+
+					VALUES -> packed(entries.decode(buffer))
+
+					ELEMENTS -> {
+						val fields = entries.decode(buffer)
+						val mask = buffer.readFixedBitSet(fields.size)
+						val patches = ObjectOpenHashSet<ResourceLocation>(mask.cardinality())
+						fields.keys.forEachIndexed { index, key -> if (mask[index]) patches.add(key) }
+						packed(fields, patches)
+					}
+
+					else -> throw DecoderException("Unknown field encoding")
+				}
+			},
+		)
+
+		internal fun packed(fields: PackedFields, patches: Set<ResourceLocation>? = null): SyncFieldData = if (fields.isEmpty()) EMPTY else SyncFieldData(null, fields, null, patches)
 
 		@JvmStatic
 		fun fromBytes(bytes: ByteArray): SyncFieldData = FieldNetwork.decode(STREAM, bytes, RegistryAccess.EMPTY)
