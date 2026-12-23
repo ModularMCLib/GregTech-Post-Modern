@@ -22,7 +22,7 @@ import java.lang.reflect.Array as ReflectArray
 object FieldSyncHandler {
 	@JvmStatic
 	fun serializeFieldData(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, writeClientFields: Boolean, fullSync: Boolean, readOnly: Boolean = false): Dynamic<*>? {
-		val value = field.handle.get(holder) ?: return null
+		val value = field.read(holder) ?: return null
 		val codec = codec(registries, holder, field, value, writeClientFields, fullSync, readOnly = readOnly)
 		val ops = registries.createSerializationContext(FieldOps)
 		return Dynamic(ops, codec.encodeStart(ops, value).getOrThrow())
@@ -33,16 +33,16 @@ object FieldSyncHandler {
 	internal fun encodeNetwork(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, value: Any, full: Boolean, readOnly: Boolean): ByteArray {
 		field.stream?.let { return FieldNetwork.encode(it, value, registries) }
 		val context = ContextualFieldCodec.Context(holder, field.type, value, field.fieldName, true, full, registries, readOnly = readOnly)
-		val contextual = field.contextual()
+		val contextual = field.contextual
 		val stream = contextual?.stream(context) ?: FieldOps.stream(contextual?.codec(context) ?: ordinaryCodec(field))
 		return FieldNetwork.encode(stream, value, registries)
 	}
 
 	internal fun decodeNetwork(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, bytes: ByteArray, full: Boolean, parseExplicitNull: Boolean, notify: Boolean): Any {
 		field.stream?.let { return FieldNetwork.decode(it, bytes, registries) }
-		val current = field.handle.get(holder)
+		val current = field.read(holder)
 		val context = ContextualFieldCodec.Context(holder, field.type, current, field.fieldName, true, full, registries, parseExplicitNull, notify)
-		val contextual = field.contextual()
+		val contextual = field.contextual
 		contextual?.stream(context)?.let { return FieldNetwork.decode(it, bytes, registries) }
 		val codec = contextual?.codec(context) ?: ordinaryCodec(field)
 		if (contextual === ISyncManaged.CODEC || (current != null && contextual?.indexedChildren(current) != null)) {
@@ -64,7 +64,7 @@ object FieldSyncHandler {
 	@JvmOverloads
 	@JvmStatic
 	fun deserializeFieldData(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, savedValue: Dynamic<*>?, readingClientFields: Boolean, parseExplicitNull: Boolean = false, fullSync: Boolean = false, notifyUnchangedOnFullSync: Boolean = true) {
-		val current = field.handle.get(holder)
+		val current = field.read(holder)
 		val result = if (savedValue == null) {
 			null
 		} else {
@@ -80,7 +80,7 @@ object FieldSyncHandler {
 	/** Updates mutable container contents so field consumers keep their existing references. */
 	@JvmStatic
 	fun applyValue(holder: Any, field: FieldSyncData, value: Any?) {
-		val current = field.handle.get(holder)
+		val current = field.read(holder)
 		if (value === current) return
 		if (current != null && value != null && CollectionCodecs.update(current, value)) return
 		if (current != null && field.handle.varType().isArray) {
@@ -89,11 +89,8 @@ object FieldSyncHandler {
 		field.handle.set(holder, value)
 	}
 
-	@Suppress("UNCHECKED_CAST") // Field metadata binds this codec to the declared type of the current value.
-	private fun FieldSyncData.contextual() = contextualCodec as ContextualFieldCodec<Any>?
-
 	private fun codec(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, current: Any?, clientSync: Boolean, fullSync: Boolean, parseExplicitNull: Boolean = false, notifyUnchangedOnFullSync: Boolean = true, readOnly: Boolean = false): Codec<Any> =
-		field.contextual()?.codec(ContextualFieldCodec.Context(holder, field.type, current, field.fieldName, clientSync, fullSync, registries, parseExplicitNull, notifyUnchangedOnFullSync, readOnly))
+		field.contextual?.codec(ContextualFieldCodec.Context(holder, field.type, current, field.fieldName, clientSync, fullSync, registries, parseExplicitNull, notifyUnchangedOnFullSync, readOnly))
 			?: ordinaryCodec(field)
 
 	@Suppress("UNCHECKED_CAST")

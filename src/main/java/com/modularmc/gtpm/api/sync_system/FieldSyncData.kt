@@ -61,6 +61,10 @@ class FieldSyncData internal constructor(
 	@field:Nullable
 	var contextualCodec: ContextualFieldCodec<*>?
 
+	/** All calls use a value read from this field or decoded by its registered codec. */
+	@Suppress("UNCHECKED_CAST")
+	internal val contextual: ContextualFieldCodec<Any>? get() = contextualCodec as ContextualFieldCodec<Any>?
+
 	internal var stream: StreamCodec<RegistryFriendlyByteBuf, Any>? = null
 		private set
 

@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.RegistryAccess
-import net.minecraft.world.level.block.state.StateHolder
 
 import com.mojang.serialization.Dynamic
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -39,7 +38,7 @@ data class ServerFieldUpdateResult(val accepted: Boolean, val changed: Boolean, 
 class SyncDataHolder(private val holder: ISyncManaged) {
 	private val syncData: ClassSyncData = ClassSyncData.getClassData(holder.javaClass)
 	private val clientFields = syncData.getOrderedClientSyncFields()
-	private val cachedClientValues = Array<Any?>(clientFields.size) { clientFields[it].handle.get(holder) }
+	private val cachedClientValues = Array<Any?>(clientFields.size) { clientFields[it].read(holder) }
 	private val cachedClientData = arrayOfNulls<Any>(clientFields.size)
 	private val cachedServerData = arrayOfNulls<Any>(syncData.getOrderedServerUpdateFields().size)
 	private var dirtySyncFields: BitSet? = null
@@ -56,7 +55,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val storage = value.getSyncDataHolder()
 			for (child in storage.rpcChildren) if (child != null) collect(child)
 			for (field in storage.syncData.getManagedFields()) {
-				val child = field.handle.get(value)
+				val child = field.read(value)
 				if (child is ISyncManaged) collect(child)
 			}
 		}
@@ -168,8 +167,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		for (field in syncData.savedFields) {
 			val value = field.read(holder)
 
-			@Suppress("UNCHECKED_CAST") // The field's declared type selects its contextual codec.
-			val codec = field.contextualCodec as ContextualFieldCodec<Any>?
+			val codec = field.contextual
 			values.add(
 				when {
 					value == null -> null
@@ -184,7 +182,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 
 	fun serializeToSaveFieldData(registries: HolderLookup.Provider): SyncFieldData {
 		val builder = SyncFieldData.builder()
-		for (field in syncData.getServerSaveFields()) {
+		for (field in syncData.savedFields) {
 			val value = FieldSyncHandler.serializeFieldData(
 				registries,
 				holder,
@@ -238,20 +236,18 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val value = field.read(holder)
 			val last = cachedClientValues[index]
 			val force = full || dirty?.get(index) == true
+			val contextual = field.contextual
+			val container = field.container
 			if (!force) {
-				if (value === last && (value == null || field.scalar || (!inspect && (field.container || field.contextualCodec == null)))) continue
-				if (field.canDetach && !field.container && value == last) continue
+				if (value === last && (value == null || field.scalar || (!inspect && (container || contextual == null)) || contextual?.isImmutable() == true)) continue
+				if (field.canDetach && !container && value == last) continue
 				if (!inspect && last === EmptyContainer && value != null) continue
 			}
 
-			@Suppress("UNCHECKED_CAST") // Typed by the field handle used above.
-			val contextual = field.contextualCodec as ContextualFieldCodec<Any>?
 			val managed = contextual === ISyncManaged.CODEC
-			if (!force && !managed && value === last && (value is Enum<*> || value is StateHolder<*, *> || contextual?.isImmutable() == true)) continue
-			val container = field.container || (!managed && (value is Map<*, *> || value is Collection<*>))
 			val empty = when {
-				container && value is Collection<*> -> value.isEmpty()
-				container && value is Map<*, *> -> value.isEmpty()
+				value is Collection<*> -> value.isEmpty()
+				value is Map<*, *> -> value.isEmpty()
 				(force || inspect) && value is ManagedStorage -> value.isEmpty
 				else -> false
 			}
@@ -344,12 +340,9 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		val fields = syncData.getOrderedServerUpdateFields()
 		for (index in fields.indices) {
 			val field = fields[index]
-			val codec = if (field.canDetach) FieldSyncHandler.ordinaryNetwork(field) else null
-			val current = if (codec == null) {
-				field.handle.get(holder)?.let { FieldNetwork.encode(FieldSyncHandler.ordinaryNetwork(field), it, registries) }
-			} else {
-				SyncChanges.detach(field.handle.get(holder))
-			}
+			val value = field.read(holder)
+			val codec = if (field.canDetach) field.stream else null
+			val current = if (codec != null) SyncChanges.detach(value) else value?.let { FieldNetwork.encode(FieldSyncHandler.ordinaryNetwork(field), it, registries) }
 			if (SyncChanges.equalValues(cachedServerData[index], current)) continue
 			val batch = changes ?: SyncChanges().also { changes = it }
 			batch.add(field.componentKey, null, current, codec, true)
@@ -368,40 +361,38 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	@JvmOverloads
 	fun deserializeFieldData(registries: HolderLookup.Provider, fieldData: SyncFieldData, readingClientFields: Boolean, parseExplicitNull: Boolean = false, fullSync: Boolean = false, notifyUnchangedOnFullSync: Boolean = true) {
 		val fieldsToCheck = if (readingClientFields) clientFields else syncData.savedFields
-		val changedClientFields = ObjectArrayList<FieldSyncData>()
+		val network = fieldData.network
+		val changedClientFields = if (readingClientFields) ObjectArrayList<FieldSyncData>() else null
 		for (index in fieldsToCheck.indices) {
 			val field = fieldsToCheck[index]
 			val key = field.componentKey
-			if (key !in fieldData) continue
-			val savedValue = fieldData[key]?.orElse(null)
-			val previousClientValue = if (readingClientFields) {
-				SyncChanges.detach(field.handle.get(holder))
-			} else {
-				null
-			}
-			val packed = fieldData.network
-			val bytes = packed?.get(key)?.orElse(null)
+			val packed = network?.get(key)
+			val saved = fieldData[key]
+			// Missing entries leave the field alone. An empty Optional explicitly clears it.
+			if (packed == null && saved == null) continue
+			val previousClientValue = if (readingClientFields) SyncChanges.detach(field.read(holder)) else null
+			val bytes = packed?.orElse(null)
 			if (packed == null) {
-				FieldSyncHandler.deserializeFieldData(registries, holder, field, savedValue, readingClientFields, parseExplicitNull, fullSync, notifyUnchangedOnFullSync)
+				FieldSyncHandler.deserializeFieldData(registries, holder, field, saved?.orElse(null), readingClientFields, parseExplicitNull, fullSync, notifyUnchangedOnFullSync)
 			} else {
 				val value = bytes?.let { FieldSyncHandler.decodeNetwork(registries, holder, field, it, fullSync, parseExplicitNull, notifyUnchangedOnFullSync) }
 				FieldSyncHandler.applyValue(holder, field, value)
 			}
 
-			if (readingClientFields) {
-				val currentValue = field.handle.get(holder)
+			if (changedClientFields != null) {
+				val currentValue = field.read(holder)
 				cachedClientValues[index] = currentValue
-				cachedClientData[index] = bytes ?: savedValue?.value
+				cachedClientData[index] = bytes ?: saved?.orElse(null)?.value
 				if (field.hasSyncBoth) {
-					cachedServerData[syncData.serverIndex[index]] = if (field.canDetach) SyncChanges.detach(currentValue) else bytes ?: savedValue?.value
+					cachedServerData[syncData.serverIndex[index]] = if (field.canDetach) SyncChanges.detach(currentValue) else cachedClientData[index]
 				}
 				if (shouldNotifyClientField(index, previousClientValue, currentValue, fullSync, notifyUnchangedOnFullSync)) {
 					changedClientFields.add(field)
 				}
 			}
 		}
-		notifyClientFields(changedClientFields)
-		if (readingClientFields && fullSync) {
+		notifyClientFields(changedClientFields ?: return)
+		if (fullSync) {
 			resyncAll = false
 			dirtySyncFields?.clear()
 			pendingClientChanges = null
@@ -434,7 +425,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		try {
 			// Decode and snapshot the complete batch before running any normalizer.
 			for (field in selectedFields) {
-				val current = field.handle.get(holder)
+				val current = field.read(holder)
 				pendingUpdates.add(
 					PendingServerFieldUpdate(
 						field,
@@ -535,7 +526,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 					if (update.oldReference != null && update.oldValue != null) {
 						CollectionCodecs.update(update.oldReference, update.oldValue)
 					}
-					if (update.field.handle.get(holder) !== update.oldReference) update.field.handle.set(holder, update.oldReference)
+					if (update.field.read(holder) !== update.oldReference) update.field.handle.set(holder, update.oldReference)
 				} catch (rollbackFailure: Throwable) {
 					GTPM.LOGGER.error(
 						"Sync: Failed to roll back field {} of type {} after server batch commit failure",
