@@ -132,7 +132,6 @@ public class WorkLogic extends MachineTrait implements IFancyTooltip {
                 suspendAfterFinish = false;
             }
             this.status = status;
-            syncDataHolder.markClientSyncFieldDirty("status");
             if (getWorkMachine().getWorkLogic() == this) {
                 getWorkMachine().notifyWorkStatusChanged(oldStatus, status);
                 MachineRenderState renderState = getRenderState();

@@ -96,7 +96,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
 
     public void onContentsChanged() {
         isEmpty = null;
-        syncDataHolder.markClientSyncFieldDirty("storages");
+        onFieldWrite(false, true);
         notifyListeners();
     }
 

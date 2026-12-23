@@ -99,7 +99,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	fun resyncAllFields() {
 		comparison = null
 		resyncAll = true
-		holder.markAsChanged()
+		holder.onFieldWrite(sync = true, persist = false)
 	}
 
 	/**
@@ -530,7 +530,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			}
 		}
 		if (marked) {
-			if (comparison != null) resyncAllFields() else holder.markAsChanged()
+			if (comparison != null) resyncAllFields() else holder.onFieldWrite(sync = true, persist = false)
 		}
 	}
 

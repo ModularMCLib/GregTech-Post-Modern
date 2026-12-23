@@ -123,7 +123,6 @@ public final class RecipeJob implements ISyncManaged {
 
     public void setProgress(long progress) {
         this.progress = progress;
-        getSyncDataHolder().markClientSyncFieldDirty("progress");
     }
 
     public void setDuration(int duration) {

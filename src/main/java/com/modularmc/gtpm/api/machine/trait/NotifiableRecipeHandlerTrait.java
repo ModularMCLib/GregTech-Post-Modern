@@ -22,7 +22,6 @@ public abstract class NotifiableRecipeHandlerTrait<T> extends MachineTrait imple
 
     public void setDistinct(boolean distinct) {
         isDistinct = distinct;
-        syncDataHolder.markClientSyncFieldDirty("isDistinct");
     }
 
     @Override

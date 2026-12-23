@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer
 import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
+import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage
 import com.modularmc.gtpm.api.sync_system.serialization.CollectionCodecs
 
 import net.minecraft.Util
@@ -44,6 +45,7 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 	private val orderedClientSyncFields: Array<FieldSyncData>
 	private val orderedServerUpdateFields: Array<FieldSyncData>
 	internal val savedFields: Array<FieldSyncData>
+	internal val storages: Array<FieldSyncData>
 	internal val serverIndex: IntArray
 
 	init {
@@ -246,6 +248,7 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 			.sorted(Comparator.comparing { field: FieldSyncData -> field.fieldName })
 			.toArray { size -> arrayOfNulls<FieldSyncData>(size) }
 		savedFields = serverSaveFields.toTypedArray()
+		storages = savedFields.filter { ManagedStorage::class.java.isAssignableFrom(it.handle.varType()) }.toTypedArray()
 		// Inherited descriptors are shared. Positions belong to this class, and the two directions sort differently.
 		serverIndex = IntArray(orderedClientSyncFields.size) { index ->
 			val field = orderedClientSyncFields[index]

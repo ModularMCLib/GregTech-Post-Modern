@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.sync_system.managed
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
 import com.modularmc.gtpm.api.machine.MetaMachine
+import com.modularmc.gtpm.api.sync_system.ClassSyncData
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.common.network.MachineObservers
 import com.modularmc.gtpm.common.network.MachineSyncBatch
@@ -18,6 +19,7 @@ import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
@@ -108,6 +110,16 @@ abstract class ManagedSyncBlockEntity :
 
 	@Nullable
 	override fun getParentSyncObject(): ISyncManaged? = null
+
+	override fun setLevel(level: Level) {
+		super.setLevel(level)
+		if (level !is ServerLevel) return
+		for (field in ClassSyncData.getClassData(javaClass).storages) {
+			val storage = field.handle.get(this) as ManagedStorage? ?: continue
+			val sync = field.hasSyncToClient || field.hasSyncBoth
+			storage.setChangeListener { onFieldWrite(sync, true) }
+		}
+	}
 
 	final override fun onFieldWrite(sync: Boolean, persist: Boolean) {
 		val serverLevel = level as? ServerLevel ?: return

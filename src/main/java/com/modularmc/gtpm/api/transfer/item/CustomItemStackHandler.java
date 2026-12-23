@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.transfer.item;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -20,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
 
-public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity {
+public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity, ManagedStorage {
 
     static {
         ContextualFieldCodec<CustomItemStackHandler> codec = CustomItemStackHandler::codec;
@@ -30,6 +31,8 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
     @Getter
     @Setter
     protected @NotNull Runnable onContentsChanged = () -> {};
+    @Setter
+    private Runnable changeListener = () -> {};
     @Getter
     @Setter
     protected Predicate<ItemStack> filter = stack -> true;
@@ -65,6 +68,11 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
 
     @Override
     public void onContentsChanged(int slot) {
+        notifyChange();
+    }
+
+    private void notifyChange() {
+        changeListener.run();
         onContentsChanged.run();
     }
 
@@ -102,7 +110,7 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
 
     public void clear() {
         stacks.clear();
-        onContentsChanged.run();
+        notifyChange();
     }
 
     public void dropInventoryInWorld(Level world, BlockPos pos) {
@@ -121,7 +129,7 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
             for (int i = 0; i < stacks.size(); i++) {
                 stacks.set(i, items.get(i).copy());
             }
-            onContentsChanged.run();
+            notifyChange();
             return this;
         }, handler -> handler.stacks.stream().map(ItemStack::copy).toList());
     }
