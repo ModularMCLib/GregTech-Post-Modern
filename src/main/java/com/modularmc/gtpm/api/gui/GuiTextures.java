@@ -163,8 +163,8 @@ public class GuiTextures {
     // FLUID & ITEM OUTPUT BUTTONS
     public static final ResourceTexture BLOCKS_INPUT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_blocks_input.png");
-    public static final ResourceBorderTexture BUTTON = new ResourceBorderTexture("gtpm:textures/gui/widget/button.png",
-            32, 32, 2, 2);
+    public static final ResourceBorderTexture BUTTON = new OreTexture("button", "gtpm:textures/gui/widget/button.png",
+            16, 5);
     public static final ResourceTexture BUTTON_ALLOW_IMPORT_EXPORT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_allow_import_export.png");
     public static final ResourceTexture BUTTON_BLACKLIST = new ResourceTexture(
@@ -226,8 +226,8 @@ public class GuiTextures {
     public static final ResourceTexture SWITCH = new ResourceTexture("gtpm:textures/gui/widget/switch.png");
     public static final ResourceTexture SWITCH_HORIZONTAL = new ResourceTexture(
             "gtpm:textures/gui/widget/switch_horizontal.png");
-    public static final ResourceTexture VANILLA_BUTTON = new ResourceBorderTexture(
-            "ldlib2:textures/gui/button_common.png", 198, 18, 1, 1);
+    public static final ResourceTexture VANILLA_BUTTON = new OreTexture("button",
+            "ldlib2:textures/gui/button_common.png", 16, 5);
 
     public static final ResourceTexture ENERGY_DETECTOR_COVER_MODE_BUTTON = new ResourceTexture(
             "gtpm:textures/gui/widget/button_detector_cover_energy_mode.png");

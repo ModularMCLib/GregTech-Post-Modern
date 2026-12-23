@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.gui.element;
 
-import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.SelectableEnum;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
@@ -98,7 +97,7 @@ public class GTEnumSelectorElement<T extends Enum<T>> extends GTButtonElement {
     private void refreshState(T selected) {
         getSelectedIndex(selected);
         lastSelected = selected;
-        setButtonTexture(GuiTextures.group(GuiTextures.VANILLA_BUTTON, iconGetter.apply(selected)));
+        setButtonIcon(iconGetter.apply(selected), false);
         String tooltipKey = tooltipKeyGetter.apply(selected);
         Component[] tooltips = tooltipSupplier.apply(selected, tooltipKey).toArray(Component[]::new);
         style(style -> style.tooltips(tooltips));
