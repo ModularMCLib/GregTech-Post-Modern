@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -32,7 +33,6 @@ public class TitleBarWidget extends UIElement {
     private static final int HORIZONTAL_MARGIN = 8;
     private static final int HEIGHT = 16;
     private static final int BUTTON_WIDTH = 18;
-    private static final int TITLE_COLOR = 0x000000;
     private static final float ROLL_SPEED = 0.7f;
 
     private final int innerHeight = HEIGHT - BORDER_SIZE;
@@ -55,7 +55,6 @@ public class TitleBarWidget extends UIElement {
         this.width = parentWidth - 2 * HORIZONTAL_MARGIN;
 
         this.buttonGroup = UITemplate.setBounds(new UIElement(), 0, BORDER_SIZE, width, innerHeight);
-        UITemplate.setBackgroundTexture(buttonGroup, GuiTextures.TITLE_BAR_BACKGROUND);
         addChild(buttonGroup);
 
         this.backButton = createTextButton(0, onBackClicked, Component.literal("<"),
@@ -83,7 +82,7 @@ public class TitleBarWidget extends UIElement {
 
         titleText = GuiTextures.text(currentPage.getTitle().copy().getString())
                 .setDropShadow(false)
-                .setColor(TITLE_COLOR)
+                .setColor(OreTexture.textColor())
                 .setType(TextTexture.TextType.ROLL);
         titleText.setRollSpeed(ROLL_SPEED);
 
@@ -130,10 +129,10 @@ public class TitleBarWidget extends UIElement {
     private static GTButtonElement createTextButton(int x, Consumer<UIEvent> clickHandler, Component text,
                                                     Component tooltip) {
         GTButtonElement button = new GTButtonElement(x, 0, BUTTON_WIDTH, HEIGHT - BORDER_SIZE,
-                IGuiTexture.EMPTY, clickHandler);
+                GuiTextures.BUTTON, clickHandler);
         button.setText(text);
         button.textStyle(style -> style
-                .textColor(TITLE_COLOR)
+                .textColor(OreTexture.textColor())
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.CENTER)
                 .textAlignVertical(Vertical.CENTER));

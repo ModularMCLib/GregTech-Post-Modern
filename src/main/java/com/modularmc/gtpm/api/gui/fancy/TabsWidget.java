@@ -3,9 +3,9 @@ package com.modularmc.gtpm.api.gui.fancy;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
-import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.OreTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
@@ -35,7 +35,13 @@ import java.util.function.Supplier;
 public class TabsWidget extends UIElement {
 
     private static final int TAB_SIZE = 24;
-    private static final int TAB_ICON_SIZE = 16;
+    private static final OreTexture SIDE_TAB = sideTab("side_tab");
+    private static final OreTexture SIDE_TAB_HOVER = sideTab("side_tab_hover");
+    private static final OreTexture SIDE_TAB_SELECTED = sideTab("side_tab_selected");
+
+    private static OreTexture sideTab(String name) {
+        return new OreTexture(name, "gtpm:textures/gui/ore/light/" + name + ".png", TAB_SIZE, 1);
+    }
 
     private final Consumer<IFancyUIProvider> onTabClick;
     @Getter
@@ -52,11 +58,9 @@ public class TabsWidget extends UIElement {
     @Nullable
     private IFancyUIProvider selectedTab;
 
-    private IGuiTexture tabTexture = GuiTextures.resource("gtpm:textures/gui/tab/tabs_top.png")
-            .getSubTexture(1 / 3f, 0, 1 / 3f, 0.5f);
-    private IGuiTexture tabHoverTexture = GuiTextures.resource("gtpm:textures/gui/tab/tabs_top.png")
-            .getSubTexture(1 / 3f, 0.5f, 1 / 3f, 0.5f);
-    private IGuiTexture tabPressedTexture = tabHoverTexture;
+    private IGuiTexture tabTexture = GuiTextures.BUTTON;
+    private IGuiTexture tabHoverTexture = GuiTextures.BUTTON;
+    private IGuiTexture tabPressedTexture = GuiTextures.BUTTON;
 
     public TabsWidget(Consumer<IFancyUIProvider> onTabClick, Player player, MachineUIHolder holder,
                       int x, int y, int width, int height,
@@ -67,12 +71,6 @@ public class TabsWidget extends UIElement {
         this.vertical = vertical;
         UITemplate.setBounds(this, x, y, width, height);
         style(style -> style.overflowVisible(true));
-        if (vertical) {
-            var tabsLeft = GuiTextures.resource("gtpm:textures/gui/tab/tabs_left.png");
-            setTabTexture(tabsLeft.getSubTexture(0, 1 / 3f, 0.5f, 1 / 3f));
-            setTabHoverTexture(tabsLeft.getSubTexture(0.5f, 1 / 3f, 0.5f, 1 / 3f));
-            setTabPressedTexture(tabsLeft.getSubTexture(0.5f, 1 / 3f, 0.5f, 1 / 3f));
-        }
     }
 
     public TabsWidget setTabTexture(IGuiTexture tabTexture) {
@@ -168,20 +166,24 @@ public class TabsWidget extends UIElement {
         int y = vertical ? 8 + index * TAB_SIZE : 0;
         GTButtonElement button = new GTButtonElement(x, y, TAB_SIZE, TAB_SIZE);
         button.noText();
-        if (tab == selectedTab) {
+        if (tabTexture == GuiTextures.BUTTON && tabHoverTexture == GuiTextures.BUTTON &&
+                tabPressedTexture == GuiTextures.BUTTON) {
+            if (vertical) {
+                // Leave the four-pixel window inset clear and join the selected tab to its rim.
+                boolean selected = tab == selectedTab;
+                button.setButtonTextures(selected ? SIDE_TAB_SELECTED : SIDE_TAB,
+                        selected ? SIDE_TAB_SELECTED : SIDE_TAB_HOVER, SIDE_TAB_SELECTED);
+            } else {
+                button.setButtonIcon(IGuiTexture.EMPTY, tab == selectedTab);
+            }
+        } else if (tab == selectedTab) {
             button.setButtonTextures(tabPressedTexture, tabPressedTexture, tabPressedTexture);
         } else {
             button.setButtonTextures(tabTexture, tabHoverTexture, tabPressedTexture);
         }
         button.setOnClick(event -> onTabClicked(tab));
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> applyTabTooltips(event, tab));
-        GTImageElement icon = new GTImageElement((TAB_SIZE - TAB_ICON_SIZE) / 2,
-                (TAB_SIZE - TAB_ICON_SIZE) / 2,
-                TAB_ICON_SIZE,
-                TAB_ICON_SIZE,
-                tab.getTabIcon());
-        icon.setAllowHitTest(false);
-        button.addChild(icon);
+        button.setIcon(tab.getTabIcon());
         addChild(button);
     }
 

@@ -3,10 +3,10 @@ package com.modularmc.gtpm.api.gui.fancy;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
-import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.OreTexture;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -42,11 +42,9 @@ public class PageSwitcher implements IFancyUIProvider {
     private static final int LIST_INSET = 10;
     private static final int SCROLLBAR_WIDTH = 8;
     private static final int BUTTON_SIZE = 25;
-    private static final int ICON_SIZE = 17;
     private static final int COLUMN_WIDTH = 30;
     private static final int ROW_HEIGHT = 30;
     private static final int MAX_COLUMNS = 5;
-    private static final int TEXT_COLOR = 0x404040;
 
     private final Consumer<IFancyUIProvider> onPageSwitched;
     private final UIElement container;
@@ -100,7 +98,7 @@ public class PageSwitcher implements IFancyUIProvider {
             if (group.groupKey() != null) {
                 GTLabelElement label = new GTLabelElement(0, currentY, 150, 10, group.groupKey(), true);
                 label.textStyle(style -> style
-                        .textColor(TEXT_COLOR)
+                        .textColor(OreTexture.textColor())
                         .textShadow(false)
                         .textAlignHorizontal(Horizontal.LEFT)
                         .textAlignVertical(Vertical.CENTER));
@@ -123,7 +121,7 @@ public class PageSwitcher implements IFancyUIProvider {
 
     @Override
     public IGuiTexture getTabIcon() {
-        return GuiTextures.text("+").setDropShadow(false).setColor(0x000000);
+        return GuiTextures.text("+").setDropShadow(false).setColor(OreTexture.textColor());
     }
 
     @Override
@@ -150,12 +148,9 @@ public class PageSwitcher implements IFancyUIProvider {
         UIElement pageElement = UITemplate.setBounds(new UIElement(), x, y, BUTTON_SIZE, BUTTON_SIZE);
         GTButtonElement button = new GTButtonElement(0, 0, BUTTON_SIZE, BUTTON_SIZE);
         button.noText();
-        button.setButtonTexture(GuiTextures.BACKGROUND);
+        button.setButtonIcon(page.getTabIcon(), false);
         button.setOnClick(event -> onPageSwitched.accept(page));
         button.style(style -> style.tooltips(page.getTitle()));
-        GTImageElement icon = new GTImageElement(4, 4, ICON_SIZE, ICON_SIZE, page.getTabIcon());
-        icon.setAllowHitTest(false);
-        button.addChild(icon);
         pageElement.addChild(button);
         return pageElement;
     }
