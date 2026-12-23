@@ -1,11 +1,18 @@
 package com.modularmc.gtpm.api.machine.feature;
 
+import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.OverclockingLogic;
+import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
+
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
-/** Exposes the voltage limit used for a machine's recipe overclocking. */
+/**
+ * Electric machines own their overclock cost and speed. Recipe search reads the available voltage
+ * on the level thread for each job, after other active jobs have reserved their power.
+ */
 @TransVariants(keyPrefix = "gtpm.gui.overclock",
                value = {
                        @Variant(id = "title",
@@ -36,9 +43,22 @@ import com.modularmc.registrate.localization.annotation.Variant;
                                 source = "X",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "X")),
                })
-public interface IOverclockMachine extends IMachineFeature {
+public interface IOverclockMachine extends ITieredMachine {
 
     void setOverclockTier(int tier);
 
     long getOverclockVoltage();
+
+    /** Shared, immutable settings for this machine family. Ordinary machines stop at one tick. */
+    default OverclockingLogic getOverclock() {
+        return OverclockingLogic.LOSSY;
+    }
+
+    /**
+     * Prices an already parallelized recipe on the level thread. The input is borrowed.
+     * Return a modifier or a cancellation. Machines with a heat requirement may reserve heat here.
+     */
+    default ModifierFunction overclockRecipe(GTRecipe recipe) {
+        return getOverclock().getModifier(this, recipe, getOverclockVoltage(), 0);
+    }
 }

@@ -23,8 +23,9 @@ public class EnergyHatchPartMachine extends TieredIOPartMachine {
     @Getter
     protected int amperage;
 
-    public EnergyHatchPartMachine(BlockEntityCreationInfo info, int tier, IO io, int amperage) {
-        super(info, tier, io);
+    public EnergyHatchPartMachine(BlockEntityCreationInfo info, IO io, int amperage) {
+        super(info, io);
+        int tier = getTier();
         this.amperage = amperage;
         this.energyContainer = attachTrait(createEnergyContainer());
         attachTrait(new EnvironmentalExplosionTrait(tier, tier * 10, () -> energyContainer.getEnergyStored() > 0));
@@ -35,6 +36,7 @@ public class EnergyHatchPartMachine extends TieredIOPartMachine {
     //////////////////////////////////////
 
     protected NotifiableEnergyContainer createEnergyContainer() {
+        int tier = getTier();
         long capacity = getHatchEnergyCapacity(tier, io, amperage);
         NotifiableEnergyContainer container;
         if (io == IO.OUT) {

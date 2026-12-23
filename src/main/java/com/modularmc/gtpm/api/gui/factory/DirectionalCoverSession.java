@@ -191,9 +191,10 @@ final class DirectionalCoverSession {
         if (managed == null) return;
         var storage = managed.getSyncDataHolder();
         boolean fullSync = storage.isFullSyncPending();
-        if (storage.scanAndMarkChanges(player.registryAccess())) {
-            RPCPacketDistributor.rpcToPlayer(player, "directional_cover_fields", menu.containerId,
-                    holder.getActionSessionId(), fullSync, storage.getPendingChanges());
+        var changes = storage.pollClientChanges(player.registryAccess());
+        if (!changes.isEmpty()) {
+            RPCPacketDistributor.sendCoverFields(player, "directional_cover_fields", menu.containerId,
+                    holder.getActionSessionId(), fullSync, changes);
         }
     }
 

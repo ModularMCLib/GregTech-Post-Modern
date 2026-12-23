@@ -8,7 +8,7 @@ public interface ComputationProducer {
     /**
      * @return CWU/t offered during the current network solve
      */
-    int getOfferedCWUt();
+    long getOfferedCWUt();
 
     /**
      * @return whether this producer may bridge through a Network Switch
@@ -22,5 +22,5 @@ public interface ComputationProducer {
      *
      * @param allocatedCWUt allocated CWU/t
      */
-    default void applyProducedCWUt(int allocatedCWUt) {}
+    default void applyProducedCWUt(long allocatedCWUt) {}
 }

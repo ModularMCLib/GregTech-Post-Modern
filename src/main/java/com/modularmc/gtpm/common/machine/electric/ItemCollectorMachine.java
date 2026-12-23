@@ -117,8 +117,9 @@ public class ItemCollectorMachine extends TieredEnergyMachine
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public ItemCollectorMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public ItemCollectorMachine(BlockEntityCreationInfo info) {
+        super(info);
+        int tier = getTier();
         this.inventorySize = INVENTORY_SIZES[Mth.clamp(getTier(), 0, INVENTORY_SIZES.length - 1)];
         this.energyPerTick = (long) BASE_EU_CONSUMPTION * (1L << (tier - 1));
         this.output = attachTrait(createOutputItemHandler());
@@ -223,6 +224,7 @@ public class ItemCollectorMachine extends TieredEnergyMachine
         BlockPos centerPos = self().getBlockPos().above();
 
         List<ItemEntity> itemEntities = getLevel().getEntitiesOfClass(ItemEntity.class, aabb);
+        int tier = getTier();
         for (ItemEntity itemEntity : itemEntities) {
             if (!itemEntity.isAlive()) continue;
             if (filter != null && !filter.test(itemEntity.getItem())) continue;

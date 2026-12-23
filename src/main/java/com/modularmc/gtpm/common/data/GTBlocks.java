@@ -767,7 +767,7 @@ public class GTBlocks {
 
     private static BlockEntry<Block> createMachineCasingBlock(int tier) {
         String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
-        var entry = REGISTRATE
+        return REGISTRATE
                 .block("%s_machine_casing".formatted(tierName), Block::new)
                 .onRegister(block -> MACHINE_CASINGS.put(tier, block))
                 .localization(text -> text
@@ -780,15 +780,11 @@ public class GTBlocks {
                 .item(BlockItem::new)
                 .build()
                 .register();
-        if (!GTCEuAPI.isHighTier() && tier > GTValues.UHV) {
-            REGISTRATE.setCreativeTab(entry, null);
-        }
-        return entry;
     }
 
     private static BlockEntry<Block> createHermeticCasing(int tier) {
         String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
-        var entry = REGISTRATE
+        return REGISTRATE
                 .block("%s_hermetic_casing".formatted(tierName), Block::new)
                 .addLayer(() -> RenderType::cutoutMipped)
                 .onRegister(block -> HERMETIC_CASINGS.put(tier, block))
@@ -802,10 +798,6 @@ public class GTBlocks {
                 .item(BlockItem::new)
                 .build()
                 .register();
-        if (!GTCEuAPI.isHighTier() && tier > GTValues.UHV) {
-            REGISTRATE.setCreativeTab(entry, null);
-        }
-        return entry;
     }
 
     private static BlockEntry<Block> createSteamCasing(String name, String material, TipSpec tips,

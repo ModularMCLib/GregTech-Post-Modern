@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.*;
 import com.modularmc.gtpm.api.machine.feature.*;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI.RecipeHolder;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
@@ -15,7 +15,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.machine.trait.CleanroomReceiverTrait;
 import com.modularmc.gtpm.utils.GTUtil;
-import com.modularmc.gtpm.utils.ISubscription;
+
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -29,10 +31,11 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.VisibleForTesting;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
-public abstract class WorkableTieredMachine extends TieredEnergyMachine implements IRecipeLogicMachine,
+public abstract class WorkableTieredMachine extends TieredEnergyMachine implements IRecipeLogicMachine.SingleBlock,
                                             IMufflableMachine, IOverclockMachine {
 
     @Getter
@@ -52,35 +55,28 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     public final NotifiableItemStackHandler importItems, exportItems;
     @SaveField
     public final NotifiableFluidTank importFluids, exportFluids;
-    @SaveField
-    public final NotifiableComputationContainer importComputation, exportComputation;
+    private final @Nullable NetworkedComputationContainer computation;
     @Getter
-    protected final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
-    @Getter
-    protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
+    protected final RecipePorts recipePorts = new RecipePorts();
     @SaveField
     @Getter
     protected int overclockTier;
-    protected final List<ISubscription> traitSubscriptions;
     @SaveField
     @SyncToClient
     @Getter
     protected boolean isMuffled;
     protected boolean previouslyMuffled = true;
 
-    public WorkableTieredMachine(BlockEntityCreationInfo info, int tier,
+    public WorkableTieredMachine(BlockEntityCreationInfo info,
                                  RecipeLogic recipeLogic, int importSlots,
                                  int exportSlots,
                                  int fluidImportSlots, int fluidExportSlots, Int2IntFunction tankScalingFunction) {
-        super(info, tier);
+        super(info);
         this.overclockTier = getMaxOverclockTier();
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
-        this.traitSubscriptions = new ArrayList<>();
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
-        this.recipeLogic = attachTrait(recipeLogic);
+        this.recipeLogic = attachTrait(getDefinition().createRecipeLogic(recipeLogic));
         this.importItems = attachTrait(new NotifiableItemStackHandler(importSlots, IO.IN, IO.BOTH));
         this.exportItems = attachTrait(new NotifiableItemStackHandler(exportSlots, IO.OUT));
         this.importFluids = attachTrait(
@@ -89,20 +85,16 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.exportFluids = attachTrait(
                 new NotifiableFluidTank(fluidExportSlots, tankScalingFunction.applyAsInt(getTier()),
                         IO.OUT));
-        this.importComputation = attachTrait(new NotifiableComputationContainer(IO.IN, true));
-        this.exportComputation = attachTrait(new NotifiableComputationContainer(IO.OUT, false));
+        this.computation = createComputationPort();
     }
 
-    public WorkableTieredMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
-        super(info, tier);
+    public WorkableTieredMachine(BlockEntityCreationInfo info, Int2IntFunction tankScalingFunction) {
+        super(info);
         this.overclockTier = getMaxOverclockTier();
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
-        this.traitSubscriptions = new ArrayList<>();
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
-        this.recipeLogic = attachTrait(new RecipeLogic());
+        this.recipeLogic = attachTrait(getDefinition().createRecipeLogic(null));
         this.importItems = attachTrait(
                 new NotifiableItemStackHandler(getRecipeType().getMaxInputs(ItemRecipeCapability.CAP),
                         IO.IN));
@@ -114,8 +106,21 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
         this.exportFluids = attachTrait(
                 new NotifiableFluidTank(getRecipeType().getMaxOutputs(FluidRecipeCapability.CAP),
                         tankScalingFunction.applyAsInt(getTier()), IO.OUT));
-        this.importComputation = attachTrait(new NotifiableComputationContainer(IO.IN, true));
-        this.exportComputation = attachTrait(new NotifiableComputationContainer(IO.OUT, false));
+        this.computation = createComputationPort();
+    }
+
+    private @Nullable NetworkedComputationContainer createComputationPort() {
+        boolean input = false;
+        boolean output = false;
+        for (var type : recipeTypes) {
+            input |= type.getMaxInputs(CWURecipeCapability.CAP) > 0;
+            output |= type.getMaxOutputs(CWURecipeCapability.CAP) > 0;
+        }
+        if (!input && !output) return null;
+        var container = attachTrait(
+                new NetworkedComputationContainer(input && output ? IO.BOTH : input ? IO.IN : IO.OUT));
+        new DirectComputationPortTrait(this, true, output ? container : null, input ? container : null);
+        return container;
     }
 
     //////////////////////////////////////
@@ -125,29 +130,13 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     @Override
     public void onLoad() {
         super.onLoad();
-        // attach self traits
-        Map<IO, List<IRecipeHandler<?>>> ioTraits = new EnumMap<>(IO.class);
-
-        for (MachineTrait trait : getAllTraits()) {
-            if (trait instanceof IRecipeHandlerTrait<?> handlerTrait) {
-                ioTraits.computeIfAbsent(handlerTrait.getHandlerIO(), i -> new ArrayList<>()).add(handlerTrait);
-            }
-        }
-
-        for (var entry : ioTraits.entrySet()) {
-            var handlerList = RecipeHandlerList.of(entry.getKey(), entry.getValue());
-            this.addHandlerList(handlerList);
-            traitSubscriptions.add(handlerList.subscribe(recipeLogic::onRecipeHandlerChanged));
-        }
+        recipePorts.reload(this);
     }
 
     @Override
     public void onUnload() {
         super.onUnload();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
-        capabilitiesProxy.clear();
-        capabilitiesFlat.clear();
+        recipePorts.clear();
     }
 
     //////////////////////////////////////
@@ -181,8 +170,15 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
 
     @Override
     public long getOverclockVoltage() {
-        return Math.min(GTValues.V[getOverclockTier()],
+        long voltage = Math.min(GTValues.V[getOverclockTier()],
                 Math.max(energyContainer.getInputVoltage(), energyContainer.getOutputVoltage()));
+        return Math.min(voltage, recipeLogic.availableEUt());
+    }
+
+    @Override
+    public long getRecipePowerBudget() {
+        return MathUtils.saturatedMultiplyNonNegative(energyContainer.getInputVoltage(),
+                energyContainer.getInputAmperage());
     }
 
     //////////////////////////////////////
@@ -251,14 +247,16 @@ public abstract class WorkableTieredMachine extends TieredEnergyMachine implemen
     }
 
     public Table<IO, RecipeCapability<?>, Object> createRecipeStorages() {
-        Table<IO, RecipeCapability<?>, Object> storages = Tables.newCustomTable(new EnumMap<>(IO.class),
+        Table<IO, RecipeCapability<?>, Object> storages = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
                 Object2ObjectLinkedOpenHashMap::new);
         storages.put(IO.IN, ItemRecipeCapability.CAP, this.importItems.storage);
         storages.put(IO.OUT, ItemRecipeCapability.CAP, this.exportItems.storage);
         storages.put(IO.IN, FluidRecipeCapability.CAP, this.importFluids);
         storages.put(IO.OUT, FluidRecipeCapability.CAP, this.exportFluids);
-        storages.put(IO.IN, CWURecipeCapability.CAP, this.importComputation);
-        storages.put(IO.OUT, CWURecipeCapability.CAP, this.exportComputation);
+        if (computation != null) {
+            if (computation.getHandlerIO().support(IO.IN)) storages.put(IO.IN, CWURecipeCapability.CAP, computation);
+            if (computation.getHandlerIO().support(IO.OUT)) storages.put(IO.OUT, CWURecipeCapability.CAP, computation);
+        }
         return storages;
     }
 }

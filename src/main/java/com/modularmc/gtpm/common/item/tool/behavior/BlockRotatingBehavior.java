@@ -47,8 +47,7 @@ public class BlockRotatingBehavior implements IToolBehavior<BlockRotatingBehavio
     public static final StreamCodec<ByteBuf, BlockRotatingBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(BlockRotatingBehavior.class, CODEC);
-        FieldCodecs.registerStream(BlockRotatingBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(BlockRotatingBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected BlockRotatingBehavior() {}

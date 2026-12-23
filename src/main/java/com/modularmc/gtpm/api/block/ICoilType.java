@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 import java.util.Comparator;
 
+/** Coil statistics shared by formed structures and item tooltips. Rules use read-only tier data. */
 public interface ICoilType {
 
     /**

@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.data.datacomponents;
 
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
+import com.modularmc.gtpm.api.sync_system.serialization.FieldOps;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentMap;
@@ -33,13 +34,12 @@ public final class PipeNetData {
                 .apply(instance, Nodes::new));
         public static final StreamCodec<RegistryFriendlyByteBuf, Nodes> STREAM_CODEC = StreamCodec.composite(
                 NodeEntry.STREAM_CODEC.apply(ByteBufCodecs.list()), Nodes::nodes,
-                ByteBufCodecs.fromCodecWithRegistries(DataComponentMap.CODEC).apply(ByteBufCodecs.list()),
+                FieldOps.stream(DataComponentMap.CODEC).apply(ByteBufCodecs.list()),
                 Nodes::properties,
                 Nodes::new);
 
         static {
-            FieldCodecs.register(Nodes.class, CODEC);
-            FieldCodecs.registerStream(Nodes.class, STREAM_CODEC);
+            FieldCodecs.register(Nodes.class, CODEC, STREAM_CODEC);
         }
 
         public Nodes {
@@ -80,8 +80,7 @@ public final class PipeNetData {
         };
 
         static {
-            FieldCodecs.register(NodeEntry.class, CODEC);
-            FieldCodecs.registerStream(NodeEntry.class, STREAM_CODEC);
+            FieldCodecs.register(NodeEntry.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -99,8 +98,7 @@ public final class PipeNetData {
                 Wire::new);
 
         static {
-            FieldCodecs.register(Wire.class, CODEC);
-            FieldCodecs.registerStream(Wire.class, STREAM_CODEC);
+            FieldCodecs.register(Wire.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -144,8 +142,7 @@ public final class PipeNetData {
         };
 
         static {
-            FieldCodecs.register(FluidPipe.class, CODEC);
-            FieldCodecs.registerStream(FluidPipe.class, STREAM_CODEC);
+            FieldCodecs.register(FluidPipe.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -161,8 +158,7 @@ public final class PipeNetData {
                 ItemPipe::new);
 
         static {
-            FieldCodecs.register(ItemPipe.class, CODEC);
-            FieldCodecs.registerStream(ItemPipe.class, STREAM_CODEC);
+            FieldCodecs.register(ItemPipe.class, CODEC, STREAM_CODEC);
         }
     }
 
@@ -176,8 +172,7 @@ public final class PipeNetData {
                 DuctPipe::new);
 
         static {
-            FieldCodecs.register(DuctPipe.class, CODEC);
-            FieldCodecs.registerStream(DuctPipe.class, STREAM_CODEC);
+            FieldCodecs.register(DuctPipe.class, CODEC, STREAM_CODEC);
         }
     }
 }

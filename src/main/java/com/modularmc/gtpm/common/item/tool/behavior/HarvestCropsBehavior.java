@@ -38,8 +38,7 @@ public class HarvestCropsBehavior implements IToolBehavior<HarvestCropsBehavior>
     public static final StreamCodec<ByteBuf, HarvestCropsBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(HarvestCropsBehavior.class, CODEC);
-        FieldCodecs.registerStream(HarvestCropsBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(HarvestCropsBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected HarvestCropsBehavior() {/**/}

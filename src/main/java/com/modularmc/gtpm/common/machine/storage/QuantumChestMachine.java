@@ -18,8 +18,9 @@ import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.item.datacomponents.LargeItemContent;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.GridHighlightTexture;
-import com.modularmc.gtpm.api.machine.TieredMachine;
+import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.trait.MachineTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -70,7 +71,7 @@ import java.util.function.Predicate;
 @Trans(key = "gtpm.machine.quantum_chest.items_stored",
        source = "Item Amount:",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品数量："))
-public class QuantumChestMachine extends TieredMachine implements IControllable,
+public class QuantumChestMachine extends MetaMachine implements ITieredMachine, IControllable,
                                  IFancyUIMachine {
 
     /**
@@ -107,8 +108,8 @@ public class QuantumChestMachine extends TieredMachine implements IControllable,
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public QuantumChestMachine(BlockEntityCreationInfo info, int tier, long maxAmount) {
-        super(info, tier);
+    public QuantumChestMachine(BlockEntityCreationInfo info, long maxAmount) {
+        super(info);
         this.maxAmount = maxAmount;
         this.cache = attachTrait(createCacheItemHandler());
         this.lockedItem = new CustomItemStackHandler();

@@ -30,7 +30,7 @@ public class SteamItemBusPartMachine extends ItemBusPartMachine
     public static final int TIER = 1;
 
     public SteamItemBusPartMachine(BlockEntityCreationInfo info, IO io) {
-        super(info, TIER, io);
+        super(info, io);
         autoTooltipKey = io == IO.IN ? "gtpm.gui.item_auto_input.tooltip" : "gtpm.gui.item_auto_output.tooltip";
     }
 

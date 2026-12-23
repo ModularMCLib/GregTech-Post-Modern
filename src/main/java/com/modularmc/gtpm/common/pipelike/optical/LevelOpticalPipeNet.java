@@ -11,6 +11,17 @@ public class LevelOpticalPipeNet extends LevelPipeNet<OpticalPipeProperties, Opt
 
     private static final String DATA_ID = "gtceu_optical_pipe_net";
 
+    private ResearchNetwork research;
+
+    public ResearchNetwork research() {
+        if (research == null) research = new ResearchNetwork();
+        return research;
+    }
+
+    public void invalidateResearch() {
+        if (research != null) research.invalidate(null);
+    }
+
     public static LevelOpticalPipeNet getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage()
                 .computeIfAbsent(new SavedData.Factory<>(() -> new LevelOpticalPipeNet(serverLevel),

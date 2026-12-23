@@ -15,7 +15,6 @@ import com.modularmc.gtpm.api.machine.feature.IWorkLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
-import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.common.blockentity.FluidPipeBlockEntity;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
@@ -56,7 +55,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import com.mojang.serialization.JsonOps;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
@@ -634,21 +632,14 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
 
             list.add(Component.translatable("behavior.portable_scanner.divider"));
             list.add(Component.literal("Save data"));
-            list.add(Component.literal(SyncFieldData.CODEC
-                    .encodeStart(level.registryAccess().createSerializationContext(JsonOps.INSTANCE),
-                            syncBlockEntity.getSyncDataHolder()
-                                    .serializeToFieldData(level.registryAccess(), false, false))
-                    .getOrThrow()
-                    .toString()));
+            var storage = syncBlockEntity.getSyncDataHolder();
+            var saved = storage.serializeToSaveFieldData(level.registryAccess());
+            list.add(Component.literal(saved.fields().toString()));
 
             list.add(Component.translatable("behavior.portable_scanner.divider"));
             list.add(Component.literal("Update packet"));
-            list.add(Component.literal(SyncFieldData.CODEC
-                    .encodeStart(level.registryAccess().createSerializationContext(JsonOps.INSTANCE),
-                            syncBlockEntity.getSyncDataHolder()
-                                    .serializeToFieldData(level.registryAccess(), true, true))
-                    .getOrThrow()
-                    .toString()));
+            var update = storage.getClientData(level.registryAccess());
+            list.add(Component.literal(update.fields().keySet() + " (" + update.toBytes().length + " B)"));
         }
 
         return energyCost;

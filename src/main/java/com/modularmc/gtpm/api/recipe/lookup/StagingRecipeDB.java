@@ -107,57 +107,22 @@ public final class StagingRecipeDB {
         return cap.compressIngredients(contentList);
     }
 
-    /**
-     * Returns the flattened content of a recipe
-     *
-     * @param recipe the recipe
-     * @return the flattened content
-     */
-    private static @NotNull ObjectList<Pair<RecipeCapability<?>, Object>> flattenedContent(
-                                                                                           @NotNull GTRecipeDefinition recipe) {
-        var map = new Object2ObjectOpenHashMap<RecipeCapability<?>, List<Content>>();
-        int size = 0;
-        var inputs = recipe.inputs.fastIterator();
-        while (inputs.hasNext()) {
-            var entry = inputs.next();
-            size += buildInputsByCap(map, entry.getKey(), entry.getValue());
-        }
-        var tickInputs = recipe.tickInputs.fastIterator();
-        while (tickInputs.hasNext()) {
-            var entry = tickInputs.next();
-            size += buildInputsByCap(map, entry.getKey(), entry.getValue());
-        }
-        ObjectList<Pair<RecipeCapability<?>, Object>> list = new ObjectArrayList<>(size);
-        map.forEach((k, v) -> {
-            for (var content : v) {
-                list.add(Pair.of(k, content.getContent()));
-            }
-        });
-        return list;
+    /** The frequency sort consumes individual entries, so no intermediate map or per-capability merge is needed. */
+    private static ObjectList<Pair<RecipeCapability<?>, Object>> flattenedContent(GTRecipeDefinition recipe) {
+        var inputs = new ObjectArrayList<Pair<RecipeCapability<?>, Object>>();
+        appendInputs(inputs, recipe.inputs);
+        appendInputs(inputs, recipe.tickInputs);
+        return inputs;
     }
 
-    /**
-     * Builds a map of inputs by RecipeCapability
-     *
-     * @param map  the map to populate
-     * @param cap  the recipe capability for the list
-     * @param list the list of inputs
-     * @return the number of inputs added to the map
-     */
-    private static int buildInputsByCap(@NotNull Object2ObjectMap<RecipeCapability<?>, List<Content>> map,
-                                        @NotNull RecipeCapability<?> cap, @NotNull List<Content> list) {
-        if (!cap.isRecipeSearchFilter()) {
-            return 0;
-        }
-        map.compute(cap, (k, v) -> {
-            if (v == null) {
-                return list;
+    private static void appendInputs(ObjectList<Pair<RecipeCapability<?>, Object>> inputs,
+                                     Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents) {
+        for (var it = Reference2ObjectMaps.fastIterator(contents); it.hasNext();) {
+            var entry = it.next();
+            var cap = entry.getKey();
+            if (cap.isRecipeSearchFilter()) {
+                for (var content : entry.getValue()) inputs.add(Pair.of(cap, content.content));
             }
-            ObjectList<Content> merged = new ObjectArrayList<>(v.size() + list.size());
-            merged.addAll(v);
-            merged.addAll(list);
-            return merged;
-        });
-        return list.size();
+        }
     }
 }

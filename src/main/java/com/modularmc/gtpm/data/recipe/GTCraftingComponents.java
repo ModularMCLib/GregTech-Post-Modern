@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.data.recipe;
 
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMachines;
@@ -285,14 +284,12 @@ public class GTCraftingComponents {
                 .add(LuV, GTMachines.HULL[LuV].asStack())
                 .add(ZPM, GTMachines.HULL[ZPM].asStack())
                 .add(UV, GTMachines.HULL[UV].asStack())
-                .add(UHV, GTMachines.HULL[UHV].asStack());
-        if (GTCEuAPI.isHighTier()) {
-            HULL.add(UEV, GTMachines.HULL[UEV].asStack())
-                    .add(UIV, GTMachines.HULL[UIV].asStack())
-                    .add(UXV, GTMachines.HULL[UXV].asStack())
-                    .add(OpV, GTMachines.HULL[OpV].asStack())
-                    .add(MAX, GTMachines.HULL[MAX].asStack());
-        }
+                .add(UHV, GTMachines.HULL[UHV].asStack())
+                .add(UEV, GTMachines.HULL[UEV].asStack())
+                .add(UIV, GTMachines.HULL[UIV].asStack())
+                .add(UXV, GTMachines.HULL[UXV].asStack())
+                .add(OpV, GTMachines.HULL[OpV].asStack())
+                .add(MAX, GTMachines.HULL[MAX].asStack());
 
         CASING = CraftingComponent.of("casing", GTBlocks.MACHINE_CASING_ULV.asStack())
                 .add(ULV, GTBlocks.MACHINE_CASING_ULV.asStack())
@@ -304,14 +301,12 @@ public class GTCraftingComponents {
                 .add(LuV, GTBlocks.MACHINE_CASING_LuV.asStack())
                 .add(ZPM, GTBlocks.MACHINE_CASING_ZPM.asStack())
                 .add(UV, GTBlocks.MACHINE_CASING_UV.asStack())
-                .add(UHV, GTBlocks.MACHINE_CASING_UHV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            CASING.add(UEV, GTBlocks.MACHINE_CASING_UEV.asStack())
-                    .add(UIV, GTBlocks.MACHINE_CASING_UIV.asStack())
-                    .add(UXV, GTBlocks.MACHINE_CASING_UXV.asStack())
-                    .add(OpV, GTBlocks.MACHINE_CASING_OpV.asStack())
-                    .add(MAX, GTBlocks.MACHINE_CASING_MAX.asStack());
-        }
+                .add(UHV, GTBlocks.MACHINE_CASING_UHV.asStack())
+                .add(UEV, GTBlocks.MACHINE_CASING_UEV.asStack())
+                .add(UIV, GTBlocks.MACHINE_CASING_UIV.asStack())
+                .add(UXV, GTBlocks.MACHINE_CASING_UXV.asStack())
+                .add(OpV, GTBlocks.MACHINE_CASING_OpV.asStack())
+                .add(MAX, GTBlocks.MACHINE_CASING_MAX.asStack());
 
         PIPE_NORMAL = CraftingComponent.of("normal_pipe", pipeNormalFluid, Bronze)
                 .add(ULV, pipeNormalFluid, Bronze)
@@ -431,14 +426,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.ELECTRIC_MOTOR_IV.asStack())
                 .add(LuV, GTItems.ELECTRIC_MOTOR_LuV.asStack())
                 .add(ZPM, GTItems.ELECTRIC_MOTOR_ZPM.asStack())
-                .add(UV, GTItems.ELECTRIC_MOTOR_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            MOTOR.add(UHV, GTItems.ELECTRIC_MOTOR_UHV.asStack())
-                    .add(UEV, GTItems.ELECTRIC_MOTOR_UEV.asStack())
-                    .add(UIV, GTItems.ELECTRIC_MOTOR_UIV.asStack())
-                    .add(UXV, GTItems.ELECTRIC_MOTOR_UXV.asStack())
-                    .add(OpV, GTItems.ELECTRIC_MOTOR_OpV.asStack());
-        }
+                .add(UV, GTItems.ELECTRIC_MOTOR_UV.asStack())
+                .add(UHV, GTItems.ELECTRIC_MOTOR_UHV.asStack())
+                .add(UEV, GTItems.ELECTRIC_MOTOR_UEV.asStack())
+                .add(UIV, GTItems.ELECTRIC_MOTOR_UIV.asStack())
+                .add(UXV, GTItems.ELECTRIC_MOTOR_UXV.asStack())
+                .add(OpV, GTItems.ELECTRIC_MOTOR_OpV.asStack())
+                .add(MAX, GTItems.ELECTRIC_MOTOR_MAX.asStack());
 
         PUMP = CraftingComponent.of("pump", GTItems.ELECTRIC_PUMP_LV.asStack())
                 .add(LV, GTItems.ELECTRIC_PUMP_LV.asStack())
@@ -448,14 +442,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.ELECTRIC_PUMP_IV.asStack())
                 .add(LuV, GTItems.ELECTRIC_PUMP_LuV.asStack())
                 .add(ZPM, GTItems.ELECTRIC_PUMP_ZPM.asStack())
-                .add(UV, GTItems.ELECTRIC_PUMP_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            PUMP.add(UHV, GTItems.ELECTRIC_PUMP_UHV.asStack())
-                    .add(UEV, GTItems.ELECTRIC_PUMP_UEV.asStack())
-                    .add(UIV, GTItems.ELECTRIC_PUMP_UIV.asStack())
-                    .add(UXV, GTItems.ELECTRIC_PUMP_UXV.asStack())
-                    .add(OpV, GTItems.ELECTRIC_PUMP_OpV.asStack());
-        }
+                .add(UV, GTItems.ELECTRIC_PUMP_UV.asStack())
+                .add(UHV, GTItems.ELECTRIC_PUMP_UHV.asStack())
+                .add(UEV, GTItems.ELECTRIC_PUMP_UEV.asStack())
+                .add(UIV, GTItems.ELECTRIC_PUMP_UIV.asStack())
+                .add(UXV, GTItems.ELECTRIC_PUMP_UXV.asStack())
+                .add(OpV, GTItems.ELECTRIC_PUMP_OpV.asStack())
+                .add(MAX, GTItems.ELECTRIC_PUMP_MAX.asStack());
 
         PISTON = CraftingComponent.of("piston", GTItems.ELECTRIC_PISTON_LV.asStack())
                 .add(LV, GTItems.ELECTRIC_PISTON_LV.asStack())
@@ -465,14 +458,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.ELECTRIC_PISTON_IV.asStack())
                 .add(LuV, GTItems.ELECTRIC_PISTON_LuV.asStack())
                 .add(ZPM, GTItems.ELECTRIC_PISTON_ZPM.asStack())
-                .add(UV, GTItems.ELECTRIC_PISTON_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            PISTON.add(UHV, GTItems.ELECTRIC_PISTON_UHV.asStack())
-                    .add(UEV, GTItems.ELECTRIC_PISTON_UEV.asStack())
-                    .add(UIV, GTItems.ELECTRIC_PISTON_UIV.asStack())
-                    .add(UXV, GTItems.ELECTRIC_PISTON_UXV.asStack())
-                    .add(OpV, GTItems.ELECTRIC_PISTON_OpV.asStack());
-        }
+                .add(UV, GTItems.ELECTRIC_PISTON_UV.asStack())
+                .add(UHV, GTItems.ELECTRIC_PISTON_UHV.asStack())
+                .add(UEV, GTItems.ELECTRIC_PISTON_UEV.asStack())
+                .add(UIV, GTItems.ELECTRIC_PISTON_UIV.asStack())
+                .add(UXV, GTItems.ELECTRIC_PISTON_UXV.asStack())
+                .add(OpV, GTItems.ELECTRIC_PISTON_OpV.asStack())
+                .add(MAX, GTItems.ELECTRIC_PISTON_MAX.asStack());
 
         EMITTER = CraftingComponent.of("emitter", GTItems.EMITTER_LV.asStack())
                 .add(LV, GTItems.EMITTER_LV.asStack())
@@ -482,15 +474,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.EMITTER_IV.asStack())
                 .add(LuV, GTItems.EMITTER_LuV.asStack())
                 .add(ZPM, GTItems.EMITTER_ZPM.asStack())
-                .add(UV, GTItems.EMITTER_UV.asStack());
-
-        if (GTCEuAPI.isHighTier()) {
-            EMITTER.add(UHV, GTItems.EMITTER_UHV.asStack())
-                    .add(UEV, GTItems.EMITTER_UEV.asStack())
-                    .add(UIV, GTItems.EMITTER_UIV.asStack())
-                    .add(UXV, GTItems.EMITTER_UXV.asStack())
-                    .add(OpV, GTItems.EMITTER_OpV.asStack());
-        }
+                .add(UV, GTItems.EMITTER_UV.asStack())
+                .add(UHV, GTItems.EMITTER_UHV.asStack())
+                .add(UEV, GTItems.EMITTER_UEV.asStack())
+                .add(UIV, GTItems.EMITTER_UIV.asStack())
+                .add(UXV, GTItems.EMITTER_UXV.asStack())
+                .add(OpV, GTItems.EMITTER_OpV.asStack())
+                .add(MAX, GTItems.EMITTER_MAX.asStack());
 
         SENSOR = CraftingComponent.of("sensor", GTItems.SENSOR_LV.asStack())
                 .add(LV, GTItems.SENSOR_LV.asStack())
@@ -500,14 +490,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.SENSOR_IV.asStack())
                 .add(LuV, GTItems.SENSOR_LuV.asStack())
                 .add(ZPM, GTItems.SENSOR_ZPM.asStack())
-                .add(UV, GTItems.SENSOR_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            SENSOR.add(UHV, GTItems.SENSOR_UHV.asStack())
-                    .add(UEV, GTItems.SENSOR_UEV.asStack())
-                    .add(UIV, GTItems.SENSOR_UIV.asStack())
-                    .add(UXV, GTItems.SENSOR_UXV.asStack())
-                    .add(OpV, GTItems.SENSOR_OpV.asStack());
-        }
+                .add(UV, GTItems.SENSOR_UV.asStack())
+                .add(UHV, GTItems.SENSOR_UHV.asStack())
+                .add(UEV, GTItems.SENSOR_UEV.asStack())
+                .add(UIV, GTItems.SENSOR_UIV.asStack())
+                .add(UXV, GTItems.SENSOR_UXV.asStack())
+                .add(OpV, GTItems.SENSOR_OpV.asStack())
+                .add(MAX, GTItems.SENSOR_MAX.asStack());
 
         CONVEYOR = CraftingComponent.of("conveyor", GTItems.CONVEYOR_MODULE_LV.asStack())
                 .add(LV, GTItems.CONVEYOR_MODULE_LV.asStack())
@@ -517,14 +506,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.CONVEYOR_MODULE_IV.asStack())
                 .add(LuV, GTItems.CONVEYOR_MODULE_LuV.asStack())
                 .add(ZPM, GTItems.CONVEYOR_MODULE_ZPM.asStack())
-                .add(UV, GTItems.CONVEYOR_MODULE_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            CONVEYOR.add(UHV, GTItems.CONVEYOR_MODULE_UHV.asStack())
-                    .add(UEV, GTItems.CONVEYOR_MODULE_UEV.asStack())
-                    .add(UIV, GTItems.CONVEYOR_MODULE_UIV.asStack())
-                    .add(UXV, GTItems.CONVEYOR_MODULE_UXV.asStack())
-                    .add(OpV, GTItems.CONVEYOR_MODULE_OpV.asStack());
-        }
+                .add(UV, GTItems.CONVEYOR_MODULE_UV.asStack())
+                .add(UHV, GTItems.CONVEYOR_MODULE_UHV.asStack())
+                .add(UEV, GTItems.CONVEYOR_MODULE_UEV.asStack())
+                .add(UIV, GTItems.CONVEYOR_MODULE_UIV.asStack())
+                .add(UXV, GTItems.CONVEYOR_MODULE_UXV.asStack())
+                .add(OpV, GTItems.CONVEYOR_MODULE_OpV.asStack())
+                .add(MAX, GTItems.CONVEYOR_MODULE_MAX.asStack());
 
         ROBOT_ARM = CraftingComponent.of("robot_arm", GTItems.ROBOT_ARM_LV.asStack())
                 .add(LV, GTItems.ROBOT_ARM_LV.asStack())
@@ -534,14 +522,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.ROBOT_ARM_IV.asStack())
                 .add(LuV, GTItems.ROBOT_ARM_LuV.asStack())
                 .add(ZPM, GTItems.ROBOT_ARM_ZPM.asStack())
-                .add(UV, GTItems.ROBOT_ARM_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            ROBOT_ARM.add(UHV, GTItems.ROBOT_ARM_UHV.asStack())
-                    .add(UEV, GTItems.ROBOT_ARM_UEV.asStack())
-                    .add(UIV, GTItems.ROBOT_ARM_UIV.asStack())
-                    .add(UXV, GTItems.ROBOT_ARM_UXV.asStack())
-                    .add(OpV, GTItems.ROBOT_ARM_OpV.asStack());
-        }
+                .add(UV, GTItems.ROBOT_ARM_UV.asStack())
+                .add(UHV, GTItems.ROBOT_ARM_UHV.asStack())
+                .add(UEV, GTItems.ROBOT_ARM_UEV.asStack())
+                .add(UIV, GTItems.ROBOT_ARM_UIV.asStack())
+                .add(UXV, GTItems.ROBOT_ARM_UXV.asStack())
+                .add(OpV, GTItems.ROBOT_ARM_OpV.asStack())
+                .add(MAX, GTItems.ROBOT_ARM_MAX.asStack());
 
         FIELD_GENERATOR = CraftingComponent.of("field_generator", GTItems.FIELD_GENERATOR_LV.asStack())
                 .add(LV, GTItems.FIELD_GENERATOR_LV.asStack())
@@ -551,14 +538,13 @@ public class GTCraftingComponents {
                 .add(IV, GTItems.FIELD_GENERATOR_IV.asStack())
                 .add(LuV, GTItems.FIELD_GENERATOR_LuV.asStack())
                 .add(ZPM, GTItems.FIELD_GENERATOR_ZPM.asStack())
-                .add(UV, GTItems.FIELD_GENERATOR_UV.asStack());
-        if (GTCEuAPI.isHighTier()) {
-            FIELD_GENERATOR.add(UHV, GTItems.FIELD_GENERATOR_UHV.asStack())
-                    .add(UEV, GTItems.FIELD_GENERATOR_UEV.asStack())
-                    .add(UIV, GTItems.FIELD_GENERATOR_UIV.asStack())
-                    .add(UXV, GTItems.FIELD_GENERATOR_UXV.asStack())
-                    .add(OpV, GTItems.FIELD_GENERATOR_OpV.asStack());
-        }
+                .add(UV, GTItems.FIELD_GENERATOR_UV.asStack())
+                .add(UHV, GTItems.FIELD_GENERATOR_UHV.asStack())
+                .add(UEV, GTItems.FIELD_GENERATOR_UEV.asStack())
+                .add(UIV, GTItems.FIELD_GENERATOR_UIV.asStack())
+                .add(UXV, GTItems.FIELD_GENERATOR_UXV.asStack())
+                .add(OpV, GTItems.FIELD_GENERATOR_OpV.asStack())
+                .add(MAX, GTItems.FIELD_GENERATOR_MAX.asStack());
 
         COIL_HEATING = CraftingComponent.of("coil_heating", wireGtDouble, Copper)
                 .add(ULV, wireGtDouble, Copper)

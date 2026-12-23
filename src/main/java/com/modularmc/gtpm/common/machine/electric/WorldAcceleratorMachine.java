@@ -97,11 +97,15 @@ public class WorldAcceleratorMachine extends TieredEnergyMachine implements ICon
     private boolean active = false;
     private @Nullable TickableSubscription tickSubs;
 
-    public WorldAcceleratorMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier, new NotifiableEnergyContainer(GTValues.V[tier] * 256L, GTValues.V[tier], 8, 0L, 0L));
+    public WorldAcceleratorMachine(BlockEntityCreationInfo info) {
+        super(info, machine -> {
+            long voltage = machine.getTierVoltage();
+            return new NotifiableEnergyContainer(voltage * 256L, voltage, 8, 0L, 0L);
+        });
+        int tier = getTier();
         this.speed = (int) Math.pow(2, tier);
         this.successLimit = SUCCESS_LIMITS[tier - 1];
-        this.randRange = (getTier() << 1) + 1;
+        this.randRange = (tier << 1) + 1;
     }
 
     public void updateSubscription() {
@@ -159,7 +163,7 @@ public class WorldAcceleratorMachine extends TieredEnergyMachine implements ICon
     }
 
     public boolean drainEnergy(boolean simulate) {
-        long toDrain = (isRandomTickMode ? randomTickAmperage : blockEntityAmperage) * GTValues.V[tier];
+        long toDrain = (isRandomTickMode ? randomTickAmperage : blockEntityAmperage) * getTierVoltage();
         long resultEnergy = energyContainer.getEnergyStored() - toDrain;
         if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
             if (!simulate) {

@@ -1,11 +1,12 @@
 package com.modularmc.gtpm.integration.ae2.utils;
 
-import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.annotations.ClientFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
+
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
@@ -23,11 +24,6 @@ import java.util.Iterator;
 
 /** Ordered ME contents shared directly by the machine and its UI. */
 public class KeyStorage implements Iterable<Object2LongMap.Entry<AEKey>>, ISyncManaged {
-
-    static {
-        FieldCodecs.register(AEKey.class, AEKey.CODEC);
-        FieldCodecs.registerStream(AEKey.class, AEKey.STREAM_CODEC);
-    }
 
     @SaveField
     @SyncToClient
@@ -59,6 +55,18 @@ public class KeyStorage implements Iterable<Object2LongMap.Entry<AEKey>>, ISyncM
             }
         }
         if (changed) onChanged();
+    }
+
+    /**
+     * Settles a positive recipe output on this buffer. Only the excess of this key is discarded.
+     * Returns the discarded amount so delivery never retries it on another bus.
+     */
+    public long addOutput(AEKey key, long amount) {
+        if (amount <= 0) throw new IllegalArgumentException("Output amount must be positive");
+        long before = storage.getLong(key);
+        long after = MathUtils.saturatedAddNonNegative(before, amount);
+        if (after != before) put(key, after);
+        return amount - (after - before);
     }
 
     public boolean put(AEKey key, long amount) {

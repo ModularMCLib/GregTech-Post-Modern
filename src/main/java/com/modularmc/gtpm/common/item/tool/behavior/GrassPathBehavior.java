@@ -39,8 +39,7 @@ public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
     public static final StreamCodec<ByteBuf, GrassPathBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(GrassPathBehavior.class, CODEC);
-        FieldCodecs.registerStream(GrassPathBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(GrassPathBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected GrassPathBehavior() {/**/}

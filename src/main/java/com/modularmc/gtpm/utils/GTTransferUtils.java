@@ -3,7 +3,9 @@ package com.modularmc.gtpm.utils;
 import com.modularmc.gtpm.api.capability.GTCapability;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
+import com.modularmc.gtpm.api.transfer.fluid.FluidExportSource;
 import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
+import com.modularmc.gtpm.api.transfer.item.ItemExportSource;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -95,10 +97,12 @@ public class GTTransferUtils {
      * @param dest          FluidHandler to fill
      * @param filter        Filter to test FluidStacks
      * @param transferLimit Amount to transfer
-     * @return Remaining amount that was not transferred
+     * @return Amount actually accepted by the destination
      */
     public static int transferFluidsFiltered(@NotNull IFluidHandler source, @NotNull IFluidHandler dest,
                                              @NotNull Predicate<FluidStack> filter, int transferLimit) {
+        if (transferLimit <= 0 || source == dest) return 0;
+        if (source instanceof FluidExportSource local) return local.exportFluids(dest, filter, transferLimit);
         int toTransfer = transferLimit;
         for (int i = 0; i < source.getTanks(); i++) {
             FluidStack fluid = source.getFluidInTank(i);
@@ -125,10 +129,12 @@ public class GTTransferUtils {
      * @param dest          ItemHandler to insert into
      * @param filter        Filter to test ItemStacks
      * @param transferLimit Maximum amount to transfer
-     * @return Remaining amount that wasn't transferred
+     * @return Amount actually accepted by the destination
      */
     public static int transferItemsFiltered(@NotNull IItemHandler source, @NotNull IItemHandler dest,
                                             @NotNull Predicate<ItemStack> filter, int transferLimit) {
+        if (transferLimit <= 0 || source == dest) return 0;
+        if (source instanceof ItemExportSource local) return local.exportItems(dest, filter, transferLimit);
         int toTransfer = transferLimit;
         for (int i = 0; i < source.getSlots(); i++) {
             ItemStack stack = source.getStackInSlot(i);

@@ -246,7 +246,7 @@ public class GTOreByProductWidget {
         IGuiTexture overlay = IGuiTexture.EMPTY;
         if (chance != null) {
             xeiChance = (float) chance.chance / chance.maxChance;
-            overlay = chance.createOverlay(false, 0, 0, null);
+            overlay = chance.createOverlay(false, xeiChance);
         }
 
         Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(handler.getStackInSlot(slotIndex))

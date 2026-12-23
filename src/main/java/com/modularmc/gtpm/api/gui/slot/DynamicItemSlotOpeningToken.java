@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.api.gui.slot;
 
-import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -36,10 +34,6 @@ public record DynamicItemSlotOpeningToken(int containerId, UUID menuSessionId, l
             buffer.writeUUID(value.manifestNonce());
         }
     };
-
-    static {
-        FieldCodecs.registerStream(DynamicItemSlotOpeningToken.class, STREAM_CODEC);
-    }
 
     /** Creates the token carried by a manifest sent for this opening. */
     public static DynamicItemSlotOpeningToken of(int containerId, UUID menuSessionId,

@@ -8,6 +8,7 @@ import com.modularmc.gtpm.utils.ResearchManager;
 
 import com.modularmc.mmclutils.utils.FluidUtils;
 import com.modularmc.mmclutils.utils.ItemUtils;
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -114,7 +115,7 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
                 eut = DEFAULT_SCANNER_EUT;
             }
             return new GTRecipeBuilder.ResearchRecipeEntry(researchId, itemResearchStack, fluidResearchStack, dataStack,
-                    duration, tier, eut, 0);
+                    duration, tier, eut, 0, 0);
         }
     }
 
@@ -124,18 +125,16 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
         public static final int DEFAULT_STATION_EUT = GTValues.VA[GTValues.LuV];
         // By default, the total CWU needed will be 200 seconds if exactly enough CWU/t is provided.
         // Providing more CWU/t will allow it to take less time.
-        public static final int DEFAULT_STATION_TOTAL_CWUT = 4000;
+        public static final long DEFAULT_STATION_TICKS = 4000;
 
-        private int cwut;
-        private int totalCWU;
+        private long cwut;
+        private long totalCWU;
 
-        public StationRecipeBuilder CWUt(int cwut) {
-            this.cwut = cwut;
-            this.totalCWU = cwut * DEFAULT_STATION_TOTAL_CWUT;
-            return this;
+        public StationRecipeBuilder CWUt(long cwut) {
+            return CWUt(cwut, MathUtils.saturatedMultiplyNonNegative(cwut, DEFAULT_STATION_TICKS));
         }
 
-        public StationRecipeBuilder CWUt(int cwut, int totalCWU) {
+        public StationRecipeBuilder CWUt(long cwut, long totalCWU) {
             this.cwut = cwut;
             this.totalCWU = totalCWU;
             return this;
@@ -149,23 +148,13 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
         @Override
         public GTRecipeBuilder.ResearchRecipeEntry build() {
             validateResearchItem();
-            if (cwut <= 0 || totalCWU <= 0) {
-                throw new IllegalArgumentException("CWU/t and total CWU must both be set, and non-zero!");
-            }
-            if (cwut > totalCWU) {
-                throw new IllegalArgumentException("Total CWU cannot be greater than CWU/t!");
-            }
-
-            // "duration" is the total CWU/t.
-            // Not called duration in API because logic does not treat it like normal duration.
-            int duration = totalCWU;
             if (eut <= 0) {
                 tier = GTValues.LuV;
                 eut = DEFAULT_STATION_EUT;
             }
 
             return new GTRecipeBuilder.ResearchRecipeEntry(researchId, itemResearchStack, fluidResearchStack, dataStack,
-                    duration, tier, eut, cwut);
+                    0, tier, eut, cwut, totalCWU);
         }
     }
 }

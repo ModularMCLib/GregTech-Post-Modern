@@ -27,6 +27,13 @@ public final class ClientTipLine implements ClientTooltipComponent {
     private static final int BAR_HEIGHT = 4;
     private static final int BAR_MAX_WIDTH = 114;
     private static final int LIGHT = 0xF000F0;
+    private static final int INDENT = 11;
+    private static final Style BODY = Style.EMPTY.withColor(0xAAAAAA);
+    private static final Style HEADING = Style.EMPTY.withColor(0xFFAA00);
+    private static final Style BONUS = Style.EMPTY.withColor(0x55FF55);
+    private static final Style WARNING = Style.EMPTY.withColor(0xFF5555);
+    private static final Style DETAIL = Style.EMPTY.withColor(0x8C8C8C);
+    private static final Style LORE = Style.EMPTY.withColor(0x7E7E7E);
 
     private final TooltipLayout.Row row;
     private final ObjectArrayList<FormattedCharSequence> text;
@@ -41,11 +48,9 @@ public final class ClientTipLine implements ClientTooltipComponent {
         indent = indent(role);
         int contentWidth = Math.max(1, row.maxWidth() - indent);
         meterWidth = Math.min(BAR_MAX_WIDTH, contentWidth);
-        var component = row.line().text().copy().withStyle(
-                style -> style.getColor() == null ? style.withColor(textColor(role)) : style);
         text = new ObjectArrayList<>(1);
         Language language = Language.getInstance();
-        font.getSplitter().splitLines(component, contentWidth, Style.EMPTY,
+        font.getSplitter().splitLines(row.line().text(), contentWidth, style(role),
                 (line, wrapped) -> text.add(language.getVisualOrder(line)));
         int measured = row.line().meter() == null ? 0 : meterWidth + indent;
         for (FormattedCharSequence line : text) measured = Math.max(measured, font.width(line) + indent);
@@ -54,19 +59,21 @@ public final class ClientTipLine implements ClientTooltipComponent {
 
     static int indent(TipRole role) {
         return switch (role) {
-            case FEATURE, REQUIREMENT, BONUS, PENALTY, WARNING, SUPPORTED, UNSUPPORTED, DETAIL, KEY, LEFT_CLICK, RIGHT_CLICK, MIDDLE_CLICK, EXPAND -> 10;
+            case FEATURE, REQUIREMENT, BONUS, PENALTY, WARNING, SUPPORTED, UNSUPPORTED, DETAIL, KEY, LEFT_CLICK, RIGHT_CLICK, MIDDLE_CLICK, EXPAND -> INDENT;
             default -> 0;
         };
     }
 
-    private static int textColor(TipRole role) {
+    /** Supply defaults at layout time so translated arguments keep their own colors, including after wrapping. */
+    static Style style(TipRole role) {
         return switch (role) {
-            case HEADING -> 0xE2C79B;
-            case BONUS -> 0xA1E39C;
-            case PENALTY, WARNING -> 0xFFAA91;
-            case DETAIL, LORE, EXPAND -> 0xAAAAAA;
-            case SUMMARY, STAT, SUPPORTED, UNSUPPORTED -> 0xE2ECF1;
-            default -> 0xFFFFFF;
+            case HEADING -> HEADING;
+            case BONUS -> BONUS;
+            case PENALTY, WARNING -> WARNING;
+            case DETAIL -> DETAIL;
+            case LORE -> LORE;
+            case PLAIN -> Style.EMPTY;
+            default -> BODY;
         };
     }
 
@@ -99,8 +106,7 @@ public final class ClientTipLine implements ClientTooltipComponent {
         VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
         int top = y + row.topPadding();
         if (marker != Marker.NONE) {
-            drawMarker(graphics, buffer, x + 1, top + 1, marker,
-                    0xFF000000 | markerColor(row.line().role()));
+            drawMarker(graphics, buffer, x + 2, top + 4, marker);
         }
         if (meter != null) {
             drawMeter(graphics, buffer, x + indent, top + text.size() * LINE_HEIGHT, meterWidth, meter);
@@ -108,15 +114,21 @@ public final class ClientTipLine implements ClientTooltipComponent {
         ((GuiGraphicsAccessor) graphics).callFlushIfUnmanaged();
     }
 
-    private static void drawMarker(GuiGraphics graphics, VertexConsumer buffer, int x, int y, Marker marker,
-                                   int color) {
+    private static void drawMarker(GuiGraphics graphics, VertexConsumer buffer, int x, int centerY, Marker marker) {
+        int top = centerY - marker.rows.length / 2;
         for (int row = 0; row < marker.rows.length; row++) {
-            int bits = marker.rows[row];
-            for (int column = 0; column < 5; column++) {
-                if ((bits & (16 >> column)) != 0) {
-                    RenderUtil.fillHorizontalGradient(graphics, buffer, x + column, y + row, x + column + 1,
-                            y + row + 1, 0, color, color);
+            String pixels = marker.rows[row];
+            int left = x + (7 - pixels.length()) / 2;
+            for (int start = 0; start < pixels.length();) {
+                char ink = pixels.charAt(start);
+                int end = start + 1;
+                while (end < pixels.length() && pixels.charAt(end) == ink) end++;
+                if (ink != '.') {
+                    int color = ink == '+' ? 0xFFFFFF55 : marker.color;
+                    RenderUtil.fillHorizontalGradient(graphics, buffer, left + start, top + row, left + end,
+                            top + row + 1, 0, color, color);
                 }
+                start = end;
             }
         }
     }
@@ -140,18 +152,6 @@ public final class ClientTipLine implements ClientTooltipComponent {
         }
     }
 
-    private static int markerColor(TipRole role) {
-        return switch (role) {
-            case REQUIREMENT -> 0xE6BE81;
-            case SUPPORTED -> 0xA1E39C;
-            case UNSUPPORTED -> 0xFFAA91;
-            case EXPAND, DETAIL -> 0xAAAAAA;
-            case KEY, LEFT_CLICK, RIGHT_CLICK, MIDDLE_CLICK -> 0x8CDCE4;
-            case FEATURE -> 0x91ACCE;
-            default -> textColor(role);
-        };
-    }
-
     private static Marker marker(TipRole role) {
         return switch (role) {
             case FEATURE -> Marker.DOT;
@@ -171,22 +171,24 @@ public final class ClientTipLine implements ClientTooltipComponent {
 
     private enum Marker {
 
-        NONE(),
-        DOT(0, 0, 0b01100, 0b01100),
-        ARROW(0b01000, 0b00100, 0b00010, 0b00100, 0b01000),
-        PLUS(0b00100, 0b00100, 0b11111, 0b00100, 0b00100),
-        MINUS(0, 0, 0b11111),
-        EXCLAMATION(0b00100, 0b00100, 0b00100, 0, 0b00100),
-        CHECK(0, 0b00001, 0b10010, 0b01100),
-        CROSS(0b10001, 0b01010, 0b00100, 0b01010, 0b10001),
-        KEY(0b11111, 0b10001, 0b10001, 0b10101, 0b11111),
-        LEFT(0b01110, 0b11101, 0b11111, 0b10001, 0b01110),
-        RIGHT(0b01110, 0b10111, 0b11111, 0b10001, 0b01110),
-        MIDDLE(0b01110, 0b10101, 0b10101, 0b10001, 0b01110);
+        NONE(0),
+        DOT(0x8C8C8C, "##", "##"),
+        ARROW(0xFFAA00, "##..", ".##.", "..##", "..##", ".##.", "##.."),
+        PLUS(0x55FF55, "..##..", "..##..", "######", "######", "..##..", "..##.."),
+        MINUS(0xFF5555, "######", "######"),
+        EXCLAMATION(0xFF5555, "...#...", "..###..", "..#.#..", ".##.##.", ".##.##.", "#######", "###.###", "#######"),
+        CHECK(0x55FF55, "......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."),
+        CROSS(0xFF5555, "##..##", ".####.", "..##..", "..##..", ".####.", "##..##"),
+        KEY(0xAAAAAA, ".#####.", "#.....#", "#.+++.#", "#.....#", "#######", ".#####."),
+        LEFT(0xAAAAAA, ".##.##.", "#++#..#", "#++#..#", "#######", "#.....#", "#.....#", "#.....#", ".#####."),
+        RIGHT(0xAAAAAA, ".##.##.", "#..#++#", "#..#++#", "#######", "#.....#", "#.....#", "#.....#", ".#####."),
+        MIDDLE(0xAAAAAA, ".##+##.", "#..+..#", "#..+..#", "#######", "#.....#", "#.....#", "#.....#", ".#####.");
 
-        private final int[] rows;
+        private final int color;
+        private final String[] rows;
 
-        Marker(int... rows) {
+        Marker(int color, String... rows) {
+            this.color = 0xFF000000 | color;
             this.rows = rows;
         }
     }

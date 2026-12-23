@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.multiblock.pattern.preparation
 
 import com.modularmc.gtpm.api.multiblock.MultiblockState
 import com.modularmc.gtpm.api.multiblock.structurepredicate.*
+import com.modularmc.gtpm.common.data.GTStructureTiers
 import com.modularmc.gtpm.common.machine.multiblock.part.RotorHolderPartMachine
 
 import net.minecraft.network.chat.Component
@@ -146,8 +147,8 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 				native(id).observation = observation
 				val consistency = when (source) {
 					is PreparedPositionRule -> source.consistencyProperty
-					is HeatingCoilPredicate -> "CoilType"
-					is CleanroomFilterPredicate -> "FilterType"
+					is HeatingCoilPredicate -> GTStructureTiers.COIL.key
+					is CleanroomFilterPredicate -> GTStructureTiers.FILTER.key
 					else -> ""
 				}
 				val aggregation = when (source) {

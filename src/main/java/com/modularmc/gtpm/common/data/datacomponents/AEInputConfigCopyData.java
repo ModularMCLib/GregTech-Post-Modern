@@ -38,8 +38,7 @@ public record AEInputConfigCopyData(List<@Nullable GenericStack> stacks, byte gh
                     AEInputConfigCopyData::new);
 
     static {
-        FieldCodecs.register(AEInputConfigCopyData.class, CODEC);
-        FieldCodecs.registerStream(AEInputConfigCopyData.class, STREAM_CODEC);
+        FieldCodecs.register(AEInputConfigCopyData.class, CODEC, STREAM_CODEC);
     }
 
     public AEInputConfigCopyData {

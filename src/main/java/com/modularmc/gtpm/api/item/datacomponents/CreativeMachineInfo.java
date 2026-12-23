@@ -24,7 +24,6 @@ public record CreativeMachineInfo(int outputPerCycle, int ticksPerCycle) {
             CreativeMachineInfo::new);
 
     static {
-        FieldCodecs.register(CreativeMachineInfo.class, CODEC);
-        FieldCodecs.registerStream(CreativeMachineInfo.class, STREAM_CODEC);
+        FieldCodecs.register(CreativeMachineInfo.class, CODEC, STREAM_CODEC);
     }
 }

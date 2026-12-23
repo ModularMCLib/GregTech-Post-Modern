@@ -3,6 +3,7 @@ package com.modularmc.gtpm.integration.ae2.slot;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
@@ -12,6 +13,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 public class ExportOnlyAEFluidList extends NotifiableFluidTank implements IConfigurableSlotList {
@@ -69,6 +71,16 @@ public class ExportOnlyAEFluidList extends NotifiableFluidTank implements IConfi
             if (maxDrain <= 0) break;
         }
         return totalDrained == null ? FluidStack.EMPTY : totalDrained;
+    }
+
+    @Override
+    public List<Content> extractBulk(List<Content> demands, boolean simulate) {
+        if (!simulate) beginTransfer();
+        try {
+            return ExportOnlyAESlot.extractBulk(inventory, demands, simulate);
+        } finally {
+            if (!simulate) endTransfer();
+        }
     }
 
     @Override

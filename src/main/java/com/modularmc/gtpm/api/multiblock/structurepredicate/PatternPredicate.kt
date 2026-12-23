@@ -17,6 +17,7 @@ import com.modularmc.gtpm.common.data.GTBlocks.BORDERLESS_LAMPS
 import com.modularmc.gtpm.common.data.GTBlocks.LAMPS
 import com.modularmc.gtpm.config.GTPMConfigHolder
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap
 import com.modularmc.registrate.util.entry.BlockEntry
 
 import net.minecraft.core.Direction
@@ -38,7 +39,6 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectLists
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
-import java.util.EnumMap
 import java.util.Optional
 import java.util.function.Function
 import java.util.function.Predicate
@@ -549,13 +549,17 @@ open class PatternPredicate {
 			return lamps(*all.toTypedArray())
 		}
 
-		private val lampsByColor = EnumMap<DyeColor, PatternPredicate>(DyeColor::class.java)
+		private val lampsByColor = Enum2ObjectMap<DyeColor, PatternPredicate>(DyeColor::class.java)
 
 		@JvmStatic
 		fun lampsByColor(color: DyeColor): PatternPredicate = lampsByColor.computeIfAbsent(color) { lamps(LAMPS[it]!!, BORDERLESS_LAMPS[it]!!) }
 
 		@JvmStatic
 		fun abilities(vararg abilities: PartAbility): PatternPredicate = PatternPredicate(AbilityPredicate(ObjectArrayList(abilities.asList())))
+
+		/** Explicit opt-in for one optional hatch. JSON structures use the hyperthread_hatch ability. */
+		@JvmStatic
+		fun hyperthreadHatch(): PatternPredicate = abilities(PartAbility.HYPERTHREAD_HATCH).setMaxGlobalLimited(1)
 
 		@JvmStatic
 		fun ability(ability: PartAbility, vararg tiers: Int): PatternPredicate = if (tiers.isEmpty()) {

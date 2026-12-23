@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -18,7 +19,10 @@ import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec.Context;
@@ -36,8 +40,6 @@ import com.modularmc.gtpm.integration.ae2.machine.trait.InternalSlotRecipeHandle
 
 import com.modularmc.mmclutils.api.inventory.FluidStackStrategy;
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
-import com.modularmc.mmclutils.utils.FluidUtils;
-import com.modularmc.mmclutils.utils.ItemUtils;
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -84,10 +86,13 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 import org.jetbrains.annotations.VisibleForTesting;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 @TransVariants(keyPrefix = "gui.gtpm",
                value = {
@@ -115,7 +120,7 @@ import java.util.Set;
 public class MEPatternBufferPartMachine extends MEBusPartMachine
                                         implements ICraftingProvider, PatternContainer, IDataStickInteractable {
 
-    protected static final int MAX_PATTERN_COUNT = 27;
+    public static final int MAX_PATTERN_COUNT = 27;
 
     private final InternalInventory internalPatternInventory = new InternalInventory() {
 
@@ -155,6 +160,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     @Getter
     @SaveField
     protected final InternalSlot[] internalInventory = new InternalSlot[MAX_PATTERN_COUNT];
+    @SaveField
+    private long[] patternRevisions = new long[MAX_PATTERN_COUNT];
 
     private final BiMap<IPatternDetails, InternalSlot> detailsSlotMap = HashBiMap.create(MAX_PATTERN_COUNT);
 
@@ -179,8 +186,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         super(info, IO.IN);
         patternInventory.setOnContentsChanged(() -> getSyncDataHolder().markClientSyncFieldDirty("patternInventory"));
         this.patternInventory.setFilter(stack -> stack.getItem() instanceof EncodedPatternItem<?>);
+        long initialRevision = GTValues.RNG.nextLong();
         for (int i = 0; i < this.internalInventory.length; i++) {
             this.internalInventory[i] = new InternalSlot();
+            patternRevisions[i] = initialRevision;
         }
         getMainNode().addService(ICraftingProvider.class, this);
         this.shareInventory = attachTrait(new NotifiableItemStackHandler(9, IO.IN, IO.NONE));
@@ -192,6 +201,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     public void onLoad() {
         super.onLoad();
         if (!isRemote()) {
+            if (patternRevisions.length != MAX_PATTERN_COUNT) {
+                patternRevisions = new long[MAX_PATTERN_COUNT];
+                Arrays.fill(patternRevisions, GTValues.RNG.nextLong());
+            }
             for (int i = 0; i < patternInventory.getSlots(); i++) {
                 var pattern = patternInventory.getStackInSlot(i);
                 var patternDetails = PatternDetailsHelper.decodePattern(pattern, getLevel());
@@ -201,6 +214,16 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             }
             needPatternSync = true;
         }
+    }
+
+    @Override
+    public void onUnload() {
+        for (var proxy : List.copyOf(proxyMachines)) proxy.bufferUnloaded(this);
+        super.onUnload();
+    }
+
+    public long getPatternRevision(int index) {
+        return patternRevisions[index];
     }
 
     @Override
@@ -256,12 +279,12 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     public void addProxy(MEPatternBufferProxyPartMachine proxy) {
-        proxies.add(proxy.getBlockPos());
+        if (proxies.add(proxy.getBlockPos())) onFieldWrite(false, true);
         proxyMachines.add(proxy);
     }
 
     public void removeProxy(MEPatternBufferProxyPartMachine proxy) {
-        proxies.remove(proxy.getBlockPos());
+        if (proxies.remove(proxy.getBlockPos())) onFieldWrite(false, true);
         proxyMachines.remove(proxy);
     }
 
@@ -274,6 +297,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         Set<MEPatternBufferProxyPartMachine> resolvedProxies = new ReferenceOpenHashSet<>();
         Set<BlockPos> stalePositions = new ObjectOpenHashSet<>();
         for (var pos : List.copyOf(proxies)) {
+            if (!level.hasChunkAt(pos)) continue;
             MetaMachine machine = MetaMachine.getMachine(level, pos);
             if (machine instanceof MEPatternBufferProxyPartMachine proxy) {
                 if (proxy.getBuffer() == this) {
@@ -285,7 +309,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 stalePositions.add(pos);
             }
         }
-        proxies.removeAll(stalePositions);
+        if (proxies.removeAll(stalePositions)) onFieldWrite(false, true);
         proxyMachines.clear();
         proxyMachines.addAll(resolvedProxies);
         return Collections.unmodifiableSet(proxyMachines);
@@ -309,8 +333,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         if (newPatternDetails != null) {
             detailsSlotMap.forcePut(newPatternDetails, internalInv);
         }
-        if (oldPatternDetails != null && !oldPatternDetails.equals(newPatternDetails)) {
-            internalInv.refund();
+        if (!Objects.equals(oldPatternDetails, newPatternDetails)) {
+            patternRevisions[index]++;
+            if (oldPatternDetails != null) internalInv.refund();
+            internalInv.onContentsChanged();
         }
 
         needPatternSync = true;
@@ -511,8 +537,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 ItemStackStrategy.comparingAllButCount());
         private final Object2LongOpenCustomHashMap<FluidStack> fluidInventory = new Object2LongOpenCustomHashMap<>(
                 FluidStackStrategy.comparingAllButAmount());
-        private @Nullable List<ItemStack> itemStacks = null;
-        private @Nullable List<FluidStack> fluidStacks = null;
+        private @Nullable ObjectList<Object> itemStacks;
+        private @Nullable ObjectList<Object> fluidStacks;
 
         public InternalSlot() {}
 
@@ -535,6 +561,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         public void onContentsChanged() {
             itemStacks = null;
             fluidStacks = null;
+            onFieldWrite(false, true);
             onContentsChanged.run();
         }
 
@@ -549,28 +576,41 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             }
         }
 
-        public List<ItemStack> getItems() {
+        // The recipe index needs one representative per key. Extraction always reads the exact map count.
+        public ObjectList<Object> itemContents() {
             if (itemStacks == null) {
-                var stacks = new ObjectArrayList<ItemStack>(itemInventory.size());
-                for (var entries = itemInventory.object2LongEntrySet().fastIterator(); entries.hasNext();) {
-                    var entry = entries.next();
-                    stacks.addAll(ItemUtils.split(entry.getKey(), entry.getLongValue(), Integer.MAX_VALUE));
-                }
+                var stacks = new ObjectArrayList<Object>(itemInventory.size());
+                itemInventory.object2LongEntrySet().fastForEach(entry -> stacks
+                        .add(entry.getKey().copyWithCount(MathUtils.saturatedCast(entry.getLongValue()))));
                 itemStacks = stacks;
             }
             return itemStacks;
         }
 
-        public List<FluidStack> getFluids() {
+        public ObjectList<Object> fluidContents() {
             if (fluidStacks == null) {
-                var stacks = new ObjectArrayList<FluidStack>(fluidInventory.size());
-                for (var entries = fluidInventory.object2LongEntrySet().fastIterator(); entries.hasNext();) {
-                    var entry = entries.next();
-                    stacks.addAll(FluidUtils.split(entry.getKey(), entry.getLongValue()));
-                }
+                var stacks = new ObjectArrayList<Object>(fluidInventory.size());
+                fluidInventory.object2LongEntrySet().fastForEach(entry -> stacks
+                        .add(entry.getKey().copyWithAmount(MathUtils.saturatedCast(entry.getLongValue()))));
                 fluidStacks = stacks;
             }
             return fluidStacks;
+        }
+
+        public long itemAmount() {
+            return total(itemInventory);
+        }
+
+        public long fluidAmount() {
+            return total(fluidInventory);
+        }
+
+        private static long total(Object2LongOpenCustomHashMap<?> inventory) {
+            long total = 0;
+            for (var it = inventory.values().iterator(); it.hasNext();) {
+                total = MathUtils.saturatedAddNonNegative(total, it.nextLong());
+            }
+            return total;
         }
 
         public void refund() {
@@ -628,101 +668,104 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         }
 
         public List<SizedIngredient> handleItemInternal(List<SizedIngredient> left, boolean simulate) {
+            boolean preview = simulate && left.size() > 1;
+            var inventory = preview ? itemInventory.clone() : itemInventory;
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoItems()) {
+                var item = ingredient.ingredient();
+                int amount = ingredient.count();
+                if (item.getCustomIngredient() instanceof IntProviderIngredient provider) {
+                    item = provider.getInner();
+                    amount = simulate ? provider.getCountProvider().getMaxValue() :
+                            provider.getCountProvider().sample(GTValues.RNG);
+                }
+                if (amount <= 0 || item.hasNoItems()) {
                     it.remove();
                     continue;
                 }
-
-                var items = ingredient.getItems();
-                if (items.length == 0 || items[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-
-                int amount = items[0].getCount();
-                for (var it2 = itemInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
-                    var entry = it2.next();
-                    var stack = entry.getKey();
-                    var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
-                        it2.remove();
-                        continue;
-                    }
-                    if (!ingredient.test(stack)) continue;
-                    int extracted = Math.min(MathUtils.saturatedCast(count), amount);
-                    if (!simulate && extracted > 0) {
-                        changed = true;
-                        count -= extracted;
-                        if (count == 0) it2.remove();
-                        else entry.setValue(count);
-                    }
-                    amount -= extracted;
-
-                    if (amount <= 0) {
-                        it.remove();
-                        break;
-                    }
-                }
-
-                if (amount > 0) {
-                    it.set(ingredient.copyWithCount(amount));
-                }
+                int remaining = (int) extract(inventory, item, amount, !simulate || preview);
+                changed |= remaining < amount;
+                if (remaining == 0) it.remove();
+                else if (remaining < amount || item != ingredient.ingredient())
+                    it.set(new SizedIngredient(item, remaining));
             }
-            if (changed) onContentsChanged();
+            if (!simulate && changed) onContentsChanged();
             return left;
         }
 
-        public List<SizedFluidIngredient> handleFluidInternal(List<SizedFluidIngredient> left,
-                                                              boolean simulate) {
+        public List<SizedFluidIngredient> handleFluidInternal(List<SizedFluidIngredient> left, boolean simulate) {
+            boolean preview = simulate && left.size() > 1;
+            var inventory = preview ? fluidInventory.clone() : fluidInventory;
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoFluids()) {
+                var fluid = ingredient.ingredient();
+                int amount = ingredient.amount();
+                if (fluid instanceof IntProviderFluidIngredient provider) {
+                    fluid = provider.getInner();
+                    amount = simulate ? provider.getCountProvider().getMaxValue() :
+                            provider.getCountProvider().sample(GTValues.RNG);
+                }
+                if (amount <= 0 || fluid.hasNoFluids()) {
                     it.remove();
                     continue;
                 }
-
-                var fluids = ingredient.getFluids();
-                if (fluids.length == 0 || fluids[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-
-                int amount = fluids[0].getAmount();
-                for (var it2 = fluidInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
-                    var entry = it2.next();
-                    var stack = entry.getKey();
-                    var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
-                        it2.remove();
-                        continue;
-                    }
-                    if (!ingredient.test(stack)) continue;
-                    int extracted = Math.min(MathUtils.saturatedCast(count), amount);
-                    if (!simulate && extracted > 0) {
-                        changed = true;
-                        count -= extracted;
-                        if (count == 0) it2.remove();
-                        else entry.setValue(count);
-                    }
-                    amount -= extracted;
-
-                    if (amount <= 0) {
-                        it.remove();
-                        break;
-                    }
-                }
-
-                if (amount > 0) {
-                    it.set(ingredient.copyWithAmount(amount));
-                }
+                int remaining = (int) extract(inventory, fluid, amount, !simulate || preview);
+                changed |= remaining < amount;
+                if (remaining == 0) it.remove();
+                else if (remaining < amount || fluid != ingredient.ingredient())
+                    it.set(new SizedFluidIngredient(fluid, remaining));
             }
-
-            if (changed) onContentsChanged();
+            if (!simulate && changed) onContentsChanged();
             return left;
+        }
+
+        public List<Content> extractItems(List<Content> demands, boolean simulate) {
+            return extractBulk(itemInventory, demands, simulate,
+                    entry -> ((SizedIngredient) entry.content).ingredient());
+        }
+
+        public List<Content> extractFluids(List<Content> demands, boolean simulate) {
+            return extractBulk(fluidInventory, demands, simulate,
+                    entry -> ((SizedFluidIngredient) entry.content).ingredient());
+        }
+
+        private <K> List<Content> extractBulk(Object2LongOpenCustomHashMap<K> stock, List<Content> demands,
+                                              boolean simulate, Function<Content, Predicate<K>> matcher) {
+            if (stock.isEmpty()) return demands;
+            boolean preview = simulate && demands.size() > 1;
+            var inventory = preview ? stock.clone() : stock;
+            ObjectArrayList<Content> left = null;
+            boolean changed = false;
+            for (var demand : demands) {
+                long amount = demand.amount();
+                long remaining = extract(inventory, matcher.apply(demand), amount, !simulate || preview);
+                changed |= remaining < amount;
+                if (remaining == 0) continue;
+                if (left == null) left = new ObjectArrayList<>(demands.size());
+                left.add(remaining == amount ? demand : demand.withAmount(remaining));
+            }
+            if (!simulate && changed) onContentsChanged();
+            return left == null ? List.of() : left;
+        }
+
+        // Keys are unit stacks. Quantities live exclusively in the map, including in a multi-entry preview.
+        private static <K> long extract(Object2LongOpenCustomHashMap<K> inventory, Predicate<K> matches,
+                                        long remaining, boolean update) {
+            for (var it = inventory.object2LongEntrySet().fastIterator(); it.hasNext();) {
+                var entry = it.next();
+                long count = entry.getLongValue();
+                if (count <= 0 || !matches.test(entry.getKey())) continue;
+                long taken = Math.min(count, remaining);
+                if (update) {
+                    if (taken == count) it.remove();
+                    else entry.setValue(count - taken);
+                }
+                remaining -= taken;
+                if (remaining == 0) break;
+            }
+            return remaining;
         }
     }
 

@@ -7,18 +7,22 @@ import com.modularmc.gtpm.api.computation.ComputationConsumer;
 import com.modularmc.gtpm.api.computation.ComputationProducer;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
-import com.modularmc.gtpm.api.recipe.RecipeData;
-import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.common.computation.ComputationNetworkManager;
+
+import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.server.level.ServerLevel;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
-public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<Integer>
+/** One controller endpoint. Each running job owns its grant until the next level tick. */
+@NullMarked
+@RequiredArgsConstructor
+public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<Long>
                                            implements ComputationProducer, ComputationConsumer {
 
     public static final MachineTraitType<NetworkedComputationContainer> TYPE = new MachineTraitType<>(
@@ -27,11 +31,11 @@ public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<
     @Getter
     private final IO handlerIO;
     @Getter
-    private int receivedCWUt;
+    private long receivedCWUt;
+    private long producedCWUt;
 
-    public NetworkedComputationContainer(IO handlerIO) {
-        super();
-        this.handlerIO = handlerIO;
+    private RecipeLogic logic() {
+        return ((IRecipeLogicMachine) getMachine()).getRecipeLogic();
     }
 
     @Override
@@ -40,87 +44,78 @@ public class NetworkedComputationContainer extends NotifiableRecipeHandlerTrait<
     }
 
     @Override
-    public List<Integer> handleRecipeInner(IO io, GTRecipe recipe, List<Integer> left, boolean simulate) {
-        int sum = left.stream().mapToInt(Integer::intValue).sum();
+    public List<Long> handleRecipeInner(IO io, GTRecipe recipe, List<Long> left, boolean simulate) {
+        long amount = 0;
+        for (int i = 0; i < left.size(); i++) amount = MathUtils.saturatedAddNonNegative(amount, left.get(i));
         if (io == IO.OUT) {
+            if (!simulate) producedCWUt = MathUtils.saturatedAddNonNegative(producedCWUt, amount);
             return List.of();
         }
-        if (simulate && getLevel() instanceof ServerLevel serverLevel) {
-            ComputationConsumer target = getMachine() instanceof ComputationConsumer consumer ? consumer : this;
-            if (ComputationNetworkManager.get(serverLevel).reserveDemand(target, sum)) {
-                return List.of();
-            }
-            return left;
+        var job = logic().currentJob();
+        if (job.getLastRecipe() == recipe && job.getProgress() < job.getDuration()) {
+            return job.useComputation(amount, simulate) ? List.of() : left;
         }
+        // Candidate checks are read-only, including repeated checks by parallel and route selection.
+        if (!(getLevel() instanceof ServerLevel server)) return left;
+        return ComputationNetworkManager.get(server).canStart(this, amount, simulate) ? List.of() : left;
+    }
 
-        if (receivedCWUt < sum) {
-            return left;
+    /** Reserve the next tick's minimum only when a job has actually started. */
+    public void admit(GTRecipe recipe) {
+        if (getLevel() instanceof ServerLevel server) {
+            ComputationNetworkManager.get(server).canStart(this,
+                    CWURecipeCapability.sum(recipe.getTickInputContents(CWURecipeCapability.CAP)), false);
         }
-
-        if (!simulate && RecipeData.getBoolean(recipe.data, "duration_is_total_cwu") &&
-                getMachine() instanceof IRecipeLogicMachine recipeLogicMachine) {
-            recipeLogicMachine.getRecipeLogic().setProgress(
-                    recipeLogicMachine.getRecipeLogic().getProgress() - 1 + receivedCWUt);
-        }
-        return List.of();
     }
 
     @Override
-    public @NotNull List<Object> getContents() {
-        return List.of(handlerIO.support(IO.OUT) ? getOfferedCWUt() : receivedCWUt);
+    public long allocateMinimum(long available) {
+        var logic = logic();
+        long remaining = available;
+        for (long i = 0, count = logic.allocatedThreads(); i < count; i++) {
+            remaining -= logic.thread(i).allocateMinimum(remaining);
+        }
+        return receivedCWUt = available - remaining;
+    }
+
+    @Override
+    public long allocateExtra(long available) {
+        var logic = logic();
+        long remaining = available;
+        for (long i = 0, count = logic.allocatedThreads(); i < count && remaining > 0; i++) {
+            remaining -= logic.thread(i).allocateExtra(remaining);
+        }
+        receivedCWUt += available - remaining;
+        return available - remaining;
+    }
+
+    @Override
+    public List<Object> getContents() {
+        return List.of(handlerIO == IO.OUT ? producedCWUt : receivedCWUt);
     }
 
     @Override
     public double getTotalContentAmount() {
-        return handlerIO.support(IO.OUT) ? getOfferedCWUt() : receivedCWUt;
+        return handlerIO == IO.OUT ? producedCWUt : receivedCWUt;
     }
 
     @Override
-    public RecipeCapability<Integer> getCapability() {
+    public RecipeCapability<Long> getCapability() {
         return CWURecipeCapability.CAP;
     }
 
     @Override
-    public int getOfferedCWUt() {
-        if (!handlerIO.support(IO.OUT)) return 0;
-        GTRecipe recipe = getLastRecipe();
-        if (recipe == null) return 0;
-        return sumCWUt(recipe.getTickOutputContents(CWURecipeCapability.CAP));
+    public long getOfferedCWUt() {
+        return producedCWUt;
     }
 
     @Override
-    public int getMinimumCWUt() {
-        if (!handlerIO.support(IO.IN)) return 0;
-        GTRecipe recipe = getLastRecipe();
-        if (recipe == null) return 0;
-        return sumCWUt(recipe.getTickInputContents(CWURecipeCapability.CAP));
-    }
-
-    @Override
-    public int getRequestedCWUt() {
-        GTRecipe recipe = getLastRecipe();
-        if (recipe != null && RecipeData.getBoolean(recipe.data, "duration_is_total_cwu")) {
-            return Integer.MAX_VALUE;
-        }
-        return recipe == null ? 0 : getMinimumCWUt();
-    }
-
-    @Override
-    public void applyReceivedCWUt(int receivedCWUt) {
-        this.receivedCWUt = Math.max(0, receivedCWUt);
+    public void applyProducedCWUt(long allocatedCWUt) {
+        producedCWUt = 0;
     }
 
     @Override
     public void onComputationChanged() {
         notifyListeners();
-    }
-
-    private GTRecipe getLastRecipe() {
-        return getMachine() instanceof IRecipeLogicMachine recipeLogicMachine ?
-                recipeLogicMachine.getRecipeLogic().getLastRecipe() : null;
-    }
-
-    private static int sumCWUt(List<Content> contents) {
-        return contents.stream().map(Content::getContent).mapToInt(CWURecipeCapability.CAP::of).sum();
     }
 }

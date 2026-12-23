@@ -16,8 +16,9 @@ import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
-import com.modularmc.gtpm.api.machine.TieredMachine;
+import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.trait.MachineTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -66,7 +67,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class QuantumTankMachine extends TieredMachine implements IControllable,
+public class QuantumTankMachine extends MetaMachine implements ITieredMachine, IControllable,
                                 IFancyUIMachine {
 
     public static Object2LongMap<MachineDefinition> TANK_CAPACITY = Util.make(new Object2LongArrayMap<>(),
@@ -99,8 +100,8 @@ public class QuantumTankMachine extends TieredMachine implements IControllable,
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public QuantumTankMachine(BlockEntityCreationInfo info, int tier, long maxAmount) {
-        super(info, tier);
+    public QuantumTankMachine(BlockEntityCreationInfo info, long maxAmount) {
+        super(info);
         this.maxAmount = maxAmount;
         this.cache = attachTrait(createCacheFluidHandler());
         this.lockedFluid = new CustomFluidTank(1000);

@@ -58,7 +58,9 @@ public class GTIntInputElement extends UIElement {
         int textFieldWidth = width - 2 * buttonWidth - 4;
 
         addChild(GTButtonElement.numericStep(0, buttonWidth, height, "-", this::currentStep, event -> changeValue(-1)));
-        this.textField = createTextField(buttonWidth + 2, 0, textFieldWidth, height);
+        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height, this::clamp);
+        updateTextFieldRange();
+        textField.setTextResponder(this::onTextChanged);
         addChild(textField);
         addChild(GTButtonElement.numericStep(buttonWidth + textFieldWidth + 4, buttonWidth, height, "+",
                 this::currentStep, event -> changeValue(1)));
@@ -100,16 +102,6 @@ public class GTIntInputElement extends UIElement {
         if (!textField.isFocused()) {
             refreshText(false);
         }
-    }
-
-    private GTTextFieldElement createTextField(int x, int y, int width, int height) {
-        GTTextFieldElement field = new GTTextFieldElement(x, y, width, height);
-        field.setNumbersOnlyInt(min, max);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
-        field.setTextResponder(this::onTextChanged);
-        return field;
     }
 
     private void updateTextFieldRange() {

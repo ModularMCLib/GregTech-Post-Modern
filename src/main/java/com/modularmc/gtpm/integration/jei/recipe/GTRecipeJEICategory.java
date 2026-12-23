@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.recipe.RecipeType;
@@ -28,7 +29,6 @@ import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
@@ -55,13 +55,11 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
     }
 
     public static void registerRecipes(IRecipeRegistration registration) {
-        List<GTRecipeCategory> subCategories = new ArrayList<>();
+        var subCategories = new ObjectArrayList<GTRecipeCategory>();
         for (GTRecipeCategory category : GTRegistries.RECIPE_CATEGORIES) {
             if (!category.shouldRegisterDisplays()) continue;
             var type = category.getRecipeType();
-            if (category == type.getCategory()) {
-                type.buildRepresentativeRecipes();
-            } else {
+            if (category != type.getCategory()) {
                 subCategories.add(category);
                 continue;
             }

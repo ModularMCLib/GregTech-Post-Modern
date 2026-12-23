@@ -31,7 +31,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -193,10 +192,6 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     public void appendHoverText(ItemStack stack, @Nullable Item.TooltipContext level, List<Component> tooltip,
                                 TooltipFlag flag) {
         definition.appendTooltips(new TipSpec.Context(stack, null, GTUtil.isShiftDown()), tooltip);
-        String mainKey = definition.getId().getNamespace() + ".machine." + definition.getId().getPath() + ".tooltip";
-        if (Language.getInstance().has(mainKey)) {
-            tooltip.add(Math.min(1, tooltip.size()), Component.translatable(mainKey));
-        }
     }
 
     @Override
@@ -336,6 +331,11 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return 0;
         return machine.getOutputDirectSignal(direction);
+    }
+
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
     }
 
     @Override
@@ -517,21 +517,16 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             return null;
         }, this);
         event.registerBlock(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, (level, pos, state, blockEntity, side) -> {
-            if (blockEntity instanceof MetaMachine machine) {
-                if (machine instanceof IOpticalComputationProvider computationProvider) {
-                    return computationProvider;
-                }
-                var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
-                        IOpticalComputationProvider.class);
-                if (!list.isEmpty()) {
-                    return list.getFirst();
-                }
-            }
-            return null;
+            if (blockEntity instanceof IOpticalComputationProvider provider) return provider;
+            var port = level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PORT, pos, state, blockEntity, side);
+            return port instanceof IOpticalComputationProvider provider ? provider : null;
         }, this);
         event.registerBlock(GTCapability.CAPABILITY_DATA_ACCESS, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof IDataAccessMachine dataAccess) {
+                    if (dataAccess instanceof IOpticalDataAccessHatch && side != null &&
+                            side != machine.getFrontFacing())
+                        return null;
                     return dataAccess;
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,

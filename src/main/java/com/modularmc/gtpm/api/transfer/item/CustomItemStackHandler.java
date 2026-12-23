@@ -1,8 +1,8 @@
 package com.modularmc.gtpm.api.transfer.item;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -18,18 +18,24 @@ import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.function.Predicate;
 
-public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity {
+public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity, ManagedStorage {
 
     static {
-        ContextualFieldCodec<CustomItemStackHandler> codec = CustomItemStackHandler::codec;
-        FieldCodecs.registerContextual(CustomItemStackHandler.class, codec);
+        FieldCodecs.registerContextual(CustomItemStackHandler.class, context -> context.currentValue().codec(),
+                context -> ItemStack.OPTIONAL_LIST_STREAM_CODEC.map(
+                        items -> context.currentValue().replaceContents(items),
+                        handler -> handler.stacks),
+                handler -> handler.isEmpty() ? handler.stacks.size() : null);
     }
 
     @Getter
     @Setter
     protected @NotNull Runnable onContentsChanged = () -> {};
+    @Setter
+    private Runnable changeListener = () -> {};
     @Getter
     @Setter
     protected Predicate<ItemStack> filter = stack -> true;
@@ -64,7 +70,20 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
     }
 
     @Override
+    public boolean isEmpty() {
+        for (int i = 0; i < stacks.size(); i++) {
+            if (!stacks.get(i).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    @Override
     public void onContentsChanged(int slot) {
+        notifyChange();
+    }
+
+    private void notifyChange() {
+        changeListener.run();
         onContentsChanged.run();
     }
 
@@ -102,7 +121,7 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
 
     public void clear() {
         stacks.clear();
-        onContentsChanged.run();
+        notifyChange();
     }
 
     public void dropInventoryInWorld(Level world, BlockPos pos) {
@@ -112,17 +131,15 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
         clear();
     }
 
-    public static Codec<CustomItemStackHandler> codec(ContextualFieldCodec.Context<CustomItemStackHandler> context) {
-        return context.currentValue().codec();
+    public Codec<CustomItemStackHandler> codec() {
+        return ItemStack.OPTIONAL_CODEC.listOf().xmap(this::replaceContents,
+                handler -> handler.stacks.stream().map(ItemStack::copy).toList());
     }
 
-    public Codec<CustomItemStackHandler> codec() {
-        return ItemStack.OPTIONAL_CODEC.listOf().xmap(items -> {
-            for (int i = 0; i < stacks.size(); i++) {
-                stacks.set(i, items.get(i).copy());
-            }
-            onContentsChanged.run();
-            return this;
-        }, handler -> handler.stacks.stream().map(ItemStack::copy).toList());
+    private CustomItemStackHandler replaceContents(List<ItemStack> items) {
+        if (items.size() != stacks.size()) throw new IllegalArgumentException("Unexpected item slot count");
+        for (int i = 0; i < stacks.size(); i++) stacks.set(i, items.get(i));
+        notifyChange();
+        return this;
     }
 }

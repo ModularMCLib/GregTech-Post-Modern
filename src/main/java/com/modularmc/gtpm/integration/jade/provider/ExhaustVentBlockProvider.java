@@ -32,10 +32,11 @@ import snownee.jade.api.ui.IElementHelper;
                                 source = "Exhaust Vent: %s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "排气口：%s")),
                })
-public class ExhaustVentBlockProvider extends MachineTraitProvider<ExhaustVentMachineTrait, CompoundTag> {
+public class ExhaustVentBlockProvider extends
+                                      MachineTraitProvider.WithServerData<ExhaustVentMachineTrait, CompoundTag> {
 
     public ExhaustVentBlockProvider() {
-        super(GTPM.id("exhaust_vent_info"), ExhaustVentMachineTrait.TYPE);
+        super(GTPM.id("exhaust_vent_info"), ExhaustVentMachineTrait.TYPE, CompoundTag.class);
     }
 
     @Override

@@ -2,14 +2,11 @@ package com.modularmc.gtpm.api.misc.virtualregistry;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
-import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
-import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -21,7 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-public class VirtualEnderRegistry extends SavedData implements ISyncManaged {
+public class VirtualEnderRegistry extends ManagedSavedData {
 
     static {
         FieldCodecs.registerFactory(VirtualRegistryMap.class, VirtualRegistryMap::new);
@@ -33,25 +30,11 @@ public class VirtualEnderRegistry extends SavedData implements ISyncManaged {
     private final VirtualRegistryMap publicEntries = new VirtualRegistryMap();
     @SaveField
     private final Map<UUID, VirtualRegistryMap> privateEntries = new Object2ObjectOpenHashMap<>();
-    private SyncDataHolder syncDataHolder;
-
-    @Override
-    public SyncDataHolder getSyncDataHolder() {
-        if (syncDataHolder == null) syncDataHolder = new SyncDataHolder(this);
-        return syncDataHolder;
-    }
-
-    @Override
-    public @Nullable ISyncManaged getParentSyncObject() {
-        return null;
-    }
 
     public VirtualEnderRegistry() {}
 
-    public VirtualEnderRegistry(CompoundTag name, HolderLookup.@NotNull Provider registries) {
-        SyncFieldData decoded = SyncFieldData.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), name)
-                .getOrThrow();
-        getSyncDataHolder().deserializeFieldData(registries, decoded, false);
+    public VirtualEnderRegistry(CompoundTag tag, HolderLookup.@NotNull Provider registries) {
+        loadFields(tag, registries);
     }
 
     public static VirtualEnderRegistry getInstance() {
@@ -122,20 +105,5 @@ public class VirtualEnderRegistry extends SavedData implements ISyncManaged {
 
     private VirtualRegistryMap getRegistry(UUID owner) {
         return owner == null ? publicEntries : privateEntries.computeIfAbsent(owner, key -> new VirtualRegistryMap());
-    }
-
-    @NotNull
-    @Override
-    public final CompoundTag save(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        SyncFieldData fields = getSyncDataHolder().serializeToSaveFieldData(registries);
-        return tag.merge((CompoundTag) SyncFieldData.CODEC
-                .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), fields)
-                .getOrThrow());
-    }
-
-    @Override
-    public boolean isDirty() {
-        // can't think of a good way to mark dirty other than always return true;
-        return true;
     }
 }

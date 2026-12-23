@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.IMiner;
 import com.modularmc.gtpm.api.capability.recipe.IO;
@@ -17,6 +16,9 @@ import com.modularmc.gtpm.api.machine.steam.SteamBoilerMachine;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
+import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.client.util.TooltipHelper;
@@ -46,11 +48,8 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 
 import com.google.common.math.IntMath;
@@ -59,8 +58,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Iterator;
-import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 
@@ -82,13 +79,13 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7你需要")),
                        @Variant(id = "creative_tooltip.2",
                                 source = " Creative Mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b创造模式")),
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "创造模式")),
                        @Variant(id = "creative_tooltip.3",
                                 source = "§7 to use this",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7来使用它")),
                        @Variant(id = "machine.block_breaker.speed_bonus",
-                                source = "§eSpeed Bonus: §f%d%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e速度奖励：§f%d%%")),
+                                source = "§eSpeed Bonus: §f%s%%",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e速度奖励：§f%s%%")),
                        @Variant(id = "machine.block_breaker.tooltip",
                                 source = "§7Mines block on front face and collects its drops",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7挖掘正面的方块并收集掉落物")),
@@ -96,12 +93,12 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 source = "A Small Buffer to store Items and Fluids",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储物品和流体的小小缓冲器")),
                        @Variant(id = "machine.fisher.requirement",
-                                source = "Requires a %dx%d centered square of water directly below.",
+                                source = "Requires a %sx%s centered square of water directly below.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "需要以机器正下方为中心的%dx%d正方形水源。")),
+                                                            text = "需要以机器正下方为中心的%sx%s正方形水源。")),
                        @Variant(id = "machine.fisher.speed",
-                                source = "Catches something every %d ticks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每%d刻抓到一些东西")),
+                                source = "Catches something every %s ticks",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每%s刻抓到一些东西")),
                        @Variant(id = "machine.fisher.tooltip",
                                 source = "Costs string to fish. Consumes one string each time.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次消耗一根线捕鱼")),
@@ -116,8 +113,8 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 source = "Collects Items around itself",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸取它周围的掉落物")),
                        @Variant(id = "machine.miner.per_block",
-                                source = "§7takes §f%ds §7per Block",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7每个方块需要§f%d§7秒。")),
+                                source = "§7takes §f%ss §7per Block",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7每个方块需要§f%s§7秒。")),
                        @Variant(id = "machine.miner.tooltip",
                                 source = "§7Mines ores below the Miner! Starts as §f%sx%s §7area",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -133,21 +130,21 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 source = "§bWorking Area:",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b作用范围：")),
                        @Variant(id = "machine.world_accelerator.working_area_random",
-                                source = "  Random Tick Mode:§f %dx%d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  随机刻模式：§f%dx%d")),
+                                source = "  Random Tick Mode:§f %sx%s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  随机刻模式：§f%sx%s")),
                        @Variant(id = "machine.world_accelerator.working_area_tile",
                                 source = "  Block Entity Mode:§f Adjacent Blocks",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  方块实体模式：§f相邻方块")),
                        @Variant(id = "universal.tooltip.uses_per_tick",
-                                source = "Uses §f%d EU/t §7while working",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "工作时消耗§f%d EU/t§7")),
+                                source = "Uses §f%s EU/t §7while working",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "工作时消耗§f%s EU/t§7")),
                        @Variant(id = "universal.tooltip.uses_per_tick_steam",
-                                source = "Uses §f%d mB/t §7of §fSteam §7while working",
+                                source = "Uses §f%s mB/t §7of §fSteam §7while working",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "工作时消耗§f%d mB/t§7§f蒸汽§7")),
+                                                            text = "工作时消耗§f%s mB/t§7§f蒸汽§7")),
                        @Variant(id = "universal.tooltip.working_area_max",
-                                source = "§bMax Working Area: §f%dx%d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b最大工作范围：§f%dx%d")),
+                                source = "§bMax Working Area: §f%sx%s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b最大工作范围：§f%sx%s")),
                        @Variant(id = "machine.machine_hatch.locked",
                                 source = "Machine Interface Locked",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器接口已锁定")),
@@ -172,10 +169,10 @@ public class GTMachines {
                     .recipeType(STEAM_BOILER_RECIPES)
                     .recipeModifier(SteamBoilerMachine::recipeModifier)
                     .workableSteamHullModel(pressure, GTPM.id("block/generators/boiler/coal"))
-                    .tooltips(Component.translatable("gtpm.universal.tooltip.produces_fluid",
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.produces_fluid",
                             (pressure ? GTPMConfigHolder.INSTANCE.machines.smallBoilers.hpSolidBoilerBaseOutput :
                                     GTPMConfigHolder.INSTANCE.machines.smallBoilers.solidBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000))
+                                    FluidType.BUCKET_VOLUME / 20000)
                     .register());
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_LIQUID_BOILER = registerSteamMachines(
@@ -185,10 +182,10 @@ public class GTMachines {
                     .recipeType(STEAM_BOILER_RECIPES)
                     .recipeModifier(SteamBoilerMachine::recipeModifier)
                     .workableSteamHullModel(pressure, GTPM.id("block/generators/boiler/lava"))
-                    .tooltips(Component.translatable("gtpm.universal.tooltip.produces_fluid",
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.produces_fluid",
                             (pressure ? GTPMConfigHolder.INSTANCE.machines.smallBoilers.hpLiquidBoilerBaseOutput :
                                     GTPMConfigHolder.INSTANCE.machines.smallBoilers.liquidBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000))
+                                    FluidType.BUCKET_VOLUME / 20000)
                     .register());
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_SOLAR_BOILER = registerSteamMachines(
@@ -198,10 +195,10 @@ public class GTMachines {
                     .recipeType(STEAM_BOILER_RECIPES)
                     .recipeModifier(SteamBoilerMachine::recipeModifier)
                     .workableSteamHullModel(pressure, GTPM.id("block/generators/boiler/solar"))
-                    .tooltips(Component.translatable("gtpm.universal.tooltip.produces_fluid",
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.produces_fluid",
                             (pressure ? GTPMConfigHolder.INSTANCE.machines.smallBoilers.hpSolarBoilerBaseOutput :
                                     GTPMConfigHolder.INSTANCE.machines.smallBoilers.solarBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000))
+                                    FluidType.BUCKET_VOLUME / 20000)
                     .register());
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_EXTRACTOR = registerSimpleSteamMachines(
@@ -232,14 +229,12 @@ public class GTMachines {
             (isHP, builder) -> builder
                     .rotationState(RotationState.NON_Y_AXIS)
                     .recipeType(DUMMY_RECIPES)
-                    .tooltips(Component.translatable("gtpm.universal.tooltip.uses_per_tick_steam", isHP ? 32 : 16)
-                            .append(ChatFormatting.GRAY + ", ")
-                            .append(Component.translatable("gtpm.machine.miner.per_block",
-                                    isHP ? 240 / 20 : 280 / 20)))
-                    .tooltipBuilder((item, tooltip) -> {
-                        int maxArea = IMiner.getWorkingArea(isHP ? 6 : 4);
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.working_area", maxArea, maxArea));
-                    })
+                    .tip(TipRole.REQUIREMENT,
+                            Component.translatable("gtpm.universal.tooltip.uses_per_tick_steam", isHP ? 32 : 16)
+                                    .append(", ")
+                                    .append(Component.translatable("gtpm.machine.miner.per_block", isHP ? 12 : 14)))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area",
+                            IMiner.getWorkingArea(isHP ? 6 : 4), IMiner.getWorkingArea(isHP ? 6 : 4))
                     .modelProperty(GTMachineModelProperties.VENT_DIRECTION, RelativeDirection.UP)
                     .workableSteamHullModel(isHP, isHP ?
                             GTPM.id("block/machines/high_pressure_steam_miner") :
@@ -259,7 +254,7 @@ public class GTMachines {
                     .localization(text -> text
                             .source("%s §fMachine Hull".formatted(VNF[tier]))
                             .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§f机器外壳"))
-                    .tooltips(Component.translatable("gtpm.machine.hull.tooltip"))
+                    .tip(TipRole.REQUIREMENT, "gtpm.machine.hull.tooltip")
                     .register(),
             ALL_TIERS);
 
@@ -499,7 +494,7 @@ public class GTMachines {
                     text -> text.source("§7Electronics Manufacturer").translation(MinecraftLocale.ZH_CN, "§7电子厂"),
                     text -> text.source("§7Computation Factory").translation(MinecraftLocale.ZH_CN, "§7计算机工厂")));
     public static final MachineDefinition[] MACERATOR = registerTieredMachines("macerator",
-            (holder, tier) -> new SimpleTieredMachine(holder, tier, defaultTankSizeFunction), (tier, builder) -> builder
+            holder -> new SimpleTieredMachine(holder, defaultTankSizeFunction), (tier, builder) -> builder
                     .primaryTooltip(switch (tier) {
                         case LV, MV -> text -> text.source("§7Shredding your Ores without Byproducts")
                                 .translation(MinecraftLocale.ZH_CN, "§7粉碎矿石，但没有副产物");
@@ -517,7 +512,7 @@ public class GTMachines {
                     })
                     .localization(text -> text
                             .source("%s Macerator %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "研磨机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "研磨机" + VLVT_ZH[tier]))
                     .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTPM.id("macerator"),
                             GTRecipeTypes.MACERATOR_RECIPES))
                     .rotationState(RotationState.NON_Y_AXIS)
@@ -527,9 +522,8 @@ public class GTMachines {
                         case 3 -> 3;
                         default -> 4;
                     })
-                    .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
                     .workableTieredHullModel(GTPM.id("block/machines/macerator"))
-                    .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64,
+                    .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64,
                             GTRecipeTypes.MACERATOR_RECIPES, defaultTankSizeFunction.applyAsInt(tier), true))
                     .register(),
             ELECTRIC_TIERS);
@@ -567,14 +561,13 @@ public class GTMachines {
                     })
                     .localization(text -> text
                             .source("%s Rock Crusher %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "碎岩机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "碎岩机" + VLVT_ZH[tier]))
                     .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTPM.id("rock_crusher"),
                             GTRecipeTypes.ROCK_BREAKER_RECIPES))
                     .rotationState(RotationState.NON_Y_AXIS)
                     .recipeType(GTRecipeTypes.ROCK_BREAKER_RECIPES)
-                    .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
                     .workableTieredHullModel(GTPM.id("block/machines/rock_crusher"))
-                    .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64,
+                    .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64,
                             GTRecipeTypes.ROCK_BREAKER_RECIPES, defaultTankSizeFunction.applyAsInt(tier), true))
                     .tooltips(explosion())
                     .register(),
@@ -583,14 +576,13 @@ public class GTMachines {
             AirScrubberMachine::new, (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Air Scrubber %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "空气净化器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "空气净化器" + VLVT_ZH[tier]))
                     .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTPM.id("air_scrubber"),
                             GTRecipeTypes.AIR_SCRUBBER_RECIPES))
                     .rotationState(RotationState.NON_Y_AXIS)
                     .recipeType(GTRecipeTypes.AIR_SCRUBBER_RECIPES)
-                    .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
                     .workableTieredHullModel(GTPM.id("block/machines/air_scrubber"))
-                    .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64,
+                    .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64,
                             GTRecipeTypes.AIR_SCRUBBER_RECIPES, defaultTankSizeFunction.applyAsInt(tier), true))
                     .tooltips(explosion())
                     .register(),
@@ -683,18 +675,13 @@ public class GTMachines {
                     .tieredHullModel(GTPM.id("block/machine/template/pump_machine"))
                     .localization(text -> text
                             .source("%s Pump %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "泵")))
-                    .tooltips(Component.translatable("gtpm.machine.pump.tooltip"),
-                            Component.translatable("gtpm.universal.tooltip.voltage_in",
-                                    NumberUtils.formatGrouped(GTValues.V[tier]),
-                                    GTValues.VNF[tier]),
-                            Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
-                                    NumberUtils.formatGrouped(GTValues.V[tier] * 64)),
-                            Component.translatable("gtpm.universal.tooltip.fluid_storage_capacity",
-                                    NumberUtils.formatGrouped(16 * FluidType.BUCKET_VOLUME * Math.max(1, tier))),
-                            Component.translatable("gtpm.universal.tooltip.working_area",
-                                    PumpMachine.getMaxPumpRadius(tier) * 2,
-                                    PumpMachine.getMaxPumpRadius(tier) * 2))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "泵" + VLVT_ZH[tier]))
+                    .tip(TipRole.LORE, "gtpm.machine.pump.tooltip")
+                    .tips(auxiliaryPower(tier))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity",
+                            NumberUtils.formatGrouped(16 * FluidType.BUCKET_VOLUME * Math.max(1, tier)))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area", PumpMachine.getMaxPumpRadius(tier) * 2,
+                            PumpMachine.getMaxPumpRadius(tier) * 2)
                     .register(),
             LV, MV, HV, EV);
 
@@ -704,16 +691,12 @@ public class GTMachines {
                     .model(createFisherModel())
                     .localization(text -> text
                             .source("%s Fisher %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "捕鱼机")))
-                    .tooltips(Component.translatable("gtpm.machine.fisher.tooltip"),
-                            Component.translatable("gtpm.machine.fisher.speed", FisherMachine.calcMaxProgress(tier)),
-                            Component.translatable("gtpm.machine.fisher.requirement", FisherMachine.WATER_CHECK_SIZE,
-                                    FisherMachine.WATER_CHECK_SIZE),
-                            Component.translatable("gtpm.universal.tooltip.voltage_in",
-                                    NumberUtils.formatGrouped(GTValues.V[tier]),
-                                    GTValues.VNF[tier]),
-                            Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
-                                    NumberUtils.formatGrouped(GTValues.V[tier] * 64)))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "捕鱼机" + VLVT_ZH[tier]))
+                    .tip(TipRole.FEATURE, "gtpm.machine.fisher.tooltip")
+                    .tip(TipRole.FEATURE, "gtpm.machine.fisher.speed", FisherMachine.calcMaxProgress(tier))
+                    .tip(TipRole.REQUIREMENT, "gtpm.machine.fisher.requirement", FisherMachine.WATER_CHECK_SIZE,
+                            FisherMachine.WATER_CHECK_SIZE)
+                    .tips(auxiliaryPower(tier))
                     .register(),
             LV, MV, HV, EV, IV, LuV);
 
@@ -725,45 +708,35 @@ public class GTMachines {
                     .localization(text -> text
                             .source("%s Block Breaker %s".formatted(VLVH[tier], VLVT[tier]))
                             .translation(MinecraftLocale.ZH_CN,
-                                    tieredChineseName(tier, tier == HV ? "方块破坏机" : "方块破坏器")))
-                    .tooltips(Component.translatable("gtpm.machine.block_breaker.tooltip"),
-                            Component.translatable("gtpm.machine.block_breaker.speed_bonus",
-                                    (int) (BlockBreakerMachine.getEfficiencyMultiplier(tier) * 100)),
-                            Component.translatable("gtpm.universal.tooltip.voltage_in",
-                                    NumberUtils.formatGrouped(GTValues.V[tier]),
-                                    GTValues.VNF[tier]),
-                            Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
-                                    NumberUtils.formatGrouped(GTValues.V[tier] * 64)))
+                                    VLVH_ZH[tier] + (tier == HV ? "方块破坏机" : "方块破坏器") + VLVT_ZH[tier]))
+                    .tip(TipRole.FEATURE, "gtpm.machine.block_breaker.tooltip")
+                    .tip(TipRole.STAT, "gtpm.machine.block_breaker.speed_bonus",
+                            (int) (BlockBreakerMachine.getEfficiencyMultiplier(tier) * 100))
+                    .tips(auxiliaryPower(tier))
                     .register(),
             LV, MV, HV, EV);
 
     public static final MachineDefinition[] MINER = registerTieredMachines("miner",
-            (holder, tier) -> new MinerMachine(holder, tier, GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2),
-                    tier * 8, tier),
+            MinerMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.NON_Y_AXIS)
                     .localization(text -> text
                             .source("%s Miner %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "采矿机")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "采矿机" + VLVT_ZH[tier]))
                     .recipeType(DUMMY_RECIPES)
                     .workableTieredHullModel(GTPM.id("block/machines/miner"))
-                    .tooltipBuilder((stack, tooltip) -> {
-                        int maxArea = IMiner.getWorkingArea(tier * 8);
-                        long energyPerTick = GTValues.V[tier - 1];
-                        int tickSpeed = GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2);
-                        tooltip.add(Component.translatable("gtpm.machine.miner.tooltip", maxArea, maxArea));
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.uses_per_tick", energyPerTick)
-                                .append(Component.literal(", ").withStyle(ChatFormatting.GRAY))
-                                .append(Component.translatable("gtpm.machine.miner.per_block", tickSpeed / 20)));
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.voltage_in",
-                                NumberUtils.formatGrouped(GTValues.V[tier]),
-                                GTValues.VNF[tier]));
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
-                                NumberUtils.formatGrouped(GTValues.V[tier] * 64L)));
-
-                        tooltip.add(
-                                Component.translatable("gtpm.universal.tooltip.working_area_max", maxArea, maxArea));
-                    })
+                    .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.tooltip",
+                            IMiner.getWorkingArea(tier * 8), IMiner.getWorkingArea(tier * 8))
+                    .tips(TipSpec.builder()
+                            .dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT,
+                                    context -> Component
+                                            .translatable("gtpm.universal.tooltip.uses_per_tick", GTValues.V[tier - 1])
+                                            .append(", ").append(Component.translatable("gtpm.machine.miner.per_block",
+                                                    GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2) / 20)))
+                            .build())
+                    .tips(auxiliaryPower(tier))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area_max",
+                            IMiner.getWorkingArea(tier * 8), IMiner.getWorkingArea(tier * 8))
                     .register(),
             LV, MV, HV);
 
@@ -773,28 +746,18 @@ public class GTMachines {
                     .rotationState(RotationState.NONE)
                     .localization(text -> text
                             .source("%s World Accelerator %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "世界加速器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "世界加速器" + VLVT_ZH[tier]))
                     .recipeType(DUMMY_RECIPES)
                     .modelProperty(GTMachineModelProperties.IS_RANDOM_TICK_MODE, true)
                     .modelProperty(GTMachineModelProperties.IS_WORKING_ENABLED, true)
                     .modelProperty(GTMachineModelProperties.IS_ACTIVE, false)
                     .model(createWorldAcceleratorModel(GTPM.id("block/machines/world_accelerator_te"),
                             GTPM.id("block/machines/world_accelerator")))
-                    .tooltipBuilder((stack, tooltip) -> {
-                        int randTickWorkingArea = 3 + (tier - 1) * 2;
-                        tooltip.add(Component.translatable("gtpm.machine.world_accelerator.description"));
-
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.voltage_in",
-                                NumberUtils.formatGrouped(GTValues.V[tier]),
-                                GTValues.VNF[tier]));
-                        tooltip.add(Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
-                                NumberUtils.formatGrouped(GTValues.V[tier] * 64L)));
-
-                        tooltip.add(Component.translatable("gtpm.machine.world_accelerator.working_area"));
-                        tooltip.add(Component.translatable("gtpm.machine.world_accelerator.working_area_tile"));
-                        tooltip.add(Component.translatable("gtpm.machine.world_accelerator.working_area_random",
-                                randTickWorkingArea, randTickWorkingArea));
-                    })
+                    .tip(TipRole.FEATURE, "gtpm.machine.world_accelerator.description")
+                    .tips(auxiliaryPower(tier))
+                    .tip(TipRole.STAT, "gtpm.machine.world_accelerator.working_area")
+                    .tip(TipRole.STAT, "gtpm.machine.world_accelerator.working_area_tile")
+                    .tip(TipRole.STAT, "gtpm.machine.world_accelerator.working_area_random", 2 * tier + 1, 2 * tier + 1)
                     .register(),
             LV, MV, HV, EV, IV, LuV, ZPM, UV);
 
@@ -804,20 +767,15 @@ public class GTMachines {
                     .rotationState(RotationState.NONE)
                     .localization(text -> text
                             .source("%s Item Collector %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "物品收集器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "物品收集器" + VLVT_ZH[tier]))
                     .recipeType(DUMMY_RECIPES)
                     .modelProperty(GTMachineModelProperties.IS_ACTIVE, false)
                     .modelProperty(GTMachineModelProperties.IS_WORKING_ENABLED, false)
                     .model(createItemCollectorModel(GTPM.id("block/machines/item_collector")))
-                    .tooltips(
-                            Component.translatable("gtpm.machine.item_collector.tooltip"),
-                            Component.translatable("gtpm.machine.item_collector.gui.collect_range",
-                                    IntMath.pow(2, tier + 2), IntMath.pow(2, tier + 2)),
-                            Component.translatable("gtpm.universal.tooltip.voltage_in",
-                                    NumberUtils.formatGrouped(GTValues.V[tier]),
-                                    GTValues.VNF[tier]),
-                            Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
-                                    NumberUtils.formatGrouped(GTValues.V[tier] * 64L)))
+                    .tip(TipRole.FEATURE, "gtpm.machine.item_collector.tooltip")
+                    .tip(TipRole.STAT, "gtpm.machine.item_collector.gui.collect_range",
+                            IntMath.pow(2, tier + 2), IntMath.pow(2, tier + 2))
+                    .tips(auxiliaryPower(tier))
                     .register(),
             LV, MV, HV, EV);
 
@@ -830,26 +788,25 @@ public class GTMachines {
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Buffer %s".formatted(VLVH[tier], VLVT[tier]))
-                            .translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, "缓存器")))
+                            .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "缓存器" + VLVT_ZH[tier]))
                     .rotationState(RotationState.NONE)
                     .model(createSingleOverlayTieredHullMachineModel(GTPM.id("block/overlay/machine/overlay_buffer"),
                             GTPM.id("block/overlay/machine/overlay_buffer_emissive")))
-                    .tooltips(
-                            Component.translatable("gtpm.machine.buffer.tooltip"),
-                            Component.translatable(
-                                    "gtpm.universal.tooltip.item_storage_capacity",
-                                    BufferMachine.getInventorySize(tier)),
-                            Component.translatable(
-                                    "gtpm.universal.tooltip.fluid_storage_capacity_mult",
-                                    BufferMachine.getTankSize(tier), BufferMachine.TANK_SIZE))
+                    .tip(TipRole.FEATURE, "gtpm.machine.buffer.tooltip")
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity",
+                            BufferMachine.getInventorySize(tier))
+                    .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity_mult",
+                            BufferMachine.getTankSize(tier), NumberUtils.formatGrouped(BufferMachine.TANK_SIZE))
                     .register(),
             LV, MV, HV);
 
-    public static final BiConsumer<ItemStack, List<Component>> CREATIVE_TOOLTIPS = (stack, list) -> list.add(
-            Component.translatable("gtpm.creative_tooltip.1")
-                    .append(Component.translatable("gtpm.creative_tooltip.2")
-                            .withStyle(TooltipHelper.RAINBOW_HSL_SLOW))
-                    .append(Component.translatable("gtpm.creative_tooltip.3")));
+    public static final TipSpec CREATIVE_TOOLTIPS = TipSpec.builder()
+            .dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT,
+                    context -> Component.translatable("gtpm.creative_tooltip.1")
+                            .append(Component.translatable("gtpm.creative_tooltip.2")
+                                    .withStyle(TooltipHelper.RAINBOW_HSL_SLOW))
+                            .append(Component.translatable("gtpm.creative_tooltip.3")))
+            .build();
 
     public static final MachineDefinition CREATIVE_ENERGY = REGISTRATE
             .machine("creative_energy", CreativeEnergyContainerMachine::new)
@@ -859,7 +816,7 @@ public class GTMachines {
             .rotationState(RotationState.NONE)
             .model(createSingleOverlayTieredHullMachineModel(GTModels.BLANK_TEXTURE,
                     GTPM.id("block/overlay/machine/overlay_energy_emitter")))
-            .tooltipBuilder(CREATIVE_TOOLTIPS)
+            .tips(CREATIVE_TOOLTIPS)
             .tier(MAX)
             .register();
 
@@ -872,28 +829,27 @@ public class GTMachines {
             .model(createSingleOverlayTieredHullMachineModel(
                     GTPM.id("block/overlay/machine/overlay_data_hatch_optical"),
                     GTPM.id("block/overlay/machine/overlay_data_hatch_optical_emissive")))
-            .tooltipBuilder(CREATIVE_TOOLTIPS)
+            .tips(CREATIVE_TOOLTIPS)
             .tier(MAX)
             .register();
 
     public static final MachineDefinition CREATIVE_FLUID = REGISTRATE
             .machine("creative_tank", CreativeTankMachine::new)
+            .tier(MAX)
             .localization(text -> text
                     .source("Creative Tank")
                     .translation(MinecraftLocale.ZH_CN, "创造模式储罐"))
             .rotationState(RotationState.ALL)
             .allowExtendedFacing(true)
-            .tooltipBuilder((stack, list) -> {
-                CREATIVE_TOOLTIPS.accept(stack, list);
+            .tips(CREATIVE_TOOLTIPS)
+            .tips(TipSpec.builder().dynamicLine(TipSlot.FEATURES, TipRole.STAT, context -> {
+                var stack = context.stack();
                 var storage = stack.get(GTDataComponents.LARGE_FLUID_CONTENT);
-                if (storage != null) {
-                    FluidStack f = storage.stored();
-                    var creativeInfo = stack.get(GTDataComponents.CREATIVE_MACHINE_INFO);
-                    int perCycle = creativeInfo != null ? creativeInfo.outputPerCycle() : 1;
-                    list.add(1, Component.translatable("gtpm.universal.tooltip.fluid_stored", f.getHoverName(),
-                            NumberUtils.formatGrouped(perCycle)));
-                }
-            })
+                if (storage == null) return null;
+                var info = stack.get(GTDataComponents.CREATIVE_MACHINE_INFO);
+                return Component.translatable("gtpm.universal.tooltip.fluid_stored", storage.stored().getHoverName(),
+                        NumberUtils.formatGrouped(info != null ? info.outputPerCycle() : 1));
+            }).build())
             .model(createBasicMachineModel(GTPM.id("block/machine/template/quantum/creative_container"))
                     .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::createQuantumTankRender)))
             .hasBER(true)
@@ -901,22 +857,21 @@ public class GTMachines {
 
     public static final MachineDefinition CREATIVE_ITEM = REGISTRATE
             .machine("creative_chest", CreativeChestMachine::new)
+            .tier(MAX)
             .localization(text -> text
                     .source("Creative Chest")
                     .translation(MinecraftLocale.ZH_CN, "创造模式箱子"))
             .rotationState(RotationState.ALL)
             .allowExtendedFacing(true)
-            .tooltipBuilder((stack, list) -> {
-                CREATIVE_TOOLTIPS.accept(stack, list);
+            .tips(CREATIVE_TOOLTIPS)
+            .tips(TipSpec.builder().dynamicLine(TipSlot.FEATURES, TipRole.STAT, context -> {
+                var stack = context.stack();
                 var storage = stack.get(GTDataComponents.LARGE_ITEM_CONTENT);
-                if (storage != null) {
-                    ItemStack i = storage.stored();
-                    var creativeInfo = stack.get(GTDataComponents.CREATIVE_MACHINE_INFO);
-                    int perCycle = creativeInfo != null ? creativeInfo.outputPerCycle() : 1;
-                    list.add(1, Component.translatable("gtpm.universal.tooltip.item_stored", i.getHoverName(),
-                            NumberUtils.formatGrouped(perCycle)));
-                }
-            })
+                if (storage == null) return null;
+                var info = stack.get(GTDataComponents.CREATIVE_MACHINE_INFO);
+                return Component.translatable("gtpm.universal.tooltip.item_stored", storage.stored().getHoverName(),
+                        NumberUtils.formatGrouped(info != null ? info.outputPerCycle() : 1));
+            }).build())
             .model(createBasicMachineModel(GTPM.id("block/machine/template/quantum/creative_container"))
                     .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::createQuantumChestRender)))
             .hasBER(true)
@@ -985,7 +940,7 @@ public class GTMachines {
     // ********** Part **********//
     //////////////////////////////////////
     public static final MachineDefinition[] ITEM_IMPORT_BUS = registerTieredMachines("input_bus",
-            (holder, tier) -> new ItemBusPartMachine(holder, tier, IN),
+            holder -> new ItemBusPartMachine(holder, IN),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Input Bus")
@@ -1000,7 +955,7 @@ public class GTMachines {
             ALL_TIERS);
 
     public static final MachineDefinition[] ITEM_EXPORT_BUS = registerTieredMachines("output_bus",
-            (holder, tier) -> new ItemBusPartMachine(holder, tier, OUT),
+            holder -> new ItemBusPartMachine(holder, OUT),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Output Bus")
@@ -1051,7 +1006,7 @@ public class GTMachines {
             PartAbility.EXPORT_FLUIDS_9X);
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH = registerTieredMachines("energy_input_hatch",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 2),
+            holder -> new EnergyHatchPartMachine(holder, IN, 2),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Energy Hatch")
@@ -1065,7 +1020,7 @@ public class GTMachines {
             ALL_TIERS);
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH = registerTieredMachines("energy_output_hatch",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 2),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 2),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " Dynamo Hatch")
@@ -1079,7 +1034,7 @@ public class GTMachines {
             ALL_TIERS);
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH_4A = registerTieredMachines("energy_input_hatch_4a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 4),
+            holder -> new EnergyHatchPartMachine(holder, IN, 4),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 4A Energy Hatch")
@@ -1090,10 +1045,10 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, IN, 4))
                     .overlayTieredHullModel("energy_input_hatch_4a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH_4A = registerTieredMachines("energy_output_hatch_4a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 4),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 4),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 4A Dynamo Hatch")
@@ -1104,10 +1059,10 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 4))
                     .overlayTieredHullModel("energy_output_hatch_4a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_INPUT_HATCH_16A = registerTieredMachines("energy_input_hatch_16a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 16),
+            holder -> new EnergyHatchPartMachine(holder, IN, 16),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 16A Energy Hatch")
@@ -1118,10 +1073,10 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, IN, 16))
                     .overlayTieredHullModel("energy_input_hatch_16a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] ENERGY_OUTPUT_HATCH_16A = registerTieredMachines("energy_output_hatch_16a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 16),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 16),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 16A Dynamo Hatch")
@@ -1132,11 +1087,11 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 16))
                     .overlayTieredHullModel("energy_output_hatch_16a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] SUBSTATION_ENERGY_INPUT_HATCH = registerTieredMachines(
             "substation_input_hatch_64a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, IN, 64),
+            holder -> new EnergyHatchPartMachine(holder, IN, 64),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 64A Substation Energy Hatch")
@@ -1147,11 +1102,11 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.substationHatch(tier, IN, 64))
                     .overlayTieredHullModel("energy_input_hatch_64a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] SUBSTATION_ENERGY_OUTPUT_HATCH = registerTieredMachines(
             "substation_output_hatch_64a",
-            (holder, tier) -> new EnergyHatchPartMachine(holder, tier, OUT, 64),
+            holder -> new EnergyHatchPartMachine(holder, OUT, 64),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source(VNF[tier] + " 64A Substation Dynamo Hatch")
@@ -1162,7 +1117,7 @@ public class GTMachines {
                     .tips(EnergyHatchTooltips.substationHatch(tier, OUT, 64))
                     .overlayTieredHullModel("energy_output_hatch_64a")
                     .register(),
-            GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV));
+            GTValues.tiersBetween(EV, MAX));
 
     public static final MachineDefinition[] MUFFLER_HATCH = registerTieredMachines("muffler_hatch",
             MufflerPartMachine::new,
@@ -1180,6 +1135,7 @@ public class GTMachines {
 
     public static final MachineDefinition STEAM_IMPORT_BUS = REGISTRATE
             .machine("steam_input_bus", holder -> new SteamItemBusPartMachine(holder, IN))
+            .tier(SteamItemBusPartMachine.TIER)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.STEAM_IMPORT_ITEMS)
             .modelProperty(IS_FORMED, false)
@@ -1193,6 +1149,7 @@ public class GTMachines {
 
     public static final MachineDefinition STEAM_EXPORT_BUS = REGISTRATE
             .machine("steam_output_bus", holder -> new SteamItemBusPartMachine(holder, OUT))
+            .tier(SteamItemBusPartMachine.TIER)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.STEAM_EXPORT_ITEMS)
             .modelProperty(IS_FORMED, false)
@@ -1296,7 +1253,7 @@ public class GTMachines {
             .register();
 
     public static final MachineDefinition[] ITEM_PASSTHROUGH_HATCH = registerTieredMachines("item_passthrough_hatch",
-            (holder, tier) -> new ItemBusPartMachine(holder, tier, IO.BOTH),
+            holder -> new ItemBusPartMachine(holder, IO.BOTH),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Item Passthrough Hatch".formatted(VNF[tier]))
@@ -1310,7 +1267,7 @@ public class GTMachines {
             ELECTRIC_TIERS);
 
     public static final MachineDefinition[] FLUID_PASSTHROUGH_HATCH = registerTieredMachines("fluid_passthrough_hatch",
-            (holder, tier) -> new FluidHatchPartMachine(holder, tier, IO.BOTH,
+            holder -> new FluidHatchPartMachine(holder, IO.BOTH,
                     FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, 1),
             (tier, builder) -> builder
                     .localization(text -> text
@@ -1339,7 +1296,7 @@ public class GTMachines {
 
     public static final MachineDefinition[] DUAL_IMPORT_HATCH = registerTieredMachines(
             "dual_input_hatch",
-            (holder, tier) -> new DualHatchPartMachine(holder, tier, IN),
+            holder -> new DualHatchPartMachine(holder, IN),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Dual Input Hatch".formatted(VNF[tier]))
@@ -1354,7 +1311,7 @@ public class GTMachines {
 
     public static final MachineDefinition[] DUAL_EXPORT_HATCH = registerTieredMachines(
             "dual_output_hatch",
-            (holder, tier) -> new DualHatchPartMachine(holder, tier, OUT),
+            holder -> new DualHatchPartMachine(holder, OUT),
             (tier, builder) -> builder
                     .localization(text -> text
                             .source("%s Dual Output Hatch".formatted(VNF[tier]))
@@ -1397,7 +1354,7 @@ public class GTMachines {
                     .model(createRotorHolderModel())
                     .tips(PartTooltips.ROTOR_HOLDER)
                     .register(),
-            GTValues.tiersBetween(HV, GTCEuAPI.isHighTier() ? OpV : UV));
+            GTValues.tiersBetween(HV, OpV));
 
     public static final MachineDefinition[] LASER_INPUT_HATCH_256 = registerLaserHatch(IN, 256,
             PartAbility.INPUT_LASER);

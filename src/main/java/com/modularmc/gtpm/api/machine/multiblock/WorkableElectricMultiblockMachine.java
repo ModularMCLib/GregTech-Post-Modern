@@ -22,7 +22,6 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.VoidingModeConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.machine.feature.IOverclockMachine;
-import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.BatchModeMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDisplayUIMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
@@ -32,7 +31,6 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
-import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -50,12 +48,11 @@ import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine implements BatchModeMachine,
-                                               IDisplayUIMachine, ITieredMachine, IOverclockMachine, IFancyUIMachine {
+                                               IDisplayUIMachine, IOverclockMachine, IFancyUIMachine {
 
     private static final int PAGE_WIDTH = 190;
     private static final int PAGE_HEIGHT = 125;
@@ -65,7 +62,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     // runtime
     protected @Nullable EnergyContainerList energyContainer;
     @Getter
-    protected int tier;
+    protected int voltageTier;
     @SaveField
     @SyncBoth
     @Getter
@@ -92,7 +89,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         super.invalidateStructure(structureName);
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             this.energyContainer = null;
-            this.tier = 0;
+            this.voltageTier = 0;
         }
     }
 
@@ -101,7 +98,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         super.formStructure(structureName);
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             this.energyContainer = getEnergyContainer();
-            this.tier = energyContainer.getTier();
+            this.voltageTier = energyContainer.getTier();
         }
     }
 
@@ -109,7 +106,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     public void onPartUnload() {
         super.onPartUnload();
         this.energyContainer = null;
-        this.tier = 0;
+        this.voltageTier = 0;
     }
 
     @Override
@@ -142,39 +139,12 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     @Override
     public void addDisplayText(@NotNull List<Component> textList) {
         var workLogic = getWorkLogic();
-        int numParallels;
-        int subtickParallels;
-        int batchParallels;
-        int totalRuns;
-        boolean exact = false;
-        if (workLogic.isActive() && recipeLogic.getLastRecipe() != null) {
-            numParallels = recipeLogic.getLastRecipe().parallels;
-            subtickParallels = recipeLogic.getLastRecipe().subtickParallels;
-            batchParallels = recipeLogic.getLastRecipe().batchParallels;
-            totalRuns = recipeLogic.getLastRecipe().getTotalRuns();
-            exact = true;
-        } else {
-            numParallels = getParallelHatch()
-                    .map(ParallelHatchPartMachine::getCurrentParallel)
-                    .orElse(0);
-            subtickParallels = 0;
-            batchParallels = 0;
-            totalRuns = 0;
-        }
-
         MultiblockDisplayText.builder(textList, isFormed())
                 .setWorkingStatus(workLogic.isWorkingEnabled(), workLogic.isActive())
                 .addEnergyUsageLine(energyContainer)
-                .addEnergyTierLine(tier)
+                .addEnergyTierLine(getVoltageTier())
                 .addMachineModeLine(getRecipeType(), getRecipeTypes().length > 1)
-                .addTotalRunsLine(totalRuns)
-                .addParallelsLine(numParallels, exact)
-                .addSubtickParallelsLine(subtickParallels)
-                .addBatchModeLine(isBatchEnabled(), batchParallels)
-                .addWorkingStatusLine()
-                .addProgressLine(recipeLogic)
-                .addRecipeFailReasonLine(recipeLogic)
-                .addOutputLines(recipeLogic.getLastRecipe());
+                .addRecipeLines(recipeLogic, getConfiguredParallelLimit(), isBatchEnabled());
         getDefinition().getAdditionalDisplay().accept(this, textList);
         IDisplayUIMachine.super.addDisplayText(textList);
     }
@@ -182,6 +152,11 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     //////////////////////////////////////
     // ******** OVERCLOCK *********//
     //////////////////////////////////////
+    @Override
+    public int getTier() {
+        return getDefinition().getTierOrDefault(voltageTier);
+    }
+
     public int getOverclockTier() {
         return getTier();
     }
@@ -202,7 +177,14 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         if (this.energyContainer == null) {
             this.energyContainer = getEnergyContainer();
         }
-        return energyContainer.getEffectiveVoltage();
+        long voltage = energyContainer.getEffectiveVoltage();
+        return Math.min(voltage, recipeLogic.availableEUt());
+    }
+
+    @Override
+    public long getRecipePowerBudget() {
+        if (energyContainer == null) energyContainer = getEnergyContainer();
+        return energyContainer.getTotalEUt();
     }
 
     //////////////////////////////////////
@@ -210,7 +192,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     //////////////////////////////////////
 
     public EnergyContainerList getEnergyContainer() {
-        List<IEnergyContainer> containers = new ArrayList<>();
+        List<IEnergyContainer> containers = new ObjectArrayList<>();
         var handlers = getCapabilitiesFlat(IO.IN, EURecipeCapability.CAP);
         if (handlers.isEmpty()) handlers = getCapabilitiesFlat(IO.OUT, EURecipeCapability.CAP);
         for (IRecipeHandler<?> handler : handlers) {

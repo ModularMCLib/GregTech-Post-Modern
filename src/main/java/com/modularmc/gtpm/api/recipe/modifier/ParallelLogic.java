@@ -7,16 +7,24 @@ import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 
 import net.minecraft.network.chat.Component;
 
-import org.jetbrains.annotations.NotNull;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
+import org.jspecify.annotations.NullMarked;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class ParallelLogic {
+@NullMarked
+public final class ParallelLogic {
+
+    /** Keeps each parallel count and its next increment exact in double-based recipe modifiers. */
+    public static final long MAX_PARALLEL = 9_007_199_254_740_991L;
+    private static final List<RecipeCapability<?>> SKIP_EU = List.of(EURecipeCapability.CAP);
+
+    private ParallelLogic() {}
 
     /**
      * Calculates the maximum parallel amount that can be done for the given machine and recipe, up to the passed limit
@@ -26,17 +34,24 @@ public class ParallelLogic {
      * @param parallelLimit hard upper limit of parallels that can be done
      * @return The number of possible parallels, 0 if the recipe cannot be done
      */
-    public static int getParallelAmount(MetaMachine machine, GTRecipe recipe, int parallelLimit) {
-        if (parallelLimit <= 1) return parallelLimit;
-        if (!(machine instanceof IRecipeLogicMachine rlm)) return 1;
-        // First check if we are limited by recipe inputs. This can short circuit a lot of consecutive checking
-        int maxInputMultiplier = getMaxByInput(rlm, recipe, parallelLimit, Collections.emptyList());
-        if (maxInputMultiplier == 0) return 0;
+    public static long getParallelAmount(MetaMachine machine, GTRecipe recipe, long parallelLimit) {
+        return getParallelAmount(machine, recipe, parallelLimit, List.of());
+    }
 
-        // Simulate the merging of the maximum amount of recipes that can be run with these items
-        // and limit by the amount we can successfully merge
-        return limitByOutputMerging(rlm, recipe, maxInputMultiplier, rlm::canVoidRecipeOutputs,
-                Collections.emptyList());
+    private static long getParallelAmount(MetaMachine machine, GTRecipe recipe, long limit,
+                                          List<RecipeCapability<?>> skip) {
+        if (limit <= 1) return limit;
+        if (!(machine instanceof IRecipeLogicMachine rlm)) return 1;
+        if (recipe.getInputRoute() == null) {
+            long best = 0;
+            for (var route : InputRoute.candidates(rlm)) {
+                best = Math.max(best, getParallelAmount(machine, recipe.copyFor(route), limit, skip));
+                if (best == limit) break;
+            }
+            return best;
+        }
+        long available = getMaxByInput(rlm, recipe, limit, skip);
+        return available == 0 ? 0 : limitByOutputMerging(rlm, recipe, available, rlm::canVoidRecipeOutputs, skip);
     }
 
     /**
@@ -46,42 +61,35 @@ public class ParallelLogic {
      * @param capsToSkip    the capabilities to skip parallel testing
      * @return returns the amount of possible time a recipe can be made from a given input inventory
      */
-    public static int getMaxByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int parallelLimit,
-                                    List<RecipeCapability<?>> capsToSkip) {
-        int minimum = Integer.MAX_VALUE;
-
-        // non-tick inputs.
-        for (RecipeCapability<?> cap : recipe.inputs.keySet()) {
-            if (cap.doMatchInRecipe() && !capsToSkip.contains(cap)) {
-                // Find the maximum number of recipes that can be performed from the contents of the input inventories
-                var capParallel = cap.getMaxParallelByInput(holder, recipe, parallelLimit, false);
-                if (capParallel == 0) {
-                    Component reason = Component.translatable("gtpm.recipe_logic.insufficient_in")
-                            .append(": ")
-                            .append(cap.getName());
-                    RecipeLogic.putFailureReason(holder, recipe, reason);
+    public static long getMaxByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, long parallelLimit,
+                                     List<RecipeCapability<?>> capsToSkip) {
+        if (recipe.getInputRoute() == null) {
+            long best = 0;
+            for (var route : InputRoute.candidates(holder)) {
+                best = Math.max(best, getMaxByInput(holder, recipe.copyFor(route), parallelLimit, capsToSkip));
+                if (best == parallelLimit) break;
+            }
+            return best;
+        }
+        long minimum = parallelLimit;
+        boolean checked = false;
+        // Bound material probes by the shared power budget before visiting slots or AE networks.
+        for (int stage = 0; stage < 2; stage++) {
+            boolean tick = stage == 0;
+            var inputs = tick ? recipe.tickInputs : recipe.inputs;
+            for (var cap : inputs.keySet()) {
+                if (!cap.doMatchInRecipe() || capsToSkip.contains(cap)) continue;
+                checked = true;
+                minimum = cap.getMaxParallelByInput(holder, recipe, minimum, tick);
+                if (minimum == 0) {
+                    RecipeLogic.putFailureReason(holder, recipe,
+                            Component.translatable("gtpm.recipe_logic.insufficient_in").append(": ")
+                                    .append(cap.getName()));
                     return 0;
                 }
-                minimum = Math.min(minimum, capParallel);
             }
         }
-
-        // tick inputs.
-        for (RecipeCapability<?> cap : recipe.tickInputs.keySet()) {
-            if (cap.doMatchInRecipe() && !capsToSkip.contains(cap)) {
-                // Find the maximum number of recipes that can be performed from the contents of the input inventories
-                var capParallel = cap.getMaxParallelByInput(holder, recipe, parallelLimit, true);
-                if (capParallel == 0) {
-                    Component reason = Component.translatable("gtpm.recipe_logic.insufficient_in")
-                            .append(": ")
-                            .append(cap.getName());
-                    RecipeLogic.putFailureReason(holder, recipe, reason);
-                    return 0;
-                }
-                minimum = Math.min(minimum, capParallel);
-            }
-        }
-        if (minimum == Integer.MAX_VALUE) {
+        if (!checked) {
             Component reason = Component.translatable("gtpm.recipe_logic.no_capabilities")
                     .append(Component.literal(": "))
                     .append(Component.translatable(IO.IN.tooltip));
@@ -99,44 +107,26 @@ public class ParallelLogic {
      * @param capsToSkip    the capabilities to skip parallel testing
      * @return returns the amount of recipes that can be merged successfully into a given output inventory
      */
-    public static int limitByOutputMerging(IRecipeCapabilityHolder holder, GTRecipe recipe, int parallelLimit,
-                                           Predicate<RecipeCapability<?>> canVoid,
-                                           List<RecipeCapability<?>> capsToSkip) {
-        int max = parallelLimit;
-        for (RecipeCapability<?> cap : recipe.outputs.keySet()) {
-            if (canVoid.test(cap) || !cap.doMatchInRecipe() || capsToSkip.contains(cap)) {
-                continue;
-            }
-            // Check both normal item outputs and chanced item outputs
-            if (!recipe.getOutputContents(cap).isEmpty()) {
-                int limit = cap.limitMaxParallelByOutput(holder, recipe, parallelLimit, false);
-                // If we are not voiding, and cannot fit any items, return 0
-                if (limit == 0) {
-                    Component reason = Component.translatable("gtpm.recipe_logic.insufficient_out")
-                            .append(": ")
-                            .append(cap.getName());
-                    RecipeLogic.putFailureReason(holder, recipe, reason);
+    public static long limitByOutputMerging(IRecipeCapabilityHolder holder, GTRecipe recipe, long parallelLimit,
+                                            Predicate<RecipeCapability<?>> canVoid,
+                                            List<RecipeCapability<?>> capsToSkip) {
+        long max = parallelLimit;
+        for (int stage = 0; stage < 2; stage++) {
+            boolean tick = stage == 0;
+            var outputs = tick ? recipe.tickOutputs : recipe.outputs;
+            for (var it = Reference2ObjectMaps.fastIterator(outputs); it.hasNext();) {
+                var entry = it.next();
+                var cap = entry.getKey();
+                if (entry.getValue().isEmpty() || !cap.doMatchInRecipe() || canVoid.test(cap) ||
+                        capsToSkip.contains(cap))
+                    continue;
+                max = cap.limitMaxParallelByOutput(holder, recipe, max, tick);
+                if (max == 0) {
+                    RecipeLogic.putFailureReason(holder, recipe,
+                            Component.translatable("gtpm.recipe_logic.insufficient_out").append(": ")
+                                    .append(cap.getName()));
                     return 0;
                 }
-                max = Math.min(max, limit);
-            }
-        }
-        for (RecipeCapability<?> cap : recipe.tickOutputs.keySet()) {
-            if (canVoid.test(cap) || !cap.doMatchInRecipe() || capsToSkip.contains(cap)) {
-                continue;
-            }
-            // Check both normal item outputs and chanced item outputs
-            if (!recipe.getTickOutputContents(cap).isEmpty()) {
-                int limit = cap.limitMaxParallelByOutput(holder, recipe, parallelLimit, true);
-                // If we are not voiding, and cannot fit any items, return 0
-                if (limit == 0) {
-                    Component reason = Component.translatable("gtpm.recipe_logic.insufficient_out")
-                            .append(": ")
-                            .append(cap.getName());
-                    RecipeLogic.putFailureReason(holder, recipe, reason);
-                    return 0;
-                }
-                max = Math.min(max, limit);
             }
         }
         return max;
@@ -150,48 +140,8 @@ public class ParallelLogic {
      * @param parallelLimit hard upper limit of parallels that can be done
      * @return The number of possible parallels, 0 if the recipe cannot be done
      */
-    public static int getParallelAmountWithoutEU(MetaMachine machine, GTRecipe recipe, int parallelLimit) {
-        if (parallelLimit <= 1) return parallelLimit;
-        if (!(machine instanceof IRecipeLogicMachine rlm)) return 1;
-        // First check if we are limited by recipe inputs. This can short circuit a lot of consecutive checking
-        int maxInputMultiplier = getMaxByInput(rlm, recipe, parallelLimit, List.of(EURecipeCapability.CAP));
-        if (maxInputMultiplier == 0) return 0;
-
-        // Simulate the merging of the maximum amount of recipes that can be run with these items
-        // and limit by the amount we can successfully merge
-        return limitByOutputMerging(rlm, recipe, maxInputMultiplier, rlm::canVoidRecipeOutputs,
-                List.of(EURecipeCapability.CAP));
-    }
-
-    /**
-     * Binary-search-like approach to find the maximum amount that can be inserted
-     *
-     * @param mergedAll     if the merge was successful.
-     *                      If true sets {@code minMultiplier} to the as the current multiplier
-     *                      then sets {@code multiplier} to the sum of the mean difference between
-     *                      {@code multiplier} and {@code maxMultiplier} plus the remainder of the division, if any,
-     *                      and itself
-     *                      If false, sets {@code maxMultiplier} as the current multiplier, then sets {@code multiplier}
-     *                      to half of its value limited it to no less or than the value of {@code minMultiplier}
-     * @param minMultiplier the last known multiplier what was fully merged
-     * @param multiplier    the current multiplier
-     * @param maxMultiplier the last know multiplier that resulted in simulation failure
-     * @return an array consisting of the last known multiplier, new multiplier to be attempted and
-     *         the last know multiplier that resulted in failure
-     */
-    public static int[] adjustMultiplier(boolean mergedAll, int minMultiplier, int multiplier, int maxMultiplier) {
-        if (mergedAll) {
-            minMultiplier = multiplier;
-            int remainder = (maxMultiplier - multiplier) % 2;
-            multiplier = multiplier + remainder + (maxMultiplier - multiplier) / 2;
-        } else {
-            maxMultiplier = multiplier;
-            multiplier = (multiplier + minMultiplier) / 2;
-        }
-        if (maxMultiplier - minMultiplier <= 1) {
-            multiplier = maxMultiplier = minMultiplier;
-        }
-        return new int[] { minMultiplier, multiplier, maxMultiplier };
+    public static long getParallelAmountWithoutEU(MetaMachine machine, GTRecipe recipe, long parallelLimit) {
+        return getParallelAmount(machine, recipe, parallelLimit, SKIP_EU);
     }
 
     /**
@@ -202,7 +152,7 @@ public class ParallelLogic {
      * @param parallelLimit max parallel limited
      * @return Returns the number of parallels that can be done (fast calc)
      */
-    public static int getParallelAmountFast(MetaMachine machine, @NotNull GTRecipe recipe, int parallelLimit) {
+    public static long getParallelAmountFast(MetaMachine machine, GTRecipe recipe, long parallelLimit) {
         if (parallelLimit <= 1) return parallelLimit;
         if (!(machine instanceof IRecipeCapabilityHolder holder)) return 1;
 

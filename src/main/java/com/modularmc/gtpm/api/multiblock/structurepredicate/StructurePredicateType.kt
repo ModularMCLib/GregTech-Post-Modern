@@ -10,11 +10,10 @@ import net.minecraft.resources.ResourceLocation
 
 import com.mojang.serialization.MapCodec
 import it.unimi.dsi.fastutil.objects.ObjectList
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 
 /** Registry identity and the actual leaf codec are shared with the runtime compiler registry. */
 @JvmRecord
-data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocation, val codec: MapCodec<T>) {
+data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocation, val codec: MapCodec<T>, private val tooltip: Tooltip<T>?) {
 	/** Describes a registered predicate using its usable preview candidates while the machine tooltip is built. */
 	fun interface Tooltip<T : StructurePredicate> {
 		/** Adds lines to the supplied collector. Candidate observations belong to this visit and are read-only. */
@@ -24,8 +23,7 @@ data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocati
 	// The registered codec and the predicate's type identify the same T.
 	@Suppress("UNCHECKED_CAST")
 	internal fun contributeTips(predicate: StructurePredicate, candidates: ObjectList<PatternPreviewCandidate>, output: StructureTooltip) {
-		val tooltip = synchronized(TOOLTIPS) { TOOLTIPS[this] } as Tooltip<T>? ?: return
-		tooltip.contribute(predicate as T, candidates, output)
+		tooltip?.contribute(predicate as T, candidates, output)
 	}
 
 	class Builder(private val registrate: GTRegistrate, private val name: String) {
@@ -40,8 +38,7 @@ data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocati
 		fun tips(tooltip: Tooltip<T>): Registration<T> = apply { this.tooltip = tooltip }
 
 		fun register(): StructurePredicateType<T> {
-			val type = StructurePredicateType(registrate.makeResourceLocation(name), codec)
-			tooltip?.let { value -> synchronized(TOOLTIPS) { TOOLTIPS[type] = value } }
+			val type = StructurePredicateType(registrate.makeResourceLocation(name), codec, tooltip)
 			registrate.predicate(name).definition(PredicateType(codec, ::PatternPredicate)).register()
 			registrate.generic(name, GTRegistries.STRUCTURE_PREDICATE_REGISTRY) { type }.register()
 			return type
@@ -49,8 +46,6 @@ data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocati
 	}
 
 	companion object {
-		private val TOOLTIPS = Reference2ObjectOpenHashMap<StructurePredicateType<*>, Tooltip<*>>()
-
 		@JvmStatic
 		fun byId(id: ResourceLocation): StructurePredicateType<*>? = GTRegistries.STRUCTURE_PREDICATE_TYPES.get(id)
 

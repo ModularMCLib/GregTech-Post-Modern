@@ -17,12 +17,12 @@ public record PacketMenuSync(int containerId, boolean fullSync, SyncFieldData fi
     public static final StreamCodec<RegistryFriendlyByteBuf, PacketMenuSync> CODEC = StreamCodec.ofMember(
             PacketMenuSync::encode,
             buffer -> new PacketMenuSync(buffer.readVarInt(), buffer.readBoolean(),
-                    SyncFieldData.STREAM_CODEC.decode(buffer)));
+                    SyncFieldData.fromBytes(buffer.readByteArray())));
 
     private void encode(RegistryFriendlyByteBuf buffer) {
         buffer.writeVarInt(containerId);
         buffer.writeBoolean(fullSync);
-        SyncFieldData.STREAM_CODEC.encode(buffer, fields);
+        buffer.writeByteArray(fields.toBytes());
     }
 
     public void execute(IPayloadContext context) {

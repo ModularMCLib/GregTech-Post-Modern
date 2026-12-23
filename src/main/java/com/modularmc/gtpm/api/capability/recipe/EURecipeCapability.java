@@ -7,7 +7,6 @@ import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerLong;
-import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -17,7 +16,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import it.unimi.dsi.fastutil.longs.LongList;
 
 import java.util.List;
-import java.util.Map;
 
 @Trans(key = "recipe.capability.eu.name",
        source = "GTPM Energy",
@@ -31,104 +29,59 @@ public class EURecipeCapability extends RecipeCapability<Long> {
     }
 
     @Override
-    public Long copyInner(Long content) {
-        return content;
-    }
-
-    @Override
     public Long copyWithModifier(Long content, ContentModifier modifier) {
         return modifier.apply(content);
     }
 
     @Override
-    public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
-        if (holder instanceof ICustomParallel p) return p.limitEUParallel(recipe, multiplier, tick);
-        if (tick) {
-            long recipeEUt = recipe.getOutputEUt();
-            if (recipeEUt == 0) return multiplier;
+    public long limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, long limit, boolean tick) {
+        if (tick) return voltageLimit(holder, recipe.getOutputEUt(), limit);
 
-            long maxVoltage = Long.MAX_VALUE;
-            if (holder instanceof IOverclockMachine overclockMachine) {
-                maxVoltage = overclockMachine.getOverclockVoltage();
-            } else if (holder instanceof ITieredMachine tieredMachine) {
-                maxVoltage = tieredMachine.getTierVoltage();
-            }
-
-            return Math.min(multiplier, Math.abs(MathUtils.saturatedCast(maxVoltage / recipeEUt)));
-        } else {
-            var outputs = recipe.getOutputContents(this);
-            if (outputs.isEmpty()) return multiplier;
-
-            if (!holder.hasCapabilityProxies()) return 0;
-            var handlers = holder.getCapabilitiesFlat(IO.OUT, this);
-            if (handlers.isEmpty()) return 0;
-
-            int minMultiplier = 0;
-            int maxMultiplier = multiplier;
-
-            long totalEU = 0L;
-            for (var content : outputs) totalEU += of(content.content);
-            if (totalEU != 0 && multiplier > Long.MAX_VALUE / totalEU) {
-                maxMultiplier = multiplier = MathUtils.saturatedCast(Long.MAX_VALUE / totalEU);
-            }
-
-            while (minMultiplier != maxMultiplier) {
-                List<Long> eu = LongList.of(totalEU * multiplier);
-                for (var handler : handlers) {
-                    // noinspection unchecked
-                    eu = (List<Long>) handler.handleRecipe(IO.OUT, recipe, eu, true);
-                    if (eu == null) break;
-                }
-                int[] bin = ParallelLogic.adjustMultiplier(eu == null, minMultiplier, multiplier, maxMultiplier);
-                minMultiplier = bin[0];
-                multiplier = bin[1];
-                maxMultiplier = bin[2];
-            }
-
-            return multiplier;
+        long perRun = 0;
+        for (var entry : recipe.getOutputContents(this)) {
+            perRun = MathUtils.saturatedAddNonNegative(perRun, of(entry.content));
         }
+        if (perRun == 0) return limit;
+
+        // EU handlers accept part of a request and return the exact remainder, so one probe is sufficient.
+        limit = Math.min(limit, Long.MAX_VALUE / perRun);
+        long offered = perRun * limit;
+        List<?> left = LongList.of(offered);
+        for (var handler : holder.getCapabilitiesFlat(IO.OUT, this)) {
+            left = handler.handleRecipe(IO.OUT, recipe, left, true);
+            if (left.isEmpty()) return limit;
+        }
+        for (var value : left) offered -= (long) value;
+        return offered / perRun;
     }
 
     @Override
-    public int getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int limit, boolean tick) {
-        if (tick) {
-            long maxVoltage = Long.MAX_VALUE;
-            if (holder instanceof IOverclockMachine overclockMachine) {
-                maxVoltage = overclockMachine.getOverclockVoltage();
-            } else if (holder instanceof ITieredMachine tieredMachine) {
-                maxVoltage = tieredMachine.getTierVoltage();
-            }
+    public long getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, long limit, boolean tick) {
+        if (tick) return voltageLimit(holder, recipe.getInputEUt(), limit);
 
-            long recipeEUt = recipe.getInputEUt();
-            if (recipeEUt == 0) return limit;
-            return Math.min(limit, Math.abs(MathUtils.saturatedCast(maxVoltage / recipeEUt)));
-        } else {
-            if (!holder.hasCapabilityProxies()) return 0;
-            var inputs = recipe.getInputContents(this);
-            if (inputs.isEmpty()) return limit;
-
-            long nonConsumable = 0;
-            long consumable = 0;
-            for (Content content : inputs) {
-                long eu = of(content.content);
-                if (content.chance == 0) nonConsumable += eu;
-                else consumable += eu;
-            }
-
-            if (nonConsumable == 0 && consumable == 0) return limit;
-
-            long sum = 0;
-            for (var handler : holder.getCapabilitiesFlat(IO.IN, this)) {
-                for (var content : handler.getContents()) {
-                    if (content instanceof Long l) sum += l;
-                }
-            }
-
-            if (sum < nonConsumable) return 0;
-            sum -= nonConsumable;
-            if (consumable == 0) return limit;
-            return Math.min(MathUtils.saturatedCast(sum / consumable), limit);
+        long reserved = 0;
+        long perRun = 0;
+        for (var entry : recipe.getInputContents(this)) {
+            long eu = of(entry.content);
+            if (entry.chance == 0) reserved = MathUtils.saturatedAddNonNegative(reserved, eu);
+            else perRun = MathUtils.saturatedAddNonNegative(perRun, eu);
         }
+        if (reserved == 0 && perRun == 0) return limit;
+        long stored = 0;
+        for (var handler : holder.getCapabilitiesFlat(IO.IN, this)) {
+            for (var content : handler.getContents()) {
+                if (content instanceof Long eu) stored = MathUtils.saturatedAddNonNegative(stored, eu);
+            }
+        }
+        if (stored < reserved) return 0;
+        return perRun == 0 ? limit : Math.min((stored - reserved) / perRun, limit);
+    }
+
+    private static long voltageLimit(IRecipeCapabilityHolder holder, long eut, long limit) {
+        if (eut == 0) return limit;
+        long voltage = holder instanceof IOverclockMachine machine ? machine.getOverclockVoltage() :
+                holder instanceof ITieredMachine tiered ? tiered.getTierVoltage() : Long.MAX_VALUE;
+        return Math.min(limit, voltage / Math.abs(eut));
     }
 
     /**
@@ -140,28 +93,5 @@ public class EURecipeCapability extends RecipeCapability<Long> {
     public static List<Content> makeEUContent(Long eu) {
         return List.of(
                 new Content(eu, ChanceLogic.getMaxChancedValue(), ChanceLogic.getMaxChancedValue(), 0));
-    }
-
-    /**
-     * Puts an EU Singleton Content in the given content map
-     *
-     * @param contents content map
-     * @param eu       EU value to put inside content map
-     */
-    public static void putEUContent(Map<RecipeCapability<?>, List<Content>> contents, Long eu) {
-        contents.put(EURecipeCapability.CAP, makeEUContent(eu));
-    }
-
-    public interface ICustomParallel {
-
-        /**
-         * Custom impl of the parallel limiter used by ParallelLogic to limit by outputs
-         *
-         * @param recipe     Recipe
-         * @param multiplier Initial multiplier
-         * @param tick       Tick or not
-         * @return Limited multiplier
-         */
-        int limitEUParallel(GTRecipe recipe, int multiplier, boolean tick);
     }
 }

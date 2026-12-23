@@ -82,9 +82,12 @@ public class MinerMachine extends WorkableTieredMachine
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public MinerMachine(BlockEntityCreationInfo info, int tier, int speed, int maximumRadius, int fortune) {
-        super(info, tier,
-                new MinerLogic(fortune, speed, maximumRadius),
+    public MinerMachine(BlockEntityCreationInfo info) {
+        this(info, info.machineTier());
+    }
+
+    private MinerMachine(BlockEntityCreationInfo info, int tier) {
+        super(info, new MinerLogic(tier, GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2), tier * 8),
                 0, (tier + 1) * (tier + 1), 0, 0, ($) -> 0);
         this.energyPerTick = GTValues.V[tier - 1];
         this.chargerInventory = createChargerItemHandler();

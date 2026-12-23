@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.api.gui.slot;
 
-import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -37,8 +35,4 @@ public record DynamicItemSlotSelection(long sequence, Optional<UUID> bindingId) 
             value.bindingId().ifPresent(buffer::writeUUID);
         }
     };
-
-    static {
-        FieldCodecs.registerStream(DynamicItemSlotSelection.class, STREAM_CODEC);
-    }
 }

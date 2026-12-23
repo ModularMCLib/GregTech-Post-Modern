@@ -13,8 +13,9 @@ import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
@@ -41,17 +43,18 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-public class DataAccessHatchMachine extends TieredPartMachine
-                                    implements IDataAccessMachine, IDataInfoProvider, IMonitorComponent {
+public class DataAccessHatchMachine extends MultiblockPartMachine implements ITieredMachine, IDataAccessMachine,
+                                    IDataInfoProvider, IMonitorComponent {
 
     private final Set<GTRecipeDefinition> recipeDefinitions;
+    private final Reference2ObjectOpenHashMap<GTRecipeType, ObjectOpenHashSet<ResourceLocation>> available = new Reference2ObjectOpenHashMap<>();
     @Getter
     private final boolean isCreative;
     @SaveField
     public final NotifiableItemStackHandler importItems;
 
-    public DataAccessHatchMachine(BlockEntityCreationInfo info, int tier, boolean isCreative) {
-        super(info, tier);
+    public DataAccessHatchMachine(BlockEntityCreationInfo info, boolean isCreative) {
+        super(info);
         this.isCreative = isCreative;
         this.recipeDefinitions = isCreative ? Collections.emptySet() : new ObjectOpenHashSet<>();
         this.importItems = attachTrait(createImportItemHandler());
@@ -130,6 +133,7 @@ public class DataAccessHatchMachine extends TieredPartMachine
     private void rebuildData(boolean isDataBank) {
         if (isCreative || getLevel() == null || getLevel().isClientSide) return;
         recipeDefinitions.clear();
+        available.clear();
         for (int i = 0; i < this.importItems.getSlots(); i++) {
             ItemStack stack = this.importItems.getStackInSlot(i);
             ResearchManager.ResearchItem researchData = stack.get(GTDataComponents.RESEARCH_ITEM);
@@ -138,7 +142,12 @@ public class DataAccessHatchMachine extends TieredPartMachine
                 Collection<GTRecipeDefinition> collection = researchData.recipeType()
                         .getDataStickEntry(researchData.researchId());
                 if (collection != null) {
-                    recipeDefinitions.addAll(collection);
+                    for (var definition : collection) {
+                        if (recipeDefinitions.add(definition)) {
+                            available.computeIfAbsent(definition.recipeType, ignored -> new ObjectOpenHashSet<>())
+                                    .add(definition.getId());
+                        }
+                    }
                 }
             }
         }
@@ -147,15 +156,8 @@ public class DataAccessHatchMachine extends TieredPartMachine
 
     @Override
     public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-        return isCreative ||
-                recipeDefinitions.stream().anyMatch(definition -> isSameRecipe(definition, recipeType, recipeId));
-    }
-
-    private static boolean isSameRecipe(GTRecipeDefinition definition, GTRecipeType recipeType,
-                                        ResourceLocation recipeId) {
-        return definition.recipeType == recipeType &&
-                definition.getId() != null &&
-                definition.getId().equals(recipeId);
+        var ids = available.get(recipeType);
+        return isCreative || ids != null && ids.contains(recipeId);
     }
 
     @Override

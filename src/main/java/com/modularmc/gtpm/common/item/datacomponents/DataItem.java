@@ -25,8 +25,7 @@ public record DataItem(boolean requireDataBank, int capacity) {
     );
 
     static {
-        FieldCodecs.register(DataItem.class, CODEC);
-        FieldCodecs.registerStream(DataItem.class, STREAM_CODEC);
+        FieldCodecs.register(DataItem.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 

@@ -1,14 +1,16 @@
 package com.modularmc.gtpm.api.recipe.content;
 
+import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
+import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GradientUtil;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -22,11 +24,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
@@ -50,11 +53,35 @@ public class Content {
     public final int maxChance;
     public final int tierChanceBoost;
 
+    /** Exact unit multiplier when a material total no longer fits the API's sized ingredient. */
+    public final long units;
+    /** Position in an ordered input or layered output. Unassigned entries use -1. */
+    public final int portIndex;
+    public final @Nullable ExclusiveGroup group;
+
     public Content(Object content, int chance, int maxChance, int tierChanceBoost) {
+        this(content, chance, maxChance, tierChanceBoost, null);
+    }
+
+    public Content(Object content, int chance, int maxChance, int tierChanceBoost, @Nullable ExclusiveGroup group) {
+        this(content, chance, maxChance, fixBoost(tierChanceBoost, maxChance), 1, -1, group);
+    }
+
+    // Copies and serialized entries already carry the boost in their own chance scale.
+    private Content(Object content, int chance, int maxChance, int tierChanceBoost, long units, int portIndex,
+                    @Nullable ExclusiveGroup group) {
+        this.units = units;
         this.content = content;
         this.chance = chance;
         this.maxChance = maxChance;
-        this.tierChanceBoost = fixBoost(tierChanceBoost);
+        this.tierChanceBoost = tierChanceBoost;
+        this.portIndex = portIndex;
+        this.group = group;
+    }
+
+    public static Content decoded(Object content, int chance, int maximum, int boost, long units,
+                                  @Nullable ExclusiveGroup group) {
+        return new Content(content, chance, maximum, boost, units, -1, group);
     }
 
     public static <T> Codec<Content> codec(RecipeCapability<T> capability) {
@@ -63,42 +90,106 @@ public class Content {
                 capability.serializer.codec().fieldOf("content").forGetter(val -> capability.of(val.content)),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("chance", ChanceLogic.getMaxChancedValue()).forGetter(val -> val.chance),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("maxChance", ChanceLogic.getMaxChancedValue()).forGetter(val -> val.maxChance),
-                Codec.INT.optionalFieldOf("tierChanceBoost", 0).forGetter(val -> val.tierChanceBoost))
-                .apply(instance, Content::new));
+                Codec.INT.optionalFieldOf("tierChanceBoost", 0).forGetter(val -> val.tierChanceBoost),
+                Codec.LONG.optionalFieldOf("units", 1L).forGetter(val -> val.units),
+                Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("port", -1).forGetter(val -> val.portIndex),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("group", 0).forGetter(val -> val.group == null ? 0 : val.group.id()),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("groupChance", 0).forGetter(val -> val.group == null ? 0 : val.group.chance()))
+                .apply(instance, (resource, chance, maximum, boost, units, port, group, weight) ->
+                        new Content(resource, chance, maximum, boost, units, port,
+                                group == 0 ? null : new ExclusiveGroup(group, weight))));
         // spotless:on
     }
 
-    /**
-     * Directly copies a Content.
-     */
-    public Content copy(RecipeCapability<?> capability) {
-        return new Content(capability.copyContent(content), chance, maxChance, tierChanceBoost);
+    /** Bind before rolling so a missed entry never shifts its neighbors to another port. */
+    public Content atPort(int index) {
+        return index == portIndex ? this :
+                new Content(content, chance, maxChance, tierChanceBoost, units, index, group);
     }
 
     /**
      * Applies a {@link ContentModifier} to a Content. Does not apply the Modifier if the Content has a Chance.
      */
     public Content copy(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        if (modifier == ContentModifier.IDENTITY || chance < maxChance) {
-            return copy(capability);
-        } else {
-            return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost);
-        }
+        return group != null || chance < maxChance ? this : copyChanced(capability, modifier);
     }
 
-    /**
-     * Applies a {@link ContentModifier} to a Content. Even if the content has a Chance.
-     */
-    public Content copyChanced(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
-        if (modifier == ContentModifier.IDENTITY) {
-            return copy(capability);
-        } else {
-            return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost);
+    /** Scales a resolved chance result. Ranged counts are sampled once when delivery begins. */
+    private Content copyChanced(RecipeCapability<?> capability, @NotNull ContentModifier modifier) {
+        if (modifier == ContentModifier.IDENTITY) return this;
+        if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
+            var range = range();
+            if (range == null) {
+                long current = amount();
+                long scaled = modifier.apply(current);
+                return current == scaled ? this : withAmount(scaled);
+            } else if (modifier.addition() == 0 && modifier.multiplier() >= 1 &&
+                    modifier.multiplier() == (long) modifier.multiplier() &&
+                    (units > 1 || modifier.apply((long) range.getMaxValue()) > Integer.MAX_VALUE)) {
+                        return new Content(content, chance, maxChance, tierChanceBoost,
+                                modifier.apply(units), portIndex, group);
+                    }
         }
+        return new Content(capability.copyContent(content, modifier), chance, maxChance, tierChanceBoost, units,
+                portIndex, group);
+    }
+
+    /** Scales guaranteed rolls with an integer count even when it cannot be represented exactly as a double. */
+    public Content repeated(RecipeCapability<?> capability, long times) {
+        if (times == 1) return this;
+        if (content instanceof SizedIngredient || content instanceof SizedFluidIngredient) {
+            if (range() == null) return withAmount(MathUtils.saturatedMultiplyNonNegative(amount(), times));
+            if (times > Integer.MAX_VALUE) return new Content(content, chance, maxChance, tierChanceBoost,
+                    MathUtils.saturatedMultiplyNonNegative(units, times), portIndex, group);
+        }
+        return copyChanced(capability, ContentModifier.multiplier(times));
+    }
+
+    /** Uses the maximum during planning. Execution samples a ranged input or output exactly once. */
+    public @Nullable Content resolve(boolean simulate) {
+        var provider = range();
+        if (provider == null) return this;
+        int amount = simulate ? provider.getMaxValue() : provider.sample(GTValues.RNG);
+        return amount <= 0 ? null : withAmount(MathUtils.saturatedMultiplyNonNegative(amount, units));
+    }
+
+    /** Unscaled provider, or null for a fixed product. Does not advance the random source. */
+    public @Nullable IntProvider range() {
+        if (content instanceof SizedIngredient item &&
+                item.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider)
+            return provider.getCountProvider();
+        if (content instanceof SizedFluidIngredient fluid &&
+                fluid.ingredient() instanceof IntProviderFluidIngredient provider)
+            return provider.getCountProvider();
+        return null;
+    }
+
+    /** The exact total for a fixed item or fluid. Used after resolving any random range. */
+    public long amount() {
+        int amount = content instanceof SizedIngredient item ? item.count() : ((SizedFluidIngredient) content).amount();
+        return MathUtils.saturatedMultiplyNonNegative(amount, units);
+    }
+
+    /** Materializes one fixed amount without splitting a logical entry into extra rolls or output layers. */
+    public Content withAmount(long amount) {
+        int size = amount > Integer.MAX_VALUE ? 1 : (int) amount;
+        Object scaled;
+        if (content instanceof SizedIngredient item) {
+            var ingredient = item.ingredient();
+            if (ingredient.getCustomIngredient() instanceof IntProviderIngredient ranged)
+                ingredient = ranged.getInner();
+            scaled = new SizedIngredient(ingredient, size);
+        } else {
+            var ingredient = ((SizedFluidIngredient) content).ingredient();
+            if (ingredient instanceof IntProviderFluidIngredient ranged) ingredient = ranged.getInner();
+            scaled = new SizedFluidIngredient(ingredient, size);
+        }
+        return new Content(scaled, chance, maxChance, tierChanceBoost, amount > Integer.MAX_VALUE ? amount : 1,
+                portIndex, group);
     }
 
     public boolean isChanced() {
-        return chance > 0 && chance < maxChance;
+        return group != null || chance > 0 && chance < maxChance;
     }
 
     /**
@@ -111,25 +202,30 @@ public class Content {
      * @param chanceBoost the chance boost to be fixed
      * @return the fixed chance boost
      */
-    private int fixBoost(int chanceBoost) {
+    private static int fixBoost(int chanceBoost, int maxChance) {
         float error = (float) ChanceLogic.getMaxChancedValue() / maxChance;
         int fixed = Math.round(Math.abs(chanceBoost) / error);
         return chanceBoost < 0 ? -fixed : fixed;
     }
 
-    public IGuiTexture createOverlay(boolean perTick, int recipeTier, int chanceTier,
-                                     @Nullable ChanceBoostFunction function) {
+    /** Chance and tick labels are constant for this slot and tier for the lifetime of the recipe UI. */
+    public IGuiTexture createOverlay(boolean perTick, float probability) {
+        String label = probability >= 1 ? "" : chance == 0 && probability == 0 ?
+                LocalizationUtils.format("gtpm.gui.content.chance_nc_short") :
+                FormattingUtil.formatNumber2Places(100 * probability) + "%";
+        int color = probability == 0 ? 0xFF0000 : GradientUtil.toRGB(Mth.lerp(probability, 29f, 167f), 100f, 50f);
+        String tick = perTick ? LocalizationUtils.format("gtpm.gui.content.tips.per_tick_short") : "";
         return new IGuiTexture() {
 
             @Override
             @OnlyIn(Dist.CLIENT)
             public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
                              float height, float partialTicks) {
-                drawChance(graphics, x, y, (int) width, (int) height, recipeTier, chanceTier, function);
+                if (!label.isEmpty()) drawLabel(graphics, x, y, (int) width, (int) height, label, color, 0);
                 drawRangeAmount(graphics, x, y, (int) width, (int) height);
                 drawFluidAmount(graphics, x, y, (int) width, (int) height);
                 if (perTick) {
-                    drawTick(graphics, x, y, (int) width, (int) height);
+                    drawLabel(graphics, x, y, (int) width, (int) height, tick, 0xFFFF00, label.isEmpty() ? 0 : 10);
                 }
             }
         };
@@ -186,39 +282,14 @@ public class Content {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void drawChance(GuiGraphics graphics, float x, float y, int width, int height, int recipeTier,
-                           int chanceTier, @Nullable ChanceBoostFunction function) {
-        if (chance == ChanceLogic.getMaxChancedValue()) return;
+    private static void drawLabel(GuiGraphics graphics, float x, float y, int width, int height, String text,
+                                  int color, int offset) {
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 400);
         graphics.pose().scale(0.5f, 0.5f, 1);
-        var func = function == null ? ChanceBoostFunction.NONE : function;
-        int chance = func.getBoostedChance(this, recipeTier, chanceTier);
-        float chanceFloat = 1f * chance / this.maxChance;
-        String percent = FormattingUtil.formatNumber2Places(100 * chanceFloat);
-
-        String s = chance == 0 ? LocalizationUtils.format("gtpm.gui.content.chance_nc_short") :
-                percent + "%";
-
-        int color = chance == 0 ? 0xFF0000 : GradientUtil.toRGB(Mth.lerp(chanceFloat, 29f, 167f), 100f, 50f);
-        Font fontRenderer = Minecraft.getInstance().font;
-        graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
-                (int) ((y + (height / 3f) + 6) * 2 - height), color, true);
-        graphics.pose().popPose();
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public void drawTick(GuiGraphics graphics, float x, float y, int width, int height) {
-        graphics.pose().pushPose();
-        RenderSystem.disableDepthTest();
-        graphics.pose().translate(0, 0, 400);
-        graphics.pose().scale(0.5f, 0.5f, 1);
-        String s = LocalizationUtils.format("gtpm.gui.content.tips.per_tick_short");
-        int color = 0xFFFF00;
-        Font fontRenderer = Minecraft.getInstance().font;
-        graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
-                (int) ((y + (height / 3f) + 6) * 2 - height + (chance == ChanceLogic.getMaxChancedValue() ? 0 : 10)),
-                color);
+        Font font = Minecraft.getInstance().font;
+        graphics.drawString(font, text, (int) ((x + width / 3f) * 2 - font.width(text) + 23),
+                (int) ((y + height / 3f + 6) * 2 - height + offset), color, true);
         graphics.pose().popPose();
     }
 

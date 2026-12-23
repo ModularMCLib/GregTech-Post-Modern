@@ -40,10 +40,10 @@ import snownee.jade.api.ui.IElementHelper;
                                 source = "Item Output: %s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品输出：%s")),
                })
-public class AutoOutputBlockProvider extends MachineTraitProvider<AutoOutputTrait, CompoundTag> {
+public class AutoOutputBlockProvider extends MachineTraitProvider.WithServerData<AutoOutputTrait, CompoundTag> {
 
     public AutoOutputBlockProvider() {
-        super(GTPM.id("auto_output_info"), AutoOutputTrait.TYPE);
+        super(GTPM.id("auto_output_info"), AutoOutputTrait.TYPE, CompoundTag.class);
     }
 
     @Override

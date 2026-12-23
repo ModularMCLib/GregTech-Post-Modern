@@ -69,8 +69,7 @@ public class LampBlockItem extends BlockItem {
                 LampData::new);
 
         static {
-            FieldCodecs.register(LampData.class, CODEC);
-            FieldCodecs.registerStream(LampData.class, STREAM_CODEC);
+            FieldCodecs.register(LampData.class, CODEC, STREAM_CODEC);
         }
     }
 }

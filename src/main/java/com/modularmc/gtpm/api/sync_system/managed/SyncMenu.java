@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.sync_system.managed;
 
+import com.modularmc.gtpm.common.network.MachineSyncBatch;
 import com.modularmc.gtpm.common.network.packets.PacketMenuSync;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -27,9 +28,9 @@ public interface SyncMenu {
         if (managed instanceof ItemSyncHolder item) item.saveToStack();
         var storage = managed.getSyncDataHolder();
         boolean fullSync = storage.isFullSyncPending();
-        if (storage.scanAndMarkChanges(player.registryAccess())) {
-            PacketDistributor.sendToPlayer(player,
-                    new PacketMenuSync(containerId, fullSync, storage.getPendingChanges()));
+        var changes = storage.pollClientChanges(player.registryAccess());
+        if (!changes.isEmpty()) {
+            MachineSyncBatch.enqueue(player, new PacketMenuSync(containerId, fullSync, changes));
         }
     }
 

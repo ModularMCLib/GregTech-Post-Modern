@@ -40,7 +40,7 @@ public class PumpHatchPartMachine extends FluidHatchPartMachine
                                   implements PumpHatch {
 
     public PumpHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, 0, IO.OUT, FluidType.BUCKET_VOLUME, 1);
+        super(info, IO.OUT, FluidType.BUCKET_VOLUME, 1);
     }
 
     @Override

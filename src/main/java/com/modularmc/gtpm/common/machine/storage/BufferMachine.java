@@ -7,8 +7,9 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
-import com.modularmc.gtpm.api.machine.TieredMachine;
+import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -37,7 +38,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-public class BufferMachine extends TieredMachine implements IFancyUIMachine {
+public class BufferMachine extends MetaMachine implements ITieredMachine, IFancyUIMachine {
 
     public static final int TANK_SIZE = 64000;
 
@@ -52,8 +53,9 @@ public class BufferMachine extends TieredMachine implements IFancyUIMachine {
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public BufferMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public BufferMachine(BlockEntityCreationInfo info) {
+        super(info);
+        int tier = getTier();
         this.inventory = attachTrait(new NotifiableItemStackHandler(getInventorySize(tier), IO.BOTH));
         this.tank = attachTrait(new NotifiableFluidTank(getTankSize(tier), TANK_SIZE, IO.BOTH));
         this.autoOutput = attachTrait(new AutoOutputTrait(List.of(inventory), List.of(tank)));
@@ -77,7 +79,7 @@ public class BufferMachine extends TieredMachine implements IFancyUIMachine {
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        int invTier = getTankSize(tier);
+        int invTier = getTankSize(getTier());
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0,
                 getPageWidth(), getPageHeight());
         UIElement container = UITemplate.setBounds(new UIElement(), 4, 4,
@@ -102,12 +104,12 @@ public class BufferMachine extends TieredMachine implements IFancyUIMachine {
 
     @Override
     public int getPageWidth() {
-        return 18 * (getTankSize(tier) + 1) + 16;
+        return 18 * (getTankSize(getTier()) + 1) + 16;
     }
 
     @Override
     public int getPageHeight() {
-        return 18 * getTankSize(tier) + 16;
+        return 18 * getTankSize(getTier()) + 16;
     }
 
     private GTItemSlotElement createItemSlot(int slot, int x, int y) {

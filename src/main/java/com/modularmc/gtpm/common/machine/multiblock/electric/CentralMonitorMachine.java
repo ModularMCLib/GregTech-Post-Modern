@@ -38,7 +38,6 @@ import com.modularmc.gtpm.common.item.modules.ImageModuleBehaviour;
 import com.modularmc.gtpm.common.item.modules.TextModuleBehaviour;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMonitorGroupTargetState;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
-import com.modularmc.gtpm.common.machine.trait.CentralMonitorLogic;
 import com.modularmc.gtpm.common.network.packets.SCPacketMonitorGroupDataChange;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
@@ -61,6 +60,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -110,7 +112,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     @SyncToClient
     @Getter
     @RerenderOnChanged
-    private List<MonitorGroup> monitorGroups = new ArrayList<>();
+    private List<MonitorGroup> monitorGroups = new ObjectArrayList<>();
     @SaveField
     @SyncToClient
     private UUID centralMonitorActionIncarnation = UUID.randomUUID();
@@ -123,7 +125,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     private static @Nullable PatternPredicate MULTI_PREDICATE = null;
 
     public CentralMonitorMachine(BlockEntityCreationInfo info) {
-        super(info, new CentralMonitorLogic());
+        super(info);
     }
 
     public static PatternPredicate getMultiPredicate() {
@@ -148,11 +150,6 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (DEFAULT_STRUCTURE.equals(structureName)) {
             this.clearPatternFindingState();
         }
-    }
-
-    @Override
-    public CentralMonitorLogic getRecipeLogic() {
-        return (CentralMonitorLogic) super.getRecipeLogic();
     }
 
     public @Nullable EnergyContainerList getFormedEnergyContainer() {
@@ -365,7 +362,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                 hasMonitorGroupIdentity(groupIdentity)) {
             return false;
         }
-        Map<BlockPos, IMonitorComponent> components = resolveMembershipComponents();
+        var components = resolveMembershipComponents();
         for (BlockPos position : positions) {
             IMonitorComponent component = components.get(position);
             if (component == null || !component.isMonitor() || isInAnyGroup(component)) {
@@ -397,7 +394,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (group == null) {
             return false;
         }
-        Map<BlockPos, IMonitorComponent> components = resolveMembershipComponents();
+        var components = resolveMembershipComponents();
         for (BlockPos position : positions) {
             IMonitorComponent component = components.get(position);
             if (component == null || !component.isMonitor() || !group.contains(position)) {
@@ -608,7 +605,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     public void createCentralMonitorGroup(UUID holderIncarnation, long expectedRevision, UUID groupIdentity,
                                           List<BlockPos> positions) {
         if (centralMonitorActionIncarnation.equals(holderIncarnation)) {
-            createCentralMonitorGroup(expectedRevision, groupIdentity, new LinkedHashSet<>(positions));
+            createCentralMonitorGroup(expectedRevision, groupIdentity, new ObjectLinkedOpenHashSet<>(positions));
         }
     }
 
@@ -616,7 +613,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     public void removeCentralMonitorGroupMembers(UUID holderIncarnation, long expectedRevision, UUID groupIdentity,
                                                  List<BlockPos> positions) {
         if (centralMonitorActionIncarnation.equals(holderIncarnation)) {
-            removeCentralMonitorGroupMembers(expectedRevision, groupIdentity, new LinkedHashSet<>(positions));
+            removeCentralMonitorGroupMembers(expectedRevision, groupIdentity, new ObjectLinkedOpenHashSet<>(positions));
         }
     }
 
@@ -663,8 +660,8 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     /**
      * Resolves the current Central Monitor grid once for one atomic membership validation.
      */
-    protected Map<BlockPos, IMonitorComponent> resolveMembershipComponents() {
-        Map<BlockPos, IMonitorComponent> components = new HashMap<>();
+    protected Object2ObjectOpenHashMap<BlockPos, IMonitorComponent> resolveMembershipComponents() {
+        var components = new Object2ObjectOpenHashMap<BlockPos, IMonitorComponent>();
         for (int row = 0; row <= downDist + upDist; row++) {
             for (int column = 0; column <= leftDist + rightDist; column++) {
                 IMonitorComponent component = getComponent(row, column);
@@ -772,6 +769,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     @Override
     public void addDisplayText(List<Component> textList) {
         MultiblockDisplayText.builder(textList, isFormed())
+                .setWorkingStatus(isWorkingEnabled(), isActive())
                 .addWorkingStatusLine();
         getDefinition().getAdditionalDisplay().accept(this, textList);
     }

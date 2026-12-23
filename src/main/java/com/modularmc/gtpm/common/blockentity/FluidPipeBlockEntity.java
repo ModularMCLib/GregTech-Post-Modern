@@ -405,6 +405,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
         fluidTanks = new CustomFluidTank[getNodeData().getChannels()];
         for (int i = 0; i < getNodeData().getChannels(); i++) {
             fluidTanks[i] = new CustomFluidTank(getCapacityPerTank());
+            fluidTanks[i].setChangeListener(() -> onFieldWrite(false, true));
         }
         pipeTankList = new PipeTankList(this, null, fluidTanks);
         for (Direction facing : GTUtil.DIRECTIONS) {

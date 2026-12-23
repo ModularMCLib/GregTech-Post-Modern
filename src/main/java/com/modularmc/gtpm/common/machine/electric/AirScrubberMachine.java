@@ -31,9 +31,10 @@ public class AirScrubberMachine extends SimpleTieredMachine {
     @Getter
     private final EnvironmentalHazardCleanerTrait cleanerTrait;
 
-    public AirScrubberMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier, GTMachineUtils.largeTankSizeFunction);
-        this.cleanerTrait = attachTrait(new EnvironmentalHazardCleanerTrait(tier / 2, this::validateCleaningOperation));
+    public AirScrubberMachine(BlockEntityCreationInfo info) {
+        super(info, GTMachineUtils.largeTankSizeFunction);
+        this.cleanerTrait = attachTrait(
+                new EnvironmentalHazardCleanerTrait(getTier() / 2, this::validateCleaningOperation));
     }
 
     @Override

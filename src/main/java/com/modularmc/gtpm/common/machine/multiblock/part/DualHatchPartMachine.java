@@ -56,8 +56,8 @@ public class DualHatchPartMachine extends ItemBusPartMachine {
     private boolean hasFluidHandler;
     private boolean hasItemHandler;
 
-    public DualHatchPartMachine(BlockEntityCreationInfo info, int tier, IO io) {
-        super(info, tier, io);
+    public DualHatchPartMachine(BlockEntityCreationInfo info, IO io) {
+        super(info, io);
         this.tank = attachTrait(new NotifiableFluidTank(tankSlotsForInventory(getInventorySize()),
                 getTankCapacity(INITIAL_TANK_CAPACITY, getTier()), io));
     }

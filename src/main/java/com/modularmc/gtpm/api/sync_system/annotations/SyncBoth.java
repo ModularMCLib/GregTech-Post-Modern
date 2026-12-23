@@ -6,7 +6,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Instructs the sync system to sync this field to clients and accept server updates for it.
+ * Sends the server value to clients and accepts client menu updates under the same field key.
+ * The field must satisfy the write contract of {@link SyncToServer}. Use this annotation alone
+ * for both directions. A {@link ServerFieldNormalizer} can constrain incoming values.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

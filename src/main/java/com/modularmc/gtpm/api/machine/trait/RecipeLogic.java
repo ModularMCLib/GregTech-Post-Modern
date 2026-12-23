@@ -1,28 +1,29 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
+import com.modularmc.gtpm.api.machine.trait.recipe.RecipeJob;
+import com.modularmc.gtpm.api.machine.trait.recipe.RecipeSchedule;
 import com.modularmc.gtpm.api.recipe.ActionResult;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.delivery.LayeredRecipeOutput;
+import com.modularmc.gtpm.api.recipe.delivery.RecipeProducts;
+import com.modularmc.gtpm.api.recipe.lookup.RecipeSearch;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
-import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.sound.AutoReleasedSound;
-import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.cover.MachineControllerCover;
-
-import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,37 +32,17 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
+import org.jspecify.annotations.Nullable;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
 public class RecipeLogic extends WorkLogic {
-
-    private static final Codec<IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>>> CHANCE_CACHE_CODEC = Codec
-            .dispatchedMap(RecipeCapability.DIRECT_CODEC, RecipeLogic::chanceCacheCodec)
-            .xmap(IdentityHashMap::new, cache -> cache);
-
-    private static <T> Codec<Object2IntMap<?>> chanceCacheCodec(RecipeCapability<T> capability) {
-        Codec<Pair<T, Integer>> entry = RecordCodecBuilder.create(instance -> instance.group(
-                capability.serializer.codec().fieldOf("entry").forGetter(Pair::getFirst),
-                Codec.INT.fieldOf("chance").forGetter(Pair::getSecond)).apply(instance, Pair::of));
-        return entry.listOf().xmap(entries -> {
-            Object2IntMap<T> cache = capability.makeChanceCache();
-            entries.forEach(value -> cache.put(value.getFirst(), value.getSecond().intValue()));
-            return cache;
-        }, cache -> {
-            var entries = new ArrayList<Pair<T, Integer>>(cache.size());
-            cache.object2IntEntrySet()
-                    .forEach(value -> entries.add(Pair.of(capability.of(value.getKey()), value.getIntValue())));
-            return entries;
-        });
-    }
 
     public static final MachineTraitType<RecipeLogic> TYPE = new MachineTraitType<>(RecipeLogic.class, false);
 
@@ -72,8 +53,6 @@ public class RecipeLogic extends WorkLogic {
 
     public static final EnumProperty<WorkLogic.Status> STATUS_PROPERTY = GTMachineModelProperties.RECIPE_LOGIC_STATUS;
 
-    public @Nullable List<GTRecipe> lastFailedMatches;
-
     @SaveField
     @SyncToClient
     @RerenderOnChanged
@@ -81,82 +60,35 @@ public class RecipeLogic extends WorkLogic {
 
     @Getter
     @SyncToClient
-    protected final List<Component> failureReasons = new ArrayList<>();
+    protected final List<Component> failureReasons = new ObjectArrayList<>();
 
     @Getter
-    protected final Map<ResourceLocation, Component> failureReasonsMap = new HashMap<>();
-    /**
-     * unsafe, it may not be found from {@link RecipeManager}. Do not index it.
-     */
+    protected final Object2ObjectOpenHashMap<ResourceLocation, Component> failureReasonsMap = new Object2ObjectOpenHashMap<>();
+
+    @SaveField
+    @SyncToClient
+    protected final RecipeJob first = new RecipeJob(this);
+    @SaveField
+    @SyncToClient
+    private @Nullable RecipeSchedule schedule;
+    private RecipeJob current = first;
+    private boolean threadsDirty = true;
+
+    /** Only single-thread operation may reuse an unmodified recipe. */
     @Nullable
     @Getter
     @SaveField
-    @SyncToClient
-    protected GTRecipe lastRecipe;
-    @Getter
-    @SaveField
-    @SyncToClient
-    protected int consecutiveRecipes = 0; // Consecutive recipes that have been run
-    /**
-     * safe, it is the origin recipe before {@link IRecipeLogicMachine#fullModifyRecipe(GTRecipe)}'
-     * which can be found
-     * from {@link RecipeManager}.
-     */
-    @Nullable
-    @Getter
-    @SaveField
-    protected GTRecipe lastOriginRecipe;
-    @SaveField
-    @Getter
-    @SyncToClient
-    protected int progress;
-    @Getter
-    @SyncToClient
-    @SaveField
-    protected int duration;
+    private GTRecipe lastOriginRecipe;
     @Getter(onMethod_ = @VisibleForTesting)
     protected boolean recipeDirty;
     protected boolean recipeSearchDirty;
-    @SaveField
-    @Getter
-    protected long totalContinuousRunningTime;
-    protected int runAttempt = 0;
-    protected int runDelay = 0;
-    @Getter
-    @SaveField(nbtKey = "chance_cache")
-    protected final IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> chanceCaches = makeChanceCaches();
     protected @Nullable Object workingSound;
     private boolean handlingRecipeSearch;
+    private boolean retrySearch;
     private boolean delayHandlerTriggeredSetup;
-
-    public RecipeLogic() {
-        super();
-    }
 
     public IRecipeLogicMachine getRLMachine() {
         return (IRecipeLogicMachine) getMachine();
-    }
-
-    /**
-     * Call it to abort current recipe and reset the first state.
-     */
-    public void resetRecipeLogic() {
-        recipeDirty = false;
-        recipeSearchDirty = false;
-        lastRecipe = null;
-        lastOriginRecipe = null;
-        consecutiveRecipes = 0;
-        progress = 0;
-        duration = 0;
-        isActive = false;
-        lastFailedMatches = null;
-        failureReasons.clear();
-        failureReasonsMap.clear();
-        if (getStatus() != Status.SUSPEND) {
-            setStatus(Status.IDLE);
-        }
-        updateTickSubscription();
-        getSyncDataHolder().resyncAllFields();
     }
 
     @Override
@@ -164,13 +96,132 @@ public class RecipeLogic extends WorkLogic {
         return List.of(IRecipeLogicMachine.class);
     }
 
+    /**
+     * Wake an idle controller. Read the new capacity after the complete structure callback, including subclass work.
+     */
+    public void refreshThreads() {
+        threadsDirty = true;
+        recipeSearchDirty = true;
+        updateTickSubscription();
+    }
+
+    private void updateThreads() {
+        if (handlingRecipeSearch || isRemote() || !getWorkMachine().isWorkLogicAvailable() ||
+                schedule != null && schedule.running())
+            return;
+        threadsDirty = false;
+        long limit = getRLMachine().getMaxThreads();
+        if (schedule != null) {
+            schedule.limit(limit);
+            if (limit == 1 && schedule.size() == 1) collapse();
+        } else if (limit > 1) {
+            if (!first.isActive()) first.reset();
+            else if (lastOriginRecipe != null) first.rememberIdentity(lastOriginRecipe);
+            lastOriginRecipe = null;
+            schedule = new RecipeSchedule(this, first, limit);
+            recipeSearchDirty = true;
+        }
+    }
+
+    private void collapse() {
+        schedule = null;
+        current = first;
+        recipeDirty = first.isActive();
+        recipeSearchDirty = true;
+    }
+
+    /** Admission limit. A downgrade can leave more paid jobs than this until they finish. */
+    public long threadCount() {
+        if (threadsDirty) updateThreads();
+        return schedule == null ? 1 : schedule.limit();
+    }
+
+    /** Only allocated jobs are visited by the UI. The first one always exists. */
+    public long allocatedThreads() {
+        return schedule == null ? 1 : schedule.size();
+    }
+
+    public boolean hasMultipleThreads() {
+        return schedule != null;
+    }
+
+    /** Zero-based index below allocatedThreads(). Reading a job never allocates a slot. */
+    public RecipeJob thread(long index) {
+        if (index == 0) return first;
+        if (schedule == null) throw new IndexOutOfBoundsException(Long.toString(index));
+        return schedule.job(index);
+    }
+
+    public long availableEUt() {
+        return schedule == null ? Long.MAX_VALUE : schedule.availableEUt();
+    }
+
+    private RecipeJob selected() {
+        return schedule == null ? first : schedule.running() ? current : schedule.focus();
+    }
+
+    public @Nullable GTRecipe getLastRecipe() {
+        return selected().getLastRecipe();
+    }
+
+    public int getConsecutiveRecipes() {
+        return selected().getConsecutiveRecipes();
+    }
+
+    public long getTotalContinuousRunningTime() {
+        return selected().getTotalContinuousRunningTime();
+    }
+
+    @Override
+    public int getProgress() {
+        var job = selected();
+        // The general work interface reports integer ticks. Only very large research needs a scaled indicator.
+        return job.getDuration() > Integer.MAX_VALUE ? (int) (job.getProgressPercent() * Integer.MAX_VALUE) :
+                (int) job.getProgress();
+    }
+
+    public int getDuration() {
+        return (int) Math.min(Integer.MAX_VALUE, selected().getDuration());
+    }
+
     public void setProgress(int progress) {
-        this.progress = progress;
-        syncDataHolder.markClientSyncFieldDirty("progress");
+        selected().setProgress(progress);
     }
 
     public double getProgressPercent() {
-        return duration == 0 ? 0.0 : progress / (duration * 1.0);
+        return selected().getProgressPercent();
+    }
+
+    public @Nullable RecipeProducts displayedProducts() {
+        return isActive() ? selected().displayedProducts() : null;
+    }
+
+    /** A receipt or a set of paid jobs survives port replacement. */
+    public void onStructureInvalidated() {
+        if (schedule == null && !first.hasPendingOutputs()) resetRecipeLogic();
+        else unsubscribeTick();
+    }
+
+    public void resetRecipeLogic() {
+        recipeDirty = false;
+        recipeSearchDirty = false;
+        first.reset();
+        schedule = null;
+        current = first;
+        threadsDirty = true;
+        lastOriginRecipe = null;
+        isActive = false;
+        retrySearch = false;
+        failureReasons.clear();
+        failureReasonsMap.clear();
+        if (!isSuspend()) setStatus(Status.IDLE);
+        updateTickSubscription();
+        getSyncDataHolder().resyncAllFields();
+    }
+
+    /** The job being ticked owns the grant even when multiple recipes have identical IDs. */
+    public RecipeJob currentJob() {
+        return current;
     }
 
     /**
@@ -180,135 +231,123 @@ public class RecipeLogic extends WorkLogic {
         return GTPM.getMinecraftServer().getRecipeManager();
     }
 
+    @Override
     public void serverTick() {
-        if (!isSuspend()) {
-            if (!isIdle() && lastRecipe != null) {
-                if (progress < duration) {
-                    if (runDelay > 0) {
-                        runDelay--;
-                    } else {
-                        handleRecipeWorking();
-                    }
-                }
-                if (progress >= duration) {
-                    onRecipeFinish();
-                }
-            } else if (lastRecipe != null) {
-                findAndHandleRecipe();
-            } else
-                if (recipeSearchDirty || !getRLMachine().keepSubscribing() || getMachine().getOffsetTimer() % 5 == 0) {
-                    findAndHandleRecipe();
-                    if (lastFailedMatches != null) {
-                        for (GTRecipe match : lastFailedMatches) {
-                            if (checkMatchedRecipeAvailable(match)) break;
-                        }
-                    }
-                }
+        if (threadsDirty) updateThreads();
+        if (schedule != null) {
+            tickThreads();
+            return;
         }
-        boolean unsubscribe = false;
-        if (isSuspend()) {
-            // Machine is paused and can unsubscribe
-            unsubscribe = true;
-        } else if (lastRecipe == null && isIdle() && !getRLMachine().keepSubscribing() && !recipeDirty &&
-                lastFailedMatches == null) {
-                    // No recipes available and the machine wants to unsubscribe until notified
-                    unsubscribe = true;
-                }
+        boolean keep = getRLMachine().keepSubscribing();
+        if (!isSuspend()) {
+            if (first.getLastRecipe() != null && !isIdle()) {
+                advanceRecipe();
+            } else if (first.getLastRecipe() != null || recipeSearchDirty || (!keep && !retrySearch) ||
+                    getMachine().getOffsetTimer() % 5 == 0) {
+                        findAndHandleRecipe();
+                    }
+        }
         if (isIdle()) {
             failureReasons.clear();
             failureReasons.addAll(failureReasonsMap.values());
         }
-        if (unsubscribe && subscription != null) {
-            subscription.unsubscribe();
-            subscription = null;
+        if (isSuspend() ||
+                isIdle() && first.getLastRecipe() == null && !keep && !recipeDirty && !recipeSearchDirty &&
+                        !retrySearch) {
+            unsubscribeTick();
         }
     }
 
-    protected ActionResult matchRecipe(GTRecipe recipe) {
-        return RecipeHelper.matchContents(getRLMachine(), recipe);
-    }
-
-    protected ActionResult checkRecipe(GTRecipe recipe) {
-        var conditionResult = RecipeHelper.checkConditions(recipe, this);
-        if (!conditionResult.isSuccess()) return conditionResult;
-
-        return matchRecipe(recipe);
-    }
-
-    public boolean checkMatchedRecipeAvailable(GTRecipe match) {
-        var modified = getRLMachine().fullModifyRecipe(match);
-        if (modified != null) {
-            var recipeMatch = checkRecipe(modified);
-            if (recipeMatch.isSuccess()) {
-                setupRecipe(modified);
-            } else {
-                putFailureReason(this, match, recipeMatch.reason());
-            }
-            if (lastRecipe != null && getStatus() == Status.WORKING) {
-                lastOriginRecipe = match;
-                lastFailedMatches = null;
-                return true;
-            }
+    private void tickThreads() {
+        if (isSuspend() || !getWorkMachine().isWorkLogicAvailable()) {
+            unsubscribeTick();
+            return;
+        }
+        schedule.advance();
+        boolean keep = getRLMachine().keepSubscribing();
+        if (!suspendAfterFinish &&
+                (recipeSearchDirty || (retrySearch || keep) && getMachine().getOffsetTimer() % 5 == 0)) {
+            dispatch(null, false);
         } else {
-            putFailureReason(this, match, ModifierFunction.DEFAULT_FAILURE);
+            refreshStatus();
         }
-        return false;
+        if (schedule.limit() == 1 && schedule.size() == 1) collapse();
+        if (isIdle() && !recipeSearchDirty && !retrySearch && !keep) unsubscribeTick();
+    }
+
+    private void refreshStatus() {
+        current = first;
+        RecipeJob focused = schedule.focus();
+        isActive = focused.isActive();
+        if (isActive) failureReasons.clear();
+        waitingReason = focused.getWaitingReason();
+        super.setStatus(isActive ? focused.getStatus() : suspendAfterFinish ? Status.SUSPEND : Status.IDLE);
+    }
+
+    /** The controller's callbacks and computation receipts must observe the job currently being advanced. */
+    public void advance(RecipeJob job) {
+        current = job;
+        advanceRecipe();
+        if (!job.isActive()) recipeSearchDirty = true;
+    }
+
+    protected final void advanceRecipe() {
+        if (current.getProgress() < current.getDuration() && !current.delayed()) handleRecipeWorking();
+        if (current.getLastRecipe() != null && current.getProgress() >= current.getDuration() && !current.isSuspend()) {
+            onRecipeFinish();
+        }
+    }
+
+    /** Duplicate checks use the pre-modifier identity, independent of routes and parallel counts. */
+    public boolean acceptsRecipe(GTRecipe recipe) {
+        return schedule == null || getRLMachine().allowsDuplicateRecipes() || !schedule.contains(recipe);
+    }
+
+    public boolean checkMatchedRecipeAvailable(GTRecipe recipe) {
+        if (threadsDirty) updateThreads();
+        return dispatch(recipe, false);
     }
 
     public void handleRecipeWorking() {
-        assert lastRecipe != null;
-        var conditionResult = RecipeHelper.checkConditions(lastRecipe, this, true);
-        if (conditionResult.isSuccess()) {
-            var handleTick = handleTickRecipe(lastRecipe);
-            if (handleTick.isSuccess()) {
+        GTRecipe recipe = current.getLastRecipe();
+        assert recipe != null;
+        var condition = current.hasPendingOutputs() ? ActionResult.SUCCESS :
+                RecipeHelper.checkConditions(recipe, this, true);
+        if (condition.isSuccess()) {
+            var result = handleTickRecipe(recipe);
+            if (result.isSuccess()) {
                 setStatus(Status.WORKING);
                 if (!getRLMachine().onWorking()) {
-                    this.interruptRecipe();
+                    interruptRecipe();
                     return;
                 }
-                progress++;
-                totalContinuousRunningTime++;
+                current.advance();
             } else {
-                setWaiting(handleTick.reason());
-
-                // Machine isn't getting enough power, suspend after 5 attempts.
-                if (handleTick.io() == IO.IN && handleTick.capability() == EURecipeCapability.CAP) {
-                    runAttempt++;
-                    runAttempt = (int) MathUtils.clamp(runAttempt, 0, 5);
-                    if (runAttempt == 5) {
-                        boolean preventPowerFail = false;
-                        if (getMachine() instanceof MultiblockControllerMachine) {
-                            var covers = getMachine().getCoverContainer().getCovers();
-                            for (var cover : covers) {
-                                if (cover instanceof MachineControllerCover mcc) {
-                                    if (mcc.preventPowerFail()) {
-                                        preventPowerFail = true;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (getMachine() instanceof MultiblockControllerMachine && !preventPowerFail) {
-                            runAttempt = 0;
-                            setStatus(Status.SUSPEND);
+                if (current.isUncertainDelivery()) return;
+                setWaiting(result.reason());
+                if (result.io() == IO.IN && result.capability() == EURecipeCapability.CAP &&
+                        current.powerFailed() && getMachine() instanceof MultiblockControllerMachine) {
+                    boolean prevent = false;
+                    for (var cover : getMachine().getCoverContainer().getCovers()) {
+                        if (cover instanceof MachineControllerCover control && control.preventPowerFail()) {
+                            prevent = true;
+                            break;
                         }
                     }
-                    runDelay = runAttempt * 60;
+                    if (!prevent) {
+                        current.clearDelay();
+                        setStatus(Status.SUSPEND);
+                    }
                 }
             }
         } else {
-            setWaiting(conditionResult.reason());
+            setWaiting(condition.reason());
         }
-        if (isWaiting() || isSuspend()) {
-            regressRecipe();
-        }
+        if (!current.hasPendingOutputs() && (current.isWaiting() || current.isSuspend())) regressRecipe();
     }
 
     protected void regressRecipe() {
-        if (progress > 0 && getRLMachine().regressWhenWaiting()) {
-            this.progress = 1;
-        }
+        if (current.getProgress() > 0 && getRLMachine().regressWhenWaiting()) current.setProgress(1);
     }
 
     public Iterator<GTRecipe> searchRecipe() {
@@ -316,99 +355,127 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public void findAndHandleRecipe() {
-        if (isWorking() && lastRecipe != null) {
-            runDelay = 0;
-            return;
+        if (threadsDirty) updateThreads();
+        dispatch(null, false);
+    }
+
+    /** One machine search per wake-up. Only a complete match can claim a vacancy. */
+    private boolean dispatch(@Nullable GTRecipe requested, boolean prepared) {
+        if (handlingRecipeSearch || !isWorkingEnabled()) return false;
+        if (schedule == null) {
+            if (first.isActive()) return false;
+        } else if (schedule.running() || !getWorkMachine().isWorkLogicAvailable()) {
+            return false;
         }
-        if (handlingRecipeSearch) {
-            return;
+
+        recipeSearchDirty = false;
+        retrySearch = false;
+        if (schedule != null && !schedule.beginDispatch()) {
+            refreshStatus();
+            return false;
         }
         handlingRecipeSearch = true;
+        failureReasonsMap.clear();
         try {
-            recipeSearchDirty = false;
-            lastFailedMatches = null;
+            if (prepared) {
+                return acceptsRecipe(requested) && RecipeSearch.check(this, requested).isSuccess() &&
+                        assign(requested, requested.derive());
+            }
 
-            // try to execute last recipe if possible
-            if (!recipeDirty && lastRecipe != null && checkRecipe(lastRecipe).isSuccess()) {
-                GTRecipe recipe = lastRecipe;
-                lastRecipe = null;
+            if (schedule == null && first.getLastRecipe() != null) {
+                var previous = first.getLastRecipe();
+                first.clearRecipe();
                 lastOriginRecipe = null;
-                setupRecipe(recipe);
-            } else {
-                // try to find and handle a new recipe
-                failureReasonsMap.clear();
-                lastRecipe = null;
-                lastOriginRecipe = null;
-                handleSearchingRecipes(searchRecipe());
+                if (requested == null && !recipeDirty && RecipeSearch.check(this, previous).isSuccess()) {
+                    setupRecipe(previous);
+                    return first.isWorking();
+                }
             }
             recipeDirty = false;
+            var machine = getRLMachine();
+            var search = requested == null ? RecipeSearch.open(machine) : RecipeSearch.of(machine, requested);
+            return search != null && distribute(search, requested == null);
         } finally {
             handlingRecipeSearch = false;
+            if (schedule != null) {
+                schedule.endDispatch();
+                refreshStatus();
+                if (isIdle()) {
+                    failureReasons.clear();
+                    failureReasons.addAll(failureReasonsMap.values());
+                }
+            }
         }
     }
 
-    protected void handleSearchingRecipes(Iterator<GTRecipe> matches) {
-        while (matches.hasNext()) {
-            GTRecipe match = matches.next();
-
-            // If a new recipe was found, cache found recipe.
-            if (checkMatchedRecipeAvailable(match))
-                return;
-
-            if (!matchRecipe(match).isSuccess()) {
-                continue;
+    private boolean distribute(RecipeSearch search, boolean fill) {
+        boolean started = false;
+        boolean repeat = false;
+        while (true) {
+            var recipe = search.next(repeat);
+            if (recipe == null) {
+                retrySearch |= search.isRetry();
+                return started;
             }
-
-            // cache matching recipes.
-            if (lastFailedMatches == null) {
-                lastFailedMatches = new ArrayList<>();
-            }
-            lastFailedMatches.add(match);
+            repeat = false;
+            if (!assign(search.getOriginal(), recipe)) continue;
+            started = true;
+            if (schedule == null || !fill || !schedule.hasVacancy() || suspendAfterFinish) return true;
+            repeat = getRLMachine().allowsDuplicateRecipes();
         }
+    }
+
+    private boolean assign(GTRecipe original, GTRecipe recipe) {
+        if (schedule != null) current = schedule.vacancy();
+        setupRecipe(recipe);
+        if (!current.isWorking()) {
+            current = first;
+            return false;
+        }
+        if (schedule == null) {
+            lastOriginRecipe = original;
+        } else {
+            current.rememberIdentity(original);
+            schedule.assigned(current);
+            current = first;
+        }
+        return true;
     }
 
     public ActionResult handleTickRecipe(GTRecipe recipe) {
+        if (current.hasPendingOutputs()) return current.deliver(recipe, true);
         if (!recipe.hasTick()) return ActionResult.SUCCESS;
-
-        var result = matchTickRecipe(recipe);
-        if (!result.isSuccess()) return result;
-
-        result = handleTickRecipeIO(recipe, IO.IN);
-        if (!result.isSuccess()) return result;
-
-        result = handleTickRecipeIO(recipe, IO.OUT);
-        return result;
-    }
-
-    protected ActionResult matchTickRecipe(GTRecipe recipe) {
-        return RecipeHelper.matchTickRecipe(getRLMachine(), recipe);
+        var result = RecipeHelper.consumeTickInputs(getRLMachine(), recipe);
+        return result.isSuccess() ? current.deliver(recipe, true) : result;
     }
 
     public void setupRecipe(GTRecipe recipe) {
+        if (threadsDirty) updateThreads();
+        if (schedule != null && !schedule.running()) {
+            dispatch(recipe, true);
+            return;
+        }
+        if (current.hasPendingOutputs() || current.isActive() && current.getProgress() < current.getDuration()) return;
         Component failReason = getRLMachine().beforeWorking(recipe);
         if (failReason != null) {
+            current.reset();
             setStatus(Status.IDLE);
-            consecutiveRecipes = 0;
-            progress = 0;
-            duration = 0;
             isActive = false;
+            retrySearch = true;
             putFailureReason(this, recipe, failReason);
             return;
         }
-        var handledIO = handleRecipeIO(recipe, IO.IN);
+        if (getRLMachine() instanceof LayeredRecipeOutput layers) recipe = layers.bindLayers(recipe);
+        var handledIO = RecipeHelper.handleRecipeIO(getRLMachine(), recipe, IO.IN);
         if (handledIO.isSuccess()) {
-            if (lastRecipe != null && !recipe.equals(lastRecipe)) {
-                chanceCaches.clear();
-            }
             failureReasonsMap.clear();
             recipeDirty = false;
-            lastRecipe = recipe;
-            setStatus(Status.WORKING);
-            progress = 0;
-            duration = recipe.duration;
-            if (delayHandlerTriggeredSetup) {
-                runDelay = Math.max(runDelay, 1);
+            current.start(recipe, delayHandlerTriggeredSetup);
+            if (recipe.tickInputs.containsKey(CWURecipeCapability.CAP)) {
+                var input = getMachine().getTrait(NetworkedComputationContainer.TYPE);
+                if (input != null) input.admit(recipe);
             }
+            setStatus(Status.WORKING);
             isActive = true;
         } else {
             setWaiting(handledIO.reason());
@@ -417,14 +484,19 @@ public class RecipeLogic extends WorkLogic {
 
     @Override
     public void setStatus(Status status) {
-        Status oldStatus = getStatus();
-        if (oldStatus == status) {
-            return;
+        if (schedule != null && schedule.running()) {
+            current.setStatus(status);
+        } else {
+            super.setStatus(status);
+            if (schedule == null) first.setStatus(getStatus());
         }
-        if (oldStatus == Status.WORKING) {
-            this.totalContinuousRunningTime = 0;
-        }
-        super.setStatus(status);
+    }
+
+    @Override
+    public void setWaiting(@Nullable Component reason) {
+        current.setWaiting(reason);
+        if (schedule == null) super.setWaiting(reason);
+        else onWaiting();
     }
 
     @Override
@@ -437,16 +509,29 @@ public class RecipeLogic extends WorkLogic {
      * do not try it immediately in the next round
      */
     public void markLastRecipeDirty() {
-        this.recipeDirty = true;
+        if (schedule == null) recipeDirty = true;
+        else onRecipeHandlerChanged();
+    }
+
+    /** An active job already checks power every tick. Its own debits must not invalidate the recipe search. */
+    public void onRecipePowerChanged() {
+        if (isIdle() || isWaiting()) onRecipeHandlerChanged();
     }
 
     public void onRecipeHandlerChanged() {
+        // An in-progress search already sees its own debits before preparing the next match.
+        if (handlingRecipeSearch && schedule != null) return;
+        requestRecipeSearch();
+    }
+
+    /** Queue the search without entering machine-specific immediate handlers during topology updates. */
+    public final void requestRecipeSearch() {
         recipeSearchDirty = true;
         updateTickSubscription();
     }
 
     protected void findAndHandleRecipeFromHandlerChange() {
-        if (handlingRecipeSearch || !isIdle() || lastRecipe != null) {
+        if (handlingRecipeSearch || !isIdle() || first.getLastRecipe() != null) {
             return;
         }
         delayHandlerTriggeredSetup = true;
@@ -463,20 +548,24 @@ public class RecipeLogic extends WorkLogic {
     }
 
     @Override
-    public void setWorkingEnabled(boolean isWorkingAllowed) {
-        setSuspendAfterFinish(!isWorkingAllowed);
-        if (isWorkingAllowed) {
-            if (lastRecipe != null && duration > 0) {
-                setStatus(Status.WORKING);
-            } else {
-                setStatus(Status.IDLE);
+    public void setWorkingEnabled(boolean enabled) {
+        if (schedule != null) {
+            suspendAfterFinish = !enabled;
+            if (enabled) {
+                schedule.resume();
+                recipeSearchDirty = true;
             }
+            refreshStatus();
+            updateTickSubscription();
+        } else if (!first.isUncertainDelivery()) {
+            setSuspendAfterFinish(!enabled);
+            if (enabled) setStatus(first.isActive() ? Status.WORKING : Status.IDLE);
         }
     }
 
     @Override
     public int getMaxProgress() {
-        return duration;
+        return getDuration();
     }
 
     public boolean isActive() {
@@ -499,72 +588,63 @@ public class RecipeLogic extends WorkLogic {
     }
 
     public void onRecipeFinish() {
-        getRLMachine().afterWorking();
-        if (lastRecipe != null) {
-            runAttempt = 0;
-            runDelay = 0;
-            consecutiveRecipes++;
-            ActionResult outputResult = handleRecipeIO(lastRecipe, IO.OUT);
-            if (!outputResult.isSuccess()) {
-                setWaiting(outputResult.reason());
-                return;
-            }
-            // Don't ready the next recipe after finish if suspend is set
-            // so that the modifiers won't be applied until re-starting.
-            if (suspendAfterFinish) {
-                setStatus(Status.SUSPEND);
-                consecutiveRecipes = 0;
-                progress = 0;
-                duration = 0;
-                isActive = false;
-                // Force a recipe recheck.
-                lastRecipe = null;
-                return;
-            }
-            if (getRLMachine().alwaysTryModifyRecipe()) {
-                if (lastOriginRecipe != null) {
-                    var modified = getRLMachine().fullModifyRecipe(lastOriginRecipe.copy());
-                    if (modified == null) {
-                        markLastRecipeDirty();
-                    } else {
-                        lastRecipe = modified;
-                    }
-                } else {
-                    markLastRecipeDirty();
-                }
-            }
-            // try it again
-            var recipeCheck = checkRecipe(lastRecipe);
-            if (!recipeDirty && recipeCheck.isSuccess()) {
-                setupRecipe(lastRecipe);
-            } else {
-                setStatus(Status.IDLE);
-                consecutiveRecipes = 0;
-                progress = 0;
-                duration = 0;
-                isActive = false;
-            }
+        if (!finishDelivery()) return;
+        if (schedule != null || suspendAfterFinish) {
+            current.reset();
+            setStatus(suspendAfterFinish && schedule == null ? Status.SUSPEND : Status.IDLE);
+            isActive = false;
+            return;
         }
-    }
 
-    protected ActionResult handleRecipeIO(GTRecipe recipe, IO io) {
-        return RecipeHelper.handleRecipeIO(getRLMachine(), recipe, io, this.chanceCaches);
-    }
-
-    protected ActionResult handleTickRecipeIO(GTRecipe recipe, IO io) {
-        return RecipeHelper.handleTickRecipeIO(getRLMachine(), recipe, io, this.chanceCaches);
-    }
-
-    /**
-     * Interrupt current recipe without io.
-     */
-    public void interruptRecipe() {
-        getRLMachine().afterWorking();
-        if (lastRecipe != null) {
+        var recipe = first.getLastRecipe();
+        if (getRLMachine().alwaysTryModifyRecipe()) {
+            recipe = lastOriginRecipe == null ? null : getRLMachine().fullModifyRecipe(lastOriginRecipe.derive());
+            if (recipe == null) markLastRecipeDirty();
+        }
+        if (!recipeDirty && RecipeSearch.check(this, recipe).isSuccess()) {
+            setupRecipe(recipe);
+        } else {
             setStatus(Status.IDLE);
-            progress = 0;
-            duration = 0;
+            first.stop();
+            isActive = false;
         }
+    }
+
+    /** Returns true exactly once per completed job, after every non-voided output has been accepted. */
+    protected final boolean finishDelivery() {
+        if (current.getLastRecipe() == null) return false;
+        if (!current.hasPendingOutputs()) getRLMachine().afterWorking();
+        if (current.getLastRecipe() == null) return false;
+        var result = current.deliver(current.getLastRecipe(), false);
+        if (!result.isSuccess()) {
+            if (!current.isUncertainDelivery()) setWaiting(result.reason());
+            return false;
+        }
+        current.delivered();
+        return true;
+    }
+
+    /** A callback interrupts only its own job. An external interrupt applies to the whole machine. */
+    public void interruptRecipe() {
+        if (schedule == null || schedule.running()) {
+            interruptCurrent();
+        } else {
+            schedule.interrupt();
+            refreshStatus();
+        }
+    }
+
+    public void interrupt(RecipeJob job) {
+        current = job;
+        interruptCurrent();
+    }
+
+    private void interruptCurrent() {
+        if (current.hasPendingOutputs() || current.getLastRecipe() == null) return;
+        getRLMachine().afterWorking();
+        setStatus(Status.IDLE);
+        current.clearProgress();
+        if (schedule != null) current.clearRecipe();
     }
 
     //////////////////////////////////////
@@ -619,19 +699,6 @@ public class RecipeLogic extends WorkLogic {
         return waitingReason != null || !failureReasons.isEmpty();
     }
 
-    protected IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> makeChanceCaches() {
-        IdentityHashMap<RecipeCapability<?>, Object2IntMap<?>> map = new IdentityHashMap<>();
-        for (RecipeCapability<?> cap : GTRegistries.RECIPE_CAPABILITIES) {
-            map.put(cap, cap.makeChanceCache());
-        }
-        return map;
-    }
-
-    static {
-        ClassSyncData.getClassData(RecipeLogic.class)
-                .setCustomCodecForField("chanceCaches", CHANCE_CACHE_CODEC);
-    }
-
     public static void putFailureReason(Object machine, GTRecipe recipe, Component reason) {
         if (machine instanceof IRecipeLogicMachine rlm) {
             putFailureReason(rlm.getRecipeLogic(), recipe, reason);
@@ -641,12 +708,7 @@ public class RecipeLogic extends WorkLogic {
     public static void putFailureReason(RecipeLogic logic, GTRecipe recipe, Component reason) {
         var map = logic.getFailureReasonsMap();
         ResourceLocation recipeId = recipe.id;
-        if (map.containsKey(recipeId)) {
-            if (reason != ModifierFunction.DEFAULT_FAILURE) {
-                map.put(recipeId, reason);
-            }
-        } else {
-            map.put(recipeId, reason);
-        }
+        if (reason == ModifierFunction.DEFAULT_FAILURE) map.putIfAbsent(recipeId, reason);
+        else map.put(recipeId, reason);
     }
 }

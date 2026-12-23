@@ -99,14 +99,14 @@ public class ResearchStationMachine extends WorkableElectricMultiblockMachine {
         return false;
     }
 
-    private int getMaxComputation() {
+    private long getMaxComputation() {
         if (!(getLevel() instanceof ServerLevel serverLevel)) {
             return 0;
         }
         for (IMultiPart part : getParts()) {
             if (part instanceof OpticalComputationHatchMachine opticalMachine) {
                 return ComputationNetworkManager.get(serverLevel)
-                        .getNetWorkAvailableCWUt(opticalMachine.getComputationPort());
+                        .getMaxCWUt(opticalMachine.getComputationPort());
             }
         }
         return 0;
@@ -120,7 +120,7 @@ public class ResearchStationMachine extends WorkableElectricMultiblockMachine {
                 .setWorkingStatusKeys("gtpm.multiblock.idling", "gtpm.multiblock.work_paused",
                         "gtpm.multiblock.research_station.researching")
                 .addEnergyUsageLine(energyContainer)
-                .addEnergyTierLine(tier)
+                .addEnergyTierLine(getVoltageTier())
                 .addWorkingStatusLine()
                 .addComputationUsageLine(getMaxComputation())
                 .addProgressLineOnlyPercent(recipeLogic.getProgressPercent());

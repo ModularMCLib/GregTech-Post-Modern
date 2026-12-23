@@ -11,7 +11,8 @@ import java.lang.annotation.Target;
  * <p>
  * The method must be a non-static member of the class that declares the target fields and return {@code void}.
  * It may take no arguments, or accept the exact field type twice: first the old value, then the committed value.
- * A method with value arguments can only bind fields of that same type. Listener failures are logged and do not roll
+ * Each field has at most one server listener. A listener with arguments can only bind fields of the same type.
+ * Listener failures are logged and do not roll
  * back an accepted update batch.
  */
 @Retention(RetentionPolicy.RUNTIME)

@@ -14,12 +14,12 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.delivery.BufferedRecipeOutput;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
 import com.modularmc.gtpm.integration.ae2.utils.KeyStorage;
-
-import com.modularmc.mmclutils.utils.MathUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -171,7 +171,8 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
                 "gtpm.gui.me_network.online" : "gtpm.gui.me_network.offline");
     }
 
-    private class InaccessibleInfiniteTank extends NotifiableFluidTank {
+    private class InaccessibleInfiniteTank extends NotifiableFluidTank
+                                           implements BufferedRecipeOutput<SizedFluidIngredient, AEFluidKey> {
 
         FluidStorageDelegate storage;
 
@@ -180,11 +181,6 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
             internalBuffer.setOnContentsChanged(this::onContentsChanged);
             storage = (FluidStorageDelegate) getStorages()[0];
             allowSameFluids = true;
-        }
-
-        @Override
-        public int getTanks() {
-            return 128;
         }
 
         @Override
@@ -223,29 +219,22 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
         }
 
         @Override
+        public AEFluidKey outputKey(SizedFluidIngredient resource) {
+            var ingredient = resource.ingredient();
+            if (ingredient instanceof IntProviderFluidIngredient provider) ingredient = provider.getInner();
+            var stacks = ingredient.getStacks();
+            return stacks.length == 0 || stacks[0].isEmpty() ? null : AEFluidKey.of(stacks[0]);
+        }
+
+        @Override
+        public long acceptOutput(AEFluidKey key, long amount) {
+            return internalBuffer.addOutput(key, amount);
+        }
+
+        @Override
         public List<SizedFluidIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<SizedFluidIngredient> left,
                                                             boolean simulate) {
-            if (io != IO.OUT) return left;
-            FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
-            for (var it = left.listIterator(); it.hasNext();) {
-                var ingredient = it.next();
-                if (ingredient.ingredient().hasNoFluids()) {
-                    it.remove();
-                    continue;
-                }
-
-                var fluids = ingredient.getFluids();
-                if (fluids.length == 0 || fluids[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-                FluidStack output = fluids[0];
-                int remainingAmount = ingredient.amount() - storage.fill(output, action);
-
-                if (remainingAmount > 0) it.set(new SizedFluidIngredient(ingredient.ingredient(), remainingAmount));
-                else it.remove();
-            }
-            return left;
+            return io == IO.OUT ? route(left, simulate) : left;
         }
     }
 
@@ -267,14 +256,9 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            var key = AEFluidKey.of(resource);
-            int amount = resource.getAmount();
-            int oldValue = MathUtils.saturatedCast(internalBuffer.storage.getOrDefault(key, 0));
-            int changeValue = Math.min(Integer.MAX_VALUE - oldValue, amount);
-            if (changeValue > 0 && action.execute()) {
-                internalBuffer.put(key, (long) oldValue + changeValue);
-            }
-            return changeValue;
+            if (resource.isEmpty()) return 0;
+            if (action.execute()) internalBuffer.addOutput(AEFluidKey.of(resource), resource.getAmount());
+            return resource.getAmount();
         }
 
         @Override

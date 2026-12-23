@@ -2,22 +2,19 @@ package com.modularmc.gtpm.api.machine.steam;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
-import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.GridHighlightTexture;
 import com.modularmc.gtpm.api.machine.feature.IMufflableMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.common.machine.trait.CleanroomReceiverTrait;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
-import com.modularmc.gtpm.utils.ISubscription;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +24,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidType;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 public abstract class SteamWorkableMachine extends SteamMachine
-                                           implements IRecipeLogicMachine, IMufflableMachine {
+                                           implements IRecipeLogicMachine.SingleBlock, IMufflableMachine {
 
     @Getter
     protected final CleanroomReceiverTrait cleanroomReceiver;
@@ -59,33 +55,27 @@ public abstract class SteamWorkableMachine extends SteamMachine
     protected boolean isMuffled;
     protected boolean previouslyMuffled = true;
     @Getter
-    protected final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
-    @Getter
-    protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
-    protected final List<ISubscription> traitSubscriptions;
+    protected final RecipePorts recipePorts = new RecipePorts();
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure,
-                                RecipeLogic recipeLogic,
+                                @Nullable RecipeLogic recipeLogic,
                                 NotifiableFluidTank steamTank) {
         super(info, isHighPressure, steamTank);
         this.recipeTypes = getDefinition().getRecipeTypes();
         this.activeRecipeType = 0;
         this.cleanroomReceiver = attachTrait(new CleanroomReceiverTrait());
-        this.recipeLogic = attachTrait(recipeLogic);
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
-        this.traitSubscriptions = new ArrayList<>();
+        this.recipeLogic = attachTrait(getDefinition().createRecipeLogic(recipeLogic));
         this.outputFacing = hasFrontFacing() ? getFrontFacing().getOpposite() : Direction.UP;
     }
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure,
-                                RecipeLogic recipeLogic) {
+                                @Nullable RecipeLogic recipeLogic) {
         this(info, isHighPressure, recipeLogic,
                 new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN));
     }
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure) {
-        this(info, isHighPressure, new RecipeLogic());
+        this(info, isHighPressure, null);
     }
 
     //////////////////////////////////////
@@ -95,29 +85,13 @@ public abstract class SteamWorkableMachine extends SteamMachine
     @Override
     public void onLoad() {
         super.onLoad();
-        // attach self traits
-        Map<IO, List<IRecipeHandler<?>>> ioTraits = new Object2ObjectOpenHashMap<>();
-
-        for (MachineTrait trait : getAllTraits()) {
-            if (trait instanceof IRecipeHandlerTrait<?> handlerTrait) {
-                ioTraits.computeIfAbsent(handlerTrait.getHandlerIO(), i -> new ArrayList<>()).add(handlerTrait);
-            }
-        }
-
-        for (var entry : ioTraits.entrySet()) {
-            var handlerList = RecipeHandlerList.of(entry.getKey(), entry.getValue());
-            this.addHandlerList(handlerList);
-            traitSubscriptions.add(handlerList.subscribe(recipeLogic::onRecipeHandlerChanged));
-        }
+        recipePorts.reload(this);
     }
 
     @Override
     public void onUnload() {
         super.onUnload();
-        traitSubscriptions.forEach(ISubscription::unsubscribe);
-        traitSubscriptions.clear();
-        capabilitiesProxy.clear();
-        capabilitiesFlat.clear();
+        recipePorts.clear();
     }
 
     public boolean hasOutputFacing() {

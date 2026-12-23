@@ -4,6 +4,8 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
 
 import com.lowdragmc.lowdraglib2.LDLib2;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.VanillaSpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
@@ -11,6 +13,7 @@ import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 import net.minecraft.MethodsReturnNonnullByDefault;
 
 import java.util.function.Consumer;
+import java.util.function.LongUnaryOperator;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -26,6 +29,43 @@ public class GTTextFieldElement extends TextField {
 
     public GTTextFieldElement(int x, int y, int width, int height) {
         UITemplate.setBounds(this, x, y, width, height);
+    }
+
+    /** The bordered number field between the two step buttons uses the vanilla edit box sprites. */
+    public static GTTextFieldElement numeric(int x, int width, int height, LongUnaryOperator clamp) {
+        var field = new GTTextFieldElement(x, 0, width, height) {
+
+            @Override
+            protected void onRawTextUpdate() {
+                super.onRawTextUpdate();
+                if (!isError()) return;
+
+                // LDLib keeps the last accepted prefix when the typed number exceeds the range.
+                long value;
+                try {
+                    value = Long.parseLong(getRawText());
+                } catch (NumberFormatException incomplete) {
+                    return;
+                }
+                long bounded = clamp.applyAsLong(value);
+                if (bounded != value) setRawText(Long.toString(bounded));
+            }
+
+            @Override
+            protected void onBlur(UIEvent event) {
+                super.onBlur(event);
+                if (isError()) setRawText(getText());
+            }
+        };
+        field.getLayout().paddingHorizontal(4).paddingTop(3);
+        if (LDLib2.isRemote()) {
+            var normal = VanillaSpriteTexture.of("minecraft:widget/text_field");
+            var focused = VanillaSpriteTexture.of("minecraft:widget/text_field_highlighted");
+            field.getStyle().backgroundTexture(IGuiTexture.dynamic(() -> field.isFocused() ? focused : normal));
+            field.textFieldStyle(style -> style.fontSize(9).textColor(-1).textShadow(true)
+                    .errorColor(0xFFDF0000).focusOverlay(IGuiTexture.EMPTY));
+        }
+        return field;
     }
 
     @Override

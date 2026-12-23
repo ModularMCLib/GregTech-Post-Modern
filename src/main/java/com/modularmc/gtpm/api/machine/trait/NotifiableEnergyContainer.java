@@ -147,7 +147,6 @@ public class NotifiableEnergyContainer extends NotifiableRecipeHandlerTrait<Long
             energyOutputPerSec += this.energyStored - energyStored;
         }
         this.energyStored = energyStored;
-        syncDataHolder.markClientSyncFieldDirty("energyStored");
         checkOutputSubscription();
         notifyListeners();
     }

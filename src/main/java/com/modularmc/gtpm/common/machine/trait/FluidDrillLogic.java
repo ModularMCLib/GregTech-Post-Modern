@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.machine.trait;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.worldgen.bedrockfluid.BedrockFluidVeinSavedData;
 import com.modularmc.gtpm.api.data.worldgen.bedrockfluid.FluidVeinWorldEntry;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
@@ -45,7 +44,7 @@ public class FluidDrillLogic extends RecipeLogic {
     @Override
     public void findAndHandleRecipe() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            lastRecipe = null;
+            first.clearRecipe();
             var data = BedrockFluidVeinSavedData.getOrCreate(serverLevel);
             if (veinFluid == null) {
                 this.veinFluid = data.getFluidInChunk(getChunkX(), getChunkZ());
@@ -72,7 +71,7 @@ public class FluidDrillLogic extends RecipeLogic {
             var data = BedrockFluidVeinSavedData.getOrCreate(serverLevel);
             var recipe = GTRecipeBuilder.ofRaw()
                     .duration(MAX_PROGRESS)
-                    .EUt(GTValues.VA[getMachine().getEnergyTier()])
+                    .EUt(GTValues.VA[getMachine().getMiningTier()])
                     .outputFluids(new FluidStack(veinFluid,
                             getFluidToProduce(data.getFluidVeinWorldEntry(getChunkX(), getChunkZ()))))
                     .build();
@@ -103,7 +102,7 @@ public class FluidDrillLogic extends RecipeLogic {
             produced *= FluidDrillMachine.getRigMultiplier(getMachine().getTier());
 
             // Overclocks produce 50% more fluid
-            if (isOverclocked()) {
+            if (getMachine().isMiningBoosted()) {
                 produced = produced * 3 / 2;
             }
             return produced;
@@ -113,10 +112,7 @@ public class FluidDrillLogic extends RecipeLogic {
 
     @Override
     public void onRecipeFinish() {
-        getMachine().afterWorking();
-        if (lastRecipe != null) {
-            RecipeHelper.handleRecipeIO(getMachine(), lastRecipe, IO.OUT, this.chanceCaches);
-        }
+        if (!finishDelivery()) return;
         depleteVein();
         // try it again
         var match = getFluidDrillRecipe();
@@ -132,23 +128,16 @@ public class FluidDrillLogic extends RecipeLogic {
         } else {
             setStatus(Status.IDLE);
         }
-        progress = 0;
-        duration = 0;
+        first.clearProgress();
     }
 
     protected void depleteVein() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            int chance = FluidDrillMachine.getDepletionChance(getMachine().getTier());
             var data = BedrockFluidVeinSavedData.getOrCreate(serverLevel);
-            // chance to deplete based on the rig
-            if (chance == 1 || GTValues.RNG.nextInt(chance) == 0) {
+            if (getMachine().shouldDepleteVein()) {
                 data.depleteVein(getChunkX(), getChunkZ(), 0, false);
             }
         }
-    }
-
-    protected boolean isOverclocked() {
-        return getMachine().getEnergyTier() > getMachine().getTier();
     }
 
     private int getChunkX() {

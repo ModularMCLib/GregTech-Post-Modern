@@ -17,6 +17,7 @@ import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.machine.feature.IHasCircuitSlot;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
@@ -42,6 +43,13 @@ import java.util.function.BiFunction;
 public class SimpleTieredMachine extends WorkableTieredMachine
                                  implements IFancyUIMachine, IHasCircuitSlot {
 
+    public static final OverclockingLogic OVERCLOCK = OverclockingLogic.LOSSY_SUBTICK;
+
+    @Override
+    public OverclockingLogic getOverclock() {
+        return OVERCLOCK;
+    }
+
     @Getter
     @SaveField
     protected final CustomItemStackHandler chargerInventory;
@@ -56,8 +64,8 @@ public class SimpleTieredMachine extends WorkableTieredMachine
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
-    public SimpleTieredMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
-        super(info, tier, tankScalingFunction);
+    public SimpleTieredMachine(BlockEntityCreationInfo info, Int2IntFunction tankScalingFunction) {
+        super(info, tankScalingFunction);
 
         this.autoOutput = attachTrait(new AutoOutputTrait(List.of(exportItems), List.of(exportFluids)));
 
@@ -130,7 +138,7 @@ public class SimpleTieredMachine extends WorkableTieredMachine
 
     @Override
     public long getDisplayRecipeVoltage() {
-        return GTValues.V[this.tier];
+        return getTierVoltage();
     }
 
     //////////////////////////////////////
@@ -170,7 +178,7 @@ public class SimpleTieredMachine extends WorkableTieredMachine
         return slot.bind(chargerInventory, 0)
                 .setCanPutItems(true)
                 .setCanTakeItems(true)
-                .setOnAddedTooltips((slotElement, tooltips) -> addChargerSlotTooltips(tooltips, tier));
+                .setOnAddedTooltips((slotElement, tooltips) -> addChargerSlotTooltips(tooltips, getTier()));
     }
 
     public static void addChargerSlotTooltips(List<Component> tooltips, int tier) {

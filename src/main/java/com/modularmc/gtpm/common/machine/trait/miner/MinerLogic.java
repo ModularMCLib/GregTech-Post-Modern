@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.misc.ItemRecipeHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.transfer.item.NotifiableAccountedInvWrapper;
 import com.modularmc.gtpm.common.data.GTBlocks;
@@ -46,12 +47,14 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.LinkedList;
+import java.util.List;
 
 @Trans(key = "gtpm.machine.miner.progress",
        source = "Progress: %d/%d",
@@ -127,9 +130,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
     @Getter
     private boolean isInventoryFull;
     @Getter
-    private final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
-    @Getter
-    protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
+    private final RecipePorts recipePorts = new RecipePorts();
     private ItemRecipeHandler inputItemHandler, outputItemHandler;
     private IgnoreEnergyRecipeHandler inputEnergyHandler;
     @Setter
@@ -151,8 +152,6 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         this.maximumRadius = maximumRadius;
         this.isDone = false;
         this.pickaxeTool = GTMaterialItems.TOOL_ITEMS.get(GTMaterials.Neutronium, GTToolType.PICKAXE).get().get();
-        this.capabilitiesProxy = new EnumMap<>(IO.class);
-        this.capabilitiesFlat = new EnumMap<>(IO.class);
     }
 
     @Override
@@ -393,22 +392,12 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         inputItemHandler.storage.setStackInSlot(0, oreDrop);
         outputItemHandler.storage.clear();
 
-        var matches = getRLMachine().getRecipeType().searchRecipe(this,
-                r -> RecipeHelper.matchContents(this, r).isSuccess());
-
-        GTRecipe recipe = null; // attempt ore block that has a static gt recipe
-        while (matches.hasNext()) {
-            GTRecipe match = matches.next();
-            if (match == null) continue;
-            recipe = match;
-            break;
-        }
-
+        GTRecipe recipe = getRLMachine().getRecipeType().findMatchingRecipe(this);
         if (recipe != null) {
             if (recipe.tier <= getVoltageTier()) {
-                if (RecipeHelper.handleRecipeIO(this, recipe, IO.OUT, this.chanceCaches).isSuccess()) {
+                if (RecipeHelper.handleRecipeIO(this, recipe, IO.OUT).isSuccess()) {
                     blockDrops.clear();
-                    var result = new ArrayList<ItemStack>();
+                    var result = new ObjectArrayList<ItemStack>();
                     for (int i = 0; i < outputItemHandler.storage.getSlots(); ++i) {
                         var stack = outputItemHandler.storage.getStackInSlot(i);
                         if (stack.isEmpty()) continue;

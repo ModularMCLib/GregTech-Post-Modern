@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.gui.fancy.TooltipsPanel;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
 
 import net.minecraft.core.BlockPos;
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-public class LargeMacerationTowerMachine extends WorkableElectricMultiblockMachine {
+public class LargeMacerationTowerMachine extends ProcessingMultiblockMachine {
 
     @NotNull
     private AABB grindBound = new AABB(BlockPos.ZERO);

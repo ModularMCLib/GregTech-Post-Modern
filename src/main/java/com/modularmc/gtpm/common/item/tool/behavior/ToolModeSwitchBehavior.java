@@ -59,8 +59,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
     public static final StreamCodec<ByteBuf, ToolModeSwitchBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(ToolModeSwitchBehavior.class, CODEC);
-        FieldCodecs.registerStream(ToolModeSwitchBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(ToolModeSwitchBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected ToolModeSwitchBehavior() {}
@@ -131,8 +130,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
                 .map(aByte -> ModeType.values()[aByte], val -> (byte) val.ordinal());
 
         static {
-            FieldCodecs.register(ModeType.class, CODEC);
-            FieldCodecs.registerStream(ModeType.class, STREAM_CODEC);
+            FieldCodecs.register(ModeType.class, CODEC, STREAM_CODEC);
         }
 
         @Getter

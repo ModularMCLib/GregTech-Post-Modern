@@ -15,7 +15,6 @@ import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStocking
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEFluidList;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEFluidSlot;
 import com.modularmc.gtpm.integration.ae2.slot.IConfigurableSlotList;
-import com.modularmc.gtpm.integration.ae2.utils.AEUtil;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -25,7 +24,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.IGrid;
@@ -366,30 +364,9 @@ public class MEStockingHatchPartMachine extends MEInputHatchPartMachine implemen
         }
 
         @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            if (this.stock != null && this.config != null) {
-                // Extract the items from the real net to either validate (simulate)
-                // or extract (modulate) when this is called
-                if (!isOnline()) return FluidStack.EMPTY;
-                MEStorage aeNetwork = getStockingFluidNetworkStorage();
-
-                Actionable actionable = action.simulate() ? Actionable.SIMULATE : Actionable.MODULATE;
-                if (!(config.what() instanceof AEFluidKey key)) {
-                    throw new IllegalStateException("Stocking fluid slot contained a non-fluid configuration key.");
-                }
-                long extracted = aeNetwork.extract(key, maxDrain, actionable, actionSource);
-
-                if (extracted > 0) {
-                    FluidStack resultStack = AEUtil.toFluidStack(key, extracted);
-                    if (action.execute()) {
-                        long remaining = aeNetwork.extract(key, Long.MAX_VALUE, Actionable.SIMULATE, actionSource);
-                        this.stock = remaining > 0 ? new GenericStack(key, remaining) : null;
-                        this.onContentsChanged.run();
-                    }
-                    return resultStack;
-                }
-            }
-            return FluidStack.EMPTY;
+        protected long extractAmount(long amount, boolean simulate) {
+            if (!isOnline()) return 0;
+            return extractFromNetwork(getStockingFluidNetworkStorage(), actionSource, amount, simulate);
         }
     }
 }

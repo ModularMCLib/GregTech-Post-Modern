@@ -234,6 +234,44 @@ public class GTValues {
             "" + RESET,
             "" + RESET };
 
+    public static final String[] VOLTAGE_NAMES_ZH = new String[] {
+            DARK_GRAY + "超低压" + RESET,
+            GRAY + "低压" + RESET,
+            AQUA + "中压" + RESET,
+            GOLD + "高压" + RESET,
+            DARK_PURPLE + "超高压" + RESET,
+            BLUE + "强导压" + RESET,
+            LIGHT_PURPLE + "剧差压" + RESET,
+            RED + "零点压" + RESET,
+            DARK_AQUA + "极限压" + RESET,
+            DARK_RED + "极高压" + RESET,
+            GREEN + "极超压" + RESET,
+            DARK_GREEN + "极巨压" + RESET,
+            YELLOW + "极顶压" + RESET,
+            BLUE + "过载压" + RESET,
+            RED + "上限压" + RESET };
+
+    public static final String[] VLVH_ZH = new String[] {
+            "原始",
+            "基础",
+            AQUA + "进阶",
+            GOLD + "进阶",
+            DARK_PURPLE + "进阶",
+            BLUE + "精英",
+            LIGHT_PURPLE + "精英",
+            RED + "精英",
+            DARK_AQUA + "终极",
+            DARK_RED + "史诗",
+            GREEN + "史诗",
+            DARK_GREEN + "史诗",
+            YELLOW + "史诗",
+            BLUE.toString() + BOLD + "传奇",
+            RED.toString() + BOLD + "MAX" };
+
+    public static final String[] VLVT_ZH = Arrays.stream(VLVT)
+            .map(suffix -> suffix.startsWith("§") ? suffix : " " + suffix)
+            .toArray(String[]::new);
+
     public static final String[] LVT = new String[] {
             "",
             "I",

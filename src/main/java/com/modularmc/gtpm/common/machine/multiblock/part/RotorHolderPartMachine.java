@@ -15,7 +15,7 @@ import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.*;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
@@ -55,7 +55,7 @@ import static com.modularmc.gtpm.api.machine.property.GTMachineModelProperties.*
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "转子进气口受阻！"))
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class RotorHolderPartMachine extends TieredPartMachine {
+public class RotorHolderPartMachine extends MultiblockPartMachine implements ITieredMachine {
 
     public static final int SPEED_INCREMENT = 1;
     public static final int SPEED_DECREMENT = 3;
@@ -78,8 +78,9 @@ public class RotorHolderPartMachine extends TieredPartMachine {
     @Nullable
     protected ISubscription rotorInvSubs;
 
-    public RotorHolderPartMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public RotorHolderPartMachine(BlockEntityCreationInfo info) {
+        super(info);
+        int tier = getTier();
         this.inventory = attachTrait(new NotifiableItemStackHandler(1, IO.NONE, IO.BOTH));
         this.maxRotorHolderSpeed = 2000 + 1000 * tier;
     }

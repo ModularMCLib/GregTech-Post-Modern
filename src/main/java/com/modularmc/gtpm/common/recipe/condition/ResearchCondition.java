@@ -8,6 +8,8 @@ import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.ResearchData;
 import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.common.data.GTRecipeConditions;
+import com.modularmc.gtpm.common.machine.multiblock.part.OpticalDataHatchMachine;
+import com.modularmc.gtpm.common.pipelike.optical.ResearchNetwork;
 
 import net.minecraft.network.chat.Component;
 
@@ -57,12 +59,15 @@ public class ResearchCondition extends RecipeCondition<ResearchCondition> {
             return true;
         }
         if (recipeLogic.getMachine() instanceof MultiblockControllerMachine controller) {
+            boolean remote = false;
             for (var part : controller.getParts()) {
-                if (part instanceof IDataAccessMachine dataAccessMachine &&
-                        dataAccessMachine.isRecipeAvailable(recipeType, recipeId)) {
+                if (part instanceof OpticalDataHatchMachine hatch) {
+                    remote |= !hatch.isTransmitter();
+                } else if (part instanceof IDataAccessMachine local && local.isRecipeAvailable(recipeType, recipeId)) {
                     return true;
                 }
             }
+            return remote && ResearchNetwork.available(controller, recipeType, recipeId);
         }
         return false;
     }

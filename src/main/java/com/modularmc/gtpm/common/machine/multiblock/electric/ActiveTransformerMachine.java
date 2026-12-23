@@ -27,9 +27,9 @@ import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -100,8 +100,8 @@ public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine 
         super.formStructure(structureName);
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
         // capture all energy containers
-        List<IEnergyContainer> powerInput = new ArrayList<>();
-        List<IEnergyContainer> powerOutput = new ArrayList<>();
+        List<IEnergyContainer> powerInput = new ObjectArrayList<>();
+        List<IEnergyContainer> powerOutput = new ObjectArrayList<>();
         Long2ObjectMap<IO> ioMap = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("ioMap",
                 Long2ObjectMaps.emptyMap());
 
@@ -123,8 +123,8 @@ public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine 
                     powerOutput.addAll(containers);
                 }
 
-                traitSubscriptions
-                        .add(handlerList.subscribe(converterSubscription::updateSubscription, EURecipeCapability.CAP));
+                recipePorts.track(
+                        handlerList.subscribe(converterSubscription::updateSubscription, EURecipeCapability.CAP));
             }
         }
 

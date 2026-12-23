@@ -34,11 +34,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import com.mojang.datafixers.util.Pair;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -105,8 +105,8 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
     @Setter
     protected Predicate<@Nullable Direction> fluidOutputDirectionValidator = $ -> true;
     protected @Nullable TickableSubscription itemOutputSub, fluidOutputSub;
-    protected List<ISubscription> itemSubs = new ArrayList<>();
-    protected List<ISubscription> fluidSubs = new ArrayList<>();
+    private final ObjectArrayList<ISubscription> subscriptions = new ObjectArrayList<>();
+    private boolean listening;
     private final boolean useDefaultToolHandlers;
 
     public AutoOutputTrait(List<IItemHandler> itemHandlers, List<IFluidHandler> fluidHandlers,
@@ -156,33 +156,29 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
             this.fluidOutputDirection = defaultOutputDirection;
         }
 
-        getMachine().scheduleForNextServerTick(this::updateFluidOutputSubscription);
-        getMachine().scheduleForNextServerTick(this::updateItemOutputSubscription);
+        if (listening || isRemote()) return;
+        listening = true;
+        getMachine().scheduleForNextServerTick(() -> {
+            updateItemOutputSubscription();
+            updateFluidOutputSubscription();
+        });
         for (var handler : itemHandlers) {
             if (handler instanceof NotifiableItemStackHandler notifiable)
-                itemSubs.add(notifiable.addChangedListener(this::updateItemOutputSubscription));
+                subscriptions.add(notifiable.addChangedListener(this::updateItemOutputSubscription));
         }
-
         for (var handler : fluidHandlers) {
             if (handler instanceof NotifiableFluidTank notifiable)
-                fluidSubs.add(notifiable.addChangedListener(this::updateFluidOutputSubscription));
+                subscriptions.add(notifiable.addChangedListener(this::updateFluidOutputSubscription));
         }
     }
 
     @Override
     public void onMachineUnload() {
-        if (itemOutputSub != null) {
-            itemOutputSub.unsubscribe();
-            itemOutputSub = null;
-        }
-        if (fluidOutputSub != null) {
-            fluidOutputSub.unsubscribe();
-            fluidOutputSub = null;
-        }
-        itemSubs.forEach(ISubscription::unsubscribe);
-        itemSubs.clear();
-        fluidSubs.forEach(ISubscription::unsubscribe);
-        fluidSubs.clear();
+        listening = false;
+        stopItemOutput();
+        stopFluidOutput();
+        subscriptions.forEach(ISubscription::unsubscribe);
+        subscriptions.clear();
         super.onMachineUnload();
     }
 
@@ -276,67 +272,75 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
         }
     }
 
-    private boolean shouldKeepItemSubscription() {
-        if (!supportsAutoOutputItems()) return false;
-
-        if (!isAutoOutputItems() || getItemOutputDirection() == null ||
-                !GTTransferUtils.hasAdjacentItemHandler(getLevel(), getBlockPos(), getItemOutputDirection()))
-            return false;
-        return true;
+    // Only a source with a change listener can safely sleep when empty.
+    private boolean hasItemSource() {
+        for (var handler : itemHandlers) {
+            if (!(handler instanceof NotifiableItemStackHandler storage) || !storage.isEmpty()) return true;
+        }
+        return false;
     }
 
-    private boolean shouldKeepFluidSubscription() {
-        if (!supportsAutoOutputFluids()) return false;
-        if (!isAutoOutputFluids() || getFluidOutputDirection() == null ||
-                !GTTransferUtils.hasAdjacentFluidHandler(getLevel(), getBlockPos(), getFluidOutputDirection()))
-            return false;
-        return true;
+    private boolean hasFluidSource() {
+        for (var handler : fluidHandlers) {
+            if (!(handler instanceof NotifiableFluidTank storage) || !storage.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    private void stopItemOutput() {
+        unsubscribe(itemOutputSub);
+        itemOutputSub = null;
+    }
+
+    private void stopFluidOutput() {
+        unsubscribe(fluidOutputSub);
+        fluidOutputSub = null;
     }
 
     @ServerFieldChangeListener(fieldName = { "autoOutputItems", "itemOutputDirection" })
     protected void updateItemOutputSubscription() {
-        if (shouldKeepItemSubscription()) {
-            itemOutputSub = subscribeServerTick(itemOutputSub, this::autoOutputItems);
-        } else if (itemOutputSub != null) {
-            itemOutputSub.unsubscribe();
-            itemOutputSub = null;
+        var face = getItemOutputDirection();
+        if (!listening || !isAutoOutputItems() || face == null || !hasItemSource()) {
+            stopItemOutput();
+        } else if (itemOutputSub == null && GTTransferUtils.hasAdjacentItemHandler(getLevel(), getBlockPos(), face)) {
+            itemOutputSub = subscribeServerTick(null, this::autoOutputItems);
         }
     }
 
     @ServerFieldChangeListener(fieldName = { "autoOutputFluids", "fluidOutputDirection" })
     protected void updateFluidOutputSubscription() {
-        if (shouldKeepFluidSubscription()) {
-            fluidOutputSub = subscribeServerTick(fluidOutputSub, this::autoOutputFluids);
-        } else if (fluidOutputSub != null) {
-            fluidOutputSub.unsubscribe();
-            fluidOutputSub = null;
+        var face = getFluidOutputDirection();
+        if (!listening || !isAutoOutputFluids() || face == null || !hasFluidSource()) {
+            stopFluidOutput();
+        } else if (fluidOutputSub == null && GTTransferUtils.hasAdjacentFluidHandler(getLevel(), getBlockPos(), face)) {
+            fluidOutputSub = subscribeServerTick(null, this::autoOutputFluids);
         }
     }
 
     protected void autoOutputItems() {
-        if (getMachine().getOffsetTimer() % ticksPerCycle == 0 && getItemOutputDirection() != null) {
-            itemHandlers.forEach(this::exportItemToNearby);
+        if (getMachine().getOffsetTimer() % ticksPerCycle != 0) return;
+        var face = getItemOutputDirection();
+        var target = face == null ? null : GTTransferUtils.getAdjacentItemHandler(getLevel(), getBlockPos(), face)
+                .orElse(null);
+        if (target == null) {
+            stopItemOutput();
+            return;
         }
-        updateItemOutputSubscription();
+        var filter = getMachine().getItemCapFilter(face, IO.OUT);
+        for (var handler : itemHandlers) GTTransferUtils.transferItemsFiltered(handler, target, filter);
     }
 
     protected void autoOutputFluids() {
-        if (getMachine().getOffsetTimer() % ticksPerCycle == 0 && getFluidOutputDirection() != null) {
-            fluidHandlers.forEach(this::exportFluidToNearby);
+        if (getMachine().getOffsetTimer() % ticksPerCycle != 0) return;
+        var face = getFluidOutputDirection();
+        var target = face == null ? null : GTTransferUtils.getAdjacentFluidHandler(getLevel(), getBlockPos(), face)
+                .orElse(null);
+        if (target == null) {
+            stopFluidOutput();
+            return;
         }
-        updateFluidOutputSubscription();
-    }
-
-    private void exportFluidToNearby(IFluidHandler handler) {
-        var filter = getMachine().getFluidCapFilter(getFluidOutputDirection(), IO.OUT);
-        GTTransferUtils.getAdjacentFluidHandler(getLevel(), getBlockPos(), getFluidOutputDirection())
-                .ifPresent(adj -> GTTransferUtils.transferFluidsFiltered(handler, adj, filter));
-    }
-
-    private void exportItemToNearby(IItemHandler handler) {
-        var filter = getMachine().getItemCapFilter(getItemOutputDirection(), IO.OUT);
-        GTTransferUtils.getAdjacentItemHandler(getLevel(), getBlockPos(), getItemOutputDirection())
-                .ifPresent(adj -> GTTransferUtils.transferItemsFiltered(handler, adj, filter));
+        var filter = getMachine().getFluidCapFilter(face, IO.OUT);
+        for (var handler : fluidHandlers) GTTransferUtils.transferFluidsFiltered(handler, target, filter);
     }
 
     @Override

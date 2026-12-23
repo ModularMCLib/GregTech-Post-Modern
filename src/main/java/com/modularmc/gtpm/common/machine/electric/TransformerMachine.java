@@ -49,8 +49,8 @@ public class TransformerMachine extends TieredEnergyMachine implements IControll
     @Getter
     private final int baseAmp;
 
-    public TransformerMachine(BlockEntityCreationInfo info, int tier, int amps) {
-        super(info, tier, getEnergyContainer(tier, amps));
+    public TransformerMachine(BlockEntityCreationInfo info, int amps) {
+        super(info, getEnergyContainer(info.machineTier(), amps));
 
         energyContainer.setSideInputCondition(s -> s == getFrontFacing() && isWorkingEnabled());
         energyContainer.setSideOutputCondition(s -> s != getFrontFacing() && isWorkingEnabled());

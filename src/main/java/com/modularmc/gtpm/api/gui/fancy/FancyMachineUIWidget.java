@@ -27,9 +27,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -53,13 +51,15 @@ public class FancyMachineUIWidget extends UIElement {
     private final Player openingPlayer;
     @Getter
     private final MachineUIHolder holder;
-    private final Map<MetaMachine, MachineUIHolder> machineHolders = new Reference2ObjectOpenHashMap<>();
+    private final Reference2ObjectOpenHashMap<MetaMachine, MachineUIHolder> machineHolders = new Reference2ObjectOpenHashMap<>(
+            2);
     private final UIElement pageContainer;
     private final TitleBarWidget titleBar;
     @Getter
     private final TabsWidget sideTabsElement;
     @Getter
     private ConfiguratorPanel configuratorPanel;
+    private @Nullable ConfiguratorPanel cornerPanel;
     @Getter
     private final TooltipsPanel tooltipsPanel;
     private final PageSwitcher pageSwitcher;
@@ -67,8 +67,10 @@ public class FancyMachineUIWidget extends UIElement {
      * Holds side pages that belong to this opened UI context, such as pages that capture its validated holder.
      */
     private final List<IFancyUIProvider> contextualSubTabs;
-    private final Map<IFancyUIProvider, UIElement> pageCache = new IdentityHashMap<>();
-    private final Map<IFancyUIProvider, ConfiguratorPanel> configuratorPanels = new IdentityHashMap<>();
+    private final Reference2ObjectOpenHashMap<IFancyUIProvider, UIElement> pageCache = new Reference2ObjectOpenHashMap<>(
+            2);
+    private final Reference2ObjectOpenHashMap<IFancyUIProvider, ConfiguratorPanel> configuratorPanels = new Reference2ObjectOpenHashMap<>(
+            2);
     private final Deque<NavigationEntry> previousPages = new ArrayDeque<>();
 
     @Nullable
@@ -126,7 +128,7 @@ public class FancyMachineUIWidget extends UIElement {
      */
     public MachineUIHolder getHolder(MetaMachine machine) {
         return machine == holder.getMachine() ? holder :
-                machineHolders.computeIfAbsent(machine, key -> {
+                machineHolders.computeIfAbsent(machine, (MetaMachine key) -> {
                     if (openingPlayer.level().isClientSide()) {
                         UIEventListener sync = event -> key.sendServerSyncChanges();
                         addEventListener(UIEvents.TICK, sync);
@@ -134,6 +136,16 @@ public class FancyMachineUIWidget extends UIElement {
                     }
                     return new MachineUIHolderContext(key);
                 });
+    }
+
+    /** Attaches an optional control to the controller home page without displacing the left panel. */
+    public void attachCornerConfigurator(IFancyConfigurator configurator) {
+        if (cornerPanel != null) throw new IllegalStateException("Duplicate corner configurator");
+        cornerPanel = new ConfiguratorPanel(openingPlayer, holder, 0, 0);
+        cornerPanel.attachConfigurators(configurator);
+        var bounds = UITemplate.getBounds(this);
+        cornerPanel.anchorBottomRight(bounds.width(), bounds.height(), border);
+        addChild(cornerPanel);
     }
 
     public FancyMachineUIWidget setBorder(int border) {
@@ -257,10 +269,8 @@ public class FancyMachineUIWidget extends UIElement {
 
         setupInventoryPosition(showInventory, contentWidth, contentHeight);
 
-        for (UIElement cachedPage : pageCache.values()) {
-            cachedPage.setVisible(cachedPage == page);
-            cachedPage.setActive(cachedPage == page);
-        }
+        page.setVisible(true);
+        page.setActive(true);
         UITemplate.setBounds(page, (contentWidth - pageWidth) / 2, (contentHeight - pageHeight) / 2,
                 pageWidth, pageHeight);
 
@@ -269,6 +279,11 @@ public class FancyMachineUIWidget extends UIElement {
         configuratorPanel.setActive(true);
         configuratorPanel.moveTo(-26, rootHeight - configuratorPanel.getPanelContentHeight() - border);
         fancyUI.attachTooltips(tooltipsPanel);
+        if (cornerPanel != null && fancyUI == mainPage) {
+            cornerPanel.anchorBottomRight(contentWidth, rootHeight, border);
+            cornerPanel.setVisible(true);
+            cornerPanel.setActive(true);
+        }
 
         if (openingPlayer.level().isClientSide) {
             ModularUI modularUI = getModularUI();
@@ -287,6 +302,11 @@ public class FancyMachineUIWidget extends UIElement {
         configuratorPanel.collapseTab();
         configuratorPanel.setVisible(false);
         configuratorPanel.setActive(false);
+        if (cornerPanel != null) {
+            cornerPanel.collapseTab();
+            cornerPanel.setVisible(false);
+            cornerPanel.setActive(false);
+        }
         tooltipsPanel.clear();
     }
 
@@ -303,7 +323,7 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     protected UIElement getOrCreatePage(IFancyUIProvider fancyUI) {
-        return pageCache.computeIfAbsent(fancyUI, key -> {
+        return pageCache.computeIfAbsent(fancyUI, (IFancyUIProvider key) -> {
             UIElement createdPage = key.createUIWidget(this);
             pageContainer.addChild(createdPage);
             return createdPage;
@@ -311,7 +331,7 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     private ConfiguratorPanel getOrCreateConfiguratorPanel(IFancyUIProvider page) {
-        return configuratorPanels.computeIfAbsent(page, key -> {
+        return configuratorPanels.computeIfAbsent(page, (IFancyUIProvider key) -> {
             var pageHolder = key instanceof MetaMachine machine ? getHolder(machine) : holder;
             var panel = new ConfiguratorPanel(openingPlayer, pageHolder, -26, 0);
             key.attachConfigurators(panel);

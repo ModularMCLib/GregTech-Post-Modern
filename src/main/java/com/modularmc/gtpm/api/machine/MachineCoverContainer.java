@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.machine.trait.MachineTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.feature.IFrontFacingTrait;
 import com.modularmc.gtpm.api.machine.trait.feature.IRenderingTrait;
-import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -38,8 +37,6 @@ public class MachineCoverContainer extends MachineTrait
     public static final MachineTraitType<MachineCoverContainer> TYPE = new MachineTraitType<>(
             MachineCoverContainer.class);
 
-    @Getter
-    private final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
     @Getter
     private final MetaMachine machine;
     @SyncToClient

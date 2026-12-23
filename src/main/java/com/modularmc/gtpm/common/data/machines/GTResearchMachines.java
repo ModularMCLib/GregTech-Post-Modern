@@ -12,6 +12,7 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
+import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.tooltip.HPCAComponentTooltips;
 import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
@@ -34,7 +35,6 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.network.chat.Component;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -62,11 +62,11 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                        @Variant(id = "data_bank.tooltip.3",
                                 source = "Uses §f%s EU/t§7 per Data/Optical Hatch normally.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "通常，每个数据/光学仓耗能为§f%s EU/t§7。")),
+                                                            text = "每个数据/光学仓耗能 %s EU/t。")),
                        @Variant(id = "data_bank.tooltip.4",
                                 source = "Uses §f%s EU/t§7 per Data/Optical Hatch when chained.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "安装了靶仓时，每个数据/光学仓耗能为§f%s EU/t§7。")),
+                                                            text = "装有靶仓时，每仓耗能 %s EU/t。")),
                        @Variant(id = "network_switch.tooltip.0",
                                 source = "Ethernet Hub",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "以太网集线器")),
@@ -76,7 +76,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                        @Variant(id = "network_switch.tooltip.2",
                                 source = "Can combine any number of Computation §fReceivers§7 into any number of Computation §fTransmitters§7.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "可以将任意数量的算力§f输入§7整合为为任意数量的算力§f输出§7。")),
+                                                            text = "可以将任意数量的算力§f输入§7整合为任意数量的算力§f输出§7。")),
                        @Variant(id = "network_switch.tooltip.3",
                                 source = "Uses §f%s EU/t§7 per Computation Data Hatch.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -126,13 +126,13 @@ public class GTResearchMachines {
             .rotationState(RotationState.NON_Y_AXIS)
             .appearanceBlock(COMPUTER_CASING)
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
-            .tooltips(Component.translatable("gtpm.machine.data_bank.tooltip.0"),
-                    Component.translatable("gtpm.machine.data_bank.tooltip.1"),
-                    Component.translatable("gtpm.machine.data_bank.tooltip.2"),
-                    Component.translatable("gtpm.machine.data_bank.tooltip.3",
-                            NumberUtils.formatGrouped(DataBankMachine.EUT_PER_HATCH)),
-                    Component.translatable("gtpm.machine.data_bank.tooltip.4",
-                            NumberUtils.formatGrouped(DataBankMachine.EUT_PER_HATCH_CHAINED)))
+            .tip(TipRole.FEATURE, "gtpm.machine.data_bank.tooltip.0")
+            .tip(TipRole.FEATURE, "gtpm.machine.data_bank.tooltip.1")
+            .tip(TipRole.SUPPORTED, "gtpm.machine.data_bank.tooltip.2")
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.data_bank.tooltip.3",
+                    NumberUtils.formatGrouped(DataBankMachine.EUT_PER_HATCH))
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.data_bank.tooltip.4",
+                    NumberUtils.formatGrouped(DataBankMachine.EUT_PER_HATCH_CHAINED))
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
@@ -148,11 +148,11 @@ public class GTResearchMachines {
             .rotationState(RotationState.NON_Y_AXIS)
             .appearanceBlock(COMPUTER_CASING)
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
-            .tooltips(Component.translatable("gtpm.machine.network_switch.tooltip.0"),
-                    Component.translatable("gtpm.machine.network_switch.tooltip.1"),
-                    Component.translatable("gtpm.machine.network_switch.tooltip.2"),
-                    Component.translatable("gtpm.machine.network_switch.tooltip.3",
-                            NumberUtils.formatGrouped(NetworkSwitchMachine.EUT_PER_HATCH)))
+            .tip(TipRole.FEATURE, "gtpm.machine.network_switch.tooltip.0")
+            .tip(TipRole.FEATURE, "gtpm.machine.network_switch.tooltip.1")
+            .tip(TipRole.SUPPORTED, "gtpm.machine.network_switch.tooltip.2")
+            .tip(TipRole.REQUIREMENT, "gtpm.machine.network_switch.tooltip.3",
+                    NumberUtils.formatGrouped(NetworkSwitchMachine.EUT_PER_HATCH))
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
@@ -219,7 +219,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition BASIC_DATA_ACCESS_HATCH = REGISTRATE
-            .machine("basic_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, HV, false))
+            .machine("basic_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, false))
             .localization(text -> text
                     .source("Basic Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "基础数据访问仓"))
@@ -231,7 +231,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition DATA_ACCESS_HATCH = REGISTRATE
-            .machine("data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, EV, false))
+            .machine("data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, false))
             .localization(text -> text
                     .source("Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "数据访问仓"))
@@ -243,7 +243,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition ADVANCED_DATA_ACCESS_HATCH = REGISTRATE
-            .machine("advanced_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, LuV, false))
+            .machine("advanced_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, false))
             .localization(text -> text
                     .source("Advanced Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "高级数据访问仓"))
@@ -255,7 +255,7 @@ public class GTResearchMachines {
             .register();
 
     public static final MachineDefinition CREATIVE_DATA_ACCESS_HATCH = REGISTRATE
-            .machine("creative_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, MAX, true))
+            .machine("creative_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, true))
             .localization(text -> text
                     .source("Creative Data Access Hatch")
                     .translation(MinecraftLocale.ZH_CN, "创造模式数据访问仓"))

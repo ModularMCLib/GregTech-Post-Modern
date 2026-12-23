@@ -1,11 +1,17 @@
 package com.modularmc.gtpm.api.recipe.content;
 
+import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import com.modularmc.mmclutils.utils.MathUtils;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
-import java.util.Map;
 
 public record ContentModifier(double multiplier, double addition) {
 
@@ -24,6 +30,11 @@ public record ContentModifier(double multiplier, double addition) {
     }
 
     public long apply(long number) {
+        if (number >= 0 && multiplier >= 0 && multiplier == (long) multiplier &&
+                addition >= 0 && addition == (long) addition) {
+            return MathUtils.saturatedAddNonNegative(MathUtils.saturatedMultiplyNonNegative(number, (long) multiplier),
+                    (long) addition);
+        }
         return (long) (number * multiplier + addition);
     }
 
@@ -35,26 +46,44 @@ public record ContentModifier(double multiplier, double addition) {
         return number * multiplier + addition;
     }
 
-    /**
-     * Applies this ContentModifier to all entries in the given Content map
-     *
-     * @param contents the content map to apply to
-     * @return A new Content map that is the modified version of the argument
-     */
-    public Map<RecipeCapability<?>, List<Content>> applyContents(Map<RecipeCapability<?>, List<Content>> contents) {
-        if (this == IDENTITY) return new HashMap<>(contents);
-        Map<RecipeCapability<?>, List<Content>> copyContents = new HashMap<>();
-        for (var entry : contents.entrySet()) {
-            var contentList = entry.getValue();
+    /** Borrow unchanged indices and entries. A modified list belongs to the returned recipe. */
+    public Reference2ObjectMap<RecipeCapability<?>, List<Content>> applyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents) {
+        return applyContents(contents, false);
+    }
+
+    /** Power is calculated independently from per-tick material scaling. Null leaves the original EU/t intact. */
+    public Reference2ObjectMap<RecipeCapability<?>, List<Content>> applyTickContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                                                                     @Nullable Long eut) {
+        var result = applyContents(contents, true);
+        if (eut != null) {
+            if (result == contents) result = new Reference2ObjectArrayMap<>(contents);
+            result.put(EURecipeCapability.CAP, EURecipeCapability.makeEUContent(eut));
+        }
+        return result;
+    }
+
+    private Reference2ObjectMap<RecipeCapability<?>, List<Content>> applyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                                                                  boolean skipEU) {
+        if (this == IDENTITY || contents.isEmpty()) return contents;
+        var result = contents;
+        for (var it = Reference2ObjectMaps.fastIterator(contents); it.hasNext();) {
+            var entry = it.next();
             var cap = entry.getKey();
-            if (contentList != null && !contentList.isEmpty()) {
-                List<Content> contentsCopy = new ArrayList<>();
-                for (Content content : contentList) {
-                    contentsCopy.add(content.copy(cap, this));
-                }
-                copyContents.put(entry.getKey(), contentsCopy);
+            if (skipEU && cap == EURecipeCapability.CAP) continue;
+            var original = entry.getValue();
+            var modified = original;
+            for (int i = 0; i < original.size(); i++) {
+                var content = original.get(i);
+                var scaled = content.copy(cap, this);
+                if (content == scaled) continue;
+                if (modified == original) modified = new ObjectArrayList<>(original);
+                modified.set(i, scaled);
+            }
+            if (modified != original) {
+                if (result == contents) result = new Reference2ObjectArrayMap<>(contents);
+                result.put(cap, modified);
             }
         }
-        return copyContents;
+        return result;
     }
 }

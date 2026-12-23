@@ -38,8 +38,7 @@ public class ScrapeBehavior implements IToolBehavior<ScrapeBehavior> {
     public static final StreamCodec<ByteBuf, ScrapeBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(ScrapeBehavior.class, CODEC);
-        FieldCodecs.registerStream(ScrapeBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(ScrapeBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected ScrapeBehavior() {/**/}

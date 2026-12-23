@@ -18,8 +18,8 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
+import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentListMap;
 import com.modularmc.gtpm.api.recipe.ingredient.*;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.data.GTDataComponents;
@@ -60,8 +60,11 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -77,17 +80,17 @@ import java.util.function.*;
 @Accessors(chain = true, fluent = true)
 public class GTRecipeBuilder {
 
-    public final Map<RecipeCapability<?>, List<Content>> input = new IdentityHashMap<>();
-    public final Map<RecipeCapability<?>, List<Content>> tickInput = new IdentityHashMap<>();
-    public final Map<RecipeCapability<?>, List<Content>> output = new IdentityHashMap<>();
-    public final Map<RecipeCapability<?>, List<Content>> tickOutput = new IdentityHashMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> input = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInput = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> output = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutput = new Reference2ObjectArrayMap<>();
 
-    public final Map<RecipeCapability<?>, ChanceLogic> inputChanceLogic = new IdentityHashMap<>();
-    public final Map<RecipeCapability<?>, ChanceLogic> outputChanceLogic = new IdentityHashMap<>();
-    public final Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogic = new IdentityHashMap<>();
-    public final Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogic = new IdentityHashMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogic = new Reference2ObjectArrayMap<>();
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogic = new Reference2ObjectArrayMap<>();
 
-    public final List<RecipeCondition<?>> conditions = new ArrayList<>();
+    public final List<RecipeCondition<?>> conditions = new ObjectArrayList<>();
 
     @NotNull
     public DataComponentMap data = DataComponentMap.EMPTY;
@@ -105,6 +108,8 @@ public class GTRecipeBuilder {
     public int maxChance = ChanceLogic.getMaxChancedValue();
     @Setter
     public int tierChanceBoost = 0;
+    private @Nullable ExclusiveGroup group;
+    private int lastGroup;
     private boolean itemMaterialInfo = false;
     private boolean fluidMaterialInfo = false;
     private boolean removePreviousMatInfo = false;
@@ -113,14 +118,14 @@ public class GTRecipeBuilder {
     public @Nullable BiConsumer<GTRecipeBuilder, RecipeOutput> onSave;
 
     @Getter
-    private final Collection<ResearchRecipeEntry> researchRecipeEntries = new ArrayList<>();
+    private final Collection<ResearchRecipeEntry> researchRecipeEntries = new ObjectArrayList<>();
     private boolean generatingRecipes = true;
 
     // material stacks that are from already resolved inputs
-    private List<ItemStack> tempItemStacks = new ArrayList<>();
-    private List<MaterialStack> tempItemMaterialStacks = new ArrayList<>();
+    private List<ItemStack> tempItemStacks = new ObjectArrayList<>();
+    private List<MaterialStack> tempItemMaterialStacks = new ObjectArrayList<>();
     // temporary buffer for unresolved item stacks where decomp is found post recipe addition
-    private List<MaterialStack> tempFluidStacks = new ArrayList<>();
+    private List<MaterialStack> tempFluidStacks = new ObjectArrayList<>();
 
     public GTRecipeBuilder(ResourceLocation id, GTRecipeType recipeType) {
         this.id = id;
@@ -131,19 +136,29 @@ public class GTRecipeBuilder {
     public GTRecipeBuilder(GTRecipe toCopy, GTRecipeType recipeType) {
         this.id = toCopy.id;
         this.recipeType = recipeType;
-        toCopy.inputs.forEach((k, v) -> this.input.put(k, new ArrayList<>(v)));
-        toCopy.outputs.forEach((k, v) -> this.output.put(k, new ArrayList<>(v)));
-        toCopy.tickInputs.forEach((k, v) -> this.tickInput.put(k, new ArrayList<>(v)));
-        toCopy.tickOutputs.forEach((k, v) -> this.tickOutput.put(k, new ArrayList<>(v)));
+        copyContents(toCopy.inputs, input);
+        copyContents(toCopy.outputs, output);
+        copyContents(toCopy.tickInputs, tickInput);
+        copyContents(toCopy.tickOutputs, tickOutput);
         this.inputChanceLogic.putAll(toCopy.inputChanceLogics);
         this.outputChanceLogic.putAll(toCopy.outputChanceLogics);
         this.tickInputChanceLogic.putAll(toCopy.tickInputChanceLogics);
         this.tickOutputChanceLogic.putAll(toCopy.tickOutputChanceLogics);
         this.conditions.addAll(toCopy.conditions);
-        this.data = RecipeData.copy(toCopy.data);
+        this.data = toCopy.data;
         this.tier = toCopy.tier;
         this.duration = toCopy.duration;
         this.recipeCategory = toCopy.recipeCategory;
+    }
+
+    private void copyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> from,
+                              Reference2ObjectMap<RecipeCapability<?>, List<Content>> to) {
+        from.forEach((cap, entries) -> {
+            to.put(cap, new ObjectArrayList<>(entries));
+            for (var entry : entries) {
+                if (entry.group != null) lastGroup = Math.max(lastGroup, entry.group.id());
+            }
+        });
     }
 
     public static GTRecipeBuilder of(ResourceLocation id, GTRecipeType recipeType) {
@@ -160,19 +175,21 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder copy(ResourceLocation id) {
         GTRecipeBuilder copy = new GTRecipeBuilder(id, this.recipeType);
-        this.input.forEach((k, v) -> copy.input.put(k, new ArrayList<>(v)));
-        this.output.forEach((k, v) -> copy.output.put(k, new ArrayList<>(v)));
-        this.tickInput.forEach((k, v) -> copy.tickInput.put(k, new ArrayList<>(v)));
-        this.tickOutput.forEach((k, v) -> copy.tickOutput.put(k, new ArrayList<>(v)));
+        copy.copyContents(input, copy.input);
+        copy.copyContents(output, copy.output);
+        copy.copyContents(tickInput, copy.tickInput);
+        copy.copyContents(tickOutput, copy.tickOutput);
         copy.inputChanceLogic.putAll(this.inputChanceLogic);
         copy.outputChanceLogic.putAll(this.outputChanceLogic);
         copy.tickInputChanceLogic.putAll(this.tickInputChanceLogic);
         copy.tickOutputChanceLogic.putAll(this.tickOutputChanceLogic);
         copy.conditions.addAll(this.conditions);
-        copy.data = RecipeData.copy(this.data);
+        copy.data = this.data;
         copy.tier = this.tier;
         copy.duration = this.duration;
         copy.chance = this.chance;
+        copy.maxChance = this.maxChance;
+        copy.tierChanceBoost = this.tierChanceBoost;
         copy.perTick = this.perTick;
         copy.recipeCategory = this.recipeCategory;
         copy.onSave = this.onSave;
@@ -185,36 +202,36 @@ public class GTRecipeBuilder {
     }
 
     protected Content makeContent(Object o) {
-        return new Content(o, chance, maxChance, tierChanceBoost);
+        return new Content(o, chance, maxChance, tierChanceBoost, group);
     }
 
     public <T> GTRecipeBuilder input(RecipeCapability<T> capability, T obj) {
         var t = (perTick ? tickInput : input);
         warnTooManyIngredients(capability, true, t, 1);
-        t.computeIfAbsent(capability, c -> new ArrayList<>()).add(makeContent(capability.of(obj)));
+        t.computeIfAbsent(capability, c -> new ObjectArrayList<>(1)).add(makeContent(capability.of(obj)));
         return this;
     }
 
     public <T> GTRecipeBuilder input(RecipeCapability<T> capability, T... obj) {
         var t = (perTick ? tickInput : input);
         warnTooManyIngredients(capability, true, t, obj.length);
-        t.computeIfAbsent(capability, c -> new ArrayList<>())
-                .addAll(Arrays.stream(obj).map(capability::of).map(this::makeContent).toList());
+        var contents = t.computeIfAbsent(capability, c -> new ObjectArrayList<>(obj.length));
+        for (var value : obj) contents.add(makeContent(capability.of(value)));
         return this;
     }
 
     public <T> GTRecipeBuilder output(RecipeCapability<T> capability, T obj) {
         var t = (perTick ? tickOutput : output);
         warnTooManyIngredients(capability, false, t, 1);
-        t.computeIfAbsent(capability, c -> new ArrayList<>()).add(makeContent(capability.of(obj)));
+        t.computeIfAbsent(capability, c -> new ObjectArrayList<>(1)).add(makeContent(capability.of(obj)));
         return this;
     }
 
     public <T> GTRecipeBuilder output(RecipeCapability<T> capability, T... obj) {
         var t = (perTick ? tickOutput : output);
         warnTooManyIngredients(capability, false, t, obj.length);
-        t.computeIfAbsent(capability, c -> new ArrayList<>())
-                .addAll(Arrays.stream(obj).map(capability::of).map(this::makeContent).toList());
+        var contents = t.computeIfAbsent(capability, c -> new ObjectArrayList<>(obj.length));
+        for (var value : obj) contents.add(makeContent(capability.of(value)));
         return this;
     }
 
@@ -282,11 +299,11 @@ public class GTRecipeBuilder {
         return output(EURecipeCapability.CAP, voltage * amperage);
     }
 
-    public GTRecipeBuilder inputCWU(int cwu) {
+    public GTRecipeBuilder inputCWU(long cwu) {
         return input(CWURecipeCapability.CAP, cwu);
     }
 
-    public GTRecipeBuilder CWUt(int cwu) {
+    public GTRecipeBuilder CWUt(long cwu) {
         if (cwu == 0) {
             GTPM.LOGGER.error("CWUt can't be explicitly set to 0, id: {}", id);
         }
@@ -297,20 +314,17 @@ public class GTRecipeBuilder {
             inputCWU(cwu);
         } else if (cwu < 0) {
             tickOutput.remove(CWURecipeCapability.CAP);
-            outputCWU(-cwu);
+            outputCWU(cwu == Long.MIN_VALUE ? Long.MAX_VALUE : -cwu);
         }
         perTick = lastPerTick;
         return this;
     }
 
-    public GTRecipeBuilder totalCWU(int cwu) {
-        this.durationIsTotalCWU(true);
-        this.hideDuration(true);
-        this.duration(cwu);
-        return this;
+    public GTRecipeBuilder totalCWU(long cwu) {
+        return addData(CWURecipeCapability.TOTAL_CWU, cwu).hideDuration(true).duration(1);
     }
 
-    public GTRecipeBuilder outputCWU(int cwu) {
+    public GTRecipeBuilder outputCWU(long cwu) {
         return output(CWURecipeCapability.CAP, cwu);
     }
 
@@ -377,7 +391,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(Ingredient... inputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             var ingredient = inputs[i];
             if (missingIngredientError(i, true, ItemRecipeCapability.CAP, ingredient::isEmpty)) {
@@ -397,7 +411,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(SizedIngredient... inputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             var ingredient = inputs[i];
             if (missingIngredientError(i, true, ItemRecipeCapability.CAP, ingredient.ingredient()::isEmpty)) {
@@ -418,7 +432,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(ItemStack... inputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             ItemStack itemStack = inputs[i];
             if (missingIngredientError(i, true, ItemRecipeCapability.CAP, itemStack::isEmpty)) {
@@ -592,7 +606,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder outputItems(ItemStack... outputs) {
-        List<SizedIngredient> ingredients = new ArrayList<>();
+        List<SizedIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < outputs.length; i++) {
             ItemStack itemStack = outputs[i];
             if (missingIngredientError(i, false, ItemRecipeCapability.CAP, itemStack::isEmpty)) {
@@ -757,88 +771,58 @@ public class GTRecipeBuilder {
         return notConsumable(IntCircuitIngredient.circuit(configuration));
     }
 
-    public GTRecipeBuilder chancedInput(Ingredient stack, int chance, int tierChanceBoost) {
-        if (checkChanceAndPrintError(chance)) {
-            return this;
+    /**
+     * Adds a mutually exclusive branch to this phase. Declare either inputs or outputs inside the callback.
+     * Items and fluids in a branch share its draw, then use their own per-unit chances. A total below 10000
+     * leaves a miss. Set perTick on the outer builder to select the tick phase.
+     */
+    public GTRecipeBuilder exclusiveGroup(int chance, Consumer<GTRecipeBuilder> members) {
+        var previous = group;
+        group = new ExclusiveGroup(++lastGroup, chance);
+        try {
+            members.accept(this);
+        } finally {
+            group = previous;
         }
-        int lastChance = this.chance;
-        int lastTierChanceBoost = this.tierChanceBoost;
-        this.chance = chance;
-        this.tierChanceBoost = tierChanceBoost;
-        inputItems(stack);
-        this.chance = lastChance;
-        this.tierChanceBoost = lastTierChanceBoost;
         return this;
+    }
+
+    private GTRecipeBuilder chanced(int chance, int boost, Runnable add) {
+        int previousChance = this.chance;
+        int previousBoost = tierChanceBoost;
+        this.chance = chance;
+        tierChanceBoost = boost;
+        try {
+            add.run();
+        } finally {
+            this.chance = previousChance;
+            tierChanceBoost = previousBoost;
+        }
+        return this;
+    }
+
+    public GTRecipeBuilder chancedInput(Ingredient stack, int chance, int tierChanceBoost) {
+        return chanced(chance, tierChanceBoost, () -> inputItems(stack));
     }
 
     public GTRecipeBuilder chancedInput(SizedIngredient stack, int chance, int tierChanceBoost) {
-        if (checkChanceAndPrintError(chance)) {
-            return this;
-        }
-        int lastChance = this.chance;
-        int lastTierChanceBoost = this.tierChanceBoost;
-        this.chance = chance;
-        this.tierChanceBoost = tierChanceBoost;
-        inputItems(stack);
-        this.chance = lastChance;
-        this.tierChanceBoost = lastTierChanceBoost;
-        return this;
+        return chanced(chance, tierChanceBoost, () -> inputItems(stack));
     }
 
     public GTRecipeBuilder chancedInput(SizedFluidIngredient stack, int chance, int tierChanceBoost) {
-        if (checkChanceAndPrintError(chance)) {
-            return this;
-        }
-        int lastChance = this.chance;
-        int lastTierChanceBoost = this.tierChanceBoost;
-        this.chance = chance;
-        this.tierChanceBoost = tierChanceBoost;
-        inputFluids(stack);
-        this.chance = lastChance;
-        this.tierChanceBoost = lastTierChanceBoost;
-        return this;
+        return chanced(chance, tierChanceBoost, () -> inputFluids(stack));
     }
 
     public GTRecipeBuilder chancedOutput(Ingredient stack, int chance, int tierChanceBoost) {
-        if (checkChanceAndPrintError(chance)) {
-            return this;
-        }
-        int lastChance = this.chance;
-        int lastTierChanceBoost = this.tierChanceBoost;
-        this.chance = chance;
-        this.tierChanceBoost = tierChanceBoost;
-        outputItems(stack);
-        this.chance = lastChance;
-        this.tierChanceBoost = lastTierChanceBoost;
-        return this;
+        return chanced(chance, tierChanceBoost, () -> outputItems(stack));
     }
 
     public GTRecipeBuilder chancedOutput(SizedIngredient stack, int chance, int tierChanceBoost) {
-        if (checkChanceAndPrintError(chance)) {
-            return this;
-        }
-        int lastChance = this.chance;
-        int lastTierChanceBoost = this.tierChanceBoost;
-        this.chance = chance;
-        this.tierChanceBoost = tierChanceBoost;
-        outputItems(stack);
-        this.chance = lastChance;
-        this.tierChanceBoost = lastTierChanceBoost;
-        return this;
+        return chanced(chance, tierChanceBoost, () -> outputItems(stack));
     }
 
     public GTRecipeBuilder chancedOutput(SizedFluidIngredient stack, int chance, int tierChanceBoost) {
-        if (checkChanceAndPrintError(chance)) {
-            return this;
-        }
-        int lastChance = this.chance;
-        int lastTierChanceBoost = this.tierChanceBoost;
-        this.chance = chance;
-        this.tierChanceBoost = tierChanceBoost;
-        outputFluids(stack);
-        this.chance = lastChance;
-        this.tierChanceBoost = lastTierChanceBoost;
-        return this;
+        return chanced(chance, tierChanceBoost, () -> outputFluids(stack));
     }
 
     public GTRecipeBuilder chancedInput(ItemStack stack, int chance, int tierChanceBoost) {
@@ -1046,7 +1030,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputFluids(FluidStack... inputs) {
-        List<SizedFluidIngredient> ingredients = new ArrayList<>();
+        List<SizedFluidIngredient> ingredients = new ObjectArrayList<>();
         for (int i = 0; i < inputs.length; i++) {
             FluidStack fluid = inputs[i];
             if (missingIngredientError(i, true, FluidRecipeCapability.CAP, fluid::isEmpty)) {
@@ -1182,10 +1166,6 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder researchScan(boolean isScan) {
         return addData("scan_for_research", isScan);
-    }
-
-    public GTRecipeBuilder durationIsTotalCWU(boolean durationIsTotalCWU) {
-        return addData("duration_is_total_cwu", durationIsTotalCWU);
     }
 
     public GTRecipeBuilder hideDuration(boolean hideDuration) {
@@ -1671,17 +1651,12 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeDefinition buildDefinition() {
-        return new GTRecipeDefinition(id.withPrefix(recipeType.registryName.getPath() + "/"), recipeType,
-                ContentListMap.copyOf(input), ContentListMap.copyOf(output),
-                ContentListMap.copyOf(tickInput), ContentListMap.copyOf(tickOutput),
-                new HashMap<>(inputChanceLogic), new HashMap<>(outputChanceLogic),
-                new HashMap<>(tickInputChanceLogic), new HashMap<>(tickOutputChanceLogic),
-                new ArrayList<>(conditions), RecipeData.copy(data), tier, duration, recipeCategory, -1);
+        return GTRecipeDefinition.fromRuntime(build());
     }
 
     protected void warnTooManyIngredients(RecipeCapability<?> capability,
                                           boolean isInput,
-                                          Map<RecipeCapability<?>, List<Content>> table,
+                                          Reference2ObjectMap<RecipeCapability<?>, List<Content>> table,
                                           int addedEntries) {
         var recipeCapabilityMax = isInput ? recipeType.maxInputs : recipeType.maxOutputs;
         if (!recipeCapabilityMax.containsKey(capability)) return;
@@ -1703,15 +1678,6 @@ public class GTRecipeBuilder {
             }
             int size = (perTick ? tickOutput : output).getOrDefault(cap, List.of()).size();
             GTPM.LOGGER.error("{} {} {} of recipe {} is empty", io, cap.name, size + index, id);
-            return true;
-        }
-        return false;
-    }
-
-    protected boolean checkChanceAndPrintError(int chance) {
-        if (0 >= chance || chance > ChanceLogic.getMaxChancedValue()) {
-            GTPM.LOGGER.error("Chance cannot be less or equal to 0 or more than {}. Actual: {}.",
-                    ChanceLogic.getMaxChancedValue(), chance, new Throwable());
             return true;
         }
         return false;
@@ -1740,13 +1706,15 @@ public class GTRecipeBuilder {
      * @param researchItem  the item stack to scan for research
      * @param researchFluid the fluid stack to scan for research
      * @param dataStack     the stack to contain the data
-     * @param duration      the duration of the recipe
+     * @param duration      scanner duration in ticks
      * @param EUt           the EUt of the recipe
-     * @param CWUt          how much computation per tick this recipe needs if in Research Station
+     * @param CWUt          minimum computation per tick for a research station
+     * @param totalCWU      total work for a research station
      */
     public record ResearchRecipeEntry(@NotNull String researchId,
                                       @NotNull ItemStack researchItem, @NotNull FluidStack researchFluid,
-                                      @NotNull ItemStack dataStack, int duration, int tier, long EUt, int CWUt) {
+                                      @NotNull ItemStack dataStack, int duration, int tier, long EUt, long CWUt,
+                                      long totalCWU) {
 
     }
 }

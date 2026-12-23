@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.machine.storage;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.IOpticalComputationProvider;
 import com.modularmc.gtpm.api.computation.ComputationProducer;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
@@ -16,6 +15,7 @@ import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.machine.trait.DirectComputationPortTrait;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
+import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 
@@ -32,24 +32,22 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collection;
 
 @Trans(key = "gtpm.creative.computation.average",
        source = "Average Requested CWUt",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均CWU/t请求"))
 public class CreativeComputationProviderMachine extends MetaMachine
-                                                implements IUIMachine, IOpticalComputationProvider,
+                                                implements IUIMachine,
                                                 ComputationProducer {
 
     @SaveField
     @SyncBoth
-    private int maxCWUt;
+    private long maxCWUt;
     @SyncToClient
-    private int lastRequestedCWUt;
-    private int requestedCWUPerSec;
+    private long lastRequestedCWUt;
+    private long averageCWUt;
+    private int remainder;
     @SaveField
     @SyncBoth
     @Getter
@@ -76,48 +74,37 @@ public class CreativeComputationProviderMachine extends MetaMachine
             computationSubs.unsubscribe();
             this.computationSubs = null;
             setLastRequestedCWUt(0);
-            this.requestedCWUPerSec = 0;
+            averageCWUt = remainder = 0;
         }
     }
 
     protected void updateComputationTick() {
         if (getOffsetTimer() % 20 == 0) {
-            setLastRequestedCWUt(requestedCWUPerSec / 20);
-            this.requestedCWUPerSec = 0;
+            setLastRequestedCWUt(averageCWUt + remainder / 20);
+            averageCWUt = remainder = 0;
         }
     }
 
-    @Override
-    public int requestCWUt(
-                           int cwut, boolean simulate, @NotNull Collection<IOpticalComputationProvider> seen) {
-        seen.add(this);
-        int requestedCWUt = active ? Math.min(cwut, maxCWUt) : 0;
-        if (!simulate) {
-            this.requestedCWUPerSec += requestedCWUt;
-        }
-        return requestedCWUt;
+    @ServerFieldNormalizer(fieldName = "maxCWUt")
+    private long normalize(long value) {
+        return Math.max(0, value);
     }
 
     @Override
-    public int getMaxCWUt(@NotNull Collection<IOpticalComputationProvider> seen) {
-        seen.add(this);
+    public long getOfferedCWUt() {
         return active ? maxCWUt : 0;
     }
 
     @Override
-    public boolean canBridge(@NotNull Collection<IOpticalComputationProvider> seen) {
-        seen.add(this);
-        return true;
+    public void applyProducedCWUt(long allocatedCWUt) {
+        // Sum quotients and remainders separately so twenty full ticks cannot overflow.
+        averageCWUt += allocatedCWUt / 20;
+        remainder += (int) (allocatedCWUt % 20);
     }
 
-    @Override
-    public int getOfferedCWUt() {
-        return active ? maxCWUt : 0;
-    }
-
-    @Override
-    public void applyProducedCWUt(int allocatedCWUt) {
-        this.requestedCWUPerSec += allocatedCWUt;
+    public void setMaxCWUt(long maxCWUt) {
+        this.maxCWUt = normalize(maxCWUt);
+        markAsChanged();
     }
 
     public void setActive(boolean active) {
@@ -158,18 +145,18 @@ public class CreativeComputationProviderMachine extends MetaMachine
             @Override
             public void screenTick() {
                 if (!isFocused()) {
-                    setText(Integer.toString(maxCWUt), false);
+                    setText(Long.toString(maxCWUt), false);
                 }
                 super.screenTick();
             }
         };
-        field.setNumbersOnlyInt(0, Integer.MAX_VALUE);
-        field.setText(Integer.toString(maxCWUt), false);
+        field.setNumbersOnlyLong(0, Long.MAX_VALUE);
+        field.setText(Long.toString(maxCWUt), false);
         field.textFieldStyle(style -> style
                 .textColor(0x404040)
                 .textShadow(false));
         field.setTextResponder(value -> {
-            if (!value.isEmpty()) maxCWUt = Integer.parseInt(value);
+            if (!value.isEmpty()) setMaxCWUt(Long.parseLong(value));
         });
         return field;
     }
@@ -179,11 +166,11 @@ public class CreativeComputationProviderMachine extends MetaMachine
 
             @Override
             public void screenTick() {
-                setValue(Component.literal(Integer.toString(lastRequestedCWUt)));
+                setValue(Component.literal(Long.toString(lastRequestedCWUt)));
                 super.screenTick();
             }
         };
-        label.setValue(Component.literal(Integer.toString(lastRequestedCWUt)));
+        label.setValue(Component.literal(Long.toString(lastRequestedCWUt)));
         label.textStyle(style -> style
                 .textColor(0x404040)
                 .textShadow(false)
@@ -209,7 +196,7 @@ public class CreativeComputationProviderMachine extends MetaMachine
                 GuiTextures.text(active ? "gtpm.creative.activity.on" : "gtpm.creative.activity.off"));
     }
 
-    private void setLastRequestedCWUt(int lastRequestedCWUt) {
+    private void setLastRequestedCWUt(long lastRequestedCWUt) {
         this.lastRequestedCWUt = lastRequestedCWUt;
     }
 }

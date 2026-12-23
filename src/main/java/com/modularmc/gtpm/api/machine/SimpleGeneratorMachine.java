@@ -34,9 +34,9 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
     @Getter
     private final EnvironmentalHazardEmitterTrait hazardEmitter;
 
-    public SimpleGeneratorMachine(BlockEntityCreationInfo info, int tier,
+    public SimpleGeneratorMachine(BlockEntityCreationInfo info,
                                   float hazardStrengthPerOperation, Int2IntFunction tankScalingFunction) {
-        super(info, tier, tankScalingFunction);
+        super(info, tankScalingFunction);
 
         energyContainer.setSideOutputCondition(side -> !hasFrontFacing() || side == getFrontFacing());
         this.hazardEmitter = attachTrait(
@@ -44,8 +44,8 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
                         hazardStrengthPerOperation));
     }
 
-    public SimpleGeneratorMachine(BlockEntityCreationInfo info, int tier, Int2IntFunction tankScalingFunction) {
-        this(info, tier, 0.25f, tankScalingFunction);
+    public SimpleGeneratorMachine(BlockEntityCreationInfo info, Int2IntFunction tankScalingFunction) {
+        this(info, 0.25f, tankScalingFunction);
     }
 
     //////////////////////////////////////
@@ -86,8 +86,8 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
         long EUt = recipe.getOutputEUt();
         if (EUt <= 0) return ModifierFunction.NULL;
 
-        int maxParallel = (int) (generator.getOverclockVoltage() / EUt);
-        int parallels = ParallelLogic.getParallelAmountFast(generator, recipe, maxParallel);
+        long maxParallel = generator.getOverclockVoltage() / EUt;
+        long parallels = ParallelLogic.getParallelAmountFast(generator, recipe, maxParallel);
 
         return ModifierFunction.builder()
                 .inputModifier(ContentModifier.multiplier(parallels))
@@ -115,7 +115,7 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
 
     @Override
     public long getDisplayRecipeVoltage() {
-        return GTValues.V[this.tier];
+        return getTierVoltage();
     }
 
     //////////////////////////////////////

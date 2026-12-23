@@ -5,10 +5,12 @@ import lombok.Setter;
 public class HPCAComputationProviderTrait extends HPCAComponentTrait {
 
     @Setter
-    private int CWUPerTick, coolingPerTick;
+    private long CWUPerTick;
+    @Setter
+    private int coolingPerTick;
 
     public HPCAComputationProviderTrait(int upkeepEUt, int maxEUt, boolean canBeDamaged,
-                                        boolean allowBridging, int CWUPerTick, int coolingPerTick) {
+                                        boolean allowBridging, long CWUPerTick, int coolingPerTick) {
         super(upkeepEUt, maxEUt, canBeDamaged, allowBridging);
         this.CWUPerTick = CWUPerTick;
         this.coolingPerTick = coolingPerTick;
@@ -19,7 +21,7 @@ public class HPCAComputationProviderTrait extends HPCAComponentTrait {
         return coolingPerTick;
     }
 
-    public int getCWUPerTick() {
+    public long getCWUPerTick() {
         if (isDamaged()) return 0;
         return CWUPerTick;
     }

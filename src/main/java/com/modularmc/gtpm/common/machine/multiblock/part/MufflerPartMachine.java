@@ -10,10 +10,11 @@ import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.IWorkLogicMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IWorkableMultiController;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
@@ -45,7 +46,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class MufflerPartMachine extends TieredPartMachine {
+public class MufflerPartMachine extends MultiblockPartMachine implements ITieredMachine {
 
     @Getter
     private final int recoveryChance;
@@ -57,8 +58,9 @@ public class MufflerPartMachine extends TieredPartMachine {
     @Getter
     private final EnvironmentalHazardEmitterTrait hazardEmitter;
 
-    public MufflerPartMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public MufflerPartMachine(BlockEntityCreationInfo info) {
+        super(info);
+        int tier = getTier();
         this.recoveryChance = recoveryThreshold(tier);
         this.inventory = new CustomItemStackHandler((int) Math.pow(tier + 1, 2));
         this.hazardEmitter = attachTrait(

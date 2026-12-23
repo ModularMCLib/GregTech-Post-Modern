@@ -6,22 +6,23 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.IMonitorComponent;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableEnergyContainer;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.integration.ae2.machine.trait.GridNodeHostTrait;
 
 import net.minecraft.core.Direction;
 
-public class HullMachine extends TieredPartMachine implements IMonitorComponent {
+public class HullMachine extends MultiblockPartMachine implements ITieredMachine, IMonitorComponent {
 
     private final Object gridNodeHost;
 
     @SaveField
     protected NotifiableEnergyContainer energyContainer;
 
-    public HullMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier);
+    public HullMachine(BlockEntityCreationInfo info) {
+        super(info);
         if (GTPM.MODS.AE2.isLoaded()) {
             this.gridNodeHost = GridNodeHostFactory.attachToMachine(this);
         } else {

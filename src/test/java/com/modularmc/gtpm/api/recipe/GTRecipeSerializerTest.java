@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.recipe;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.recipe.condition.AdjacentBlockCondition;
 import com.modularmc.gtpm.common.recipe.condition.AdjacentFluidCondition;
@@ -74,7 +75,8 @@ public class GTRecipeSerializerTest {
                 .addCondition(fluidCondition)
                 .addCondition(blockCondition)
                 .blastFurnaceTemp(1800)
-                .durationIsTotalCWU(true)
+                .CWUt(3_000_000_000L)
+                .totalCWU(Long.MAX_VALUE)
                 .buildDefinition();
         JsonElement recipeJson = Recipe.CODEC.encodeStart(ops, originalRecipe)
                 .getOrThrow(GameTestAssertException::new);
@@ -110,7 +112,10 @@ public class GTRecipeSerializerTest {
         }
         helper.assertTrue(RecipeData.getInt(recipe.data, "ebf_temp") == 1800,
                 "Recipe data int did not deserialize properly");
-        helper.assertTrue(RecipeData.getBoolean(recipe.data, "duration_is_total_cwu"),
+        helper.assertTrue(RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU) == Long.MAX_VALUE &&
+                CWURecipeCapability.sum(recipe.tickInputs.get(CWURecipeCapability.CAP)) == 3_000_000_000L,
+                "Research work or CWU/t lost precision");
+        helper.assertTrue(RecipeData.getBoolean(recipe.data, "hide_duration"),
                 "Recipe data boolean did not deserialize properly");
         helper.succeed();
     }
@@ -122,7 +127,8 @@ public class GTRecipeSerializerTest {
         GTRecipeDefinition originalRecipe = GTRecipeBuilder.ofRaw()
                 .blastFurnaceTemp(2100)
                 .fusionStartEU(160000000L)
-                .hideDuration(true)
+                .CWUt(4_000_000_000L)
+                .totalCWU(Long.MAX_VALUE)
                 .buildDefinition();
 
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
@@ -136,6 +142,9 @@ public class GTRecipeSerializerTest {
                     "Recipe data int did not round-trip over network");
             helper.assertTrue(RecipeData.getLong(decoded.data, "eu_to_start") == 160000000L,
                     "Recipe data long did not round-trip over network");
+            helper.assertTrue(RecipeData.getLong(decoded.data, CWURecipeCapability.TOTAL_CWU) == Long.MAX_VALUE &&
+                    CWURecipeCapability.sum(decoded.tickInputs.get(CWURecipeCapability.CAP)) == 4_000_000_000L,
+                    "Network lost research work or CWU/t");
             helper.assertTrue(RecipeData.getBoolean(decoded.data, "hide_duration"),
                     "Recipe data boolean did not round-trip over network");
         } finally {

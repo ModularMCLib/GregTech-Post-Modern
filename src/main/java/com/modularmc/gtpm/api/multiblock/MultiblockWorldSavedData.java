@@ -232,7 +232,12 @@ public class MultiblockWorldSavedData extends SavedData {
         }
     }
 
+    /**
+     * Background executors only prepare candidates. All live state and controller commits belong to the level thread.
+     */
     public void tickFormationChecks(ServerLevel level) {
+        if (!level.getServer().isSameThread())
+            throw new IllegalStateException("Formation checks require the server thread");
         long generation = StructurePatternRegistry.generation();
         if (generation != patternGeneration) {
             patternGeneration = generation;
@@ -280,11 +285,6 @@ public class MultiblockWorldSavedData extends SavedData {
         MultiblockControllerMachine controller = state.getController();
         if (controller == null) {
             pending.cancel();
-            return;
-        }
-        var lock = controller.getPatternLock();
-        if (!lock.tryLock()) {
-            schedulePatternCheck(pending, level.getGameTime() + 1);
             return;
         }
         try {
@@ -346,7 +346,6 @@ public class MultiblockWorldSavedData extends SavedData {
             scheduleRetry(pending, level.getGameTime());
         } finally {
             if (scheduledChecks.get(state) != pending) pending.cancel();
-            lock.unlock();
         }
     }
 

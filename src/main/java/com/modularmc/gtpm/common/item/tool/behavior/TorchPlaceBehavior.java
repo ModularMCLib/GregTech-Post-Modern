@@ -43,8 +43,7 @@ public class TorchPlaceBehavior implements IToolBehavior<TorchPlaceBehavior> {
             TorchPlaceBehavior::new);
 
     static {
-        FieldCodecs.register(TorchPlaceBehavior.class, CODEC);
-        FieldCodecs.registerStream(TorchPlaceBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(TorchPlaceBehavior.class, CODEC, STREAM_CODEC);
     }
 
     private final boolean cacheSlotKey;

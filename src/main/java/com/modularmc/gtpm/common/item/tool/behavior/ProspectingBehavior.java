@@ -57,8 +57,7 @@ public class ProspectingBehavior implements IToolBehavior<ProspectingBehavior> {
     public static final StreamCodec<ByteBuf, ProspectingBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(ProspectingBehavior.class, CODEC);
-        FieldCodecs.registerStream(ProspectingBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(ProspectingBehavior.class, CODEC, STREAM_CODEC);
     }
 
     @Override

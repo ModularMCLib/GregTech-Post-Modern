@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.api.sync_system.serialization
 
+import com.modularmc.gtpm.api.sync_system.TrackedCollection
+
 import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
@@ -10,6 +12,8 @@ import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
+
+import java.lang.reflect.Array as ReflectArray
 
 /**
  * Builds collection codecs from declared generic contracts and collection-specific factory tables.
@@ -125,10 +129,23 @@ object CollectionCodecs {
 		}
 	}
 
+	internal fun isReadOnly(current: Any): Boolean = JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)
+
 	/** Applies detached decoded contents while preserving the existing container's policies and references. */
 	@JvmStatic
 	fun update(current: Any, decoded: Any): Boolean {
-		if (JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)) return false
+		if (current.javaClass.isArray) {
+			val size = ReflectArray.getLength(current)
+			if (size != ReflectArray.getLength(decoded)) return false
+			System.arraycopy(decoded, 0, current, 0, size)
+			return true
+		}
+		if (current is TrackedCollection) {
+			// Replacing a whole field is one change, even for a table with thousands of keys.
+			current.writes.cleared()
+			return update(current.data, decoded)
+		}
+		if (isReadOnly(current)) return false
 		if (JavaCollections.isFixedSize(current)) {
 			@Suppress("UNCHECKED_CAST")
 			val target = current as MutableList<Any?>
@@ -167,7 +184,8 @@ object CollectionCodecs {
 		return construction.finish(copy)
 	}
 
-	private fun construction(type: Type, current: Any?): Construction {
+	internal fun construction(type: Type, current: Any?): Construction {
+		if (current is TrackedCollection) return construction(type, current.data)
 		val declared = requireNotNull(Types.raw(type))
 		(current?.javaClass?.let(factories::get) ?: factories[declared])?.let { return it(type, current) }
 		return FastutilCollections.construction(type, current)

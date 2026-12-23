@@ -43,7 +43,7 @@ public class HPCAComputationPartMachine extends HPCAComponentPartMachine {
         int upkeepEUt = GTValues.VA[isAdvanced ? GTValues.IV : GTValues.EV];
         int maxEUt = GTValues.VA[isAdvanced ? GTValues.ZPM : GTValues.LuV];
         int cooling = isAdvanced ? 4 : 2;
-        int cwu = isAdvanced ? 16 : 4;
+        long cwu = isAdvanced ? 16 : 4;
         return new HPCAComputationProviderTrait(upkeepEUt, maxEUt, true, false, cwu, cooling);
     }
 

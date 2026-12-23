@@ -105,13 +105,13 @@ public class BatteryBufferMachine extends TieredEnergyMachine
     @RerenderOnChanged
     private State state;
 
-    public BatteryBufferMachine(BlockEntityCreationInfo info, int tier, int inventorySize) {
-        this(info, tier, inventorySize, AMPS_PER_BATTERY_NORMAL, inventorySize);
+    public BatteryBufferMachine(BlockEntityCreationInfo info, int inventorySize) {
+        this(info, inventorySize, AMPS_PER_BATTERY_NORMAL, inventorySize);
     }
 
-    public BatteryBufferMachine(BlockEntityCreationInfo info, int tier, int inventorySize, long inputAmpsPerItem,
+    public BatteryBufferMachine(BlockEntityCreationInfo info, int inventorySize, long inputAmpsPerItem,
                                 long outputAmps) {
-        super(info, tier, new EnergyBatteryTrait(tier, inventorySize, inputAmpsPerItem, outputAmps));
+        super(info, new EnergyBatteryTrait(info.machineTier(), inventorySize, inputAmpsPerItem, outputAmps));
         this.isWorkingEnabled = true;
         this.inventorySize = inventorySize;
         this.chargerMode = outputAmps == 0;

@@ -13,7 +13,6 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStockingPart;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEItemList;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEItemSlot;
-import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAESlot;
 import com.modularmc.gtpm.integration.ae2.slot.IConfigurableSlotList;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
@@ -24,7 +23,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.ItemStack;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.IGrid;
@@ -371,36 +369,10 @@ public class MEStockingBusPartMachine extends MEInputBusPartMachine implements I
         }
 
         @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot == 0 && this.stock != null) {
-                if (this.config != null) {
-                    // Extract the items from the real net to either validate (simulate)
-                    // or extract (modulate) when this is called
-                    if (!isOnline()) return ItemStack.EMPTY;
-                    MEStorage aeNetwork = getMainNode().getGrid().getStorageService().getInventory();
-
-                    Actionable action = simulate ? Actionable.SIMULATE : Actionable.MODULATE;
-                    var key = config.what();
-                    long extracted = aeNetwork.extract(key, amount, action, actionSource);
-
-                    if (extracted > 0) {
-                        ItemStack resultStack = key instanceof AEItemKey itemKey ?
-                                itemKey.toStack((int) extracted) : ItemStack.EMPTY;
-                        if (!simulate) {
-                            // may as well update the display here
-                            this.stock = ExportOnlyAESlot.copy(stock, stock.amount() - extracted);
-                            if (this.stock.amount() == 0) {
-                                this.stock = null;
-                            }
-                            if (this.onContentsChanged != null) {
-                                this.onContentsChanged.run();
-                            }
-                        }
-                        return resultStack;
-                    }
-                }
-            }
-            return ItemStack.EMPTY;
+        protected long extractAmount(long amount, boolean simulate) {
+            if (!isOnline()) return 0;
+            return extractFromNetwork(getMainNode().getGrid().getStorageService().getInventory(), actionSource,
+                    amount, simulate);
         }
 
         @Override

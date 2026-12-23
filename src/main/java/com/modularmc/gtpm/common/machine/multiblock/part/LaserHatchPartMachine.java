@@ -24,8 +24,9 @@ public class LaserHatchPartMachine extends TieredIOPartMachine
     @SaveField
     private NotifiableLaserContainer buffer;
 
-    public LaserHatchPartMachine(BlockEntityCreationInfo info, IO io, int tier, int amperage) {
-        super(info, tier, io);
+    public LaserHatchPartMachine(BlockEntityCreationInfo info, IO io, int amperage) {
+        super(info, io);
+        int tier = getTier();
         long capacity = getHatchEnergyCapacity(tier, amperage);
         if (io == IO.OUT) {
             this.buffer = attachTrait(NotifiableLaserContainer.emitterContainer(capacity,

@@ -12,6 +12,7 @@ import java.nio.ByteBuffer
 
 /** Reuses a transient value's registry-aware wire format inside annotated menu fields. */
 internal object StreamFieldCodec {
+	@JvmStatic
 	fun <T : Any> create(streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>, registries: RegistryAccess): Codec<T> = Codec.BYTE_BUFFER.xmap(
 		{ encoded ->
 			val buffer = RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(encoded.duplicate()), registries, ConnectionType.NEOFORGE)

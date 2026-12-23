@@ -6,6 +6,8 @@ import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
+import com.modularmc.gtpm.api.recipe.content.ContentModifier;
+import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.jade.provider.RecipeLogicProvider;
 
@@ -15,7 +17,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A machine can handle recipes.
+ * A machine supplies its own processing limits. Recipe search reads them on the level thread
+ * before starting a job. Changing a limit never resizes a job that already paid its inputs.
  */
 public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogicMachine, IVoidable {
 
@@ -37,6 +40,57 @@ public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogic
      */
     @NotNull
     RecipeLogic getRecipeLogic();
+
+    /** Ordinary copies per job before player limits. Excludes sub-tick overclocking and batches. */
+    long getMaxParallels();
+
+    /**
+     * Total independent jobs including the first. Read formed structure state without mutating it.
+     * Return at least one and call {@link RecipeLogic#refreshThreads()} after a machine-specific change.
+     */
+    long getMaxThreads();
+
+    /** Single blocks share one slot and one ordinary copy unless a machine supplies more. */
+    interface SingleBlock extends IRecipeLogicMachine {
+
+        @Override
+        default long getMaxParallels() {
+            return 1;
+        }
+
+        @Override
+        default long getMaxThreads() {
+            return 1;
+        }
+    }
+
+    /** Upper bound for the next job, after applying any controller setting. */
+    default long getConfiguredParallelLimit() {
+        return getMaxParallels();
+    }
+
+    /**
+     * Prices a positive number of feasible copies during planning. Leave the input recipe untouched.
+     * A machine with a special cost curve may return {@link ModifierFunction#NULL} to reject the job.
+     */
+    default ModifierFunction parallelModifier(GTRecipe recipe, long parallels) {
+        if (parallels == 1) return ModifierFunction.IDENTITY;
+        return ModifierFunction.builder()
+                .modifyAllContents(ContentModifier.multiplier(parallels))
+                .eutMultiplier(parallels)
+                .parallels(parallels)
+                .build();
+    }
+
+    /** Whether a free thread may start a recipe already assigned to another thread. */
+    default boolean allowsDuplicateRecipes() {
+        return false;
+    }
+
+    /** Shared input power for new jobs, read only when admitting more than one job on the server. */
+    default long getRecipePowerBudget() {
+        return 0;
+    }
 
     @Override
     default WorkLogic getWorkLogic() {
@@ -108,10 +162,9 @@ public interface IRecipeLogicMachine extends IRecipeCapabilityHolder, IWorkLogic
     }
 
     /**
-     * Always try {@link IRecipeLogicMachine#fullModifyRecipe(GTRecipe)} before setting up recipe.
+     * Controls single-slot restarts after delivery. Independent jobs always search the live inputs.
      *
-     * @return true - will map {@link RecipeLogic#lastOriginRecipe} to the latest recipe for next round when finishing.
-     *         false - keep using the {@link RecipeLogic#lastRecipe}, which is already modified.
+     * @return true to reapply modifiers to the original recipe, false to retry the previous modified job
      */
     default boolean alwaysTryModifyRecipe() {
         // make it *always* do overclock and parallel so that the machine doesn't get stuck running a lower-tier recipe

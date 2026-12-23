@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.machine.multiblock.part;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
@@ -20,7 +19,7 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
     public static final int FLUID_AMOUNT = 2_000_000_000;
 
     public ReservoirHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, GTValues.EV, IO.IN, FLUID_AMOUNT, 1);
+        super(info, IO.IN, FLUID_AMOUNT, 1);
     }
 
     /** Reservoir definitions always reuse their compatible generic fluid hatch page. */

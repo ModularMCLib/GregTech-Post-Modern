@@ -2,21 +2,23 @@ package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
+import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.Dynamic;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jetbrains.annotations.UnmodifiableView;
 
+import java.lang.invoke.VarHandle.AccessMode;
 import java.util.*;
 import java.util.Optional;
 
@@ -36,10 +38,13 @@ public final class MachineTraitHolder {
         }
 
         @Override
-        public boolean shouldSyncField(MachineTraitHolder holder, Context<MachineTraitHolder> context, boolean fullSync,
-                                       boolean manuallyDirty) {
-            return !context.isClientSync() ? fullSync || manuallyDirty :
-                    holder.scanAndMarkClientChanges(context.lookup(), fullSync || manuallyDirty);
+        public @Nullable Object savedValue(MachineTraitHolder holder) {
+            return holder.traitsToSave.isEmpty() ? List.of() : null;
+        }
+
+        @Override
+        public List<@Nullable MachineTrait> indexedChildren(MachineTraitHolder holder) {
+            return holder.clientTraits();
         }
     };
 
@@ -50,6 +55,7 @@ public final class MachineTraitHolder {
     private final MetaMachine machine;
     private final List<MachineTrait> traits;
     private final List<MachineTrait> syncTraits;
+    private @Nullable List<@Nullable MachineTrait> clientTraits;
     private final Map<MachineTraitType<?>, List<MachineTrait>> traitsByType;
 
     private final Map<String, MachineTrait> traitsToSave;
@@ -102,10 +108,34 @@ public final class MachineTraitHolder {
         traits.add(trait);
         traits.sort(Comparator.comparingInt(MachineTrait::getTraitPriority).reversed());
         syncTraits.add(trait);
+        clientTraits = null;
         machine.getSyncDataHolder().attachRPC(trait);
 
         trait.setMachine(machine);
+        machine.onFieldWrite(true, false);
         return trait;
+    }
+
+    private List<@Nullable MachineTrait> clientTraits() {
+        if (clientTraits != null) return clientTraits;
+
+        // Direct fields are assigned after attachTrait returns. Resolve aliases on the first capture.
+        var children = new ObjectArrayList<@Nullable MachineTrait>(traits);
+        for (int i = 0; i < traits.size(); i++) {
+            if (ClassSyncData.getClassData(traits.get(i).getClass()).getClientSyncFields().isEmpty()) {
+                children.set(i, null);
+            }
+        }
+        for (var field : ClassSyncData.getClassData(machine.getClass()).getOrderedClientSyncFields()) {
+            if (field.contextualCodec != ISyncManaged.Companion.getCODEC() ||
+                    field.handle.isAccessModeSupported(AccessMode.SET))
+                continue;
+            var direct = field.handle.get(machine);
+            for (int i = 0; i < children.size(); i++) {
+                if (children.get(i) == direct) children.set(i, null);
+            }
+        }
+        return clientTraits = children;
     }
 
     /**
@@ -184,19 +214,6 @@ public final class MachineTraitHolder {
         return builder.build();
     }
 
-    public boolean scanAndMarkClientChanges(HolderLookup.Provider lookup, boolean fullSync) {
-        boolean changed = false;
-        for (MachineTrait trait : traits) {
-            if (fullSync) {
-                trait.getSyncDataHolder().resyncAllFields();
-                changed = true;
-            } else if (trait.getSyncDataHolder().scanAndMarkChanges(lookup)) {
-                changed = true;
-            }
-        }
-        return changed;
-    }
-
     public void deserializeSyncFieldData(HolderLookup.Provider lookup, SyncFieldData data, boolean isClientSync) {
         deserializeSyncFieldData(lookup, data, isClientSync, false);
     }
@@ -215,8 +232,8 @@ public final class MachineTraitHolder {
                                          boolean parseExplicitNull, boolean fullSync,
                                          boolean notifyUnchangedOnFullSync) {
         if (isClientSync) {
-            for (Map.Entry<ResourceLocation, Optional<Dynamic<?>>> entry : data.fields().entrySet()) {
-                String key = entry.getKey().getPath();
+            for (ResourceLocation field : data.fields().keySet()) {
+                String key = field.getPath();
                 int index;
                 try {
                     index = Integer.parseInt(key);
@@ -231,21 +248,21 @@ public final class MachineTraitHolder {
                     continue;
                 }
                 traits.get(index).getSyncDataHolder()
-                        .deserializeFieldData(lookup, data.read(entry.getKey(), SyncFieldData.CODEC), true,
+                        .deserializeFieldData(lookup, data.read(field, SyncFieldData.CODEC), true,
                                 parseExplicitNull, fullSync, notifyUnchangedOnFullSync);
             }
             return;
         }
 
-        for (Map.Entry<ResourceLocation, Optional<Dynamic<?>>> entry : data.fields().entrySet()) {
-            String key = entry.getKey().getPath();
+        for (ResourceLocation field : data.fields().keySet()) {
+            String key = field.getPath();
             var trait = getPersistentTrait(key);
             if (trait == null) {
                 GTPM.LOGGER.warn("Attempted to deserialise syncable trait '{}', but no syncable trait has that ID",
                         key);
                 continue;
             }
-            trait.getSyncDataHolder().deserializeFieldData(lookup, data.read(entry.getKey(), SyncFieldData.CODEC),
+            trait.getSyncDataHolder().deserializeFieldData(lookup, data.read(field, SyncFieldData.CODEC),
                     isClientSync, parseExplicitNull, fullSync, notifyUnchangedOnFullSync);
         }
     }

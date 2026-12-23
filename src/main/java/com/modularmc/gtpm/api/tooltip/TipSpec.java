@@ -7,9 +7,11 @@ import com.modularmc.gtpm.api.registry.registrate.provider.GTLanguageProvider;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.CollectionUtils;
+import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.providers.core.ProviderType;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -42,6 +44,15 @@ public final class TipSpec {
 
     public static Builder builder() {
         return new Builder();
+    }
+
+    /** Keep the value and its unit together when a translation reorders the arguments. */
+    public static Component value(String text) {
+        return Component.literal(text).withStyle(ChatFormatting.WHITE);
+    }
+
+    public static Component count(long amount) {
+        return value(NumberUtils.formatGrouped(amount));
     }
 
     public static TipSpec of(Component... lines) {

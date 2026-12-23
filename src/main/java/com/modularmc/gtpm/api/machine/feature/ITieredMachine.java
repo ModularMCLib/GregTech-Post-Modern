@@ -4,13 +4,14 @@ import com.modularmc.gtpm.api.GTValues;
 
 public interface ITieredMachine extends IMachineFeature {
 
-    /**
-     * Tier of machine determines it's input voltage, storage and generation rate
-     *
-     * @return tier of this machine
-     */
+    /** The machine rating. Override only when it depends on more than the registered definition. */
     default int getTier() {
         return self().getDefinition().getTier();
+    }
+
+    /** Supply tier before recipe reservations. Multiblocks read the formed energy inputs. */
+    default int getVoltageTier() {
+        return getTier();
     }
 
     default long getTierVoltage() {
