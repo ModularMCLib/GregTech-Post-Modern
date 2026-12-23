@@ -40,6 +40,8 @@ abstract class ManagedSyncBlockEntity :
 	private val savedSyncDataKey = "${GTPM.MOD_ID}_sync_data"
 
 	private var dirty = false
+	private var syncRequested = true
+	private var lastSaveRequest = Long.MIN_VALUE
 
 	constructor(info: BlockEntityCreationInfo) : super(info.type(), info.pos(), info.state())
 
@@ -55,6 +57,7 @@ abstract class ManagedSyncBlockEntity :
 	 * Saves BE data to world save.
 	 */
 	final override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+		lastSaveRequest = Long.MIN_VALUE
 		super.saveAdditional(tag, registries)
 		val savedData = getSyncDataHolder().serializeToSaveFieldData(registries)
 		if (!savedData.isEmpty()) {
@@ -108,8 +111,19 @@ abstract class ManagedSyncBlockEntity :
 	@Nullable
 	override fun getParentSyncObject(): ISyncManaged? = null
 
+	final override fun onFieldWrite(sync: Boolean, persist: Boolean) {
+		val serverLevel = level as? ServerLevel ?: return
+		if (isRemoved) return
+		if (sync) syncRequested = true
+		if (persist && lastSaveRequest != serverLevel.gameTime) {
+			lastSaveRequest = serverLevel.gameTime
+			setChanged()
+		}
+	}
+
 	final override fun markAsChanged() {
 		dirty = true
+		onFieldWrite(sync = true, persist = true)
 	}
 
 	override fun setChanged() {

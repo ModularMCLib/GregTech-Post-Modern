@@ -1,0 +1,41 @@
+// Instrument a separate output tree so both incremental compilers keep their original class files.
+abstract class SyncFieldWrites extends JavaExec {
+    @Inject
+    abstract FileSystemOperations getFileOperations()
+}
+
+def asm = sourceSets.main.compileClasspath.filter { it.name ==~ /asm(-tree)?-[0-9].*\.jar/ }
+def compiler = tasks.register('compileFieldHooks', JavaCompile) {
+    javaCompiler.set(javaToolchains.compilerFor(java.toolchain))
+    source 'gradle/field-sync'
+    classpath = asm
+    destinationDirectory.set(layout.buildDirectory.dir('field-sync/compiler'))
+    options.compilerArgs.add('-proc:none')
+}
+def original = files(tasks.named('compileKotlin').flatMap { it.destinationDirectory },
+        tasks.named('compileJava').flatMap { it.destinationDirectory })
+def instrumented = layout.buildDirectory.dir('field-sync/main')
+def hooks = tasks.register('instrumentFieldWrites', SyncFieldWrites) {
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    classpath = files(compiler, asm)
+    mainClass.set('FieldWrites')
+    inputs.files(original).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(instrumented)
+    args instrumented.get().asFile
+    doFirst {
+        fileOperations.sync {
+            from original
+            into instrumented
+        }
+    }
+}
+sourceSets.main.output.classesDirs.setFrom(files(instrumented).builtBy(hooks))
+tasks.named('classes') { dependsOn hooks }
+
+// The Kotlin plugin also contributes its own output directly to the Java jar.
+def kotlinClasses = tasks.named('compileKotlin').flatMap { it.destinationDirectory }
+tasks.named('jar', Jar) {
+    eachFile { entry ->
+        if (entry.file.toPath().startsWith(kotlinClasses.get().asFile.toPath())) entry.exclude()
+    }
+}

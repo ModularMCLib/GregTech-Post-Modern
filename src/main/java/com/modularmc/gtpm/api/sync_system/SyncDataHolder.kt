@@ -429,6 +429,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		for (update in pendingUpdates) {
 			if (!SyncChanges.equalValues(update.oldValue, update.candidate)) {
 				changed = true
+				holder.onFieldWrite(update.field.hasSyncBoth, update.field.hasSaveField)
 				invokeServerChangeListener(update)
 			}
 		}

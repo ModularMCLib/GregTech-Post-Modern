@@ -83,6 +83,15 @@ interface ISyncManaged {
 	fun getParentSyncObject(): ISyncManaged?
 
 	/**
+	 * Called by the build-generated writer after a changed assignment on the owning game thread.
+	 * Notifications reach the root without forcing a field into the next delta. Detached children
+	 * have no parent and will be captured when attached.
+	 */
+	fun onFieldWrite(sync: Boolean, persist: Boolean) {
+		getParentSyncObject()?.onFieldWrite(sync, persist)
+	}
+
+	/**
 	 * Function called when a synced field requests a rerender
 	 */
 	fun scheduleRenderUpdate() {

@@ -55,7 +55,7 @@ public abstract class MachineTrait implements ISyncManaged {
 
     @Override
     public @Nullable ISyncManaged getParentSyncObject() {
-        return getMachine();
+        return machine;
     }
 
     /**

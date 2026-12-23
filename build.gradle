@@ -83,6 +83,7 @@ apply from: "$rootDir/gradle/scripts/resources.gradle"
 apply from: "$rootDir/gradle/scripts/publishing.gradle"
 apply from: "$rootDir/gradle/scripts/spotless.gradle"
 apply from: "$rootDir/gradle/scripts/docs.gradle"
+apply from: "$rootDir/gradle/scripts/field-sync.gradle"
 
 tasks.named('compileJava', JavaCompile) {
     dependsOn tasks.named('compileKotlin')
