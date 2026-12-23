@@ -31,6 +31,7 @@ title: 持有者与 Codec
 | --- | --- |
 | `FieldCodecs.register(type, codec)` | 注册独立的值类型，网络通过二进制 `FieldOps` 调用这个 Codec。 |
 | `FieldCodecs.register(type, codec, stream)` | 一次注册存档 Codec 和网络 StreamCodec。后者可接受 `RegistryFriendlyByteBuf` 或其父类型。 |
+| `FieldCodecs.registerImmutable(type, codec, stream)` | 注册可作为集合元素或键的不可变值。相等性和哈希必须在网络往返后保持稳定。编码器可以使用当前注册表。 |
 | `FieldCodecs.registerContextual(type, codec)` | 注册 `ContextualFieldCodec`，按持有者、当前实例和同步方向选择编码方式。 |
 | `FieldCodecs.registerContextual(type, factory, network, comparison)` | 一次提供依赖上下文的存档和网络编码器工厂，以及存档比较规则。 |
 | `FieldCodecs.registerFactory(type, factory)` | 为需在解码时创建的受管类型提供实例工厂。 |
@@ -39,6 +40,20 @@ title: 持有者与 Codec
 在字段元数据首次解析前完成注册。依赖当前实例的编码器在所属游戏线程执行。若网络编码无法使用 `FieldOps`，注册原生 `StreamCodec`。RPC 参数须能独立解码，不可依赖目标字段的当前实例。
 
 存档比较规则只接收非空字段值。返回值必须不可变，且相等时两份存档内容必须等价。无法保证时返回 `null`，系统会核对该实体的存档字节。比较过程不能修改持有者或消费网络增量。
+
+## 集合更新
+
+首次观察时，服务端发送完整字段。之后，支持元素比较的集合自动按下表更新。机器代码仍然直接修改集合，无需记录操作日志。检查时仍需读取内容，单次网络更新的大小主要取决于变化的元素。
+
+| 字段 | 更新内容 |
+| --- | --- |
+| 数组、List | 变化的下标和新值。List 还支持追加与截短。 |
+| Map | 删除的键，以及新增或修改的键值对。删除键与写入空值分开表示。 |
+| Set | 删除和新增的成员。 |
+
+嵌套集合以外层元素为单位。修改 `Map<K, List<V>>` 中的一个列表会传输该键及完整的新列表。可变容器保留外层实例，未修改的条目保持原引用。数组长度变化、有序集合无法用删除和追加恢复原顺序、变化项过多或没有可靠比较方式时，发送完整字段。独立定义的容器 Codec 保留自己的编码方式。
+
+客户端提交和服务端纠正使用完整字段。双向字段只在能保留独立副本时使用服务端元素增量。客户端先按上次服务端确认的内容应用增量，再更新菜单。增量只能应用到对应持有者，不能当成独立集合、存档或 RPC 参数读取。
 
 ??? example "注册可保存的坐标值"
 
