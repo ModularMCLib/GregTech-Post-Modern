@@ -136,7 +136,7 @@ public class GuiTextures {
             "gtpm:textures/gui/base/clipboard_paper_background.png");
     public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new OreTexture("title_bar_background", 16, 3);
 
-    public static final ResourceTexture DISPLAY = new ResourceTexture("gtpm:textures/gui/base/display.png");
+    public static final ResourceTexture DISPLAY = new ResourceTexture("gtpm:textures/gui/ore/screen.png");
     public static final SteamTexture DISPLAY_STEAM = SteamTexture.fullImage("gtpm:textures/gui/base/display_%s.png");
     public static final ResourceTexture BLANK = new ResourceBorderTexture("gtpm:textures/gui/base/blank.png", 1, 1, 0,
             0);
@@ -619,7 +619,7 @@ public class GuiTextures {
             "gtpm:textures/blocks/cover/cover_interface_machine_off_proxy.png");
     public static final ResourceTexture SCENE = new ResourceTexture("gtpm:textures/gui/widget/scene.png");
     public static final ResourceBorderTexture DISPLAY_FRAME = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/display_frame.png", 16, 16, 4, 4);
+            "gtpm:textures/gui/ore/screen_frame.png", 16, 16, 4, 4);
     public static final ResourceTexture INSUFFICIENT_INPUT = new ResourceTexture(
             "gtpm:textures/gui/base/indicator_no_energy.png");
     public static final ResourceBorderTexture ENERGY_BAR_BACKGROUND = new ResourceBorderTexture(

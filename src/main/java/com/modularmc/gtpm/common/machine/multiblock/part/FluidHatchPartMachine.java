@@ -331,7 +331,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
 
     private UIElement createSingleSlotGUI(Player player) {
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, 89, 63);
-        UITemplate.setBackgroundTexture(root, GuiTextures.BACKGROUND_INVERSE);
+        UITemplate.setBackgroundTexture(root, GuiTextures.DISPLAY_FRAME);
         root.addChild(new GTImageElement(4, 4, 81, 55, GuiTextures.DISPLAY));
 
         GTFluidSlotElement fluidSlot = createFluidSlot(player, 0, 67, 22);

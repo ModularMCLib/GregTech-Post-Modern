@@ -234,7 +234,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, getPageWidth(), getPageHeight());
-        root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
+        root.style(style -> style.backgroundTexture(GuiTextures.DISPLAY_FRAME));
 
         GTScrollerViewElement screen = new GTScrollerViewElement(4, 4, 182, 117);
         screen.style(style -> style.backgroundTexture(getScreenTexture()));
@@ -249,7 +249,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         GTLabelElement title = new GTLabelElement(4, 5, 174, 10,
                 getBlockState().getBlock().getDescriptionId(), true);
         title.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(0xFFE4EFF1)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
