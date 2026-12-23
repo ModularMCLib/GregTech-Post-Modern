@@ -7,7 +7,6 @@ import com.modularmc.gtpm.api.sync_system.serialization.FieldOps
 import com.modularmc.gtpm.api.sync_system.serialization.FieldStream
 
 import net.minecraft.core.HolderLookup
-import net.minecraft.nbt.NbtOps
 
 import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
@@ -25,11 +24,7 @@ object FieldSyncHandler {
 	fun serializeFieldData(registries: HolderLookup.Provider, holder: Any, field: FieldSyncData, writeClientFields: Boolean, fullSync: Boolean, readOnly: Boolean = false): Dynamic<*>? {
 		val value = field.handle.get(holder) ?: return null
 		val codec = codec(registries, holder, field, value, writeClientFields, fullSync, readOnly = readOnly)
-		if (writeClientFields) {
-			val ops = registries.createSerializationContext(FieldOps)
-			return Dynamic(ops, codec.encodeStart(ops, value).getOrThrow())
-		}
-		val ops = registries.createSerializationContext(NbtOps.INSTANCE)
+		val ops = registries.createSerializationContext(FieldOps)
 		return Dynamic(ops, codec.encodeStart(ops, value).getOrThrow())
 	}
 

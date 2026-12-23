@@ -1,10 +1,8 @@
 package com.modularmc.gtpm.api.sync_system.managed
 
-import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.sync_system.ClassSyncData
-import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.common.network.MachineObservers
 import com.modularmc.gtpm.common.network.MachineSyncBatch
 import com.modularmc.gtpm.common.network.packets.CPacketMachineSyncToServer
@@ -13,7 +11,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.NbtOps
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientGamePacketListener
@@ -37,8 +34,6 @@ import org.jetbrains.annotations.Nullable
 abstract class ManagedSyncBlockEntity :
 	BlockEntity,
 	ISyncManaged {
-	private val savedSyncDataKey = "${GTPM.MOD_ID}_sync_data"
-
 	private var dirty = false
 	private var syncRequested = true
 	private var lastSaveRequest = Long.MIN_VALUE
@@ -59,32 +54,16 @@ abstract class ManagedSyncBlockEntity :
 	final override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
 		lastSaveRequest = Long.MIN_VALUE
 		super.saveAdditional(tag, registries)
-		val savedData = getSyncDataHolder().serializeToSaveFieldData(registries)
-		if (!savedData.isEmpty()) {
-			tag.put(
-				savedSyncDataKey,
-				SyncFieldData.CODEC
-					.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), savedData)
-					.getOrThrow(),
-			)
-		}
+		getSyncDataHolder().saveFields(tag, registries)
 	}
 
 	/**
-	 * Loads BE data from world save.<br></br>
-	 * Override this to add logic for modifying saved data before it is loaded (e.g. for cross-version
-	 * compatibility).<br></br>
-	 * When overriding, `super.loadAdditional(tag, registries)` must be called **AFTER** any custom logic.
+	 * Loads the machine fields after the block entity has read its own data.
 	 */
 	@MustBeInvokedByOverriders
 	override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
 		super.loadAdditional(tag, registries)
-		if (tag.contains(savedSyncDataKey)) {
-			val savedData = SyncFieldData.CODEC
-				.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(savedSyncDataKey))
-				.getOrThrow()
-			getSyncDataHolder().deserializeFieldData(registries, savedData, false)
-		}
+		getSyncDataHolder().loadFields(tag, registries)
 	}
 
 	/**

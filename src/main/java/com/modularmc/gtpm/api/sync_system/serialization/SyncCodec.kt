@@ -3,10 +3,6 @@ package com.modularmc.gtpm.api.sync_system.serialization
 import com.modularmc.gtpm.api.sync_system.ClassSyncData
 import com.modularmc.gtpm.api.sync_system.FieldSyncData
 
-import net.minecraft.core.HolderLookup
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.NbtOps
-
 import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
@@ -23,15 +19,6 @@ internal class SyncCodec<T : Any>(private val factory: Supplier<T>) : Codec<T> {
 	companion object {
 		private val fields = object : ClassValue<List<Field>>() {
 			override fun computeValue(type: Class<*>): List<Field> = ClassSyncData.getClassData(type).getWorldSaveFields().map(::Field)
-		}
-
-		fun serializeNBT(value: Any, registries: HolderLookup.Provider): CompoundTag {
-			val ops = registries.createSerializationContext(NbtOps.INSTANCE)
-			return write(value, ops, ops.emptyMap()).getOrThrow() as CompoundTag
-		}
-
-		fun deserializeNBT(value: Any, registries: HolderLookup.Provider, tag: CompoundTag) {
-			read(value, registries.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow()
 		}
 
 		private fun <T : Any, D> read(value: T, ops: DynamicOps<D>, input: D): DataResult<T> = ops.getMap(input).flatMap { map ->

@@ -120,11 +120,10 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 		private val persisted = Codec.unboundedMap(ResourceLocation.CODEC, Codec.PASSTHROUGH.optionalFieldOf("value").codec())
 			.xmap(::SyncFieldData) { requireNotNull(it.stored) }
 
-		/** Saved maps retain their original format. Contextual codecs can also embed a packed child update. */
 		@JvmField
-		val CODEC: Codec<SyncFieldData> = Codec.either(persisted, Codec.BYTE_BUFFER).xmap(
-			{ data -> data.map({ it }, { buffer -> fromBytes(ByteArray(buffer.remaining()).also { buffer.duplicate().get(it) }) }) },
-			{ data -> if (data.stored != null) Either.left(data) else Either.right(ByteBuffer.wrap(data.toBytes())) },
+		val CODEC: Codec<SyncFieldData> = Codec.BYTE_BUFFER.xmap(
+			{ buffer -> fromBytes(ByteArray(buffer.remaining()).also { buffer.duplicate().get(it) }) },
+			{ data -> ByteBuffer.wrap(data.toBytes()) },
 		)
 
 		private val entries = ByteBufCodecs.map<RegistryFriendlyByteBuf, ResourceLocation, Optional<ByteArray>, Object2ObjectLinkedOpenHashMap<ResourceLocation, Optional<ByteArray>>>(
