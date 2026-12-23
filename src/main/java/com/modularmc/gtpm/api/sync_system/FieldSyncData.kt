@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
+import com.modularmc.gtpm.api.sync_system.serialization.CollectionDelta
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -86,8 +87,13 @@ class FieldSyncData internal constructor(
 		contextualCodec = FieldCodecs.getContextual(field.genericType)
 		type = TypeDeclaration(field.genericType)
 		if (hasSyncToClient || hasSyncBoth || hasSyncToServer) {
-			stream = FieldCodecs.network(field.genericType)
+			val network = FieldCodecs.network(field.genericType)
 			canDetach = FieldCodecs.canDetach(field.genericType)
+			stream = if (container && network != null && (hasSyncToClient || (hasSyncBoth && canDetach))) {
+				CollectionDelta.create(field.genericType, network) ?: network
+			} else {
+				network
+			}
 		}
 	}
 

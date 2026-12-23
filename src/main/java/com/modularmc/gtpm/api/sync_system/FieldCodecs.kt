@@ -58,6 +58,7 @@ import java.lang.reflect.Array as ReflectArray
 
 object FieldCodecs {
 	private val detached = ObjectOpenHashSet<Type>()
+	private val immutable = ConcurrentHashMap.newKeySet<Type>()
 	private data class Binding(val codec: Codec<*>, val stream: StreamCodec<in RegistryFriendlyByteBuf, *>?)
 
 	private val REGISTERED = ConcurrentHashMap<Type, Binding>()
@@ -85,6 +86,23 @@ object FieldCodecs {
 		Double::class.javaPrimitiveType!! to Double::class.javaObjectType,
 		Void.TYPE to Void::class.java,
 	)
+
+	/** Immutable values can be compared as elements even if their network codec needs the owning registry. */
+	@JvmStatic
+	fun <T> registerImmutable(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>) {
+		register(type, codec, stream)
+		immutable.add(type)
+	}
+
+	internal fun canCompare(type: Type): Boolean = canDetach(type) || isStableKey(type) || type == ItemStack::class.java || type == FluidStack::class.java
+
+	internal fun isStableKey(type: Type): Boolean {
+		val raw = Types.raw(type) ?: return false
+		return raw.isEnum || type in immutable || (!raw.isArray && !CollectionCodecs.isContainer(type) && canDetach(type))
+	}
+
+	/** Custom container bindings define their own semantics. Only derive patches for standard streams. */
+	internal fun supportsElements(type: Type, raw: Class<*>): Boolean = type in detached || (REGISTERED[type] == null && REGISTERED[raw] == null)
 
 	/** Only built-in values and containers made entirely of them can use their ordinary codec off-thread. */
 	internal fun canDetach(type: Type): Boolean {

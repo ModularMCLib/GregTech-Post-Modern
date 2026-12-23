@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.sync_system
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.sync_system.serialization.CollectionDelta
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 import com.modularmc.gtpm.api.sync_system.serialization.FieldStream
 
@@ -17,6 +18,10 @@ import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.ints.IntList
 import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongList
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap
+import it.unimi.dsi.fastutil.objects.Object2LongMap
+import it.unimi.dsi.fastutil.objects.Object2LongMaps
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
@@ -56,10 +61,15 @@ internal class SyncChanges {
 
 	fun encode(): SyncFieldData {
 		var changes: PackedFields? = null
+		var patches: ObjectOpenHashSet<ResourceLocation>? = null
 		for (field in fields) {
 			val value = field.value
-			if (!field.force && equalValues(field.previous, value)) continue
-			val bytes = when {
+			val encoded = when {
+				field.stream is CollectionDelta && field.previous != null && value != null ->
+					field.stream.changes(field.previous, value, RegistryAccess.EMPTY) ?: continue
+
+				!field.force && equalValues(field.previous, value) -> continue
+
 				value == null -> null
 
 				value is SyncChanges -> {
@@ -70,12 +80,18 @@ internal class SyncChanges {
 
 				field.stream != null -> FieldNetwork.encode(field.stream, value, RegistryAccess.EMPTY)
 
-				else -> value as ByteArray
+				else -> value
+			}
+			val bytes = if (encoded is CollectionDelta.Patch) {
+				(patches ?: ObjectOpenHashSet<ResourceLocation>().also { patches = it }).add(field.key)
+				encoded.bytes
+			} else {
+				encoded as ByteArray?
 			}
 			val entries = changes ?: PackedFields(fields.size).also { changes = it }
 			entries[field.key] = Optional.ofNullable(bytes)
 		}
-		return SyncFieldData.packed(changes ?: return SyncFieldData.EMPTY)
+		return SyncFieldData.packed(changes ?: return SyncFieldData.EMPTY, patches)
 	}
 
 	private fun prepare() {
@@ -129,6 +145,16 @@ internal class SyncChanges {
 			is Set<*> -> value.mapTo(ObjectOpenHashSet(value.size), ::detach)
 
 			is Collection<*> -> value.mapTo(ObjectArrayList(value.size), ::detach)
+
+			is Object2LongMap<*> -> {
+				val copy: Object2LongMap<Any?> = if (value is SequencedMap<*, *>) Object2LongLinkedOpenHashMap(value.size) else Object2LongOpenHashMap(value.size)
+				val entries = Object2LongMaps.fastIterator(value)
+				while (entries.hasNext()) {
+					val entry = entries.next()
+					copy.put(detach(entry.key), entry.longValue)
+				}
+				copy
+			}
 
 			is Map<*, *> -> {
 				val copy: Object2ObjectMap<Any?, Any?> = if (value is SequencedMap<*, *>) Object2ObjectLinkedOpenHashMap(value.size) else Object2ObjectOpenHashMap(value.size)

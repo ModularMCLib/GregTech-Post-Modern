@@ -127,6 +127,8 @@ object CollectionCodecs {
 		}
 	}
 
+	internal fun isReadOnly(current: Any): Boolean = JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)
+
 	/** Applies detached decoded contents while preserving the existing container's policies and references. */
 	@JvmStatic
 	fun update(current: Any, decoded: Any): Boolean {
@@ -136,7 +138,7 @@ object CollectionCodecs {
 			System.arraycopy(decoded, 0, current, 0, size)
 			return true
 		}
-		if (JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)) return false
+		if (isReadOnly(current)) return false
 		if (JavaCollections.isFixedSize(current)) {
 			@Suppress("UNCHECKED_CAST")
 			val target = current as MutableList<Any?>
