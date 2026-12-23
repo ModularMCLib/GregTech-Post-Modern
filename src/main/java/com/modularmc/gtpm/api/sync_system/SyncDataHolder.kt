@@ -201,31 +201,37 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val value = field.handle.get(holder)
 			val last = cachedClientValues[index]
 			val force = full || dirty?.get(index) == true
-			val codec = if (field.canDetach) FieldSyncHandler.ordinaryNetwork(field) else null
+			if (!force) {
+				if (value === last && (value == null || field.scalar)) continue
+				if (field.canDetach && !field.container && value == last) continue
+			}
 
 			@Suppress("UNCHECKED_CAST") // Typed by the field handle used above.
 			val contextual = field.contextualCodec as ContextualFieldCodec<Any>?
-			val container = value is Map<*, *> || value is Collection<*> || field.handle.varType().isArray
-			val empty = when (value) {
-				is Collection<*> -> value.isEmpty()
-				is Map<*, *> -> value.isEmpty()
-				else -> false
+			val managed = contextual === ISyncManaged.CODEC
+			if (!force && !managed && value === last && (value is Enum<*> || value is StateHolder<*, *> || contextual?.isImmutable() == true)) continue
+			val container = field.container || (!managed && (value is Map<*, *> || value is Collection<*>))
+			val empty = if (!container) {
+				false
+			} else {
+				when (value) {
+					is Collection<*> -> value.isEmpty()
+					is Map<*, *> -> value.isEmpty()
+					else -> false
+				}
 			}
-			if (!force) {
-				if (empty && last === EmptyContainer) continue
-				if (value === last && (value == null || value is Enum<*> || value is StateHolder<*, *> || contextual?.isImmutable() == true)) continue
-				if (codec != null && !container && value == last) continue
-			}
+			if (!force && empty && last === EmptyContainer) continue
 
+			val codec = if (field.canDetach) FieldSyncHandler.ordinaryNetwork(field) else null
 			val current: Any?
 			var required = force || value == null
-			val children = if (value != null && contextual != null && !container) contextual.indexedChildren(value) else null
+			val children = if (!managed && value != null && contextual != null && !container) contextual.indexedChildren(value) else null
 			when {
 				value == null -> current = null
 
 				codec != null -> current = SyncChanges.detach(value)
 
-				contextual === ISyncManaged.CODEC && value is ISyncManaged -> {
+				managed && value is ISyncManaged -> {
 					val child = value.getSyncDataHolder()
 					required = force || value !== last || child.isFullSyncPending()
 					current = child.capture(registries, required, readOnly) ?: if (required) SyncChanges() else continue

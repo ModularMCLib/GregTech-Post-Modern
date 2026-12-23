@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToServer
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.level.block.state.StateHolder
 
 import com.mojang.serialization.Codec
 import org.jetbrains.annotations.ApiStatus
@@ -61,6 +62,9 @@ class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val
 
 	internal var stream: StreamCodec<RegistryFriendlyByteBuf, Any>? = null
 		private set
+
+	internal val scalar = field.type.isPrimitive || field.type.isEnum || StateHolder::class.java.isAssignableFrom(field.type)
+	internal val container = field.type.isArray || Collection::class.java.isAssignableFrom(field.type) || Map::class.java.isAssignableFrom(field.type)
 
 	internal var canDetach = false
 		private set
