@@ -1,8 +1,11 @@
 package com.modularmc.gtpm.api.gui.texture;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.GuiTextures;
 
 import net.minecraft.resources.ResourceLocation;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Parses GTM-owned texture metadata emitted during the LDLib2 XML migration.
@@ -36,15 +39,29 @@ public final class GuiTextureMetadata {
     private static ResourceTexture parseResourceTexture(String value, String metadata) {
         var areaStart = value.lastIndexOf(SUB_TEXTURE_SEPARATOR);
         if (areaStart < 0) {
-            return new ResourceTexture(parseResourceLocation(value, metadata));
+            var location = parseResourceLocation(value, metadata);
+            var surface = machineSurface(location);
+            return surface != null ? surface : new ResourceTexture(location);
         }
         var location = parseResourceLocation(value.substring(0, areaStart), metadata);
         var area = parseArea(value.substring(areaStart + SUB_TEXTURE_SEPARATOR.length()), metadata);
         return new ResourceTexture(location, area[0], area[1], area[2], area[3]);
     }
 
+    private static @Nullable ResourceBorderTexture machineSurface(ResourceLocation location) {
+        if (location.equals(GuiTextures.SLOT.imageLocation)) return GuiTextures.SLOT.copy();
+        if (location.equals(GuiTextures.FLUID_SLOT.imageLocation)) return GuiTextures.FLUID_SLOT.copy();
+        if (location.equals(GuiTextures.BACKGROUND.imageLocation)) return GuiTextures.BACKGROUND.copy();
+        if (location.equals(GuiTextures.BACKGROUND_INVERSE.imageLocation)) return GuiTextures.BACKGROUND_INVERSE.copy();
+        if (location.equals(GuiTextures.TITLE_BAR_BACKGROUND.imageLocation))
+            return GuiTextures.TITLE_BAR_BACKGROUND.copy();
+        return null;
+    }
+
     private static ResourceBorderTexture parseBorderTexture(String value, String metadata) {
         var location = parseResourceLocation(value, metadata);
+        var surface = machineSurface(location);
+        if (surface != null) return surface;
         if (location.getPath().endsWith("slot.png") || location.getPath().endsWith("fluid_slot.png")) {
             return new ResourceBorderTexture(location.toString(), 18, 18, 1, 1);
         }

@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureGroup;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
+import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
@@ -125,18 +126,15 @@ public class GuiTextures {
             "gtpm:textures/gui/overlay/tool_wire_connect.png");
 
     // BASE TEXTURES
-    public static final ResourceBorderTexture BACKGROUND = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/background.png", 16, 16, 4, 4);
-    public static final ResourceBorderTexture BACKGROUND_INVERSE = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/background_inverse.png", 16, 16, 4, 4);
+    public static final ResourceBorderTexture BACKGROUND = new OreTexture("background", 16, 4);
+    public static final ResourceBorderTexture BACKGROUND_INVERSE = new OreTexture("background_inverse", 16, 1);
     public static final SteamTexture BACKGROUND_STEAM = SteamTexture
             .fullImage("gtpm:textures/gui/base/background_%s.png");
     public static final ResourceTexture CLIPBOARD_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/clipboard_background.png");
     public static final ResourceTexture CLIPBOARD_PAPER_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/clipboard_paper_background.png");
-    public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/title_bar_background.png", 16, 16, 4, 4);
+    public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new OreTexture("title_bar_background", 16, 3);
 
     public static final ResourceTexture DISPLAY = new ResourceTexture("gtpm:textures/gui/base/display.png");
     public static final SteamTexture DISPLAY_STEAM = SteamTexture.fullImage("gtpm:textures/gui/base/display_%s.png");
@@ -144,14 +142,12 @@ public class GuiTextures {
             0);
     public static final ResourceTexture BLANK_TRANSPARENT = new ResourceBorderTexture(
             "gtpm:textures/gui/base/blank_transparent.png", 1, 1, 0, 0);
-    public static final ResourceBorderTexture FLUID_SLOT = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/fluid_slot.png", 18, 18, 1, 1);
+    public static final ResourceBorderTexture FLUID_SLOT = new OreTexture("fluid_slot", 18, 1);
     public static final ResourceTexture FLUID_TANK_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_background.png");
     public static final ResourceTexture FLUID_TANK_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_overlay.png");
-    public static final ResourceBorderTexture SLOT = new ResourceBorderTexture("gtpm:textures/gui/base/slot.png", 18,
-            18, 1, 1);
+    public static final ResourceBorderTexture SLOT = new OreTexture("slot", 18, 1);
     public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(
             "gtpm:textures/gui/base/slot_dark.png", 18,
             18, 1, 1);

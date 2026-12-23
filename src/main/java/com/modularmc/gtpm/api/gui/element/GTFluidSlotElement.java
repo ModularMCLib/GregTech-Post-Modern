@@ -92,6 +92,8 @@ public class GTFluidSlotElement extends FluidSlot {
         getStyle().backgroundTexture(IGuiTexture.EMPTY);
         getSlotStyle().fillDirection(FillDirection.DOWN_TO_UP);
         amountLabel.addClass("__gtm-fluid-slot_amount-label__");
+        amountLabel.getStyle().backgroundTexture(IGuiTexture.EMPTY);
+        amountLabel.textStyle(style -> style.textColor(-1).textShadow(true));
         amountLabel.setVisible(false);
     }
 
