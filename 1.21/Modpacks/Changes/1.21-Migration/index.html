@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3260,7 +3260,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        保存、同步与交互
+        机器与制造组件
       
     </span>
   </a>
@@ -3269,6 +3269,17 @@
       
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        保存、同步与交互
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         开发环境
@@ -4489,7 +4500,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        保存、同步与交互
+        机器与制造组件
       
     </span>
   </a>
@@ -4498,6 +4509,17 @@
       
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        保存、同步与交互
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         开发环境
@@ -4605,16 +4627,30 @@
 </tr>
 <tr>
 <td>请求光学算力的机器代码</td>
-<td>使用 <code>ComputationPort</code>、<code>ComputationProducer</code>、<code>ComputationConsumer</code> 与对应 trait。研究站从网络取得 CWU，装配线通过数据访问接口查询研究 ID。</td>
+<td><code>CAPABILITY_COMPUTATION_PROVIDER</code> 保留按面访问。<code>requestCWUt(long, boolean)</code> 从当刻未分配的算力中取用，模拟请求不会扣量。去掉了调用者传入的已访问列表。端口通过 <code>CAPABILITY_COMPUTATION_PORT</code> 参与组网。</td>
+</tr>
+<tr>
+<td>提供或使用算力的机器</td>
+<td><code>ComputationProducer</code> 提供 <code>long</code> 供给量。<code>ComputationConsumer</code> 分两轮处理最低需求和加速。单方块配方类型使用 <code>setMaxSize</code> 为 <code>CWURecipeCapability.CAP</code> 声明输入或输出，机器据此创建算力端口。</td>
+</tr>
+<tr>
+<td>研究站配方</td>
+<td>使用 <code>CWUt(long)</code> 和 <code>totalCWU(long)</code>，或在研究构建器中调用 <code>CWUt(long, long)</code>。累计工作量使用独立的 <code>total_cwu</code> 数据，<code>RecipeJob</code> 保存实际进度与总量。扫描仪时长仍使用整数 Tick。</td>
 </tr>
 </tbody>
 </table>
 <p><a href="../../../Development/Recipe-Logic/Recipe-Logic/">配方运行</a> · <a href="../../../Development/Recipe-Logic/Custom-Ingredient/">自定义配方能力</a> · <a href="../../../Gameplay/Electricity/Computation/">算力与装配线研究</a></p>
-<h2 id="_2">保存、同步与交互</h2>
+<h2 id="_2">机器与制造组件</h2>
+<p>机器、方块、物品和覆盖板直接注册各自定义的完整电压档位。整合包可以移除极高电压配置，附属模组也可以移除 <code>requiresHighTier()</code> 和 <code>GTCEuAPI.isHighTier()</code> 的分支。使用旧接口构建的附属模组需要调整源码并重新编译。</p>
+<p><code>GTCraftingComponents</code> 中的马达、泵、活塞、传送带、机械臂、发射器、传感器和力场发生器已覆盖 LV 至 MAX。MAX 泵、传送带和机械臂同样可以安装为覆盖板。制作这些高阶部件的配方由整合包或附属模组提供。</p>
+<p>并行上限、实际并行、批处理倍率、子刻并行和加工线程数使用 <code>long</code>。自定义能力和配方修改器应把数量保留到最终交付，物品槽或流体罐只接收本次能容纳的部分。配方机器默认使用一条线程。直接实现 <code>IRecipeLogicMachine</code> 需要提供 <code>getMaxThreads()</code> 和 <code>getMaxParallels()</code>。单方块可实现 <code>IRecipeLogicMachine.SingleBlock</code> 继承两个默认值。超频预设和亚刻开关移至机型的 <code>getOverclock()</code>。<code>OverclockingLogic</code> 改为不可变配置，常规加工使用 <code>PROCESSING</code>，带批处理的机型使用 <code>BATCH_PROCESSING</code>。多方块可覆写这两个方法，<code>super</code> 返回仓室提供的额度。额外任务按需创建，统一搜索后分配。详见<a href="../../../Development/General-Topics/Overclocking-And-Parallel-Logic/">超频与并行</a>。</p>
+<h2 id="_3">保存、同步与交互</h2>
 <p>在自定义存档读取与 GameTest 结构模板中使用 <code>gtpm_sync_data</code>，字段值用当前 Codec 编码。需要保存在掉落机器上的字段使用 <code>@ItemSave</code>，持有物品的状态通过 <code>ItemSyncHolder</code> 存入 <code>gtpm:item_data</code>。机器记忆卡通过独立配置组件传递 <code>SyncFieldData</code>。</p>
 <p>把直接使用旧 LDLib 同步、旧字段转换器或界面专用动作包的调用迁到字段注解与 Codec。使用 <code>@SyncBoth</code> 表示可编辑设置，使用方法 RPC 表示一次性操作。 <a href="../../../Development/Data-Sync-System/Migrating-From-LDLib-SyncData/">同步迁移</a> · <a href="../../../Development/Data-Sync-System/RPC/">RPC</a></p>
-<p>当前分支使用网络协议 <code>26.11.3</code>。联机时客户端与服务端使用协议匹配的 GTPM 版本。旧终端的绑定和逐机选项由当前终端的持久字段替代，进入游戏后重新绑定主机并设置搭建选项。 <a href="../../../Gameplay/Multiblocks/">终端玩法</a></p>
-<h2 id="_3">开发环境</h2>
+<p>Jade 提示只读取机器已同步的字段时，继承 <code>MachineTraitProvider&lt;T&gt;</code> 并仅在客户端注册。<code>getTrait(block)</code> 在目标缺少该特性时返回 <code>null</code>。原来通过 <code>write</code> 补充服务端数据的提供器改为继承 <code>MachineTraitProvider.WithServerData&lt;T, D&gt;</code>，在两端注册，并将实际标签类型传给父类构造器，例如 <code>super(uid, type, CompoundTag.class)</code>。</p>
+<p>当前分支使用网络协议 <code>26.12.21</code>。机器运行字段、算力和并行设置的数据格式已经变化，客户端与服务端需同时更新。升级存档前先完成正在加工和等待出料的任务，并备份世界。此版本未提供旧运行状态的迁移逻辑。</p>
+<p>旧终端的绑定和逐机选项由当前终端的持久字段替代，进入游戏后重新绑定主机并设置搭建选项。 <a href="../../../Gameplay/Multiblocks/">终端玩法</a></p>
+<h2 id="_4">开发环境</h2>
 <p>构建使用 Java 21 和 Gradle Wrapper 9.9.1。当前分支的开发运行配置使用 NeoForge 21.1.265 与 LDLib2 2.2.44。测试配方和夹具通过独立的 GameTest 入口加载。 <a href="../../../Development/General-Topics/Development-Environment/">开发运行环境</a></p>
 
 

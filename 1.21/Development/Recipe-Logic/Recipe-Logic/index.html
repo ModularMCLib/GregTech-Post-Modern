@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4280,6 +4280,17 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
+        选择机器运行方式
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         运行流程
       
     </span>
@@ -4425,6 +4436,17 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
+        选择机器运行方式
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         运行流程
       
     </span>
@@ -4487,14 +4509,49 @@
 </tr>
 </tbody>
 </table>
-<p><code>GTRecipeDefinition.toRuntime()</code> 复制能力内容和可变配方数据。查看器、配方 ID 和研究数据查询使用定义。修改超频、并行或执行字段时操作运行时配方。<code>GTRecipeBuilder.buildDefinition()</code> 生成定义，<code>save(RecipeOutput)</code> 导出定义；<code>build()</code> 提供运行时配方。</p>
-<p>输入、输出、每刻输入和每刻输出均使用 <code>ContentListMap</code>，按 <code>RecipeCapability</code> 键访问。内置能力包括物品、流体、EU 与 CWU。EU 能力保存 <code>Long</code> 总量，配方等级用独立的 <code>tier</code> 表示。<code>RecipeHandlerGroup</code> 和 <code>RecipeHandlerList</code> 决定参与匹配和执行的处理器组合。</p>
-<h2 id="_2">运行流程</h2>
+<p><code>GTRecipeBuilder.buildDefinition()</code> 生成定义，<code>save(RecipeOutput)</code> 导出定义，<code>build()</code> 提供运行时配方。查看器、配方 ID 和研究数据查询使用定义。<code>GTRecipeDefinition.toRuntime()</code> 为每个任务创建独立的执行状态，未修改的能力内容按只读约定共享。修改器只替换发生变化的表和列表。</p>
+<p>一次性输入、一次性输出、每刻输入和每刻输出都按 <code>RecipeCapability</code> 实例查找，表类型为 <code>Reference2ObjectMap&lt;RecipeCapability&lt;?&gt;, List&lt;Content&gt;&gt;</code>。内置能力包括物品、流体、EU 和 CWU。EU 用 <code>long</code> 记录总量，<code>tier</code> 表示配方等级。</p>
+<h2 id="_2">选择机器运行方式</h2>
+<table>
+<thead>
+<tr>
+<th>需求</th>
+<th>注册入口</th>
+<th>状态归属</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常规配方加工</td>
+<td>配置配方类型和修改器</td>
+<td>默认的 <code>RecipeLogic</code></td>
+</tr>
+<tr>
+<td>定时刷新或周期性消耗</td>
+<td><code>workProgram(机器类型, 程序)</code></td>
+<td><code>PeriodicWorkLogic</code> 维护进度、等待和唤醒</td>
+</tr>
+<tr>
+<td>自定义整套执行逻辑</td>
+<td><code>recipeLogic(工厂)</code></td>
+<td>工厂为每台机器创建一个新的 <code>RecipeLogic</code> 实例</td>
+</tr>
+</tbody>
+</table>
+<p>常规配方加工默认使用 1 条线程。主机通过 <code>getMaxThreads()</code> 或超线程仓提供额外额度，所有线程共用一个 <code>RecipeLogic</code>。配置示例见<a href="../../General-Topics/Overclocking-And-Parallel-Logic/#recipe-threads">独立加工线程</a>。</p>
+<p>周期程序可以在多台机器间共享，实例状态留在主机或 trait 上。使用项目的 <code>@SaveField</code> 保存状态，通过 <code>@SyncToClient</code> 同步显示字段。玩家可修改的双向字段使用 <code>@SyncBoth</code>，在服务端处理取值范围和变更通知。</p>
+<details class="example">
+<summary>中央监控按机器等级设置刷新周期</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">builder</span><span class="p">.</span><span class="na">workProgram</span><span class="p">(</span><span class="n">CentralMonitorMachine</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">CentralMonitorProgram</span><span class="p">.</span><span class="na">INSTANCE</span><span class="p">);</span>
+</code></pre></div>
+<p><code>CentralMonitorProgram.duration</code> 返回周期长度，<code>step</code> 每个工作刻执行一次。能源不足时返回 <code>WAIT</code>，成功扣能后返回 <code>ADVANCE</code>。最后一个工作刻刷新模块并返回 <code>COMPLETE</code>。需要放弃当前周期时可返回 <code>INTERRUPT</code>。设置 <code>retryTicks</code> 为 0 时，程序要安排库存或端口变化等唤醒信号。</p>
+</details>
+<h2 id="_3">运行流程</h2>
 <ol>
-<li><code>RecipeLogic</code> 重用可运行的上一条配方，或者根据机器提供的输入查询候选。</li>
-<li><code>IRecipeLogicMachine.fullModifyRecipe</code> 应用机器的运行时修改器，再检查条件与输入输出。通过检查后消耗开始输入，进入工作状态。</li>
+<li>单线程机器可以重新匹配上一条配方。需要搜索时，<code>RecipeSearch</code> 为整机打开一次配方索引，逐个绑定输入路径。</li>
+<li><code>IRecipeLogicMachine.fullModifyRecipe</code> 应用机器的运行时修改器，再检查条件与输入输出。<code>RecipeLogic</code> 将匹配结果依次交给空闲线程，成功扣料后由 <code>RecipeJob</code> 保存进度和出料余量。</li>
 <li>每次工作 Tick 检查动态条件和每刻 I/O。成功后增加进度，失败时记录 <code>ActionResult</code> 的原因并进入等待。</li>
-<li>到达目标进度后发送一次性输出。输出受阻时保留待完成状态。输出成功后，根据当前条件和修改器开始下一轮或回到空闲。</li>
+<li>到达目标进度后交付一次性产物。若出口在运行中被占用，机器保存已抽取、尚未交付的余量。交付完成后再开始下一轮或回到空闲。</li>
 </ol>
 <p>通用机器界面和 Jade 从 <code>IWorkLogicMachine</code> 读取状态。需要查看当前配方、匹配失败原因和配方处理器时使用 <code>IRecipeLogicMachine</code>。 <a href="../Recipe-Searching/">配方搜索</a> · <a href="../Recipe-Execution/">配方执行</a></p>
 

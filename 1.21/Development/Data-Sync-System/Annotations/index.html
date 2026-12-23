@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4095,6 +4095,17 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
+        声明约定
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         同步回调
       
     </span>
@@ -4425,6 +4436,17 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
+        声明约定
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         同步回调
       
     </span>
@@ -4495,8 +4517,12 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_2">同步回调</h2>
-<p><code>@ClientFieldChangeListener(fieldName = {...})</code> 标记客户端无参数方法。任一指定字段在客户端变化后调用一次，多个字段同批变化时合并调用。</p>
+<h2 id="_2">声明约定</h2>
+<p>只标注实例字段。每个字段按需要选用 <code>@SyncToClient</code>、<code>@SyncToServer</code>、<code>@SyncBoth</code> 中的一种，持久化注解可以叠加。同一存档或传输方向内，字段键在整个继承层次中必须唯一。</p>
+<p>客户端可提交的字段必须能写入。需要保留引用的集合应预先创建并支持原地更新。回调与目标字段在同一个类中声明，使用字段名绑定，即使指定了 <code>nbtKey</code> 也一样。子类继承父类的绑定。</p>
+<h2 id="_3">同步回调</h2>
+<p><code>@ClientFieldChangeListener(fieldName = {...})</code> 标记客户端无参数、返回 <code>void</code> 的实例方法。仅监听向客户端同步的字段。系统按变化字段调用，同一批内多个目标变化时可能调用多次。</p>
+<p>每个字段最多绑定一个服务端规范化方法和一个服务端变更监听器。两者均为实例方法。</p>
 <p><code>@ServerFieldChangeListener(fieldName = {...})</code> 用于 <code>@SyncToServer</code> 或 <code>@SyncBoth</code>。服务端成功应用整批更新后执行。监听方法返回 <code>void</code>，可无参数，或接收两个与字段类型完全一致的参数，依次为旧值和新值。带参数的方法可以监听同类型字段。</p>
 <p><code>@ServerFieldNormalizer(fieldName = {...})</code> 用于 <code>@SyncBoth</code>。方法接收解码后的客户端候选值，返回服务端采用的同类型值。规范化在应用更新前运行，保持纯函数。抛出异常会拒绝整批更新，规范化后的值会随双向同步回到客户端。</p>
 <details class="example">

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -740,6 +740,17 @@
     <span class="md-ellipsis">
       
         路由算力
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        转发研究数据
       
     </span>
   </a>
@@ -4454,6 +4465,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        转发研究数据
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4494,7 +4516,11 @@
 </ol>
 <h2 id="_3">路由算力</h2>
 <p>单组 HPCA 可直接向研究站供给算力。网络交换机可汇集多个来源并把算力分配给多个目标。HPCA 通过交换机桥接时需要桥接组件，交换机也需要供电。算力仓的方向和端口类型决定相邻方块或光缆能否形成连接。</p>
-<p>网络每刻先分配消费端的最低需求，再用剩余算力满足额外需求。研究站界面显示供给能力和当前进度，便于区分接线、供电和最低算力不足。</p>
+<p>网络每刻先按顺序满足各任务的最低需求。剩余算力不足以启动某个任务时，该任务等待，后面的任务仍可分配。最低需求分配完毕后，余量用于加速已经达到门槛的研究。通过多个仓接入同一来源不会增加供给。</p>
+<p>例如网络每刻提供 60 CWU，三份研究依次至少需要 70、30 和 20 CWU。第一份等待，第二份和第三份先取得 30 和 20 CWU。假设第二份还需要足够多的算力，剩余的 10 CWU 会分给它，最终三份研究分别获得 0、40 和 20 CWU。</p>
+<h2 id="_4">转发研究数据</h2>
+<p>光学数据按发送端到接收端的方向传递。可以把银行 A 的发送仓接到银行 B 的接收仓，再从银行 B 的发送仓接到装配线。收发仓的正面应朝向连接的光缆，直接相邻时应让两个正面相对。</p>
+<p>整条路径上的银行都要通电。中间银行停机或光缆断开后，装配线无法再通过该路径取得上游研究。若仍有其他通路，研究继续可用。恢复连接或供电后，等待中的机器会重新搜索配方。多条路径通向同一来源时，来源只计一次。</p>
 <p>算力使用算力数据仓，研究数据使用光学数据仓。两者均可通过光缆传输。 <a href="../../../Modpacks/Recipes/Adding-and-Removing-Recipes/">配方与研究定义</a></p>
 
 

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3971,6 +3971,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        控制仓档位
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        机器自带并行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recipe-threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        独立加工线程
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4454,6 +4487,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        控制仓档位
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        机器自带并行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recipe-threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        独立加工线程
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4485,18 +4551,191 @@
 <h1 id="_1">超频与并行</h1>
 <p>机器在 <code>IRecipeLogicMachine.fullModifyRecipe</code> 中为运行时配方应用修改器。<code>GTRecipe</code> 的 <code>tier</code> 表示配方等级，<code>getInputEUt()</code> 和 <code>getOutputEUt()</code> 返回每刻总用电量和发电量。</p>
 <h2 id="_2">电力超频</h2>
-<p>机器定义可以使用 <code>GTRecipeModifiers.OC_NON_PERFECT</code>、<code>OC_PERFECT</code> 或相应的子刻版本。修改器根据 <code>IOverclockMachine.getOverclockVoltage()</code> 与配方用量计算超频。机器等级电压由 <code>ITieredMachine.getTierVoltage()</code> 提供。</p>
+<p>超频参数由机器的 <code>getOverclock()</code> 提供。每个机型共用一份不可变配置，配方运行时只读取本次可用的电压和物料。超频档数仍受机器等级、配方等级、玩家选定电压以及其他线程已占用的功率限制。</p>
+<table>
+<thead>
+<tr>
+<th><code>OverclockingLogic</code> 预设</th>
+<th style="text-align: right;">每档功耗</th>
+<th style="text-align: right;">每档速度</th>
+<th style="text-align: right;">允许亚刻时每档增加的倍率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LOSSY</code> 有损</td>
+<td style="text-align: right;">×4</td>
+<td style="text-align: right;">×2</td>
+<td style="text-align: right;">×2</td>
+</tr>
+<tr>
+<td><code>PERFECT</code> 无损</td>
+<td style="text-align: right;">×4</td>
+<td style="text-align: right;">×4</td>
+<td style="text-align: right;">×4</td>
+</tr>
+<tr>
+<td><code>HIGH_LOSS</code> 超损</td>
+<td style="text-align: right;">×8</td>
+<td style="text-align: right;">×2</td>
+<td style="text-align: right;">×2</td>
+</tr>
+</tbody>
+</table>
+<p>默认在 1 Tick 停止。普通电力单方块 <code>SimpleTieredMachine</code> 和 <code>ProcessingMultiblockMachine</code> 系列使用 <code>LOSSY_SUBTICK</code>。大型化学反应釜使用 <code>PERFECT_SUBTICK</code>。装配线和工业熔炉保留 1 Tick 下限。电力高炉按温差决定有多少档无损超频。</p>
+<details class="example">
+<summary>让一个机型使用超损超频，并允许亚刻并行</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">MachineFactory</span><span class="w"> </span><span class="n">FACTORY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MachineFactory</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">        </span><span class="nl">MyReactor</span><span class="p">::</span><span class="k">new</span><span class="p">,</span><span class="w"> </span><span class="n">OverclockingLogic</span><span class="p">.</span><span class="na">HIGH_LOSS</span><span class="p">.</span><span class="na">withSubtick</span><span class="p">());</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nd">@Override</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kd">public</span><span class="w"> </span><span class="n">OverclockingLogic</span><span class="w"> </span><span class="nf">getOverclock</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">FACTORY</span><span class="p">.</span><span class="na">overclock</span><span class="p">();</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>注册这个多方块时传入 <code>MyReactor.FACTORY</code>。构造方法和超频参数都放在机型类里，注册时直接生成提示。子类沿用相同规则时可以写 <code>MyReactor.FACTORY.withConstructor(MyOtherReactor::new)</code>。</p>
+<p>也可以使用 <code>new OverclockingLogic(8, 3, false)</code> 让每档耗电变成 8 倍、速度变成 3 倍，在 1 Tick 停止。两个倍率使用正整数。配置放在机型的静态常量中。</p>
+</details>
 <p>发电配方以 <code>getOutputEUt()</code> 读取每刻产出。大型燃烧引擎的燃料显示使用当前运行配方中的实际输入。尚未运行但已经找到候选时，才按机器可用发电电压预估并行消耗。</p>
 <h2 id="_3">并行与批处理</h2>
-<p>机器可通过 <code>GTRecipeModifiers.PARALLEL_HATCH</code> 采用可用并行仓的设置，并通过 <code>BATCH_MODE</code> 使用批处理。<code>ParallelLogic</code> 根据可用输入、输出容量及机器条件限制实际并行数量。自定义修改器要同时记录并行数量和修改对应能力的内容。<code>parallels</code>、<code>batchParallels</code> 和 <code>subtickParallels</code> 用于保存并行信息，具体用量由内容修改器处理。</p>
+<p>默认的 <code>GTRecipeModifiers.PROCESSING</code> 先应用普通并行，再按机器自身的规则超频。<code>BATCH_PROCESSING</code> 在这两步之后应用已有的批处理逻辑。<code>CLEAN_BATCH_PROCESSING</code> 在加工前额外检查环境。</p>
+<p>例如，普通并行设为 8，配方已经达到 1 Tick，机器还能进行两档有损超频。物料和功率充足时，<code>parallels</code> 为 8，<code>subtickParallels</code> 为 4，未开启批处理时共加工 32 份。控制面板仍显示 8。若物料只够加工 24 份，亚刻并行退到上一整档，实际加工 16 份并按该档扣电。亚刻倍率不会写回并行控制仓或主机设置。</p>
+<p><code>GTRecipe.getTotalRuns()</code> 合计普通并行、亚刻并行和批处理倍率。物料随对应的修改器缩放一次。自定义修改器应同时更新实际用量与倍率。</p>
+<h2 id="_4">控制仓档位</h2>
+<p>普通并行控制仓限制每条任务的并行数，从 IV 的 4 并行开始，每升一档上限变为原来的 4 倍。超线程仓决定机器同时推进的任务数，从 UV 的 4 条线程开始，每升一档线程数翻倍。</p>
+<table>
+<thead>
+<tr>
+<th>电压</th>
+<th style="text-align: right;">普通并行控制仓上限</th>
+<th style="text-align: right;">超线程仓线程上限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IV</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>LuV</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>ZPM</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>UV</td>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>UHV</td>
+<td style="text-align: right;">1,024</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td>UEV</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr>
+<td>UIV</td>
+<td style="text-align: right;">16,384</td>
+<td style="text-align: right;">32</td>
+</tr>
+<tr>
+<td>UXV</td>
+<td style="text-align: right;">65,536</td>
+<td style="text-align: right;">64</td>
+</tr>
+<tr>
+<td>OpV</td>
+<td style="text-align: right;">262,144</td>
+<td style="text-align: right;">128</td>
+</tr>
+<tr>
+<td>MAX</td>
+<td style="text-align: right;">1,048,576</td>
+<td style="text-align: right;">256</td>
+</tr>
+</tbody>
+</table>
+<p>并行控制仓和超线程仓都在页面中央设置数量，默认取当前档位上限，最小值是 1。可以直接输入数值，也可以使用左右按钮。单击调整 1，按住 <code>Shift</code> 调整 8，按住 <code>Ctrl</code> 调整 64，同时按住两个键调整 512。</p>
+<p>无限并行控制仓 <code>gtpm:infinite_parallel_hatch</code> 使用 MAX 外壳，提供 <code>PartAbility.PARALLEL_HATCH</code>，上限为 <code>9,007,199,254,740,991</code>。输入数量、输出容量和功率仍会限制每次实际启动的并行数。并行上限、线程数和实际运行倍率使用 <code>long</code>，可通过 <code>GTRecipe.getTotalRuns()</code> 读取并行、子刻并行与批处理的总倍率。</p>
+<h2 id="_5">机器自带并行</h2>
+<p>加工机器在 <code>IRecipeLogicMachine</code> 中提供 <code>getMaxParallels()</code> 和 <code>getMaxThreads()</code>。电力和蒸汽单方块共用 <code>SingleBlock</code> 的默认值 1。多方块从控制仓读取设置，无仓时同样返回 1。机型可以覆写任一方法，按等级或结构计算自己的上限。</p>
+<p>蒸汽碾磨机、蒸汽熔炼炉和工业熔炉在构造时通过 <code>attachPersistentTrait("parallel", new ParallelSetting())</code> 启用右下角设置。默认跟随硬件上限，手动设置从下一次启动生效。硬件降级会限制实际并行，恢复等级后仍沿用玩家的请求。发电机、大型燃烧引擎和大型涡轮按燃料与目标功率决定并行，不显示该设置。</p>
+<p>机器自身的等级在注册时通过 <code>.tier(tier)</code> 指定。实现 <code>ITieredMachine</code> 后，<code>getTier()</code> 默认读取机器定义，只有按压力等特殊规则定级的机型需要覆写。电力多方块可以通过 <code>getVoltageTier()</code> 读取供电等级。没有固定等级时，<code>getTier()</code> 跟随供电等级，显式注册的 ULV 仍为 0。</p>
+<p>采矿多方块继承 <code>MiningMultiblockMachine</code>。<code>getMiningTier()</code> 按总输入功率计算，最多比机型等级提高一档，<code>isMiningBoosted()</code> 表示当前是否升档。钻机的矿脉枯竭概率仍按 <code>getTier()</code> 计算。</p>
+<p>多方块主机通过 <code>getTier(StructureTier.COIL)</code> 读取主结构线圈，通过 <code>getTier(StructureTier.FILTER)</code> 读取过滤器。传入结构名可读取子结构，例如 <code>getTier("heater", StructureTier.COIL)</code>。没有匹配值时返回该类型的默认值。仅在安装模块后才生效的加成应使用 <code>findTier("heater", StructureTier.COIL)</code>，模块缺失或卸载时返回 <code>null</code>。服务端在结构成型回调中就能读取本次匹配结果。</p>
 <details class="example">
-<summary>给机器组合并行、超频与批处理</summary>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">builder</span><span class="p">.</span><span class="na">recipeModifiers</span><span class="p">(</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">        </span><span class="n">GTRecipeModifiers</span><span class="p">.</span><span class="na">PARALLEL_HATCH</span><span class="p">,</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="n">GTRecipeModifiers</span><span class="p">.</span><span class="na">OC_NON_PERFECT_SUBTICK</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="n">GTRecipeModifiers</span><span class="p">.</span><span class="na">BATCH_MODE</span><span class="p">);</span>
+<summary>工业熔炉按线圈等级决定每条线程的并行上限</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">MachineFactory</span><span class="w"> </span><span class="n">FACTORY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MachineFactory</span><span class="p">(</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">        </span><span class="nl">MultiSmelterMachine</span><span class="p">::</span><span class="k">new</span><span class="p">,</span><span class="w"> </span><span class="n">OverclockingLogic</span><span class="p">.</span><span class="na">LOSSY</span><span class="p">,</span><span class="w"> </span><span class="n">StructureTier</span><span class="p">.</span><span class="na">COIL</span><span class="p">.</span><span class="na">smelting</span><span class="p">.</span><span class="na">tips</span><span class="p">());</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nd">@Override</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kd">public</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">getMaxParallels</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">StructureTier</span><span class="p">.</span><span class="na">COIL</span><span class="p">.</span><span class="na">smelting</span><span class="p">.</span><span class="na">value</span><span class="p">(</span><span class="k">this</span><span class="p">);</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
 </code></pre></div>
 </details>
+<p>在 <code>CoilTier</code> 中，<code>effect(名称, 算法)</code> 绑定线圈数据，<code>.tips(...)</code> 声明主机提示，<code>.itemTips(...)</code> 使用同一算法的结果生成线圈物品提示。调用 <code>.register()</code> 后保存返回的 <code>TierEffect</code>。主机用 <code>value(this)</code> 直接读取效果，已经拿到线圈时可用 <code>valueOf(coil)</code>。物品按注册顺序显示各项效果，主机只显示自己选择的规则。</p>
+<p>例如 <code>StructureTier.COIL.smelting</code> 定义每级 32 并行。热解炉和裂化机分别使用 <code>GTRecipeModifiers.PYROLYSIS</code> 和 <code>GTRecipeModifiers.CRACKING</code>，修改器附带对应的线圈提示。</p>
+<details class="example">
+<summary>按附加结构的线圈等级增加线程</summary>
+<p>在机型注册时声明一次效果，将 <code>HEATER_THREADS.tips()</code> 传给主机工厂。指定 <code>.structure("heater")</code> 后，附加结构缺失或卸载时贡献为 0。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">TierEffect</span><span class="o">&lt;</span><span class="n">ICoilType</span><span class="o">&gt;</span><span class="w"> </span><span class="n">HEATER_THREADS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StructureTier</span><span class="p">.</span><span class="na">COIL</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">        </span><span class="p">.</span><span class="na">effect</span><span class="p">(</span><span class="s">"heater.threads"</span><span class="p">,</span><span class="w"> </span><span class="n">ICoilType</span><span class="p">::</span><span class="n">getLevel</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">        </span><span class="p">.</span><span class="na">structure</span><span class="p">(</span><span class="s">"heater"</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">        </span><span class="p">.</span><span class="na">tips</span><span class="p">((</span><span class="n">tips</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">tips</span><span class="p">.</span><span class="na">line</span><span class="p">(</span><span class="n">TipRole</span><span class="p">.</span><span class="na">BONUS</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">.</span><span class="na">line</span><span class="p">(</span><span class="n">lang</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">lang</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">                </span><span class="p">.</span><span class="na">source</span><span class="p">(</span><span class="s">"Each heater coil level adds one thread."</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">                </span><span class="p">.</span><span class="na">translation</span><span class="p">(</span><span class="n">MinecraftLocale</span><span class="p">.</span><span class="na">ZH_CN</span><span class="p">,</span><span class="w"> </span><span class="s">"加热模块的线圈每级增加 1 条线程。"</span><span class="p">))))</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">        </span><span class="p">.</span><span class="na">register</span><span class="p">();</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nd">@Override</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="kd">public</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">getMaxThreads</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">HEATER_THREADS</span><span class="p">.</span><span class="na">addTo</span><span class="p">(</span><span class="kd">super</span><span class="p">.</span><span class="na">getMaxThreads</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="p">);</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
+</code></pre></div>
+</details>
+<p>多方块的物品提示直接显示加工规则。结构允许的并行控制仓、超线程仓和激光输入、输出由候选位置决定，只有附属结构提供的能力会单独标明所需结构。按住 Shift 只补充主结构的尺寸。</p>
+<p><code>getConfiguredParallelLimit()</code> 返回本次可请求的上限。物料、输出空间和功率进一步限制可运行的份数。需要特殊耗时或耗能公式时覆写 <code>parallelModifier(recipe, parallels)</code>。工业熔炉以线圈的完整处理能力计算耗时，调低设置不会改变线圈性能。</p>
+<h2 id="recipe-threads">独立加工线程</h2>
+<div class="admonition warning inline end">
+<p class="admonition-title">现有机型默认单线程，结构尚未开放超线程仓</p>
+</div>
+<p>每条线程有自己的配方、进度、输入路径和待交付产物。服务器在同一个世界 Tick 内依次推进任务。线程数和单条配方并行数独立设置，整机共用库存与功率预算。例如，整机设置为 16 并行且安装了 UV 超线程仓，库存和功率充足时四条线程都能各运行 16 并行。若第一条线程用去 32 EU/t，整机预算为 48 EU/t，第二条线程只能使用余下的 16 EU/t。</p>
+<p>每台配方机器从 1 条线程开始。普通机器只持有第一份任务状态。线程额度增加时，整机先找可执行的配方，匹配成功后才分配额外任务。额度变化不会改变机器特性或 RPC 编号。</p>
+<details class="example">
+<summary>允许新多方块安装超线程仓</summary>
+<p>在允许安装舱室的位置加入 <code>PatternPredicate.hyperthreadHatch()</code> 作为可选匹配项。如果使用 JSON 结构，可将下面的对象放进该位置的候选列表。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"abilities"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hyperthread_hatch"</span><span class="p">,</span><span class="w"> </span><span class="nt">"maxCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<p>主机可覆写 <code>getMaxThreads()</code> 返回最终线程总数。<code>super.getMaxThreads()</code> 返回超线程仓的当前设置，无仓时为 1。用这个值可以保留仓室贡献、限制上限或计算主机自带的线程数。主结构和子结构成型、失效，或仓室设置变化时会重新计算。由机器自行更新的等级或模式发生变化时，调用 <code>getRecipeLogic().refreshThreads()</code> 唤醒空闲主机。计算发生在服务端，稳定运行期间不会每刻读取结构。</p>
+<details class="example">
+<summary>按附加结构的段数与等级增加线程</summary>
+<p>假设机型声明了名为 <code>processing</code> 的子结构，匹配时每个重复段记录一次 <code>section</code>，并在 <code>tier</code> 中写入等级。下面的公式让每段增加与等级相同的线程数。仓室提供 4 条、子结构有 3 段且等级为 2 时，总数为 10。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">TierEffect</span><span class="o">&lt;</span><span class="n">MultiblockControllerMachine</span><span class="o">&gt;</span><span class="w"> </span><span class="n">EXTRA_THREADS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TierEffect</span><span class="p">.</span><span class="na">whenFormed</span><span class="p">(</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">        </span><span class="s">"processing"</span><span class="p">,</span><span class="w"> </span><span class="n">facts</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="w"> </span><span class="n">facts</span><span class="p">.</span><span class="na">count</span><span class="p">(</span><span class="s">"section"</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">facts</span><span class="p">.</span><span class="na">getInt</span><span class="p">(</span><span class="s">"tier"</span><span class="p">),</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">        </span><span class="n">REGISTRATE</span><span class="p">.</span><span class="na">tips</span><span class="p">(</span><span class="s">"processing_threads"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">tips</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">tips</span><span class="p">.</span><span class="na">line</span><span class="p">(</span><span class="n">TipRole</span><span class="p">.</span><span class="na">BONUS</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">                </span><span class="n">text</span><span class="p">.</span><span class="na">line</span><span class="p">(</span><span class="n">lang</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">lang</span><span class="p">.</span><span class="na">source</span><span class="p">(</span><span class="s">"Each processing section adds one thread per tier."</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">                        </span><span class="p">.</span><span class="na">translation</span><span class="p">(</span><span class="n">MinecraftLocale</span><span class="p">.</span><span class="na">ZH_CN</span><span class="p">,</span><span class="w"> </span><span class="s">"加工结构每段每级增加 1 条线程。"</span><span class="p">)))));</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nd">@Override</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="kd">public</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">getMaxThreads</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">EXTRA_THREADS</span><span class="p">.</span><span class="na">addTo</span><span class="p">(</span><span class="kd">super</span><span class="p">.</span><span class="na">getMaxThreads</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="p">);</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">}</span>
+</code></pre></div>
+<p>将 <code>EXTRA_THREADS.tips()</code> 传给机型的 <code>MachineFactory</code>。子结构未成型时贡献为 0，<code>addTo</code> 保留仓室提供的额度，合计最多为 <code>Long.MAX_VALUE</code>。同样的规则可以在 <code>getMaxParallels()</code> 中使用。若机型直接决定总上限，可用 <code>value(this)</code> 读取结果，确保最终上限至少为 1。</p>
+</details>
+<p><code>RecipeLogic.threadCount()</code> 返回可开工的总额度，<code>allocatedThreads()</code> 返回实际持有的任务槽数。遍历时使用后者作为 <code>thread(index)</code> 的上界，索引从 0 开始。线程上限调低后，尚未完成的任务继续占用额度，超出的槽位在交付完成后回收。</p>
+<p>多方块未安装超线程仓时可覆写 <code>allowsDuplicatesWithoutHatch()</code> 允许重复配方。安装仓室时使用左下角的「允许重复配方」开关。默认关闭，同一类型和 ID 的配方只能占用一条线程。开启后，其他线程可以同时运行该配方。关闭重复不会中断已扣料的任务。</p>
+<p>主机材料列表按线程编号逐段排列。Jade 会把产物种类和组件一致、总时长相同、组内进度相差最多 1 Tick 的线程合成一条进度条，并显示 <code>#1 #3</code> 等编号。连续五条及以上的编号会缩写成 <code>#1–#8</code> 这样的范围。数量和产物排列顺序不影响合条。产物栏汇总所有线程的数量，概率产物按期望值显示。</p>
 <p><a href="../../Recipe-Logic/Recipe-Execution/">配方执行</a> · <a href="../../../Modpacks/Recipes/Custom-Recipe-Modifiers/">自定义修改器</a></p>
 
 

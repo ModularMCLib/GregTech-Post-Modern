@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4336,7 +4336,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        处理器契约
+        处理器与输入路径
       
     </span>
   </a>
@@ -4345,6 +4345,28 @@
       
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        概率与互斥组
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        出料与重试
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         一条配方的生命周期
@@ -4436,7 +4458,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        处理器契约
+        处理器与输入路径
       
     </span>
   </a>
@@ -4445,6 +4467,28 @@
       
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        概率与互斥组
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        出料与重试
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         一条配方的生命周期
@@ -4483,14 +4527,64 @@
 
 
 <h1 id="_1">配方执行</h1>
-<p><code>RecipeLogic</code> 按机器 Tick 驱动配方。开始、每刻处理和结束分别传入对应的 <code>ContentListMap</code>，由 <code>RecipeRunner</code> 与处理器执行输入输出。</p>
-<h2 id="_2">处理器契约</h2>
-<p><code>RecipeHandlerList</code> 汇集具有同一处理器组的能力处理器。每个处理器支持相应 <code>IO</code> 方向，接受该能力尚未处理的内容列表，并返回余量。空余量表示能力的内容已全部处理。<code>RecipeHandlerList</code> 从结果映射中移除已经清空的能力键。存在余量时，下一个可用处理器继续处理。</p>
-<p>处理器支持模拟与执行。模拟检查匹配、容量和消耗空间，执行才更新实际库存、流体或能量。输入余量会使当前组合失败。输出余量按机器的虚空设定判断能否丢弃。</p>
-<p>独立模式的输入总线先按组检查，<code>BYPASS_DISTINCT</code> 提供可与独立总线合用的能力。染色处理器按颜色选择，未染色处理器可参与颜色组。普通输出还会按处理器组优先级安排分配。</p>
-<h2 id="_3">一条配方的生命周期</h2>
+<p><code>RecipeLogic</code> 在世界主线程上按 Tick 驱动配方。<code>RecipeRunner</code> 处理开始、每刻和结束阶段的物料与能源。<code>RecipeDelivery</code> 跟踪每次交付剩下的产物。</p>
+<h2 id="_2">处理器与输入路径</h2>
+<p><code>RecipePorts</code> 在舱室绑定时按方向和能力建立索引。<code>RecipeHandlerList</code> 描述一组端口。处理器可以从工作列表移除已处理的请求，或用新的数量替换一项。共享的原料对象保持只读。模拟只检查能否完成，执行时才更新库存和能量。</p>
+<p>物料需求和产量用 <code>long</code> 表示。单个物品堆或流体堆仍受 NeoForge 的 <code>int</code> 接口限制，超过上限时由 <code>Content.amount()</code> 给出完整数量。实现 <code>BulkRecipeInput</code> 或 <code>BulkRecipeOutput</code> 的舱室按实际处理量返回余数。单项需求可以从一次模拟的余数计算并行上限，多项需求则在同一次模拟中竞争相同的槽位。</p>
+<p>样板总成查配方时为每种资源提供一个代表堆叠，扣料时直接使用对应样板槽的实际库存。ME 备货仓通过网络模拟与提取，多个输入命中同一槽时只计算一次可用库存。</p>
+<table>
+<thead>
+<tr>
+<th>输入来源</th>
+<th>可配合的物料</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未染色普通舱</td>
+<td>未染色的普通舱</td>
+</tr>
+<tr>
+<td>染色普通舱</td>
+<td>同色普通舱和未染色普通舱</td>
+</tr>
+<tr>
+<td>开启独立模式的普通舱</td>
+<td>该独立舱</td>
+</tr>
+<tr>
+<td>未染色样板总成或代理</td>
+<td>当前真实样板槽和所属总成的共享库存</td>
+</tr>
+<tr>
+<td>染色样板总成或代理</td>
+<td>当前真实样板槽、所属总成的共享库存、同色和未染色的普通舱</td>
+</tr>
+</tbody>
+</table>
+<p>普通舱参与共享的前提是未开启独立模式。总成和代理分别使用自身颜色。代理未染色时不继承本体颜色。即使同色，两个样板槽也不能拼料。同一个真实槽通过多个入口接入时，物料只计一次。公共能源仍可供各路径使用。</p>
+<h2 id="_3">概率与互斥组</h2>
+<p>物品按件、流体按 mB 计算概率输入和输出。小数量直接抽取，大数量按成功次数的分布采样。配方预检保留最大需求，实际执行才抽取数量。</p>
+<p>同一个输入或输出阶段的 <code>exclusiveGroup</code> 先按权重选组，再计算组内每项的数量。物品和流体共用组选择。一次性输入、一次性输出、每刻输入和每刻输出分别抽取。权重总和不足 10,000 时保留落空概率，超过 10,000 时按总权重分配。</p>
+<details class="example">
+<summary>一轮加工有一半概率不产生组内产物</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">builder</span><span class="p">.</span><span class="na">exclusiveGroup</span><span class="p">(</span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="n">group</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">group</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">        </span><span class="p">.</span><span class="na">outputItems</span><span class="p">(</span><span class="n">Items</span><span class="p">.</span><span class="na">IRON_INGOT</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="p">.</span><span class="na">chancedOutput</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">FluidStack</span><span class="p">(</span><span class="n">Fluids</span><span class="p">.</span><span class="na">LAVA</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">),</span><span class="w"> </span><span class="mi">5000</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="p">.</span><span class="na">exclusiveGroup</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span><span class="w"> </span><span class="n">group</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">group</span><span class="p">.</span><span class="na">outputItems</span><span class="p">(</span><span class="n">Items</span><span class="p">.</span><span class="na">COPPER_INGOT</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+</code></pre></div>
+<p>第一组有 30% 的机会选中。每次选中时给出一个铁锭，并对 1,000 mB 熔岩按 50% 计算，平均给出约 500 mB。第二组有 20% 的机会给出两个铜锭。剩余 50% 不选中任何组。输入组也可以组合物品和流体。</p>
+</details>
+<h2 id="_4">出料与重试</h2>
+<p>红色配方按红色 ME、红色普通仓、未染色 ME、未染色普通仓的顺序交付。普通仓保留过滤和容量检查，能放下多少就接收多少。同一流体先补仓内已有同种流体的罐，再用空罐。总量用 <code>long</code> 计算，可以跨罐和跨仓分摊。</p>
+<div class="admonition danger">
+<p class="admonition-title">ME 缓冲区溢出的部分会丢弃</p>
+<p>ME 出口只判断资源是否匹配，不检查剩余容量。同一次交付中，选中出口按资源及组件合并，单个键最多保留 <code>Long.MAX_VALUE</code>。超出的数量直接丢弃，不再转到第二个 ME 出口。</p>
+</div>
+<p>普通出口在加工中途被占用时，机器只保存待交付的余量。重试沿用已抽取的产物，已交付的部分不会再发送，已扣的每刻输入也不会再扣。启用虚空的能力按机器设置处理余量。</p>
+<h2 id="_5">一条配方的生命周期</h2>
 <ol>
-<li><code>checkMatchedRecipeAvailable</code> 应用 <code>fullModifyRecipe</code>，检查机器条件和各能力的输入输出。</li>
+<li><code>RecipeSearch</code> 对绑定了输入路径的候选应用 <code>fullModifyRecipe</code>，检查机器条件和各能力的输入输出。<code>RecipeLogic</code> 把匹配结果分给空闲线程。</li>
 <li><code>setupRecipe</code> 运行机器的 <code>beforeWorking</code> 钩子并消耗一次性输入。成功后设置持续时间和进度。</li>
 <li><code>handleRecipeWorking</code> 检查每刻条件，模拟并执行每刻输入与输出。处理成功后运行机器的 <code>onWorking</code> 钩子并更新进度。</li>
 <li><code>onRecipeFinish</code> 运行机器的 <code>afterWorking</code> 钩子并处理一次性输出。输出受阻时进入等待，收到足够输出空间后继续完成。有后续可运行配方时立即准备下一轮。</li>
