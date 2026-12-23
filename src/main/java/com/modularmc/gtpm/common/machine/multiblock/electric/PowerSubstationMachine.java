@@ -217,6 +217,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
             return;
         }
         energyBank.rebuild(batteries);
+        setChanged();
         this.passiveDrain = this.energyBank.getPassiveDrainPerTick();
 
         tickSubscription.updateSubscription();
@@ -284,6 +285,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
                         .drain(outputHatches.getEnergyCapacity() - outputHatches.getEnergyStored());
                 outputHatches.changeEnergy(energyDebanked);
                 netOutLastSec += energyDebanked;
+                if (energyBanked != 0 || energyPassiveDrained != 0 || energyDebanked != 0) setChanged();
             }
         }
     }

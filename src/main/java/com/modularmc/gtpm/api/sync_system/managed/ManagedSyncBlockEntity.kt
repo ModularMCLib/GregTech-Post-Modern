@@ -100,13 +100,9 @@ abstract class ManagedSyncBlockEntity :
 	}
 
 	final override fun onFieldWrite(sync: Boolean, persist: Boolean) {
-		val serverLevel = level as? ServerLevel ?: return
-		if (isRemoved) return
+		if (level !is ServerLevel || isRemoved) return
 		if (sync) getSyncDataHolder().requested = true
-		if (persist && lastSaveRequest != serverLevel.gameTime) {
-			lastSaveRequest = serverLevel.gameTime
-			setChanged()
-		}
+		if (persist) setChanged()
 	}
 
 	final override fun markAsChanged() {
@@ -116,7 +112,11 @@ abstract class ManagedSyncBlockEntity :
 
 	override fun setChanged() {
 		val serverLevel = level as? ServerLevel ?: return
-		serverLevel.chunkSource.getChunkNow(blockPos.x shr 4, blockPos.z shr 4)?.isUnsaved = true
+		val tick = serverLevel.gameTime
+		if (lastSaveRequest == tick) return
+		val chunk = serverLevel.chunkSource.getChunkNow(blockPos.x shr 4, blockPos.z shr 4) ?: return
+		chunk.isUnsaved = true
+		lastSaveRequest = tick
 	}
 
 	override fun setRemoved() {
