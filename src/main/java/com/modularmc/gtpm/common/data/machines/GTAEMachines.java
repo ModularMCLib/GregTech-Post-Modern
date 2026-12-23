@@ -4,10 +4,13 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
+import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.machines.tooltip.AEPartTooltips;
 import com.modularmc.gtpm.integration.ae2.machine.*;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
+
+import appeng.api.stacks.AEKey;
 
 import static com.modularmc.gtpm.api.GTValues.EV;
 import static com.modularmc.gtpm.api.GTValues.LuV;
@@ -112,5 +115,7 @@ public class GTAEMachines {
             .tips(AEPartTooltips.PATTERN_BUFFER_PROXY)
             .register();
 
-    public static void init() {}
+    public static void init() {
+        FieldCodecs.registerImmutable(AEKey.class, AEKey.CODEC, AEKey.STREAM_CODEC);
+    }
 }

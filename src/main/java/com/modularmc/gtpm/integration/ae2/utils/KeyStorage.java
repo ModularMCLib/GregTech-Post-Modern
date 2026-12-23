@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.integration.ae2.utils;
 
-import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.annotations.ClientFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -25,10 +24,6 @@ import java.util.Iterator;
 
 /** Ordered ME contents shared directly by the machine and its UI. */
 public class KeyStorage implements Iterable<Object2LongMap.Entry<AEKey>>, ISyncManaged {
-
-    static {
-        FieldCodecs.register(AEKey.class, AEKey.CODEC, AEKey.STREAM_CODEC);
-    }
 
     @SaveField
     @SyncToClient
