@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.gui.fancy.IFancyConfigurator;
 import com.modularmc.gtpm.api.gui.fancy.IFancyCustomMiddleClickAction;
 import com.modularmc.gtpm.api.gui.fancy.IFancyCustomMouseWheelAction;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IHasCircuitSlot;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
@@ -109,12 +110,12 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
     public UIElement createConfigurator() {
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, WIDTH, HEIGHT);
 
-        GTLabelElement label = new GTLabelElement(9, 8, 166, 10,
+        GTLabelElement label = new GTLabelElement((WIDTH - 166) / 2, 8, 166, 10,
                 "Programmed Circuit Configuration", false);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(OreTexture.textColor())
                 .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
+                .textAlignHorizontal(Horizontal.CENTER)
                 .textAlignVertical(Vertical.CENTER));
         root.addChild(label);
 
