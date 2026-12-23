@@ -17,6 +17,7 @@ import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.Nullable
 
 import java.lang.invoke.MethodHandle
+import java.lang.invoke.MethodType
 import java.lang.invoke.VarHandle
 import java.lang.reflect.Field
 
@@ -25,6 +26,11 @@ import java.lang.reflect.Field
  */
 @ApiStatus.Internal
 class FieldSyncData(field: Field, @JvmField val handle: VarHandle, @JvmField val changeListenerHandles: List<MethodHandle>, @JvmField @field:Nullable val serverNormalizerHandle: MethodHandle?, @JvmField @field:Nullable val serverChangeListenerHandle: MethodHandle?) {
+	// Adapt once per declared field instead of resolving the variable VarHandle signature on every read.
+	private val getter = handle.toMethodHandle(VarHandle.AccessMode.GET).asType(MethodType.genericMethodType(1))
+
+	internal fun read(owner: Any): Any? = getter.invokeExact(owner)
+
 	@JvmField
 	val fieldName: String = field.name
 

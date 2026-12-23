@@ -214,7 +214,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		val dirty = dirtySyncFields
 		for (index in clientFields.indices) {
 			val field = clientFields[index]
-			val value = field.handle.get(holder)
+			val value = field.read(holder)
 			val last = cachedClientValues[index]
 			val force = full || dirty?.get(index) == true
 			if (!force) {
