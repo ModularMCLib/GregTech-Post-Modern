@@ -57,6 +57,7 @@ public final class MachineSyncBatch {
     }
 
     public static void unwatch(ServerPlayer player, ServerLevel level, ChunkPos chunk) {
+        MachineObservers.clear();
         var batch = PENDING.get().get(player);
         if (batch != null && batch.level == level) {
             batch.machines.removeIf(update -> ChunkPos.asLong(update.source.getBlockPos()) == chunk.toLong());
@@ -64,6 +65,7 @@ public final class MachineSyncBatch {
     }
 
     public static void flush() {
+        MachineObservers.clear();
         var batches = PENDING.get();
         if (batches.isEmpty()) return;
         PENDING.remove();
@@ -100,6 +102,7 @@ public final class MachineSyncBatch {
     }
 
     public static void clear() {
+        MachineObservers.clear();
         PENDING.remove();
     }
 }

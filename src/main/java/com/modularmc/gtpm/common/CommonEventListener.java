@@ -38,6 +38,7 @@ import com.modularmc.gtpm.common.item.armor.QuarkTechSuite;
 import com.modularmc.gtpm.common.item.behavior.ToggleEnergyConsumerBehavior;
 import com.modularmc.gtpm.common.item.datacomponents.FormatStringList;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.common.network.MachineObservers;
 import com.modularmc.gtpm.common.network.MachineSyncBatch;
 import com.modularmc.gtpm.common.network.packets.SPacketSendWorldID;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketAddHazardZone;
@@ -87,6 +88,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -460,7 +462,13 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
+    public static void onMachineMenuChange(PlayerContainerEvent event) {
+        if (event.getEntity() instanceof ServerPlayer) MachineObservers.clear();
+    }
+
+    @SubscribeEvent
     public static void onChunkSent(ChunkWatchEvent.Sent event) {
+        MachineObservers.clear();
         ServerPlayer player = event.getPlayer();
         ServerLevel level = event.getLevel();
         for (var blockEntity : event.getChunk().getBlockEntities().values()) {

@@ -2,9 +2,9 @@ package com.modularmc.gtpm.api.sync_system.managed
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
-import com.modularmc.gtpm.api.gui.factory.MachineUIHolder
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.common.network.MachineObservers
 import com.modularmc.gtpm.common.network.MachineSyncBatch
 import com.modularmc.gtpm.common.network.packets.CPacketMachineSyncToServer
 
@@ -18,14 +18,12 @@ import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.neoforge.network.PacketDistributor
 
-import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.jetbrains.annotations.Nullable
 
@@ -137,24 +135,30 @@ abstract class ManagedSyncBlockEntity :
 
 	@MustBeInvokedByOverriders
 	open fun serverTick() {
-		setChanged()
-		val serverLevel = level as? ServerLevel
+		val serverLevel = level as? ServerLevel ?: return
 		val storage = getSyncDataHolder()
-		val fullSync = storage.isFullSyncPending()
-		if (serverLevel != null) {
-			val changes = storage.pollClientChanges(serverLevel.registryAccess())
+		val full = storage.isFullSyncPending()
+		// In-place edits to foreign objects and collections may not execute a field write.
+		val scan = syncRequested || full || (serverLevel.gameTime + blockPos.hashCode()) % 20L == 0L
+		if (!scan && !storage.hasPendingComparison && !dirty) return
+
+		val viewers = MachineObservers.viewers(serverLevel, this)
+		if (viewers.isEmpty()) {
+			storage.pauseClientUpdates()
+			syncRequested = false
+			dirty = false
+			return
+		}
+		if (!storage.comparing) {
+			syncRequested = false
+			val changes = storage.pollClientChanges(serverLevel.registryAccess(), scan)
 			if (!changes.isEmpty()) {
-				val tracking = serverLevel.chunkSource.chunkMap.getPlayers(ChunkPos(blockPos), false)
-				for (player in tracking) MachineSyncBatch.enqueue(player, this, changes, fullSync)
-				for (player in serverLevel.players()) {
-					val holder = (player.containerMenu as? ModularUIContainerMenu)?.uiHolder as? MachineUIHolder
-					if (holder?.getMachine() === this && player !in tracking) MachineSyncBatch.enqueue(player, this, changes, fullSync)
-				}
+				for (player in viewers) MachineSyncBatch.enqueue(player, this, changes, full)
 				dirty = true
 			}
 		}
 		if (dirty) {
-			level!!.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
+			serverLevel.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
 			dirty = false
 		}
 	}

@@ -184,11 +184,23 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	}
 
 	/** Full packets preserve ordering with menu/chunk opens. Subsequent scans have at most one batch in flight. */
-	fun pollClientChanges(registries: RegistryAccess): SyncFieldData {
+	fun pollClientChanges(registries: RegistryAccess): SyncFieldData = pollClientChanges(registries, true)
+
+	internal val hasPendingComparison: Boolean get() = comparison != null
+	internal val comparing: Boolean get() = comparison?.let { it.result == null && !it.failed } == true
+
+	/** Detached work may finish on its own, but must never overwrite the next observer's full data. */
+	internal fun pauseClientUpdates() {
+		comparison = null
+		pendingClientChanges = null
+		resyncAll = true
+	}
+
+	internal fun pollClientChanges(registries: RegistryAccess, scan: Boolean): SyncFieldData {
 		if (isFullSyncPending()) return serializeFullClientSyncData(registries)
 		val pending = comparison
 		val ready = if (pending == null) SyncFieldData.EMPTY else pending.result ?: return SyncFieldData.EMPTY
-		comparison = capture(registries, full = false, reuse = pending)
+		comparison = if (scan) capture(registries, full = false, reuse = pending) else null
 		comparison?.submit()
 		return ready
 	}
@@ -294,15 +306,13 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 	fun getPendingChanges(): SyncFieldData = (pendingClientChanges ?: SyncFieldData.EMPTY).also { pendingClientChanges = null }
 
 	fun collectClientNetworkChanges(registries: RegistryAccess, force: Boolean): SyncFieldData {
-		if (force) {
-			if (comparison != null) {
-				resyncAllFields()
-				return getClientData(registries)
-			}
-			pendingClientChanges = serializeFullClientSyncData(registries)
+		if (!force) return getPendingChanges()
+		if (comparison != null) {
+			pauseClientUpdates()
+			return getClientData(registries)
 		}
-
-		return getPendingChanges()
+		// A new observer must not consume a change owed to players already tracking this machine.
+		return if (resyncAll) serializeFullClientSyncData(registries) else getClientData(registries)
 	}
 
 	fun collectServerNetworkChanges(registries: RegistryAccess): SyncFieldData {
