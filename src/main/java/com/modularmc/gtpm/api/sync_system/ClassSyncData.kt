@@ -41,8 +41,10 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 	private val serverSyncFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
 	private val bothSyncFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
 	private val serverUpdateFields: MutableSet<FieldSyncData> = ObjectOpenHashSet()
-	private var orderedClientSyncFields: Array<FieldSyncData>
-	private var orderedServerUpdateFields: Array<FieldSyncData>
+	private val orderedClientSyncFields: Array<FieldSyncData>
+	private val orderedServerUpdateFields: Array<FieldSyncData>
+	internal val savedFields: Array<FieldSyncData>
+	internal val serverIndex: IntArray
 
 	init {
 		val isManaged = ISyncManaged::class.java.isAssignableFrom(clazz)
@@ -243,6 +245,12 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 		orderedServerUpdateFields = serverUpdateFields.stream()
 			.sorted(Comparator.comparing { field: FieldSyncData -> field.fieldName })
 			.toArray { size -> arrayOfNulls<FieldSyncData>(size) }
+		savedFields = serverSaveFields.toTypedArray()
+		// Inherited descriptors are shared. Positions belong to this class, and the two directions sort differently.
+		serverIndex = IntArray(orderedClientSyncFields.size) { index ->
+			val field = orderedClientSyncFields[index]
+			if (field.hasSyncBoth) orderedServerUpdateFields.indexOf(field) else -1
+		}
 	}
 
 	fun getManagedFields(): List<FieldSyncData> = managedFields
