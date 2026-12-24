@@ -1,5 +1,5 @@
 [versions]
-ldlib2 = "2.2.44"
+ldlib2 = "2.2.52"
 mmclutils = "0.1.0-SNAPSHOT"
 registratelib = "2.0.0-SNAPSHOT"
 configuration = "3.1.1-neoforge"
