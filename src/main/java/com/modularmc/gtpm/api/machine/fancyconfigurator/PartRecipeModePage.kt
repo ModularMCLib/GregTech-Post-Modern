@@ -73,7 +73,7 @@ class PartRecipeModePage(private val part: RecipeModePart) : IFancyUIProvider {
 						}
 					}.apply {
 						setText(Component.translatable(mode?.translationKey ?: "gtpm.gui.machinemode.combined"))
-						if (mode != null) getStyle().tooltips(Component.translatable("gtpm.gui.machinemode.type_isolation"))
+						if (mode != null) style.tooltips(Component.translatable("gtpm.gui.machinemode.type_isolation"))
 					},
 				)
 			}

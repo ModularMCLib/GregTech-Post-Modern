@@ -31,14 +31,9 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 
 	@SaveField
 	@JvmField
-	protected val circuitInventory: NotifiableItemStackHandler
+	protected val circuitInventory: NotifiableItemStackHandler = createCircuitSlot(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit)
 
-	private val requests: MEStockRequests?
-
-	init {
-		circuitInventory = createCircuitSlot(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit)
-		requests = if (requestCrafting) MEStockRequests() else null
-	}
+	private val requests: MEStockRequests? = if (requestCrafting) MEStockRequests() else null
 
 	override fun isCircuitSlotEnabled(): Boolean = circuitSlotEnabled
 
@@ -51,11 +46,10 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 	}
 
 	protected fun refreshInputs() {
-		if (!isWorkingEnabled() || !updateMEStatus()) return
-		val grid = getMainNode().getGrid()
-		if (grid == null) return
-		updateInputs(grid, grid.getStorageService().getInventory())
-		if (requests != null) requests.update(checkNotNull(getLevel()), grid.getCraftingService(), actionSource)
+		if (!isWorkingEnabled || !updateMEStatus()) return
+		val grid = getMainNode().getGrid() ?: return
+		updateInputs(grid, grid.storageService.inventory)
+		requests?.update(checkNotNull(getLevel()), grid.craftingService, actionSource)
 	}
 
 	protected abstract fun updateInputs(grid: IGrid, network: MEStorage)
@@ -66,7 +60,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 		val missing = slot.requestStack()
 		if (missing == null || missing.amount() <= 0) return false
 		requests.add(missing.what(), missing.amount())
-		return grid.getCraftingService().isRequesting(missing.what())
+		return grid.craftingService.isRequesting(missing.what())
 	}
 
 	override fun setOnline(online: Boolean) {
@@ -75,7 +69,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 	}
 
 	override fun onUnload() {
-		if (requests != null) requests.cancel()
+		requests?.cancel()
 		super.onUnload()
 	}
 
@@ -90,7 +84,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 		val extracted = network.extract(request.what(), request.amount(), Actionable.MODULATE, actionSource)
 		if (extracted > 0) {
 			val stock = slot.getStock()
-			slot.setStock(GenericStack(request.what(), extracted + (if (stock == null) 0 else stock.amount())))
+			slot.setStock(GenericStack(request.what(), extracted + (stock?.amount() ?: 0)))
 		}
 	}
 

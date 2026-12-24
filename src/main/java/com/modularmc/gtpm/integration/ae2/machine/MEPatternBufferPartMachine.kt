@@ -144,7 +144,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 
 	@SaveField
 	@SyncToClient
-	val patternInventory: CustomItemStackHandler
+	val patternInventory: CustomItemStackHandler = CustomItemStackHandler(capacity)
 
 	@JvmField
 	@SaveField
@@ -162,7 +162,8 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	@SyncToClient
 	private var patternRevisions: LongArray
 
-	private val detailsSlotMap: Object2ObjectLinkedOpenHashMap<IPatternDetails, InternalSlot>
+	private val detailsSlotMap: Object2ObjectLinkedOpenHashMap<IPatternDetails, InternalSlot> =
+		Object2ObjectLinkedOpenHashMap(capacity)
 
 	@SyncToClient
 	@SaveField
@@ -172,22 +173,19 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	private var needPatternSync = false
 
 	@SaveField
-	private val proxies: ObjectSet<BlockPos> = ObjectOpenHashSet<BlockPos>()
-	private val proxyMachines: ReferenceSet<MEPatternBufferProxyPartMachine> =
+	private val proxies = ObjectOpenHashSet<BlockPos>()
+	private val proxyMachines =
 		ReferenceOpenHashSet<MEPatternBufferProxyPartMachine>()
 
 	@JvmField
 	protected val internalRecipeHandler: InternalSlotRecipeHandler
 
 	@SaveField
-	private val circuitInventory: NotifiableItemStackHandler
+	private val circuitInventory: NotifiableItemStackHandler = createCircuitSlot(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit)
 
 	constructor(info: BlockEntityCreationInfo) : this(info, STANDARD_PATTERN_COUNT, false)
 
 	init {
-		patternInventory = CustomItemStackHandler(capacity)
-		detailsSlotMap = Object2ObjectLinkedOpenHashMap(capacity)
-		circuitInventory = createCircuitSlot(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit)
 		patternInventory.setFilter { it.item is EncodedPatternItem<*> }
 		val initialRevision = GTValues.RNG.nextLong()
 		patternRevisions = LongArray(capacity) { initialRevision }
@@ -215,7 +213,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	fun getInternalRecipeHandler(): InternalSlotRecipeHandler = internalRecipeHandler
 	internal fun requestPatternRefresh() = queuePatternSync()
 
-	public override fun onLoad() {
+	override fun onLoad() {
 		super.onLoad()
 		if (isRemote()) return
 		if (patternRevisions.size != internalInventory.size) {
@@ -231,7 +229,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		queuePatternSync()
 	}
 
-	public override fun onUnload() {
+	override fun onUnload() {
 		for (proxy in ReferenceArrayList(proxyMachines)) proxy.bufferUnloaded(this)
 		super.onUnload()
 	}
@@ -276,10 +274,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	}
 
 	fun getProxies(): @UnmodifiableView ReferenceSet<MEPatternBufferProxyPartMachine> {
-		val level = getLevel()
-		if (level == null) {
-			return ReferenceSets.unmodifiable<MEPatternBufferProxyPartMachine>(proxyMachines)
-		}
+		val level = getLevel() ?: return ReferenceSets.unmodifiable(proxyMachines)
 		val resolvedProxies = ReferenceOpenHashSet<MEPatternBufferProxyPartMachine>()
 		val stalePositions = ObjectOpenHashSet<BlockPos>()
 		for (pos in ObjectArrayList(proxies)) {
@@ -298,7 +293,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		proxies.removeAll(stalePositions)
 		proxyMachines.clear()
 		proxyMachines.addAll(resolvedProxies)
-		return ReferenceSets.unmodifiable<MEPatternBufferProxyPartMachine>(proxyMachines)
+		return ReferenceSets.unmodifiable(proxyMachines)
 	}
 
 	private fun refundAllContents() {
@@ -325,7 +320,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		if (oldPatternDetails != null && detailsSlotMap.remove(oldPatternDetails, internalInv)) {
 			for (other in internalInventory) {
 				if (other !== internalInv && oldPatternDetails == other.details) {
-					detailsSlotMap.put(oldPatternDetails, other)
+					detailsSlotMap[oldPatternDetails] = other
 					break
 				}
 			}
@@ -362,7 +357,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	}
 
 	override fun getAvailablePatterns(): ObjectList<IPatternDetails> = ObjectArrayList<IPatternDetails>(detailsSlotMap.size).apply {
-		detailsSlotMap.forEach { details, slot -> if (!slot.paused) add(details) }
+		detailsSlotMap.forEach { (details, slot) -> if (!slot.paused) add(details) }
 	}
 
 	override fun pushPattern(patternDetails: IPatternDetails, inputHolder: Array<KeyCounter>): Boolean {
@@ -417,7 +412,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	data class BufferData(val items: Object2LongMap<ItemStack>, val fluids: Object2LongMap<FluidStack>)
 
 	fun mergeInternalSlots(): BufferData {
-		val items = Object2LongOpenCustomHashMap<ItemStack>(ItemStackStrategy.comparingAllButCount())
+		val items = Object2LongOpenCustomHashMap(ItemStackStrategy.comparingAllButCount())
 		val fluids = Object2LongOpenHashMap<FluidStack>()
 		for (slot in internalInventory) {
 			slot.itemInventoryForSerialization.object2LongEntrySet().fastForEach { items.addTo(it.key, it.longValue) }
@@ -630,8 +625,8 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 			@JvmStatic
 			fun codec(context: Context<InternalSlot>): Codec<InternalSlot> = RecordCodecBuilder.create { instance ->
 				instance.group(
-					itemAmounts.forGetter<InternalSlot> { encodeAmounts(it.itemInventoryForSerialization) },
-					fluidAmounts.forGetter<InternalSlot> { encodeAmounts(it.fluidInventoryForSerialization) },
+					itemAmounts.forGetter { encodeAmounts(it.itemInventoryForSerialization) },
+					fluidAmounts.forGetter { encodeAmounts(it.fluidInventoryForSerialization) },
 				).apply(instance) { items, fluids ->
 					val slot = requireNotNull(context.currentValue) { "Pattern buffer internal slot must be initialized" }
 					replaceAmounts(slot.itemInventoryForSerialization, items)
@@ -694,8 +689,8 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 
 	final override val buffer: MEPatternBufferPartMachine get() = this
 
-	private fun settings(index: Int): CompoundTag = patternInventory.getStackInSlot(index)
-		.getOrDefault<CustomData>(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+	private fun settings(index: Int) = patternInventory.getStackInSlot(index)
+		.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
 		.copyTag()
 
 	private fun matchesSlotRevision(index: Int, revision: Long): Boolean = index >= 0 && index < internalInventory.size && patternRevisions[index] == revision
@@ -753,7 +748,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	private fun updatePattern(index: Int, tag: CompoundTag) {
 		val stack = patternInventory.getStackInSlot(index).copy()
 		if (tag.isEmpty()) {
-			stack.remove<CustomData>(DataComponents.CUSTOM_DATA)
+			stack.remove(DataComponents.CUSTOM_DATA)
 		} else {
 			stack.set<CustomData>(DataComponents.CUSTOM_DATA, CustomData.of(tag))
 		}
@@ -794,11 +789,11 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		val player = configuratorPanel.player
 
 		configuratorPanel.attachConfigurators(
-			ButtonConfigurator(GuiTextures.group(GuiTextures.BUTTON, GuiTextures.REFUND_OVERLAY), {
+			ButtonConfigurator(GuiTextures.group(GuiTextures.BUTTON, GuiTextures.REFUND_OVERLAY)) {
 				if (player.level().isClientSide()) {
 					rpcToServer("refundMEPatternBufferContents")
 				}
-			}).setTooltips(listOf(Component.translatable("gui.gtpm.refund_all.desc"))),
+			}.setTooltips(listOf(Component.translatable("gui.gtpm.refund_all.desc"))),
 		)
 		if (isCircuitSlotEnabled()) {
 			configuratorPanel.attachConfigurators(CircuitFancyConfigurator(this))

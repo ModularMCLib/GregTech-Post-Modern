@@ -16,7 +16,10 @@ import it.unimi.dsi.fastutil.objects.ObjectSet
 import java.util.RandomAccess
 
 /** One field owns the history. The abstract collections route bulk and view mutations through the tracked primitives. */
-internal class TrackedObjectList<E> : AbstractObjectList<E>(), RandomAccess, TrackedCollection {
+internal class TrackedObjectList<E> :
+	AbstractObjectList<E>(),
+	RandomAccess,
+	TrackedCollection {
 	override val data = ObjectArrayList<E>()
 	override val writes = CollectionWrites()
 	override val size get() = data.size
@@ -35,7 +38,10 @@ internal class TrackedObjectList<E> : AbstractObjectList<E>(), RandomAccess, Tra
 	}
 }
 
-internal class TrackedIntList : PrimitiveAccessors.Ints(), RandomAccess, TrackedCollection {
+internal class TrackedIntList :
+	PrimitiveAccessors.Ints(),
+	RandomAccess,
+	TrackedCollection {
 	override val data = IntArrayList()
 	override val writes = CollectionWrites()
 	override val size get() = data.size
@@ -54,7 +60,9 @@ internal class TrackedIntList : PrimitiveAccessors.Ints(), RandomAccess, Tracked
 	}
 }
 
-internal class TrackedObjectSet<E> : AbstractObjectSet<E>(), TrackedCollection {
+internal class TrackedObjectSet<E> :
+	AbstractObjectSet<E>(),
+	TrackedCollection {
 	override val data = ObjectOpenHashSet<E>()
 	override val writes = CollectionWrites()
 	override val size get() = data.size
@@ -66,7 +74,9 @@ internal class TrackedObjectSet<E> : AbstractObjectSet<E>(), TrackedCollection {
 	override fun iterator() = tracking(data.iterator(), writes, { it }, CollectionWrites::keyed) { it }
 }
 
-internal class TrackedObjectMap<K, V> : AbstractObject2ObjectMap<K, V>(), TrackedCollection {
+internal class TrackedObjectMap<K, V> :
+	AbstractObject2ObjectMap<K, V>(),
+	TrackedCollection {
 	override val data = Object2ObjectLinkedOpenHashMap<K, V>()
 	override val writes = CollectionWrites(ordered = true)
 	override val size get() = data.size
@@ -106,7 +116,9 @@ internal class TrackedObjectMap<K, V> : AbstractObject2ObjectMap<K, V>(), Tracke
 }
 
 /** The ME queue exposes insertion order. Removing and reinserting a key must also synchronize its new position. */
-internal class TrackedObject2LongMap<K> : PrimitiveAccessors.Counts<K>(), TrackedCollection {
+internal class TrackedObject2LongMap<K> :
+	PrimitiveAccessors.Counts<K>(),
+	TrackedCollection {
 	override val data = Object2LongLinkedOpenHashMap<K>()
 	override val writes = CollectionWrites(ordered = true)
 	override val size get() = data.size

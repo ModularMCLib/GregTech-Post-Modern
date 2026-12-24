@@ -38,12 +38,12 @@ abstract class MEPatternPartMachine protected constructor(info: BlockEntityCreat
 
 	override fun addedToController(controller: MultiblockControllerMachine, structureName: String) {
 		super.addedToController(controller, structureName)
-		if (!isRemote()) refreshPatterns()
+		if (!isRemote) refreshPatterns()
 	}
 
 	override fun removedFromController(controller: MultiblockControllerMachine, structureName: String) {
 		super.removedFromController(controller, structureName)
-		if (!isRemote() && !isRemoved()) refreshPatterns()
+		if (!isRemote && !isRemoved) refreshPatterns()
 	}
 
 	private fun refreshPatterns() {

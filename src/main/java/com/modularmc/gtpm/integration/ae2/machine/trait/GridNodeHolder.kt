@@ -41,37 +41,37 @@ open class GridNodeHolder(machine: IGridConnectedMachine) : MachineTrait() {
 
 	fun getMainNode(): ManagedGridNode = mainNode ?: createManagedNode(getMachine() as IGridConnectedMachine).also { mainNode = it }
 
-	protected open fun createManagedNode(machine: IGridConnectedMachine): ManagedGridNode = ManagedGridNode(
+	protected open fun createManagedNode(machine: IGridConnectedMachine) = ManagedGridNode(
 		machine,
 		BlockEntityNodeListener.INSTANCE,
 	)
 		.setFlags(GridFlags.REQUIRE_CHANNEL)
-		.setVisualRepresentation(machine.self().getDefinition().getItem())
+		.setVisualRepresentation(machine.self().definition.item)
 		.setIdlePowerUsage(GTPMConfigHolder.INSTANCE.compat.ae2.meHatchEnergyUsage)
 		.setInWorldNode(true)
 		.setExposedOnSides(
 			if (machine.self().hasFrontFacing()) {
-				EnumSet.of<Direction>(
-					machine.self().getFrontFacing(),
+				EnumSet.of(
+					machine.self().frontFacing,
 				)
 			} else {
-				EnumSet.allOf<Direction>(Direction::class.java)
+				EnumSet.allOf(Direction::class.java)
 			},
 		)
 		.setTagName("proxy") as ManagedGridNode
 
 	protected open fun createMainNode() {
 		mainNodeCreationScheduled = false
-		if (!getMainNode().isReady()) {
-			getMainNode().create(checkNotNull(getLevel()), getBlockPos())
+		if (!getMainNode().isReady) {
+			getMainNode().create(checkNotNull(level), blockPos)
 		}
 	}
 
 	override fun onMachineLoad() {
 		super.onMachineLoad()
-		if (!mainNodeCreationScheduled && !getMainNode().isReady()) {
+		if (!mainNodeCreationScheduled && !getMainNode().isReady) {
 			mainNodeCreationScheduled = true
-			getMachine().scheduleForNextServerTick(Runnable { this.createMainNode() })
+			getMachine().scheduleForNextServerTick { this.createMainNode() }
 		}
 	}
 
@@ -89,13 +89,13 @@ open class GridNodeHolder(machine: IGridConnectedMachine) : MachineTrait() {
 				object : ContextualFieldCodec<ManagedGridNode> {
 					override fun codec(context: ContextualFieldCodec.Context<ManagedGridNode>): Codec<ManagedGridNode> {
 						val node = context.currentValue
-						return of<ManagedGridNode>(if (node == null) (context.holder as GridNodeHolder).getMainNode() else node)
+						return of(node ?: (context.holder as GridNodeHolder).getMainNode())
 					}
 				},
 			)
 		}
 
 		@JvmField
-		val TYPE: MachineTraitType<GridNodeHolder> = MachineTraitType<GridNodeHolder>(GridNodeHolder::class.java)
+		val TYPE = MachineTraitType(GridNodeHolder::class.java)
 	}
 }

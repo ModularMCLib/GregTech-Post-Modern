@@ -88,7 +88,8 @@ public class FancyMachineUIWidget extends UIElement {
                                    Runnable onNavigation) {}
 
     private record LocalSubPage(Component title, IGuiTexture icon, int width, int height,
-                                UIElement content) implements IFancyUIProvider {
+                                UIElement content)
+            implements IFancyUIProvider {
 
         @Override
         public UIElement createUIWidget(FancyMachineUIWidget shell) {

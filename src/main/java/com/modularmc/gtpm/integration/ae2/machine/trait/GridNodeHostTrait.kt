@@ -24,12 +24,12 @@ open class GridNodeHostTrait(machine: MetaMachine) :
 
 	@SaveField
 	private val proxy =
-        GridHelper.createManagedNode(this, BlockEntityNodeListener.INSTANCE)
-            .setInWorldNode(true)
-            .setVisualRepresentation(machine.getDefinition().getItem())
+		GridHelper.createManagedNode(this, BlockEntityNodeListener.INSTANCE)
+			.setInWorldNode(true)
+			.setVisualRepresentation(machine.definition.item)
 
-    fun init() {
-		proxy.create(checkNotNull(getLevel()), getBlockPos())
+	fun init() {
+		proxy.create(checkNotNull(level), blockPos)
 	}
 
 	override fun getMainNode(): IManagedGridNode = proxy
@@ -45,14 +45,14 @@ open class GridNodeHostTrait(machine: MetaMachine) :
 				object : ContextualFieldCodec<IManagedGridNode> {
 					override fun codec(context: ContextualFieldCodec.Context<IManagedGridNode>): Codec<IManagedGridNode> {
 						val node = context.currentValue
-						return of<IManagedGridNode>(if (node == null) (context.holder as GridNodeHostTrait).getMainNode() else node)
+						return of(node ?: (context.holder as GridNodeHostTrait).getMainNode())
 					}
 				},
 			)
 		}
 
 		@JvmField
-		val TYPE: MachineTraitType<GridNodeHostTrait> =
-			MachineTraitType<GridNodeHostTrait>(GridNodeHostTrait::class.java)
+		val TYPE =
+			MachineTraitType(GridNodeHostTrait::class.java)
 	}
 }

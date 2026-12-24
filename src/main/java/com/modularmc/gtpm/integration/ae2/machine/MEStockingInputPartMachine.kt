@@ -58,7 +58,7 @@ import kotlin.math.max
 abstract class MEStockingInputPartMachine protected constructor(info: BlockEntityCreationInfo, fluid: Boolean, stocking: Boolean, size: Int) :
 	MENormalInputPartMachine(info, fluid, stocking, size),
 	AutoStockingPart {
-	private val top = ObjectHeapPriorityQueue<GenericStack>(size, Comparator.comparingLong(GenericStack::amount))
+	private val top = ObjectHeapPriorityQueue(size, Comparator.comparingLong(GenericStack::amount))
 	private val retained = ObjectOpenHashSet<AEKey>(size)
 	private val sorted = arrayOfNulls<GenericStack>(size)
 
@@ -86,24 +86,24 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 	fun setAutoPull(enabled: Boolean) {
 		if (!allowsManualSelection() || autoPull == enabled) return
 		autoPull = enabled
-		if (!isRemote()) autoPullChanged()
+		if (!isRemote) autoPullChanged()
 	}
 
 	@ServerFieldChangeListener(fieldName = ["autoPull"])
 	private fun autoPullChanged() {
 		if (!allowsManualSelection()) return
 		getSlotList().clearInventory(0)
-		if (autoPull && isFormed()) refreshInputs()
+		if (autoPull && isFormed) refreshInputs()
 	}
 
 	override fun onScrewdriverClick(context: ExtendedUseOnContext): InteractionResult {
 		if (!allowsManualSelection()) return InteractionResult.PASS
-		if (!isRemote()) {
+		if (!isRemote) {
 			setAutoPull(!autoPull)
-			checkNotNull(context.getPlayer())
+			checkNotNull(context.player)
 				.sendSystemMessage(Component.translatable(if (autoPull) "gtpm.machine.me.stocking_auto_pull_enabled" else "gtpm.machine.me.stocking_auto_pull_disabled"))
 		}
-		return InteractionResult.sidedSuccess(isRemote())
+		return InteractionResult.sidedSuccess(isRemote)
 	}
 
 	override fun attachConfigurators(panel: ConfiguratorPanel) {
@@ -114,22 +114,21 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 			icon.getSubTexture(0.0, 0.0, 1.0, 0.5),
 			icon.getSubTexture(0.0, 0.5, 1.0, 0.5),
 			::isAutoPull,
-			{ event, enabled ->
-				setAutoPull(enabled)
-				event.stopImmediatePropagation()
-				event.hasHandler = true
-			},
-		)
-		toggle.setTooltipsSupplier({ ObjectList.of(Component.translatable("gtpm.gui.me_bus.auto_pull_button")) })
+		) { event, enabled ->
+			setAutoPull(enabled)
+			event.stopImmediatePropagation()
+			event.hasHandler = true
+		}
+		toggle.setTooltipsSupplier { ObjectList.of(Component.translatable("gtpm.gui.me_bus.auto_pull_button")) }
 		panel.attachConfigurators(toggle, AutoStockingConfigurator(this))
 	}
 
 	override fun addedToController(controller: MultiblockControllerMachine, structureName: String) {
 		super.addedToController(controller, structureName)
-		if (!isRemote()) {
+		if (!isRemote) {
 			controller.scheduleForNextServerTick(
 				Runnable {
-					if (!isFormed()) return@Runnable
+					if (!isFormed) return@Runnable
 					if (this is IMEStockingPart) validateConfig()
 					refreshInputs()
 				},
@@ -139,21 +138,21 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 
 	override fun updatePortColors(color: Int, notify: Boolean) {
 		super.updatePortColors(color, notify)
-		if (!notify || isRemote() || !isFormed() || this !is IMEStockingPart || isDistinct()) return
+		if (!notify || isRemote || !isFormed || this !is IMEStockingPart || isDistinct()) return
 		validateConfig()
 		if (isAutoPull()) refreshInputs()
 	}
 
 	override fun removedFromController(controller: MultiblockControllerMachine, structureName: String) {
 		super.removedFromController(controller, structureName)
-		if (!isRemote() && !isFormed() && stocking && isAutoPull()) getSlotList().clearInventory(0)
+		if (!isRemote && !isFormed && stocking && isAutoPull()) getSlotList().clearInventory(0)
 	}
 
-	final override fun shouldSyncME(): Boolean = getOffsetTimer() % max(1, ticksPerCycle) == 0L && (!isAutoPull() || isFormed())
+	final override fun shouldSyncME(): Boolean = getOffsetTimer() % max(1, ticksPerCycle) == 0L && (!isAutoPull() || isFormed)
 
 	final override fun updateInputs(grid: IGrid, network: MEStorage) {
 		if (isAutoPull()) {
-			if (!isFormed()) return
+			if (!isFormed) return
 			refreshList(network)
 			if (!stocking) super.updateInputs(grid, network)
 			return
@@ -186,11 +185,11 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 
 	fun testConfiguredInOtherPart(config: GenericStack?): Boolean {
 		if (config == null || isDistinct()) return false
-		val color = getPaintingColor()
+		val color = paintingColor
 		for (controller in getControllers()) {
 			for (part in controller.getParts()) {
 				if (part === this || part !is MEStockingInputPartMachine || !part.stocking || part.isDistinct()) continue
-				val otherColor = part.getPaintingColor()
+				val otherColor = part.paintingColor
 				// 未染色端口可参与任意颜色的配方，两边都染色且颜色不同时才隔离。
 				if (color != -1 && otherColor != -1 && color != otherColor) continue
 				if (part.getSlotList().hasStackInConfig(config, false)) return true
@@ -208,8 +207,7 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 		if (!stocking) {
 			for (i in 0..<size()) {
 				val slot = slot(i)
-				val config = slot.getConfig()
-				if (config == null) continue
+				val config = slot.getConfig() ?: continue
 				if (accepts(config.what()) && (
 						slot.getStock() != null ||
 							storage.extract(config.what(), 1, Actionable.SIMULATE, actionSource) > 0
@@ -226,9 +224,9 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 		if (limit == 0) return
 		for (entry in storage.getAvailableStacks()) {
 			val key = entry.key
-			if (!accepts(key) || retained.contains(key) || entry.getLongValue() < max(1, minStackSize)) continue
-			if (top.size() == limit && entry.getLongValue() <= top.first().amount()) continue
-			val available = storage.extract(key, entry.getLongValue(), Actionable.SIMULATE, actionSource)
+			if (!accepts(key) || retained.contains(key) || entry.longValue < max(1, minStackSize)) continue
+			if (top.size() == limit && entry.longValue <= top.first().amount()) continue
+			val available = storage.extract(key, entry.longValue, Actionable.SIMULATE, actionSource)
 			if (available < max(1, minStackSize)) continue
 			val candidate = GenericStack(key, available)
 			if (stocking && testConfiguredInOtherPart(candidate)) continue
