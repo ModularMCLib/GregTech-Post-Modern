@@ -47,8 +47,8 @@ dependencies {
     compileOnly(forge.ftbteams)
     compileOnly(forge.ftbquests)
     compileOnly(forge.resourcefullib)
-    compileOnly(forge.argonauts)
-    compileOnly(forge.heracles)
+    compileOnly(forge.odyssey.allies)
+    compileOnly(forge.odyssey.quests)
 
     // Maps
     compileOnly(forge.ftbchunks)
@@ -57,9 +57,6 @@ dependencies {
     compileOnly(forge.xaerosworldmap)
     compileOnly(forge.journeymap.api)
     compileOnly(forge.journeymap.forge)
-
-    // GameStages
-    // compileOnly(forge.gamestages)
 
     // CC: Tweaked
     compileOnly(forge.cc.tweaked.core.api)
@@ -101,7 +98,7 @@ dependencies {
     extraLocalRuntime(forge.ftbteams)
     extraLocalRuntime(forge.ftbquests)
 
-//    extraLocalRuntime(forge.heracles)
+//    extraLocalRuntime(forge.odyssey.quests)
     extraLocalRuntime(forge.resourcefullib)
 
 //    extraLocalRuntime(forge.xaerosminimap)
@@ -109,7 +106,6 @@ dependencies {
 //    extraLocalRuntime(forge.journeymap.forge)
 //    extraLocalRuntime(forge.ftbchunks)
 
-//    extraLocalRuntime(forge.gamestages)
     extraLocalRuntime(forge.bookshelf) {
         transitive = false
     }

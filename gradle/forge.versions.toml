@@ -15,15 +15,12 @@ ftbquests = "2101.1.42"
 ftbchunks = "2101.1.25"
 ccTweaked = "1.122.0"
 resourcefullib = "3.0.12"
-gamestages = "17.0.1"
 bookshelf = "21.1.81"
-# TODO update these once there's 1.21 versions
-argonauts = "1.2.4"
+odysseyAllies = "2.0.0"
+odysseyQuests = "2.0.3"
 xaerosLib = "1.1.0"
 xaerosWorldMap = "1.40.11"
 xaerosMinimap = "25.3.10"
-# FIXME for some reason their maven only has versions up to 1.1.10? latest on modrinth is 1.1.13
-heracles = "1.1.10"
 
 ## modrinth maven ##
 jade = "15.10.0+neoforge"
@@ -62,16 +59,9 @@ ftbteams            = { module = "dev.ftb.mods:ftb-teams-neoforge", version.ref 
 ftbquests           = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftbquests" }
 ftbchunks           = { module = "dev.ftb.mods:ftb-chunks-neoforge", version.ref = "ftbchunks" }
 resourcefullib      = { module = "com.teamresourceful.resourcefullib:resourcefullib-neoforge-1.21", version.ref = "resourcefullib" }
-# Keep gamestages around so the code doesn't have to be commented out
-gamestages          = { module = "net.darkhax.gamestages:GameStages-Forge-1.20.3", version.ref = "gamestages" }
 bookshelf           = { module = "net.darkhax.bookshelf:bookshelf-neoforge-1.21.1", version.ref = "bookshelf" }
-# Keep odyssey quests/allies around so the code doesn't have to be commented out
-# TODO update these once there's 1.21 versions
-argonauts           = { module = "earth.terrarium.argonauts:argonauts-neoforge-1.20.4", version.ref = "argonauts" }
-heracles            = { module = "earth.terrarium.heracles:heracles-forge-1.20.1", version.ref = "heracles" }
-# these will be the new names of the projects when they finally update to 1.21
-# argonauts           = { module = "earth.terrarium.odyssey_allies:odyssey_allies-neoforge-1.21.1`", version.ref = "argonauts" }
-# heracles            = { module = "earth.terrarium.odyssey_quests:odyssey_quests-neoforge-1.21.1", version.ref = "heracles" }
+odyssey-allies      = { module = "earth.terrarium.odyssey_allies:odyssey_allies-neoforge-1.21", version.ref = "odysseyAllies" }
+odyssey-quests      = { module = "earth.terrarium.heracles:heracles-neoforge-1.21.1", version.ref = "odysseyQuests" }
 xaeroslib           = { module = "xaero.lib:xaerolib-neoforge-1.21.1", version.ref = "xaerosLib" }
 xaerosworldmap      = { module = "xaero.map:xaeroworldmap-neoforge-1.21.1", version.ref = "xaerosWorldMap" }
 xaerosminimap       = { module = "xaero.minimap:xaerominimap-neoforge-1.21.1", version.ref = "xaerosMinimap" }

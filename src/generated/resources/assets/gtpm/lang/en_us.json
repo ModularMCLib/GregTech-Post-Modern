@@ -3647,7 +3647,7 @@
     "gtpm.overclock.perfect": "Perfect overclocking",
     "gtpm.overclock.step": "Each step multiplies power by %s and speed by %s.",
     "gtpm.overclock.subtick": "At 1 tick, each extra step multiplies parallels by %s.",
-    "gtpm.ownership.name.argonauts": "Argonauts Guild",
+    "gtpm.ownership.name.argonauts": "Odyssey Allies Guild",
     "gtpm.ownership.name.ftb": "FTB Teams",
     "gtpm.ownership.name.player": "Player",
     "gtpm.placeholder_info.active.0": "Returns a 1 if the block the cover is attached to is currently running a recipe, 0 otherwise.",

@@ -3647,7 +3647,7 @@
     "gtpm.overclock.perfect": "無損超頻",
     "gtpm.overclock.step": "每檔功耗 ×%s，速度 ×%s。",
     "gtpm.overclock.subtick": "達到 1 Tick 後，每檔亞刻並行 ×%s。",
-    "gtpm.ownership.name.argonauts": "Argonauts公會",
+    "gtpm.ownership.name.argonauts": "Odyssey Allies 公會",
     "gtpm.ownership.name.ftb": "FTB團隊",
     "gtpm.ownership.name.player": "玩家",
     "gtpm.placeholder_info.active.0": "若覆蓋板所貼附的方塊處於工作狀態，則返回1；否則返回0。",
