@@ -136,7 +136,8 @@ internal class SyncChanges {
 
 			is ByteArray -> value.copyOf()
 
-			is TrackedCollection -> value.copy()
+			// Only CollectionDelta.capture can assume immutable elements. Other snapshots must detach them too.
+			is TrackedCollection -> detach(value.data)
 
 			is ByteList -> ByteArrayList(value)
 

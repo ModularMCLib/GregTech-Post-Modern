@@ -1,6 +1,11 @@
 package com.modularmc.gtpm.api.sync_system.serialization
 
 import com.modularmc.gtpm.api.sync_system.TrackedCollection
+import com.modularmc.gtpm.api.sync_system.TrackedIntList
+import com.modularmc.gtpm.api.sync_system.TrackedObject2LongMap
+import com.modularmc.gtpm.api.sync_system.TrackedObjectList
+import com.modularmc.gtpm.api.sync_system.TrackedObjectMap
+import com.modularmc.gtpm.api.sync_system.TrackedObjectSet
 
 import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
@@ -11,7 +16,6 @@ import it.unimi.dsi.fastutil.BigList
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 import java.util.Optional
-import java.util.concurrent.ConcurrentHashMap
 
 import java.lang.reflect.Array as ReflectArray
 
@@ -22,8 +26,6 @@ import java.lang.reflect.Array as ReflectArray
 object CollectionCodecs {
 
 	class Construction @JvmOverloads constructor(val create: () -> Any, val finish: (Any) -> Any = { it })
-
-	private val factories = ConcurrentHashMap<Class<*>, (Type, Any?) -> Construction>()
 
 	@JvmStatic
 	fun isContainer(type: Type): Boolean = Types.raw(type)?.let {
@@ -186,8 +188,16 @@ object CollectionCodecs {
 
 	internal fun construction(type: Type, current: Any?): Construction {
 		if (current is TrackedCollection) return construction(type, current.data)
-		val declared = requireNotNull(Types.raw(type))
-		(current?.javaClass?.let(factories::get) ?: factories[declared])?.let { return it(type, current) }
+		// A full network decode has no existing instance to supply the backing collection.
+		if (current == null) {
+			when (Types.raw(type)) {
+				TrackedObjectList::class.java -> return Construction({ TrackedObjectList<Any?>() })
+				TrackedIntList::class.java -> return Construction(::TrackedIntList)
+				TrackedObjectSet::class.java -> return Construction({ TrackedObjectSet<Any?>() })
+				TrackedObjectMap::class.java -> return Construction({ TrackedObjectMap<Any?, Any?>() })
+				TrackedObject2LongMap::class.java -> return Construction({ TrackedObject2LongMap<Any?>() })
+			}
+		}
 		return FastutilCollections.construction(type, current)
 			?: KotlinCollections.construction(type, current)
 			?: JavaCollections.construction(type, current)

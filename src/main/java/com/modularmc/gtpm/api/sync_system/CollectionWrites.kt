@@ -6,7 +6,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 
 /** Owner-thread history for a single field. Only the first value before each write is needed. */
 internal class CollectionWrites(private val ordered: Boolean = false) {
-	/** Client submissions have their own cursor. Saves still cover aliases that predate field binding. */
+	/** Client submissions keep their own cursor so they never consume the server's pending edits. */
 	data class Revision(val source: CollectionWrites, val version: Long = source.version) {
 		fun matches(current: CollectionWrites) = current === source && version == current.version
 	}
