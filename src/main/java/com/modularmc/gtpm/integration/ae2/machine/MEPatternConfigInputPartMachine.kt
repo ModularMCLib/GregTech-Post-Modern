@@ -117,13 +117,8 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 
 	@RPCMethod
 	fun configureSupply(group: Int, pattern: ItemStack, copies: Int, gate: Int, limit: Int, request: Boolean) {
-		if (group < 0 || group >= GROUPS || !ItemStack.isSameItemSameComponents(
-				pattern,
-				patterns.getStackInSlot(group),
-			) || copies < 1 || gate < 0 || gate > 2 || limit < 1
-		) {
-			return
-		}
+		if (group !in 0..<GROUPS || copies < 1 || gate !in 0..2 || limit < 1) return
+		if (!ItemStack.isSameItemSameComponents(pattern, patterns.getStackInSlot(group))) return
 		batches[group] = copies
 		gates[group] = gate
 		thresholds[group] = limit
@@ -138,36 +133,18 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 				0 -> true
 
 				1 -> network.extract(
-					pattern.getPrimaryOutput().what(),
+					pattern.primaryOutput.what(),
 					thresholds[i].toLong(),
 					Actionable.SIMULATE,
 					actionSource,
 				) < thresholds[i]
 
-				2 -> grid.getCraftingService().isRequesting(pattern.getPrimaryOutput().what())
+				2 -> grid.craftingService.isRequesting(pattern.primaryOutput.what())
 
 				else -> false
 			}
 			desired.clear()
-			if (active) {
-				for (input in pattern.inputs) {
-					if (input.getPossibleInputs().size == 0) {
-						desired.clear()
-						break
-					}
-					val stack = input.getPossibleInputs()[0]
-					var count = MathUtils.saturatedMultiplyNonNegative(input.getMultiplier(), batches[i].toLong())
-					count = MathUtils.saturatedMultiplyNonNegative(count, stack.amount())
-					if (!(stack.what() is AEItemKey || stack.what() is AEFluidKey) || count <= 0 || count > Int.MAX_VALUE - desired.getLong(
-							stack.what(),
-						)
-					) {
-						desired.clear()
-						break
-					}
-					desired.addTo(stack.what(), count)
-				}
-			}
+			if (active && !collectDesired(pattern, batches[i].toLong())) desired.clear()
 			var item = 0
 			var fluid = 0
 			for (entry in desired.object2LongEntrySet()) {
@@ -178,18 +155,33 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 				}
 			}
 			if (item > SLOTS || fluid > SLOTS) desired.clear()
+			item = 0
 			fluid = 0
-			item = fluid
+			val itemSlots = items[i].getInventory()
+			val fluidSlots = fluids[i].getInventory()
+			val request = requestsCrafting(i)
 			for (entry in desired.object2LongEntrySet()) {
-				val slot =
-					if (entry.key is AEItemKey) items[i].getInventory()[item++] else fluids[i].getInventory()[fluid++]
-				supply(network, slot, GenericStack(entry.key, entry.getLongValue()))
-				if (requestsCrafting(i)) requestMissing(slot, grid)
+				val slot = if (entry.key is AEItemKey) itemSlots[item++] else fluidSlots[fluid++]
+				supply(network, slot, GenericStack(entry.key, entry.longValue))
+				if (request) requestMissing(slot, grid)
 			}
-			while (item < SLOTS) supply(network, items[i].getInventory()[item++], null)
-			while (fluid < SLOTS) supply(network, fluids[i].getInventory()[fluid++], null)
+			for (slot in item..<SLOTS) supply(network, itemSlots[slot], null)
+			for (slot in fluid..<SLOTS) supply(network, fluidSlots[slot], null)
 		}
 		dirty = false
+	}
+
+	private fun collectDesired(pattern: IPatternDetails, copies: Long): Boolean {
+		for (input in pattern.inputs) {
+			val stack = input.possibleInputs.firstOrNull() ?: return false
+			val key = stack.what()
+			if (key !is AEItemKey && key !is AEFluidKey) return false
+			val count = MathUtils.saturatedMultiplyNonNegative(input.multiplier, copies)
+			val total = MathUtils.saturatedMultiplyNonNegative(count, stack.amount())
+			if (total <= 0 || total > Int.MAX_VALUE - desired.getLong(key)) return false
+			desired.addTo(key, total)
+		}
+		return true
 	}
 
 	private fun supply(network: MEStorage, slot: ExportOnlyAESlot, desired: GenericStack?) {
@@ -199,9 +191,7 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 	}
 
 	override fun onMachineDestroyed() {
-		val grid = mainNode.getGrid()
-		if (grid != null) {
-			val storage = grid.getStorageService().getInventory()
+		mainNode.grid?.storageService?.inventory?.let { storage ->
 			for (i in 0..<GROUPS) {
 				for (slot in items[i].getInventory()) supply(storage, slot, null)
 				for (slot in fluids[i].getInventory()) supply(storage, slot, null)
@@ -213,28 +203,16 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 
 	@RPCMethod
 	fun clickSupplyCatalyst(sender: RPCSender, group: Int, slot: Int, fluid: Boolean, shift: Boolean) {
-		if (group < 0 || group >= GROUPS || slot < 0 || slot >= 9) return
+		if (group !in 0..<GROUPS || slot !in 0..<9) return
+		val player = sender.asPlayer() ?: return
 		if (fluid) {
-			FluidContainerSlotInteraction(tanks[group].getStorages()[slot], true, true).click(
-				sender.asPlayer(),
-				shift,
-			)
+			FluidContainerSlotInteraction(tanks[group].storages[slot], true, true).click(player, shift)
 			return
 		}
-		val menu = sender.asPlayer()?.containerMenu ?: return
-		val held = menu.getCarried()
+		val menu = player.containerMenu
+		val held = menu.carried
 		val storage = catalysts[group].storage
-		menu.setCarried(
-			if (held.isEmpty()) {
-				storage.extractItem(slot, 64, false)
-			} else {
-				storage.insertItem(
-					slot,
-					held,
-					false,
-				)
-			},
-		)
+		menu.carried = if (held.isEmpty) storage.extractItem(slot, 64, false) else storage.insertItem(slot, held, false)
 	}
 
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement = MEPatternSupplyPage(this, shell)

@@ -47,27 +47,21 @@ abstract class MEPatternPartMachine protected constructor(info: BlockEntityCreat
 	}
 
 	private fun refreshPatterns() {
-		val buffer = this.buffer
 		buffer?.requestPatternRefresh()
 	}
 
 	override fun getPageWidth(): Int = MEPatternBufferPageElement.WIDTH
 
-	override fun getPageHeight(): Int {
-		val buffer = this.buffer
-		return if (buffer == null) 70 else max(70, height(buffer.patternInventory.slots))
-	}
+	override fun getPageHeight(): Int = buffer?.let { max(70, height(it.patternInventory.slots)) } ?: 70
 
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement {
-		val buffer = this.buffer
-		if (buffer == null) return UIElement()
+		val buffer = buffer ?: return UIElement()
 		shell.getHolder(buffer)
 		return MEPatternBufferPageElement(buffer, this, shell)
 	}
 
 	override fun attachConfigurators(panel: ConfiguratorPanel) {
-		val buffer = this.buffer
-		if (buffer != null) buffer.attachBufferConfigurators(panel)
+		buffer?.attachBufferConfigurators(panel)
 	}
 
 	override fun isDistinct(): Boolean = true

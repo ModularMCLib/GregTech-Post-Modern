@@ -66,10 +66,12 @@ import appeng.api.implementations.blockentities.PatternContainerGroup
 import appeng.api.inventories.InternalInventory
 import appeng.api.networking.IGrid
 import appeng.api.networking.crafting.ICraftingProvider
+import appeng.api.networking.energy.IEnergyService
 import appeng.api.stacks.AEFluidKey
 import appeng.api.stacks.AEItemKey
 import appeng.api.stacks.AEKey
 import appeng.api.stacks.KeyCounter
+import appeng.api.storage.MEStorage
 import appeng.api.storage.StorageHelper
 import appeng.crafting.pattern.EncodedPatternItem
 import appeng.helpers.patternprovider.PatternContainer
@@ -80,7 +82,6 @@ import it.unimi.dsi.fastutil.objects.*
 import org.jetbrains.annotations.UnmodifiableView
 import org.jetbrains.annotations.VisibleForTesting
 
-import java.util.Arrays
 import java.util.function.Predicate
 import kotlin.math.min
 
@@ -216,21 +217,18 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 
 	public override fun onLoad() {
 		super.onLoad()
-		if (!isRemote()) {
-			if (patternRevisions.size != internalInventory.size) {
-				patternRevisions = LongArray(internalInventory.size)
-				Arrays.fill(patternRevisions, GTValues.RNG.nextLong())
-			}
-			detailsSlotMap.clear()
-			for (i in 0..<patternInventory.getSlots()) {
-				val pattern = patternInventory.getStackInSlot(i)
-				internalInventory[i].paused = isSlotPaused(i)
-				val patternDetails = PatternDetailsHelper.decodePattern(pattern, getLevel())
-				internalInventory[i].details = patternDetails
-				if (patternDetails != null) detailsSlotMap.putIfAbsent(patternDetails, internalInventory[i])
-			}
-			queuePatternSync()
+		if (isRemote()) return
+		if (patternRevisions.size != internalInventory.size) {
+			patternRevisions = LongArray(internalInventory.size).apply { fill(GTValues.RNG.nextLong()) }
 		}
+		detailsSlotMap.clear()
+		for (i in 0..<patternInventory.slots) {
+			val slot = internalInventory[i]
+			slot.paused = isSlotPaused(i)
+			slot.details = PatternDetailsHelper.decodePattern(patternInventory.getStackInSlot(i), level)
+			slot.details?.let { detailsSlotMap.putIfAbsent(it, slot) }
+		}
+		queuePatternSync()
 	}
 
 	public override fun onUnload() {
@@ -245,9 +243,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	override fun isWorkingEnabled(): Boolean = true
 
 	open fun setCustomName(newName: String) {
-		if (customName == newName) {
-			return
-		}
+		if (customName == newName) return
 		customName = newName
 		queuePatternSync()
 	}
@@ -365,22 +361,14 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 			.click(player, shiftDown)
 	}
 
-	override fun getAvailablePatterns(): ObjectList<IPatternDetails> {
-		val available = ObjectArrayList<IPatternDetails>(detailsSlotMap.size)
-		detailsSlotMap.forEach { details, slot -> if (!slot.paused) available.add(details) }
-		return available
+	override fun getAvailablePatterns(): ObjectList<IPatternDetails> = ObjectArrayList<IPatternDetails>(detailsSlotMap.size).apply {
+		detailsSlotMap.forEach { details, slot -> if (!slot.paused) add(details) }
 	}
 
 	override fun pushPattern(patternDetails: IPatternDetails, inputHolder: Array<KeyCounter>): Boolean {
-		if (!isFormed() || !mainNode.isActive() || !detailsSlotMap.containsKey(patternDetails) || !checkInput(
-				inputHolder,
-			)
-		) {
-			return false
-		}
-
+		if (!isFormed || !mainNode.isActive) return false
 		val slot = detailsSlotMap[patternDetails] ?: return false
-		if (slot.paused) return false
+		if (slot.paused || !checkInput(inputHolder)) return false
 		slot.pushPattern(patternDetails, inputHolder)
 		return true
 	}
@@ -401,49 +389,18 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	override fun getTerminalPatternInventory(): InternalInventory = internalPatternInventory
 
 	override fun getTerminalGroup(): PatternContainerGroup {
-		if (isFormed()) {
-			val controller = getControllers().first()
-			val controllerDefinition = controller.getDefinition()
-			if (!customName.isEmpty()) {
-				return PatternContainerGroup(
-					AEItemKey.of(controllerDefinition.asStack()),
-					Component.literal(customName),
-					ObjectList.of(),
-				)
-			} else {
-				val circuitStack = circuitInventory.storage.getStackInSlot(0)
-				val circuitConfiguration =
-					if (circuitStack.isEmpty()) -1 else IntCircuitBehaviour.getCircuitConfiguration(circuitStack)
-
-				val groupName: Component =
-					if (circuitConfiguration != -1) {
-						Component.translatable(controllerDefinition.getDescriptionId())
-							.append(" - " + circuitConfiguration)
-					} else {
-						Component.translatable(controllerDefinition.getDescriptionId())
-					}
-
-				return PatternContainerGroup(
-					AEItemKey.of(controllerDefinition.asStack()),
-					groupName,
-					ObjectList.of(),
-				)
-			}
-		} else {
-			if (!customName.isEmpty()) {
-				return PatternContainerGroup(
-					AEItemKey.of(GTAEMachines.ME_PATTERN_BUFFER.getItem()),
-					Component.literal(customName),
-					ObjectList.of(),
-				)
-			} else {
-				return PatternContainerGroup(
-					AEItemKey.of(GTAEMachines.ME_PATTERN_BUFFER.getItem()),
-					GTAEMachines.ME_PATTERN_BUFFER.get().getDefinition().getItem().getDescription(),
-					ObjectList.of(),
-				)
-			}
+		val name = customName.takeIf { it.isNotEmpty() }?.let(Component::literal)
+		if (!isFormed) {
+			val entry = GTAEMachines.ME_PATTERN_BUFFER
+			return PatternContainerGroup(AEItemKey.of(entry.item), name ?: entry.get().definition.item.description, ObjectList.of())
 		}
+		val definition = getControllers().first().definition
+		val title = name ?: Component.translatable(definition.descriptionId).apply {
+			val circuit = circuitInventory.getStackInSlot(0)
+			val configuration = if (circuit.isEmpty) -1 else IntCircuitBehaviour.getCircuitConfiguration(circuit)
+			if (configuration != -1) append(" - $configuration")
+		}
+		return PatternContainerGroup(AEItemKey.of(definition.asStack()), title, ObjectList.of())
 	}
 
 	override fun onMachineDestroyed() {
@@ -511,26 +468,18 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		}
 
 		// 配方索引只需要每个键的代表堆叠，扣料时读取映射中的准确数量。
-		fun itemContents(): ObjectList<Any> {
-			if (itemStacks == null) {
-				itemStacks = ObjectArrayList<Any>(itemInventoryForSerialization.size).apply {
-					itemInventoryForSerialization.object2LongEntrySet().fastForEach {
-						add(it.key.copyWithCount(MathUtils.saturatedCast(it.longValue)))
-					}
-				}
+		fun itemContents(): ObjectList<Any> = itemStacks ?: ObjectArrayList<Any>(itemInventoryForSerialization.size).apply {
+			itemInventoryForSerialization.object2LongEntrySet().fastForEach {
+				add(it.key.copyWithCount(MathUtils.saturatedCast(it.longValue)))
 			}
-			return itemStacks!!
+			itemStacks = this
 		}
 
-		fun fluidContents(): ObjectList<Any> {
-			if (fluidStacks == null) {
-				fluidStacks = ObjectArrayList<Any>(fluidInventoryForSerialization.size).apply {
-					fluidInventoryForSerialization.object2LongEntrySet().fastForEach {
-						add(it.key.copyWithAmount(MathUtils.saturatedCast(it.longValue)))
-					}
-				}
+		fun fluidContents(): ObjectList<Any> = fluidStacks ?: ObjectArrayList<Any>(fluidInventoryForSerialization.size).apply {
+			fluidInventoryForSerialization.object2LongEntrySet().fastForEach {
+				add(it.key.copyWithAmount(MathUtils.saturatedCast(it.longValue)))
 			}
-			return fluidStacks!!
+			fluidStacks = this
 		}
 
 		fun itemAmount(): Long = total(this.itemInventoryForSerialization)
@@ -538,65 +487,29 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		fun fluidAmount(): Long = total(this.fluidInventoryForSerialization)
 
 		fun refund() {
-			val network = owner.mainNode.grid
-			if (network != null) {
-				val networkInv = network.getStorageService().getInventory()
-				val energy = network.getEnergyService()
+			val grid = owner.mainNode.grid ?: return
+			val storage = grid.storageService.inventory
+			val energy = grid.energyService
+			refundInventory(itemInventoryForSerialization, energy, storage, ItemStack::isEmpty, AEItemKey::of)
+			refundInventory(fluidInventoryForSerialization, energy, storage, FluidStack::isEmpty, AEFluidKey::of)
+			onContentsChanged()
+		}
 
-				run {
-					val it = itemInventoryForSerialization.object2LongEntrySet().iterator()
-					while (it.hasNext()) {
-						val entry: Object2LongMap.Entry<ItemStack> = it.next()!!
-						val stack = entry.key
-						var count = entry.getLongValue()
-						if (stack.isEmpty() || count == 0L) {
-							it.remove()
-							continue
-						}
-
-						val key = AEItemKey.of(stack)
-						if (key == null) {
-							continue
-						}
-
-						val inserted = StorageHelper.poweredInsert(energy, networkInv, key, count, owner.actionSource)
-						if (inserted > 0) {
-							count -= inserted
-							if (count == 0L) {
-								it.remove()
-							} else {
-								entry.setValue(count)
-							}
-						}
-					}
+		private inline fun <T : Any> refundInventory(inventory: Object2LongOpenCustomHashMap<T>, energy: IEnergyService, storage: MEStorage, isEmpty: (T) -> Boolean, keyOf: (T) -> AEKey?) {
+			val entries = inventory.object2LongEntrySet().iterator()
+			while (entries.hasNext()) {
+				val entry = entries.next()
+				val count = entry.longValue
+				if (count == 0L || isEmpty(entry.key)) {
+					entries.remove()
+					continue
 				}
-
-				val it = fluidInventoryForSerialization.object2LongEntrySet().iterator()
-				while (it.hasNext()) {
-					val entry: Object2LongMap.Entry<FluidStack> = it.next()!!
-					val stack = entry.key
-					var amount = entry.getLongValue()
-					if (stack.isEmpty() || amount == 0L) {
-						it.remove()
-						continue
-					}
-
-					val key = AEFluidKey.of(stack)
-					if (key == null) {
-						continue
-					}
-
-					val inserted = StorageHelper.poweredInsert(energy, networkInv, key, amount, owner.actionSource)
-					if (inserted > 0) {
-						amount -= inserted
-						if (amount == 0L) {
-							it.remove()
-						} else {
-							entry.setValue(amount)
-						}
-					}
+				val key = keyOf(entry.key) ?: continue
+				val inserted = StorageHelper.poweredInsert(energy, storage, key, count, owner.actionSource)
+				if (inserted > 0L) {
+					val left = count - inserted
+					if (left == 0L) entries.remove() else entry.setValue(left)
 				}
-				onContentsChanged()
 			}
 		}
 
@@ -811,32 +724,16 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		return id
 	}
 
-	open fun slotMode(index: Int, entry: MEPatternPartMachine): GTRecipeType? {
-		val selected = entry.selectedMode()
-		if (selected != null) return selected
-		val locked = lockedRecipe(index, entry)
-		return if (locked == null) null else lookupType(locked)
-	}
+	open fun slotMode(index: Int, entry: MEPatternPartMachine): GTRecipeType? = entry.selectedMode() ?: lockedRecipe(index, entry)?.let(::lookupType)
 
 	@RPCMethod
 	fun configurePatternRecipe(index: Int, revision: Long, value: String, lock: Boolean) {
-		var value = value
 		if (!matchesSlotRevision(index, revision) || !hasEncodedPattern(index) || value.length > 256) return
-		if (!value.isEmpty()) {
-			val id = ResourceLocation.tryParse(value)
-			if (id == null || (lock && lookupType(id) == null) || (!lock && value != recipeId(index))) return
-			value = id.toString()
-		}
-		val tag = settings(index)
-		if (value.isEmpty()) {
-			tag.remove("gtpm:recipe")
-		} else {
-			tag.putString("gtpm:recipe", value)
-		}
-		if (lock || value.isEmpty()) {
-			tag.remove("gtpm:unlocked")
-		} else {
-			tag.putBoolean("gtpm:unlocked", true)
+		val id = if (value.isEmpty()) null else ResourceLocation.tryParse(value) ?: return
+		if (id != null && (if (lock) lookupType(id) == null else value != recipeId(index))) return
+		val tag = settings(index).apply {
+			if (id == null) remove("gtpm:recipe") else putString("gtpm:recipe", id.toString())
+			if (lock || id == null) remove("gtpm:unlocked") else putBoolean("gtpm:unlocked", true)
 		}
 		updatePattern(index, tag)
 	}
@@ -904,11 +801,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 			}).setTooltips(listOf(Component.translatable("gui.gtpm.refund_all.desc"))),
 		)
 		if (isCircuitSlotEnabled()) {
-			configuratorPanel.attachConfigurators(
-				CircuitFancyConfigurator(
-					this@MEPatternBufferPartMachine,
-				),
-			)
+			configuratorPanel.attachConfigurators(CircuitFancyConfigurator(this))
 		}
 		configuratorPanel.attachConfigurators(
 			FancyInvConfigurator(

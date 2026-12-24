@@ -12,8 +12,6 @@ import com.modularmc.gtpm.integration.ae2.gui.fancy.METagConfigurator
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.tags.TagKey
-import net.minecraft.world.item.Item
-import net.minecraft.world.level.material.Fluid
 
 import appeng.api.stacks.AEFluidKey
 import appeng.api.stacks.AEItemKey
@@ -62,7 +60,7 @@ abstract class METagInputPartMachine protected constructor(info: BlockEntityCrea
 			allowedTag = normalized
 		}
 		if (stocking) getSlotList().clearInventory(0)
-		if (isFormed()) refreshInputs()
+		if (isFormed) refreshInputs()
 	}
 
 	override fun accepts(key: AEKey): Boolean = super.accepts(key) && (excludedTag.isEmpty() || !matches(key, excludedTag)) &&
@@ -76,12 +74,11 @@ abstract class METagInputPartMachine protected constructor(info: BlockEntityCrea
 	companion object {
 		private fun matches(key: AEKey, tag: String): Boolean {
 			val id = ResourceLocation.tryParse(tag) ?: return false
-			if (key is AEItemKey) {
-				return key.getItem().builtInRegistryHolder()
-					.`is`(TagKey.create<Item>(Registries.ITEM, id))
+			return when (key) {
+				is AEItemKey -> key.item.builtInRegistryHolder().`is`(TagKey.create(Registries.ITEM, id))
+				is AEFluidKey -> key.fluid.builtInRegistryHolder().`is`(TagKey.create(Registries.FLUID, id))
+				else -> false
 			}
-			return key is AEFluidKey &&
-				key.getFluid().builtInRegistryHolder().`is`(TagKey.create<Fluid>(Registries.FLUID, id))
 		}
 	}
 }

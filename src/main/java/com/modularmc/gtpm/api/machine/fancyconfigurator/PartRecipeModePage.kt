@@ -53,14 +53,17 @@ class PartRecipeModePage(private val part: RecipeModePart) : IFancyUIProvider {
 		private fun rebuild() {
 			clearAllChildren()
 			types = part.availableModes().clone()
-			val row = min(20, (this@PartRecipeModePage.getPageHeight() - 4) / (types.size + 1))
-			val top = (this@PartRecipeModePage.getPageHeight() - row * (types.size + 1)) / 2
+			val rows = types.size + 1
+			val height = this@PartRecipeModePage.getPageHeight()
+			val row = min(20, (height - 4) / rows)
+			val top = (height - row * rows) / 2
 			for (i in 0..types.size) {
 				val mode = types.getOrNull(i)
 				val id = mode?.registryName?.toString().orEmpty()
 				addChild(
 					object : GTButtonElement(2, top + i * row, 136, row, GuiTextures.BUTTON, { event ->
-						if (part.self().isRemote && types.isNotEmpty()) part.self().rpcToServer("selectRecipeMode", id)
+						val machine = part.self()
+						if (machine.isRemote && types.isNotEmpty()) machine.rpcToServer("selectRecipeMode", id)
 						event.stopImmediatePropagation()
 						event.hasHandler = true
 					}) {

@@ -26,34 +26,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 class InternalSlotRecipeHandler(buffer: MEPatternBufferPartMachine, slots: Array<InternalSlot>) {
-	val slotHandlers: ObjectList<RecipeHandlerList>
-
-	init {
-		this.slotHandlers = ObjectArrayList<RecipeHandlerList>(slots.size)
-		for (i in slots.indices) {
-			val slot = slots[i]
-			val item: SlotItemRecipeHandler = buffer.attachTrait<SlotItemRecipeHandler>(SlotItemRecipeHandler(slot, i))
-			val fluid: SlotFluidRecipeHandler =
-				buffer.attachTrait<SlotFluidRecipeHandler>(SlotFluidRecipeHandler(slot, i))
+	val slotHandlers: ObjectList<RecipeHandlerList> = ObjectArrayList<RecipeHandlerList>(slots.size).apply {
+		slots.forEachIndexed { i, slot ->
+			val item = buffer.attachTrait(SlotItemRecipeHandler(slot, i))
+			val fluid = buffer.attachTrait(SlotFluidRecipeHandler(slot, i))
 			slot.onContentsChanged = Runnable {
 				item.notifyListeners()
 				fluid.notifyListeners()
 			}
-			slotHandlers.add(SlotPort(buffer, buffer, i, item, fluid))
+			add(SlotPort(buffer, buffer, i, item, fluid))
 		}
 	}
 
 	/** 镜像只提供带颜色的配方入口，资源处理器由实际样板总成持有。*/
-	fun forProxy(proxy: MEPatternBufferProxyPartMachine): ObjectList<RecipeHandlerList> {
-		val ports = ObjectArrayList<RecipeHandlerList>(slotHandlers.size)
-		for (handler in slotHandlers) {
-			val slot: SlotPort = handler as SlotPort
-			ports.add(SlotPort(proxy, slot.buffer, slot.index, slot.item, slot.fluid))
-		}
-		return ports
+	fun forProxy(proxy: MEPatternBufferProxyPartMachine): ObjectList<RecipeHandlerList> = ObjectArrayList<RecipeHandlerList>(slotHandlers.size).apply {
+		for (handler in slotHandlers) add((handler as SlotPort).forEntry(proxy))
 	}
 
-	private class SlotPort(private val entry: MEPatternPartMachine, val buffer: MEPatternBufferPartMachine, val index: Int, val item: SlotItemRecipeHandler, val fluid: SlotFluidRecipeHandler) :
+	private class SlotPort(private val entry: MEPatternPartMachine, private val buffer: MEPatternBufferPartMachine, private val index: Int, private val item: SlotItemRecipeHandler, private val fluid: SlotFluidRecipeHandler) :
 		RecipeHandlerList(IO.IN),
 		PatternInput {
 		init {
@@ -69,7 +59,9 @@ class InternalSlotRecipeHandler(buffer: MEPatternBufferPartMachine, slots: Array
 			)
 		}
 
-		override fun getColor(): Int = entry.getPaintingColor()
+		fun forEntry(entry: MEPatternPartMachine): SlotPort = SlotPort(entry, buffer, index, item, fluid)
+
+		override fun getColor(): Int = entry.paintingColor
 
 		override fun entry(): BlockPos = entry.getBlockPos()
 
