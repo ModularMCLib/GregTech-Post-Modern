@@ -16,6 +16,10 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -42,6 +46,15 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /** Paired marks and live amounts. The quantity editor only exists while editing one marked slot. */
+@TransVariants(keyPrefix = "gtpm.gui.me_input",
+               value = {
+                       @Variant(id = "edit_amount", source = "Middle-click to set the amount",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "中键设置数量")),
+                       @Variant(id = "edit_tag", source = "Middle-click to choose a tag",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "中键选择标签")),
+                       @Variant(id = "choose_tag", source = "Click to include, Shift-click to exclude",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "点击允许，Shift + 点击排除"))
+               })
 public final class MEInputPage extends UIElement {
 
     private final MENormalInputPartMachine machine;
@@ -96,7 +109,7 @@ public final class MEInputPage extends UIElement {
         editor.addChild(new GTIntInputElement((width - inputWidth) / 2, 4, inputWidth, 17,
                 () -> MathUtils
                         .saturatedCast(machine.slot(i).getConfig() == null ? 1 : machine.slot(i).getConfig().amount()),
-                value -> requestAmount(i, config, value)).setMin(1).setMax(Integer.MAX_VALUE));
+                value -> requestAmount(i, config, value)).setMin(1).useMachineInset().setFieldTooltip(title));
         if (request) {
             editor.addChild(new GTLabelElement(6, 27, width - 12, 12) {
 
@@ -146,9 +159,27 @@ public final class MEInputPage extends UIElement {
             var choice = new GTButtonElement(6, 3 + j * 19, width - 12, 18, GuiTextures.BUTTON, ev -> {
                 tagPart.rpcToServer("configureTag", ev.isShiftDown(), tags.get(top[0] + offset));
                 shell.closeLocalSubPage(editor);
-            });
-            choice.addEventListener(UIEvents.TICK,
-                    ev -> choice.setText(Component.literal("#" + tags.get(top[0] + offset))));
+            }) {
+
+                private int shownIndex = -1;
+
+                @Override
+                public void screenTick() {
+                    int index = top[0] + offset;
+                    if (shownIndex != index) {
+                        shownIndex = index;
+                        var tag = Component.literal("#" + tags.get(index));
+                        setText(tag);
+                        var action = Component.translatable("gtpm.gui.me_input.choose_tag");
+                        if (tags.size() > visible) {
+                            getStyle().tooltips(tag, action, MEPatternSlotEditor.label("scroll"));
+                        } else {
+                            getStyle().tooltips(tag, action);
+                        }
+                    }
+                    super.screenTick();
+                }
+            };
             editor.addChild(choice);
         }
         editor.addEventListener(UIEvents.MOUSE_WHEEL, ev -> {
@@ -165,6 +196,28 @@ public final class MEInputPage extends UIElement {
         if (amount < 1 || machine.isStocking() || machine.isAutoPull()) return;
         machine.setMEConfigAmount(i, config.what(), amount);
         machine.rpcToServer("setMEConfigAmount", i, config.what(), amount);
+    }
+
+    private void appendConfigTooltips(int index, List<Component> lines) {
+        lines.add(Component.translatable("gtpm.gui.config_slot"));
+        var config = machine.slot(index).getConfig();
+        if (machine.isAutoPull()) {
+            lines.add(Component.translatable("gtpm.gui.config_slot.auto_pull_managed"));
+            if (machine instanceof METagInputPartMachine && config != null) {
+                boolean hasTag = config.what() instanceof AEItemKey item ? item.getItem().builtInRegistryHolder()
+                        .tags().findAny().isPresent() :
+                        ((AEFluidKey) config.what()).getFluid().builtInRegistryHolder().tags().findAny().isPresent();
+                if (hasTag) lines.add(Component.translatable("gtpm.gui.me_input.edit_tag"));
+            }
+            return;
+        }
+        lines.add(Component.translatable(
+                machine.isStocking() ? "gtpm.gui.config_slot.set_only" : "gtpm.gui.config_slot.set"));
+        if (!machine.isStocking() && config != null) {
+            lines.add(Component.translatable("gtpm.gui.me_input.edit_amount"));
+            lines.add(Component.translatable("gtpm.gui.config_slot.scroll"));
+        }
+        lines.add(Component.translatable("gtpm.gui.config_slot.remove"));
     }
 
     public final class ItemConfigSlot extends UIElement {
@@ -320,7 +373,7 @@ public final class MEInputPage extends UIElement {
                 setMaxStackSizeSupplier(() -> Integer.MAX_VALUE);
                 setCanPutItems(false);
                 setCanTakeItems(false);
-                setOnAddedTooltips((slot, tooltips) -> tooltips.addAll(configOperationTooltips()));
+                setOnAddedTooltips((slot, tooltips) -> appendConfigTooltips(index, tooltips));
                 addEventListener(UIEvents.MOUSE_DOWN, ItemConfigSlot.this::handleConfigClick);
                 addEventListener(UIEvents.MOUSE_WHEEL, ItemConfigSlot.this::handleConfigWheel);
                 refresh();
@@ -335,29 +388,12 @@ public final class MEInputPage extends UIElement {
             @Override
             protected void onHoverTooltips(UIEvent event) {
                 if (getValue().isEmpty()) {
-                    event.hoverTooltips = new HoverTooltips(configOperationTooltips(), null, null, null);
+                    var tooltips = new ObjectArrayList<Component>(5);
+                    appendConfigTooltips(index, tooltips);
+                    event.hoverTooltips = new HoverTooltips(tooltips, null, null, null);
                     return;
                 }
                 super.onHoverTooltips(event);
-            }
-
-            private List<Component> configOperationTooltips() {
-                if (machine.isAutoPull()) {
-                    return List.of(
-                            Component.translatable("gtpm.gui.config_slot"),
-                            Component.translatable("gtpm.gui.config_slot.auto_pull_managed"));
-                }
-                if (machine.isStocking()) {
-                    return List.of(
-                            Component.translatable("gtpm.gui.config_slot"),
-                            Component.translatable("gtpm.gui.config_slot.set_only"),
-                            Component.translatable("gtpm.gui.config_slot.remove"));
-                }
-                return List.of(
-                        Component.translatable("gtpm.gui.config_slot"),
-                        Component.translatable("gtpm.gui.config_slot.set"),
-                        Component.translatable("gtpm.gui.config_slot.scroll"),
-                        Component.translatable("gtpm.gui.config_slot.remove"));
             }
 
             private void refresh() {
@@ -537,19 +573,7 @@ public final class MEInputPage extends UIElement {
             private ConfigFluidElement() {
                 setAllowClickFilled(false);
                 setAllowClickDrained(false);
-                setOnAddedTooltips((slot, tooltips) -> {
-                    tooltips.add(Component.translatable("gtpm.gui.config_slot"));
-                    if (machine.isAutoPull()) {
-                        tooltips.add(Component.translatable("gtpm.gui.config_slot.auto_pull_managed"));
-                    } else if (machine.isStocking()) {
-                        tooltips.add(Component.translatable("gtpm.gui.config_slot.set_only"));
-                        tooltips.add(Component.translatable("gtpm.gui.config_slot.remove"));
-                    } else {
-                        tooltips.add(Component.translatable("gtpm.gui.config_slot.set"));
-                        tooltips.add(Component.translatable("gtpm.gui.config_slot.scroll"));
-                        tooltips.add(Component.translatable("gtpm.gui.config_slot.remove"));
-                    }
-                });
+                setOnAddedTooltips((slot, tooltips) -> appendConfigTooltips(index, tooltips));
                 addEventListener(UIEvents.MOUSE_DOWN, FluidConfigSlot.this::handleConfigClick);
                 addEventListener(UIEvents.MOUSE_WHEEL, FluidConfigSlot.this::handleConfigWheel);
                 xeiPhantom();

@@ -62,7 +62,8 @@ public record METagConfigurator(METagInputPartMachine machine) implements IFancy
             boolean exclude = i == 1;
             int top = i * 28 + 2;
             root.addChild(new GTLabelElement(4, top, 108, 10, "gtpm.gui.me_tag." + (exclude ? "deny" : "allow"), true));
-            var field = new GTTextFieldElement(4, top + 10, 112, 15).setAnyString();
+            var field = new GTTextFieldElement(4, top + 10, 112, 15).setAnyString().useMachineInset();
+            field.getStyle().tooltips(Component.translatable("gtpm.gui.me_tag." + (exclude ? "deny" : "allow")));
             field.setText(exclude ? machine.getExcludedTag() : machine.getAllowedTag(), false);
             field.setTextResponder(value -> {
                 if (machine.isRemote()) machine.rpcToServer("configureTag", exclude, value);
@@ -75,12 +76,13 @@ public record METagConfigurator(METagInputPartMachine machine) implements IFancy
         var amount = machine.isStocking() ?
                 new GTIntInputElement(66, 60, 50, 16, machine::getMinStackSize, machine::setMinStackSize) :
                 new GTIntInputElement(66, 60, 50, 16, machine::getTarget, machine::setTarget);
-        root.addChild(amount.setMin(1));
+        root.addChild(amount.setMin(1).useMachineInset().setFieldTooltip(title));
         if (machine.isStocking()) {
             root.addChild(
                     new GTLabelElement(4, 83, 60, 12, "gtpm.gui.title.adv_stocking_config.ticks_per_cycle", true));
             root.addChild(new GTIntInputElement(66, 80, 50, 16, machine::getTicksPerCycle, machine::setTicksPerCycle)
-                    .setMin(1));
+                    .setMin(1).useMachineInset()
+                    .setFieldTooltip(Component.translatable("gtpm.gui.title.adv_stocking_config.ticks_per_cycle")));
         }
         return root;
     }

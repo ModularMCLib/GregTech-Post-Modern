@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
@@ -127,6 +128,7 @@ public abstract class MEOutputPartMachine extends MEPartMachine implements IGrid
                 .estimatedItemHeight(18).overscanPixels(18));
         view.viewPort.layout(layout -> layout.paddingAll(0));
         view.viewPort.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+        GTScrollerViewElement.styleCompactVerticalScrollbar(view, Component.translatable("gtpm.gui.me_pattern.scroll"));
         view.setItemUIProvider(this::createWaitingRow);
         return view;
     }

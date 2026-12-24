@@ -11,6 +11,11 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEWildcardPatternBufferPartMachine;
 
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.Variant;
+
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
@@ -31,6 +36,13 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Fixed-pixel LDLib2 body for one ME Pattern Buffer menu opening.
  */
+@TransVariants(keyPrefix = "gtpm.gui.me_pattern",
+               value = {
+                       @Variant(id = "scroll", source = "Scroll to view more rows",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "滚动查看其他行")),
+                       @Variant(id = "material_hint", source = "Right-click to include or exclude this material",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右键允许或排除此材料"))
+               })
 public final class MEPatternBufferPageElement extends UIElement {
 
     public static final int WIDTH = 178;
@@ -137,21 +149,15 @@ public final class MEPatternBufferPageElement extends UIElement {
             port.getLayout().paddingAll(0).minWidth(0).minHeight(0);
             UITemplate.setBackgroundTexture(port, IGuiTexture.EMPTY);
         });
-        view.verticalScroller(scroller -> {
-            scroller.getLayout().width(SCROLLBAR_WIDTH).marginLeft(1).flexShrink(0).gapRow(0);
-            scroller.headButton(button -> button.setDisplay(false));
-            scroller.tailButton(button -> button.setDisplay(false));
-            scroller.scrollContainer(track -> UITemplate.setBackgroundTexture(track,
-                    GuiTextures.SLIDER_BACKGROUND_VERTICAL));
-            scroller.scrollBar(thumb -> thumb.buttonStyle(style -> style.baseTexture(GuiTextures.BUTTON)
-                    .hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)));
-        });
+        GTScrollerViewElement.styleCompactVerticalScrollbar(view, MEPatternSlotEditor.label("scroll"));
         view.addScrollViewChild(grid);
         return view;
     }
 
     private void addMaterials(MEWildcardPatternBufferPartMachine wildcard) {
         int[] scroll = { 0 };
+        var materialHint = MEPatternSlotEditor.label("material_hint");
+        var scrollHint = MEPatternSlotEditor.label("scroll");
         var count = new GTLabelElement(30, 18, 120, 10);
         count.addEventListener(UIEvents.TICK,
                 event -> count.setValue(Component.literal(Integer.toString(wildcard.getMaterials().length))));
@@ -159,6 +165,10 @@ public final class MEPatternBufferPageElement extends UIElement {
         for (int i = 0; i < 18; i++) {
             int pos = i;
             var slot = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false);
+            slot.setOnAddedTooltips((element, lines) -> {
+                lines.add(materialHint);
+                if (wildcard.getMaterials().length > 18) lines.add(scrollHint);
+            });
             slot.addEventListener(UIEvents.TICK, event -> {
                 int index = scroll[0] + pos;
                 var list = wildcard.getMaterials();

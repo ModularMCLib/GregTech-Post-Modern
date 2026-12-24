@@ -61,7 +61,7 @@ public final class MEOutputAssemblyPartMachine extends MEOutputPartMachine {
             public UIElement createConfigurator() {
                 var root = UITemplate.setBounds(new UIElement(), 0, 0, getConfiguratorWidth(), getConfiguratorHeight());
                 root.addChild(new GTIntInputElement(4, 4, 112, 17, () -> priority, value -> priority = value)
-                        .setMin(Integer.MIN_VALUE + 1).setMax(Integer.MAX_VALUE));
+                        .setMin(Integer.MIN_VALUE + 1).useMachineInset().setFieldTooltip(getTitle()));
                 return root;
             }
         });

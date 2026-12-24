@@ -50,7 +50,25 @@ import org.lwjgl.glfw.GLFW;
                                  translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请求合成")),
                        @Variant(id = "inputs",
                                 source = "Inputs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所需原料"))
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所需原料")),
+                        @Variant(id = "batch_hint", source = "Number of recipe batches to keep supplied",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按此份数准备样板原料")),
+                        @Variant(id = "gate_0_hint", source = "Always supply the inputs. Click to change the condition.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "持续备料。点击切换条件。")),
+                        @Variant(id = "gate_1_hint",
+                                 source = "Supply when the primary output is below the threshold. Click to change the condition.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                             text = "主产物库存低于阈值时备料。点击切换条件。")),
+                        @Variant(id = "gate_2_hint",
+                                 source = "Supply while the ME network requests the primary output. Click to change the condition.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                             text = "ME 网络请求主产物时备料。点击切换条件。")),
+                        @Variant(id = "threshold_hint", source = "Primary output stock threshold in the ME network",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ME 网络中的主产物库存阈值")),
+                        @Variant(id = "request_on", source = "Request missing inputs: enabled",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "缺料时请求合成：已开启")),
+                        @Variant(id = "request_off", source = "Request missing inputs: disabled",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "缺料时请求合成：已关闭"))
                })
 public final class MEPatternSupplyPage extends UIElement {
 
@@ -111,11 +129,14 @@ public final class MEPatternSupplyPage extends UIElement {
                 apply();
             }).setText(Component.translatable("gtpm.gui.me_supply.craft"));
             addChild(craftButton);
-            addChild(new GTLabelElement(6, 6, 49, 10, "gtpm.gui.me_supply.batch", true));
+            var batchHint = Component.translatable("gtpm.gui.me_supply.batch_hint");
+            var batchLabel = new GTLabelElement(6, 6, 49, 10, "gtpm.gui.me_supply.batch", true);
+            batchLabel.getStyle().tooltips(batchHint);
+            addChild(batchLabel);
             addChild(new GTIntInputElement(57, 2, 65, 17, () -> copies, value -> {
                 copies = value;
                 apply();
-            }).setMin(1).setMax(Integer.MAX_VALUE));
+            }).setMin(1).useMachineInset().setFieldTooltip(batchHint));
             addChild(new GTLabelElement(6, 27, 49, 10, "gtpm.gui.me_supply.gate", true));
             gateButton = new GTButtonElement(57, 23, 56, 17, GuiTextures.BUTTON, event -> {
                 gate = (gate + 1) % 3;
@@ -125,7 +146,7 @@ public final class MEPatternSupplyPage extends UIElement {
                 threshold = value;
                 apply();
             });
-            limit.setMin(1).setMax(Integer.MAX_VALUE);
+            limit.setMin(1).useMachineInset().setFieldTooltip(Component.translatable("gtpm.gui.me_supply.threshold_hint"));
             addChildren(gateButton, limit);
             addChild(new GTLabelElement(6, 43, 54, 10, "gtpm.gui.me_pattern.items", true));
             addChild(new GTLabelElement(118, 43, 54, 10, "gtpm.gui.me_pattern.fluids", true));
@@ -136,7 +157,8 @@ public final class MEPatternSupplyPage extends UIElement {
                 for (var input : details.getInputs()) {
                     if (input.getPossibleInputs().length == 0) continue;
                     var stack = input.getPossibleInputs()[0];
-                    var element = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false);
+                    var element = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
+                            .setBackgroundTexture(GuiTextures.SLOT);
                     element.addEventListener(UIEvents.TICK, event -> {
                         long total = MathUtils.saturatedMultiplyNonNegative(stack.amount(), input.getMultiplier());
                         total = MathUtils.saturatedMultiplyNonNegative(total, copies);
@@ -146,15 +168,19 @@ public final class MEPatternSupplyPage extends UIElement {
                     if (++i == 9) break;
                 }
             }
+            var itemHint = MEPatternSlotEditor.label("item_hint");
+            var fluidHint = Component.translatable("gtpm.fluid.click_combined");
             for (int i = 0; i < 9; i++) {
                 int slot = i;
                 var item = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
                         .setBackgroundTexture(GuiTextures.SLOT);
+                item.getStyle().tooltips(itemHint);
                 item.addEventListener(UIEvents.TICK,
                         event -> item.setItem(machine.getCatalysts()[index].getStackInSlot(slot), false));
                 var fluid = new GTFluidSlotElement().setAllowClickFilled(false).setAllowClickDrained(false)
                         .setBackgroundTexture(GuiTextures.FLUID_SLOT)
                         .setFluidTank(machine.getTanks()[index].getStorages()[slot], 0);
+                fluid.getStyle().tooltips(fluidHint);
                 for (UIElement control : ObjectList.<UIElement>of(item, fluid)) {
                     control.addEventListener(UIEvents.MOUSE_DOWN, event -> {
                         if (event.button == 0) machine.rpcToServer("clickSupplyCatalyst", index, slot, control == fluid,
@@ -176,9 +202,12 @@ public final class MEPatternSupplyPage extends UIElement {
 
         private void refresh() {
             gateButton.setText(Component.translatable("gtpm.gui.me_supply.gate_" + gate));
+            gateButton.getStyle().tooltips(Component.translatable("gtpm.gui.me_supply.gate_" + gate + "_hint"));
             limit.setVisible(gate == 1);
             limit.setActive(gate == 1);
             craftButton.setButtonIcon(IGuiTexture.EMPTY, request);
+            craftButton.getStyle().tooltips(Component.translatable(request ? "gtpm.gui.me_supply.request_on" :
+                    "gtpm.gui.me_supply.request_off"));
         }
 
         @Override

@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
@@ -40,10 +41,10 @@ import org.lwjgl.glfw.GLFW;
                                 source = "Disable",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "停用样板")),
                        @Variant(id = "items",
-                                source = "Item catalysts",
+                                 source = "Items",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品催化剂")),
                        @Variant(id = "fluids",
-                                source = "Fluid catalysts",
+                                 source = "Fluids",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体催化剂")),
                        @Variant(id = "circuit",
                                 source = "Circuit",
@@ -59,7 +60,29 @@ import org.lwjgl.glfw.GLFW;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锁定")),
                        @Variant(id = "unlock",
                                 source = "Unlock",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "解锁"))
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "解锁")),
+                        @Variant(id = "requires_pattern",
+                                 source = "Insert an encoded pattern to use this control",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "放入已编码样板后可用")),
+                        @Variant(id = "id_hint",
+                                 source = "Enter or transfer a recipe ID from JEI/EMI. Right-click to clear.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                             text = "输入配方 ID，或从 JEI／EMI 转移。右键清空。")),
+                        @Variant(id = "lock_hint",
+                                 source = "Lock the recipe ID. You can also press Enter in the field.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                             text = "锁定配方 ID，也可以在输入框内按回车。")),
+                        @Variant(id = "unlock_hint",
+                                 source = "Unlock the recipe ID for editing",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "解锁后可以修改配方 ID")),
+                        @Variant(id = "item_hint",
+                                 source = "Item catalyst: click with an item to insert, or with an empty cursor to take it out.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                             text = "物品催化剂：手持物品点击放入，空手点击取出。")),
+                        @Variant(id = "circuit_hint",
+                                 source = "Left-click or scroll to change the circuit, right-click to clear it.",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                             text = "左键或滚轮调整电路，右键清除。"))
                })
 public final class MEPatternSlotEditor extends UIElement implements RecipeIdTransferTarget {
 
@@ -90,12 +113,15 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
                 event -> machine.rpcToServer("setPatternPaused", index, revision, !paused));
         enabled.setActive(hasPattern);
         addChild(enabled);
-        var item = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false);
+        var item = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
+                .setBackgroundTexture(GuiTextures.SLOT);
         item.setItem(machine.getPatternInventory().getStackInSlot(index), false);
+        if (!hasPattern) item.getStyle().tooltips(label("requires_pattern"));
         addChild(UITemplate.setBounds(item, 8, 4, 18, 18));
-        field = new GTTextFieldElement(28, 4, 104, 18).setAnyString();
-        field.getLayout().paddingHorizontal(2).paddingVertical(0);
-        field.textFieldStyle(style -> style.fontSize(8).placeholder(label("id")));
+        field = new GTTextFieldElement(28, 4, 104, 18).setAnyString().useMachineInset();
+        field.getLayout().paddingHorizontal(3).paddingTop(4).paddingBottom(0);
+        field.textFieldStyle(style -> style.fontSize(8)
+                .placeholder(label("id").copy().withColor(MachineUIStyles.palette().textColor())));
         field.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             if (event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !locked) {
                 field.setText("", false);
@@ -105,7 +131,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
             }
         }, true);
         field.addEventListener(UIEvents.KEY_DOWN, event -> {
-            if (event.keyCode == GLFW.GLFW_KEY_ENTER && !locked) {
+            if ((event.keyCode == GLFW.GLFW_KEY_ENTER || event.keyCode == GLFW.GLFW_KEY_KP_ENTER) && !locked) {
                 configure(field.getText().trim(), true);
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
@@ -118,10 +144,13 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         addChild(new GTLabelElement(8, 33, 54, 10, label("items")));
         addChild(new GTLabelElement(116, 33, 54, 10, label("fluids")));
         addChild(new GTLabelElement(68, 52, 46, 10, label("circuit")));
+        var itemHint = label("item_hint");
+        var fluidHint = Component.translatable("gtpm.fluid.click_combined");
         for (int i = 0; i < 9; i++) {
             int slot = i;
             var ingredient = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
                     .setBackgroundTexture(GuiTextures.SLOT);
+            ingredient.getStyle().tooltips(itemHint);
             ingredient.addEventListener(UIEvents.TICK,
                     event -> ingredient.setItem(machine.getSlotItems()[index].getStackInSlot(slot), false));
             ingredient.addEventListener(UIEvents.MOUSE_DOWN, event -> {
@@ -132,6 +161,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
             var tank = new GTFluidSlotElement().setAllowClickFilled(false).setAllowClickDrained(false)
                     .setBackgroundTexture(GuiTextures.FLUID_SLOT)
                     .setFluidTank(machine.getSlotFluids()[index].getStorages()[slot], 0);
+            tank.getStyle().tooltips(fluidHint);
             tank.addEventListener(UIEvents.MOUSE_DOWN, event -> {
                 if (event.button == 0)
                     machine.rpcToServer("clickPatternFluid", index, revision, slot, event.isShiftDown());
@@ -143,11 +173,17 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         }
         var circuit = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
                 .setBackgroundTexture(GuiTextures.SLOT);
+        circuit.getStyle().tooltips(label("circuit_hint"));
         circuit.addEventListener(UIEvents.TICK,
                 event -> circuit.setItem(machine.getSlotCircuits()[index].getStackInSlot(0), false));
         circuit.addEventListener(UIEvents.MOUSE_DOWN, event -> {
-            int value = IntCircuitBehaviour.getCircuitConfiguration(machine.getSlotCircuits()[index].getStackInSlot(0));
-            setCircuit(event.button == 1 ? -1 : (value + 1) % 33);
+            if (event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                setCircuit(-1);
+            } else if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                int value = IntCircuitBehaviour
+                        .getCircuitConfiguration(machine.getSlotCircuits()[index].getStackInSlot(0));
+                setCircuit((value + 1) % 33);
+            }
             event.stopImmediatePropagation();
             event.hasHandler = true;
         }, true);
@@ -165,7 +201,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         machine.rpcToServer("configurePatternCircuit", index, revision, value);
     }
 
-    private static Component label(String key) {
+    static Component label(String key) {
         return Component.translatable("gtpm.gui.me_pattern." + key);
     }
 
@@ -203,10 +239,15 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         locked = isLocked;
         paused = isPaused;
         field.setActive(hasPattern && !locked);
-        field.getStyle().tooltips(id.isEmpty() ? label("id") : Component.literal(id));
+        Component fieldHint = label(!hasPattern ? "requires_pattern" : locked ? "unlock_hint" : "id_hint");
+        if (id.isEmpty()) field.getStyle().tooltips(fieldHint);
+        else field.getStyle().tooltips(Component.literal(id), fieldHint);
         lock.setText(label(locked ? "unlock" : "lock"));
+        lock.getStyle().tooltips(label(!hasPattern ? "requires_pattern" : locked ? "unlock_hint" : "lock_hint"));
         lock.setButtonIcon(IGuiTexture.EMPTY, locked);
-        enabled.setText(label(paused ? "enable" : "disable"));
+        var toggle = label(paused ? "enable" : "disable");
+        enabled.setText(toggle);
+        enabled.getStyle().tooltips(hasPattern ? toggle : label("requires_pattern"));
     }
 
     @Override
