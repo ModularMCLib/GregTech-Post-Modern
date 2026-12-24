@@ -16,7 +16,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import java.util.function.BooleanSupplier
 
 /**
- * Item-handler slot that keeps an encoded AE2 pattern as its value while rendering the pattern's primary output.
+ * 槽内保留编码后的 AE2 样板，绘制时显示样板的主产物。
  */
 class AEPatternViewSlotElement @JvmOverloads constructor(patternInventory: IItemHandlerModifiable, slotIndex: Int, private val level: Level, changeListener: Runnable, openingValid: BooleanSupplier = BooleanSupplier { true }) : GTItemSlotElement(patternInventory, slotIndex) {
 	init {
@@ -39,7 +39,7 @@ class AEPatternViewSlotElement @JvmOverloads constructor(patternInventory: IItem
 		}
 	}
 
-	/** Returns the rendered stack without replacing the encoded pattern in the slot. */
+	/** 返回用于绘制的堆叠，保留槽里原有的编码样板。 */
 	val displayStack: ItemStack
 		get() = displayStack(getValue())
 

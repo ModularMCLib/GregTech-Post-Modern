@@ -53,7 +53,7 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 	init {
 		val level = shell.getOpeningPlayer().level()
 		UITemplate.setBounds(this, 0, 0, WIDTH, machine.getPageHeight())
-		val inventory = machine.getPatternInventory()
+		val inventory = machine.patternInventory
 		val rows = Math.ceilDiv(inventory.slots, COLUMNS)
 		val grid = UIElement()
 		val slots = ObjectArrayList<AEPatternViewSlotElement>(inventory.slots)
@@ -118,7 +118,7 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		val materialHint = MEPatternSlotEditor.label("material_hint")
 		addChild(
 			GTLabelElement(30, 18, 120, 10).apply {
-				addEventListener(UIEvents.TICK) { setValue(Component.literal(wildcard.getMaterials().size.toString())) }
+				addEventListener(UIEvents.TICK) { setValue(Component.literal(wildcard.materials.size.toString())) }
 			},
 		)
 		repeat(18) { position ->
@@ -126,22 +126,22 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 				setCanPutItems(false).setCanTakeItems(false)
 				setOnAddedTooltips { _, lines ->
 					lines.add(materialHint)
-					if (wildcard.getMaterials().size > 18) lines.add(scrollHint)
+					if (wildcard.materials.size > 18) lines.add(scrollHint)
 				}
 				addEventListener(UIEvents.TICK) {
-					val stack = wildcard.getMaterials().getOrNull(scroll + position) ?: ItemStack.EMPTY
+					val stack = wildcard.materials.getOrNull(scroll + position) ?: ItemStack.EMPTY
 					setItem(stack, false)
 					setBackgroundTexture(if (!stack.isEmpty && wildcard.isExcluded(stack)) GuiTextures.SLOT_DARK else GuiTextures.SLOT)
 				}
 				addEventListener(UIEvents.MOUSE_WHEEL, { event ->
-					val rows = Math.ceilDiv(wildcard.getMaterials().size, 9)
+					val rows = Math.ceilDiv(wildcard.materials.size, 9)
 					scroll = (scroll + if (event.deltaY > 0) -9 else 9).coerceIn(0, (rows - 2).coerceAtLeast(0) * 9)
 					event.consume()
 				}, true)
 				addEventListener(UIEvents.MOUSE_DOWN, { event ->
 					val index = scroll + position
 					if (event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-						wildcard.getMaterials().getOrNull(index)?.let { wildcard.rpcToServer("toggleMaterial", index, it) }
+						wildcard.materials.getOrNull(index)?.let { wildcard.rpcToServer("toggleMaterial", index, it) }
 					}
 					event.consume()
 				}, true)

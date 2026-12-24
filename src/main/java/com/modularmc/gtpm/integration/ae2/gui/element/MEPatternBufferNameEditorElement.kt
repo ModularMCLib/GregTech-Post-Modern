@@ -69,7 +69,7 @@ class MEPatternBufferNameEditorElement(x: Int, y: Int, private val machine: MEPa
 			finishEditing(true)
 		} else {
 			isEditing = true
-			textField.setText(machine.getCustomName(), false)
+			textField.setText(machine.customName, false)
 			textField.setVisible(true)
 			textField.setActive(true)
 			textField.focus()
