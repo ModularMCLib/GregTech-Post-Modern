@@ -48,7 +48,8 @@ public final class MEPatternBufferNameEditorElement extends UIElement {
         setAllowHitTest(false);
         textField = new GTTextFieldElement(0, 0, BUTTON_X - 2, BUTTON_SIZE).setAnyString();
         textField.getLayout().paddingHorizontal(2).paddingVertical(0);
-        textField.textFieldStyle(style -> style.fontSize(9).placeholder(Component.empty()));
+        textField.textFieldStyle(style -> style.fontSize(9).placeholder(Component.empty())
+                .focusOverlay(IGuiTexture.EMPTY));
         textField.setVisible(false);
         textField.setActive(false);
         textField.addEventListener(UIEvents.FOCUS, event -> {
