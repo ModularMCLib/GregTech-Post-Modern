@@ -1092,11 +1092,16 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "默认UI颜色"))
         public String defaultUIColor = "#FFFFFF";
         @Configurable
-        @Configurable.Comment({ "ORE theme for machine, cover and recipe interfaces (LIGHT or DARK).",
-                "Default: LIGHT" })
-        @Trans(source = "uiTheme",
-               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面主题"))
-        public UITheme uiTheme = UITheme.LIGHT;
+        @Configurable.Comment({ "Registered machine UI style ID. Default: gtpm:ore" })
+        @Trans(source = "uiStyle",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面风格"))
+        public String uiStyle = "gtpm:ore";
+        @Configurable
+        @Configurable.Comment({ "Registered machine UI palette ID, independent of uiStyle.",
+                "Built-ins: gtpm:light (default), gtpm:dark." })
+        @Trans(source = "uiPalette",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面配色"))
+        public String uiPalette = "gtpm:light";
         @Configurable
         @Configurable.Comment({ "Use VBO cache for multiblock preview.",
                 "Disable if you have issues with rendering multiblocks.", "Default: true" })
@@ -1136,12 +1141,6 @@ public class GTPMConfigHolder {
         public int getDefaultPaintingColor() {
             // OR with full alpha to differentiate from a machine that's painted white (map color 0xffffff)
             return Long.decode(defaultPaintingColor).intValue() | 0xff000000;
-        }
-
-        public enum UITheme {
-
-            LIGHT,
-            DARK
         }
 
         @TransVariants(keyPrefix = OPTION_KEY_PREFIX)

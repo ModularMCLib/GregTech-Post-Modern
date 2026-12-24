@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.api.gui.texture;
 
-import com.modularmc.gtpm.config.GTPMConfigHolder;
-import com.modularmc.gtpm.config.GTPMConfigHolder.ClientConfigs.UITheme;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -43,10 +42,10 @@ public final class OreTexture extends ResourceBorderTexture {
     }
 
     public static boolean isDark() {
-        return GTPMConfigHolder.INSTANCE.client.uiTheme == UITheme.DARK;
+        return MachineUIStyles.palette().dark();
     }
 
     public static int textColor() {
-        return isDark() ? 0xFFE4E8EB : 0xFF202020;
+        return MachineUIStyles.palette().textColor();
     }
 }
