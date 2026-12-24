@@ -54,7 +54,7 @@ jei-neoforge-api    = { module = "mezz.jei:jei-1.21.1-neoforge-api", version.ref
 jei-neoforge-impl   = { module = "mezz.jei:jei-1.21.1-neoforge", version.ref = "jei" }
 emi                 = { module = "dev.emi:emi-neoforge", version.ref = "emi" }
 
-ae2                 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
+ae2                 = { module = "org.appliedenergistics:appliedenergistics2", version.ref = "ae2" }
 curios              = { module = "top.theillusivec4.curios:curios-neoforge", version.ref = "curios" }
 journeymap-api      = { module = "info.journeymap:journeymap-api-neoforge", version.ref = "journeyMapApi" }
 ftblibrary          = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftblibrary" }
