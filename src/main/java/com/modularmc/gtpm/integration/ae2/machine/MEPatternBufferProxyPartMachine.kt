@@ -67,7 +67,7 @@ open class MEPatternBufferProxyPartMachine(info: BlockEntityCreationInfo) :
 	private fun resolveBuffer(): MEPatternBufferPartMachine? {
 		val level = level ?: return null
 		val pos = bufferPos ?: return null
-		if (!level.hasChunkAt(pos)) return null
+		if (!level.isLoaded(pos)) return null
 		val machine = MetaMachine.getMachine(level, pos) as? MEPatternBufferPartMachine ?: return null
 		return machine.takeUnless { it.isRemoved }
 	}

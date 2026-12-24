@@ -278,7 +278,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		val resolvedProxies = ReferenceOpenHashSet<MEPatternBufferProxyPartMachine>()
 		val stalePositions = ObjectOpenHashSet<BlockPos>()
 		for (pos in ObjectArrayList(proxies)) {
-			if (!level.hasChunkAt(pos)) continue
+			if (!level.isLoaded(pos)) continue
 			val machine = getMachine(level, pos)
 			if (machine is MEPatternBufferProxyPartMachine) {
 				if (machine.buffer === this) {
