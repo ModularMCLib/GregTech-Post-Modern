@@ -165,7 +165,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 	}
 
 	override fun setDistinct(distinct: Boolean) {
-		isDistinct = !fluid && distinct
+		isDistinct = distinct
 		getHandlerList().setDistinctAndNotify(isDistinct)
 		if (!isRemote() && !isDistinct && this is IMEStockingPart) validateConfig()
 	}
@@ -318,7 +318,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 
 	override fun attachConfigurators(panel: ConfiguratorPanel) {
 		super<MEInputPartMachine>.attachConfigurators(panel)
-		if (!fluid) DistinctPartConfigurator.attachConfigurators(panel, this)
+		DistinctPartConfigurator.attachConfigurators(panel, this)
 		if (isCircuitSlotEnabled()) panel.attachConfigurators(CircuitFancyConfigurator(this))
 	}
 
