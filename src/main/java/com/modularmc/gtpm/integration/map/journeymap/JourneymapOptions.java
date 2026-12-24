@@ -9,8 +9,8 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import journeymap.api.v2.client.IClientAPI;
-import journeymap.api.v2.common.option.BooleanOption;
-import journeymap.api.v2.common.option.OptionCategory;
+import journeymap.api.v2.client.option.BooleanOption;
+import journeymap.api.v2.client.option.OptionCategory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,6 +30,7 @@ import java.util.Map;
                                 source = "Show Ore Veins",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示矿脉")),
                })
+@SuppressWarnings("removal") // The supported JourneyMap runtime ships the client option classes.
 public class JourneymapOptions {
 
     private final Map<String, BooleanOption> layerOptions = new HashMap<>();
