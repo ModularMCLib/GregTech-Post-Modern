@@ -4,7 +4,6 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 
-import com.lowdragmc.lowdraglib2.LDLib2;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
@@ -57,7 +56,7 @@ public class GTTextFieldElement extends TextField {
             }
         };
         field.getLayout().paddingHorizontal(4).paddingTop(3);
-        if (LDLib2.isRemote()) {
+        if (GTPM.isClientThread()) {
             MachineUIStyles.withStyle((artwork, palette) -> {
                 field.getStyle().backgroundTexture(artwork.fieldBackground(palette));
                 field.textFieldStyle(style -> style.fontSize(9).textColor(-1).textShadow(true)
@@ -90,7 +89,7 @@ public class GTTextFieldElement extends TextField {
      */
     @Override
     protected void onMouseDown(UIEvent event) {
-        if (LDLib2.isRemote()) {
+        if (GTPM.isClientThread()) {
             super.onMouseDown(event);
         }
     }
