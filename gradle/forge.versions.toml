@@ -6,17 +6,17 @@ configuration = "3.1.1-neoforge"
 
 jei = "19.51.0.417"
 emi = "1.1.24+1.21.1"
-ae2 = "19.2.18"
-curios = "9.4.2+1.21.1"
+ae2 = "19.2.20"
+curios = "9.6.1+1.21.1"
 journeyMapApi = "2.0.0-1.21.1-SNAPSHOT"
-ftblibrary = "2101.1.30"
-ftbteams = "2101.1.9"
-ftbquests = "2101.1.21"
-ftbchunks = "2101.1.14"
-ccTweaked = "1.116.0"
+ftblibrary = "2101.1.41"
+ftbteams = "2101.1.12"
+ftbquests = "2101.1.42"
+ftbchunks = "2101.1.25"
+ccTweaked = "1.122.0"
 resourcefullib = "3.0.12"
 gamestages = "17.0.1"
-bookshelf = "21.1.56"
+bookshelf = "21.1.81"
 # TODO update these once there's 1.21 versions
 argonauts = "1.2.4"
 xaerosLib = "1.1.0"
@@ -54,7 +54,7 @@ jei-neoforge-api    = { module = "mezz.jei:jei-1.21.1-neoforge-api", version.ref
 jei-neoforge-impl   = { module = "mezz.jei:jei-1.21.1-neoforge", version.ref = "jei" }
 emi                 = { module = "dev.emi:emi-neoforge", version.ref = "emi" }
 
-ae2                 = { module = "org.appliedenergistics:appliedenergistics2", version.ref = "ae2" }
+ae2                 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
 curios              = { module = "top.theillusivec4.curios:curios-neoforge", version.ref = "curios" }
 journeymap-api      = { module = "info.journeymap:journeymap-api-neoforge", version.ref = "journeyMapApi" }
 ftblibrary          = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftblibrary" }
