@@ -287,6 +287,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         while (recipes.hasNext()) {
             var template = recipes.next();
             for (int i = 0; i < routes.size(); i++) {
+                if (!routes.get(i).permits(template)) continue;
                 var candidate = template.copyFor(routes.get(i));
                 if (accept.test(candidate)) return candidate;
             }
@@ -302,7 +303,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
             inputs.select(route);
             for (var logic : customRecipeLogicRunners) {
                 var recipe = logic.createCustomRecipe(inputs);
-                if (recipe == null) continue;
+                if (recipe == null || !route.permits(recipe)) continue;
                 recipe.bindInput(route);
                 if (accept.test(recipe)) return recipe;
             }

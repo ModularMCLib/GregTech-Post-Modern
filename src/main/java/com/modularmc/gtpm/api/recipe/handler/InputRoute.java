@@ -6,7 +6,9 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
+import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -15,6 +17,7 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
 import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -52,7 +55,28 @@ public final class InputRoute implements ISyncAnnotated {
     @SaveField
     private long revision;
 
+    // Search constraints belong to this attempt, never to the saved identity of a running job.
+    private @Nullable GTRecipeType recipeType;
+    private @Nullable ResourceLocation lockedRecipe;
+
     public InputRoute() {}
+
+    /** Type overrides are local to this entry and may never grant an unsupported machine mode. */
+    public GTRecipeType typeOr(GTRecipeType fallback) {
+        return recipeType == null ? fallback : recipeType;
+    }
+
+    /** Rejects incompatible candidates before calculating modifiers or probing an inventory. */
+    public boolean permits(GTRecipe recipe) {
+        return (recipeType == null || recipeType == recipe.recipeType) &&
+                (lockedRecipe == null || lockedRecipe.equals(recipe.id));
+    }
+
+    private static boolean supports(IRecipeLogicMachine machine, GTRecipeType type) {
+        if (machine.getRecipeType() == type) return true;
+        for (var allowed : machine.getRecipeTypes()) if (allowed == type) return true;
+        return false;
+    }
 
     private InputRoute(int color) {
         this.color = color;
@@ -70,10 +94,15 @@ public final class InputRoute implements ISyncAnnotated {
             if (!port.hasLocalInputs()) continue;
             int color = port.getColor();
             if (port instanceof PatternInput pattern) {
-                if (!pattern.available()) continue;
+                if (!pattern.available() || !pattern.enabled()) continue;
                 boolean occupied = pattern.occupied();
                 if (!occupied && (pattern.slot() != 0 || !pattern.hasSharedInputs())) continue;
                 var route = new InputRoute(color);
+                route.recipeType = pattern.recipeType();
+                route.lockedRecipe = pattern.lockedRecipe();
+                if (route.recipeType != null && holder instanceof IRecipeLogicMachine machine &&
+                        !supports(machine, route.recipeType))
+                    continue;
                 route.entry = pattern.entry();
                 route.source = pattern.source();
                 route.slot = pattern.slot();
@@ -214,6 +243,7 @@ public final class InputRoute implements ISyncAnnotated {
         private boolean transfer(GTRecipe recipe, List<Content> entries, boolean simulate, long parallel) {
             requests.clear();
             ObjectArrayList<Content> bulk = null;
+            ObjectArrayList<Content> catalysts = null;
             for (int i = 0; i < entries.size(); i++) {
                 var entry = entries.get(i).resolve(simulate);
                 if (entry == null) continue;
@@ -223,6 +253,12 @@ public final class InputRoute implements ISyncAnnotated {
                     long copies = entry.isChanced() ?
                             MathUtils.saturatedMultiplyNonNegative(recipe.getTotalRuns(), parallel) : parallel;
                     entry = entry.repeated(capability, copies);
+                }
+                if (simulate && !ordered && entry.chance == 0 && entry.tierChanceBoost == 0 &&
+                        (catalysts != null || hasCatalystSlots())) {
+                    if (catalysts == null) catalysts = new ObjectArrayList<>();
+                    catalysts.add(entry);
+                    continue;
                 }
                 if (ordered) {
                     int index = entry.portIndex < 0 ? i : entry.portIndex;
@@ -245,9 +281,26 @@ public final class InputRoute implements ISyncAnnotated {
                 }
             }
             if (ordered) return true;
+            if (catalysts != null) {
+                List<Content> remaining = catalysts;
+                for (var handler : handlers) {
+                    if (handler instanceof BulkRecipeInput port && port.catalystsOnly()) {
+                        remaining = port.extractBulk(remaining, true);
+                        if (remaining.isEmpty()) break;
+                    }
+                }
+                if (!remaining.isEmpty()) {
+                    if (bulk == null) {
+                        bulk = new ObjectArrayList<>(requests.size() + remaining.size());
+                        for (var request : requests) bulk.add(new Content(request, 1, 1, 0));
+                    }
+                    bulk.addAll(remaining);
+                }
+            }
             if (bulk != null) {
                 List<Content> left = bulk;
                 for (var handler : handlers) {
+                    if (handler instanceof BulkRecipeInput port && port.catalystsOnly()) continue;
                     left = extract(handler, recipe, left, simulate);
                     if (left.isEmpty()) return true;
                 }
@@ -256,9 +309,17 @@ public final class InputRoute implements ISyncAnnotated {
             List<?> left = requests;
             for (var handler : handlers) {
                 if (left.isEmpty()) break;
+                if (handler instanceof BulkRecipeInput port && port.catalystsOnly()) continue;
                 left = handler.handleRecipe(IO.IN, recipe, left, simulate);
             }
             return left.isEmpty();
+        }
+
+        private boolean hasCatalystSlots() {
+            for (var handler : handlers) {
+                if (handler instanceof BulkRecipeInput port && port.catalystsOnly()) return true;
+            }
+            return false;
         }
 
         /** One fixed demand has no competing ingredients. The simulated remainder gives the exact run count. */
@@ -267,6 +328,7 @@ public final class InputRoute implements ISyncAnnotated {
             List<Content> left = List.of(entry.withAmount(requested));
             for (var handler : handlers) {
                 if (!(handler instanceof BulkRecipeInput input)) return -1;
+                if (input.catalystsOnly()) continue;
                 left = input.extractBulk(left, true);
                 if (left.isEmpty()) return limit;
             }
@@ -316,6 +378,7 @@ public final class InputRoute implements ISyncAnnotated {
         if (route == null) {
             long best = 0;
             for (var candidate : candidates(holder)) {
+                if (!candidate.permits(recipe)) continue;
                 best = Math.max(best, limit(holder, recipe.copyFor(candidate), capability, limit, tick));
                 if (best == limit) break;
             }

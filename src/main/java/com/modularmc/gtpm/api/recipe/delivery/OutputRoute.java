@@ -48,7 +48,8 @@ public final class OutputRoute {
     }
 
     private void collect(List<RecipeHandlerList> ports, RecipeCapability<?> capability, int color) {
-        int ordinary = handlers.size();
+        int start = handlers.size();
+        int ordinary = start;
         for (var port : ports) {
             if (!capability.shouldBypassDistinct() && port.getColor() != color) continue;
             for (var handler : port.getCapability(capability)) {
@@ -57,6 +58,7 @@ public final class OutputRoute {
                 else handlers.add(handler);
             }
         }
+        if (ordinary - start > 1) handlers.subList(start, ordinary).sort(IRecipeHandler.ENTRY_COMPARATOR);
         if (handlers.size() - ordinary > 1) {
             handlers.subList(ordinary, handlers.size()).sort(IRecipeHandler.ENTRY_COMPARATOR);
         }

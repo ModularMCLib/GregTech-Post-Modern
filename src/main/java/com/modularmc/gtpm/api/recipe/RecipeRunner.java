@@ -43,6 +43,7 @@ public final class RecipeRunner {
         if (route == null) {
             var result = ActionResult.FAIL_NO_CAPABILITIES;
             for (var candidate : InputRoute.candidates(holder)) {
+                if (!candidate.permits(recipe)) continue;
                 result = input(entries, candidate, true);
                 if (result.isSuccess()) {
                     recipe.bindInput(candidate);
