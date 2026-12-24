@@ -29,7 +29,6 @@ public final class MachineUIStyles {
     private static final UIStyle ORE_STYLE = new UIStyle() {};
 
     private static volatile MachineUIStyles registry = new MachineUIStyles(new RegisterEvent());
-    private static boolean initialized;
     private final Map<ResourceLocation, Map<ResourceLocation, Appearance>> styles;
     private volatile @Nullable Selection selected;
 
@@ -46,8 +45,6 @@ public final class MachineUIStyles {
     /** Called once on the client setup work queue after all mod listeners are attached. */
     @ApiStatus.Internal
     public static void init() {
-        if (initialized) throw new IllegalStateException("Machine UI styles already initialized");
-        initialized = true;
         RegisterEvent event = new RegisterEvent();
         try {
             ModLoader.postEventWrapContainerInModOrder(event);
