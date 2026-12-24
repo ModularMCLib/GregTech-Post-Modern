@@ -177,7 +177,7 @@ class CombinedPredicate private constructor(private val expression: Expression) 
 				Dynamic(JavaOps.INSTANCE, values)
 			},
 		)
-		private val DEFINITIONS_CODEC: Codec<ObjectList<PatternPredicateDefinition>> = DEFINITION_CODEC.listOf().xmap({ ObjectArrayList(it) }, { it })
+		private val DEFINITIONS_CODEC: Codec<ObjectList<PatternPredicateDefinition>> = DEFINITION_CODEC.listOf(1, Int.MAX_VALUE).xmap({ ObjectArrayList(it) }, { it })
 		private val STRINGS_CODEC: Codec<ObjectList<String>> = Codec.STRING.listOf().xmap({ ObjectArrayList(it) }, { it })
 		private val ALTERNATIVE_CODEC: Codec<Alternative> = RecordCodecBuilder.create { instance ->
 			instance.group(
@@ -186,7 +186,7 @@ class CombinedPredicate private constructor(private val expression: Expression) 
 				STRINGS_CODEC.optionalFieldOf("facts", ObjectList.of()).forGetter(Alternative::facts),
 			).apply(instance, ::Alternative)
 		}
-		private val ALTERNATIVES_CODEC: Codec<ObjectList<Alternative>> = ALTERNATIVE_CODEC.listOf().xmap({ ObjectArrayList(it) }, { it })
+		private val ALTERNATIVES_CODEC: Codec<ObjectList<Alternative>> = ALTERNATIVE_CODEC.listOf(1, Int.MAX_VALUE).xmap({ ObjectArrayList(it) }, { it })
 
 		val ALL_OF_CODEC: MapCodec<CombinedPredicate> = DEFINITIONS_CODEC.fieldOf("items").xmap(
 			{ definitions ->

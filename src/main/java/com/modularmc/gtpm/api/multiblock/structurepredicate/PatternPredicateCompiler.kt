@@ -16,7 +16,11 @@ object PatternPredicateCompiler {
 	@JvmStatic
 	fun compile(definition: PatternPredicateDefinition): PatternPredicate {
 		val id = if (definition.type.contains(':')) ResourceLocation.parse(definition.type) else GTPM.id(definition.type)
-		return PredicateRegistry.require(id).compile(definition)
+		val predicate = PredicateRegistry.require(id).compile(definition)
+		require(predicate.javaClass != PatternPredicate::class.java || predicate.common.isNotEmpty() || predicate.limited.isNotEmpty()) {
+			"Predicate '$id' has no rules"
+		}
+		return predicate
 	}
 
 	fun observe(predicate: PatternPredicate, state: MultiblockState): PatternObservation = predicate.observePosition(state)

@@ -11,6 +11,10 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 
 @JvmRecord
 data class ConcatenatedPredicate(val predicates: ObjectList<StructurePredicate>) : AlternativePredicate {
+	init {
+		require(predicates.isNotEmpty()) { "A concatenated predicate requires at least one child" }
+	}
+
 	override fun hasPositionDependencies(): Boolean = predicates.all { it.hasPositionDependencies() }
 	override fun collectDependencies(state: MultiblockState, positions: LongSet) {
 		predicates.forEach { it.collectDependencies(state, positions) }
