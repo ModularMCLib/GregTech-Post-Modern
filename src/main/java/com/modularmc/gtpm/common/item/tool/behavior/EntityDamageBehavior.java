@@ -103,7 +103,7 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
 
     public EntityDamageBehavior(String mobType, float bonus, EntityType<?>... entities) {
         this(mobType, bonus, Arrays.stream(entities)
-                .<Holder<EntityType<?>>>map(EntityType::builtInRegistryHolder)
+                .map(BuiltInRegistries.ENTITY_TYPE::wrapAsHolder)
                 .toList());
     }
 

@@ -65,8 +65,7 @@ public class AdjacentBlockCondition extends RecipeCondition<AdjacentBlockConditi
 
     public static AdjacentBlockCondition fromBlocks(Collection<Block> blocks) {
         return new AdjacentBlockCondition(blocks.stream()
-                .map(Block::builtInRegistryHolder)
-                .<HolderSet<Block>>map(HolderSet::direct)
+                .<Supplier<HolderSet<Block>>>map(b -> () -> HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(b)))
                 .toList());
     }
 
@@ -137,12 +136,12 @@ public class AdjacentBlockCondition extends RecipeCondition<AdjacentBlockConditi
             Block blockA = BuiltInRegistries.BLOCK
                     .get(ResourceLocation.parse(RecipeData.getString(recipe.data, "blockA")));
             if (!blockA.defaultBlockState().isAir()) {
-                this.resolvedBlocks.add(HolderSet.direct(blockA.builtInRegistryHolder()));
+                this.resolvedBlocks.add(HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(blockA)));
             }
             Block blockB = BuiltInRegistries.BLOCK
                     .get(ResourceLocation.parse(RecipeData.getString(recipe.data, "blockB")));
             if (!blockB.defaultBlockState().isAir()) {
-                this.resolvedBlocks.add(HolderSet.direct(blockB.builtInRegistryHolder()));
+                this.resolvedBlocks.add(HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(blockB)));
             }
             // init the block supplier list, just to be safe
             getBlockSuppliers();

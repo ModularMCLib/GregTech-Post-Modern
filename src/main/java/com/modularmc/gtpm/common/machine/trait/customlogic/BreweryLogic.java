@@ -36,7 +36,6 @@ import java.util.function.Function;
 import static com.modularmc.gtpm.api.GTValues.*;
 
 // TODO: Make these static recipes
-@SuppressWarnings("deprecation")
 public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
 
     INSTANCE;
@@ -86,7 +85,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
 
     private static boolean testMixFluid(FluidStack fluidStack, FluidStack fromFluid) {
         var fromTag = FLUID_TAGS.apply(fromFluid.getFluid());
-        return (fluidStack.getFluid() == fromFluid.getFluid() || fluidStack.getFluid().is(fromTag)) &&
+        return (fluidStack.is(fromFluid.getFluid()) || fluidStack.is(fromTag)) &&
                 Objects.equals(fromFluid.getComponents(), fluidStack.getComponents());
     }
 
@@ -148,7 +147,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                     PotionFluidHelper.MB_PER_RECIPE);
             if (fromFluid.ingredient().hasNoFluids() || toFluid.isEmpty()) continue;
 
-            String name = toFluid.getFluid().builtInRegistryHolder().key().location().getPath();
+            String name = BuiltInRegistries.FLUID.getResourceKey(toFluid.getFluid()).orElseThrow().location().getPath();
 
             Optional<Holder<Potion>> potion = impl.getOutput()
                     .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
