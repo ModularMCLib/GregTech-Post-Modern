@@ -12,7 +12,8 @@ public enum StructureOperation implements StringRepresentable {
     BUILD,
     DEMOLISH;
 
-    public static final EnumCodec<StructureOperation> CODEC = StringRepresentable.fromEnum(StructureOperation::values);
+    public static final StringRepresentableCodec<StructureOperation> CODEC = StringRepresentable
+            .fromEnum(StructureOperation::values);
 
     @Override
     public String getSerializedName() {
