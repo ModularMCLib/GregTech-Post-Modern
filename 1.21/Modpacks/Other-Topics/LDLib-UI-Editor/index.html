@@ -2633,6 +2633,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本地覆盖与资源包
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xml" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3754,6 +3765,8 @@
       
         
       
+        
+      
     
     
     
@@ -3870,6 +3883,34 @@
     
   
     全局缓存 / 数据
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Development/General-Topics/Machine-UI-Styles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    机器界面风格与配色
   
 
     
@@ -4453,6 +4494,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本地覆盖与资源包
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xml" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4493,14 +4545,17 @@
 
 <h1 id="ldlib2">LDLib2 界面编辑器</h1>
 <p>GTPM 用 LDLib2 XML 定义可编辑的机器和配方类型布局。在游戏内由管理员玩家运行 <code>/gtceu ui_editor</code> 打开编辑器。</p>
+<p>编辑器可以弹出到独立窗口。重新停靠时，客户端会再次请求执行 <code>/gtceu ui_editor</code>，由服务端检查权限并打开容器菜单。编辑器保留当前项目和未保存的修改。</p>
 <h2 id="_1">创建并应用模板</h2>
 <ol>
 <li>从 <strong>Templates</strong> 菜单选择 <strong>Machine</strong> 或 <strong>Recipe</strong>。</li>
-<li>选中要编辑的机器或配方类型。编辑器生成目标的 XML 模板并设置默认保存路径。</li>
+<li>选中要编辑的机器或配方类型。<strong>Machine</strong> 从机器默认模板新建项目。要继续编辑已有的机器布局，请直接打开对应 XML。<strong>Recipe</strong> 会先读取当前配方布局，找不到时生成初始模板。</li>
 <li>在源码区调整 XML，在预览区检查布局。用播放和停止按钮切换模拟状态。</li>
 <li>保存项目并重新打开目标界面。编辑器会在 XML 保存到对应工作区路径时使该目标的缓存失效。</li>
 </ol>
-<p>工作区为 <code>&lt;游戏目录&gt;/ldlib2/assets/</code>。对于 <code>&lt;namespace&gt;:&lt;path&gt;</code>，保存路径如下。</p>
+<h2 id="_2">本地覆盖与资源包</h2>
+<p>直接打开 XML 和游戏加载布局时，都会优先读取本地文件。没有本地文件时，使用资源包或模组 JAR 提供的模板。首次保存这类只读模板会创建本地副本，原文件保持不变。</p>
+<p>默认工作区为 <code>&lt;游戏目录&gt;/ldlib2/assets/</code>。对于 <code>&lt;namespace&gt;:&lt;path&gt;</code>，保存路径如下。</p>
 <table>
 <thead>
 <tr>
@@ -4520,7 +4575,8 @@
 </tbody>
 </table>
 <p>例如 <code>gtpm:assembly_line</code> 的配方类型使用 <code>gtpm/ui/recipe_type/assembly_line.xml</code>。工作区外的项目可以保存到原位置，再将 XML 放进工作区对应目标路径以应用。</p>
-<p>要随资源包分发，将 XML 放在资源包的 <code>assets/&lt;namespace&gt;/ui/machine/&lt;path&gt;.xml</code> 或 <code>assets/&lt;namespace&gt;/ui/recipe_type/&lt;path&gt;.xml</code>。启用资源包后重新加载客户端资源并打开对应界面。</p>
+<p>开发时可以通过 JVM 参数 <code>-Dldlib2.assets.gtpm=&lt;外部目录&gt;/assets/gtpm</code> 挂载 <code>gtpm</code> 命名空间。指定目录的直接子目录应为 <code>ui</code>。启用挂载后，保存上述配方会直接写入该目录下的 <code>ui/recipe_type/assembly_line.xml</code>，请留意源码目录中的修改。</p>
+<p>要随资源包分发，将 XML 放在资源包的 <code>assets/&lt;namespace&gt;/ui/machine/&lt;path&gt;.xml</code> 或 <code>assets/&lt;namespace&gt;/ui/recipe_type/&lt;path&gt;.xml</code>。验证资源包前，先将对应的本地覆盖移出工作区或挂载目录，再重新加载客户端资源并打开对应界面。</p>
 <h2 id="xml">XML 运行时绑定</h2>
 <p>使用 UTF-8 无 BOM 保存 XML。布局根元素指定固定的宽度和高度。保留与机器或配方类型关联的绑定 ID。</p>
 <table>
