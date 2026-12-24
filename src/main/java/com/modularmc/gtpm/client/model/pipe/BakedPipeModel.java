@@ -169,11 +169,6 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
 
     @Deprecated
     @Override
-    public TextureAtlasSprite getParticleIcon() {
-        return getParticleIcon(ModelData.EMPTY);
-    }
-
-    @Override
     public TextureAtlasSprite getParticleIcon(ModelData modelData) {
         return parts.get(null).getParticleIcon(modelData);
     }

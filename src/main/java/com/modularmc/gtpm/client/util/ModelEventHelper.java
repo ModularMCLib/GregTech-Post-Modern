@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,7 +34,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-@SuppressWarnings("deprecation")
 @UtilityClass
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public class ModelEventHelper {
@@ -144,7 +144,7 @@ public class ModelEventHelper {
 
     @ApiStatus.Internal
     public static void initInternalAssetReloadListeners() {
-        registerAtlasStitchedEventListener(false, TextureAtlas.LOCATION_BLOCKS, event -> {
+        registerAtlasStitchedEventListener(false, InventoryMenu.BLOCK_ATLAS, event -> {
             TextureAtlas atlas = event.getAtlas();
             // Cache all textures' CTM metadata
             // TODO lazy

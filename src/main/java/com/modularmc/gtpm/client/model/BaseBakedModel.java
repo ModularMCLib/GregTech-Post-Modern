@@ -8,6 +8,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.model.IDynamicBakedModel;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 public abstract class BaseBakedModel implements IDynamicBakedModel {
 
@@ -42,6 +43,11 @@ public abstract class BaseBakedModel implements IDynamicBakedModel {
     @Override
     @OnlyIn(Dist.CLIENT)
     public TextureAtlasSprite getParticleIcon() {
+        return getParticleIcon(ModelData.EMPTY);
+    }
+
+    @Override
+    public TextureAtlasSprite getParticleIcon(ModelData modelData) {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(MissingTextureAtlasSprite.getLocation());
     }

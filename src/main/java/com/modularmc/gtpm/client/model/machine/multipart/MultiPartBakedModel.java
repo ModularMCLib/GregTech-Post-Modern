@@ -8,7 +8,6 @@ import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -49,16 +48,11 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
     @Getter
     protected final boolean usesBlockLight;
     @Getter
-    protected final TextureAtlasSprite particleIcon;
-    @Getter
-    protected final ItemTransforms transforms;
-    @Getter
     protected final ItemOverrides overrides;
     private final Map<MachineRenderState, BitSet> selectorCache = new Object2ObjectOpenCustomHashMap<>(
             IdentityStrategy.IDENTITY);
     private final BakedModel defaultModel;
 
-    @SuppressWarnings("deprecation")
     public MultiPartBakedModel(List<Pair<Predicate<MachineRenderState>, BakedModel>> selectors) {
         this.selectors = selectors;
         BakedModel defaultModel = selectors.getFirst().getRight();
@@ -66,9 +60,12 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
         this.hasAmbientOcclusion = defaultModel.useAmbientOcclusion();
         this.isGui3d = defaultModel.isGui3d();
         this.usesBlockLight = defaultModel.usesBlockLight();
-        this.particleIcon = defaultModel.getParticleIcon();
-        this.transforms = defaultModel.getTransforms();
         this.overrides = defaultModel.getOverrides();
+    }
+
+    @Override
+    public TextureAtlasSprite getParticleIcon() {
+        return getParticleIcon(ModelData.EMPTY);
     }
 
     public BitSet getSelectors(@Nullable MachineRenderState state) {
