@@ -7,15 +7,22 @@ title: LDLib2 界面编辑器
 
 GTPM 用 LDLib2 XML 定义可编辑的机器和配方类型布局。在游戏内由管理员玩家运行 `/gtceu ui_editor` 打开编辑器。
 
+编辑器可以弹出到独立窗口。重新停靠时，客户端会再次请求执行 `/gtceu ui_editor`，由服务端检查权限并打开容器菜单。编辑器保留当前项目和未保存的修改。
+
 
 ## 创建并应用模板
 
 1. 从 **Templates** 菜单选择 **Machine** 或 **Recipe**。
-2. 选中要编辑的机器或配方类型。编辑器生成目标的 XML 模板并设置默认保存路径。
+2. 选中要编辑的机器或配方类型。**Machine** 从机器默认模板新建项目。要继续编辑已有的机器布局，请直接打开对应 XML。**Recipe** 会先读取当前配方布局，找不到时生成初始模板。
 3. 在源码区调整 XML，在预览区检查布局。用播放和停止按钮切换模拟状态。
 4. 保存项目并重新打开目标界面。编辑器会在 XML 保存到对应工作区路径时使该目标的缓存失效。
 
-工作区为 `<游戏目录>/ldlib2/assets/`。对于 `<namespace>:<path>`，保存路径如下。
+
+## 本地覆盖与资源包
+
+直接打开 XML 和游戏加载布局时，都会优先读取本地文件。没有本地文件时，使用资源包或模组 JAR 提供的模板。首次保存这类只读模板会创建本地副本，原文件保持不变。
+
+默认工作区为 `<游戏目录>/ldlib2/assets/`。对于 `<namespace>:<path>`，保存路径如下。
 
 | 模板 | 工作区路径 |
 | --- | --- |
@@ -24,7 +31,9 @@ GTPM 用 LDLib2 XML 定义可编辑的机器和配方类型布局。在游戏内
 
 例如 `gtpm:assembly_line` 的配方类型使用 `gtpm/ui/recipe_type/assembly_line.xml`。工作区外的项目可以保存到原位置，再将 XML 放进工作区对应目标路径以应用。
 
-要随资源包分发，将 XML 放在资源包的 `assets/<namespace>/ui/machine/<path>.xml` 或 `assets/<namespace>/ui/recipe_type/<path>.xml`。启用资源包后重新加载客户端资源并打开对应界面。
+开发时可以通过 JVM 参数 `-Dldlib2.assets.gtpm=<外部目录>/assets/gtpm` 挂载 `gtpm` 命名空间。指定目录的直接子目录应为 `ui`。启用挂载后，保存上述配方会直接写入该目录下的 `ui/recipe_type/assembly_line.xml`，请留意源码目录中的修改。
+
+要随资源包分发，将 XML 放在资源包的 `assets/<namespace>/ui/machine/<path>.xml` 或 `assets/<namespace>/ui/recipe_type/<path>.xml`。验证资源包前，先将对应的本地覆盖移出工作区或挂载目录，再重新加载客户端资源并打开对应界面。
 
 
 ## XML 运行时绑定
