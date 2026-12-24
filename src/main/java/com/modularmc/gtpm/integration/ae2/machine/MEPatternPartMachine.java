@@ -72,7 +72,8 @@ public abstract class MEPatternPartMachine extends MEPartMachine implements IDis
     public final UIElement createUIWidget(FancyMachineUIWidget shell) {
         var buffer = getBuffer();
         if (buffer == null) return new UIElement();
-        return new MEPatternBufferPageElement(buffer, shell.getOpeningPlayer().level(), shell.getHolder(buffer), this);
+        shell.getHolder(buffer);
+        return new MEPatternBufferPageElement(buffer, this, shell);
     }
 
     @Override

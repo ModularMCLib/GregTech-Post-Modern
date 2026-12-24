@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternConfigInputPartMachine;
 
@@ -45,21 +46,22 @@ import org.lwjgl.glfw.GLFW;
                                 source = "On request",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按请求")),
                        @Variant(id = "craft",
-                                source = "Request missing inputs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "缺料时请求合成")),
+                                 source = "Craft",
+                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请求合成")),
                        @Variant(id = "inputs",
                                 source = "Inputs",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所需原料"))
                })
 public final class MEPatternSupplyPage extends UIElement {
 
-    private final MEPatternConfigInputPartMachine machine;
-    private UIElement editor;
+    private static final int CONFIG_HEIGHT = 110;
 
-    public MEPatternSupplyPage(MEPatternConfigInputPartMachine machine) {
+    private final MEPatternConfigInputPartMachine machine;
+    private final FancyMachineUIWidget shell;
+
+    public MEPatternSupplyPage(MEPatternConfigInputPartMachine machine, FancyMachineUIWidget shell) {
         this.machine = machine;
-        UITemplate.setBounds(this, 0, 0, 178, 70);
-        style(style -> style.overflowVisible(true));
+        this.shell = shell;
         addChild(new GTLabelElement(8, 14, 150, 10) {
 
             @Override
@@ -75,20 +77,14 @@ public final class MEPatternSupplyPage extends UIElement {
                     machine::patternChanged);
             slot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
                 if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !machine.isRemote()) return;
-                closeEditor();
-                editor = new Group(index);
-                addChild(editor);
+                shell.openLocalSubPage(Component.translatable("gtpm.gui.me_pattern.slot", index + 1),
+                        machine.getPageWidth(), CONFIG_HEIGHT, new Group(index));
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
             }, true);
             slot.getStyle().tooltips(Component.translatable("gtpm.gui.me_pattern.edit"));
             addChild(UITemplate.setBounds(slot, 8 + i * 18, 28, 18, 18));
         }
-    }
-
-    private void closeEditor() {
-        if (editor != null) removeChild(editor);
-        editor = null;
     }
 
     private final class Group extends UIElement {
@@ -110,37 +106,30 @@ public final class MEPatternSupplyPage extends UIElement {
             gate = machine.getGates()[index];
             threshold = machine.getThresholds()[index];
             request = machine.requestsCrafting(index);
-            int x = MEPatternSupplyPage.this.getPositionX() + 364 <=
-                    MEPatternSupplyPage.this.getModularUI().getScreenWidth() ? 184 : 0;
-            UITemplate.setBounds(this, x, x == 0 ? -34 : 0, 178, 153);
-            style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-            addChild(new GTLabelElement(8, 7, 72, 10, Component.translatable("gtpm.gui.me_pattern.slot", index + 1)));
-            addChild(new GTButtonElement(155, 4, 16, 16, GuiTextures.BUTTON, event -> closeEditor())
-                    .setText(Component.literal("×")));
-            craftButton = new GTButtonElement(78, 4, 75, 16, GuiTextures.BUTTON, event -> {
+            craftButton = new GTButtonElement(124, 2, 48, 17, GuiTextures.BUTTON, event -> {
                 request = !request;
                 apply();
             }).setText(Component.translatable("gtpm.gui.me_supply.craft"));
             addChild(craftButton);
-            addChild(new GTLabelElement(8, 29, 54, 10, "gtpm.gui.me_supply.batch", true));
-            addChild(new GTIntInputElement(66, 25, 104, 17, () -> copies, value -> {
+            addChild(new GTLabelElement(6, 6, 49, 10, "gtpm.gui.me_supply.batch", true));
+            addChild(new GTIntInputElement(57, 2, 65, 17, () -> copies, value -> {
                 copies = value;
                 apply();
             }).setMin(1).setMax(Integer.MAX_VALUE));
-            addChild(new GTLabelElement(8, 50, 54, 10, "gtpm.gui.me_supply.gate", true));
-            gateButton = new GTButtonElement(66, 46, 54, 17, GuiTextures.BUTTON, event -> {
+            addChild(new GTLabelElement(6, 27, 49, 10, "gtpm.gui.me_supply.gate", true));
+            gateButton = new GTButtonElement(57, 23, 56, 17, GuiTextures.BUTTON, event -> {
                 gate = (gate + 1) % 3;
                 apply();
             });
-            limit = new GTIntInputElement(122, 46, 48, 17, () -> threshold, value -> {
+            limit = new GTIntInputElement(115, 23, 57, 17, () -> threshold, value -> {
                 threshold = value;
                 apply();
             });
             limit.setMin(1).setMax(Integer.MAX_VALUE);
             addChildren(gateButton, limit);
-            addChild(new GTLabelElement(8, 73, 54, 10, "gtpm.gui.me_pattern.items", true));
-            addChild(new GTLabelElement(116, 73, 54, 10, "gtpm.gui.me_pattern.fluids", true));
-            addChild(new GTLabelElement(68, 73, 48, 10, "gtpm.gui.me_supply.inputs", true));
+            addChild(new GTLabelElement(6, 43, 54, 10, "gtpm.gui.me_pattern.items", true));
+            addChild(new GTLabelElement(118, 43, 54, 10, "gtpm.gui.me_pattern.fluids", true));
+            addChild(new GTLabelElement(62, 43, 54, 10, "gtpm.gui.me_supply.inputs", true));
             var details = PatternDetailsHelper.decodePattern(pattern, machine.getLevel());
             if (details != null) {
                 int i = 0;
@@ -153,7 +142,7 @@ public final class MEPatternSupplyPage extends UIElement {
                         total = MathUtils.saturatedMultiplyNonNegative(total, copies);
                         element.setItem(GenericStack.wrapInItemStack(new GenericStack(stack.what(), total)), false);
                     });
-                    addChild(UITemplate.setBounds(element, 63 + i % 3 * 18, 86 + i / 3 * 18, 18, 18));
+                    addChild(UITemplate.setBounds(element, 62 + i % 3 * 18, 54 + i / 3 * 18, 18, 18));
                     if (++i == 9) break;
                 }
             }
@@ -174,8 +163,8 @@ public final class MEPatternSupplyPage extends UIElement {
                         event.stopImmediatePropagation();
                     }, true);
                 }
-                addChild(UITemplate.setBounds(item, 8 + i % 3 * 18, 86 + i / 3 * 18, 18, 18));
-                addChild(UITemplate.setBounds(fluid, 116 + i % 3 * 18, 86 + i / 3 * 18, 18, 18));
+                addChild(UITemplate.setBounds(item, 6 + i % 3 * 18, 54 + i / 3 * 18, 18, 18));
+                addChild(UITemplate.setBounds(fluid, 118 + i % 3 * 18, 54 + i / 3 * 18, 18, 18));
             }
             refresh();
         }
@@ -194,8 +183,9 @@ public final class MEPatternSupplyPage extends UIElement {
 
         @Override
         public void screenTick() {
-            if (!ItemStack.isSameItemSameComponents(machine.getPatterns().getStackInSlot(index), pattern)) {
-                closeEditor();
+            if (machine.isRemoved() ||
+                    !ItemStack.isSameItemSameComponents(machine.getPatterns().getStackInSlot(index), pattern)) {
+                shell.closeLocalSubPage(this);
                 return;
             }
             super.screenTick();

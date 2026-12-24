@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
-import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine;
@@ -21,7 +21,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
@@ -44,8 +43,6 @@ public final class MEPatternBufferPageElement extends UIElement {
     private static final int SCROLLBAR_WIDTH = 6;
     private static final int EDITOR_X = WIDTH - INSET - MEPatternBufferNameEditorElement.WIDTH;
 
-    private MEPatternSlotEditor editor;
-
     @Getter
     private final ObjectList<AEPatternViewSlotElement> patternSlots;
     @Getter
@@ -60,14 +57,10 @@ public final class MEPatternBufferPageElement extends UIElement {
     /**
      * Builds the pattern grid and displays the machine's synchronized network status.
      */
-    public MEPatternBufferPageElement(MEPatternBufferPartMachine machine, Level level, MachineUIHolder holder) {
-        this(machine, level, holder, machine);
-    }
-
-    public MEPatternBufferPageElement(MEPatternBufferPartMachine machine, Level level, MachineUIHolder holder,
-                                      MEPatternPartMachine entry) {
+    public MEPatternBufferPageElement(MEPatternBufferPartMachine machine, MEPatternPartMachine entry,
+                                      FancyMachineUIWidget shell) {
+        var level = shell.getOpeningPlayer().level();
         UITemplate.setBounds(this, 0, 0, WIDTH, machine.getPageHeight());
-        style(style -> style.overflowVisible(true));
 
         int patternSlotCount = machine.getPatternInventory().getSlots();
         var grid = new UIElement();
@@ -87,11 +80,9 @@ public final class MEPatternBufferPageElement extends UIElement {
             });
             slot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
                 if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !level.isClientSide()) return;
-                if (editor != null) removeChild(editor);
-                int x = getPositionX() + WIDTH + 184 <= getModularUI().getScreenWidth() ? WIDTH + 6 : 0;
-                int y = x == 0 ? Math.max(-(int) getPositionY() + 2, height(patternSlotCount) - 126) : 0;
-                editor = new MEPatternSlotEditor(machine, entry, patternIndex, x, y);
-                addChild(editor);
+                shell.openLocalSubPage(Component.translatable("gtpm.gui.me_pattern.slot", patternIndex + 1),
+                        WIDTH, MEPatternSlotEditor.HEIGHT,
+                        new MEPatternSlotEditor(machine, entry, patternIndex, shell));
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
             }, true);

@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolderContext;
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CombinedDirectionalFancyConfigurator;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -18,6 +19,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 
@@ -84,6 +86,35 @@ public class FancyMachineUIWidget extends UIElement {
 
     private record NavigationEntry(IFancyUIProvider page, IFancyUIProvider homePage,
                                    Runnable onNavigation) {}
+
+    private record LocalSubPage(Component title, IGuiTexture icon, int width, int height,
+                                UIElement content) implements IFancyUIProvider {
+
+        @Override
+        public UIElement createUIWidget(FancyMachineUIWidget shell) {
+            return content;
+        }
+
+        @Override
+        public IGuiTexture getTabIcon() {
+            return icon;
+        }
+
+        @Override
+        public Component getTitle() {
+            return title;
+        }
+
+        @Override
+        public int getPageWidth() {
+            return width;
+        }
+
+        @Override
+        public int getPageHeight() {
+            return height;
+        }
+    }
 
     public FancyMachineUIWidget(IFancyUIProvider mainPage, Inventory inventory, MachineUIHolder holder,
                                 int width, int height) {
@@ -168,6 +199,25 @@ public class FancyMachineUIWidget extends UIElement {
         return UITemplate.getBounds(pageContainer);
     }
 
+    /**
+     * Opens an editor from the active page on the logical client. The editor may use the existing player inventory
+     * and send actions through the open menu, but cannot bind new menu slots. Back restores the cached parent page.
+     */
+    public void openLocalSubPage(Component title, int width, int height, UIElement content) {
+        if (!openingPlayer.level().isClientSide() || currentPage instanceof LocalSubPage) {
+            throw new IllegalStateException("A local editor must be opened from a machine page on the client");
+        }
+        if (getModularUI() != null) getModularUI().clearFocus();
+        navigate(new LocalSubPage(title, currentPage.getTabIcon(), width, height, content));
+    }
+
+    /** Returns to the parent if this editor still owns the active subpage, for example after its slot changes. */
+    public void closeLocalSubPage(UIElement content) {
+        if (currentPage instanceof LocalSubPage subPage && subPage.content() == content) {
+            navigateBack();
+        }
+    }
+
     protected void navigate(IFancyUIProvider newPage) {
         navigate(newPage, currentHomePage);
     }
@@ -206,6 +256,13 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     protected void performNavigation(IFancyUIProvider nextPage, IFancyUIProvider nextHomePage) {
+        if (currentPage instanceof LocalSubPage subPage && currentPage != nextPage) {
+            if (getModularUI() != null) getModularUI().clearFocus();
+            pageContainer.removeChild(pageCache.remove(subPage));
+            removeChild(configuratorPanels.remove(subPage));
+            sideTabsElement.setVisible(true);
+            sideTabsElement.setActive(true);
+        }
         if (currentHomePage != nextHomePage) {
             setupSideTabs(nextHomePage);
         }
@@ -213,13 +270,14 @@ public class FancyMachineUIWidget extends UIElement {
         currentPage = nextPage;
         currentHomePage = nextHomePage;
 
-        if (currentPage != currentHomePage) {
+        if (currentPage != currentHomePage && !(currentPage instanceof LocalSubPage)) {
             setupFancyUI(currentHomePage);
         }
         setupFancyUI(nextPage, nextPage.hasPlayerInventory());
     }
 
     protected void openPageSwitcher() {
+        if (currentPage instanceof LocalSubPage) return;
         pageSwitcher.setPageList(allPages, currentHomePage);
         if (currentPage != currentHomePage && !previousPages.isEmpty()) {
             previousPages.pop();
@@ -258,9 +316,14 @@ public class FancyMachineUIWidget extends UIElement {
             menu.closeDirectionalCover();
         }
         clearUI();
+        boolean localSubPage = fancyUI instanceof LocalSubPage;
+        if (localSubPage) {
+            sideTabsElement.setVisible(false);
+            sideTabsElement.setActive(false);
+        }
         sideTabsElement.selectTab(fancyUI);
         titleBar.updateState(fancyUI, !previousPages.isEmpty(),
-                allPages.size() > 1 && currentPage != pageSwitcher);
+                allPages.size() > 1 && currentPage != pageSwitcher && !localSubPage);
 
         UIElement page = getOrCreatePage(fancyUI);
         int pageWidth = fancyUI.getPageWidth();

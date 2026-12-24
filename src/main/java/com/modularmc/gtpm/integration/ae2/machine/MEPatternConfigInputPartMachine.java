@@ -218,7 +218,7 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        return new MEPatternSupplyPage(this);
+        return new MEPatternSupplyPage(this, shell);
     }
 
     @Override

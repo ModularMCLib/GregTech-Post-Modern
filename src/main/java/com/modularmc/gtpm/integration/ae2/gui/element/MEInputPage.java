@@ -4,11 +4,11 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
-import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTPhantomItemSlotElement;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.core.mixins.FluidStackAccessor;
 import com.modularmc.gtpm.integration.ae2.machine.MENormalInputPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.METagInputPartMachine;
@@ -45,15 +45,15 @@ import java.util.List;
 public final class MEInputPage extends UIElement {
 
     private final MENormalInputPartMachine machine;
+    private final FancyMachineUIWidget shell;
     private final Player player;
-    private int selectedSlot = -1;
-    private UIElement editor;
 
-    public MEInputPage(MENormalInputPartMachine machine, Player player) {
+    public MEInputPage(MENormalInputPartMachine machine, FancyMachineUIWidget shell) {
         this.machine = machine;
-        this.player = player;
+        this.shell = shell;
+        this.player = shell.getOpeningPlayer();
         UITemplate.setBounds(this, 0, 0, machine.getPageWidth(), machine.getPageHeight());
-        style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE).overflowVisible(true));
+        style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         addChild(new GTLabelElement(3, 0, 144, 10) {
 
             @Override
@@ -72,35 +72,33 @@ public final class MEInputPage extends UIElement {
         }
     }
 
-    private void closeEditor() {
-        if (editor != null) removeChild(editor);
-        selectedSlot = -1;
-        editor = null;
-    }
-
     private void edit(int i) {
-        closeEditor();
         var config = machine.slot(i).getConfig();
         if (config == null || machine.isStocking() || machine.isAutoPull()) return;
-        selectedSlot = i;
         boolean request = machine.canRequestCrafting();
-        int width = request ? 150 : 104;
-        int x = getPositionX() + machine.getPageWidth() + width + 14 < getModularUI().getScreenWidth() ?
-                machine.getPageWidth() + 10 : (machine.getPageWidth() - width) / 2;
-        editor = UITemplate.setBounds(new UIElement(), x, x > 100 ? 0 : (i < 8 ? 45 : -4), width, request ? 60 : 44);
-        editor.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-        var label = Component.translatable("gtpm.gui.config_slot.amount");
-        if (machine.isFluid()) label.append(" (mB)");
-        editor.addChild(new GTLabelElement(6, 6, 76, 10, label));
-        var close = new GTButtonElement(width - 19, 4, 14, 14, GuiTextures.BUTTON, event -> closeEditor());
-        close.addChild(new GTLabelElement(3, 2, 8, 10, Component.literal("×")));
-        editor.addChild(close);
-        editor.addChild(new GTIntInputElement(6, 21, width - 12, 16,
+        var editor = new UIElement() {
+
+            @Override
+            public void screenTick() {
+                var current = machine.slot(i).getConfig();
+                if (machine.isRemoved() || machine.isAutoPull() || current == null ||
+                        !config.what().equals(current.what())) {
+                    shell.closeLocalSubPage(this);
+                    return;
+                }
+                super.screenTick();
+            }
+        };
+        var title = Component.translatable("gtpm.gui.config_slot.amount");
+        if (machine.isFluid()) title.append(" (mB)");
+        int width = machine.getPageWidth();
+        int inputWidth = 128;
+        editor.addChild(new GTIntInputElement((width - inputWidth) / 2, 4, inputWidth, 17,
                 () -> MathUtils
                         .saturatedCast(machine.slot(i).getConfig() == null ? 1 : machine.slot(i).getConfig().amount()),
                 value -> requestAmount(i, config, value)).setMin(1).setMax(Integer.MAX_VALUE));
         if (request) {
-            editor.addChild(new GTLabelElement(6, 41, 138, 12) {
+            editor.addChild(new GTLabelElement(6, 27, width - 12, 12) {
 
                 @Override
                 public void screenTick() {
@@ -114,7 +112,7 @@ public final class MEInputPage extends UIElement {
                 }
             });
         }
-        addChild(editor);
+        shell.openLocalSubPage(title, width, request ? 43 : 25, editor);
     }
 
     private void showTags(int i, UIEvent event) {
@@ -122,26 +120,32 @@ public final class MEInputPage extends UIElement {
         if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || stack == null ||
                 !(machine instanceof METagInputPartMachine tagPart))
             return;
-        closeEditor();
         var tags = stack.what() instanceof AEItemKey item ? item.getItem().builtInRegistryHolder().tags()
                 .map(tag -> tag.location().toString()).sorted().collect(ObjectArrayList.toList()) :
                 ((AEFluidKey) stack.what()).getFluid().builtInRegistryHolder().tags()
                         .map(tag -> tag.location().toString()).sorted().collect(ObjectArrayList.toList());
         if (tags.isEmpty()) return;
-        selectedSlot = i;
-        int x = getPositionX() + machine.getPageWidth() + 168 <= getModularUI().getScreenWidth() ?
-                machine.getPageWidth() + 8 : 4;
-        editor = UITemplate.setBounds(new UIElement(), x, 0, 160, 80);
-        editor.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-        editor.addChild(new GTLabelElement(6, 6, 124, 10, Component.translatable("gtpm.gui.me_tag.filter")));
-        editor.addChild(new GTButtonElement(140, 3, 14, 14, GuiTextures.BUTTON, ev -> closeEditor())
-                .setText(Component.literal("×")));
+        var editor = new UIElement() {
+
+            @Override
+            public void screenTick() {
+                var current = machine.slot(i).getConfig();
+                if (machine.isRemoved() || !machine.isAutoPull() || current == null ||
+                        !stack.what().equals(current.what())) {
+                    shell.closeLocalSubPage(this);
+                    return;
+                }
+                super.screenTick();
+            }
+        };
+        int width = machine.getPageWidth();
         int[] top = { 0 };
-        for (int j = 0; j < Math.min(3, tags.size()); j++) {
+        int visible = Math.min(3, tags.size());
+        for (int j = 0; j < visible; j++) {
             int offset = j;
-            var choice = new GTButtonElement(6, 19 + j * 18, 148, 18, GuiTextures.BUTTON, ev -> {
+            var choice = new GTButtonElement(6, 3 + j * 19, width - 12, 18, GuiTextures.BUTTON, ev -> {
                 tagPart.rpcToServer("configureTag", ev.isShiftDown(), tags.get(top[0] + offset));
-                closeEditor();
+                shell.closeLocalSubPage(editor);
             });
             choice.addEventListener(UIEvents.TICK,
                     ev -> choice.setText(Component.literal("#" + tags.get(top[0] + offset))));
@@ -152,7 +156,7 @@ public final class MEInputPage extends UIElement {
             ev.stopImmediatePropagation();
             ev.hasHandler = true;
         }, true);
-        addChild(editor);
+        shell.openLocalSubPage(Component.translatable("gtpm.gui.me_tag.filter"), width, visible * 19 + 5, editor);
         event.stopImmediatePropagation();
         event.hasHandler = true;
     }
@@ -182,10 +186,6 @@ public final class MEInputPage extends UIElement {
             stockElement.setId("me_item_stock_" + index);
             addChildren(configElement, stockElement);
 
-            GTImageElement selection = new GTImageElement(0, 0, 18, 18, GuiTextures.SELECT_BOX)
-                    .setVisibleSupplier(() -> selectedSlot == index);
-            selection.setAllowHitTest(false);
-            addChild(selection);
             addChild(createConfigAmountLabel());
             addChild(createStockAmountLabel());
         }
@@ -271,7 +271,6 @@ public final class MEInputPage extends UIElement {
             boolean handled = false;
             if (event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 sendSetConfig(ItemStack.EMPTY);
-                closeEditor();
                 handled = true;
             } else if (event.button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && !machine.isStocking()) {
                 edit(index);
@@ -416,10 +415,6 @@ public final class MEInputPage extends UIElement {
             stockElement.setId("me_fluid_stock_" + index);
             addChildren(configElement, stockElement);
 
-            GTImageElement selection = new GTImageElement(0, 0, 18, 18, GuiTextures.SELECT_BOX)
-                    .setVisibleSupplier(() -> selectedSlot == index);
-            selection.setAllowHitTest(false);
-            addChild(selection);
             addChild(createStockAmountLabel());
         }
 
@@ -494,7 +489,6 @@ public final class MEInputPage extends UIElement {
             boolean handled = false;
             if (event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 sendSetConfig(FluidStack.EMPTY);
-                closeEditor();
                 handled = true;
             } else if (event.button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && !machine.isStocking()) {
                 edit(index);

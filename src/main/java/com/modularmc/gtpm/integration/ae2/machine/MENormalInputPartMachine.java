@@ -319,7 +319,7 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        return new MEInputPage(this, shell.getOpeningPlayer());
+        return new MEInputPage(this, shell);
     }
 
     @Override

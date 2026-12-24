@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
@@ -62,8 +63,11 @@ import org.lwjgl.glfw.GLFW;
                })
 public final class MEPatternSlotEditor extends UIElement implements RecipeIdTransferTarget {
 
+    static final int HEIGHT = 104;
+
     private final MEPatternBufferPartMachine machine;
     private final MEPatternPartMachine entry;
+    private final FancyMachineUIWidget shell;
     private final int index;
     private final long revision;
     private final boolean hasPattern;
@@ -74,26 +78,22 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
     private boolean locked;
     private boolean paused;
 
-    public MEPatternSlotEditor(MEPatternBufferPartMachine machine, MEPatternPartMachine entry, int index, int x,
-                               int y) {
+    MEPatternSlotEditor(MEPatternBufferPartMachine machine, MEPatternPartMachine entry, int index,
+                        FancyMachineUIWidget shell) {
         this.machine = machine;
         this.entry = entry;
         this.index = index;
+        this.shell = shell;
         revision = machine.getPatternRevision(index);
         hasPattern = machine.hasEncodedPattern(index);
-        UITemplate.setBounds(this, x, y, 178, 126);
-        style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-        addChild(new GTLabelElement(8, 7, 88, 10, Component.translatable("gtpm.gui.me_pattern.slot", index + 1)));
-        var close = new GTButtonElement(156, 4, 16, 16, GuiTextures.BUTTON, event -> close());
-        addChild(close.setText(Component.literal("×")));
-        enabled = new GTButtonElement(99, 4, 54, 16, GuiTextures.BUTTON,
+        enabled = new GTButtonElement(63, 29, 52, 16, GuiTextures.BUTTON,
                 event -> machine.rpcToServer("setPatternPaused", index, revision, !paused));
         enabled.setActive(hasPattern);
         addChild(enabled);
         var item = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false);
         item.setItem(machine.getPatternInventory().getStackInSlot(index), false);
-        addChild(UITemplate.setBounds(item, 8, 25, 18, 18));
-        field = new GTTextFieldElement(28, 25, 106, 18).setAnyString();
+        addChild(UITemplate.setBounds(item, 8, 4, 18, 18));
+        field = new GTTextFieldElement(28, 4, 104, 18).setAnyString();
         field.getLayout().paddingHorizontal(2).paddingVertical(0);
         field.textFieldStyle(style -> style.fontSize(8).placeholder(label("id")));
         field.addEventListener(UIEvents.MOUSE_DOWN, event -> {
@@ -111,13 +111,13 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
                 event.hasHandler = true;
             }
         }, true);
-        lock = new GTButtonElement(136, 25, 34, 18, GuiTextures.BUTTON,
+        lock = new GTButtonElement(134, 4, 36, 18, GuiTextures.BUTTON,
                 event -> configure(locked ? lastId : field.getText().trim(), !locked));
         lock.setActive(hasPattern);
         addChildren(field, lock);
-        addChild(new GTLabelElement(8, 51, 54, 10, label("items")));
-        addChild(new GTLabelElement(116, 51, 54, 10, label("fluids")));
-        addChild(new GTLabelElement(70, 67, 46, 10, label("circuit")));
+        addChild(new GTLabelElement(8, 33, 54, 10, label("items")));
+        addChild(new GTLabelElement(116, 33, 54, 10, label("fluids")));
+        addChild(new GTLabelElement(68, 52, 46, 10, label("circuit")));
         for (int i = 0; i < 9; i++) {
             int slot = i;
             var ingredient = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
@@ -138,8 +138,8 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
             }, true);
-            addChild(UITemplate.setBounds(ingredient, 8 + i % 3 * 18, 64 + i / 3 * 18, 18, 18));
-            addChild(UITemplate.setBounds(tank, 116 + i % 3 * 18, 64 + i / 3 * 18, 18, 18));
+            addChild(UITemplate.setBounds(ingredient, 8 + i % 3 * 18, 45 + i / 3 * 18, 18, 18));
+            addChild(UITemplate.setBounds(tank, 116 + i % 3 * 18, 45 + i / 3 * 18, 18, 18));
         }
         var circuit = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false)
                 .setBackgroundTexture(GuiTextures.SLOT);
@@ -157,7 +157,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
             event.stopImmediatePropagation();
             event.hasHandler = true;
         });
-        addChild(UITemplate.setBounds(circuit, 80, 80, 18, 18));
+        addChild(UITemplate.setBounds(circuit, 80, 63, 18, 18));
         refresh();
     }
 
@@ -167,10 +167,6 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
 
     private static Component label(String key) {
         return Component.translatable("gtpm.gui.me_pattern." + key);
-    }
-
-    private void close() {
-        if (getParent() != null) getParent().removeChild(this);
     }
 
     @Override
@@ -216,7 +212,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
     @Override
     public void screenTick() {
         if (!current()) {
-            close();
+            shell.closeLocalSubPage(this);
             return;
         }
         refresh();
