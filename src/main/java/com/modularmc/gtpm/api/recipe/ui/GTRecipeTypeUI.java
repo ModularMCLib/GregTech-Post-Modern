@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.SteamTexture;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.editor.GTUIXmlTarget;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTDualProgressElement;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
@@ -54,11 +55,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Document;
 
-import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 import java.util.stream.Collectors;
@@ -166,39 +162,15 @@ public class GTRecipeTypeUI {
                         location);
                 throw new IllegalStateException("Cannot load LDLib2 recipe type UI without a resource manager: " +
                         location);
-            } else {
-                ResourceLocation location = getCustomUILocation();
-                var resource = resourceManager.getResource(location);
-                if (resource.isEmpty()) {
-                    this.customUICache = null;
-                } else {
-                    try (InputStream inputStream = resource.get().open()) {
-                        this.customUICache = decodeUtf8(inputStream.readAllBytes(), location);
-                    } catch (Exception e) {
-                        GTPM.LOGGER.error("Failed to load LDLib2 recipe type UI from {}", location, e);
-                        throw new IllegalStateException("Failed to load LDLib2 recipe type UI from " + location, e);
-                    }
-                }
             }
+            this.customUICache = GTUIXmlTarget.recipeType(recipeType.registryName).readRuntimeXml(resourceManager);
             this.customUICacheLoaded = true;
         }
         return this.customUICache;
     }
 
-    private static String decodeUtf8(byte[] bytes, ResourceLocation location) throws CharacterCodingException {
-        var decoder = StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        String xml = decoder.decode(ByteBuffer.wrap(bytes)).toString();
-        if (!xml.isEmpty() && xml.charAt(0) == '\uFEFF') {
-            throw new IllegalArgumentException("Recipe type UI XML must be UTF-8 without BOM: " + location);
-        }
-        return xml;
-    }
-
     private ResourceLocation getCustomUILocation() {
-        return ResourceLocation.fromNamespaceAndPath(recipeType.registryName.getNamespace(),
-                "ui/recipe_type/%s.xml".formatted(recipeType.registryName.getPath()));
+        return GTUIXmlTarget.recipeType(recipeType.registryName).xmlLocation();
     }
 
     @Nullable
