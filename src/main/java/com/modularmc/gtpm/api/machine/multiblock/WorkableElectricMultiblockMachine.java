@@ -234,25 +234,26 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, getPageWidth(), getPageHeight());
-        root.style(style -> style.backgroundTexture(GuiTextures.DISPLAY_FRAME));
+        UITemplate.setBackgroundTexture(root, GuiTextures.DISPLAY_FRAME);
 
         GTScrollerViewElement screen = new GTScrollerViewElement(4, 4, 182, 117);
-        screen.style(style -> style.backgroundTexture(getScreenTexture()));
-        screen.viewPort(viewPort -> viewPort
-                .layout(layout -> layout.paddingAll(0))
-                .style(style -> style.backgroundTexture(getScreenTexture())));
+        var screenTexture = getScreenTexture();
+        UITemplate.setBackgroundTexture(screen, screenTexture);
+        screen.viewPort(viewPort -> {
+            viewPort.layout(layout -> layout.paddingAll(0));
+            UITemplate.setBackgroundTexture(viewPort, screenTexture);
+        });
         screen.scrollerStyle(style -> style
                 .mode(ScrollerMode.VERTICAL)
                 .verticalScrollDisplay(ScrollDisplay.AUTO)
                 .horizontalScrollDisplay(ScrollDisplay.NEVER));
 
         GTLabelElement title = new GTLabelElement(4, 5, 174, 10,
-                getBlockState().getBlock().getDescriptionId(), true);
-        title.textStyle(style -> style
-                .textColor(0xFFE4EFF1)
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
-                .textAlignVertical(Vertical.CENTER));
+                getBlockState().getBlock().getDescriptionId(), true)
+                .setTextColor(0xFFE4EFF1)
+                .setTextShadow(false)
+                .setTextAlignHorizontal(Horizontal.LEFT)
+                .setTextAlignVertical(Vertical.CENTER);
         screen.addScrollViewChild(title);
         screen.addScrollViewChild(new GTComponentPanelElement(4, 17, this::getDisplay)
                 .setMaxWidthLimit(DISPLAY_TEXT_WIDTH)

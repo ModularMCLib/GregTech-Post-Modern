@@ -1,7 +1,10 @@
 package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.GuiTextures;
+import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.TooltipsHandler;
@@ -17,8 +20,6 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
-import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
-import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
@@ -76,7 +77,7 @@ public class GTFluidSlotElement extends FluidSlot {
     private IGuiTexture background = IGuiTexture.EMPTY;
     private IGuiTexture overlay = IGuiTexture.EMPTY;
     private IGuiTexture contentOverlay = IGuiTexture.EMPTY;
-    private IGuiTexture hoverOverlay = new ColorRectTexture(0x80FFFFFF);
+    private IGuiTexture hoverOverlay = GuiTextures.colorRect(0x80FFFFFF);
     private boolean showAmount;
     private boolean showFluidTooltips = true;
     private IngredientIO ingredientIO = IngredientIO.NONE;
@@ -89,10 +90,10 @@ public class GTFluidSlotElement extends FluidSlot {
     private BiConsumer<GTFluidSlotElement, List<Component>> onAddedTooltips;
 
     public GTFluidSlotElement() {
-        getStyle().backgroundTexture(IGuiTexture.EMPTY);
+        UITemplate.setBackgroundTexture(this, IGuiTexture.EMPTY);
         getSlotStyle().fillDirection(FillDirection.DOWN_TO_UP);
         amountLabel.addClass("__gtm-fluid-slot_amount-label__");
-        amountLabel.getStyle().backgroundTexture(IGuiTexture.EMPTY);
+        UITemplate.setBackgroundTexture(amountLabel, IGuiTexture.EMPTY);
         amountLabel.textStyle(style -> style.textColor(-1).textShadow(true));
         amountLabel.setVisible(false);
     }

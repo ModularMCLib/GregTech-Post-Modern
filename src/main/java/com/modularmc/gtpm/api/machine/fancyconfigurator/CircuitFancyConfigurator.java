@@ -111,12 +111,11 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, WIDTH, HEIGHT);
 
         GTLabelElement label = new GTLabelElement((WIDTH - 166) / 2, 8, 166, 10,
-                "Programmed Circuit Configuration", false);
-        label.textStyle(style -> style
-                .textColor(MachineUIStyles.palette().textColor())
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.CENTER)
-                .textAlignVertical(Vertical.CENTER));
+                "Programmed Circuit Configuration", false)
+                .setTextColor(MachineUIStyles.palette().textColor())
+                .setTextShadow(false)
+                .setTextAlignHorizontal(Horizontal.CENTER)
+                .setTextAlignVertical(Vertical.CENTER);
         root.addChild(label);
 
         int selectedSlotX = (WIDTH - SLOT_SIZE) / 2;

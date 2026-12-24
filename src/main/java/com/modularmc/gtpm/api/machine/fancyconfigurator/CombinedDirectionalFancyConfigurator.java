@@ -169,12 +169,12 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         int sceneWidth = pageWidth - 2 * SCENE_MARGIN;
         int sceneHeight = pageHeight - 2 * SCENE_MARGIN;
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, pageWidth, pageHeight);
-        root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
+        UITemplate.setBackgroundTexture(root, GuiTextures.BACKGROUND_INVERSE);
 
         UIElement sceneContainer = UITemplate.setBounds(new UIElement(), SCENE_MARGIN, SCENE_MARGIN,
                 sceneWidth, sceneHeight);
-        sceneContainer.style(style -> style.backgroundTexture(GuiTextures.colorRect(
-                MachineUIStyles.palette().sceneBackground())));
+        UITemplate.setBackgroundTexture(sceneContainer,
+                GuiTextures.colorRect(MachineUIStyles.palette().sceneBackground()));
         root.addChild(sceneContainer);
 
         if (supportsItemOutput()) {

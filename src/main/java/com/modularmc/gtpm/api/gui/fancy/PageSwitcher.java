@@ -60,14 +60,16 @@ public class PageSwitcher implements IFancyUIProvider {
         scrollableGroup.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
                 .verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
                 .minScrollPixel(13).maxScrollPixel(13));
-        scrollableGroup.viewPort(port -> port.layout(layout -> layout.paddingAll(0))
-                .style(style -> style.backgroundTexture(IGuiTexture.EMPTY)));
+        scrollableGroup.viewPort(port -> {
+            port.layout(layout -> layout.paddingAll(0));
+            UITemplate.setBackgroundTexture(port, IGuiTexture.EMPTY);
+        });
         scrollableGroup.verticalScroller(scroller -> {
             scroller.getLayout().width(SCROLLBAR_WIDTH).gapRow(0);
             scroller.headButton(button -> button.setDisplay(false));
             scroller.tailButton(button -> button.setDisplay(false));
-            scroller.scrollContainer(track -> track.style(style -> style
-                    .backgroundTexture(GuiTextures.SLIDER_BACKGROUND_VERTICAL)));
+            scroller.scrollContainer(track -> UITemplate.setBackgroundTexture(track,
+                    GuiTextures.SLIDER_BACKGROUND_VERTICAL));
             scroller.scrollBar(thumb -> thumb.buttonStyle(style -> style.baseTexture(GuiTextures.BUTTON)
                     .hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)));
         });
@@ -96,12 +98,11 @@ public class PageSwitcher implements IFancyUIProvider {
                 .sorted(Comparator.comparingInt(PageGroupingData::groupPositionWeight))
                 .toList()) {
             if (group.groupKey() != null) {
-                GTLabelElement label = new GTLabelElement(0, currentY, 150, 10, group.groupKey(), true);
-                label.textStyle(style -> style
-                        .textColor(MachineUIStyles.palette().textColor())
-                        .textShadow(false)
-                        .textAlignHorizontal(Horizontal.LEFT)
-                        .textAlignVertical(Vertical.CENTER));
+                GTLabelElement label = new GTLabelElement(0, currentY, 150, 10, group.groupKey(), true)
+                        .setTextColor(MachineUIStyles.palette().textColor())
+                        .setTextShadow(false)
+                        .setTextAlignHorizontal(Horizontal.LEFT)
+                        .setTextAlignVertical(Vertical.CENTER);
                 scrollableGroup.addScrollViewChild(label);
                 currentY += 12;
             }
