@@ -3,10 +3,12 @@ package com.modularmc.gtpm.api.gui.texture;
 import com.modularmc.gtpm.api.gui.UITemplate.Size;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix4f;
 
 /**
  * Nine-sliced resource texture used by GTM GUI backgrounds and slots.
@@ -68,38 +70,39 @@ public class ResourceBorderTexture extends ResourceTexture {
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    protected void drawSubAreaInternal(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
-                                       float drawnV, float drawnWidth, float drawnHeight) {
+    protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int drawColor, float x, float y,
+                             float width, float height, float drawnU, float drawnV, float drawnWidth,
+                             float drawnHeight) {
         int borderWidth = borderSize.width();
         int borderHeight = borderSize.height();
         // Native-size slots need just one quad. Tiny controls cannot fit two full borders.
         if ((width == imageSize.width() && height == imageSize.height()) ||
                 width < 2 * borderWidth || height < 2 * borderHeight) {
-            super.drawSubAreaInternal(graphics, x, y, width, height, 0, 0, 1, 1);
+            super.emitQuads(buffer, matrix, drawColor, x, y, width, height, 0, 0, 1, 1);
             return;
         }
         float cornerWidth = (float) borderWidth / imageSize.width();
         float cornerHeight = (float) borderHeight / imageSize.height();
 
-        super.drawSubAreaInternal(graphics, x, y, borderWidth, borderHeight, 0, 0, cornerWidth, cornerHeight);
-        super.drawSubAreaInternal(graphics, x + width - borderWidth, y, borderWidth, borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x, y, borderWidth, borderHeight, 0, 0, cornerWidth, cornerHeight);
+        super.emitQuads(buffer, matrix, drawColor, x + width - borderWidth, y, borderWidth, borderHeight,
                 1 - cornerWidth, 0, cornerWidth, cornerHeight);
-        super.drawSubAreaInternal(graphics, x, y + height - borderHeight, borderWidth, borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x, y + height - borderHeight, borderWidth, borderHeight,
                 0, 1 - cornerHeight, cornerWidth, cornerHeight);
-        super.drawSubAreaInternal(graphics, x + width - borderWidth, y + height - borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x + width - borderWidth, y + height - borderHeight,
                 borderWidth, borderHeight, 1 - cornerWidth, 1 - cornerHeight, cornerWidth, cornerHeight);
 
-        super.drawSubAreaInternal(graphics, x + borderWidth, y, width - 2 * borderWidth, borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x + borderWidth, y, width - 2 * borderWidth, borderHeight,
                 cornerWidth, 0, 1 - 2 * cornerWidth, cornerHeight);
-        super.drawSubAreaInternal(graphics, x + borderWidth, y + height - borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x + borderWidth, y + height - borderHeight,
                 width - 2 * borderWidth, borderHeight, cornerWidth, 1 - cornerHeight,
                 1 - 2 * cornerWidth, cornerHeight);
-        super.drawSubAreaInternal(graphics, x, y + borderHeight, borderWidth, height - 2 * borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x, y + borderHeight, borderWidth, height - 2 * borderHeight,
                 0, cornerHeight, cornerWidth, 1 - 2 * cornerHeight);
-        super.drawSubAreaInternal(graphics, x + width - borderWidth, y + borderHeight, borderWidth,
+        super.emitQuads(buffer, matrix, drawColor, x + width - borderWidth, y + borderHeight, borderWidth,
                 height - 2 * borderHeight, 1 - cornerWidth, cornerHeight, cornerWidth, 1 - 2 * cornerHeight);
 
-        super.drawSubAreaInternal(graphics, x + borderWidth, y + borderHeight,
+        super.emitQuads(buffer, matrix, drawColor, x + borderWidth, y + borderHeight,
                 width - 2 * borderWidth, height - 2 * borderHeight, cornerWidth, cornerHeight,
                 1 - 2 * cornerWidth, 1 - 2 * cornerHeight);
     }
