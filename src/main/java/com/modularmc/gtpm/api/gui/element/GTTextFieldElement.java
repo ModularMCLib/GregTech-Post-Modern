@@ -1,8 +1,10 @@
 package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.Style;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
@@ -30,6 +32,16 @@ public class GTTextFieldElement extends TextField {
 
     public GTTextFieldElement(int x, int y, int width, int height) {
         UITemplate.setBounds(this, x, y, width, height);
+    }
+
+    /** Uses the machine's inset panel artwork and palette for a field on a machine surface. */
+    public GTTextFieldElement useMachineInset() {
+        var palette = MachineUIStyles.palette();
+        getStyle().set(StyleOrigin.USER, PropertyRegistry.BACKGROUND, GuiTextures.BACKGROUND_INVERSE);
+        Style.pipeline(StyleOrigin.USER, getTextFieldStyle(), style -> style.textColor(palette.textColor())
+                .cursorColor(palette.textColor()).textShadow(false)
+                .errorColor(palette.dark() ? 0xFFFF7777 : 0xFF990000).focusOverlay(IGuiTexture.EMPTY));
+        return this;
     }
 
     /** Keep the editable area between the two numeric step buttons. */

@@ -3,13 +3,16 @@ package com.modularmc.gtpm.integration.emi.recipe;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
+import com.modularmc.gtpm.integration.xei.RecipeIdTransferTarget;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.Slot;
 
 import dev.emi.emi.api.recipe.EmiRecipe;
+import dev.emi.emi.api.recipe.handler.EmiCraftContext;
 import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
 
 import java.util.List;
@@ -33,6 +36,23 @@ public class GTEmiRecipeHandler implements StandardRecipeHandler<ModularUIContai
     @Override
     public boolean supportsRecipe(EmiRecipe recipe) {
         return recipe instanceof GTEmiRecipe;
+    }
+
+    @Override
+    public boolean canCraft(EmiRecipe recipe, EmiCraftContext<ModularUIContainerMenu> context) {
+        var target = RecipeIdTransferTarget.find(context.getScreenHandler().modularUI.ui.rootElement);
+        if (target != null) return recipe.getId() != null && target.acceptsTransfer();
+        return StandardRecipeHandler.super.canCraft(recipe, context);
+    }
+
+    @Override
+    public boolean craft(EmiRecipe recipe, EmiCraftContext<ModularUIContainerMenu> context) {
+        var target = RecipeIdTransferTarget.find(context.getScreenHandler().modularUI.ui.rootElement);
+        if (target == null) return StandardRecipeHandler.super.craft(recipe, context);
+        var id = recipe.getId();
+        if (id == null || !target.transfer(id)) return false;
+        Minecraft.getInstance().setScreen(context.getScreen());
+        return true;
     }
 
     private boolean isRecipeInput(ModularUIContainerMenu handler, Slot slot) {

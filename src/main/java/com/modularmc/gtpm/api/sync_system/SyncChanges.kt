@@ -136,7 +136,8 @@ internal class SyncChanges {
 
 			is ByteArray -> value.copyOf()
 
-			is TrackedCollection -> value.copy()
+			// Only CollectionDelta.capture can assume immutable elements. Other snapshots must detach them too.
+			is TrackedCollection -> detach(value.data)
 
 			is ByteList -> ByteArrayList(value)
 
@@ -176,6 +177,25 @@ internal class SyncChanges {
 			return true
 		}
 
+		// Compare primitive amounts without boxing. Linked ME queues also expose their insertion order.
+		private fun sameCounts(before: Object2LongMap<*>, after: Object2LongMap<*>): Boolean {
+			if (before.size != after.size) return false
+			if (before.isEmpty()) return true
+			val entries = Object2LongMaps.fastIterator(before)
+			val ordered = if (before is SequencedMap<*, *>) Object2LongMaps.fastIterator(after) else null
+			while (entries.hasNext()) {
+				val entry = entries.next()
+				if (ordered != null) {
+					val other = ordered.next()
+					if (!equalValues(entry.key, other.key) || entry.longValue != other.longValue) return false
+				} else {
+					val amount = after.getLong(entry.key)
+					if (amount != entry.longValue || (amount == after.defaultReturnValue() && !after.containsKey(entry.key))) return false
+				}
+			}
+			return true
+		}
+
 		fun equalValues(before: Any?, after: Any?): Boolean = when {
 			before === after -> true
 
@@ -186,6 +206,8 @@ internal class SyncChanges {
 			before is FluidStack && after is FluidStack -> FluidStack.matches(before, after)
 
 			before is Array<*> && after is Array<*> -> before.size == after.size && before.indices.all { equalValues(before[it], after[it]) }
+
+			before is Object2LongMap<*> && after is Object2LongMap<*> -> sameCounts(before, after)
 
 			before is Map<*, *> && after is Map<*, *> -> {
 				if (before.size != after.size) {

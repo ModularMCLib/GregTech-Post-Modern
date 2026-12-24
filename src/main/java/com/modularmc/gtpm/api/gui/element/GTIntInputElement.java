@@ -12,6 +12,7 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 import java.util.function.IntConsumer;
@@ -65,6 +66,16 @@ public class GTIntInputElement extends UIElement {
         addChild(GTButtonElement.numericStep(buttonWidth + textFieldWidth + 4, buttonWidth, height, "+",
                 this::currentStep, event -> changeValue(1)));
         refreshText(false);
+    }
+
+    public GTIntInputElement useMachineInset() {
+        textField.useMachineInset();
+        return this;
+    }
+
+    public GTIntInputElement setFieldTooltip(Component tooltip) {
+        textField.getStyle().tooltips(tooltip);
+        return this;
     }
 
     public GTIntInputElement setMin(int min) {

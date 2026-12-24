@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.sync_system.serialization
 
 import com.modularmc.gtpm.api.sync_system.ClassSyncData
 import com.modularmc.gtpm.api.sync_system.FieldSyncData
+import com.modularmc.gtpm.api.sync_system.FieldSyncHandler
 
 import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
@@ -26,10 +27,7 @@ internal class SyncCodec<T : Any>(private val factory: Supplier<T>) : Codec<T> {
 				for (field in fields.get(value.javaClass)) {
 					val encoded = map.get(field.data.nbtSaveKey) ?: continue
 					val decoded = field.codec.parse(ops, encoded).getOrThrow()
-					val current = field.data.handle.get(value)
-					if (decoded === current) continue
-					if (current != null && CollectionCodecs.update(current, decoded)) continue
-					field.data.handle.set(value, decoded)
+					FieldSyncHandler.applyValue(value, field.data, decoded)
 				}
 				DataResult.success(value)
 			} catch (exception: RuntimeException) {

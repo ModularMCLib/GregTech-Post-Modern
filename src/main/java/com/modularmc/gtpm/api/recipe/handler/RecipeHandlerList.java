@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.trait.IRecipeHandlerTrait;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.utils.ISubscription;
 
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,11 @@ public class RecipeHandlerList {
     private @Nullable BlockPos position;
     private boolean distinct;
     private boolean localInputs;
+
+    /** Optional type restriction for a distinct input, read at the start of each search. */
+    public @Nullable GTRecipeType recipeType() {
+        return null;
+    }
 
     public boolean hasLocalInputs() {
         return localInputs;

@@ -39,7 +39,7 @@ data class ServerFieldUpdateResult(val accepted: Boolean, val changed: Boolean, 
 class SyncDataHolder(private val holder: ISyncManaged) {
 	private val syncData: ClassSyncData = ClassSyncData.getClassData(holder.javaClass)
 	private val clientFields = syncData.getOrderedClientSyncFields()
-	private val cachedClientValues = Array<Any?>(clientFields.size) { clientFields[it].bind(holder, syncData.getManagedFields()) }
+	private val cachedClientValues = arrayOfNulls<Any>(clientFields.size)
 	private val cachedClientData = arrayOfNulls<Any>(clientFields.size)
 	private val cachedServerData = arrayOfNulls<Any>(syncData.getOrderedServerUpdateFields().size)
 	private var dirtySyncFields: BitSet? = null
@@ -246,7 +246,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 		for (index in clientFields.indices) {
 			val field = clientFields[index]
 			val last = cachedClientValues[index]
-			val value = if (full && last == null) field.bind(holder, syncData.getManagedFields()) else field.read(holder)
+			val value = field.read(holder)
 			val force = full || dirty?.get(index) == true
 			val contextual = field.contextual
 			val container = field.container
@@ -275,6 +275,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				if (value === last && (value == null || field.scalar || (!inspect && (container || contextual == null)) || contextual?.isImmutable() == true)) continue
 				if (field.canDetach && !container && value == last) continue
 				if (!inspect && last === EmptyContainer && value != null) continue
+				if (tracking != null && value != null && SyncChanges.equalValues(cachedClientData[index], value)) continue
 			}
 
 			val managed = contextual === ISyncManaged.CODEC
@@ -395,6 +396,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val previous = cachedServerData[index]
 			val tracked = if (field.tracking != null) value as? TrackedCollection else null
 			if (tracked != null && previous is CollectionWrites.Revision && previous.matches(tracked.writes)) continue
+			if (tracked == null && field.tracking != null && codec != null && SyncChanges.equalValues(previous, value)) continue
 			val current = if (codec != null) SyncChanges.detach(value) else value?.let { FieldNetwork.encode(FieldSyncHandler.ordinaryNetwork(field), it, registries) }
 			if (SyncChanges.equalValues(previous, current)) continue
 			val batch = changes ?: SyncChanges().also { changes = it }
@@ -430,7 +432,6 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				if (field.notifyClient) changedClientFields.add(field)
 				continue
 			}
-			if (readingClientFields && cachedClientValues[index] == null && field.tracking != null) field.bind(holder, syncData.getManagedFields())
 			val previousClientValue = if (readingClientFields && field.notifyClient) SyncChanges.detach(field.read(holder)) else null
 			val bytes = packed?.orElse(null)
 			if (packed == null) {

@@ -15,6 +15,8 @@ import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 
 import net.minecraft.network.chat.Component;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
 import org.jspecify.annotations.NullMarked;
@@ -38,34 +40,64 @@ public final class RecipeSearch {
     private @Nullable GTRecipe template;
     private int route;
     private int runner;
+    private @Nullable RecipeSearch following;
+    private boolean exhausted;
     @Getter
     private @Nullable GTRecipe original;
     @Getter
     private boolean retry;
 
     private RecipeSearch(IRecipeLogicMachine machine, @Nullable RecipeIterator recipes,
-                         @Nullable GTRecipe template, List<GTRecipeType.ICustomRecipeLogic> custom) {
+                         @Nullable GTRecipe template, List<GTRecipeType.ICustomRecipeLogic> custom,
+                         ObjectList<InputRoute> routes) {
         this.machine = machine;
         this.logic = machine.getRecipeLogic();
         this.recipes = recipes;
         this.template = template;
-        this.routes = InputRoute.candidates(machine);
+        this.routes = routes;
         this.custom = custom;
     }
 
-    /** Opens the input index once, even when a machine can admit many jobs. */
+    /** Opens each required recipe index once, keeping each route with its own type. */
     public static @Nullable RecipeSearch open(IRecipeLogicMachine machine) {
         if (!machine.hasCapabilityProxies()) return null;
-        var type = machine.getRecipeType();
+        var base = machine.getRecipeType();
+        var routes = InputRoute.candidates(machine);
+        Object2ObjectLinkedOpenHashMap<GTRecipeType, ObjectList<InputRoute>> groups = null;
+        for (int i = 0; i < routes.size(); i++) {
+            var input = routes.get(i);
+            var type = input.typeOr(base);
+            if (type == base && groups == null) continue;
+            if (groups == null) {
+                groups = new Object2ObjectLinkedOpenHashMap<>();
+                if (i > 0) groups.put(base, new ObjectArrayList<>(routes.subList(0, i)));
+            }
+            groups.computeIfAbsent(type, ignored -> new ObjectArrayList<>()).add(input);
+        }
+        if (groups == null) return openType(machine, base, routes);
+        RecipeSearch first = null;
+        RecipeSearch last = null;
+        for (var group : groups.object2ObjectEntrySet()) {
+            RecipeSearch search = openType(machine, group.getKey(), group.getValue());
+            if (search == null) continue;
+            if (last == null) first = search;
+            else last.following = search;
+            last = search;
+        }
+        return first;
+    }
+
+    private static @Nullable RecipeSearch openType(IRecipeLogicMachine machine, GTRecipeType type,
+                                                   ObjectList<InputRoute> routes) {
         var recipes = type.db().iterator(machine, recipe -> true);
         var custom = type.getCustomRecipeLogicRunners();
-        if (recipes == null || !recipes.hasNext() && custom.isEmpty()) return null;
-        return new RecipeSearch(machine, recipes, null, custom);
+        if ((recipes == null || !recipes.hasNext()) && custom.isEmpty()) return null;
+        return new RecipeSearch(machine, recipes, null, custom, routes);
     }
 
     /** A caller-supplied recipe still needs a matching route and the machine's modifiers. */
     public static RecipeSearch of(IRecipeLogicMachine machine, GTRecipe recipe) {
-        return new RecipeSearch(machine, null, recipe, List.of());
+        return new RecipeSearch(machine, null, recipe, List.of(), InputRoute.candidates(machine));
     }
 
     /**
@@ -73,6 +105,19 @@ public final class RecipeSearch {
      * debit. Re-evaluate its inputs, parallelism and remaining power against the live machine on every call.
      */
     public @Nullable GTRecipe next(boolean repeat) {
+        if (!exhausted) {
+            var match = nextInType(repeat);
+            if (match != null) return match;
+            exhausted = true;
+        }
+        if (following == null) return null;
+        var result = following.next(repeat);
+        original = following.original;
+        retry = result == null && (retry || following.retry);
+        return result;
+    }
+
+    private @Nullable GTRecipe nextInType(boolean repeat) {
         if (repeat && original != null) {
             if (template != null) route--;
             else runner--;
@@ -85,7 +130,9 @@ public final class RecipeSearch {
             }
             if (logic.acceptsRecipe(template)) {
                 while (route < routes.size()) {
-                    var match = prepare(template.copyFor(routes.get(route++)));
+                    var input = routes.get(route++);
+                    if (!input.permits(template)) continue;
+                    var match = prepare(template.copyFor(input));
                     if (match != null) return match;
                 }
             }
@@ -99,7 +146,7 @@ public final class RecipeSearch {
             materials.select(input);
             while (runner < custom.size()) {
                 var recipe = custom.get(runner++).createCustomRecipe(materials);
-                if (recipe == null || !logic.acceptsRecipe(recipe)) continue;
+                if (recipe == null || !input.permits(recipe) || !logic.acceptsRecipe(recipe)) continue;
                 recipe.bindInput(input);
                 var match = prepare(recipe);
                 if (match != null) return match;

@@ -18,6 +18,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 
@@ -59,6 +60,8 @@ public class FancyMachineUIWidget extends UIElement {
     private final TabsWidget sideTabsElement;
     @Getter
     private ConfiguratorPanel configuratorPanel;
+    private final Reference2ObjectOpenHashMap<IFancyUIProvider, ConfiguratorPanel> cornerPanels = new Reference2ObjectOpenHashMap<>(
+            2);
     private @Nullable ConfiguratorPanel cornerPanel;
     @Getter
     private final TooltipsPanel tooltipsPanel;
@@ -79,6 +82,7 @@ public class FancyMachineUIWidget extends UIElement {
     private IFancyUIProvider currentPage;
     private IFancyUIProvider currentHomePage;
     private List<IFancyUIProvider> allPages = List.of();
+    private @Nullable LocalEditorOverlay localEditor;
 
     private record NavigationEntry(IFancyUIProvider page, IFancyUIProvider homePage,
                                    Runnable onNavigation) {}
@@ -140,12 +144,19 @@ public class FancyMachineUIWidget extends UIElement {
 
     /** Attaches an optional control to the controller home page without displacing the left panel. */
     public void attachCornerConfigurator(IFancyConfigurator configurator) {
-        if (cornerPanel != null) throw new IllegalStateException("Duplicate corner configurator");
-        cornerPanel = new ConfiguratorPanel(openingPlayer, holder, 0, 0);
-        cornerPanel.attachConfigurators(configurator);
-        var bounds = UITemplate.getBounds(this);
-        cornerPanel.anchorBottomRight(bounds.width(), bounds.height(), border);
-        addChild(cornerPanel);
+        attachCornerConfigurator(mainPage, configurator);
+    }
+
+    /** Keeps each part's bottom-right controls bound to that part, even in a controller's shared menu. */
+    public void attachCornerConfigurator(IFancyUIProvider page, IFancyConfigurator configurator) {
+        if (cornerPanels.containsKey(page)) throw new IllegalStateException("Duplicate corner configurator");
+        var pageHolder = page instanceof MetaMachine machine ? getHolder(machine) : holder;
+        var panel = new ConfiguratorPanel(openingPlayer, pageHolder, 0, 0);
+        panel.attachConfigurators(configurator);
+        panel.setVisible(false);
+        panel.setActive(false);
+        cornerPanels.put(page, panel);
+        addChild(panel);
     }
 
     public FancyMachineUIWidget setBorder(int border) {
@@ -157,6 +168,36 @@ public class FancyMachineUIWidget extends UIElement {
     /** Returns the current upper frame, excluding the player inventory, before a side page is built. */
     public UITemplate.Bounds getPageBounds() {
         return UITemplate.getBounds(pageContainer);
+    }
+
+    /** 在客户端将编辑器叠加在机器界面上，沿用当前菜单和玩家物品栏。编辑器不能绑定新的菜单槽位。 */
+    public void openLocalEditor(Component title, int width, int height, UIElement content) {
+        if (!openingPlayer.level().isClientSide() || localEditor != null) {
+            throw new IllegalStateException("A local editor must be opened from a machine page on the client");
+        }
+        if (getModularUI() != null) getModularUI().clearFocus();
+        localEditor = new LocalEditorOverlay(this, title, width, height, content);
+        addChild(localEditor);
+    }
+
+    /** 槽位变化时只关闭对应的编辑器，避免旧编辑器关闭新浮层。 */
+    public void closeLocalEditor(UIElement content) {
+        if (localEditor != null && localEditor.getContent() == content) {
+            closeLocalEditor();
+        }
+    }
+
+    /** 关闭浮层并保留当前机器页面。返回是否关闭了编辑器。 */
+    public boolean closeLocalEditor() {
+        var editor = localEditor;
+        if (editor == null) return false;
+        localEditor = null;
+        var ui = getModularUI();
+        if (ui != null && editor.isAncestorOf(ui.getFocusedElement())) {
+            ui.clearFocus();
+        }
+        removeChild(editor);
+        return true;
     }
 
     protected void navigate(IFancyUIProvider newPage) {
@@ -279,7 +320,8 @@ public class FancyMachineUIWidget extends UIElement {
         configuratorPanel.setActive(true);
         configuratorPanel.moveTo(-26, rootHeight - configuratorPanel.getPanelContentHeight() - border);
         fancyUI.attachTooltips(tooltipsPanel);
-        if (cornerPanel != null && fancyUI == mainPage) {
+        cornerPanel = cornerPanels.get(fancyUI);
+        if (cornerPanel != null) {
             cornerPanel.anchorBottomRight(contentWidth, rootHeight, border);
             cornerPanel.setVisible(true);
             cornerPanel.setActive(true);
@@ -295,6 +337,7 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     protected void clearUI() {
+        closeLocalEditor();
         for (UIElement page : pageCache.values()) {
             page.setVisible(false);
             page.setActive(false);

@@ -19,4 +19,9 @@ public interface BulkRecipeInput {
      * contains no nulls. Shortage is a normal result, never an exception.
      */
     List<Content> extractBulk(List<Content> demands, boolean simulate);
+
+    /** True for a reservation-only slot. It can prove non-consumable demands, never pay a consumed input. */
+    default boolean catalystsOnly() {
+        return false;
+    }
 }

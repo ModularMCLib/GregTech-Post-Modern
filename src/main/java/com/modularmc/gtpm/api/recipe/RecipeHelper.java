@@ -224,6 +224,7 @@ public class RecipeHelper {
         if (recipe.getInputRoute() != null) return matchRoute(holder, recipe, initial, tick);
         var result = ActionResult.FAIL_NO_CAPABILITIES;
         for (var route : InputRoute.candidates(holder)) {
+            if (!route.permits(recipe)) continue;
             result = matchRoute(holder, recipe.copyFor(route), initial, tick);
             if (result.isSuccess()) {
                 recipe.bindInput(route);

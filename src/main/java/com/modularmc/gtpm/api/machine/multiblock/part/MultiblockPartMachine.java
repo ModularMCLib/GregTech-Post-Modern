@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
+import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeModePart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.IRecipeHandlerTrait;
@@ -101,7 +102,9 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
             if (handlers.isEmpty()) {
                 handlerList = RecipeHandlerList.NO_DATA;
             } else {
-                handlerList = RecipeHandlerList.of(handlerIO, getPaintingColor(), handlers);
+                handlerList = this instanceof RecipeModePart part && handlerIO != IO.OUT ?
+                        part.createModeInput(handlerIO, handlers) : RecipeHandlerList.of(handlerIO, handlers);
+                handlerList.setColor(getPaintingColor());
                 handlerList.setPosition(getBlockPos());
             }
         }
@@ -164,6 +167,7 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
         controllerStructures.computeIfAbsent(controller.self().getBlockPos().immutable(), $ -> new ObjectArraySet<>(1))
                 .add(structureName);
         controllers.add(controller);
+        if (!isRemote() && this instanceof RecipeModePart part) part.validateRecipeMode();
 
         syncDataHolder.markClientSyncFieldDirty("controllerStructures");
         MachineRenderState renderState = getRenderState();

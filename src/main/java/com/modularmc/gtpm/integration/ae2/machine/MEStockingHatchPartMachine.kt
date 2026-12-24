@@ -1,0 +1,24 @@
+package com.modularmc.gtpm.integration.ae2.machine
+
+import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
+
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
+@TransVariants(
+	keyPrefix = "gtpm.gui",
+	value = [
+		Variant(
+			id = "title.adv_stocking_config.min_fluid_count",
+			source = "Min. Fluid Count",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小流体量")],
+		), Variant(
+			id = "adv_stocking_config.min_fluid_count",
+			source = "Minimum Fluid Stack Size for Automated Pulling",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动拉取的最小流体量")],
+		),
+	],
+)
+class MEStockingHatchPartMachine(info: BlockEntityCreationInfo) : MEStockingInputPartMachine(info, fluid = true, size = CONFIG_SIZE)

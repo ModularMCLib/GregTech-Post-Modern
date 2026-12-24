@@ -1,8 +1,10 @@
 package com.modularmc.gtpm.api.recipe.handler;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A single isolated pattern slot exposed as a recipe port. Entry color belongs to the attached part,
@@ -32,4 +34,14 @@ public interface PatternInput {
 
     /** Whether this buffer can offer its own shared materials, even when private slots are empty. */
     boolean hasSharedInputs();
+
+    /** Whether the slot accepts new jobs. Pausing it must not break a job that has already paid its inputs. */
+    default boolean enabled() {
+        return true;
+    }
+
+    /** Optional registered recipe identity. A missing locked recipe must not silently match a different one. */
+    default @Nullable ResourceLocation lockedRecipe() {
+        return null;
+    }
 }
