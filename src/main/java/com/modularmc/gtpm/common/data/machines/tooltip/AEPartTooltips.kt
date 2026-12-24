@@ -68,6 +68,22 @@ object AEPartTooltips {
 		"将流体直接存入 ME 网络",
 	)
 
+	private val REQUEST_CRAFTING = REGISTRATE.tips("me_part.request_crafting") { tips, text ->
+		tips.line(TipRole.FEATURE, text.localized("Requests ME crafting when network stock is insufficient", "网络库存不足时自动向 ME 网络请求合成"))
+	}
+
+	@JvmField
+	val REQUEST_ITEMS = TipSpec.builder().include(ITEM_INPUT).include(REQUEST_CRAFTING).build()
+
+	@JvmField
+	val REQUEST_FLUIDS = TipSpec.builder().include(FLUID_INPUT).include(REQUEST_CRAFTING).build()
+
+	@JvmField
+	val OUTPUT_ASSEMBLY = REGISTRATE.tips("me_output_assembly") { tips, text ->
+		tips.line(TipRole.FEATURE, text.localized("Directly stores item and fluid products in the ME network", "直接将物品和流体产物存入 ME 网络"))
+			.include(OUTPUT_BUFFER).include(SHARED)
+	}
+
 	private val STOCKING_SLOTS = REGISTRATE.tipText("me_part.stocking_slots") {
 		it.source("Stocking Slots: %s").translation(MinecraftLocale.ZH_CN, "库存配置槽：%s")
 	}
@@ -102,6 +118,19 @@ object AEPartTooltips {
 			.include(COPY_SETTINGS).include(SHARED)
 	}
 
+	private val TAG_STOCKING = REGISTRATE.tips("me_part.tag_stocking") { tips, text ->
+		tips.line(
+			TipRole.FEATURE,
+			text.localized("Automatically selects ME stock using the allowed and excluded tags", "根据允许和排除标签自动筛选 ME 库存"),
+		)
+	}
+
+	@JvmField
+	val TAG_STOCKING_ITEMS = TipSpec.builder().include(PartTooltips.ITEM_INPUT).include(TAG_STOCKING).include(SHARED).build()
+
+	@JvmField
+	val TAG_STOCKING_FLUIDS = TipSpec.builder().include(PartTooltips.FLUID_INPUT).include(TAG_STOCKING).include(SHARED).build()
+
 	private val LINK_PROXY = REGISTRATE.tips("me_pattern_buffer.link") { tips, text ->
 		tips.line(
 			TipRole.RIGHT_CLICK,
@@ -112,26 +141,63 @@ object AEPartTooltips {
 		)
 	}
 
+	private val PATTERN_CAPACITY = REGISTRATE.tipText("me_pattern_buffer") {
+		it.source("§6Pattern capacity: %s").translation(MinecraftLocale.ZH_CN, "§6样板容量：%s")
+	}
+
+	private val PATTERN_GUIDE = REGISTRATE.tips("me_pattern_buffer.guide") { tips, text ->
+		tips.line(TipRole.HEADING, text.localized("Pattern Supply", "提供样板"))
+			.line(TipRole.FEATURE, text.localized("Provides ME processing patterns for multiblocks", "为多方块结构提供 ME 加工样板"))
+			.line(TipRole.FEATURE, text.localized("Each pattern buffers its dispatched ingredients separately", "各样板分别缓存下发的原料"))
+			.line(TipRole.FEATURE, text.localized("Patterns can use ingredients from the shared inventory", "样板可以使用共享库存中的材料"))
+			.line(
+				TipRole.FEATURE,
+				text.localized("The hatch can select its recipe type independently", "可独立指定仓室的配方类型"),
+			)
+			.line(
+				TipRole.MIDDLE_CLICK,
+				text.localized("Middle-click a pattern to configure its circuit and item or fluid catalysts", "对着样板按鼠标中键可单独设置电路和物品、流体催化剂"),
+			)
+	}
+
+	private val CATALYST_REUSE = REGISTRATE.tips("me_catalyst_pattern_buffer") { tips, text ->
+		tips.line(TipRole.BONUS, text.localized("Catalysts in the shared item slots can be reused", "共享物品槽中的催化剂可重复使用"))
+	}
+
 	@JvmField
-	val PATTERN_BUFFER = REGISTRATE.tips("me_pattern_buffer") { tips, text ->
-		tips.line(
-			TipRole.STAT,
-			text.localized(
-				"§6Pattern capacity: %s",
-				"§6样板容量：%s",
-				TipSpec.count(MEPatternBufferPartMachine.STANDARD_PATTERN_COUNT.toLong()),
-			),
-		)
-			.line(TipRole.HEADING, text.localized("Pattern Supply", "提供样板"))
-			.line(TipRole.FEATURE, text.localized("Stores AE2 crafting patterns for multiblocks", "为多方块结构存放 AE2 样板"))
+	val PATTERN_BUFFER = patternBuffer(MEPatternBufferPartMachine.STANDARD_PATTERN_COUNT)
+
+	@JvmStatic
+	@JvmOverloads
+	fun patternBuffer(capacity: Int, catalyst: Boolean = false): TipSpec = TipSpec.builder()
+		.line(TipRole.STAT, PATTERN_CAPACITY.component(TipSpec.count(capacity.toLong())))
+		.include(PATTERN_GUIDE)
+		.apply { if (catalyst) include(CATALYST_REUSE) }
+		.include(SHARED).include(LINK_PROXY).build()
+
+	@JvmField
+	val WILDCARD_PATTERN_BUFFER = REGISTRATE.tips("me_wildcard_pattern_buffer") { tips, text ->
+		tips.line(TipRole.STAT, PATTERN_CAPACITY.component(TipSpec.count(1)))
+			.line(TipRole.FEATURE, text.localized("Generates wildcard patterns from a processing pattern", "使用加工样板生成通配样板"))
+			.line(
+				TipRole.FEATURE,
+				text.localized("Generates recipes that match the selected recipe type and catalysts", "只生成与所选配方类型和催化剂匹配的样板"),
+			)
+			.line(TipRole.FEATURE, text.localized("Generated patterns can be disabled by material", "可按材料停用生成的样板"))
+			.include(SHARED).include(LINK_PROXY)
+	}
+
+	@JvmField
+	val PATTERN_CONFIG_INPUT = REGISTRATE.tips("me_pattern_config_input") { tips, text ->
+		tips.line(TipRole.REQUIREMENT, text.localized("Configured using patterns", "使用样板配置输入"))
 			.line(
 				TipRole.FEATURE,
 				text.localized(
-					"Patterns can use ingredients from the shared inventory",
-					"样板可以使用共享库存中的材料",
+					"Each pattern defines a group of items and fluids to extract from the ME network",
+					"每个槽位用样板配置一组输入，仓室从 ME 网络提取对应的物品与流体",
 				),
 			)
-			.include(SHARED).include(LINK_PROXY)
+			.include(SHARED)
 	}
 
 	@JvmField

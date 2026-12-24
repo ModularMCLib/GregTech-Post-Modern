@@ -20,6 +20,11 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 @SuppressWarnings("unused")
 public class GTAEMachines {
 
+    private static final int SIMPLE_PATTERN_COUNT = 9;
+    private static final int EXTENDED_PATTERN_COUNT = 108;
+    private static final int ULTRA_PATTERN_COUNT = 324;
+    private static final int CATALYST_PATTERN_COUNT = 36;
+
     public final static MachineDefinition ITEM_IMPORT_BUS_ME = REGISTRATE
             .machine("me_input_bus", MEInputBusPartMachine::new)
             .localization(text -> text
@@ -99,6 +104,7 @@ public class GTAEMachines {
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_input_bus"))
             .localization(text -> text.source("ME Request Input Bus")
                     .translation(MinecraftLocale.ZH_CN, "ME可请求输入总线"))
+            .tips(AEPartTooltips.REQUEST_ITEMS)
             .register();
 
     public static final MachineDefinition ME_REQUEST_INPUT_HATCH = REGISTRATE
@@ -109,6 +115,7 @@ public class GTAEMachines {
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_input_hatch"))
             .localization(text -> text.source("ME Request Input Hatch")
                     .translation(MinecraftLocale.ZH_CN, "ME可请求输入仓"))
+            .tips(AEPartTooltips.REQUEST_FLUIDS)
             .register();
 
     public static final MachineDefinition ME_TAG_STOCKING_INPUT_BUS = REGISTRATE
@@ -119,6 +126,7 @@ public class GTAEMachines {
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_input_bus"))
             .localization(text -> text.source("ME Tag Stocking Input Bus")
                     .translation(MinecraftLocale.ZH_CN, "ME标签过滤库存输入总线"))
+            .tips(AEPartTooltips.TAG_STOCKING_ITEMS)
             .register();
 
     public static final MachineDefinition ME_TAG_STOCKING_INPUT_HATCH = REGISTRATE
@@ -129,6 +137,7 @@ public class GTAEMachines {
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_input_hatch"))
             .localization(text -> text.source("ME Tag Stocking Input Hatch")
                     .translation(MinecraftLocale.ZH_CN, "ME标签过滤库存输入仓"))
+            .tips(AEPartTooltips.TAG_STOCKING_FLUIDS)
             .register();
 
     public static final MachineDefinition ME_OUTPUT_ASSEMBLY = REGISTRATE
@@ -146,6 +155,7 @@ public class GTAEMachines {
                 builder.forAllStatesModels(state -> model);
                 builder.addReplaceableTextures("bottom", "top", "side");
             })
+            .tips(AEPartTooltips.OUTPUT_ASSEMBLY)
             .register();
 
     public static final MachineDefinition ME_PATTERN_BUFFER = REGISTRATE
@@ -161,43 +171,51 @@ public class GTAEMachines {
             .tips(AEPartTooltips.PATTERN_BUFFER)
             .register();
     public static final MachineDefinition ME_SIMPLE_PATTERN_BUFFER = REGISTRATE
-            .machine("me_simple_pattern_buffer", info -> new MEPatternBufferPartMachine(info, 9, false))
+            .machine("me_simple_pattern_buffer",
+                    info -> new MEPatternBufferPartMachine(info, SIMPLE_PATTERN_COUNT, false))
             .tier(MV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.IMPORT_ITEMS, PartAbility.IMPORT_FLUIDS)
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_buffer_hatch"))
             .localization(text -> text.source("ME Simple Pattern Buffer")
                     .translation(MinecraftLocale.ZH_CN, "ME简单样板总成"))
+            .tips(AEPartTooltips.patternBuffer(SIMPLE_PATTERN_COUNT))
             .register();
 
     public static final MachineDefinition ME_EXTENDED_PATTERN_BUFFER = REGISTRATE
-            .machine("me_extended_pattern_buffer", info -> new MEPatternBufferPartMachine(info, 108, false))
+            .machine("me_extended_pattern_buffer",
+                    info -> new MEPatternBufferPartMachine(info, EXTENDED_PATTERN_COUNT, false))
             .tier(UV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.IMPORT_ITEMS, PartAbility.IMPORT_FLUIDS)
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_buffer_hatch"))
             .localization(text -> text.source("ME Extended Pattern Buffer")
                     .translation(MinecraftLocale.ZH_CN, "ME扩展样板总成"))
+            .tips(AEPartTooltips.patternBuffer(EXTENDED_PATTERN_COUNT))
             .register();
 
     public static final MachineDefinition ME_ULTRA_PATTERN_BUFFER = REGISTRATE
-            .machine("me_ultra_pattern_buffer", info -> new MEPatternBufferPartMachine(info, 324, false))
+            .machine("me_ultra_pattern_buffer",
+                    info -> new MEPatternBufferPartMachine(info, ULTRA_PATTERN_COUNT, false))
             .tier(UHV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.IMPORT_ITEMS, PartAbility.IMPORT_FLUIDS)
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_buffer_hatch"))
             .localization(text -> text.source("ME Ultra Pattern Buffer")
                     .translation(MinecraftLocale.ZH_CN, "ME扩展样板总成 Ultra"))
+            .tips(AEPartTooltips.patternBuffer(ULTRA_PATTERN_COUNT))
             .register();
 
     public static final MachineDefinition ME_CATALYST_PATTERN_BUFFER = REGISTRATE
-            .machine("me_catalyst_pattern_buffer", info -> new MEPatternBufferPartMachine(info, 36, true))
+            .machine("me_catalyst_pattern_buffer",
+                    info -> new MEPatternBufferPartMachine(info, CATALYST_PATTERN_COUNT, true))
             .tier(ZPM)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.IMPORT_ITEMS, PartAbility.IMPORT_FLUIDS)
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_buffer_hatch"))
             .localization(text -> text.source("ME Catalyst Pattern Buffer")
                     .translation(MinecraftLocale.ZH_CN, "ME催化剂样板总成"))
+            .tips(AEPartTooltips.patternBuffer(CATALYST_PATTERN_COUNT, true))
             .register();
 
     public static final MachineDefinition ME_WILDCARD_PATTERN_BUFFER = REGISTRATE
@@ -208,6 +226,7 @@ public class GTAEMachines {
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_buffer_hatch"))
             .localization(text -> text.source("ME Wildcard Pattern Buffer")
                     .translation(MinecraftLocale.ZH_CN, "ME通配符样板总成"))
+            .tips(AEPartTooltips.WILDCARD_PATTERN_BUFFER)
             .register();
 
     public static final MachineDefinition ME_PATTERN_CONFIG_INPUT = REGISTRATE
@@ -218,6 +237,7 @@ public class GTAEMachines {
             .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_buffer_hatch"))
             .localization(text -> text.source("ME Pattern Config Input Assembly")
                     .translation(MinecraftLocale.ZH_CN, "ME样板配置输入总成"))
+            .tips(AEPartTooltips.PATTERN_CONFIG_INPUT)
             .register();
 
     public static final MachineDefinition ME_PATTERN_BUFFER_PROXY = REGISTRATE
