@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternConfigInputPartMachine;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -43,6 +44,9 @@ import org.lwjgl.glfw.GLFW;
                        @Variant(id = "gate_2",
                                 source = "On request",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按请求")),
+                       @Variant(id = "craft",
+                                source = "Request missing inputs",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "缺料时请求合成")),
                        @Variant(id = "inputs",
                                 source = "Inputs",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所需原料"))
@@ -96,6 +100,8 @@ public final class MEPatternSupplyPage extends UIElement {
         private int copies;
         private int gate;
         private int threshold;
+        private boolean request;
+        private final GTButtonElement craftButton;
         private final GTButtonElement gateButton;
         private final GTIntInputElement limit;
 
@@ -105,6 +111,7 @@ public final class MEPatternSupplyPage extends UIElement {
             copies = machine.getBatches()[index];
             gate = machine.getGates()[index];
             threshold = machine.getThresholds()[index];
+            request = machine.requestsCrafting(index);
             int x = MEPatternSupplyPage.this.getPositionX() + 364 <=
                     MEPatternSupplyPage.this.getModularUI().getScreenWidth() ? 184 : 0;
             UITemplate.setBounds(this, x, x == 0 ? -34 : 0, 178, 153);
@@ -112,6 +119,11 @@ public final class MEPatternSupplyPage extends UIElement {
             addChild(new GTLabelElement(8, 7, 72, 10, Component.translatable("gtpm.gui.me_pattern.slot", index + 1)));
             addChild(new GTButtonElement(155, 4, 16, 16, GuiTextures.BUTTON, event -> closeEditor())
                     .setText(Component.literal("×")));
+            craftButton = new GTButtonElement(78, 4, 75, 16, GuiTextures.BUTTON, event -> {
+                request = !request;
+                apply();
+            }).setText(Component.translatable("gtpm.gui.me_supply.craft"));
+            addChild(craftButton);
             addChild(new GTLabelElement(8, 29, 54, 10, "gtpm.gui.me_supply.batch", true));
             addChild(new GTIntInputElement(66, 25, 104, 17, () -> copies, value -> {
                 copies = value;
@@ -172,13 +184,14 @@ public final class MEPatternSupplyPage extends UIElement {
 
         private void apply() {
             refresh();
-            machine.rpcToServer("configureSupply", index, pattern, copies, gate, threshold);
+            machine.rpcToServer("configureSupply", index, pattern, copies, gate, threshold, request);
         }
 
         private void refresh() {
             gateButton.setText(Component.translatable("gtpm.gui.me_supply.gate_" + gate));
             limit.setVisible(gate == 1);
             limit.setActive(gate == 1);
+            craftButton.setButtonIcon(IGuiTexture.EMPTY, request);
         }
 
         @Override

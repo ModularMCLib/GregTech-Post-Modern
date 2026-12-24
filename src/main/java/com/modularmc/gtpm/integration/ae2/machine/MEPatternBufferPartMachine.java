@@ -4,9 +4,7 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
-import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
-import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
@@ -37,7 +35,6 @@ import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.machines.GTAEMachines;
 import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
-import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement;
 import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine;
 import com.modularmc.gtpm.integration.ae2.machine.trait.InternalSlotRecipeHandler;
 import com.modularmc.gtpm.integration.ae2.machine.trait.PatternCatalystItems;
@@ -50,8 +47,6 @@ import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
-
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -211,19 +206,14 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
         slotItems = new NotifiableItemStackHandler[capacity];
         slotFluids = new NotifiableFluidTank[capacity];
         slotCircuits = new NotifiableItemStackHandler[capacity];
-        circuitInventory = attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.NONE))
-                .setFilter(IntCircuitBehaviour::isIntegratedCircuit).shouldSearchContent(false)
-                .shouldDropInventoryInWorld(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit);
-        patternInventory.setOnContentsChanged(() -> getSyncDataHolder().markClientSyncFieldDirty("patternInventory"));
+        circuitInventory = createCircuitSlot(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit);
         this.patternInventory.setFilter(stack -> stack.getItem() instanceof EncodedPatternItem<?>);
         long initialRevision = GTValues.RNG.nextLong();
         for (int i = 0; i < this.internalInventory.length; i++) {
             this.internalInventory[i] = new InternalSlot();
             slotItems[i] = attachTrait(new PatternCatalystItems());
             slotFluids[i] = attachTrait(new PatternCatalystTanks());
-            slotCircuits[i] = attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.NONE))
-                    .setFilter(IntCircuitBehaviour::isIntegratedCircuit).shouldSearchContent(false)
-                    .shouldDropInventoryInWorld(false);
+            slotCircuits[i] = createCircuitSlot(false);
             patternRevisions[i] = initialRevision;
         }
         getMainNode().addService(ICraftingProvider.class, this);
@@ -278,7 +268,6 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
             return;
         }
         customName = newName;
-        syncDataHolder.markClientSyncFieldDirty("customName");
         queuePatternSync();
     }
 
@@ -305,12 +294,12 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
     }
 
     public void addProxy(MEPatternBufferProxyPartMachine proxy) {
-        if (proxies.add(proxy.getBlockPos())) onFieldWrite(false, true);
+        proxies.add(proxy.getBlockPos());
         proxyMachines.add(proxy);
     }
 
     public void removeProxy(MEPatternBufferProxyPartMachine proxy) {
-        if (proxies.remove(proxy.getBlockPos())) onFieldWrite(false, true);
+        proxies.remove(proxy.getBlockPos());
         proxyMachines.remove(proxy);
     }
 
@@ -335,7 +324,7 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
                 stalePositions.add(pos);
             }
         }
-        if (proxies.removeAll(stalePositions)) onFieldWrite(false, true);
+        proxies.removeAll(stalePositions);
         proxyMachines.clear();
         proxyMachines.addAll(resolvedProxies);
         return ReferenceSets.unmodifiable(proxyMachines);
@@ -373,7 +362,6 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
         if (newPatternDetails != null) detailsSlotMap.putIfAbsent(newPatternDetails, internalInv);
         if (replaced && !Objects.equals(oldPatternDetails, newPatternDetails)) {
             patternRevisions[index]++;
-            syncDataHolder.markClientSyncFieldDirty("patternRevisions");
             if (oldPatternDetails != null) internalInv.refund();
             internalInv.onContentsChanged();
         }
@@ -384,14 +372,6 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
     //////////////////////////////////////
     // ********** GUI ***********//
     //////////////////////////////////////
-
-    public int getPageWidth() {
-        return MEPatternBufferPageElement.WIDTH;
-    }
-
-    public int getPageHeight() {
-        return Math.max(70, MEPatternBufferPageElement.height(patternInventory.getSlots()));
-    }
 
     @RPCMethod
     public void setMEPatternBufferName(String name) {
@@ -604,7 +584,6 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
         public void onContentsChanged() {
             itemStacks = null;
             fluidStacks = null;
-            onFieldWrite(false, true);
             onContentsChanged.run();
         }
 
@@ -813,15 +792,8 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
     }
 
     @Override
-    public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        Player player = shell.getOpeningPlayer();
-        MachineUIHolder holder = shell.getHolder(this);
-        return new MEPatternBufferPageElement(MEPatternBufferPartMachine.this, player.level(), holder);
-    }
-
-    @Override
-    protected void modeChanged() {
-        queuePatternSync();
+    public final MEPatternBufferPartMachine getBuffer() {
+        return this;
     }
 
     private CompoundTag settings(int index) {
@@ -903,7 +875,6 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
         internalInventory[index].onContentsChanged();
         invalidateMatches();
         for (var proxy : proxyMachines) proxy.invalidateMatches();
-        onFieldWrite(false, true);
     }
 
     @RPCMethod
@@ -929,8 +900,7 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
         slotCircuits[index].setStackInSlot(0, value < 0 ? ItemStack.EMPTY : IntCircuitBehaviour.stack(value));
     }
 
-    @Override
-    public void attachConfigurators(ConfiguratorPanel configuratorPanel) {
+    final void attachBufferConfigurators(ConfiguratorPanel configuratorPanel) {
         Player player = configuratorPanel.getPlayer();
 
         configuratorPanel.attachConfigurators(new ButtonConfigurator(

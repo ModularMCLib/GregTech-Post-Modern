@@ -2,10 +2,8 @@ package com.modularmc.gtpm.integration.ae2.machine;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
-import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
@@ -15,7 +13,6 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternSupplyPage;
-import com.modularmc.gtpm.integration.ae2.machine.trait.MEStockRequests;
 import com.modularmc.gtpm.integration.ae2.machine.trait.PatternCatalystItems;
 import com.modularmc.gtpm.integration.ae2.machine.trait.PatternCatalystTanks;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEFluidList;
@@ -31,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
+import appeng.api.networking.IGrid;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
@@ -38,7 +36,6 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.storage.MEStorage;
 import appeng.crafting.pattern.EncodedPatternItem;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
@@ -82,13 +79,14 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
 
     private final ObjectList<RecipeHandlerList> ports = new ObjectArrayList<>(GROUPS);
     private final IPatternDetails[] details = new IPatternDetails[GROUPS];
-    private final MEStockRequests requests = new MEStockRequests();
-    private final Object2LongOpenHashMap<AEKey> missing = new Object2LongOpenHashMap<>();
+    @SaveField
+    @SyncToClient
+    private int crafting;
     private boolean dirty = true;
     private final Object2LongLinkedOpenHashMap<AEKey> desired = new Object2LongLinkedOpenHashMap<>(SLOTS);
 
     public MEPatternConfigInputPartMachine(BlockEntityCreationInfo info) {
-        super(info);
+        super(info, true);
         Arrays.fill(batches, 1);
         Arrays.fill(thresholds, 32);
         patterns.setFilter(stack -> stack.getItem() instanceof EncodedPatternItem<?>);
@@ -108,12 +106,6 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
     public void onLoad() {
         super.onLoad();
         dirty = true;
-        for (var port : ports) port.setColor(getPaintingColor());
-    }
-
-    @Override
-    public void onPaintingColorChanged(int color) {
-        for (var port : ports) port.setColor(color, true);
     }
 
     @Override
@@ -123,12 +115,14 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
 
     public void patternChanged() {
         dirty = true;
-        syncDataHolder.markClientSyncFieldDirty("patterns");
-        onFieldWrite(false, true);
+    }
+
+    public boolean requestsCrafting(int group) {
+        return (crafting & 1 << group) != 0;
     }
 
     @RPCMethod
-    public void configureSupply(int group, ItemStack pattern, int copies, int gate, int limit) {
+    public void configureSupply(int group, ItemStack pattern, int copies, int gate, int limit, boolean request) {
         if (group < 0 || group >= GROUPS || pattern.isEmpty() ||
                 !ItemStack.isSameItemSameComponents(pattern, patterns.getStackInSlot(group)) ||
                 copies < 1 || gate < 0 || gate > 2 || limit < 1)
@@ -136,19 +130,11 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
         batches[group] = copies;
         gates[group] = gate;
         thresholds[group] = limit;
-        syncDataHolder.markClientSyncFieldDirty("batches");
-        syncDataHolder.markClientSyncFieldDirty("gates");
-        syncDataHolder.markClientSyncFieldDirty("thresholds");
-        onFieldWrite(false, true);
+        crafting = request ? crafting | (1 << group) : crafting & ~(1 << group);
     }
 
     @Override
-    public void autoIO() {
-        if (!shouldSyncME() || !updateMEStatus()) return;
-        var grid = getMainNode().getGrid();
-        if (grid == null) return;
-        var network = grid.getStorageService().getInventory();
-        missing.clear();
+    protected void updateInputs(IGrid grid, MEStorage network) {
         for (int i = 0; i < GROUPS; i++) {
             if (dirty) details[i] = PatternDetailsHelper.decodePattern(patterns.getStackInSlot(i), getLevel());
             var pattern = details[i];
@@ -189,35 +175,18 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
                 var slot = entry.getKey() instanceof AEItemKey ? items[i].getInventory()[item++] :
                         fluids[i].getInventory()[fluid++];
                 supply(network, slot, new GenericStack(entry.getKey(), entry.getLongValue()));
+                if (requestsCrafting(i)) requestMissing(slot, grid);
             }
             while (item < SLOTS) supply(network, items[i].getInventory()[item++], null);
             while (fluid < SLOTS) supply(network, fluids[i].getInventory()[fluid++], null);
         }
         dirty = false;
-        requests.update(getLevel(), grid.getCraftingService(), actionSource, missing);
     }
 
     private void supply(MEStorage network, ExportOnlyAESlot slot, @Nullable GenericStack desired) {
         if (!Objects.equals(slot.getConfig(), desired)) slot.setConfig(desired);
         if (desired == null && slot.getStock() == null) return;
         replenish(network, slot);
-        if (desired == null) return;
-        var remainder = slot.requestStack();
-        if (remainder != null && remainder.amount() > 0 && desired.what().equals(remainder.what())) {
-            missing.addTo(remainder.what(), remainder.amount());
-        }
-    }
-
-    @Override
-    public void setOnline(boolean online) {
-        super.setOnline(online);
-        if (!online) requests.cancel();
-    }
-
-    @Override
-    public void onUnload() {
-        requests.cancel();
-        super.onUnload();
     }
 
     @Override
@@ -261,10 +230,5 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
     @Override
     public int getPageHeight() {
         return 70;
-    }
-
-    @Override
-    public void attachConfigurators(ConfiguratorPanel panel) {
-        panel.attachConfigurators(new WorkingEnabledConfigurator(this));
     }
 }

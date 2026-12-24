@@ -9,10 +9,8 @@ import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
@@ -81,21 +79,8 @@ public abstract class MEOutputPartMachine extends MEPartMachine implements IGrid
         internalBuffer.setOnContentsChanged(() -> {
             if (itemPort != null) itemPort.notifyListeners();
             if (fluidPort != null) fluidPort.notifyListeners();
-            syncDataHolder.markClientSyncFieldDirty("internalBuffer");
-            onFieldWrite(false, true);
             updateInventorySubscription();
         });
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        getHandlerList().setColor(getPaintingColor());
-    }
-
-    @Override
-    public void onPaintingColorChanged(int color) {
-        getHandlerList().setColor(color, true);
     }
 
     @Override
@@ -311,11 +296,5 @@ public abstract class MEOutputPartMachine extends MEPartMachine implements IGrid
     @Override
     public int getPageHeight() {
         return PAGE_HEIGHT;
-    }
-
-    @Override
-    public void attachConfigurators(ConfiguratorPanel configuratorPanel) {
-        configuratorPanel.attachConfigurators(new WorkingEnabledConfigurator(
-                MEOutputPartMachine.this));
     }
 }

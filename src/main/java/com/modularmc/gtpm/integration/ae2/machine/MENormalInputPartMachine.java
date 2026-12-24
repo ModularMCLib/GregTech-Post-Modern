@@ -7,7 +7,6 @@ import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CircuitFancyConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.DistinctPartConfigurator;
-import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDistinctPart;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -21,7 +20,6 @@ import com.modularmc.gtpm.common.data.datacomponents.AEInputConfigCopyData;
 import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.integration.ae2.gui.element.MEInputPage;
 import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStockingPart;
-import com.modularmc.gtpm.integration.ae2.machine.trait.MEStockRequests;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEFluidList;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEFluidSlot;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEItemList;
@@ -43,12 +41,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import appeng.api.networking.IGrid;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.storage.MEStorage;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -110,12 +108,6 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
     @Getter
     protected final boolean stocking;
     private final IConfigurableSlotList slots;
-    private final @Nullable MEStockRequests requests;
-    private final Object2LongOpenHashMap<AEKey> deficits = new Object2LongOpenHashMap<>();
-
-    public boolean canRequestCrafting() {
-        return requests != null;
-    }
 
     public boolean requesting(int index) {
         return (requestMask & 1 << index) != 0;
@@ -130,8 +122,7 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
 
     protected MENormalInputPartMachine(BlockEntityCreationInfo info, boolean fluid, boolean stocking, int size,
                                        boolean requestCrafting) {
-        super(info);
-        requests = requestCrafting ? new MEStockRequests() : null;
+        super(info, requestCrafting);
         this.fluid = fluid;
         this.stocking = stocking;
         if (fluid) {
@@ -149,17 +140,15 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
     public void onLoad() {
         super.onLoad();
         getHandlerList().setDistinct(isDistinct);
-        if (stocking && !isRemote()) getSlotList().clearInventory(0);
+        if (stocking && !isRemote()) clearView();
     }
 
     @Override
     public void setOnline(boolean online) {
         super.setOnline(online);
-        if (!online && requests != null) {
-            requests.cancel();
-            requestMask = 0;
-        }
-        if (stocking && !online && !isRemote()) clearView();
+        if (online) return;
+        requestMask = 0;
+        if (stocking && !isRemote()) clearView();
     }
 
     private void clearView() {
@@ -195,36 +184,14 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
     }
 
     @Override
-    public void autoIO() {
-        if (!shouldSyncME() || !updateMEStatus()) return;
-        var grid = getMainNode().getGrid();
-        if (grid == null) return;
-        replenish(grid.getStorageService().getInventory());
-        if (requests == null) return;
-        var crafting = grid.getCraftingService();
-        deficits.clear();
+    protected void updateInputs(IGrid grid, MEStorage network) {
         int mask = 0;
         for (int i = 0; i < size(); i++) {
-            var request = slot(i).requestStack();
-            if (request == null || request.amount() <= 0) continue;
-            deficits.addTo(request.what(), request.amount());
-            if (crafting.isRequesting(request.what())) mask |= 1 << i;
+            var slot = slot(i);
+            replenish(network, slot);
+            if (requestMissing(slot, grid)) mask |= 1 << i;
         }
-        requests.update(getLevel(), crafting, actionSource, deficits);
-        if (mask != requestMask) {
-            requestMask = mask;
-            syncDataHolder.markClientSyncFieldDirty("requestMask");
-        }
-    }
-
-    @Override
-    public void onUnload() {
-        if (requests != null) requests.cancel();
-        super.onUnload();
-    }
-
-    protected final void replenish(MEStorage network) {
-        for (int i = 0; i < size(); i++) replenish(network, slot(i));
+        requestMask = mask;
     }
 
     @Override
@@ -274,17 +241,23 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
         return new AEInputConfigCopyData(stacks, circuit, isDistinct(), isAutoPull());
     }
 
+    protected boolean applyPullMode(boolean automatic) {
+        return automatic == isAutoPull();
+    }
+
     protected void readConfigData(AEInputConfigCopyData data) {
-        if (data.autoPull() != isAutoPull() || data.stacks().size() > size()) return;
+        if (data.stacks().size() > size()) return;
         for (var stack : data.stacks()) {
             if (stack == null) continue;
             if (stack.amount() <= 0 || stack.amount() > Integer.MAX_VALUE ||
                     !(fluid ? stack.what() instanceof AEFluidKey : stack.what() instanceof AEItemKey))
                 return;
         }
+        if (!applyPullMode(data.autoPull())) return;
         if (!isAutoPull()) {
             for (int i = 0; i < size(); i++) {
                 slot(i).setConfig(i < data.stacks().size() ? data.stacks().get(i) : null);
+                if (stocking) slot(i).setStock(null);
             }
         }
         if (isCircuitSlotEnabled()) circuitInventory.setStackInSlot(0, IntCircuitBehaviour.stack(data.ghostCircuit()));
@@ -297,7 +270,15 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
 
     private void mark(int i, @Nullable AEKey key, int count) {
         if (!editable(i) || key != null && count < 1) return;
-        slot(i).setConfig(key == null ? null : new GenericStack(key, count));
+        var stack = key == null ? null : new GenericStack(key, stocking ? 1 : count);
+        if (stocking && stack != null) {
+            for (int j = 0; j < size(); j++) {
+                if (j != i && key.matches(slot(j).getConfig())) return;
+            }
+            if (this instanceof IMEStockingPart part && part.testConfiguredInOtherPart(stack)) return;
+        }
+        slot(i).setConfig(stack);
+        if (stocking) slot(i).setStock(null);
     }
 
     @RPCMethod
@@ -353,7 +334,7 @@ public abstract class MENormalInputPartMachine extends MEInputPartMachine
 
     @Override
     public void attachConfigurators(ConfiguratorPanel panel) {
-        panel.attachConfigurators(new WorkingEnabledConfigurator(this));
+        super.attachConfigurators(panel);
         if (!fluid) DistinctPartConfigurator.attachConfigurators(panel, this);
         if (isCircuitSlotEnabled()) panel.attachConfigurators(new CircuitFancyConfigurator(this));
     }

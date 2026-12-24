@@ -2,11 +2,15 @@ package com.modularmc.gtpm.integration.ae2.machine;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
+import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.TabsWidget;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
+import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.multiblock.part.TieredIOPartMachine;
+import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
+import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine;
 import com.modularmc.gtpm.integration.ae2.machine.trait.GridNodeHolder;
 
@@ -45,14 +49,34 @@ public abstract class MEPartMachine extends TieredIOPartMachine {
     public void setOnline(boolean online) {
         if (isOnline == online) return;
         isOnline = online;
-        syncDataHolder.markClientSyncFieldDirty("isOnline");
         updateInventorySubscription();
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
+        updatePortColors(getPaintingColor(), false);
         if (nodeHolder != null) scheduleForNextServerTick(this::updateInventorySubscription);
+    }
+
+    @Override
+    public final void onPaintingColorChanged(int color) {
+        updatePortColors(color, true);
+    }
+
+    protected void updatePortColors(int color, boolean notify) {
+        for (var port : getRecipeHandlers()) port.setColor(color, notify);
+    }
+
+    @Override
+    public void attachConfigurators(ConfiguratorPanel panel) {
+        panel.attachConfigurators(new WorkingEnabledConfigurator(this));
+    }
+
+    protected final NotifiableItemStackHandler createCircuitSlot(boolean dropOnBreak) {
+        return attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.NONE))
+                .setFilter(IntCircuitBehaviour::isIntegratedCircuit).shouldSearchContent(false)
+                .shouldDropInventoryInWorld(dropOnBreak);
     }
 
     @Override
@@ -92,7 +116,7 @@ public abstract class MEPartMachine extends TieredIOPartMachine {
     /** Fixed ME connections have no directional inventory page. */
     @Override
     public void attachSideTabs(TabsWidget tabs) {
-        // Only pattern entries contribute a machine-mode tab.
+        attachMachineModeTab(tabs);
     }
 
     @Override

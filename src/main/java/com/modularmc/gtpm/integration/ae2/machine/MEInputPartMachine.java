@@ -7,17 +7,19 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine;
+import com.modularmc.gtpm.integration.ae2.machine.trait.MEStockRequests;
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAESlot;
 
 import net.minecraft.world.item.ItemStack;
 
 import appeng.api.config.Actionable;
+import appeng.api.networking.IGrid;
 import appeng.api.stacks.GenericStack;
 import appeng.api.storage.MEStorage;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 
 /** Input parts own a local circuit. No vanilla bus inventory or side filter is allocated. */
 public abstract class MEInputPartMachine extends MEPartMachine implements IGridConnectedMachine, IHasCircuitSlot {
@@ -30,11 +32,52 @@ public abstract class MEInputPartMachine extends MEPartMachine implements IGridC
     @SaveField
     protected final NotifiableItemStackHandler circuitInventory;
 
-    protected MEInputPartMachine(BlockEntityCreationInfo info) {
+    private final @Nullable MEStockRequests requests;
+
+    protected MEInputPartMachine(BlockEntityCreationInfo info, boolean requestCrafting) {
         super(info, IO.IN);
-        circuitInventory = attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.NONE))
-                .setFilter(IntCircuitBehaviour::isIntegratedCircuit).shouldSearchContent(false)
-                .shouldDropInventoryInWorld(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit);
+        circuitInventory = createCircuitSlot(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit);
+        requests = requestCrafting ? new MEStockRequests() : null;
+    }
+
+    public final boolean canRequestCrafting() {
+        return requests != null;
+    }
+
+    @Override
+    public final void autoIO() {
+        if (shouldSyncME()) refreshInputs();
+    }
+
+    protected final void refreshInputs() {
+        if (!isWorkingEnabled() || !updateMEStatus()) return;
+        var grid = getMainNode().getGrid();
+        if (grid == null) return;
+        updateInputs(grid, grid.getStorageService().getInventory());
+        if (requests != null) requests.update(getLevel(), grid.getCraftingService(), actionSource);
+    }
+
+    protected abstract void updateInputs(IGrid grid, MEStorage network);
+
+    /** Collect the slot's remaining deficit after it has taken available stock. */
+    protected final boolean requestMissing(ExportOnlyAESlot slot, IGrid grid) {
+        if (requests == null) return false;
+        var missing = slot.requestStack();
+        if (missing == null || missing.amount() <= 0) return false;
+        requests.add(missing.what(), missing.amount());
+        return grid.getCraftingService().isRequesting(missing.what());
+    }
+
+    @Override
+    public void setOnline(boolean online) {
+        super.setOnline(online);
+        if (!online && requests != null) requests.cancel();
+    }
+
+    @Override
+    public void onUnload() {
+        if (requests != null) requests.cancel();
+        super.onUnload();
     }
 
     protected final void replenish(MEStorage network, ExportOnlyAESlot slot) {
@@ -57,17 +100,6 @@ public abstract class MEInputPartMachine extends MEPartMachine implements IGridC
         if (inserted <= 0) return;
         long left = slot.getStock().amount() - inserted;
         slot.setStock(left > 0 ? new GenericStack(excess.what(), left) : null);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        getHandlerList().setColor(getPaintingColor());
-    }
-
-    @Override
-    public void onPaintingColorChanged(int color) {
-        getHandlerList().setColor(color, true);
     }
 
     @Override

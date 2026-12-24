@@ -42,6 +42,11 @@ public abstract class METagInputPartMachine extends MEStockingInputPartMachine {
     }
 
     @Override
+    protected final boolean allowsManualSelection() {
+        return false;
+    }
+
+    @Override
     protected long targetAmount() {
         return stocking ? 1 : Math.max(1, target);
     }
@@ -67,10 +72,8 @@ public abstract class METagInputPartMachine extends MEStockingInputPartMachine {
         }
         if (exclude) excludedTag = value;
         else allowedTag = value;
-        syncDataHolder.markClientSyncFieldDirty(exclude ? "excludedTag" : "allowedTag");
         if (stocking) getSlotList().clearInventory(0);
-        refreshStock();
-        onFieldWrite(false, true);
+        if (isFormed()) refreshInputs();
     }
 
     @Override

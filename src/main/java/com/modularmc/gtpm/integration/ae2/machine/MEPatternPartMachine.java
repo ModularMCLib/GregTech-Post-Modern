@@ -1,25 +1,27 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.gui.fancy.TabsWidget;
-import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IDistinctPart;
+import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeModePart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
-import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.integration.ae2.gui.fancy.MEPatternModePage;
+import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement;
 
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+
+import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
 /** The real buffer and its proxies expose the same isolated inputs at their own entry colors. */
-public abstract class MEPatternPartMachine extends MEPartMachine implements IDistinctPart {
+public abstract class MEPatternPartMachine extends MEPartMachine implements IDistinctPart, RecipeModePart {
 
     // Each physical entry owns this preference. A proxy never writes to the linked buffer's mode.
+    @Getter
     @SaveField
     @SyncToClient
     private String recipeMode = "";
@@ -28,68 +30,56 @@ public abstract class MEPatternPartMachine extends MEPartMachine implements IDis
         super(info, IO.IN);
     }
 
+    /** Only the inventory is shared. The entry remains the owner of routing and mode selection. */
+    public abstract @Nullable MEPatternBufferPartMachine getBuffer();
+
     @Override
-    public void attachSideTabs(TabsWidget tabs) {
-        tabs.attachCachedSubTab(GTPM.id("me_pattern_mode"), () -> new MEPatternModePage(this));
-    }
-
-    public GTRecipeType[] availableModes() {
-        for (var controller : getControllers()) {
-            if (controller instanceof IRecipeLogicMachine machine) return machine.getRecipeTypes();
-        }
-        return NO_MODES;
-    }
-
-    private static final GTRecipeType[] NO_MODES = {};
-
-    public @Nullable GTRecipeType selectedMode() {
-        return recipeMode.isEmpty() ? null : resolveMode(recipeMode);
-    }
-
-    private @Nullable GTRecipeType resolveMode(String id) {
-        for (var type : availableModes()) {
-            if (type.registryName.toString().equals(id)) return type;
-        }
-        return null;
+    public final void applyRecipeMode(String id) {
+        recipeMode = id;
+        refreshPatterns();
     }
 
     @Override
     public void addedToController(MultiblockControllerMachine controller, String structureName) {
         super.addedToController(controller, structureName);
-        if (!isRemote()) {
-            if (selectedMode() == null && !recipeMode.isEmpty()) selectPatternMode("");
-            modeChanged();
-        }
+        if (!isRemote()) refreshPatterns();
     }
 
     @Override
     public void removedFromController(MultiblockControllerMachine controller, String structureName) {
         super.removedFromController(controller, structureName);
-        if (!isRemote() && !isRemoved()) modeChanged();
+        if (!isRemote() && !isRemoved()) refreshPatterns();
     }
 
-    @RPCMethod
-    public void selectPatternMode(String id) {
-        if (recipeMode.equals(id) || id.length() > 256) return;
-        if (!id.isEmpty() && resolveMode(id) == null) return;
-        recipeMode = id;
-        syncDataHolder.markClientSyncFieldDirty("recipeMode");
-        onFieldWrite(false, true);
-        invalidateMatches();
-        modeChanged();
+    private void refreshPatterns() {
+        var buffer = getBuffer();
+        if (buffer != null) buffer.queuePatternSync();
     }
 
-    protected final void invalidateMatches() {
-        for (var controller : getControllers()) {
-            if (controller instanceof IRecipeLogicMachine machine) {
-                var logic = machine.getRecipeLogic();
-                logic.markLastRecipeDirty();
-                logic.requestRecipeSearch();
-            }
-        }
+    @Override
+    public final int getPageWidth() {
+        return MEPatternBufferPageElement.WIDTH;
     }
 
-    protected abstract void modeChanged();
+    @Override
+    public final int getPageHeight() {
+        var buffer = getBuffer();
+        return buffer == null ? 70 :
+                Math.max(70, MEPatternBufferPageElement.height(buffer.getPatternInventory().getSlots()));
+    }
+
+    @Override
+    public final UIElement createUIWidget(FancyMachineUIWidget shell) {
+        var buffer = getBuffer();
+        if (buffer == null) return new UIElement();
+        return new MEPatternBufferPageElement(buffer, shell.getOpeningPlayer().level(), shell.getHolder(buffer), this);
+    }
+
+    @Override
+    public final void attachConfigurators(ConfiguratorPanel panel) {
+        var buffer = getBuffer();
+        if (buffer != null) buffer.attachBufferConfigurators(panel);
+    }
 
     @Override
     public final boolean isDistinct() {
@@ -102,7 +92,12 @@ public abstract class MEPatternPartMachine extends MEPartMachine implements IDis
     }
 
     @Override
-    public void onPaintingColorChanged(int color) {
+    protected final void updatePortColors(int color, boolean notify) {
+        // Pattern ports read the entry color directly, including those backed by a remote buffer.
+        if (notify) refreshRecipePorts();
+    }
+
+    protected final void refreshRecipePorts() {
         for (var controller : getControllers()) {
             if (controller instanceof WorkableMultiblockMachine machine) machine.refreshRecipePorts();
         }

@@ -2,20 +2,13 @@ package com.modularmc.gtpm.integration.ae2.machine;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
-import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
-import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
-import com.modularmc.gtpm.api.gui.fancy.IFancyUIProvider;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.data.GTDataComponents;
-import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement;
-
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -51,12 +44,12 @@ public class MEPatternBufferProxyPartMachine extends MEPatternPartMachine
 
     @Override
     public void onUnload() {
+        super.onUnload();
         unsubscribe(resolveSubscription);
         resolveSubscription = null;
         if (buffer != null) buffer.removeProxy(this);
         ports = ObjectList.of();
         buffer = null;
-        super.onUnload();
     }
 
     @Override
@@ -67,11 +60,10 @@ public class MEPatternBufferProxyPartMachine extends MEPatternPartMachine
     public void setBuffer(@Nullable BlockPos pos) {
         bufferPos = pos == null ? null : pos.immutable();
         replaceResolvedBuffer(resolveBuffer());
-        markAsChanged();
     }
 
-    @Nullable
-    public MEPatternBufferPartMachine getBuffer() {
+    @Override
+    public @Nullable MEPatternBufferPartMachine getBuffer() {
         var resolved = resolveBuffer();
         if (resolved != buffer) replaceResolvedBuffer(resolved);
         return buffer;
@@ -99,9 +91,7 @@ public class MEPatternBufferProxyPartMachine extends MEPatternPartMachine
             if (buffer != null) buffer.addProxy(this);
             if (!isRemote()) {
                 ports = buffer == null ? ObjectList.of() : buffer.getInternalRecipeHandler().forProxy(this);
-                for (var controller : getControllers()) {
-                    if (controller instanceof WorkableMultiblockMachine machine) machine.refreshRecipePorts();
-                }
+                refreshRecipePorts();
             }
         }
         // A linked buffer can load after its proxy. Never force a chunk load to resolve it.
@@ -118,37 +108,8 @@ public class MEPatternBufferProxyPartMachine extends MEPatternPartMachine
     }
 
     @Override
-    protected void modeChanged() {
-        if (buffer != null) buffer.queuePatternSync();
-    }
-
-    @Override
     public boolean canCreateUI(Player player, MachineUIHolder holder) {
         return getBuffer() != null;
-    }
-
-    @Override
-    public int getPageWidth() {
-        return MEPatternBufferPageElement.WIDTH;
-    }
-
-    @Override
-    public int getPageHeight() {
-        var linked = getBuffer();
-        return linked == null ? 70 : linked.getPageHeight();
-    }
-
-    @Override
-    public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        var linked = getBuffer();
-        if (linked == null) return new UIElement();
-        return new MEPatternBufferPageElement(linked, shell.getOpeningPlayer().level(), shell.getHolder(linked), this);
-    }
-
-    @Override
-    public void attachConfigurators(ConfiguratorPanel panel) {
-        var linked = getBuffer();
-        if (linked != null) linked.attachConfigurators(panel);
     }
 
     @Override
@@ -165,10 +126,5 @@ public class MEPatternBufferProxyPartMachine extends MEPatternPartMachine
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
-    }
-
-    @Override
-    public IFancyUIProvider.PageGroupingData getPageGroupingData() {
-        return new IFancyUIProvider.PageGroupingData("gtpm.multiblock.page_switcher.io.import", 1);
     }
 }

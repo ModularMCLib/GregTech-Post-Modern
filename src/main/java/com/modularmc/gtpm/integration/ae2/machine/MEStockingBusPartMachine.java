@@ -1,8 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
-import com.modularmc.gtpm.api.machine.fancyconfigurator.AutoStockingConfigurator;
 import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStockingPart;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -23,11 +21,5 @@ public final class MEStockingBusPartMachine extends MEStockingInputPartMachine i
 
     public MEStockingBusPartMachine(BlockEntityCreationInfo info) {
         super(info, false, true, CONFIG_SIZE);
-    }
-
-    @Override
-    public void attachConfigurators(ConfiguratorPanel panel) {
-        super.attachConfigurators(panel);
-        panel.attachConfigurators(new AutoStockingConfigurator(this));
     }
 }
