@@ -5,7 +5,7 @@ title: 机器界面风格与配色
 
 # 为机器界面注册风格和配色
 
-在 `config/gtpm/gtpm.yaml` 的 `client` 节中分别选择风格和配色。两个选项均使用完整的资源 ID。
+在 `config/gtpm/gtpm.yaml` 的 `client` 节中用 `uiStyle` 选择风格，再用 `uiPalette` 选择该风格支持的配色。两个选项都填写完整的资源 ID。
 
 ```yaml
 client:
@@ -15,14 +15,14 @@ client:
 
 GTPM 自带 `gtpm:ore` 风格，以及 `gtpm:light` 和 `gtpm:dark` 两套配色。风格决定控件贴图和按压效果，配色决定表面、强调色与文字的颜色。已有的 `defaultUIColor` 会继续叠加到机器窗口背景上。
 
-找不到某个 ID 时，客户端会记录警告，单独回退到默认风格或默认配色，保留另一项选择和配置文件中的原值。更改配置后重新打开界面，以便同时刷新创建控件时设置的文字颜色。
+客户端先确定风格。找不到风格时使用 `gtpm:ore`。如果生效的风格不支持指定配色，就使用该风格自己的默认配色。回退时会记录警告，保留配置文件中的原值。更改配置后重新打开界面，以便同时刷新创建控件时设置的文字颜色。
 
 
 ## 注册第三方外观
 
-在客户端的模组事件总线上监听 `MachineUIStyles.RegisterEvent`。风格和配色可独立注册，无需给每个组合分配 ID。每类注册中的 ID 必须唯一。事件分发结束后，注册入口关闭。
+在客户端的模组事件总线上监听 `MachineUIStyles.RegisterEvent`。用 `registerStyle` 同时注册风格和默认配色，用 `registerPalette` 为指定风格增加配色。风格 ID 必须全局唯一，配色 ID 在所属风格内唯一。事件分发结束后，客户端根据已注册的组合生成不可变快照。
 
-下例为物品槽指定一张贴图，其余控件沿用 ORE。将 `example` 换成实际模组 ID，并在 `assets/example/textures/gui/slot.png` 提供一张 18 × 18 的槽位贴图。
+下例为 `example:steel` 注册默认配色 `example:sea`，并额外支持 `gtpm:dark`。物品槽使用自定义贴图，其余控件沿用 ORE。将 `example` 换成实际模组 ID，并在 `assets/example/textures/gui/slot.png` 提供一张 18 × 18 的槽位贴图。
 
 ```java
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
@@ -41,27 +41,33 @@ public final class ExampleUI {
 
     @SubscribeEvent
     public static void register(MachineUIStyles.RegisterEvent event) {
-        event.registerStyle(ResourceLocation.parse("example:steel"), new UIStyle() {
+        var steel = ResourceLocation.parse("example:steel");
+        var sea = new UIPalette(false, 0xFFB6E7E0, 0xFF35B7A2, 0xFF173B38);
+        event.registerStyle(steel, new UIStyle() {
 
             @Override
             public Texture texture(Sprite sprite, UIPalette palette) {
                 if (sprite == Sprite.SLOT) return new Texture(SLOT, palette.surfaceTint());
                 return UIStyle.super.texture(sprite, palette);
             }
-        });
-
-        event.registerPalette(ResourceLocation.parse("example:sea"),
-                new UIPalette(false, 0xFFB6E7E0, 0xFF35B7A2, 0xFF173B38));
+        }, ResourceLocation.parse("example:sea"), sea);
+        event.registerPalette(steel, ResourceLocation.parse("gtpm:dark"), UIPalette.DARK);
     }
 }
 ```
 
-玩家可以把 `example:sea` 和 `gtpm:ore` 搭配，也可以在 `example:steel` 上继续使用 `gtpm:dark`。客户端初始化完成后，用 `MachineUIStyles.styleIds()` 和 `MachineUIStyles.paletteIds()` 查看可选 ID。
+如果玩家从 ORE 亮色切换到 `example:steel`，保留的 `gtpm:light` 会回退到 `example:sea`。同样，`example:sea` 只绑定到了 `example:steel`，选回 ORE 时会使用 `gtpm:light`。
+
+只为其他模组提供配色时，调用 `registerPalette` 并指定目标风格 ID 即可。目标风格可以稍后注册，但必须在本次事件结束前存在。为可选依赖提供配色时，请先确认对应模组已加载。
+
+客户端初始化完成后，用 `MachineUIStyles.styleIds()` 查看所有风格。用 `MachineUIStyles.paletteIds()` 查看当前风格的配色，或用 `MachineUIStyles.paletteIds(styleId)` 查询指定风格。未知风格返回空集。
+
+控件同时需要风格和配色时，用 `MachineUIStyles.withStyle((style, palette) -> ...)` 一次取得当前组合。即使配置在控件创建期间重载，回调收到的两个值仍然匹配。
 
 
 ## 贴图与颜色约定
 
 - `UIPalette` 的第一个参数选择深色或亮色基础贴图和文字对比度。后三个参数依次是表面叠色、选中强调色、正文颜色，均采用 ARGB。白色叠色保留原图颜色。
-- `UIStyle.texture` 在客户端初始化时为每个组合和贴图角色求值一次。请返回稳定的资源位置和叠色，不要读取世界、玩家或当前界面状态。
+- `UIStyle.texture` 在客户端初始化时仅为已绑定的配色求值，每个贴图角色一次。请返回稳定的资源位置和叠色，不要读取世界、玩家或当前界面状态。
 - 窗口、按钮和槽位使用九宫格拉伸。替换贴图需要保留原图尺寸、边角宽度和多状态图标的分帧顺序。按钮贴图为 16 × 16，边角宽 5 像素。槽位贴图为 18 × 18，边角宽 1 像素。
 - 覆盖 `buttonOffset` 可调整按压时图标的纵向偏移。覆盖 `fieldBackground` 和 `fieldFocus` 可替换数字输入框的背景与焦点效果。控件的坐标和点击范围由机器界面负责。
