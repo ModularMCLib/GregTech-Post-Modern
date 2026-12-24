@@ -1,0 +1,34 @@
+{
+    "parent": "minecraft:block/block",
+    "loader": "gtpm:machine",
+    "machine": "gtpm:me_output_assembly",
+    "replaceable_textures": [
+        "bottom",
+        "top",
+        "side"
+    ],
+    "variants": {
+        "is_formed=false": {
+            "model": {
+                "parent": "gtpm:block/overlay/front_emissive_color_ring",
+                "textures": {
+                    "bottom": "gtpm:block/casings/voltage/luv/bottom",
+                    "overlay_emissive": "gtpm:block/overlay/appeng/me_output_bus",
+                    "side": "gtpm:block/casings/voltage/luv/side",
+                    "top": "gtpm:block/casings/voltage/luv/top"
+                }
+            }
+        },
+        "is_formed=true": {
+            "model": {
+                "parent": "gtpm:block/overlay/front_emissive_color_ring",
+                "textures": {
+                    "bottom": "gtpm:block/casings/voltage/luv/bottom",
+                    "overlay_emissive": "gtpm:block/overlay/appeng/me_output_bus",
+                    "side": "gtpm:block/casings/voltage/luv/side",
+                    "top": "gtpm:block/casings/voltage/luv/top"
+                }
+            }
+        }
+    }
+}
