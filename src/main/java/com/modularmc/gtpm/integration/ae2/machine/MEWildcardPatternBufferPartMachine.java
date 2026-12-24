@@ -39,7 +39,7 @@ public final class MEWildcardPatternBufferPartMachine extends MEPatternBufferPar
     private final Object2ObjectLinkedOpenHashMap<IPatternDetails, ResourceLocation> expansions = new Object2ObjectLinkedOpenHashMap<>();
     @SaveField
     @SyncToClient
-    private final ObjectSet<String> excluded = new ObjectOpenHashSet<>();
+    private ObjectSet<String> excluded = new ObjectOpenHashSet<>();
     @SaveField
     private String activeRecipe = "";
     @Getter
@@ -119,7 +119,6 @@ public final class MEWildcardPatternBufferPartMachine extends MEPatternBufferPar
             }
         }
         materials = outputs.toArray(ItemStack[]::new);
-        syncDataHolder.markClientSyncFieldDirty("materials");
     }
 
     private static @Nullable AEKey replace(AEKey key, Material source, Material target) {
@@ -201,8 +200,6 @@ public final class MEWildcardPatternBufferPartMachine extends MEPatternBufferPar
             return;
         String name = ChemicalHelper.getMaterialEntry(expected.getItem()).material().getResourceLocation().toString();
         if (!excluded.remove(name)) excluded.add(name);
-        syncDataHolder.markClientSyncFieldDirty("excluded");
-        onFieldWrite(false, true);
         queuePatternSync();
     }
 

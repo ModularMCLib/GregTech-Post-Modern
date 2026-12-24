@@ -22,10 +22,4 @@ public final class PatternCatalystTanks extends NotifiableFluidTank {
     public boolean catalystsOnly() {
         return true;
     }
-
-    @Override
-    public void onContentsChanged() {
-        super.onContentsChanged();
-        getSyncDataHolder().markClientSyncFieldDirty("visibleTanks");
-    }
 }
