@@ -19,11 +19,13 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.CircuitFancyConfigurator
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CombinedDirectionalFancyConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.DistinctPartConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.MachineModeFancyConfigurator;
+import com.modularmc.gtpm.api.machine.fancyconfigurator.PartRecipeModePage;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.StructureCheckConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.VoidingModeConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.feature.multiblock.BatchModeMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.DistinctPart;
+import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeModePart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.client.gui.fancy.PreviewScene;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
@@ -113,13 +115,18 @@ public interface IFancyUIMachine extends IUIMachine, IFancyUIProvider {
      */
     @Override
     default void attachSideTabs(TabsWidget tabs) {
-        if (this instanceof IRecipeLogicMachine recipeLogicMachine &&
-                recipeLogicMachine.getRecipeTypes().length > 1) {
-            tabs.attachCachedSubTab(GTPM.id("machine_mode"),
-                    () -> new MachineModeFancyConfigurator(recipeLogicMachine));
-        }
+        attachMachineModeTab(tabs);
         tabs.attachCachedSubTab(GTPM.id("directional"),
                 () -> new CombinedDirectionalFancyConfigurator(self(), tabs.getPlayer()));
+    }
+
+    /** Installs the mode selector for this page's owner. Fixed-direction parts can omit the side configuration. */
+    default void attachMachineModeTab(TabsWidget tabs) {
+        if (this instanceof RecipeModePart part) {
+            tabs.attachCachedSubTab(GTPM.id("part_recipe_mode"), () -> new PartRecipeModePage(part));
+        } else if (this instanceof IRecipeLogicMachine machine && machine.getRecipeTypes().length > 1) {
+            tabs.attachCachedSubTab(GTPM.id("machine_mode"), () -> new MachineModeFancyConfigurator(machine));
+        }
     }
 
     /**

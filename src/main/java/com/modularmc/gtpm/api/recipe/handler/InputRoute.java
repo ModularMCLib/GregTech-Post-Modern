@@ -82,6 +82,14 @@ public final class InputRoute implements ISyncAnnotated {
         this.color = color;
     }
 
+    private static @Nullable InputRoute isolatedInput(IRecipeCapabilityHolder holder, RecipeHandlerList port) {
+        var type = port.recipeType();
+        if (type != null && holder instanceof IRecipeLogicMachine machine && !supports(machine, type)) return null;
+        var route = new InputRoute(port.getColor());
+        route.recipeType = type;
+        return route;
+    }
+
     /** Enumerates real slots first, then independent ordinary buses and color groups in attachment order. */
     public static ObjectList<InputRoute> candidates(IRecipeCapabilityHolder holder) {
         var ports = holder.getCapabilitiesForIO(IO.IN);
@@ -97,12 +105,9 @@ public final class InputRoute implements ISyncAnnotated {
                 if (!pattern.available() || !pattern.enabled()) continue;
                 boolean occupied = pattern.occupied();
                 if (!occupied && (pattern.slot() != 0 || !pattern.hasSharedInputs())) continue;
-                var route = new InputRoute(color);
-                route.recipeType = pattern.recipeType();
+                var route = isolatedInput(holder, port);
+                if (route == null) continue;
                 route.lockedRecipe = pattern.lockedRecipe();
-                if (route.recipeType != null && holder instanceof IRecipeLogicMachine machine &&
-                        !supports(machine, route.recipeType))
-                    continue;
                 route.entry = pattern.entry();
                 route.source = pattern.source();
                 route.slot = pattern.slot();
@@ -115,8 +120,9 @@ public final class InputRoute implements ISyncAnnotated {
                     shared.add(route);
                 }
             } else if (port.isDistinct()) {
+                var route = isolatedInput(holder, port);
+                if (route == null) continue;
                 if (result == null) result = new ObjectArrayList<>();
-                var route = new InputRoute(color);
                 route.entry = port.getPosition();
                 route.slot = route.entry == null ? i : 0;
                 result.add(route);

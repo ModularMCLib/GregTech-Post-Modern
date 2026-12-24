@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.api.recipe.handler;
 
-import com.modularmc.gtpm.api.recipe.GTRecipeType;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 
@@ -40,11 +38,6 @@ public interface PatternInput {
     /** Whether the slot accepts new jobs. Pausing it must not break a job that has already paid its inputs. */
     default boolean enabled() {
         return true;
-    }
-
-    /** Optional type constraint for this physical input, evaluated when a new search begins. */
-    default @Nullable GTRecipeType recipeType() {
-        return null;
     }
 
     /** Optional registered recipe identity. A missing locked recipe must not silently match a different one. */
