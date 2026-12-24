@@ -7,6 +7,8 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.layout.LayoutProperties;
 import com.lowdragmc.lowdraglib2.gui.ui.style.Property;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleValue;
 import com.lowdragmc.lowdraglib2.gui.ui.style.Stylesheet;
 
@@ -74,9 +76,8 @@ public class UITemplate {
      * Applies a GTM background texture while retaining the style intent on dedicated servers.
      *
      * <p>
-     * LDLib2's consumer-based {@link UIElement#style} intentionally skips all
-     * style mutation on a server. Backgrounds are part of GTM's fixed UI contract, so this narrowly scoped setter
-     * writes the background property directly and remains equivalent to the client-side style call.
+     * Declare the selected artwork on both sides, above the theme and below explicit inline overrides.
+     * LDLib2 skips the style consumer on a server.
      * </p>
      *
      * @param element element receiving the background texture
@@ -85,7 +86,7 @@ public class UITemplate {
      * @return the same element for fluent construction
      */
     public static <T extends UIElement> T setBackgroundTexture(T element, IGuiTexture texture) {
-        element.getStyle().backgroundTexture(texture);
+        element.getStyle().set(StyleOrigin.USER, PropertyRegistry.BACKGROUND, texture);
         return element;
     }
 

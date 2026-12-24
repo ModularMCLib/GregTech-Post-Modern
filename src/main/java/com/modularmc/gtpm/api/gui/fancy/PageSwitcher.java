@@ -99,7 +99,7 @@ public class PageSwitcher implements IFancyUIProvider {
                 .toList()) {
             if (group.groupKey() != null) {
                 GTLabelElement label = new GTLabelElement(0, currentY, 150, 10, group.groupKey(), true)
-                        .setTextColor(MachineUIStyles.palette().textColor())
+                        .usePaletteTextColor()
                         .setTextShadow(false)
                         .setTextAlignHorizontal(Horizontal.LEFT)
                         .setTextAlignVertical(Vertical.CENTER);

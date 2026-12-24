@@ -9,12 +9,14 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
+import com.lowdragmc.lowdraglib2.gui.ui.Style;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement.TextStyle;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.ui.style.LayoutStyle;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
@@ -86,10 +88,12 @@ public class GTButtonElement extends Button {
         if (standardButton && this.selected == selected) return this;
         standardButton = true;
         this.selected = selected;
-        buttonStyle(style -> style.baseTexture(selected ? SELECTED : GuiTextures.BUTTON)
-                .hoverTexture(selected ? SELECTED_HOVER : HOVER)
-                .pressedTexture(selected ? SELECTED_DOWN : DOWN));
-        textStyle(style -> style.textColor(selected ? -1 : MachineUIStyles.palette().textColor()).textShadow(false));
+        Style.pipeline(StyleOrigin.USER, getButtonStyle(),
+                style -> style.baseTexture(selected ? SELECTED : GuiTextures.BUTTON)
+                        .hoverTexture(selected ? SELECTED_HOVER : HOVER)
+                        .pressedTexture(selected ? SELECTED_DOWN : DOWN));
+        Style.pipeline(StyleOrigin.USER, text.getTextStyle(), style -> style
+                .textColor(selected ? -1 : MachineUIStyles.palette().textColor()).textShadow(false));
         return this;
     }
 
@@ -148,7 +152,7 @@ public class GTButtonElement extends Button {
         standardButton = false;
         selected = false;
         icon = IGuiTexture.EMPTY;
-        buttonStyle(style -> style
+        Style.pipeline(StyleOrigin.USER, getButtonStyle(), style -> style
                 .baseTexture(baseTexture)
                 .hoverTexture(hoverTexture)
                 .pressedTexture(pressedTexture));

@@ -477,7 +477,7 @@ public final class GTRecipeUI {
     private static GTLabelElement createLabel(Component text, int x, int y, int width) {
         return new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text)
                 .setTextWrap(TextWrap.NONE)
-                .setTextColor(MachineUIStyles.palette().textColor())
+                .usePaletteTextColor()
                 .setTextShadow(false);
     }
 

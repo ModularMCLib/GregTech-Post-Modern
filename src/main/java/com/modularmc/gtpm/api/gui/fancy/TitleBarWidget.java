@@ -132,8 +132,6 @@ public class TitleBarWidget extends UIElement {
                 GuiTextures.BUTTON, clickHandler);
         button.setText(text);
         button.textStyle(style -> style
-                .textColor(MachineUIStyles.palette().textColor())
-                .textShadow(false)
                 .textAlignHorizontal(Horizontal.CENTER)
                 .textAlignVertical(Vertical.CENTER));
         button.style(style -> style.tooltips(tooltip));
