@@ -3,31 +3,31 @@ package com.modularmc.gtpm.api.gui.fancy
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import org.lwjgl.glfw.GLFW
+
+import kotlin.math.roundToInt
 
 /** 遮住原页的交互区域，继续让玩家物品栏参与当前菜单的交互。 */
-internal class LocalEditorOverlay(
-	private val shell: FancyMachineUIWidget,
-	title: Component,
-	width: Int,
-	height: Int,
-	val content: UIElement,
-) : UIElement() {
+internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title: Component, width: Int, height: Int, val content: UIElement) : UIElement() {
 	private val area = shell.getPageBounds()
 	private val frameWidth = width + 2 * INSET
 	private val frameHeight = HEADER_HEIGHT + height + INSET
-	private val preferredTop = minOf((area.height() - frameHeight) / 2, area.height() - frameHeight)
-	private var placedTop = visibleTop()
-	private val frame = UITemplate.setBounds(UIElement(), (area.width() - frameWidth) / 2, placedTop, frameWidth, frameHeight)
+	private var left = ((area.width() - frameWidth) / 2).toFloat()
+
+	// 较高的编辑器初次显示时向上浮出，给物品栏留出空间。
+	private var top = minOf((area.height() - frameHeight) / 2, area.height() - frameHeight).toFloat()
+	private val frame = UITemplate.setBounds(UIElement(), left.roundToInt(), top.roundToInt(), frameWidth, frameHeight)
 
 	init {
 		UITemplate.setBounds(this, 0, 0, area.width(), area.height())
-		UITemplate.setBackgroundTexture(this, GuiTextures.colorRect(0x48000000))
 		setOverflowVisible(true)
 		getStyle().zIndex(EDITOR_LAYER)
 		stopInteractionEventsPropagation()
@@ -38,24 +38,53 @@ internal class LocalEditorOverlay(
 		val closeX = frameWidth - CLOSE_SIZE - INSET
 		val heading = GTLabelElement(5, 0, closeX - 7, HEADER_HEIGHT, title)
 			.usePaletteTextColor().setTextAlignVertical(Vertical.CENTER)
-		val close = GTButtonElement(closeX, 1, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.BUTTON) { shell.closeLocalEditor(content) }
-			.setButtonIcon(GuiTextures.CLOSE_ICON, false)
-		close.getStyle().tooltips(Component.translatable("gui.done"))
+		heading.setAllowHitTest(false)
+		val close = GTButtonElement(closeX, 1, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.BUTTON) { shell.closeLocalEditor(content) }.noText().apply {
+			addChild(GTImageElement(0, 0, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.CLOSE_ICON).setAllowHitTest(false))
+			getStyle().tooltips(Component.translatable("gui.done"))
+		}
+		header.addEventListener(UIEvents.MOUSE_DOWN) { event ->
+			if (event.target === header && event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+				header.startDrag(this, null)
+				event.hasHandler = true
+			}
+		}
+		header.addEventListener(UIEvents.DRAG_SOURCE_UPDATE) { event ->
+			if (event.dragHandler.getDraggingObject<Any>() === this) {
+				val delta = shell.getLocalMouseNormal(event.deltaX, event.deltaY)
+				moveFrame(left + delta.x, top + delta.y)
+				event.hasHandler = true
+			}
+		}
 		header.addChildren(heading, close)
 		frame.addChildren(header, UITemplate.setBounds(content, INSET, HEADER_HEIGHT, width, height))
 		addChild(frame)
+		moveFrame(left, top)
 	}
 
-	// 较高的编辑器可以向上浮出，尽量给物品栏留出空间。
-	private fun visibleTop(): Int = maxOf(preferredTop, -shell.getPositionY().toInt())
+	private fun moveFrame(x: Float, y: Float) {
+		val ui = shell.getModularUI() ?: return
+		val leftEdge = -shell.getPositionX()
+		val topEdge = -shell.getPositionY()
+		val rightLimit = leftEdge + ui.getScreenWidth() - frameWidth
+		val bottomLimit = topEdge + ui.getScreenHeight() - frameHeight
+		// 窗口比屏幕大时优先保留顶部和关闭键。
+		val nextLeft = x.coerceIn(minOf(leftEdge, rightLimit), rightLimit)
+		val nextTop = y.coerceIn(topEdge, maxOf(topEdge, bottomLimit))
+		if (nextLeft.roundToInt() != left.roundToInt()) frame.getLayout().left(nextLeft.roundToInt().toFloat())
+		if (nextTop.roundToInt() != top.roundToInt()) frame.getLayout().top(nextTop.roundToInt().toFloat())
+		left = nextLeft
+		top = nextTop
+	}
 
 	override fun screenTick() {
-		val top = visibleTop()
-		if (top != placedTop) {
-			frame.getLayout().top(top.toFloat())
-			placedTop = top
-		}
+		moveFrame(left, top)
 		super.screenTick()
+	}
+
+	override fun onRemoved() {
+		getModularUI()?.getDragHandler()?.takeIf { it.getDraggingObject<Any>() === this }?.stopDrag()
+		super.onRemoved()
 	}
 
 	private companion object {

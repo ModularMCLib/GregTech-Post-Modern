@@ -30,7 +30,8 @@ public final class GTMachineContainerScreen extends ModularUIContainerScreen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (machineMenu.getModularUI().ui.rootElement instanceof FancyMachineUIWidget shell &&
-                    shell.closeLocalEditor()) return true;
+                    shell.closeLocalEditor())
+                return true;
             if (machineMenu.closeDirectionalCover()) return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
