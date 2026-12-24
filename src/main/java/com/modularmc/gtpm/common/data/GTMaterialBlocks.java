@@ -35,7 +35,6 @@ import com.google.common.collect.Table;
 
 import java.util.Map;
 
-@SuppressWarnings("removal")
 @TransVariants(keyPrefix = "block.gtpm",
                value = {
                        @Variant(id = "netherrack_nether_quartz_ore",

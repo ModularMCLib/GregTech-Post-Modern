@@ -120,7 +120,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 source = "Sealed Block",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "密封方块")),
                })
-@SuppressWarnings({ "removal", "unchecked" })
+@SuppressWarnings("unchecked")
 public class GTBlocks {
 
     public static final ObjectList<Block> GLASS = new ObjectArrayList<>();
@@ -1895,7 +1895,9 @@ public class GTBlocks {
         if (((BlockPropertiesAccessor) props).isIsAir()) newProps.air();
         if (((BlockPropertiesAccessor) props).isIgnitedByLava()) newProps.ignitedByLava();
         if (((BlockPropertiesAccessor) props).isLiquid()) newProps.liquid();
-        if (((BlockPropertiesAccessor) props).isForceSolidOff()) newProps.forceSolidOff();
+        if (((BlockPropertiesAccessor) props).isForceSolidOff()) {
+            ((BlockPropertiesAccessor) newProps).setForceSolidOff(true);
+        }
         if (((BlockPropertiesAccessor) props).isForceSolidOn()) newProps.forceSolidOn();
         newProps.pushReaction(((BlockPropertiesAccessor) props).getPushReaction());
         if (((BlockPropertiesAccessor) props).isRequiresCorrectToolForDrops()) newProps.requiresCorrectToolForDrops();

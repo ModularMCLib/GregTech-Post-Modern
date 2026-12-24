@@ -23,11 +23,10 @@ public class FertilizerBehavior implements IInteractionItem {
         Level level = context.getLevel();
         BlockPos blockPos = context.getClickedPos();
         BlockPos blockPos2 = blockPos.relative(context.getClickedFace());
-        if (BoneMealItem.growCrop(context.getItemInHand(), level, blockPos)) {
-            if (!level.isClientSide) {
-                level.levelEvent(1505, blockPos, 0);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!level.isClientSide &&
+                BoneMealItem.applyBonemeal(context.getItemInHand(), level, blockPos, context.getPlayer())) {
+            level.levelEvent(1505, blockPos, 0);
+            return InteractionResult.CONSUME;
         } else {
             BlockState blockState = level.getBlockState(blockPos);
             boolean bl = blockState.isFaceSturdy(level, blockPos, context.getClickedFace());
@@ -48,13 +47,12 @@ public class FertilizerBehavior implements IInteractionItem {
     public void onAttached(Item item) {
         DispenserBlock.registerBehavior(item, new OptionalDispenseItemBehavior() {
 
-            @SuppressWarnings("deprecation")
             @Override
             protected @NotNull ItemStack execute(@NotNull BlockSource source, @NotNull ItemStack stack) {
                 this.setSuccess(true);
                 var level = source.level();
                 var blockpos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-                if (!BoneMealItem.growCrop(stack, level, blockpos) &&
+                if (!BoneMealItem.applyBonemeal(stack, level, blockpos, null) &&
                         !BoneMealItem.growWaterPlant(stack, level, blockpos, null)) {
                     this.setSuccess(false);
                 } else if (!level.isClientSide) {

@@ -48,8 +48,8 @@ import com.modularmc.registrate.util.nullness.NonNullFunction;
 
 import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.renderer.item.ItemPropertyFunction;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -4555,9 +4555,8 @@ public class GTItems {
         };
     }
 
-    @SuppressWarnings("deprecation")
     public static <T extends Item> NonNullConsumer<T> modelPredicate(ResourceLocation predicate,
-                                                                     Supplier<Supplier<ItemPropertyFunction>> property) {
+                                                                     Supplier<Supplier<ClampedItemPropertyFunction>> property) {
         return item -> {
             if (GTPM.isClientSide()) {
                 ItemProperties.register(item, predicate, property.get().get());
@@ -4565,7 +4564,6 @@ public class GTItems {
         };
     }
 
-    @SuppressWarnings("removal")
     public static <P,
             S2 extends ItemBuilder<ArmorComponentItem, P>> NonNullFunction<S2, S2> addArmorClientExtensions() {
         return builder -> {

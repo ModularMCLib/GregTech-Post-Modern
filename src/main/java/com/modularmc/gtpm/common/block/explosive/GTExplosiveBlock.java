@@ -49,7 +49,6 @@ import java.util.List;
                                 source = "Cannot be lit with Redstone",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无法用红石信号引爆")),
                })
-@SuppressWarnings("deprecation")
 public abstract class GTExplosiveBlock extends Block {
 
     private final boolean canRedstoneActivate;
@@ -78,7 +77,7 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public boolean dropFromExplosion(Explosion explosion) {
+    public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
         return false;
     }
 
