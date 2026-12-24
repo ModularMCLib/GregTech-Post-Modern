@@ -4,8 +4,9 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
+import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
@@ -35,13 +36,10 @@ import java.util.function.Supplier;
 public class TabsWidget extends UIElement {
 
     private static final int TAB_SIZE = 24;
-    private static final OreTexture SIDE_TAB = sideTab("side_tab");
-    private static final OreTexture SIDE_TAB_HOVER = sideTab("side_tab_hover");
-    private static final OreTexture SIDE_TAB_SELECTED = sideTab("side_tab_selected");
-
-    private static OreTexture sideTab(String name) {
-        return new OreTexture(name, "gtpm:textures/gui/ore/light/" + name + ".png", TAB_SIZE, 1);
-    }
+    private static final IGuiTexture SIDE_TAB = new ResourceBorderTexture(Sprite.SIDE_TAB, TAB_SIZE, 1);
+    private static final IGuiTexture SIDE_TAB_HOVER = new ResourceBorderTexture(Sprite.SIDE_TAB_HOVER, TAB_SIZE, 1);
+    private static final IGuiTexture SIDE_TAB_SELECTED = new ResourceBorderTexture(Sprite.SIDE_TAB_SELECTED, TAB_SIZE,
+            1);
 
     private final Consumer<IFancyUIProvider> onTabClick;
     @Getter

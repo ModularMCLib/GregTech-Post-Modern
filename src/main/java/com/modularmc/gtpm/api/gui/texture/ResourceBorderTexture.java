@@ -1,8 +1,11 @@
 package com.modularmc.gtpm.api.gui.texture;
 
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
+
 import com.lowdragmc.lowdraglib2.math.Size;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -19,6 +22,18 @@ public class ResourceBorderTexture extends ResourceTexture {
 
     public ResourceBorderTexture() {
         this("gtpm:textures/gui/base/background.png", 16, 16, 4, 4);
+    }
+
+    public ResourceBorderTexture(Sprite sprite, int size, int border) {
+        super(sprite);
+        borderSize = Size.of(border, border);
+        imageSize = Size.of(size, size);
+    }
+
+    /** Keep the original resource ID in serialized recipe XML while resolving the artwork at draw time. */
+    public ResourceBorderTexture(Sprite sprite, String legacyId, int size, int border) {
+        this(sprite, size, border);
+        imageLocation = ResourceLocation.parse(legacyId);
     }
 
     public ResourceBorderTexture(String imageLocation, int imageWidth, int imageHeight, int cornerWidth,

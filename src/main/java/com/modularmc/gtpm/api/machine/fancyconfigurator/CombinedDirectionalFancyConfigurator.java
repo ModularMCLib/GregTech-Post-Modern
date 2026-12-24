@@ -12,8 +12,10 @@ import com.modularmc.gtpm.api.gui.factory.CoverUIHelper;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyUIProvider;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
+import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.DirectionalAutoOutputMachine;
@@ -112,9 +114,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
     private static final int CONTROL_GAP = 1;
     private static final int CONTROL_ROW_GAP = 3;
     private static final int CONTROL_GROUP_WIDTH = CONTROL_SIZE * 2 + CONTROL_GAP;
-    private static final IGuiTexture SETTINGS_ICON = GuiTextures.resource(
-            "gtpm:textures/item/material_sets/dull/gear.png")
-            .setDynamicColor(() -> OreTexture.isDark() ? -1 : 0xFF65737C);
+    private static final IGuiTexture SETTINGS_ICON = new ResourceTexture(Sprite.SETTINGS);
     private static final IGuiTexture ITEM_MODE_OFF = GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 0, 1,
             1 / 3f);
     private static final IGuiTexture ITEM_MODE_OUTPUT = GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 1 / 3f,
@@ -174,7 +174,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         UIElement sceneContainer = UITemplate.setBounds(new UIElement(), SCENE_MARGIN, SCENE_MARGIN,
                 sceneWidth, sceneHeight);
         sceneContainer.style(style -> style.backgroundTexture(GuiTextures.colorRect(
-                OreTexture.isDark() ? 0xFF202A30 : 0xFFB4B4B4)));
+                MachineUIStyles.palette().sceneBackground())));
         root.addChild(sceneContainer);
 
         if (supportsItemOutput()) {
@@ -431,7 +431,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         private ItemAutoOutputLabel(int sceneWidth) {
             super(SCENE_MARGIN, SCENE_MARGIN, sceneWidth / 2, 9,
                     Component.translatable("gtpm.gui.auto_output.name"));
-            setTextColor(OreTexture.isDark() ? 0xFFFFCC80 : 0xFF904300);
+            setTextColor(MachineUIStyles.palette().itemLabel());
             setTextShadow(false);
             setAllowHitTest(false);
             refreshVisibility();
@@ -453,7 +453,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         private FluidAutoOutputLabel(int sceneWidth) {
             super(SCENE_MARGIN + sceneWidth / 2, SCENE_MARGIN, sceneWidth / 2, 9,
                     Component.translatable("gtpm.gui.auto_output.name"));
-            setTextColor(OreTexture.isDark() ? 0xFF7ADEFF : 0xFF07557D);
+            setTextColor(MachineUIStyles.palette().fluidLabel());
             setTextShadow(false);
             setTextAlignHorizontal(Horizontal.RIGHT);
             setAllowHitTest(false);

@@ -1,10 +1,10 @@
 package com.modularmc.gtpm.api.gui;
 
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureGroup;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
@@ -126,28 +126,33 @@ public class GuiTextures {
             "gtpm:textures/gui/overlay/tool_wire_connect.png");
 
     // BASE TEXTURES
-    public static final ResourceBorderTexture BACKGROUND = new OreTexture("background", 16, 4);
-    public static final ResourceBorderTexture BACKGROUND_INVERSE = new OreTexture("background_inverse", 16, 1);
+    public static final ResourceBorderTexture BACKGROUND = new ResourceBorderTexture(Sprite.BACKGROUND,
+            "gtpm:textures/gui/base/background.png", 16, 4);
+    public static final ResourceBorderTexture BACKGROUND_INVERSE = new ResourceBorderTexture(Sprite.INSET,
+            "gtpm:textures/gui/base/background_inverse.png", 16, 1);
     public static final SteamTexture BACKGROUND_STEAM = SteamTexture
             .fullImage("gtpm:textures/gui/base/background_%s.png");
     public static final ResourceTexture CLIPBOARD_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/clipboard_background.png");
     public static final ResourceTexture CLIPBOARD_PAPER_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/clipboard_paper_background.png");
-    public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new OreTexture("title_bar_background", 16, 3);
+    public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new ResourceBorderTexture(Sprite.TITLE,
+            "gtpm:textures/gui/base/title_bar_background.png", 16, 3);
 
-    public static final ResourceTexture DISPLAY = new ResourceTexture("gtpm:textures/gui/ore/screen.png");
+    public static final ResourceTexture DISPLAY = new ResourceTexture(Sprite.SCREEN);
     public static final SteamTexture DISPLAY_STEAM = SteamTexture.fullImage("gtpm:textures/gui/base/display_%s.png");
     public static final ResourceTexture BLANK = new ResourceBorderTexture("gtpm:textures/gui/base/blank.png", 1, 1, 0,
             0);
     public static final ResourceTexture BLANK_TRANSPARENT = new ResourceBorderTexture(
             "gtpm:textures/gui/base/blank_transparent.png", 1, 1, 0, 0);
-    public static final ResourceBorderTexture FLUID_SLOT = new OreTexture("fluid_slot", 18, 1);
+    public static final ResourceBorderTexture FLUID_SLOT = new ResourceBorderTexture(Sprite.FLUID_SLOT,
+            "gtpm:textures/gui/base/fluid_slot.png", 18, 1);
     public static final ResourceTexture FLUID_TANK_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_background.png");
     public static final ResourceTexture FLUID_TANK_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_overlay.png");
-    public static final ResourceBorderTexture SLOT = new OreTexture("slot", 18, 1);
+    public static final ResourceBorderTexture SLOT = new ResourceBorderTexture(Sprite.SLOT,
+            "gtpm:textures/gui/base/slot.png", 18, 1);
     public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(
             "gtpm:textures/gui/base/slot_dark.png", 18,
             18, 1, 1);
@@ -163,44 +168,35 @@ public class GuiTextures {
     // FLUID & ITEM OUTPUT BUTTONS
     public static final ResourceTexture BLOCKS_INPUT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_blocks_input.png");
-    public static final ResourceBorderTexture BUTTON = new OreTexture("button", "gtpm:textures/gui/widget/button.png",
-            16, 5);
+    public static final ResourceBorderTexture BUTTON = new ResourceBorderTexture(Sprite.BUTTON,
+            "gtpm:textures/gui/widget/button.png", 16, 5);
     public static final ResourceTexture BUTTON_ALLOW_IMPORT_EXPORT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_allow_import_export.png");
-    public static final ResourceTexture BUTTON_BLACKLIST = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/blacklist.png");
+    public static final ResourceTexture BUTTON_BLACKLIST = new ResourceTexture(Sprite.BLACKLIST);
     public static final ResourceTexture BUTTON_CHUNK_MODE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_chunk_mode.png");
     public static final ResourceTexture BUTTON_CLEAR_GRID = new ResourceTexture(
             "gtpm:textures/gui/widget/button_clear_grid.png");
     public static final ResourceTexture BUTTON_FILTER_DAMAGE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_filter_damage.png");
-    public static final ResourceTexture BUTTON_DISTINCT_BUSES = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/distinct_buses.png");
-    public static final ResourceTexture BUTTON_POWER = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/power.png");
-    public static final ResourceTexture BUTTON_BATCH = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/batch.png");
-    public static final ResourceTexture BUTTON_FILTER_NBT = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/filter_nbt.png");
-    public static final ResourceTexture BUTTON_FLUID_OUTPUT = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_fluid_output_overlay.png");
-    public static final ResourceTexture BUTTON_ITEM_OUTPUT = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_item_output_overlay.png");
-    public static final ResourceTexture BUTTON_LOCK = new ResourceTexture("gtpm:textures/gui/ore/icon/lock.png");
-    public static final ResourceTexture BUTTON_UNLOCK = new ResourceTexture("gtpm:textures/gui/ore/icon/unlock.png");
+    public static final ResourceTexture BUTTON_DISTINCT_BUSES = new ResourceTexture(Sprite.DISTINCT_BUSES);
+    public static final ResourceTexture BUTTON_POWER = new ResourceTexture(Sprite.POWER);
+    public static final ResourceTexture BUTTON_BATCH = new ResourceTexture(Sprite.BATCH);
+    public static final ResourceTexture BUTTON_FILTER_NBT = new ResourceTexture(Sprite.FILTER_NBT);
+    public static final ResourceTexture BUTTON_FLUID_OUTPUT = new ResourceTexture(Sprite.FLUID_OUTPUT);
+    public static final ResourceTexture BUTTON_ITEM_OUTPUT = new ResourceTexture(Sprite.ITEM_OUTPUT);
+    public static final ResourceTexture BUTTON_LOCK = new ResourceTexture(Sprite.LOCK);
+    public static final ResourceTexture BUTTON_UNLOCK = new ResourceTexture(Sprite.UNLOCK);
     public static final ResourceTexture BUTTON_VOID = new ResourceTexture("gtpm:textures/gui/widget/button_void.png");
     public static final ResourceTexture BUTTON_VOID_PARTIAL = new ResourceTexture(
             "gtpm:textures/gui/widget/button_void_partial.png");
-    public static final ResourceTexture BUTTON_VOID_MULTIBLOCK = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/void_multiblock.png");
+    public static final ResourceTexture BUTTON_VOID_MULTIBLOCK = new ResourceTexture(Sprite.VOIDING);
     public static final ResourceTexture BUTTON_LEFT = new ResourceTexture("gtpm:textures/gui/widget/left.png");
     public static final ResourceTexture BUTTON_PUBLIC_PRIVATE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_public_private.png");
     public static final ResourceTexture BUTTON_CHECK = new ResourceTexture(
             "gtpm:textures/gui/widget/button_check.png");
-    public static final ResourceTexture BUTTON_STRUCTURE_CHECK = new ResourceTexture(
-            "gtpm:textures/gui/ore/icon/structure_check.png");
+    public static final ResourceTexture BUTTON_STRUCTURE_CHECK = new ResourceTexture(Sprite.STRUCTURE_CHECK);
     public static final ResourceTexture BUTTON_LIST = new ResourceTexture(
             "gtpm:textures/gui/widget/button_list.png");
     public static final ResourceTexture BUTTON_RIGHT = new ResourceTexture("gtpm:textures/gui/widget/right.png");
@@ -227,7 +223,7 @@ public class GuiTextures {
     public static final ResourceTexture SWITCH = new ResourceTexture("gtpm:textures/gui/widget/switch.png");
     public static final ResourceTexture SWITCH_HORIZONTAL = new ResourceTexture(
             "gtpm:textures/gui/widget/switch_horizontal.png");
-    public static final ResourceTexture VANILLA_BUTTON = new OreTexture("button",
+    public static final ResourceTexture VANILLA_BUTTON = new ResourceBorderTexture(Sprite.BUTTON,
             "ldlib2:textures/gui/button_common.png", 16, 5);
 
     public static final ResourceTexture ENERGY_DETECTOR_COVER_MODE_BUTTON = new ResourceTexture(
@@ -235,14 +231,10 @@ public class GuiTextures {
     public static final ResourceTexture INVERT_REDSTONE_BUTTON = new ResourceTexture(
             "gtpm:textures/gui/widget/button_detector_cover_inverted.png");
 
-    public static final ResourceTexture IO_CONFIG_FLUID_MODES_BUTTON = new ResourceTexture(
-            "gtpm:textures/gui/icon/io_config/output_config_fluid_modes.png");
-    public static final ResourceTexture IO_CONFIG_ITEM_MODES_BUTTON = new ResourceTexture(
-            "gtpm:textures/gui/icon/io_config/output_config_item_modes.png");
-    public static final ResourceTexture IO_CONFIG_COVER_SLOT_OVERLAY = new ResourceTexture(
-            "gtpm:textures/gui/icon/io_config/cover_slot_overlay.png");
-    public static final ResourceTexture IO_CONFIG_COVER_SETTINGS = new ResourceTexture(
-            "gtpm:textures/gui/icon/io_config/cover_settings.png");
+    public static final ResourceTexture IO_CONFIG_FLUID_MODES_BUTTON = new ResourceTexture(Sprite.FLUID_MODES);
+    public static final ResourceTexture IO_CONFIG_ITEM_MODES_BUTTON = new ResourceTexture(Sprite.ITEM_MODES);
+    public static final ResourceTexture IO_CONFIG_COVER_SLOT_OVERLAY = new ResourceTexture(Sprite.COVER_SLOT);
+    public static final ResourceTexture IO_CONFIG_COVER_SETTINGS = new ResourceTexture(Sprite.COVER_SETTINGS);
 
     public static final ResourceTexture PATTERN_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/widget/pattern_overlay.png");
@@ -619,8 +611,7 @@ public class GuiTextures {
     public static final ResourceTexture COVER_INTERFACE_MACHINE_OFF_PROXY = new ResourceTexture(
             "gtpm:textures/blocks/cover/cover_interface_machine_off_proxy.png");
     public static final ResourceTexture SCENE = new ResourceTexture("gtpm:textures/gui/widget/scene.png");
-    public static final ResourceBorderTexture DISPLAY_FRAME = new ResourceBorderTexture(
-            "gtpm:textures/gui/ore/screen_frame.png", 16, 16, 4, 4);
+    public static final ResourceBorderTexture DISPLAY_FRAME = new ResourceBorderTexture(Sprite.SCREEN_FRAME, 16, 4);
     public static final ResourceTexture INSUFFICIENT_INPUT = new ResourceTexture(
             "gtpm:textures/gui/base/indicator_no_energy.png");
     public static final ResourceBorderTexture ENERGY_BAR_BACKGROUND = new ResourceBorderTexture(

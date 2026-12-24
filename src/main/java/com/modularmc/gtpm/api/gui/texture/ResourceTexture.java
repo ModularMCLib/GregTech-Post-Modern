@@ -1,12 +1,15 @@
 package com.modularmc.gtpm.api.gui.texture;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -15,6 +18,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.IntSupplier;
 
@@ -33,6 +37,12 @@ public class ResourceTexture extends TransformTexture {
     protected int color = -1;
     private final IntSupplier fixedColor = () -> color;
     protected IntSupplier dynamicColor = fixedColor;
+    private @Nullable Sprite sprite;
+
+    public ResourceTexture(Sprite sprite) {
+        this(sprite.defaultLocation());
+        this.sprite = sprite;
+    }
 
     public ResourceTexture(String imageLocation) {
         this(ResourceLocation.parse(imageLocation));
@@ -58,14 +68,11 @@ public class ResourceTexture extends TransformTexture {
     }
 
     protected void copyStyleTo(ResourceTexture texture) {
+        texture.sprite = sprite;
         texture.color = color;
         // A fixed tint belongs to the copy. An explicit supplier remains shared.
         if (dynamicColor != fixedColor) texture.dynamicColor = dynamicColor;
         texture.copyTransform(this);
-    }
-
-    ResourceLocation renderLocation() {
-        return imageLocation;
     }
 
     public ResourceTexture getSubTexture(double offsetX, double offsetY, double width, double height) {
@@ -114,9 +121,13 @@ public class ResourceTexture extends TransformTexture {
         Tesselator tessellator = Tesselator.getInstance();
         BufferBuilder buffer = tessellator.begin(VertexFormat.Mode.QUADS, POSITION_TEX_COLOR);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, renderLocation());
+        var artwork = sprite == null ? null : MachineUIStyles.texture(sprite);
+        RenderSystem.setShaderTexture(0, artwork == null ? imageLocation : artwork.location());
         var matrix = graphics.pose().last().pose();
         int drawColor = dynamicColor.getAsInt();
+        if (artwork != null && artwork.tint() != -1) {
+            drawColor = FastColor.ARGB32.multiply(drawColor, artwork.tint());
+        }
         buffer.addVertex(matrix, x, y + height, 0).setUv(imageU, imageV + areaHeight).setColor(drawColor);
         buffer.addVertex(matrix, x + width, y + height, 0).setUv(imageU + areaWidth, imageV + areaHeight)
                 .setColor(drawColor);

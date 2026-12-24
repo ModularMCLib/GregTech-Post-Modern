@@ -3,8 +3,9 @@ package com.modularmc.gtpm.api.gui.element;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
@@ -23,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -38,16 +40,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-button", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTButtonElement extends Button {
 
-    private static final IGuiTexture HOVER = new OreTexture("button_hover",
-            "gtpm:textures/gui/ore/light/button_hover.png", 16, 5);
-    private static final IGuiTexture DOWN = new OreTexture("button_down",
-            "gtpm:textures/gui/ore/light/button_down.png", 16, 5);
-    private static final IGuiTexture SELECTED = new ResourceBorderTexture("gtpm:textures/gui/ore/selected.png",
-            16, 16, 5, 5);
-    private static final IGuiTexture SELECTED_HOVER = new ResourceBorderTexture(
-            "gtpm:textures/gui/ore/selected_hover.png", 16, 16, 5, 5);
-    private static final IGuiTexture SELECTED_DOWN = new ResourceBorderTexture(
-            "gtpm:textures/gui/ore/selected_down.png", 16, 16, 5, 5);
+    private static final IGuiTexture HOVER = new ResourceBorderTexture(Sprite.BUTTON_HOVER, 16, 5);
+    private static final IGuiTexture DOWN = new ResourceBorderTexture(Sprite.BUTTON_DOWN, 16, 5);
+    private static final IGuiTexture SELECTED = new ResourceBorderTexture(Sprite.SELECTED, 16, 5);
+    private static final IGuiTexture SELECTED_HOVER = new ResourceBorderTexture(Sprite.SELECTED_HOVER, 16, 5);
+    private static final IGuiTexture SELECTED_DOWN = new ResourceBorderTexture(Sprite.SELECTED_DOWN, 16, 5);
     private IGuiTexture icon = IGuiTexture.EMPTY;
     private boolean standardButton;
     private boolean selected;
@@ -92,14 +89,14 @@ public class GTButtonElement extends Button {
         buttonStyle(style -> style.baseTexture(selected ? SELECTED : GuiTextures.BUTTON)
                 .hoverTexture(selected ? SELECTED_HOVER : HOVER)
                 .pressedTexture(selected ? SELECTED_DOWN : DOWN));
-        textStyle(style -> style.textColor(selected ? -1 : OreTexture.textColor()).textShadow(false));
+        textStyle(style -> style.textColor(selected ? -1 : MachineUIStyles.palette().textColor()).textShadow(false));
         return this;
     }
 
-    final int faceOffset() {
+    protected final int faceOffset() {
         // LDLib resets pointer state on release and leave. A selected face stays recessed.
         if (!standardButton) return 0;
-        return selected || (getState() == State.PRESSED && isActive()) ? 2 : -1;
+        return MachineUIStyles.style().buttonOffset(selected || (getState() == State.PRESSED && isActive()));
     }
 
     @Override
@@ -115,11 +112,13 @@ public class GTButtonElement extends Button {
                 getPositionY() + (int) ((h - size) / 2) + faceOffset(), size, size);
     }
 
-    static GTButtonElement numericStep(int x, int width, int height, String sign, LongSupplier step,
-                                       Consumer<UIEvent> onClick) {
+    /** Creates a step button whose label and click action share the current numeric input step. */
+    @ApiStatus.Internal
+    public static GTButtonElement numericStep(int x, int width, int height, String sign, LongSupplier step,
+                                              Consumer<UIEvent> onClick) {
         GTButtonElement button = new GTButtonElement(x, 0, width, height, GuiTextures.VANILLA_BUTTON, onClick) {
 
-            private final TextTexture label = GuiTextures.text("").setColor(OreTexture.textColor())
+            private final TextTexture label = GuiTextures.text("").setColor(MachineUIStyles.palette().textColor())
                     .setDropShadow(false);
             private long displayedStep;
 

@@ -9,6 +9,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 
 import net.minecraft.network.chat.Component;
 
+import org.jetbrains.annotations.ApiStatus;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -101,7 +103,8 @@ public interface IFancyConfiguratorButton extends IFancyConfigurator {
         }
 
         /** Resolve the icon and the button face from the same synchronized machine state. */
-        void updateButton(GTButtonElement button) {
+        @ApiStatus.Internal
+        public void updateButton(GTButtonElement button) {
             boolean enabled = stateSupplier.getAsBoolean();
             button.setButtonIcon(enabled ? pressed : base, enabled);
         }
