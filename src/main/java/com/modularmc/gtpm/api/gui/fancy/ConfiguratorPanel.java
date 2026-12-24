@@ -5,8 +5,8 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
@@ -277,7 +277,7 @@ public class ConfiguratorPanel extends UIElement {
             panel.addChild(configuratorBody);
             int titleWidth = Math.max(0, bodyWidth - TAB_SIZE - 5);
             TextTexture titleText = GuiTextures.text(configurator.getTitle().getString())
-                    .setColor(OreTexture.textColor()).setDropShadow(false)
+                    .setColor(MachineUIStyles.palette().textColor()).setDropShadow(false)
                     .setType(TextTexture.TextType.LEFT_HIDE).setWidth(titleWidth);
             GTImageElement title = new GTImageElement(border + 5, border, titleWidth,
                     TAB_SIZE - border, titleText);

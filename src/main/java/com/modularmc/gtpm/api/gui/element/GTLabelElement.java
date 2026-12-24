@@ -2,7 +2,7 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
@@ -84,7 +84,7 @@ public class GTLabelElement extends Label {
             // Legacy machine and cover labels use vanilla inventory gray on the window surface.
             int color = textStyle.getValueImmediate(PropertyRegistry.TEXT_COLOR);
             if (color == 0x404040 || color == 0xFF404040) {
-                textStyle.textColor(OreTexture.textColor());
+                textStyle.textColor(MachineUIStyles.palette().textColor());
             }
         });
         return this;

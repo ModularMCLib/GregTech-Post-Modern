@@ -4,8 +4,8 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -82,7 +82,7 @@ public class TitleBarWidget extends UIElement {
 
         titleText = GuiTextures.text(currentPage.getTitle().copy().getString())
                 .setDropShadow(false)
-                .setColor(OreTexture.textColor())
+                .setColor(MachineUIStyles.palette().textColor())
                 .setType(TextTexture.TextType.ROLL);
         titleText.setRollSpeed(ROLL_SPEED);
 
@@ -132,7 +132,7 @@ public class TitleBarWidget extends UIElement {
                 GuiTextures.BUTTON, clickHandler);
         button.setText(text);
         button.textStyle(style -> style
-                .textColor(OreTexture.textColor())
+                .textColor(MachineUIStyles.palette().textColor())
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.CENTER)
                 .textAlignVertical(Vertical.CENTER));

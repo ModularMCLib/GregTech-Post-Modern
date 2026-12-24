@@ -2,11 +2,11 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 
 import com.lowdragmc.lowdraglib2.LDLib2;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.OreSprites;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -58,9 +58,11 @@ public class GTTextFieldElement extends TextField {
         };
         field.getLayout().paddingHorizontal(4).paddingTop(3);
         if (LDLib2.isRemote()) {
-            field.getStyle().backgroundTexture(OreSprites.RECT2);
+            var artwork = MachineUIStyles.style();
+            var palette = MachineUIStyles.palette();
+            field.getStyle().backgroundTexture(artwork.fieldBackground(palette));
             field.textFieldStyle(style -> style.fontSize(9).textColor(-1).textShadow(true)
-                    .errorColor(0xFFFF7777).focusOverlay(OreSprites.WHITE_BORDER));
+                    .errorColor(0xFFFF7777).focusOverlay(artwork.fieldFocus(palette)));
         }
         return field;
     }

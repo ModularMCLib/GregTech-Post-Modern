@@ -11,8 +11,8 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
@@ -126,15 +126,6 @@ public final class GTRecipeUI {
 
     private static final int TEXT_X = 3;
     private static final int LINE_HEIGHT = GTRecipeXEIHelper.LINE_HEIGHT;
-    // Minecraft's chat colors assume a dark background. Keep the voltage hues legible on both surfaces.
-    private static final int[] LIGHT_TIERS = {
-            0x45474B, 0x414851, 0x006583, 0x9A5100, 0x773D92, 0x1D4199, 0xA23178, 0xA32329,
-            0x006869, 0x77131B, 0x1D6723, 0x16531C, 0x856000, 0x2049A0, 0xA31D1D
-    };
-    private static final int[] DARK_TIERS = {
-            0xACB4C0, 0xD0D5D8, 0x55FFFF, 0xFFAA00, 0xDA8EFA, 0x859CFF, 0xFF8AFF, 0xFF6666,
-            0x7ED6EC, 0xFF7777, 0x7DFF8A, 0x62DE83, 0xFFFF65, 0x9DABFF, 0xFF6666
-    };
 
     private GTRecipeUI() {}
 
@@ -239,7 +230,7 @@ public final class GTRecipeUI {
         private UI createUI() {
             root = new UIElement();
             root.style(style -> style.backgroundTexture(GuiTextures.colorRect(
-                    OreTexture.isDark() ? 0xFF282F3C : 0xFFC6C6C6)));
+                    MachineUIStyles.palette().recipeBackground())));
             root.layout(layout -> {
                 layout.positionType(TaffyPosition.ABSOLUTE);
                 layout.width(rootSize.width());
@@ -428,7 +419,7 @@ public final class GTRecipeUI {
     private record OverclockPreview(int duration, long eut) {}
 
     private static Component tierText(int tier) {
-        int color = (OreTexture.isDark() ? DARK_TIERS : LIGHT_TIERS)[tier];
+        int color = MachineUIStyles.palette().tierColor(tier);
         return Component.literal(GTValues.VN[tier]).withColor(color);
     }
 
@@ -503,7 +494,8 @@ public final class GTRecipeUI {
 
     private static GTLabelElement createLabel(Component text, int x, int y, int width) {
         GTLabelElement label = new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text);
-        label.textStyle(style -> style.textWrap(TextWrap.NONE).textColor(OreTexture.textColor()).textShadow(false));
+        label.textStyle(style -> style.textWrap(TextWrap.NONE).textColor(MachineUIStyles.palette().textColor())
+                .textShadow(false));
         return label;
     }
 

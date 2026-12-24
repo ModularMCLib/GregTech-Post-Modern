@@ -5,8 +5,8 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -98,7 +98,7 @@ public class PageSwitcher implements IFancyUIProvider {
             if (group.groupKey() != null) {
                 GTLabelElement label = new GTLabelElement(0, currentY, 150, 10, group.groupKey(), true);
                 label.textStyle(style -> style
-                        .textColor(OreTexture.textColor())
+                        .textColor(MachineUIStyles.palette().textColor())
                         .textShadow(false)
                         .textAlignHorizontal(Horizontal.LEFT)
                         .textAlignVertical(Vertical.CENTER));
@@ -121,7 +121,7 @@ public class PageSwitcher implements IFancyUIProvider {
 
     @Override
     public IGuiTexture getTabIcon() {
-        return GuiTextures.text("+").setDropShadow(false).setColor(OreTexture.textColor());
+        return GuiTextures.text("+").setDropShadow(false).setColor(MachineUIStyles.palette().textColor());
     }
 
     @Override

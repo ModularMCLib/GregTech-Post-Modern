@@ -8,8 +8,8 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfigurator;
 import com.modularmc.gtpm.api.gui.fancy.IFancyCustomMiddleClickAction;
 import com.modularmc.gtpm.api.gui.fancy.IFancyCustomMouseWheelAction;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.OreTexture;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IHasCircuitSlot;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
@@ -113,7 +113,7 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
         GTLabelElement label = new GTLabelElement((WIDTH - 166) / 2, 8, 166, 10,
                 "Programmed Circuit Configuration", false);
         label.textStyle(style -> style
-                .textColor(OreTexture.textColor())
+                .textColor(MachineUIStyles.palette().textColor())
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.CENTER)
                 .textAlignVertical(Vertical.CENTER));
