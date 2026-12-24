@@ -22,7 +22,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
-import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
@@ -79,7 +78,6 @@ public class GTFluidSlotElement extends FluidSlot {
     private IGuiTexture contentOverlay = IGuiTexture.EMPTY;
     private IGuiTexture hoverOverlay = GuiTextures.colorRect(0x80FFFFFF);
     private boolean showAmount;
-    private boolean showFluidTooltips = true;
     private IngredientIO ingredientIO = IngredientIO.NONE;
     private float xeiChance = 1.0f;
     private int xeiAmount = 1;
@@ -341,7 +339,7 @@ public class GTFluidSlotElement extends FluidSlot {
             hoverOverlay = IGuiTexture.EMPTY;
         }
         if (element.hasAttribute("draw-hover-tips")) {
-            showFluidTooltips = XmlUtils.getAsBoolean(element, "draw-hover-tips", true);
+            getSlotStyle().showFluidTooltips(XmlUtils.getAsBoolean(element, "draw-hover-tips", true));
         }
         if (element.hasAttribute("show-amount")) {
             setShowAmount(XmlUtils.getAsBoolean(element, "show-amount", false));
@@ -404,25 +402,19 @@ public class GTFluidSlotElement extends FluidSlot {
     }
 
     @Override
-    protected void onHoverTooltips(UIEvent event) {
-        if (showFluidTooltips) {
-            event.hoverTooltips = new HoverTooltips(getFullTooltipTexts(), null, null, null);
-        }
-    }
-
-    @Override
     protected void onMouseDown(UIEvent event) {
         event.stopPropagation();
         event.hasHandler = false;
     }
 
     @Override
-    public List<Component> getFullTooltipTexts() {
+    public List<Component> getFullTooltipTexts(boolean withFluidName) {
+        if (!getSlotStyle().showFluidTooltips()) return List.of();
         var tooltips = new ArrayList<Component>();
         var fluid = getFluid();
         var tooltipCapacity = Math.max(getCapacity(), fluid.getAmount());
         if (!fluid.isEmpty()) {
-            tooltips.add(fluid.getHoverName());
+            if (withFluidName) tooltips.add(fluid.getHoverName());
             if (showAmount) {
                 tooltips.add(Component.translatable("gtpm.fluid.amount",
                         NumberUtils.formatGrouped(fluid.getAmount()),
