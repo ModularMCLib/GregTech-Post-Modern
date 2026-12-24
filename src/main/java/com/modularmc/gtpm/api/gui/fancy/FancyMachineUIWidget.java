@@ -59,6 +59,8 @@ public class FancyMachineUIWidget extends UIElement {
     private final TabsWidget sideTabsElement;
     @Getter
     private ConfiguratorPanel configuratorPanel;
+    private final Reference2ObjectOpenHashMap<IFancyUIProvider, ConfiguratorPanel> cornerPanels = new Reference2ObjectOpenHashMap<>(
+            2);
     private @Nullable ConfiguratorPanel cornerPanel;
     @Getter
     private final TooltipsPanel tooltipsPanel;
@@ -140,12 +142,19 @@ public class FancyMachineUIWidget extends UIElement {
 
     /** Attaches an optional control to the controller home page without displacing the left panel. */
     public void attachCornerConfigurator(IFancyConfigurator configurator) {
-        if (cornerPanel != null) throw new IllegalStateException("Duplicate corner configurator");
-        cornerPanel = new ConfiguratorPanel(openingPlayer, holder, 0, 0);
-        cornerPanel.attachConfigurators(configurator);
-        var bounds = UITemplate.getBounds(this);
-        cornerPanel.anchorBottomRight(bounds.width(), bounds.height(), border);
-        addChild(cornerPanel);
+        attachCornerConfigurator(mainPage, configurator);
+    }
+
+    /** Keeps each part's bottom-right controls bound to that part, even in a controller's shared menu. */
+    public void attachCornerConfigurator(IFancyUIProvider page, IFancyConfigurator configurator) {
+        if (cornerPanels.containsKey(page)) throw new IllegalStateException("Duplicate corner configurator");
+        var pageHolder = page instanceof MetaMachine machine ? getHolder(machine) : holder;
+        var panel = new ConfiguratorPanel(openingPlayer, pageHolder, 0, 0);
+        panel.attachConfigurators(configurator);
+        panel.setVisible(false);
+        panel.setActive(false);
+        cornerPanels.put(page, panel);
+        addChild(panel);
     }
 
     public FancyMachineUIWidget setBorder(int border) {
@@ -279,7 +288,8 @@ public class FancyMachineUIWidget extends UIElement {
         configuratorPanel.setActive(true);
         configuratorPanel.moveTo(-26, rootHeight - configuratorPanel.getPanelContentHeight() - border);
         fancyUI.attachTooltips(tooltipsPanel);
-        if (cornerPanel != null && fancyUI == mainPage) {
+        cornerPanel = cornerPanels.get(fancyUI);
+        if (cornerPanel != null) {
             cornerPanel.anchorBottomRight(contentWidth, rootHeight, border);
             cornerPanel.setVisible(true);
             cornerPanel.setActive(true);
