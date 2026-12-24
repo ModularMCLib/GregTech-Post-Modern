@@ -39,7 +39,7 @@ public final class MEWildcardPatternBufferPartMachine extends MEPatternBufferPar
     private final Object2ObjectLinkedOpenHashMap<IPatternDetails, ResourceLocation> expansions = new Object2ObjectLinkedOpenHashMap<>();
     @SaveField
     @SyncToClient
-    private ObjectSet<String> excluded = new ObjectOpenHashSet<>();
+    private final ObjectSet<String> excluded = new ObjectOpenHashSet<>();
     @SaveField
     private String activeRecipe = "";
     @Getter

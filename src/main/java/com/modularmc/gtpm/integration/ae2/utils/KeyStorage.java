@@ -27,7 +27,7 @@ public class KeyStorage implements Iterable<Object2LongMap.Entry<AEKey>>, ISyncM
 
     @SaveField
     @SyncToClient
-    private Object2LongMap<AEKey> storage = new Object2LongLinkedOpenHashMap<>();
+    public final Object2LongLinkedOpenHashMap<AEKey> storage = new Object2LongLinkedOpenHashMap<>();
 
     @Getter
     private final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
