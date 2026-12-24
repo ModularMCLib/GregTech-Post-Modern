@@ -123,8 +123,7 @@ public final class MEPatternConfigInputPartMachine extends MEInputPartMachine {
 
     @RPCMethod
     public void configureSupply(int group, ItemStack pattern, int copies, int gate, int limit, boolean request) {
-        if (group < 0 || group >= GROUPS || pattern.isEmpty() ||
-                !ItemStack.isSameItemSameComponents(pattern, patterns.getStackInSlot(group)) ||
+        if (group < 0 || group >= GROUPS || !ItemStack.isSameItemSameComponents(pattern, patterns.getStackInSlot(group)) ||
                 copies < 1 || gate < 0 || gate > 2 || limit < 1)
             return;
         batches[group] = copies;

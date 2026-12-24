@@ -74,16 +74,14 @@ public final class MEPatternSupplyPage extends UIElement {
             var slot = new AEPatternViewSlotElement(machine.getPatterns(), i, machine.getLevel(),
                     machine::patternChanged);
             slot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
-                if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !machine.isRemote() ||
-                        machine.getPatterns().getStackInSlot(index).isEmpty())
-                    return;
+                if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !machine.isRemote()) return;
                 closeEditor();
                 editor = new Group(index);
                 addChild(editor);
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
             }, true);
-            slot.setOnAddedTooltips((s, lines) -> lines.add(Component.translatable("gtpm.gui.me_pattern.edit")));
+            slot.getStyle().tooltips(Component.translatable("gtpm.gui.me_pattern.edit"));
             addChild(UITemplate.setBounds(slot, 8 + i * 18, 28, 18, 18));
         }
     }

@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import org.lwjgl.glfw.GLFW;
 
-/** Client controls for one revision of one encoded pattern, scoped to the opening menu. */
+/** Client controls for one revision of a pattern slot, scoped to the opening menu. */
 @TransVariants(keyPrefix = "gtpm.gui.me_pattern",
                value = {
                        @Variant(id = "slot",
@@ -66,6 +66,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
     private final MEPatternPartMachine entry;
     private final int index;
     private final long revision;
+    private final boolean hasPattern;
     private final GTTextFieldElement field;
     private final GTButtonElement lock;
     private final GTButtonElement enabled;
@@ -79,6 +80,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         this.entry = entry;
         this.index = index;
         revision = machine.getPatternRevision(index);
+        hasPattern = machine.hasEncodedPattern(index);
         UITemplate.setBounds(this, x, y, 178, 126);
         style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
         addChild(new GTLabelElement(8, 7, 88, 10, Component.translatable("gtpm.gui.me_pattern.slot", index + 1)));
@@ -86,6 +88,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         addChild(close.setText(Component.literal("×")));
         enabled = new GTButtonElement(99, 4, 54, 16, GuiTextures.BUTTON,
                 event -> machine.rpcToServer("setPatternPaused", index, revision, !paused));
+        enabled.setActive(hasPattern);
         addChild(enabled);
         var item = new GTItemSlotElement().setCanPutItems(false).setCanTakeItems(false);
         item.setItem(machine.getPatternInventory().getStackInSlot(index), false);
@@ -110,6 +113,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         }, true);
         lock = new GTButtonElement(136, 25, 34, 18, GuiTextures.BUTTON,
                 event -> configure(locked ? lastId : field.getText().trim(), !locked));
+        lock.setActive(hasPattern);
         addChildren(field, lock);
         addChild(new GTLabelElement(8, 51, 54, 10, label("items")));
         addChild(new GTLabelElement(116, 51, 54, 10, label("fluids")));
@@ -171,12 +175,12 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
 
     @Override
     public boolean acceptsTransfer() {
-        return !locked && current() && isActiveInHierarchy();
+        return hasPattern && !locked && current() && isActiveInHierarchy();
     }
 
     private boolean current() {
         return !machine.isRemoved() && machine.getPatternRevision(index) == revision &&
-                !machine.getPatternInventory().getStackInSlot(index).isEmpty();
+                machine.hasEncodedPattern(index) == hasPattern;
     }
 
     @Override
@@ -188,7 +192,8 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
     }
 
     private void configure(String id, boolean lockRecipe) {
-        if (!current() || id.length() > 256 || !id.isEmpty() && ResourceLocation.tryParse(id) == null) return;
+        if (!hasPattern || !current() || id.length() > 256 || !id.isEmpty() && ResourceLocation.tryParse(id) == null)
+            return;
         machine.rpcToServer("configurePatternRecipe", index, revision, id, lockRecipe);
     }
 
@@ -201,7 +206,7 @@ public final class MEPatternSlotEditor extends UIElement implements RecipeIdTran
         lastId = id;
         locked = isLocked;
         paused = isPaused;
-        field.setActive(!locked);
+        field.setActive(hasPattern && !locked);
         field.getStyle().tooltips(id.isEmpty() ? label("id") : Component.literal(id));
         lock.setText(label(locked ? "unlock" : "lock"));
         lock.setButtonIcon(IGuiTexture.EMPTY, locked);

@@ -64,6 +64,7 @@ public final class MEPatternBufferPageElement extends UIElement {
         style(style -> style.overflowVisible(true));
 
         int patternSlotCount = machine.getPatternInventory().getSlots();
+        var configureHint = Component.translatable("gtpm.gui.me_pattern.edit");
         ObjectList<AEPatternViewSlotElement> slots = new ObjectArrayList<>(patternSlotCount);
         for (int index = 0; index < patternSlotCount; index++) {
             int patternIndex = index;
@@ -71,17 +72,13 @@ public final class MEPatternBufferPageElement extends UIElement {
                     machine.getPatternInventory(), patternIndex, level, () -> machine.onPatternChange(patternIndex));
             int local = index % PER_PAGE;
             UITemplate.setBounds(slot, INSET + local % 9 * 18, GRID_TOP + local / 9 * 18, 18, 18);
+            slot.getStyle().tooltips(configureHint);
             slot.setOnAddedTooltips((element, lines) -> {
-                if (!machine.getPatternInventory().getStackInSlot(patternIndex).isEmpty()) {
-                    lines.add(Component.translatable("gtpm.gui.me_pattern.edit"));
-                    String id = machine.recipeId(patternIndex);
-                    if (!id.isEmpty()) lines.add(Component.literal(id));
-                }
+                String id = machine.recipeId(patternIndex);
+                if (!id.isEmpty()) lines.add(Component.literal(id));
             });
             slot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
-                if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !level.isClientSide() ||
-                        machine.getPatternInventory().getStackInSlot(patternIndex).isEmpty())
-                    return;
+                if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !level.isClientSide()) return;
                 if (editor != null) removeChild(editor);
                 int x = getPositionX() + WIDTH + 184 <= getModularUI().getScreenWidth() ? WIDTH + 6 : 0;
                 int y = x == 0 ? Math.max(-(int) getPositionY() + 2, height(patternSlotCount) - 126) : 0;

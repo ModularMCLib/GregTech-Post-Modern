@@ -801,9 +801,12 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
                 .copyTag();
     }
 
-    private boolean validSlot(int index, long revision) {
-        return index >= 0 && index < internalInventory.length && patternRevisions[index] == revision &&
-                patternInventory.getStackInSlot(index).getItem() instanceof EncodedPatternItem<?>;
+    private boolean matchesSlotRevision(int index, long revision) {
+        return index >= 0 && index < internalInventory.length && patternRevisions[index] == revision;
+    }
+
+    public boolean hasEncodedPattern(int index) {
+        return patternInventory.getStackInSlot(index).getItem() instanceof EncodedPatternItem<?>;
     }
 
     public boolean isSlotPaused(int index) {
@@ -843,7 +846,7 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
 
     @RPCMethod
     public void configurePatternRecipe(int index, long revision, String value, boolean lock) {
-        if (!validSlot(index, revision) || value.length() > 256) return;
+        if (!matchesSlotRevision(index, revision) || !hasEncodedPattern(index) || value.length() > 256) return;
         if (!value.isEmpty()) {
             var id = ResourceLocation.tryParse(value);
             if (id == null || lock && lookupType(id) == null || !lock && !value.equals(recipeId(index))) return;
@@ -859,7 +862,7 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
 
     @RPCMethod
     public void setPatternPaused(int index, long revision, boolean paused) {
-        if (!validSlot(index, revision)) return;
+        if (!matchesSlotRevision(index, revision) || !hasEncodedPattern(index)) return;
         var tag = settings(index);
         if (paused) tag.putBoolean("gtpm:paused", true);
         else tag.remove("gtpm:paused");
@@ -879,7 +882,7 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
 
     @RPCMethod
     public void clickPatternItem(RPCSender sender, int index, long revision, int slot) {
-        if (!validSlot(index, revision) || slot < 0 || slot >= 9) return;
+        if (!matchesSlotRevision(index, revision) || slot < 0 || slot >= 9) return;
         var menu = sender.asPlayer().containerMenu;
         var carried = menu.getCarried();
         var storage = slotItems[index].storage;
@@ -889,14 +892,14 @@ public class MEPatternBufferPartMachine extends MEPatternPartMachine
 
     @RPCMethod
     public void clickPatternFluid(RPCSender sender, int index, long revision, int slot, boolean shiftDown) {
-        if (!validSlot(index, revision) || slot < 0 || slot >= 9) return;
+        if (!matchesSlotRevision(index, revision) || slot < 0 || slot >= 9) return;
         new FluidContainerSlotInteraction(slotFluids[index].getStorages()[slot], true, true)
                 .click(sender.asPlayer(), shiftDown);
     }
 
     @RPCMethod
     public void configurePatternCircuit(int index, long revision, int value) {
-        if (!validSlot(index, revision) || value < -1 || value > 32 || !isCircuitSlotEnabled()) return;
+        if (!matchesSlotRevision(index, revision) || value < -1 || value > 32 || !isCircuitSlotEnabled()) return;
         slotCircuits[index].setStackInSlot(0, value < 0 ? ItemStack.EMPTY : IntCircuitBehaviour.stack(value));
     }
 
