@@ -7,7 +7,7 @@ import appeng.api.stacks.GenericStack
 
 /**
  * 直接取用 ME 网络库存的输入部件，在控制器成型后自动选择可用资源。
- * 重复配置检查在服务端线程运行，跳过拥有本地缓存的输入部件。
+ * 重复配置检查在服务端线程运行，跳过拥有本地缓存的输入部件和路由已隔离的入口。
  */
 interface IMEStockingPart :
 	IMultiPart,
@@ -16,12 +16,12 @@ interface IMEStockingPart :
 	fun getSlotList(): IConfigurableSlotList
 
 	/**
-	 * @return 同一多方块内其他库存输入已配置此资源时返回 `true`。
+	 * @return 同一多方块内可共享配方路由的其他库存输入已配置此资源时返回 `true`。
 	 */
 	fun testConfiguredInOtherPart(config: GenericStack?): Boolean
 
 	/**
-	 * 检查同一多方块内的重复配置，避免多个库存输入重复暴露同一份网络库存。
+	 * 移除会在同一条配方路由中重复暴露一份网络库存的配置。
 	 */
 	fun validateConfig() {
 		val slots = getSlotList()

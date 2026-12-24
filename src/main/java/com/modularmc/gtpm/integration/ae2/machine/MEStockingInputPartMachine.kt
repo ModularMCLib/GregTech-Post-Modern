@@ -137,6 +137,13 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 		}
 	}
 
+	override fun updatePortColors(color: Int, notify: Boolean) {
+		super.updatePortColors(color, notify)
+		if (!notify || isRemote() || !isFormed() || this !is IMEStockingPart || isDistinct()) return
+		validateConfig()
+		if (isAutoPull()) refreshInputs()
+	}
+
 	override fun removedFromController(controller: MultiblockControllerMachine, structureName: String) {
 		super.removedFromController(controller, structureName)
 		if (!isRemote() && !isFormed() && stocking && isAutoPull()) getSlotList().clearInventory(0)
@@ -177,15 +184,16 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 
 	override fun getStockingTarget(): StockingTarget = if (fluid) StockingTarget.FLUID else StockingTarget.ITEM
 
-	fun testConfiguredInOtherPart(stack: GenericStack?): Boolean {
-		if (stack == null || isDistinct()) return false
+	fun testConfiguredInOtherPart(config: GenericStack?): Boolean {
+		if (config == null || isDistinct()) return false
+		val color = getPaintingColor()
 		for (controller in getControllers()) {
 			for (part in controller.getParts()) {
-				if (part !== this && part is MEStockingInputPartMachine && part.stocking && !part.isDistinct() && part.getSlotList()
-						.hasStackInConfig(stack, false)
-				) {
-					return true
-				}
+				if (part === this || part !is MEStockingInputPartMachine || !part.stocking || part.isDistinct()) continue
+				val otherColor = part.getPaintingColor()
+				// 未染色端口可参与任意颜色的配方，两边都染色且颜色不同时才隔离。
+				if (color != -1 && otherColor != -1 && color != otherColor) continue
+				if (part.getSlotList().hasStackInConfig(config, false)) return true
 			}
 		}
 		return false
