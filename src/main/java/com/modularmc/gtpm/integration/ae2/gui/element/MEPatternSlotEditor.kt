@@ -237,7 +237,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 
 	override fun screenTick() {
 		if (!current()) {
-			shell.closeLocalSubPage(this)
+			shell.closeLocalEditor(this)
 			return
 		}
 		refresh()

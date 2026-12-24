@@ -100,7 +100,7 @@ class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, 
 				getStyle().tooltips(MEPatternSlotEditor.label("edit"))
 				addEventListener(UIEvents.MOUSE_DOWN, { event ->
 					if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !machine.isRemote()) return@addEventListener
-					shell.openLocalSubPage(Component.translatable("gtpm.gui.me_pattern.slot", index + 1), machine.getPageWidth(), 110, Group(index))
+					shell.openLocalEditor(Component.translatable("gtpm.gui.me_pattern.slot", index + 1), machine.getPageWidth(), 110, Group(index))
 					event.consume()
 				}, true)
 			}
@@ -181,7 +181,7 @@ class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, 
 
 		override fun screenTick() {
 			if (machine.isRemoved || !ItemStack.isSameItemSameComponents(machine.patterns.getStackInSlot(index), pattern)) {
-				shell.closeLocalSubPage(this)
+				shell.closeLocalEditor(this)
 				return
 			}
 			super.screenTick()

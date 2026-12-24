@@ -6,7 +6,6 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolderContext;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CombinedDirectionalFancyConfigurator;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -83,39 +82,10 @@ public class FancyMachineUIWidget extends UIElement {
     private IFancyUIProvider currentPage;
     private IFancyUIProvider currentHomePage;
     private List<IFancyUIProvider> allPages = List.of();
+    private @Nullable LocalEditorOverlay localEditor;
 
     private record NavigationEntry(IFancyUIProvider page, IFancyUIProvider homePage,
                                    Runnable onNavigation) {}
-
-    private record LocalSubPage(Component title, IGuiTexture icon, int width, int height,
-                                UIElement content)
-            implements IFancyUIProvider {
-
-        @Override
-        public UIElement createUIWidget(FancyMachineUIWidget shell) {
-            return content;
-        }
-
-        @Override
-        public IGuiTexture getTabIcon() {
-            return icon;
-        }
-
-        @Override
-        public Component getTitle() {
-            return title;
-        }
-
-        @Override
-        public int getPageWidth() {
-            return width;
-        }
-
-        @Override
-        public int getPageHeight() {
-            return height;
-        }
-    }
 
     public FancyMachineUIWidget(IFancyUIProvider mainPage, Inventory inventory, MachineUIHolder holder,
                                 int width, int height) {
@@ -200,23 +170,34 @@ public class FancyMachineUIWidget extends UIElement {
         return UITemplate.getBounds(pageContainer);
     }
 
-    /**
-     * Opens an editor from the active page on the logical client. The editor may use the existing player inventory
-     * and send actions through the open menu, but cannot bind new menu slots. Back restores the cached parent page.
-     */
-    public void openLocalSubPage(Component title, int width, int height, UIElement content) {
-        if (!openingPlayer.level().isClientSide() || currentPage instanceof LocalSubPage) {
+    /** 在客户端将编辑器叠加在机器界面上，沿用当前菜单和玩家物品栏。编辑器不能绑定新的菜单槽位。 */
+    public void openLocalEditor(Component title, int width, int height, UIElement content) {
+        if (!openingPlayer.level().isClientSide() || localEditor != null) {
             throw new IllegalStateException("A local editor must be opened from a machine page on the client");
         }
         if (getModularUI() != null) getModularUI().clearFocus();
-        navigate(new LocalSubPage(title, currentPage.getTabIcon(), width, height, content));
+        localEditor = new LocalEditorOverlay(this, title, width, height, content);
+        addChild(localEditor);
     }
 
-    /** Returns to the parent if this editor still owns the active subpage, for example after its slot changes. */
-    public void closeLocalSubPage(UIElement content) {
-        if (currentPage instanceof LocalSubPage subPage && subPage.content() == content) {
-            navigateBack();
+    /** 槽位变化时只关闭对应的编辑器，避免旧编辑器关闭新浮层。 */
+    public void closeLocalEditor(UIElement content) {
+        if (localEditor != null && localEditor.getContent() == content) {
+            closeLocalEditor();
         }
+    }
+
+    /** 关闭浮层并保留当前机器页面。返回是否关闭了编辑器。 */
+    public boolean closeLocalEditor() {
+        var editor = localEditor;
+        if (editor == null) return false;
+        localEditor = null;
+        var ui = getModularUI();
+        if (ui != null && editor.isAncestorOf(ui.getFocusedElement())) {
+            ui.clearFocus();
+        }
+        removeChild(editor);
+        return true;
     }
 
     protected void navigate(IFancyUIProvider newPage) {
@@ -257,13 +238,6 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     protected void performNavigation(IFancyUIProvider nextPage, IFancyUIProvider nextHomePage) {
-        if (currentPage instanceof LocalSubPage subPage && currentPage != nextPage) {
-            if (getModularUI() != null) getModularUI().clearFocus();
-            pageContainer.removeChild(pageCache.remove(subPage));
-            removeChild(configuratorPanels.remove(subPage));
-            sideTabsElement.setVisible(true);
-            sideTabsElement.setActive(true);
-        }
         if (currentHomePage != nextHomePage) {
             setupSideTabs(nextHomePage);
         }
@@ -271,14 +245,13 @@ public class FancyMachineUIWidget extends UIElement {
         currentPage = nextPage;
         currentHomePage = nextHomePage;
 
-        if (currentPage != currentHomePage && !(currentPage instanceof LocalSubPage)) {
+        if (currentPage != currentHomePage) {
             setupFancyUI(currentHomePage);
         }
         setupFancyUI(nextPage, nextPage.hasPlayerInventory());
     }
 
     protected void openPageSwitcher() {
-        if (currentPage instanceof LocalSubPage) return;
         pageSwitcher.setPageList(allPages, currentHomePage);
         if (currentPage != currentHomePage && !previousPages.isEmpty()) {
             previousPages.pop();
@@ -317,14 +290,9 @@ public class FancyMachineUIWidget extends UIElement {
             menu.closeDirectionalCover();
         }
         clearUI();
-        boolean localSubPage = fancyUI instanceof LocalSubPage;
-        if (localSubPage) {
-            sideTabsElement.setVisible(false);
-            sideTabsElement.setActive(false);
-        }
         sideTabsElement.selectTab(fancyUI);
         titleBar.updateState(fancyUI, !previousPages.isEmpty(),
-                allPages.size() > 1 && currentPage != pageSwitcher && !localSubPage);
+                allPages.size() > 1 && currentPage != pageSwitcher);
 
         UIElement page = getOrCreatePage(fancyUI);
         int pageWidth = fancyUI.getPageWidth();
@@ -369,6 +337,7 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     protected void clearUI() {
+        closeLocalEditor();
         for (UIElement page : pageCache.values()) {
             page.setVisible(false);
             page.setActive(false);

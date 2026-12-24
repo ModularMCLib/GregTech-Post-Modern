@@ -84,7 +84,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 	private fun editorFor(index: Int, key: AEKey, automatic: Boolean): UIElement = object : UIElement() {
 		override fun screenTick() {
 			if (machine.isRemoved || machine.isAutoPull() != automatic || machine.slot(index).getConfig()?.what() != key) {
-				shell.closeLocalSubPage(this)
+				shell.closeLocalEditor(this)
 				return
 			}
 			super.screenTick()
@@ -121,7 +121,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				}
 			})
 		}
-		shell.openLocalSubPage(title, width, if (request) 43 else 25, editor)
+		shell.openLocalEditor(title, width, if (request) 43 else 25, editor)
 	}
 
 	private fun tags(key: AEKey) = when (key) {
@@ -142,7 +142,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		repeat(visible) { row ->
 			editor.addChild(object : GTButtonElement(6, 3 + row * 19, width - 12, 18, GuiTextures.BUTTON, { click ->
 				machine.rpcToServer("configureTag", click.isShiftDown, tags[top + row])
-				shell.closeLocalSubPage(editor)
+				shell.closeLocalEditor(editor)
 			}) {
 				private var shownIndex = -1
 
@@ -167,7 +167,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			top = (top + if (wheel.deltaY > 0) -1 else 1).coerceIn(0, tags.size - visible)
 			wheel.consume()
 		}, true)
-		shell.openLocalSubPage(Component.translatable("gtpm.gui.me_tag.filter"), width, visible * 19 + 5, editor)
+		shell.openLocalEditor(Component.translatable("gtpm.gui.me_tag.filter"), width, visible * 19 + 5, editor)
 		event.consume()
 	}
 
