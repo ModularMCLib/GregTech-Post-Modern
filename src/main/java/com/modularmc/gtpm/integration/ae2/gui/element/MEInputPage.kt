@@ -61,7 +61,7 @@ import org.lwjgl.glfw.GLFW
 	],
 )
 class MEInputPage(private val machine: MENormalInputPartMachine, private val shell: FancyMachineUIWidget) : UIElement() {
-	private val player = shell.getOpeningPlayer()
+	private val player = shell.openingPlayer
 
 	init {
 		UITemplate.setBounds(this, 0, 0, machine.getPageWidth(), machine.getPageHeight())
@@ -133,7 +133,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || machine !is METagInputPartMachine) return
 		val key = machine.slot(index).getConfig()?.what() ?: return
 		val tags = tags(key).map { it.toString() }.sorted().collect(ObjectArrayList.toList())
-		if (tags.isEmpty()) return
+		if (tags.isEmpty) return
 		val editor = editorFor(index, key, true)
 		val width = machine.getPageWidth()
 		val visible = minOf(3, tags.size)
@@ -153,9 +153,9 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 						setText(tag)
 						val action = Component.translatable("gtpm.gui.me_input.choose_tag")
 						if (tags.size > visible) {
-							getStyle().tooltips(tag, action, MEPatternSlotEditor.label("scroll"))
+							style.tooltips(tag, action, MEPatternSlotEditor.label("scroll"))
 						} else {
-							getStyle().tooltips(tag, action)
+							style.tooltips(tag, action)
 						}
 					}
 					super.screenTick()
@@ -177,7 +177,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 	}
 
 	private inline fun configClick(index: Int, event: UIEvent, clear: () -> Unit, mark: () -> Boolean) {
-		if (!machine.isRemote()) return
+		if (!machine.isRemote) return
 		if (machine.isAutoPull()) {
 			showTags(index, event)
 			return
@@ -192,7 +192,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 	}
 
 	private fun configWheel(index: Int, event: UIEvent) {
-		if (!machine.isRemote() || machine.isStocking() || machine.isAutoPull() || event.deltaY == 0f) return
+		if (!machine.isRemote || machine.isStocking() || machine.isAutoPull() || event.deltaY == 0f) return
 		val config = machine.slot(index).getConfig() ?: return
 		val current = config.amount()
 		val amount = if (event.isCtrlDown) {
@@ -268,7 +268,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		private fun displayItem(stack: GenericStack?): ItemStack = stack?.let { (it.what() as AEItemKey).toStack(1) } ?: ItemStack.EMPTY
 
 		private fun sendSetConfig(item: ItemStack) {
-			if (!machine.isRemote() || machine.isAutoPull()) return
+			if (!machine.isRemote || machine.isAutoPull()) return
 			machine.slot(index).setConfig(if (item.isEmpty) null else GenericStack(AEItemKey.of(item), item.count.toLong()))
 			machine.rpcToServer("setMEItemConfig", index, item)
 		}
@@ -312,7 +312,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			}
 
 			override fun onHoverTooltips(event: UIEvent) {
-				if (getValue().isEmpty) {
+				if (value.isEmpty) {
 					val lines = ObjectArrayList<Component>(5)
 					appendConfigTooltips(index, lines)
 					event.hoverTooltips = HoverTooltips(lines, null, null, null)
@@ -330,7 +330,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				}
 				addEventListener(UIEvents.MOUSE_DOWN) { event ->
 					val stock = machine.slot(index).getStock()
-					if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT && stock != null && machine.isRemote() &&
+					if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT && stock != null && machine.isRemote &&
 						!machine.isStocking() && player.containerMenu.carried.isEmpty
 					) {
 						machine.rpcToServer("pickupMEItemConfigStock", index, (stock.what() as AEItemKey).toStack(1))
@@ -374,7 +374,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		private fun displayFluid(stack: GenericStack?): FluidStack = stack?.let { (it.what() as AEFluidKey).toStack(MathUtils.saturatedCast(it.amount())) } ?: FluidStack.EMPTY
 
 		private fun sendSetConfig(fluid: FluidStack) {
-			if (!machine.isRemote() || machine.isAutoPull()) return
+			if (!machine.isRemote || machine.isAutoPull()) return
 			val value = normalizeGhostFluid(fluid)
 			machine.slot(index).setConfig(if (value.isEmpty) null else GenericStack(AEFluidKey.of(value), value.amount.toLong()))
 			machine.rpcToServer("setMEFluidConfig", index, value)
@@ -436,18 +436,18 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 					machine.slot(index).getStock()?.let { lines.add(Component.literal(NumberUtils.formatGrouped(it.amount()) + " mB")) }
 				}
 				addEventListener(UIEvents.MOUSE_DOWN) { event ->
-					if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !machine.isStocking() && machine.isRemote() &&
+					if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !machine.isStocking() && machine.isRemote &&
 						machine.slot(index).getStock() != null && FluidUtil.getFluidHandler(player.containerMenu.carried).isPresent
 					) {
 						machine.rpcToServer("clickFluidHatchSlot", index, event.isShiftDown)
 						event.consume()
 					}
 				}
-				setFluid(displayFluid(machine.slot(index).getStock()))
+                fluid = displayFluid(machine.slot(index).getStock())
 			}
 
 			override fun screenTick() {
-				setFluid(displayFluid(machine.slot(index).getStock()))
+                fluid = displayFluid(machine.slot(index).getStock())
 				super.screenTick()
 			}
 		}
