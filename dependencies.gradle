@@ -1,5 +1,12 @@
 def recipeViewer = providers.gradleProperty("recipeViewer").getOrElse("emi").toLowerCase(Locale.ROOT)
 
+configurations {
+    sodiumDistribution {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
 dependencies {
     compileOnly(libs.jetbrains.annotations)
     compileOnly(libs.jspecify)
@@ -38,7 +45,8 @@ dependencies {
     compileOnly(forge.ae2)
 
     // Rendering / Optimizations
-    compileOnly(forge.sodium)
+    compileOnly(forge.sodium.compile)
+    sodiumDistribution(forge.sodium.runtime)
     compileOnly(forge.iris)
     compileOnly(forge.modernfix)
 
@@ -79,7 +87,6 @@ dependencies {
     }
 
     // Client-only runtime mods //
-    clientLocalRuntime(forge.sodium)
     clientLocalRuntime(forge.iris)
     clientLocalRuntime(forge.modernui)
     clientLocalRuntime(forge.jech)
@@ -113,4 +120,14 @@ dependencies {
     extraLocalRuntime(forge.kotlinforforge)
     //////////////////////////
 
+}
+
+// NeoForge discovers Sodium's launch service from the mods folder before loading its nested renderer.
+[neoForge.runs.client, neoForge.runs.cleanClient].each { run ->
+    def prepareSodium = tasks.register("${run.name}Sodium", Copy) {
+        from(configurations.sodiumDistribution)
+        into(run.gameDirectory.dir("mods"))
+        rename { "gtpm-dev-sodium.jar" }
+    }
+    run.taskBefore(prepareSodium)
 }

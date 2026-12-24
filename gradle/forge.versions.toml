@@ -21,11 +21,11 @@ odysseyQuests = "2.0.3"
 xaerosLib = "1.7.3"
 xaerosWorldMap = "1.47.0"
 xaerosMinimap = "26.6.0"
+sodium = "0.8.15+mc1.21.1"
 
 ## modrinth maven ##
 jade = "15.10.0+neoforge"
-sodium = "mc1.21.1-0.6.13-neoforge"
-iris = "1.8.8+1.21.1-neoforge"
+iris = "1.8.14-beta.1+1.21.1-neoforge"
 modernfix = "4SPHwiDB" # 5.24.3+mc1.21.1
 modernui = "eMf1VSQd" # 3.13.0.1
 
@@ -67,7 +67,8 @@ xaerosworldmap      = { module = "xaero.map:xaeroworldmap-neoforge-1.21.1", vers
 xaerosminimap       = { module = "xaero.minimap:xaerominimap-neoforge-1.21.1", version.ref = "xaerosMinimap" }
 
 jade                = { module = "maven.modrinth:jade", version.ref = "jade" }
-sodium              = { module = "maven.modrinth:sodium", version.ref = "sodium" }
+sodium-compile      = { module = "net.caffeinemc:sodium-neoforge-mod", version.ref = "sodium" }
+sodium-runtime      = { module = "net.caffeinemc:sodium-neoforge", version.ref = "sodium" }
 iris                = { module = "maven.modrinth:iris", version.ref = "iris" }
 modernfix           = { module = "maven.modrinth:modernfix", version.ref = "modernfix" }
 modernui            = { module = "maven.modrinth:modern-ui", version.ref = "modernui" }
