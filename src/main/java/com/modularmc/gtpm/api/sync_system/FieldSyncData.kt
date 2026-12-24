@@ -73,10 +73,13 @@ class FieldSyncData internal constructor(
 	internal var tracking: CollectionDelta? = null
 		private set
 
+	// Final fields keep their original instance and use a content snapshot instead of an accessor.
+	private val canInstallAccessor = field.type.isInterface && Modifier.isPrivate(field.modifiers) && handle.isAccessModeSupported(VarHandle.AccessMode.SET)
+
 	/** Install a registered accessor only during field binding. Later replacement values may belong to another owner. */
 	internal fun bind(owner: Any, fields: List<FieldSyncData>): Any? {
 		val value = read(owner) ?: return null
-		if (tracking == null || value is TrackedCollection) return value
+		if (tracking == null || value is TrackedCollection || !canInstallAccessor) return value
 		if (fields.any { it !== this && it.container && it.read(owner) === value }) return value
 		val tracked = CollectionAccessors.bind(value) ?: return value
 		if (!handle.varType().isInstance(tracked)) return value
@@ -110,7 +113,7 @@ class FieldSyncData internal constructor(
 			} else {
 				network
 			}
-			if (field.type.isInterface && Modifier.isPrivate(field.modifiers) && !Modifier.isFinal(field.modifiers)) {
+			if (canInstallAccessor || Modifier.isFinal(field.modifiers)) {
 				tracking = (stream as? CollectionDelta)?.takeIf { it.trackable }
 			}
 		}

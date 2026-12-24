@@ -271,7 +271,11 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 				}
 				continue
 			}
-			if (!force) {
+			if (!force && tracking != null && value != null) {
+				// Stable references can still change in place. Compare the last detached contents before
+				// allocating another snapshot, even between periodic inspections of mutable elements.
+				if (SyncChanges.equalValues(cachedClientData[index], value)) continue
+			} else if (!force) {
 				if (value === last && (value == null || field.scalar || (!inspect && (container || contextual == null)) || contextual?.isImmutable() == true)) continue
 				if (field.canDetach && !container && value == last) continue
 				if (!inspect && last === EmptyContainer && value != null) continue
@@ -395,6 +399,7 @@ class SyncDataHolder(private val holder: ISyncManaged) {
 			val previous = cachedServerData[index]
 			val tracked = if (field.tracking != null) value as? TrackedCollection else null
 			if (tracked != null && previous is CollectionWrites.Revision && previous.matches(tracked.writes)) continue
+			if (tracked == null && field.tracking != null && codec != null && SyncChanges.equalValues(previous, value)) continue
 			val current = if (codec != null) SyncChanges.detach(value) else value?.let { FieldNetwork.encode(FieldSyncHandler.ordinaryNetwork(field), it, registries) }
 			if (SyncChanges.equalValues(previous, current)) continue
 			val batch = changes ?: SyncChanges().also { changes = it }
