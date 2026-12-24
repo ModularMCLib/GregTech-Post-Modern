@@ -11,7 +11,7 @@ import com.modularmc.gtpm.api.gui.element.GTPhantomItemSlotElement
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
 import com.modularmc.gtpm.core.mixins.FluidStackAccessor
 import com.modularmc.gtpm.integration.ae2.machine.MENormalInputPartMachine
-import com.modularmc.gtpm.integration.ae2.machine.METagInputPartMachine
+import com.modularmc.gtpm.integration.ae2.machine.MEStockingTagInputPartMachine
 import com.modularmc.gtpm.utils.FormattingUtil
 
 import com.modularmc.mmclutils.utils.MathUtils
@@ -131,7 +131,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 	}
 
 	private fun showTags(index: Int, event: UIEvent) {
-		if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || machine !is METagInputPartMachine) return
+		if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || machine !is MEStockingTagInputPartMachine) return
 		val key = machine.slot(index).getConfig()?.what() ?: return
 		val tags = tags(key).map { it.toString() }.sorted().collect(ObjectArrayList.toList())
 		if (tags.isEmpty) return
@@ -212,7 +212,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		val config = machine.slot(index).getConfig()
 		if (machine.isAutoPull()) {
 			lines.add(Component.translatable("gtpm.gui.config_slot.auto_pull_managed"))
-			if (machine is METagInputPartMachine && config != null && tags(config.what()).findAny().isPresent) {
+			if (machine is MEStockingTagInputPartMachine && config != null && tags(config.what()).findAny().isPresent) {
 				lines.add(Component.translatable("gtpm.gui.me_input.edit_tag"))
 			}
 			return
@@ -444,11 +444,11 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 						event.consume()
 					}
 				}
-                fluid = displayFluid(machine.slot(index).getStock())
+				fluid = displayFluid(machine.slot(index).getStock())
 			}
 
 			override fun screenTick() {
-                fluid = displayFluid(machine.slot(index).getStock())
+				fluid = displayFluid(machine.slot(index).getStock())
 				super.screenTick()
 			}
 		}

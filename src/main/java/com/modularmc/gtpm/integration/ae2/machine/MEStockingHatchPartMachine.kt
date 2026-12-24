@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.machine
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
-import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStockingPart
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransVariants
@@ -22,6 +21,4 @@ import com.modularmc.registrate.localization.annotation.Variant
 		),
 	],
 )
-class MEStockingHatchPartMachine(info: BlockEntityCreationInfo) :
-	MEStockingInputPartMachine(info, true, true, CONFIG_SIZE),
-	IMEStockingPart
+class MEStockingHatchPartMachine(info: BlockEntityCreationInfo) : MEStockingInputPartMachine(info, fluid = true, size = CONFIG_SIZE)

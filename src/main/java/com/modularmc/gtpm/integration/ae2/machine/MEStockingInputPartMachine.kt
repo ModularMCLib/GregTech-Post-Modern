@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth
-import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.AutoStockingPart
 import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.AutoStockingPart.StockingTarget
 import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStockingPart
 import com.modularmc.gtpm.utils.ExtendedUseOnContext
@@ -32,7 +31,6 @@ import appeng.api.stacks.GenericStack
 import appeng.api.storage.MEStorage
 import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue
 import it.unimi.dsi.fastutil.objects.ObjectList
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import kotlin.math.max
 
@@ -55,11 +53,10 @@ import kotlin.math.max
 		),
 	],
 )
-abstract class MEStockingInputPartMachine protected constructor(info: BlockEntityCreationInfo, fluid: Boolean, stocking: Boolean, size: Int) :
-	MENormalInputPartMachine(info, fluid, stocking, size),
-	AutoStockingPart {
+abstract class MEStockingInputPartMachine protected constructor(info: BlockEntityCreationInfo, fluid: Boolean, size: Int) :
+	MENormalInputPartMachine(info, fluid, stocking = true, size = size),
+	IMEStockingPart {
 	private val top = ObjectHeapPriorityQueue(size, Comparator.comparingLong(GenericStack::amount))
-	private val retained = ObjectOpenHashSet<AEKey>(size)
 	private val sorted = arrayOfNulls<GenericStack>(size)
 
 	@SaveField
@@ -107,7 +104,7 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 	}
 
 	override fun attachConfigurators(panel: ConfiguratorPanel) {
-		super.attachConfigurators(panel)
+		super<MENormalInputPartMachine>.attachConfigurators(panel)
 		if (!allowsManualSelection()) return
 		val icon = GuiTextures.BUTTON_AUTO_PULL
 		val toggle = IFancyConfiguratorButton.Toggle(
@@ -129,7 +126,7 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 			controller.scheduleForNextServerTick(
 				Runnable {
 					if (!isFormed) return@Runnable
-					if (this is IMEStockingPart) validateConfig()
+					validateConfig()
 					refreshInputs()
 				},
 			)
@@ -138,14 +135,14 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 
 	override fun updatePortColors(color: Int, notify: Boolean) {
 		super.updatePortColors(color, notify)
-		if (!notify || isRemote || !isFormed || this !is IMEStockingPart || isDistinct()) return
+		if (!notify || isRemote || !isFormed || isDistinct()) return
 		validateConfig()
 		if (isAutoPull()) refreshInputs()
 	}
 
 	override fun removedFromController(controller: MultiblockControllerMachine, structureName: String) {
 		super.removedFromController(controller, structureName)
-		if (!isRemote && !isFormed && stocking && isAutoPull()) getSlotList().clearInventory(0)
+		if (!isRemote && !isFormed && isAutoPull()) getSlotList().clearInventory(0)
 	}
 
 	final override fun shouldSyncME(): Boolean = getOffsetTimer() % max(1, ticksPerCycle) == 0L && (!isAutoPull() || isFormed)
@@ -154,7 +151,6 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 		if (isAutoPull()) {
 			if (!isFormed) return
 			refreshList(network)
-			if (!stocking) super.updateInputs(grid, network)
 			return
 		}
 
@@ -183,12 +179,12 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 
 	override fun getStockingTarget(): StockingTarget = if (fluid) StockingTarget.FLUID else StockingTarget.ITEM
 
-	fun testConfiguredInOtherPart(config: GenericStack?): Boolean {
+	final override fun testConfiguredInOtherPart(config: GenericStack?): Boolean {
 		if (config == null || isDistinct()) return false
 		val color = paintingColor
 		for (controller in getControllers()) {
 			for (part in controller.getParts()) {
-				if (part === this || part !is MEStockingInputPartMachine || !part.stocking || part.isDistinct()) continue
+				if (part === this || part !is MEStockingInputPartMachine || part.isDistinct()) continue
 				val otherColor = part.paintingColor
 				// 未染色端口可参与任意颜色的配方，两边都染色且颜色不同时才隔离。
 				if (color != -1 && otherColor != -1 && color != otherColor) continue
@@ -200,36 +196,17 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 
 	protected open fun accepts(key: AEKey): Boolean = if (fluid) key is AEFluidKey else key is AEItemKey
 
-	protected open fun targetAmount(): Long = 1
-
 	private fun refreshList(storage: MEStorage) {
-		retained.clear()
-		if (!stocking) {
-			for (i in 0..<size()) {
-				val slot = slot(i)
-				val config = slot.getConfig() ?: continue
-				if (accepts(config.what()) && (
-						slot.getStock() != null ||
-							storage.extract(config.what(), 1, Actionable.SIMULATE, actionSource) > 0
-						)
-				) {
-					retained.add(config.what())
-					slot.setConfig(GenericStack(config.what(), targetAmount()))
-				} else {
-					slot.setConfig(null)
-				}
-			}
-		}
-		val limit = size() - retained.size
+		val limit = size()
 		if (limit == 0) return
 		for (entry in storage.getAvailableStacks()) {
 			val key = entry.key
-			if (!accepts(key) || retained.contains(key) || entry.longValue < max(1, minStackSize)) continue
+			if (!accepts(key) || entry.longValue < max(1, minStackSize)) continue
 			if (top.size() == limit && entry.longValue <= top.first().amount()) continue
 			val available = storage.extract(key, entry.longValue, Actionable.SIMULATE, actionSource)
 			if (available < max(1, minStackSize)) continue
 			val candidate = GenericStack(key, available)
-			if (stocking && testConfiguredInOtherPart(candidate)) continue
+			if (testConfiguredInOtherPart(candidate)) continue
 			if (top.size() == limit) {
 				if (available <= top.first().amount()) continue
 				top.dequeue()
@@ -238,13 +215,11 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 		}
 		val count = top.size()
 		for (i in count - 1 downTo 0) sorted[i] = top.dequeue()
-		var index = 0
-		for (i in 0..<size()) {
+		for (i in 0..<limit) {
 			val slot = slot(i)
-			if (!stocking && (slot.getConfig() != null || slot.getStock() != null)) continue
-			val candidate = if (index < count) sorted[index++] else null
-			slot.setConfig(if (candidate == null) null else GenericStack(candidate.what(), targetAmount()))
-			if (stocking) slot.setStock(candidate)
+			val candidate = if (i < count) sorted[i] else null
+			slot.setConfig(candidate?.let { GenericStack(it.what(), 1) })
+			slot.setStock(candidate)
 		}
 	}
 }

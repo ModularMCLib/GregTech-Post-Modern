@@ -111,26 +111,6 @@ public class GTAEMachines {
                     .translation(MinecraftLocale.ZH_CN, "ME可请求输入仓"))
             .register();
 
-    public static final MachineDefinition ME_TAG_INPUT_BUS = REGISTRATE
-            .machine("me_tag_input_bus", info -> new MEBufferedTagInputPartMachine(info, false))
-            .tier(EV)
-            .rotationState(RotationState.ALL)
-            .abilities(PartAbility.IMPORT_ITEMS)
-            .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_input_bus"))
-            .localization(text -> text.source("ME Tag Filter Input Bus")
-                    .translation(MinecraftLocale.ZH_CN, "ME标签过滤输入总线"))
-            .register();
-
-    public static final MachineDefinition ME_TAG_INPUT_HATCH = REGISTRATE
-            .machine("me_tag_input_hatch", info -> new MEBufferedTagInputPartMachine(info, true))
-            .tier(EV)
-            .rotationState(RotationState.ALL)
-            .abilities(PartAbility.IMPORT_FLUIDS)
-            .colorOverlayTieredHullModel(GTPM.id("block/overlay/appeng/me_input_hatch"))
-            .localization(text -> text.source("ME Tag Filter Input Hatch")
-                    .translation(MinecraftLocale.ZH_CN, "ME标签过滤输入仓"))
-            .register();
-
     public static final MachineDefinition ME_TAG_STOCKING_INPUT_BUS = REGISTRATE
             .machine("me_tag_stocking_input_bus", info -> new MEStockingTagInputPartMachine(info, false))
             .tier(LuV)
