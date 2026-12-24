@@ -9,6 +9,7 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,9 +60,20 @@ public final class GTUIEditorMenu {
     }
 
     static ModularUI createClientUI() {
-        return UIRegistry.createUI(UI.of(EditorWindow.open(WINDOW_ID, GTUIEditor::new)), null)
+        var editor = EditorWindow.open(WINDOW_ID, GTUIEditor::new)
+                .setGameWindowReopener(GTUIEditorMenu::requestMenu);
+        return UIRegistry.createUI(UI.of(editor), null)
                 .shouldCloseOnEsc(false)
                 .shouldCloseOnKeyInventory(false);
+    }
+
+    private static boolean requestMenu() {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return false;
+        var root = connection.getCommands().getRoot().getChild("gtceu");
+        if (root == null || root.getChild("ui_editor") == null) return false;
+        connection.sendCommand("gtceu ui_editor");
+        return true;
     }
 
     static ModularUI createServerUI() {

@@ -4,9 +4,21 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 
+import com.lowdragmc.lowdraglib2.utils.AssetFiles;
+import com.lowdragmc.lowdraglib2.utils.AssetMounts;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 
+import org.jspecify.annotations.Nullable;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -39,9 +51,13 @@ public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
         return new GTUIXmlTarget(Kind.RECIPE_TYPE, location);
     }
 
-    public Path resolve(Path assetsRoot) {
-        Path baseDirectory = assetsRoot.toAbsolutePath().normalize()
-                .resolve(location.getNamespace())
+    /** Local override for this target, including an external LDLib2 namespace mount when configured. */
+    public Path resolve() {
+        String namespace = location.getNamespace();
+        if (namespace.equals(".") || namespace.equals("..")) {
+            throw new IllegalArgumentException("Invalid UI asset namespace: " + namespace);
+        }
+        Path baseDirectory = AssetMounts.directoryOf(namespace).toPath().toAbsolutePath().normalize()
                 .resolve("ui")
                 .resolve(kind.directory())
                 .normalize();
@@ -53,8 +69,42 @@ public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
         return target;
     }
 
+    public ResourceLocation xmlLocation() {
+        return location.withPath("ui/" + kind.directory() + "/" + location.getPath() + ".xml");
+    }
+
+    /** Read an editor override first, then the resource visible to the caller's logical side. */
+    public @Nullable String readRuntimeXml(ResourceManager resources) {
+        Path file = resolve();
+        try {
+            if (Files.isRegularFile(file)) return readXml(file.toFile());
+            var resource = resources.getResource(xmlLocation());
+            if (resource.isEmpty()) return null;
+            try (var stream = resource.get().open()) {
+                return decode(stream, xmlLocation().toString());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load UI XML " + xmlLocation() + " (override " + file + ")", e);
+        }
+    }
+
+    /** Editor files may exist only in a pack or mod JAR. */
+    public static String readXml(File file) throws IOException {
+        try (var stream = AssetFiles.open(file)) {
+            return decode(stream, file.toString());
+        }
+    }
+
+    private static String decode(InputStream stream, String source) throws IOException {
+        String xml = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(stream.readAllBytes())).toString();
+        if (xml.startsWith("\uFEFF")) throw new IOException("UI XML must be UTF-8 without BOM: " + source);
+        return xml;
+    }
+
     public static Optional<GTUIXmlTarget> infer(Path file) {
         Path normalized = file.toAbsolutePath().normalize();
+        String assetPath = AssetMounts.toAssetPath(normalized.toString());
+        if (assetPath != null) normalized = Path.of(assetPath).normalize();
         int nameCount = normalized.getNameCount();
         for (int assetsIndex = nameCount - 5; assetsIndex >= 0; assetsIndex--) {
             if (!"assets".equals(normalized.getName(assetsIndex).toString()) ||

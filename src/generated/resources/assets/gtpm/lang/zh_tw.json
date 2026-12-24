@@ -1918,6 +1918,8 @@
     "config.gtpm.option.tungstensteelBoilerHeatSpeed": "鎢鋼鍋爐-加熱速度",
     "config.gtpm.option.tungstensteelBoilerMaxTemperature": "鎢鋼鍋爐-最高溫度",
     "config.gtpm.option.type": "泛光演算法",
+    "config.gtpm.option.uiPalette": "介面配色",
+    "config.gtpm.option.uiStyle": "介面風格",
     "config.gtpm.option.universalHazards": "普遍化的危險物質",
     "config.gtpm.option.updateIntervals": "更新間隔",
     "config.gtpm.option.useVBO": "使用VBO",

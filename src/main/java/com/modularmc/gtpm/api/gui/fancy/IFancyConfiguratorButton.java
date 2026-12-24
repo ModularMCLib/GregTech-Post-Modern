@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.gui.fancy;
 
+import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -7,6 +8,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Button.State;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 
 import net.minecraft.network.chat.Component;
+
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Collections;
 import java.util.List;
@@ -97,6 +100,13 @@ public interface IFancyConfiguratorButton extends IFancyConfigurator {
         @Override
         public IGuiTexture getIcon(State state) {
             return stateSupplier.getAsBoolean() ? pressed : base;
+        }
+
+        /** Resolve the icon and the button face from the same synchronized machine state. */
+        @ApiStatus.Internal
+        public void updateButton(GTButtonElement button) {
+            boolean enabled = stateSupplier.getAsBoolean();
+            button.setButtonIcon(enabled ? pressed : base, enabled);
         }
 
         /**

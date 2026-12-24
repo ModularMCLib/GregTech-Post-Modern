@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.cosmetics.event.RegisterGTCapesEvent;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.factory.UIRegistry;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.IGTTool;
 import com.modularmc.gtpm.client.gui.GTMachineContainerScreen;
@@ -146,6 +147,7 @@ public class ClientProxy {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(MachineUIStyles::init);
         if (GTPMConfigHolder.INSTANCE.compat.minimap.toggle.ftbChunksIntegration &&
                 GTPM.isModLoaded(GTValues.MODID_FTB_CHUNKS)) {
             FTBChunksPlugin.addEventListeners();

@@ -2,12 +2,13 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 
-import com.lowdragmc.lowdraglib2.LDLib2;
-import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
-import com.lowdragmc.lowdraglib2.gui.texture.VanillaSpriteTexture;
+import com.lowdragmc.lowdraglib2.gui.ui.Style;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -31,7 +32,7 @@ public class GTTextFieldElement extends TextField {
         UITemplate.setBounds(this, x, y, width, height);
     }
 
-    /** The bordered number field between the two step buttons uses the vanilla edit box sprites. */
+    /** Keep the editable area between the two numeric step buttons. */
     public static GTTextFieldElement numeric(int x, int width, int height, LongUnaryOperator clamp) {
         var field = new GTTextFieldElement(x, 0, width, height) {
 
@@ -58,12 +59,13 @@ public class GTTextFieldElement extends TextField {
             }
         };
         field.getLayout().paddingHorizontal(4).paddingTop(3);
-        if (LDLib2.isRemote()) {
-            var normal = VanillaSpriteTexture.of("minecraft:widget/text_field");
-            var focused = VanillaSpriteTexture.of("minecraft:widget/text_field_highlighted");
-            field.getStyle().backgroundTexture(IGuiTexture.dynamic(() -> field.isFocused() ? focused : normal));
-            field.textFieldStyle(style -> style.fontSize(9).textColor(-1).textShadow(true)
-                    .errorColor(0xFFDF0000).focusOverlay(IGuiTexture.EMPTY));
+        if (GTPM.isClientThread()) {
+            MachineUIStyles.withStyle((artwork, palette) -> {
+                field.getStyle().set(StyleOrigin.USER, PropertyRegistry.BACKGROUND, artwork.fieldBackground(palette));
+                Style.pipeline(StyleOrigin.USER, field.getTextFieldStyle(),
+                        style -> style.fontSize(9).textColor(-1).textShadow(true)
+                                .errorColor(0xFFFF7777).focusOverlay(artwork.fieldFocus(palette)));
+            });
         }
         return field;
     }
@@ -91,7 +93,7 @@ public class GTTextFieldElement extends TextField {
      */
     @Override
     protected void onMouseDown(UIEvent event) {
-        if (LDLib2.isRemote()) {
+        if (GTPM.isClientThread()) {
             super.onMouseDown(event);
         }
     }

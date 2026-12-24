@@ -1,24 +1,24 @@
 package com.modularmc.gtpm.api.gui.texture;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
+
+import com.lowdragmc.lowdraglib2.client.shader.LDLibRenderTypes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.IntSupplier;
-
-import static com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR;
 
 /**
  * Texture backed by a resource location and UV sub-area.
@@ -31,7 +31,14 @@ public class ResourceTexture extends TransformTexture {
     public float imageWidth = 1;
     public float imageHeight = 1;
     protected int color = -1;
-    protected IntSupplier dynamicColor = () -> color;
+    private final IntSupplier fixedColor = () -> color;
+    protected IntSupplier dynamicColor = fixedColor;
+    private @Nullable Sprite sprite;
+
+    public ResourceTexture(Sprite sprite) {
+        this(sprite.defaultLocation());
+        this.sprite = sprite;
+    }
 
     public ResourceTexture(String imageLocation) {
         this(ResourceLocation.parse(imageLocation));
@@ -52,10 +59,16 @@ public class ResourceTexture extends TransformTexture {
     public ResourceTexture getSubTexture(float offsetX, float offsetY, float width, float height) {
         var texture = new ResourceTexture(imageLocation, this.offsetX + imageWidth * offsetX,
                 this.offsetY + imageHeight * offsetY, imageWidth * width, imageHeight * height);
-        texture.color = color;
-        texture.dynamicColor = dynamicColor;
-        texture.copyTransform(this);
+        copyStyleTo(texture);
         return texture;
+    }
+
+    protected void copyStyleTo(ResourceTexture texture) {
+        texture.sprite = sprite;
+        texture.color = color;
+        // A fixed tint belongs to the copy. An explicit supplier remains shared.
+        if (dynamicColor != fixedColor) texture.dynamicColor = dynamicColor;
+        texture.copyTransform(this);
     }
 
     public ResourceTexture getSubTexture(double offsetX, double offsetY, double width, double height) {
@@ -96,23 +109,32 @@ public class ResourceTexture extends TransformTexture {
     @OnlyIn(Dist.CLIENT)
     protected void drawSubAreaInternal(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
                                        float drawnV, float drawnWidth, float drawnHeight) {
+        var artwork = sprite == null ? null : MachineUIStyles.texture(sprite);
+        int drawColor = dynamicColor.getAsInt();
+        if (artwork != null && artwork.tint() != -1) {
+            drawColor = FastColor.ARGB32.multiply(drawColor, artwork.tint());
+        }
+        var type = LDLibRenderTypes.guiTexture(artwork == null ? imageLocation : artwork.location());
+        var buffers = graphics.bufferSource();
+        emitQuads(buffers.getBuffer(type), graphics.pose().last().pose(), drawColor, x, y, width, height,
+                drawnU, drawnV, drawnWidth, drawnHeight);
+        // Keep immediate draws ordered outside ModularUI. Inside a frame LDLib2 batches these submissions.
+        buffers.endBatch(type);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int drawColor, float x, float y,
+                             float width, float height, float drawnU, float drawnV, float drawnWidth,
+                             float drawnHeight) {
         float imageU = offsetX + imageWidth * drawnU;
         float imageV = offsetY + imageHeight * drawnV;
         float areaWidth = imageWidth * drawnWidth;
         float areaHeight = imageHeight * drawnHeight;
-
-        Tesselator tessellator = Tesselator.getInstance();
-        BufferBuilder buffer = tessellator.begin(VertexFormat.Mode.QUADS, POSITION_TEX_COLOR);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, imageLocation);
-        var matrix = graphics.pose().last().pose();
-        int drawColor = dynamicColor.getAsInt();
         buffer.addVertex(matrix, x, y + height, 0).setUv(imageU, imageV + areaHeight).setColor(drawColor);
         buffer.addVertex(matrix, x + width, y + height, 0).setUv(imageU + areaWidth, imageV + areaHeight)
                 .setColor(drawColor);
         buffer.addVertex(matrix, x + width, y, 0).setUv(imageU + areaWidth, imageV).setColor(drawColor);
         buffer.addVertex(matrix, x, y, 0).setUv(imageU, imageV).setColor(drawColor);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
     }
 
     @OnlyIn(Dist.CLIENT)

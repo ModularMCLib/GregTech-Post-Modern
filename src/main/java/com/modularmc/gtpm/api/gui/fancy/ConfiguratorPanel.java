@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -47,7 +48,6 @@ public class ConfiguratorPanel extends UIElement {
 
     private static final int TAB_SIZE = 24;
     private static final int TAB_GAP = 2;
-    private static final int ICON_SIZE = 16;
     private static final int EXPANDED_GAP = 2;
 
     private final List<Tab> tabs = new ObjectArrayList<>();
@@ -174,7 +174,6 @@ public class ConfiguratorPanel extends UIElement {
 
         private final IFancyConfigurator configurator;
         private final GTButtonElement button;
-        private final GTImageElement icon;
 
         @Nullable
         private final UIElement view;
@@ -186,20 +185,19 @@ public class ConfiguratorPanel extends UIElement {
         private Tab(IFancyConfigurator configurator, int index) {
             this.configurator = configurator;
             UITemplate.setBounds(this, 0, index * (TAB_SIZE + TAB_GAP), TAB_SIZE, TAB_SIZE);
-            UITemplate.setBackgroundTexture(this, texture);
             setOverflowVisible(false);
             addEventListener(UIEvents.MOUSE_DOWN, this::onPanelPress);
             addEventListener(UIEvents.DRAG_SOURCE_UPDATE, this::onPanelDrag);
             addEventListener(UIEvents.MOUSE_UP, event -> event.hasHandler = true);
             addEventListener(UIEvents.MOUSE_WHEEL, event -> event.hasHandler = true);
 
-            this.button = new GTButtonElement(0, 0, TAB_SIZE, TAB_SIZE, IGuiTexture.EMPTY,
+            this.button = new GTButtonElement(0, 0, TAB_SIZE, TAB_SIZE, GuiTextures.BUTTON,
                     this::onClick) {
 
                 @Override
                 protected void setButtonState(State state) {
                     super.setButtonState(state);
-                    icon.setTexture(configurator.getIcon(state));
+                    refreshButton(this);
                 }
             };
             button.noText();
@@ -209,10 +207,7 @@ public class ConfiguratorPanel extends UIElement {
             button.addEventListener(UIEvents.MOUSE_WHEEL, this::onMouseWheel);
             button.addEventListener(UIEvents.MOUSE_DOWN, this::onMiddleClick);
 
-            this.icon = new GTImageElement(TAB_SIZE - ICON_SIZE - border, border, ICON_SIZE, ICON_SIZE,
-                    configurator.getIcon(State.DEFAULT));
-            icon.setAllowHitTest(false);
-            button.addChild(icon);
+            refreshButton(button);
             addChild(button);
 
             if (configurator instanceof IFancyConfiguratorButton) {
@@ -243,9 +238,17 @@ public class ConfiguratorPanel extends UIElement {
             if (slotVisibility != null && player.level().isClientSide()) slotVisibility.send(open);
         }
 
+        private void refreshButton(GTButtonElement target) {
+            if (configurator instanceof IFancyConfiguratorButton.Toggle toggle) {
+                toggle.updateButton(target);
+            } else {
+                target.setButtonIcon(configurator.getIcon(target.getState()), expanded == this);
+            }
+        }
+
         @Override
         public void screenTick() {
-            icon.setTexture(configurator.getIcon(button.getState()));
+            refreshButton(button);
             super.screenTick();
         }
 
@@ -274,6 +277,7 @@ public class ConfiguratorPanel extends UIElement {
             panel.addChild(configuratorBody);
             int titleWidth = Math.max(0, bodyWidth - TAB_SIZE - 5);
             TextTexture titleText = GuiTextures.text(configurator.getTitle().getString())
+                    .setColor(MachineUIStyles.palette().textColor()).setDropShadow(false)
                     .setType(TextTexture.TextType.LEFT_HIDE).setWidth(titleWidth);
             GTImageElement title = new GTImageElement(border + 5, border, titleWidth,
                     TAB_SIZE - border, titleText);
