@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.integration.ae2.utils;
 
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
+import com.modularmc.gtpm.api.sync_system.TrackedObject2LongMap;
 import com.modularmc.gtpm.api.sync_system.annotations.ClientFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -12,7 +13,6 @@ import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
 import appeng.api.storage.MEStorage;
-import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
@@ -27,7 +27,7 @@ public class KeyStorage implements Iterable<Object2LongMap.Entry<AEKey>>, ISyncM
 
     @SaveField
     @SyncToClient
-    public final Object2LongLinkedOpenHashMap<AEKey> storage = new Object2LongLinkedOpenHashMap<>();
+    public final Object2LongMap<AEKey> storage = new TrackedObject2LongMap<>();
 
     @Getter
     private final SyncDataHolder syncDataHolder = new SyncDataHolder(this);

@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.api.sync_system.TrackedObjectSet;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
@@ -26,7 +27,6 @@ import appeng.api.stacks.KeyCounter;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -39,7 +39,7 @@ public final class MEWildcardPatternBufferPartMachine extends MEPatternBufferPar
     private final Object2ObjectLinkedOpenHashMap<IPatternDetails, ResourceLocation> expansions = new Object2ObjectLinkedOpenHashMap<>();
     @SaveField
     @SyncToClient
-    private final ObjectSet<String> excluded = new ObjectOpenHashSet<>();
+    private final ObjectSet<String> excluded = new TrackedObjectSet<>();
     @SaveField
     private String activeRecipe = "";
     @Getter
