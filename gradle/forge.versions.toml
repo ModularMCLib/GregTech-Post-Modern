@@ -18,9 +18,9 @@ resourcefullib = "3.0.12"
 bookshelf = "21.1.81"
 odysseyAllies = "2.0.0"
 odysseyQuests = "2.0.3"
-xaerosLib = "1.1.0"
-xaerosWorldMap = "1.40.11"
-xaerosMinimap = "25.3.10"
+xaerosLib = "1.7.3"
+xaerosWorldMap = "1.47.0"
+xaerosMinimap = "26.6.0"
 
 ## modrinth maven ##
 jade = "15.10.0+neoforge"
