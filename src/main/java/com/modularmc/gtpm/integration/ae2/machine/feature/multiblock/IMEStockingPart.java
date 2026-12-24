@@ -1,46 +1,18 @@
 package com.modularmc.gtpm.integration.ae2.machine.feature.multiblock;
 
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
+import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.integration.ae2.slot.IConfigurableSlotList;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
-
 import appeng.api.stacks.GenericStack;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-@TransVariants(keyPrefix = "gtpm.machine.me",
-               value = {
-                       @Variant(id = "stocking_auto_pull_enabled",
-                                source = "Auto-Pull Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ME自动拉取已启用")),
-                       @Variant(id = "stocking_auto_pull_disabled",
-                                source = "Auto-Pull Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ME自动拉取已禁用")),
-               })
-public interface IMEStockingPart extends IAutoPullPart, AutoStockingPart {
+/**
+ * A network-backed input automatically selects visible keys when its controller forms.
+ * Duplicate checks run on the server thread and exclude physically buffered inputs.
+ */
+public interface IMEStockingPart extends IMultiPart, AutoStockingPart {
 
-    @Override
-    default void addedToController(MultiblockControllerMachine controller, String structureName) {
-        // ensure that no other stocking bus on this multiblock is configured to hold the same item.
-        // that we have in our own bus.
-        setAutoPullTest(stack -> !this.testConfiguredInOtherPart(stack));
-        // also ensure that our current config is valid given other inputs
-        // wait for 1 tick
-        // we should not access the part list at this time
-        controller.scheduleForNextServerTick(this::validateConfig);
-    }
-
-    @Override
-    default void removedFromController(MultiblockControllerMachine controller, String structureName) {
-        setAutoPullTest($ -> false);
-        if (isAutoPull()) {
-            getSlotList().clearInventory(0);
-        }
-    }
-
+    /** The live network view for this part, valid during its machine lifetime. */
     IConfigurableSlotList getSlotList();
 
     /**

@@ -1,36 +1,35 @@
 package com.modularmc.gtpm.integration.ae2.machine;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyUIProvider;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredIOPartMachine;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.data.GTDataComponents;
+import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement;
 
-import com.lowdragmc.lowdraglib2.gui.ui.UI;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.List;
-
-public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
+public class MEPatternBufferProxyPartMachine extends MEPatternPartMachine
                                              implements IDataStickInteractable {
 
-    private List<RecipeHandlerList> ports = List.of();
+    private ObjectList<RecipeHandlerList> ports = ObjectList.of();
     private @Nullable TickableSubscription resolveSubscription;
 
     @SaveField
@@ -41,7 +40,7 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
     private @Nullable MEPatternBufferPartMachine buffer = null;
 
     public MEPatternBufferProxyPartMachine(BlockEntityCreationInfo info) {
-        super(info, IO.IN);
+        super(info);
     }
 
     @Override
@@ -55,13 +54,13 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
         unsubscribe(resolveSubscription);
         resolveSubscription = null;
         if (buffer != null) buffer.removeProxy(this);
-        ports = List.of();
+        ports = ObjectList.of();
         buffer = null;
         super.onUnload();
     }
 
     @Override
-    public List<RecipeHandlerList> getRecipeHandlers() {
+    public ObjectList<RecipeHandlerList> getRecipeHandlers() {
         return ports;
     }
 
@@ -99,7 +98,7 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
             buffer = resolved;
             if (buffer != null) buffer.addProxy(this);
             if (!isRemote()) {
-                ports = buffer == null ? List.of() : buffer.getInternalRecipeHandler().forProxy(this);
+                ports = buffer == null ? ObjectList.of() : buffer.getInternalRecipeHandler().forProxy(this);
                 for (var controller : getControllers()) {
                     if (controller instanceof WorkableMultiblockMachine machine) machine.refreshRecipePorts();
                 }
@@ -119,17 +118,8 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
     }
 
     @Override
-    public void onPaintingColorChanged(int color) {
-        for (var controller : getControllers()) {
-            if (controller instanceof WorkableMultiblockMachine machine)
-                machine.getRecipeLogic().onRecipeHandlerChanged();
-        }
-    }
-
-    @Override
-    public boolean openUI(MetaMachine machine, ServerPlayer player) {
-        var linked = getBuffer();
-        return linked != null && linked.openUI(linked, player);
+    protected void modeChanged() {
+        if (buffer != null) buffer.queuePatternSync();
     }
 
     @Override
@@ -138,11 +128,28 @@ public class MEPatternBufferProxyPartMachine extends TieredIOPartMachine
     }
 
     @Override
-    public UI createUI(Player player, MachineUIHolder holder) {
-        return getBuffer().createUI(player, holder);
+    public int getPageWidth() {
+        return MEPatternBufferPageElement.WIDTH;
     }
 
-    /** Creates the proxy-local preview used by a surrounding multiblock without opening its linked buffer. */
+    @Override
+    public int getPageHeight() {
+        var linked = getBuffer();
+        return linked == null ? 70 : linked.getPageHeight();
+    }
+
+    @Override
+    public UIElement createUIWidget(FancyMachineUIWidget shell) {
+        var linked = getBuffer();
+        if (linked == null) return new UIElement();
+        return new MEPatternBufferPageElement(linked, shell.getOpeningPlayer().level(), shell.getHolder(linked), this);
+    }
+
+    @Override
+    public void attachConfigurators(ConfiguratorPanel panel) {
+        var linked = getBuffer();
+        if (linked != null) linked.attachConfigurators(panel);
+    }
 
     @Override
     public void onMachineDestroyed() {

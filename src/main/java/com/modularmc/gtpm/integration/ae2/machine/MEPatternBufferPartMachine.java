@@ -10,15 +10,16 @@ import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
-import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.ButtonConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CircuitFancyConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.FancyInvConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.FancyTankConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
+import com.modularmc.gtpm.api.machine.feature.IHasCircuitSlot;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
@@ -35,8 +36,12 @@ import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.machines.GTAEMachines;
 import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
+import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement;
+import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine;
 import com.modularmc.gtpm.integration.ae2.machine.trait.InternalSlotRecipeHandler;
+import com.modularmc.gtpm.integration.ae2.machine.trait.PatternCatalystItems;
+import com.modularmc.gtpm.integration.ae2.machine.trait.PatternCatalystTanks;
 
 import com.modularmc.mmclutils.api.inventory.FluidStackStrategy;
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
@@ -49,10 +54,14 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -64,33 +73,27 @@ import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.IGrid;
-import appeng.api.networking.IGridNodeListener;
 import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.*;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageHelper;
 import appeng.crafting.pattern.EncodedPatternItem;
 import appeng.helpers.patternprovider.PatternContainer;
-import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.*;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenCustomHashMap;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.ExtensionMethod;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 import org.jetbrains.annotations.VisibleForTesting;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -117,16 +120,29 @@ import java.util.function.Predicate;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "共享流体库存")),
                })
 @ExtensionMethod(SizedIngredientExtensions.class)
-public class MEPatternBufferPartMachine extends MEBusPartMachine
-                                        implements ICraftingProvider, PatternContainer, IDataStickInteractable {
+public class MEPatternBufferPartMachine extends MEPatternPartMachine
+                                        implements IGridConnectedMachine, IHasCircuitSlot, ICraftingProvider,
+                                        PatternContainer, IDataStickInteractable {
 
-    public static final int MAX_PATTERN_COUNT = 27;
+    public static final int STANDARD_PATTERN_COUNT = 27;
+
+    @Getter
+    @SaveField
+    private final NotifiableItemStackHandler[] slotItems;
+    @Getter
+    @SaveField
+    private final NotifiableFluidTank[] slotFluids;
+    @Getter
+    @SaveField
+    private final NotifiableItemStackHandler[] slotCircuits;
+    @Getter
+    private final boolean catalyst;
 
     private final InternalInventory internalPatternInventory = new InternalInventory() {
 
         @Override
         public int size() {
-            return MAX_PATTERN_COUNT;
+            return patternInventory.getSlots();
         }
 
         @Override
@@ -137,7 +153,6 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         @Override
         public void setItemDirect(int slotIndex, ItemStack stack) {
             patternInventory.setStackInSlot(slotIndex, stack);
-            patternInventory.onContentsChanged(slotIndex);
             onPatternChange(slotIndex);
         }
     };
@@ -145,9 +160,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     @Getter
     @SaveField
     @SyncToClient
-    // Maybe an Expansion Option in the future? a bit redundant for rn. Maybe Packdevs want to add their own
-    // version.
-    private final CustomItemStackHandler patternInventory = new CustomItemStackHandler(MAX_PATTERN_COUNT);
+    private final CustomItemStackHandler patternInventory;
 
     @Getter
     @SaveField
@@ -159,11 +172,12 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
     @Getter
     @SaveField
-    protected final InternalSlot[] internalInventory = new InternalSlot[MAX_PATTERN_COUNT];
+    protected final InternalSlot[] internalInventory;
     @SaveField
-    private long[] patternRevisions = new long[MAX_PATTERN_COUNT];
+    @SyncToClient
+    private long[] patternRevisions;
 
-    private final BiMap<IPatternDetails, InternalSlot> detailsSlotMap = HashBiMap.create(MAX_PATTERN_COUNT);
+    private final Object2ObjectLinkedOpenHashMap<IPatternDetails, InternalSlot> detailsSlotMap;
 
     @SyncToClient
     @SaveField
@@ -173,26 +187,48 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     private boolean needPatternSync;
 
     @SaveField
-    private final Set<BlockPos> proxies = new ObjectOpenHashSet<>();
-    private final Set<MEPatternBufferProxyPartMachine> proxyMachines = new ReferenceOpenHashSet<>();
+    private final ObjectSet<BlockPos> proxies = new ObjectOpenHashSet<>();
+    private final ReferenceSet<MEPatternBufferProxyPartMachine> proxyMachines = new ReferenceOpenHashSet<>();
 
     @Getter
     protected final InternalSlotRecipeHandler internalRecipeHandler;
 
-    @Nullable
-    protected TickableSubscription updateSubs;
+    @SaveField
+    @Getter
+    private final NotifiableItemStackHandler circuitInventory;
 
     public MEPatternBufferPartMachine(BlockEntityCreationInfo info) {
-        super(info, IO.IN);
+        this(info, STANDARD_PATTERN_COUNT, false);
+    }
+
+    public MEPatternBufferPartMachine(BlockEntityCreationInfo info, int capacity, boolean catalyst) {
+        super(info);
+        this.catalyst = catalyst;
+        patternInventory = new CustomItemStackHandler(capacity);
+        internalInventory = new InternalSlot[capacity];
+        patternRevisions = new long[capacity];
+        detailsSlotMap = new Object2ObjectLinkedOpenHashMap<>(capacity);
+        slotItems = new NotifiableItemStackHandler[capacity];
+        slotFluids = new NotifiableFluidTank[capacity];
+        slotCircuits = new NotifiableItemStackHandler[capacity];
+        circuitInventory = attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.NONE))
+                .setFilter(IntCircuitBehaviour::isIntegratedCircuit).shouldSearchContent(false)
+                .shouldDropInventoryInWorld(!GTPMConfigHolder.INSTANCE.machines.ghostCircuit);
         patternInventory.setOnContentsChanged(() -> getSyncDataHolder().markClientSyncFieldDirty("patternInventory"));
         this.patternInventory.setFilter(stack -> stack.getItem() instanceof EncodedPatternItem<?>);
         long initialRevision = GTValues.RNG.nextLong();
         for (int i = 0; i < this.internalInventory.length; i++) {
             this.internalInventory[i] = new InternalSlot();
+            slotItems[i] = attachTrait(new PatternCatalystItems());
+            slotFluids[i] = attachTrait(new PatternCatalystTanks());
+            slotCircuits[i] = attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.NONE))
+                    .setFilter(IntCircuitBehaviour::isIntegratedCircuit).shouldSearchContent(false)
+                    .shouldDropInventoryInWorld(false);
             patternRevisions[i] = initialRevision;
         }
         getMainNode().addService(ICraftingProvider.class, this);
-        this.shareInventory = attachTrait(new NotifiableItemStackHandler(9, IO.IN, IO.NONE));
+        this.shareInventory = attachTrait(catalyst ? new PatternCatalystItems() :
+                new NotifiableItemStackHandler(9, IO.IN, IO.NONE));
         this.shareTank = attachTrait(new NotifiableFluidTank(9, 8 * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE));
         this.internalRecipeHandler = new InternalSlotRecipeHandler(this, internalInventory);
     }
@@ -201,24 +237,25 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     public void onLoad() {
         super.onLoad();
         if (!isRemote()) {
-            if (patternRevisions.length != MAX_PATTERN_COUNT) {
-                patternRevisions = new long[MAX_PATTERN_COUNT];
+            if (patternRevisions.length != internalInventory.length) {
+                patternRevisions = new long[internalInventory.length];
                 Arrays.fill(patternRevisions, GTValues.RNG.nextLong());
             }
+            detailsSlotMap.clear();
             for (int i = 0; i < patternInventory.getSlots(); i++) {
                 var pattern = patternInventory.getStackInSlot(i);
+                internalInventory[i].paused = isSlotPaused(i);
                 var patternDetails = PatternDetailsHelper.decodePattern(pattern, getLevel());
-                if (patternDetails != null) {
-                    this.detailsSlotMap.put(patternDetails, this.internalInventory[i]);
-                }
+                internalInventory[i].details = patternDetails;
+                if (patternDetails != null) detailsSlotMap.putIfAbsent(patternDetails, internalInventory[i]);
             }
-            needPatternSync = true;
+            queuePatternSync();
         }
     }
 
     @Override
     public void onUnload() {
-        for (var proxy : List.copyOf(proxyMachines)) proxy.bufferUnloaded(this);
+        for (var proxy : new ReferenceArrayList<>(proxyMachines)) proxy.bufferUnloaded(this);
         super.onUnload();
     }
 
@@ -227,7 +264,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     @Override
-    public List<RecipeHandlerList> getRecipeHandlers() {
+    public ObjectList<RecipeHandlerList> getRecipeHandlers() {
         return internalRecipeHandler.getSlotHandlers();
     }
 
@@ -242,40 +279,29 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         }
         customName = newName;
         syncDataHolder.markClientSyncFieldDirty("customName");
-        needPatternSync = true;
+        queuePatternSync();
     }
 
     @Override
     public void setWorkingEnabled(boolean ignored) {}
 
     @Override
-    public boolean isDistinct() {
-        return true;
+    protected boolean shouldSubscribe() {
+        return super.shouldSubscribe() && needPatternSync;
+    }
+
+    protected void queuePatternSync() {
+        needPatternSync = true;
+        updateInventorySubscription();
     }
 
     @Override
-    public void setDistinct(boolean ignored) {}
-
-    @Override
-    public void onMainNodeStateChanged(IGridNodeListener.State reason) {
-        super.onMainNodeStateChanged(reason);
-        this.updateSubscription();
-    }
-
-    protected void updateSubscription() {
-        if (getMainNode().isOnline()) {
-            updateSubs = subscribeServerTick(updateSubs, this::update);
-        } else if (updateSubs != null) {
-            updateSubs.unsubscribe();
-            updateSubs = null;
-        }
-    }
-
-    protected void update() {
-        if (needPatternSync) {
+    public void autoIO() {
+        if (needPatternSync && isOnline()) {
+            needPatternSync = false;
             ICraftingProvider.requestUpdate(getMainNode());
-            this.needPatternSync = false;
         }
+        updateInventorySubscription();
     }
 
     public void addProxy(MEPatternBufferProxyPartMachine proxy) {
@@ -289,14 +315,14 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     @UnmodifiableView
-    public Set<MEPatternBufferProxyPartMachine> getProxies() {
+    public ReferenceSet<MEPatternBufferProxyPartMachine> getProxies() {
         var level = getLevel();
         if (level == null) {
-            return Collections.unmodifiableSet(proxyMachines);
+            return ReferenceSets.unmodifiable(proxyMachines);
         }
-        Set<MEPatternBufferProxyPartMachine> resolvedProxies = new ReferenceOpenHashSet<>();
-        Set<BlockPos> stalePositions = new ObjectOpenHashSet<>();
-        for (var pos : List.copyOf(proxies)) {
+        var resolvedProxies = new ReferenceOpenHashSet<MEPatternBufferProxyPartMachine>();
+        var stalePositions = new ObjectOpenHashSet<BlockPos>();
+        for (var pos : new ObjectArrayList<>(proxies)) {
             if (!level.hasChunkAt(pos)) continue;
             MetaMachine machine = MetaMachine.getMachine(level, pos);
             if (machine instanceof MEPatternBufferProxyPartMachine proxy) {
@@ -312,7 +338,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         if (proxies.removeAll(stalePositions)) onFieldWrite(false, true);
         proxyMachines.clear();
         proxyMachines.addAll(resolvedProxies);
-        return Collections.unmodifiableSet(proxyMachines);
+        return ReferenceSets.unmodifiable(proxyMachines);
     }
 
     private void refundAllContents() {
@@ -325,21 +351,34 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     public void onPatternChange(int index) {
         if (isRemote()) return;
 
-        // remove old if applicable
+        refreshPattern(index, true);
+    }
+
+    // AE includes custom data in pattern identity. Editing its options must keep the slot's live inputs.
+    private void refreshPattern(int index, boolean replaced) {
         var internalInv = internalInventory[index];
         var newPattern = patternInventory.getStackInSlot(index);
+        internalInv.paused = isSlotPaused(index);
         var newPatternDetails = PatternDetailsHelper.decodePattern(newPattern, getLevel());
-        var oldPatternDetails = detailsSlotMap.inverse().remove(internalInv);
-        if (newPatternDetails != null) {
-            detailsSlotMap.forcePut(newPatternDetails, internalInv);
+        var oldPatternDetails = internalInv.details;
+        internalInv.details = newPatternDetails;
+        if (oldPatternDetails != null && detailsSlotMap.remove(oldPatternDetails, internalInv)) {
+            for (var other : internalInventory) {
+                if (other != internalInv && oldPatternDetails.equals(other.details)) {
+                    detailsSlotMap.put(oldPatternDetails, other);
+                    break;
+                }
+            }
         }
-        if (!Objects.equals(oldPatternDetails, newPatternDetails)) {
+        if (newPatternDetails != null) detailsSlotMap.putIfAbsent(newPatternDetails, internalInv);
+        if (replaced && !Objects.equals(oldPatternDetails, newPatternDetails)) {
             patternRevisions[index]++;
+            syncDataHolder.markClientSyncFieldDirty("patternRevisions");
             if (oldPatternDetails != null) internalInv.refund();
             internalInv.onContentsChanged();
         }
 
-        needPatternSync = true;
+        queuePatternSync();
     }
 
     //////////////////////////////////////
@@ -351,7 +390,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     public int getPageHeight() {
-        return MEPatternBufferPageElement.HEIGHT;
+        return Math.max(70, MEPatternBufferPageElement.height(patternInventory.getSlots()));
     }
 
     @RPCMethod
@@ -370,18 +409,19 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
     @RPCMethod
     public void clickMEPatternBufferShareTank(RPCSender sender, int tankIndex, boolean shiftDown) {
+        if (tankIndex < 0 || tankIndex >= getMEPatternBufferShareTankCount()) return;
         var player = sender.asPlayer();
         new FluidContainerSlotInteraction(shareTank.getStorages()[tankIndex], true, true)
                 .click(player, shiftDown);
     }
 
-    /**
-     * Owns one menu opening's page-local state, holder, actions, and directional subpage.
-     */
-
     @Override
-    public List<IPatternDetails> getAvailablePatterns() {
-        return detailsSlotMap.keySet().stream().toList();
+    public ObjectList<IPatternDetails> getAvailablePatterns() {
+        var available = new ObjectArrayList<IPatternDetails>(detailsSlotMap.size());
+        detailsSlotMap.forEach((details, slot) -> {
+            if (!slot.paused) available.add(details);
+        });
+        return available;
     }
 
     @Override
@@ -392,7 +432,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         }
 
         var slot = detailsSlotMap.get(patternDetails);
-        if (slot != null) {
+        if (slot != null && !slot.paused) {
             slot.pushPattern(patternDetails, inputHolder);
             return true;
         }
@@ -404,13 +444,11 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         return false;
     }
 
-    private boolean checkInput(KeyCounter[] inputHolder) {
+    protected final boolean checkInput(KeyCounter[] inputHolder) {
         for (KeyCounter input : inputHolder) {
-            var illegal = input.keySet().stream()
-                    .map(AEKey::getType)
-                    .map(AEKeyType::getId)
-                    .anyMatch(id -> !id.equals(AEKeyType.items().getId()) && !id.equals(AEKeyType.fluids().getId()));
-            if (illegal) return false;
+            for (var key : input.keySet()) {
+                if (!(key instanceof AEItemKey || key instanceof AEFluidKey)) return false;
+            }
         }
         return true;
     }
@@ -438,8 +476,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                         Component.literal(customName),
                         Collections.emptyList());
             } else {
-                ItemStack circuitStack = isHasCircuitSlot() ? circuitInventory.storage.getStackInSlot(0) :
-                        ItemStack.EMPTY;
+                ItemStack circuitStack = circuitInventory.storage.getStackInSlot(0);
                 int circuitConfiguration = circuitStack.isEmpty() ? -1 :
                         IntCircuitBehaviour.getCircuitConfiguration(circuitStack);
 
@@ -532,6 +569,12 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         @Getter
         @Setter
         private Runnable onContentsChanged = () -> {};
+        private boolean paused;
+        private @Nullable IPatternDetails details;
+
+        public boolean enabled() {
+            return !paused;
+        }
 
         private final Object2LongOpenCustomHashMap<ItemStack> itemInventory = new Object2LongOpenCustomHashMap<>(
                 ItemStackStrategy.comparingAllButCount());
@@ -777,6 +820,116 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     @Override
+    protected void modeChanged() {
+        queuePatternSync();
+    }
+
+    private CompoundTag settings(int index) {
+        return patternInventory.getStackInSlot(index).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                .copyTag();
+    }
+
+    private boolean validSlot(int index, long revision) {
+        return index >= 0 && index < internalInventory.length && patternRevisions[index] == revision &&
+                patternInventory.getStackInSlot(index).getItem() instanceof EncodedPatternItem<?>;
+    }
+
+    public boolean isSlotPaused(int index) {
+        return !patternInventory.getStackInSlot(index).isEmpty() && settings(index).getBoolean("gtpm:paused");
+    }
+
+    public String recipeId(int index) {
+        return settings(index).getString("gtpm:recipe");
+    }
+
+    protected final @Nullable GTRecipeType lookupType(ResourceLocation id) {
+        var holder = getLevel().getRecipeManager().byKey(id).orElse(null);
+        return holder != null && holder.value().getType() instanceof GTRecipeType type ? type : null;
+    }
+
+    public @Nullable ResourceLocation routeRecipe(int index, MEPatternPartMachine entry) {
+        return lockedRecipe(index, entry);
+    }
+
+    public @Nullable ResourceLocation lockedRecipe(int index, MEPatternPartMachine entry) {
+        var tag = settings(index);
+        if (tag.getBoolean("gtpm:unlocked")) return null;
+        String value = tag.getString("gtpm:recipe");
+        if (value.isEmpty()) return null;
+        var id = ResourceLocation.tryParse(value);
+        var mode = entry.selectedMode();
+        if (id == null || mode != null && lookupType(id) != mode) return null;
+        return id;
+    }
+
+    public @Nullable GTRecipeType slotMode(int index, MEPatternPartMachine entry) {
+        var selected = entry.selectedMode();
+        if (selected != null) return selected;
+        var locked = lockedRecipe(index, entry);
+        return locked == null ? null : lookupType(locked);
+    }
+
+    @RPCMethod
+    public void configurePatternRecipe(int index, long revision, String value, boolean lock) {
+        if (!validSlot(index, revision) || value.length() > 256) return;
+        if (!value.isEmpty()) {
+            var id = ResourceLocation.tryParse(value);
+            if (id == null || lock && lookupType(id) == null || !lock && !value.equals(recipeId(index))) return;
+            value = id.toString();
+        }
+        var tag = settings(index);
+        if (value.isEmpty()) tag.remove("gtpm:recipe");
+        else tag.putString("gtpm:recipe", value);
+        if (lock || value.isEmpty()) tag.remove("gtpm:unlocked");
+        else tag.putBoolean("gtpm:unlocked", true);
+        updatePattern(index, tag);
+    }
+
+    @RPCMethod
+    public void setPatternPaused(int index, long revision, boolean paused) {
+        if (!validSlot(index, revision)) return;
+        var tag = settings(index);
+        if (paused) tag.putBoolean("gtpm:paused", true);
+        else tag.remove("gtpm:paused");
+        updatePattern(index, tag);
+    }
+
+    private void updatePattern(int index, CompoundTag tag) {
+        var stack = patternInventory.getStackInSlot(index).copy();
+        if (tag.isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
+        else stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        patternInventory.setStackInSlot(index, stack);
+        refreshPattern(index, false);
+        internalInventory[index].onContentsChanged();
+        invalidateMatches();
+        for (var proxy : proxyMachines) proxy.invalidateMatches();
+        onFieldWrite(false, true);
+    }
+
+    @RPCMethod
+    public void clickPatternItem(RPCSender sender, int index, long revision, int slot) {
+        if (!validSlot(index, revision) || slot < 0 || slot >= 9) return;
+        var menu = sender.asPlayer().containerMenu;
+        var carried = menu.getCarried();
+        var storage = slotItems[index].storage;
+        if (carried.isEmpty()) menu.setCarried(storage.extractItem(slot, 64, false));
+        else menu.setCarried(storage.insertItem(slot, carried, false));
+    }
+
+    @RPCMethod
+    public void clickPatternFluid(RPCSender sender, int index, long revision, int slot, boolean shiftDown) {
+        if (!validSlot(index, revision) || slot < 0 || slot >= 9) return;
+        new FluidContainerSlotInteraction(slotFluids[index].getStorages()[slot], true, true)
+                .click(sender.asPlayer(), shiftDown);
+    }
+
+    @RPCMethod
+    public void configurePatternCircuit(int index, long revision, int value) {
+        if (!validSlot(index, revision) || value < -1 || value > 32 || !isCircuitSlotEnabled()) return;
+        slotCircuits[index].setStackInSlot(0, value < 0 ? ItemStack.EMPTY : IntCircuitBehaviour.stack(value));
+    }
+
+    @Override
     public void attachConfigurators(ConfiguratorPanel configuratorPanel) {
         Player player = configuratorPanel.getPlayer();
 
@@ -786,7 +939,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                         rpcToServer("refundMEPatternBufferContents");
                     }
                 }).setTooltips(List.of(Component.translatable("gui.gtpm.refund_all.desc"))));
-        if (isHasCircuitSlot() && isCircuitSlotEnabled()) {
+        if (isCircuitSlotEnabled()) {
             configuratorPanel.attachConfigurators(new CircuitFancyConfigurator(
                     MEPatternBufferPartMachine.this));
         }

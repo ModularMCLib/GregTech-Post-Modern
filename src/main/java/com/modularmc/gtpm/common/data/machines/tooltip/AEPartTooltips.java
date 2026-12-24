@@ -3,7 +3,6 @@ package com.modularmc.gtpm.common.data.machines.tooltip;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
-import com.modularmc.gtpm.integration.ae2.machine.MEHatchPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEInputBusPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 
@@ -61,7 +60,7 @@ public final class AEPartTooltips {
             .include(PartTooltips.FLUID_INPUT)
             .line(TipRole.FEATURE, text.line(lang -> lang.source("Uses fluids directly from ME storage")
                     .translation(MinecraftLocale.ZH_CN, "直接使用 ME 网络储存的流体")))
-            .line(TipRole.FEATURE, STOCKING_SLOTS.component(MEHatchPartMachine.CONFIG_SIZE))
+            .line(TipRole.FEATURE, STOCKING_SLOTS.component(MEInputBusPartMachine.CONFIG_SIZE))
             .line(TipRole.FEATURE,
                     text.line(lang -> lang.source("Auto-pull selects matching fluids with the largest ME stocks")
                             .translation(MinecraftLocale.ZH_CN, "自动拉取优先配置 ME 网络中库存最多且符合筛选条件的流体")))
@@ -74,7 +73,7 @@ public final class AEPartTooltips {
     public static final TipSpec PATTERN_BUFFER = REGISTRATE.tips("me_pattern_buffer", (tips, text) -> tips
             .line(TipRole.STAT, text.line(lang -> lang.source("§6Pattern capacity: %s")
                     .translation(MinecraftLocale.ZH_CN, "§6样板容量：%s"),
-                    TipSpec.count(MEPatternBufferPartMachine.MAX_PATTERN_COUNT)))
+                    TipSpec.count(MEPatternBufferPartMachine.STANDARD_PATTERN_COUNT)))
             .line(TipRole.HEADING, text.line(lang -> lang.source("Pattern Supply")
                     .translation(MinecraftLocale.ZH_CN, "提供样板")))
             .line(TipRole.FEATURE, text.line(lang -> lang.source("Stores AE2 crafting patterns for multiblocks")

@@ -1,10 +1,10 @@
 package com.modularmc.gtpm.integration.ae2.machine.trait;
 
 import com.modularmc.gtpm.api.capability.recipe.*;
-import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.BulkRecipeInput;
 import com.modularmc.gtpm.api.recipe.handler.PatternInput;
@@ -12,14 +12,17 @@ import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine.InternalSlot;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferProxyPartMachine;
+import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -54,13 +57,13 @@ public final class InternalSlotRecipeHandler {
 
     private static final class SlotPort extends RecipeHandlerList implements PatternInput {
 
-        private final MetaMachine entry;
+        private final MEPatternPartMachine entry;
         private final MEPatternBufferPartMachine buffer;
         private final int index;
         private final SlotItemRecipeHandler item;
         private final SlotFluidRecipeHandler fluid;
 
-        private SlotPort(MetaMachine entry, MEPatternBufferPartMachine buffer, int index,
+        private SlotPort(MEPatternPartMachine entry, MEPatternBufferPartMachine buffer, int index,
                          SlotItemRecipeHandler item, SlotFluidRecipeHandler fluid) {
             super(IO.IN);
             this.entry = entry;
@@ -68,7 +71,9 @@ public final class InternalSlotRecipeHandler {
             this.index = index;
             this.item = item;
             this.fluid = fluid;
-            addHandlers(item, fluid, buffer.getCircuitInventory(), buffer.getShareInventory(), buffer.getShareTank());
+            addHandlers(item, fluid, buffer.getSlotItems()[index], buffer.getSlotFluids()[index],
+                    buffer.getSlotCircuits()[index], buffer.getCircuitInventory(), buffer.getShareInventory(),
+                    buffer.getShareTank());
         }
 
         @Override
@@ -100,6 +105,21 @@ public final class InternalSlotRecipeHandler {
         public boolean available() {
             return !entry.isRemoved() && !buffer.isRemoved() &&
                     (entry == buffer || ((MEPatternBufferProxyPartMachine) entry).isLinkedTo(buffer));
+        }
+
+        @Override
+        public boolean enabled() {
+            return item.slot.enabled();
+        }
+
+        @Override
+        public @Nullable GTRecipeType recipeType() {
+            return buffer.slotMode(index, entry);
+        }
+
+        @Override
+        public @Nullable ResourceLocation lockedRecipe() {
+            return buffer.routeRecipe(index, entry);
         }
 
         @Override

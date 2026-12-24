@@ -21,6 +21,9 @@ public interface IGridConnectedMachine extends IMachineFeature, IGridConnectedBl
      */
     boolean isOnline();
 
+    /** Runs on the server only while the powered node has pending work. */
+    void autoIO();
+
     void setOnline(boolean online);
 
     /**
