@@ -1097,8 +1097,8 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面风格"))
         public String uiStyle = "gtpm:ore";
         @Configurable
-        @Configurable.Comment({ "Registered machine UI palette ID, independent of uiStyle.",
-                "Built-ins: gtpm:light (default), gtpm:dark." })
+        @Configurable.Comment({ "Palette ID for uiStyle. Unsupported IDs use the selected style's default palette.",
+                "For gtpm:ore: gtpm:light (default), gtpm:dark." })
         @Trans(source = "uiPalette",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面配色"))
         public String uiPalette = "gtpm:light";

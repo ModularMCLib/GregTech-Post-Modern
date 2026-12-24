@@ -16,7 +16,7 @@ import java.util.Objects;
 /**
  * Artwork for the existing machine layout. Register an immutable implementation during
  * {@link MachineUIStyles.RegisterEvent}. Overrides may replace just the sprites they own.
- * Texture choices are resolved once per style and palette at client setup. Do not use world state,
+ * Texture choices are resolved only for palettes registered for this style at client setup. Do not use world state,
  * issue draw calls or change registration from a callback. All parameters and results are non-null.
  */
 @NullMarked

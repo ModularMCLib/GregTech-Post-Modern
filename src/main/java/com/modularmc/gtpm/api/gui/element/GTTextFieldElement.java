@@ -58,11 +58,11 @@ public class GTTextFieldElement extends TextField {
         };
         field.getLayout().paddingHorizontal(4).paddingTop(3);
         if (LDLib2.isRemote()) {
-            var artwork = MachineUIStyles.style();
-            var palette = MachineUIStyles.palette();
-            field.getStyle().backgroundTexture(artwork.fieldBackground(palette));
-            field.textFieldStyle(style -> style.fontSize(9).textColor(-1).textShadow(true)
-                    .errorColor(0xFFFF7777).focusOverlay(artwork.fieldFocus(palette)));
+            MachineUIStyles.withStyle((artwork, palette) -> {
+                field.getStyle().backgroundTexture(artwork.fieldBackground(palette));
+                field.textFieldStyle(style -> style.fontSize(9).textColor(-1).textShadow(true)
+                        .errorColor(0xFFFF7777).focusOverlay(artwork.fieldFocus(palette)));
+            });
         }
         return field;
     }
