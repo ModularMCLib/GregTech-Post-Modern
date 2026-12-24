@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconType;
 import com.modularmc.gtpm.api.data.worldgen.ores.GeneratedVeinMetadata;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.map.GroupingMapRenderer;
+import com.modularmc.gtpm.integration.map.layer.builtin.OreRenderLayer;
 
 import com.modularmc.mmclutils.utils.ColorUtils;
 
@@ -85,7 +86,7 @@ public class OreVeinElementRenderer extends
 
         Material firstMaterial = vein.definition().value().veinGenerator().getAllMaterials().getFirst();
         int materialARGB = firstMaterial.getMaterialARGB();
-        float[] colors = ColorUtils.rgb(materialARGB);
+        float[] colors = ColorUtils.rgb(OreRenderLayer.applyDepletionTint(vein, materialARGB));
         RenderSystem.setShaderColor(1, 1, 1, 1);
 
         ResourceLocation oreTexture = MaterialIconType.rawOre.getItemTexturePath(firstMaterial.getMaterialIconSet(),
@@ -100,7 +101,7 @@ public class OreVeinElementRenderer extends
         oreTexture = MaterialIconType.rawOre.getItemTexturePath(firstMaterial.getMaterialIconSet(), "secondary", true);
         if (oreTexture != null) {
             int materialSecondaryARGB = firstMaterial.getMaterialSecondaryARGB();
-            colors = ColorUtils.rgb(materialSecondaryARGB);
+            colors = ColorUtils.rgb(OreRenderLayer.applyDepletionTint(vein, materialSecondaryARGB));
             var oreSprite = Minecraft.getInstance()
                     .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                     .apply(oreTexture);

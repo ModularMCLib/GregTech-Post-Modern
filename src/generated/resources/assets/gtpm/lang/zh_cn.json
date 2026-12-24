@@ -1739,6 +1739,7 @@
     "block.gtpm.zpm_transformer_4a": "§c零点压§r高流变压器（§cZPM§r）",
     "block.gtpm.zpm_wiremill": "§c精英线材轧机 III§r",
     "block.gtpm.zpm_world_accelerator": "§c精英世界加速器 III§r",
+    "button.gtpm.clear_depleted.name": "取消枯竭标记",
     "button.gtpm.mark_as_depleted.name": "标记为枯竭",
     "button.gtpm.toggle_waypoint.name": "切换路径点",
     "command.gtpm.cape.failure.does_not_exist": "披风%s不存在",

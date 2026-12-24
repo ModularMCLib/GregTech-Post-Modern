@@ -45,6 +45,9 @@ import java.util.List;
                        @Variant(id = "mark_as_depleted.name",
                                 source = "Mark as Depleted",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "标记为枯竭")),
+                       @Variant(id = "clear_depleted.name",
+                                source = "Clear Depleted Mark",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "取消枯竭标记")),
                        @Variant(id = "toggle_waypoint.name",
                                 source = "Toggle Waypoint",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换路径点")),
@@ -102,7 +105,8 @@ public class OreVeinIcon implements MapIcon {
         if (veinMetadata.depleted()) {
             title.append(" (").append(Component.translatable("gtpm.minimap.ore_vein.depleted")).append(")");
         }
-        var markDepleted = new ContextMenuItem(Component.translatable("button.gtpm.mark_as_depleted.name"),
+        var markDepleted = new ContextMenuItem(
+                Component.translatable(OreRenderLayer.getDepletionActionKey(veinMetadata)),
                 Icons.REMOVE,
                 b -> veinMetadata.depleted(!veinMetadata.depleted()));
         var material = getMaterial();
@@ -171,7 +175,7 @@ public class OreVeinIcon implements MapIcon {
         var iconSize = GTPMConfigHolder.INSTANCE.compat.minimap.oreIconSize;
         var material = getMaterial();
         var color = material.isNull() ? 0xFFFFFFFF : material.getMaterialARGB();
-        var colors = ColorUtils.rgb(color);
+        var colors = ColorUtils.rgb(OreRenderLayer.applyDepletionTint(veinMetadata, color));
         RenderSystem.setShaderColor(1, 1, 1, 1);
 
         var iconSet = material.isNull() ? MaterialIconSet.METALLIC : material.getMaterialIconSet();
@@ -186,7 +190,7 @@ public class OreVeinIcon implements MapIcon {
         oreTexture = MaterialIconType.rawOre.getItemTexturePath(iconSet, "secondary", true);
         if (oreTexture != null) {
             var materialSecondaryARGB = material.isNull() ? 0xFFFFFFFF : material.getMaterialSecondaryARGB();
-            colors = ColorUtils.rgb(materialSecondaryARGB);
+            colors = ColorUtils.rgb(OreRenderLayer.applyDepletionTint(veinMetadata, materialSecondaryARGB));
             var oreSprite = Minecraft.getInstance()
                     .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                     .apply(oreTexture);

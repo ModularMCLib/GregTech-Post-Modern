@@ -1739,6 +1739,7 @@
     "block.gtpm.zpm_transformer_4a": "§cZPM Voltage§r Hi-Amp (4x) Transformer",
     "block.gtpm.zpm_wiremill": "§cElite Wiremill III§r",
     "block.gtpm.zpm_world_accelerator": "§cElite World Accelerator III§r",
+    "button.gtpm.clear_depleted.name": "Clear Depleted Mark",
     "button.gtpm.mark_as_depleted.name": "Mark as Depleted",
     "button.gtpm.toggle_waypoint.name": "Toggle Waypoint",
     "command.gtpm.cape.failure.does_not_exist": "Cape %s does not exist",

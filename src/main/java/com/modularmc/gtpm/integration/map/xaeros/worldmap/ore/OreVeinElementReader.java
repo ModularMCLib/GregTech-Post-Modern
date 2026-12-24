@@ -102,14 +102,14 @@ public class OreVeinElementReader extends
                 element.onMouseSelect();
             }
         });
-        rightClickOptions
-                .add((new RightClickOption("button.gtpm.mark_as_depleted.name", rightClickOptions.size(), target) {
+        String depletionKey = OreRenderLayer.getDepletionActionKey(element.getVein());
+        rightClickOptions.add(new RightClickOption(depletionKey, rightClickOptions.size(), target) {
 
-                    @Override
-                    public void onAction(Screen screen) {
-                        element.toggleDepleted();
-                    }
-                }));
+            @Override
+            public void onAction(Screen screen) {
+                element.toggleDepleted();
+            }
+        });
         return rightClickOptions;
     }
 
