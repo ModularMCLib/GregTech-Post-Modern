@@ -72,7 +72,11 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                 if (!brew.isIngredient(item)) continue;
                 var from = BREW_INGREDIENTS.apply(brew);
                 for (var fluid : fluids) {
-                    if (from.test(fluid)) return forgePotionRecipe(brew, from);
+                    if (!from.test(fluid)) continue;
+                    var to = PotionFluidHelper.getFluidFromPotionItem(brew.getOutput(),
+                            PotionFluidHelper.MB_PER_RECIPE);
+                    if (!to.isEmpty()) return forgePotionRecipe(brew, from, to);
+                    break;
                 }
                 break;
             }
@@ -86,17 +90,10 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                 Objects.equals(fromFluid.getComponents(), fluidStack.getComponents());
     }
 
-    private static @NotNull GTRecipe forgePotionRecipe(BrewingRecipe brew, SizedFluidIngredient fromFluid) {
-        FluidStack toFluid = PotionFluidHelper.getFluidFromPotionItem(brew.getOutput(),
-                PotionFluidHelper.MB_PER_RECIPE);
-        String name;
-        PotionContents output = brew.getOutput().get(DataComponents.POTION_CONTENTS);
-        if (output != PotionContents.EMPTY) {
-            name = Potion.getName(output.potion(), "");
-        } else {
-            name = toFluid.getFluid().builtInRegistryHolder().key().location().getPath();
-        }
-
+    private static @NotNull GTRecipe forgePotionRecipe(BrewingRecipe brew, SizedFluidIngredient fromFluid,
+                                                       FluidStack toFluid) {
+        PotionContents output = brew.getOutput().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        String name = Potion.getName(output.potion(), "");
         return GTRecipeTypes.BREWING_RECIPES.recipeBuilder("potion_forge_" + name)
                 .inputItems(brew.getIngredient())
                 .inputFluids(fromFluid)
@@ -141,8 +138,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
         }
 
         for (IBrewingRecipe brewingRecipe : getPotionBrewing().getRecipes()) {
-            if (!(brewingRecipe instanceof BrewingRecipe impl) ||
-                    !impl.getOutput().has(DataComponents.POTION_CONTENTS)) {
+            if (!(brewingRecipe instanceof BrewingRecipe impl)) {
                 continue;
             }
 
@@ -150,6 +146,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                     PotionFluidHelper.MB_PER_RECIPE);
             FluidStack toFluid = PotionFluidHelper.getFluidFromPotionItem(impl.getOutput(),
                     PotionFluidHelper.MB_PER_RECIPE);
+            if (fromFluid.ingredient().hasNoFluids() || toFluid.isEmpty()) continue;
 
             String name = toFluid.getFluid().builtInRegistryHolder().key().location().getPath();
 
