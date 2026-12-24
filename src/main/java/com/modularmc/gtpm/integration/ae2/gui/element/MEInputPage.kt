@@ -21,6 +21,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.material.Fluids
@@ -124,8 +125,8 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 	}
 
 	private fun tags(key: AEKey) = when (key) {
-		is AEItemKey -> key.item.builtInRegistryHolder().tags().map { it.location() }
-		is AEFluidKey -> key.fluid.builtInRegistryHolder().tags().map { it.location() }
+		is AEItemKey -> BuiltInRegistries.ITEM.wrapAsHolder(key.item).tags().map { it.location() }
+		is AEFluidKey -> BuiltInRegistries.FLUID.wrapAsHolder(key.fluid).tags().map { it.location() }
 		else -> error("Unexpected ME input key type: ${key.javaClass.name}")
 	}
 

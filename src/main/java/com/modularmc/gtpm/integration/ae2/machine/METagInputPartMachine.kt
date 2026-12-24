@@ -75,8 +75,8 @@ abstract class METagInputPartMachine protected constructor(info: BlockEntityCrea
 		private fun matches(key: AEKey, tag: String): Boolean {
 			val id = ResourceLocation.tryParse(tag) ?: return false
 			return when (key) {
-				is AEItemKey -> key.item.builtInRegistryHolder().`is`(TagKey.create(Registries.ITEM, id))
-				is AEFluidKey -> key.fluid.builtInRegistryHolder().`is`(TagKey.create(Registries.FLUID, id))
+				is AEItemKey -> key.isTagged(TagKey.create(Registries.ITEM, id))
+				is AEFluidKey -> key.isTagged(TagKey.create(Registries.FLUID, id))
 				else -> false
 			}
 		}
