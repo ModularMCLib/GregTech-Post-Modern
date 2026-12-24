@@ -113,7 +113,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 	}
 
 	init {
-		enabled.setActive(hasPattern)
+		enabled.setDisplay(hasPattern)
 		lock.setActive(hasPattern)
 		addChildren(enabled, field, lock)
 		place(GTItemSlotElement(), 8, 4, 18, 18) {
