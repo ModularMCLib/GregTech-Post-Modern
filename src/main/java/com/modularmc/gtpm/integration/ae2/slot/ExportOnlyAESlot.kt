@@ -21,7 +21,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import java.util.Optional
 import kotlin.math.min
 
-/** A configured ME input with a target and its currently visible stock. */
+/** 保存目标配置和当前可用库存的 ME 输入槽。 */
 abstract class ExportOnlyAESlot(@JvmField protected var config: GenericStack?, @JvmField protected var stock: GenericStack?) : IConfigurableSlot {
 	constructor() : this(null, null)
 
@@ -62,7 +62,7 @@ abstract class ExportOnlyAESlot(@JvmField protected var config: GenericStack?, @
 		return if (wanted.amount() < held.amount()) copy(held, held.amount() - wanted.amount()) else null
 	}
 
-	/** Debits local stock. Stocking slots override this to debit the live network instead. */
+	/** 从本地库存扣料。库存输入槽覆写此方法，直接从 ME 网络扣料。 */
 	protected open fun extractAmount(amount: Long, simulate: Boolean): Long {
 		val held = stock ?: return 0
 		val taken = min(amount, held.amount())
@@ -94,7 +94,7 @@ abstract class ExportOnlyAESlot(@JvmField protected var config: GenericStack?, @
 			)
 		}
 
-		/** Replaces a complete decoded slot state before notifying its listener. */
+		/** 先更新解码后的完整槽位状态，再通知监听器。 */
 		@JvmStatic
 		fun <T : ExportOnlyAESlot> codec(context: Context<T>): Codec<T> = RecordCodecBuilder.create { instance ->
 			instance.group(
@@ -113,7 +113,7 @@ abstract class ExportOnlyAESlot(@JvmField protected var config: GenericStack?, @
 			}
 		}
 
-		/** Tracks amounts already reserved by earlier simulated ingredients in the same call. */
+		/** 记录同一次模拟中前面的配方输入已经预留的数量。 */
 		@JvmStatic
 		fun extractBulk(inventory: Array<out ExportOnlyAESlot>, demands: List<Content>, simulate: Boolean): List<Content> {
 			val reserved = if (simulate && demands.size > 1) LongArray(inventory.size) else null

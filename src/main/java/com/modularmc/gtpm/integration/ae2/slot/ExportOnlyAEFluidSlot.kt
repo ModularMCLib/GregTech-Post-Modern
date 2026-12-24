@@ -44,7 +44,7 @@ open class ExportOnlyAEFluidSlot :
 	override fun getFluidAmount(): Int = MathUtils.saturatedCast(stock?.amount() ?: 0L)
 
 	override fun getCapacity(): Int {
-		// Its capacity is always 0.
+		// 这个槽的容量始终为 0。
 		return 0
 	}
 

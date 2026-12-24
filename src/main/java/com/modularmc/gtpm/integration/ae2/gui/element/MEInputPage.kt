@@ -41,7 +41,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.lwjgl.glfw.GLFW
 
-/** Shows the marked resource above its live stock, with editors scoped to one mark. */
+/** 上排显示标记，下排显示实际库存。编辑器只操作选中的标记。 */
 @TransVariants(
 	keyPrefix = "gtpm.gui.me_input",
 	value = [

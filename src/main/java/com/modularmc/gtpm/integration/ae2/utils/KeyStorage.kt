@@ -17,7 +17,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
-/** Ordered ME contents shared directly by the machine and its UI.  */
+/** 机器和界面共用的有序 ME 缓存。*/
 open class KeyStorage :
 	Iterable<Object2LongMap.Entry<AEKey>>,
 	ISyncManaged {
@@ -61,8 +61,8 @@ open class KeyStorage :
 	}
 
 	/**
-	 * Settles a positive recipe output on this buffer. Only the excess of this key is discarded.
-	 * Returns the discarded amount so delivery never retries it on another bus.
+	 * 接收数量为正的配方产出。超过容量时仅丢弃该键的超出部分。
+	 * 返回丢弃量，避免输出逻辑把这部分产物重试到其他总线。
 	 */
 	fun addOutput(key: AEKey, amount: Long): Long {
 		require(amount > 0) { "Output amount must be positive" }

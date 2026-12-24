@@ -35,7 +35,7 @@ open class ExportOnlyAEItemSlot :
 	override fun getSlots(): Int = 1
 
 	override fun setStackInSlot(slot: Int, stack: ItemStack) {
-		// NO-OP
+		// 只读槽位，不接受这一操作。
 	}
 
 	override fun getStackInSlot(slot: Int): ItemStack = if (slot == 0) stock?.let(AEUtil::toItemStack) ?: ItemStack.EMPTY else ItemStack.EMPTY
