@@ -8,11 +8,19 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import journeymap.api.client.impl.OptionsDisplayFactory;
 import journeymap.api.v2.client.IClientAPI;
-import journeymap.api.v2.client.option.BooleanOption;
-import journeymap.api.v2.client.option.OptionCategory;
+import journeymap.api.v2.common.option.BooleanOption;
+import journeymap.api.v2.common.option.OptionCategory;
+import journeymap.api.v2.common.option.OptionsRegistry;
+import journeymap.client.properties.AddonProperties;
+import journeymap.client.properties.ClientCategory;
+import journeymap.common.properties.catagory.Category;
+import journeymap.common.properties.config.BooleanField;
+import journeymap.common.properties.config.ConfigField;
 
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Trans(key = "gtpm.journeymap.options.layers",
@@ -30,47 +38,71 @@ import java.util.Map;
                                 source = "Show Ore Veins",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示矿脉")),
                })
-@SuppressWarnings("removal") // The supported JourneyMap runtime ships the client option classes.
 public class JourneymapOptions {
 
-    private final Map<String, BooleanOption> layerOptions = new HashMap<>();
+    private final Map<String, BooleanOption> layerOptions = new Object2ObjectArrayMap<>(2);
+    private final AddonProperties properties = new AddonProperties();
 
     public JourneymapOptions() {
-        final String prefix = "gtpm.journeymap.options.layers.";
-        final OptionCategory category = new OptionCategory(GTPM.MOD_ID, "gtpm.journeymap.options.layers");
+        var category = new OptionCategory(GTPM.MOD_ID, "gtpm.journeymap.options.layers");
+        String categoryId = GTPM.MOD_ID + ':' + category.getLabel();
+        var displayCategory = ClientCategory.valueOf(categoryId);
+        if (displayCategory == null) {
+            displayCategory = ClientCategory.create(categoryId, category.getLabel(), category.getToolTip());
+        }
+        Map<String, ConfigField<?>> fields = new Object2ObjectArrayMap<>(2);
+        for (String name : List.of("ore_veins", "bedrock_fluids")) {
+            var option = new ClientLayerOption(category, displayCategory, name);
+            layerOptions.put(name, option);
+            fields.put(name, option.field);
 
-        final BooleanOption oreLayer = new BooleanOption(category, "ore_veins", prefix + "ore_veins", false);
-        layerOptions.put(oreLayer.getFieldName(), oreLayer);
-        final BooleanOption fluidLayer = new BooleanOption(category, "bedrock_fluids", prefix + "bedrock_fluids",
-                false);
-        layerOptions.put(fluidLayer.getFieldName(), fluidLayer);
+            // Keep client layer settings out of the integrated server's add-on configuration.
+            OptionsRegistry.OPTION_REGISTRY.get(GTPM.MOD_ID).remove(name, option);
+        }
+        OptionsRegistry.OPTION_REGISTRY.computeIfPresent(GTPM.MOD_ID, (id, opts) -> opts.isEmpty() ? null : opts);
+        properties.setName(GTPM.MOD_ID);
+        properties.setFieldMap(fields);
+        OptionsDisplayFactory.register(GTPM.MOD_ID, fields);
+        OptionsDisplayFactory.register(GTPM.MOD_ID, properties);
+        properties.load();
     }
 
     public boolean showLayer(String name) {
-        return layerOptions.get(name).get();
+        var option = layerOptions.get(name);
+        return option != null && option.get();
     }
 
     public void toggleLayer(String name, boolean active) {
-        layerOptions.get(name).set(active);
-        if (!active) {
-            JourneymapRenderer.getMarkers().forEach((id, marker) -> {
-                if (id.split("@")[0].equals(name)) {
-                    IClientAPI api = JourneyMapPlugin.getJmApi();
-                    api.remove(marker);
-                }
-            });
-        } else {
-            JourneymapRenderer.getMarkers().forEach((id, marker) -> {
-                if (id.split("@")[0].equals(name)) {
-                    try {
-                        IClientAPI api = JourneyMapPlugin.getJmApi();
-                        api.show(marker);
-                    } catch (Exception e) {
-                        // It never actually throws anything...
-                        GTPM.LOGGER.error("Failed to enable marker with name {}", name, e);
-                    }
-                }
-            });
+        var option = layerOptions.get(name);
+        if (option == null) return;
+        if (option.get() != active) {
+            option.set(active);
+            properties.save();
+        }
+        IClientAPI api = JourneyMapPlugin.getJmApi();
+        String prefix = name + '@';
+        JourneymapRenderer.getMarkers().forEach((id, m) -> {
+            if (!id.startsWith(prefix)) return;
+            if (!active) {
+                api.remove(m);
+                return;
+            }
+            try {
+                api.show(m);
+            } catch (Exception e) {
+                GTPM.LOGGER.error("Failed to enable marker with name {}", id, e);
+            }
+        });
+    }
+
+    private static final class ClientLayerOption extends BooleanOption {
+
+        private final BooleanField field;
+
+        private ClientLayerOption(OptionCategory category, Category displayCategory, String name) {
+            super(category, name, category.getLabel() + '.' + name, false);
+            field = new BooleanField(displayCategory, getLabel(), getDefaultValue(), getSortOrder());
+            config = field;
         }
     }
 }

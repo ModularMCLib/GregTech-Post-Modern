@@ -19,7 +19,7 @@ public class JourneymapWaypointHandler implements IWaypointHandler {
 
     @Override
     public void setWaypoint(String key, String name, int color, ResourceKey<Level> dim, int x, int y, int z) {
-        Waypoint waypoint = WaypointFactory.createClientWaypoint(GTPM.MOD_ID, new BlockPos(x, y, z),
+        Waypoint waypoint = WaypointFactory.createWaypoint(GTPM.MOD_ID, new BlockPos(x, y, z),
                 name, dim, true);
         waypoint.setColor(color);
         waypoints.put(key, waypoint);
