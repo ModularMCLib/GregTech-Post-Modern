@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.SteamTexture;
+import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTDualProgressElement;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
@@ -32,9 +33,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
-import com.lowdragmc.lowdraglib2.gui.ui.layout.LayoutProperties;
-import com.lowdragmc.lowdraglib2.gui.ui.style.StyleValue;
-import com.lowdragmc.lowdraglib2.gui.ui.style.Stylesheet;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponentMap;
@@ -44,7 +42,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 
 import com.google.common.collect.Table;
 import dev.emi.emi.api.EmiApi;
-import dev.vfyjxf.taffy.style.TaffyDimension;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectArrayMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectMap;
@@ -56,8 +53,6 @@ import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -272,48 +267,8 @@ public class GTRecipeTypeUI {
      * Reads the fixed pixel dimensions declared by a recipe XML document.
      */
     public static RecipeUISize getRecipeUISize(Document document) {
-        Element root = getRoot(document);
-        var properties = Stylesheet.parseStyleValues(root.getAttribute("style"));
-        return new RecipeUISize(
-                fixedRecipeUISize(getDimension(properties.get(LayoutProperties.WIDTH)), "width"),
-                fixedRecipeUISize(getDimension(properties.get(LayoutProperties.HEIGHT)), "height"));
-    }
-
-    @Nullable
-    private static TaffyDimension getDimension(@Nullable StyleValue<?> styleValue) {
-        if (styleValue != null && styleValue.compute() instanceof TaffyDimension dimension) {
-            return dimension;
-        }
-        return null;
-    }
-
-    private static Element getRoot(Document document) {
-        Element documentRoot = document.getDocumentElement();
-        if (documentRoot == null) {
-            throw new IllegalArgumentException("LDLib2 recipe UI XML does not contain a document root");
-        }
-        Element root = null;
-        for (Node child = documentRoot.getFirstChild(); child != null; child = child.getNextSibling()) {
-            if (child instanceof Element element && element.getTagName().equals("root")) {
-                if (root != null) {
-                    throw new IllegalArgumentException(
-                            "LDLib2 recipe UI XML contains more than one direct root element");
-                }
-                root = element;
-            }
-        }
-        if (root == null) {
-            throw new IllegalArgumentException("LDLib2 recipe UI XML does not contain a direct root element");
-        }
-        return root;
-    }
-
-    private static int fixedRecipeUISize(TaffyDimension dimension, String axis) {
-        if (dimension == null || !dimension.isLength()) {
-            GTPM.LOGGER.error("LDLib2 recipe UI {} must use a fixed pixel size, got {}", axis, dimension);
-            throw new IllegalArgumentException("LDLib2 recipe UI " + axis + " must use a fixed pixel size");
-        }
-        return Math.round(dimension.getValue());
+        var size = UITemplate.getRootSize(document);
+        return new RecipeUISize(size.width(), size.height());
     }
 
     private UI createDefaultUI(boolean isSteam, boolean isHighPressure) {
@@ -322,34 +277,15 @@ public class GTRecipeTypeUI {
         var maxWidth = Math.max(inputs.width(), outputs.width());
         var width = 2 * maxWidth + 40;
         var height = Math.max(inputs.height(), outputs.height());
-        var root = new UIElement();
-        root.layout(layout -> {
-            layout.width(width);
-            layout.height(height);
-            layout.positionType(TaffyPosition.ABSOLUTE);
-        });
-
-        inputs.element().layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.left((maxWidth - inputs.width()) / 2f);
-            layout.top((height - inputs.height()) / 2f);
-        });
-        outputs.element().layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.left(maxWidth + 40 + (maxWidth - outputs.width()) / 2f);
-            layout.top((height - outputs.height()) / 2f);
-        });
+        var root = UITemplate.setBounds(new UIElement(), 0, 0, width, height);
+        UITemplate.setBounds(inputs.element(), (maxWidth - inputs.width()) / 2, (height - inputs.height()) / 2,
+                inputs.width(), inputs.height());
+        UITemplate.setBounds(outputs.element(), maxWidth + 40 + (maxWidth - outputs.width()) / 2,
+                (height - outputs.height()) / 2, outputs.width(), outputs.height());
         root.addChildren(inputs.element(), outputs.element());
 
-        var progress = new GTProgressBarElement();
+        var progress = UITemplate.setBounds(new GTProgressBarElement(), maxWidth + 10, height / 2 - 10, 20, 20);
         progress.setId("progress");
-        progress.layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.left(maxWidth + 10);
-            layout.top(height / 2f - 10);
-            layout.width(20);
-            layout.height(20);
-        });
         configureProgressTexture(progress, isSteam, isHighPressure);
         root.addChild(progress);
         return UI.of(root);
@@ -415,10 +351,7 @@ public class GTRecipeTypeUI {
             layout.widthPercent(100);
             layout.heightPercent(100);
         });
-        button.buttonStyle(style -> style
-                .baseTexture(IGuiTexture.EMPTY)
-                .hoverTexture(IGuiTexture.EMPTY)
-                .pressedTexture(IGuiTexture.EMPTY));
+        button.setButtonTexture(IGuiTexture.EMPTY);
         button.setOnClick(event -> showRecipeViewerCategory());
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
                 List.of(Component.translatable("gtpm.recipe_type.show_recipes")), null, null, null));
@@ -503,11 +436,6 @@ public class GTRecipeTypeUI {
         int width = maxCount * 18 + 8;
         int height = totalR * 18 + 8;
         UIElement group = new UIElement();
-        group.layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.width(width);
-            layout.height(height);
-        });
         int index = 0;
         for (var entry : map.object2IntEntrySet()) {
             RecipeCapability<?> cap = entry.getKey();
@@ -523,13 +451,7 @@ public class GTRecipeTypeUI {
                 }
                 int slotX = (index % 3) * 18 + 4;
                 int slotY = (index / 3) * 18 + 4;
-                slot.layout(layout -> {
-                    layout.positionType(TaffyPosition.ABSOLUTE);
-                    layout.left(slotX);
-                    layout.top(slotY);
-                    layout.width(18);
-                    layout.height(18);
-                });
+                UITemplate.setBounds(slot, slotX, slotY, 18, 18);
                 setSlotBackground(slot,
                         getOverlaysForSlot(isOutputs, cap, slotIndex == capCount - 1, isSteam, isHighPressure));
                 slot.setId(cap.slotName(isOutputs ? IO.OUT : IO.IN, slotIndex));
@@ -577,7 +499,7 @@ public class GTRecipeTypeUI {
         } else if (element instanceof GTFluidSlotElement tank) {
             tank.setBackgroundTexture(texture);
         } else {
-            element.getStyle().backgroundTexture(texture);
+            UITemplate.setBackgroundTexture(element, texture);
         }
     }
 

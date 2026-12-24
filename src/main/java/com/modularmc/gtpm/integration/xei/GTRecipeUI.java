@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.data.DimensionMarker;
 import com.modularmc.gtpm.api.gui.GuiTextures;
+import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
@@ -228,14 +229,8 @@ public final class GTRecipeUI {
         }
 
         private UI createUI() {
-            root = new UIElement();
-            root.style(style -> style.backgroundTexture(GuiTextures.colorRect(
-                    MachineUIStyles.palette().recipeBackground())));
-            root.layout(layout -> {
-                layout.positionType(TaffyPosition.ABSOLUTE);
-                layout.width(rootSize.width());
-                layout.height(rootSize.height());
-            });
+            root = UITemplate.setBounds(new UIElement(), 0, 0, rootSize.width(), rootSize.height());
+            UITemplate.setBackgroundTexture(root, GuiTextures.colorRect(MachineUIStyles.palette().recipeBackground()));
 
             UI template = createRecipeContent();
             attachRecipeContent(template.rootElement);
@@ -314,14 +309,7 @@ public final class GTRecipeUI {
             voltageTextWidget = createLabel(tierText(tier), x, y, rootSize.width() - x);
             root.addChild(voltageTextWidget);
 
-            voltageClickArea = new UIElement();
-            voltageClickArea.layout(layout -> {
-                layout.positionType(TaffyPosition.ABSOLUTE);
-                layout.left(x);
-                layout.top(y);
-                layout.width(rootSize.width() - x);
-                layout.height(LINE_HEIGHT);
-            });
+            voltageClickArea = UITemplate.setBounds(new UIElement(), x, y, rootSize.width() - x, LINE_HEIGHT);
             voltageClickArea.addEventListener(UIEvents.MOUSE_DOWN, this::setRecipeOC);
             voltageClickArea.addEventListener(UIEvents.HOVER_TOOLTIPS,
                     event -> event.hoverTooltips = new HoverTooltips(getVoltageTierTooltips(), null, null, null));
@@ -472,13 +460,7 @@ public final class GTRecipeUI {
         CustomItemStackHandler handler = new CustomItemStackHandler(1);
         GTItemSlotElement slot = new GTItemSlotElement(handler, 0);
         handler.setStackInSlot(0, icon);
-        slot.layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.left(rootSize.width() - 44);
-            layout.top(rootSize.height() - 32);
-            layout.width(18);
-            layout.height(18);
-        });
+        UITemplate.setBounds(slot, rootSize.width() - 44, rootSize.height() - 32, 18, 18);
         slot.setCanTakeItems(false);
         slot.setCanPutItems(false);
         slot.setIngredientIO(GTXEIHelper.input());
@@ -493,10 +475,10 @@ public final class GTRecipeUI {
     }
 
     private static GTLabelElement createLabel(Component text, int x, int y, int width) {
-        GTLabelElement label = new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text);
-        label.textStyle(style -> style.textWrap(TextWrap.NONE).textColor(MachineUIStyles.palette().textColor())
-                .textShadow(false));
-        return label;
+        return new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text)
+                .setTextWrap(TextWrap.NONE)
+                .setTextColor(MachineUIStyles.palette().textColor())
+                .setTextShadow(false);
     }
 
     private static int getVoltageXOffset(int tier, int width) {
