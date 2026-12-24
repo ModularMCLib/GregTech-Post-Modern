@@ -83,8 +83,12 @@ object FieldSyncHandler {
 		val current = field.read(holder)
 		if (value === current) return
 		if (current != null && value != null && CollectionCodecs.update(current, value)) return
-		if (current != null && field.handle.varType().isArray) {
-			require(field.handle.isAccessModeSupported(VarHandle.AccessMode.SET)) { "Sync: expected ${ReflectArray.getLength(current)} elements for ${field.fieldName}" }
+		require(field.handle.isAccessModeSupported(VarHandle.AccessMode.SET)) {
+			if (current != null && field.handle.varType().isArray) {
+				"Sync: expected ${ReflectArray.getLength(current)} elements for ${field.fieldName}"
+			} else {
+				"Sync: cannot replace final field ${field.fieldName} on ${holder.javaClass.name}"
+			}
 		}
 		field.handle.set(holder, value)
 	}
