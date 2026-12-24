@@ -4,17 +4,17 @@ import com.modularmc.gtpm.integration.map.xaeros.XaerosRenderer;
 
 import xaero.map.WorldMap;
 import xaero.map.common.config.option.WorldMapProfiledConfigOptions;
-import xaero.map.element.MapElementRenderProvider;
+import xaero.map.element.render.ElementRenderLocation;
+import xaero.map.element.render.ElementRenderProvider;
 
 import java.util.Iterator;
 
-public class OreVeinElementRenderProvider extends MapElementRenderProvider<OreVeinElement, OreVeinElementContext> {
+public class OreVeinElementRenderProvider extends ElementRenderProvider<OreVeinElement, OreVeinElementContext> {
 
     private Iterator<OreVeinElement> iterator;
 
-    public OreVeinElementRenderProvider() {}
-
-    public void begin(int location, OreVeinElementContext context) {
+    @Override
+    public void begin(ElementRenderLocation location, OreVeinElementContext context) {
         if (WorldMap.INSTANCE.getConfigs().getClientConfigManager().getEffective(
                 WorldMapProfiledConfigOptions.WAYPOINT_BACKGROUNDS)) {
             this.iterator = XaerosRenderer.oreElements.values()
@@ -28,13 +28,18 @@ public class OreVeinElementRenderProvider extends MapElementRenderProvider<OreVe
         }
     }
 
-    public boolean hasNext(int location, OreVeinElementContext context) {
+    @Override
+    public boolean hasNext(ElementRenderLocation location, OreVeinElementContext context) {
         return this.iterator != null && this.iterator.hasNext();
     }
 
-    public OreVeinElement getNext(int location, OreVeinElementContext context) {
+    @Override
+    public OreVeinElement getNext(ElementRenderLocation location, OreVeinElementContext context) {
         return this.iterator.next();
     }
 
-    public void end(int location, OreVeinElementContext context) {}
+    @Override
+    public void end(ElementRenderLocation location, OreVeinElementContext context) {
+        this.iterator = null;
+    }
 }
