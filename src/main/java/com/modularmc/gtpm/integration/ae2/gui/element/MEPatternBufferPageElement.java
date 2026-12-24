@@ -2,16 +2,19 @@ package com.modularmc.gtpm.integration.ae2.gui.element;
 
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine;
 import com.modularmc.gtpm.integration.ae2.machine.MEWildcardPatternBufferPartMachine;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -32,17 +35,16 @@ import org.lwjgl.glfw.GLFW;
 public final class MEPatternBufferPageElement extends UIElement {
 
     public static final int WIDTH = 178;
-    private static final int PER_PAGE = 54;
-    private int page;
-    private MEPatternSlotEditor editor;
-
-    public static int height(int count) {
-        return 16 + 18 * Math.ceilDiv(Math.min(PER_PAGE, count), 9);
-    }
-
     private static final int INSET = 8;
     private static final int GRID_TOP = 14;
+    private static final int COLUMNS = 9;
+    private static final int VISIBLE_ROWS = 6;
+    private static final int SLOT_SIZE = 18;
+    private static final int GRID_WIDTH = COLUMNS * SLOT_SIZE;
+    private static final int SCROLLBAR_WIDTH = 6;
     private static final int EDITOR_X = WIDTH - INSET - MEPatternBufferNameEditorElement.WIDTH;
+
+    private MEPatternSlotEditor editor;
 
     @Getter
     private final ObjectList<AEPatternViewSlotElement> patternSlots;
@@ -51,8 +53,12 @@ public final class MEPatternBufferPageElement extends UIElement {
     @Getter
     private final MEPatternBufferNameEditorElement nameEditor;
 
+    public static int height(int count) {
+        return GRID_TOP + SLOT_SIZE * Math.min(VISIBLE_ROWS, Math.ceilDiv(count, COLUMNS)) + 2;
+    }
+
     /**
-     * Builds the 9x3 pattern grid and displays the machine's synchronized network status.
+     * Builds the pattern grid and displays the machine's synchronized network status.
      */
     public MEPatternBufferPageElement(MEPatternBufferPartMachine machine, Level level, MachineUIHolder holder) {
         this(machine, level, holder, machine);
@@ -64,14 +70,16 @@ public final class MEPatternBufferPageElement extends UIElement {
         style(style -> style.overflowVisible(true));
 
         int patternSlotCount = machine.getPatternInventory().getSlots();
+        var grid = new UIElement();
+        int rows = Math.ceilDiv(patternSlotCount, COLUMNS);
         var configureHint = Component.translatable("gtpm.gui.me_pattern.edit");
         ObjectList<AEPatternViewSlotElement> slots = new ObjectArrayList<>(patternSlotCount);
         for (int index = 0; index < patternSlotCount; index++) {
             int patternIndex = index;
             AEPatternViewSlotElement slot = new AEPatternViewSlotElement(
                     machine.getPatternInventory(), patternIndex, level, () -> machine.onPatternChange(patternIndex));
-            int local = index % PER_PAGE;
-            UITemplate.setBounds(slot, INSET + local % 9 * 18, GRID_TOP + local / 9 * 18, 18, 18);
+            UITemplate.setBounds(slot, index % COLUMNS * SLOT_SIZE, index / COLUMNS * SLOT_SIZE,
+                    SLOT_SIZE, SLOT_SIZE);
             slot.getStyle().tooltips(configureHint);
             slot.setOnAddedTooltips((element, lines) -> {
                 String id = machine.recipeId(patternIndex);
@@ -87,12 +95,16 @@ public final class MEPatternBufferPageElement extends UIElement {
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
             }, true);
-            slot.setVisible(index < PER_PAGE);
-            slot.setActive(index < PER_PAGE);
             slots.add(slot);
-            addChild(slot);
+            grid.addChild(slot);
         }
         patternSlots = ObjectLists.unmodifiable(slots);
+        if (rows <= VISIBLE_ROWS) {
+            addChild(UITemplate.setBounds(grid, INSET, GRID_TOP, GRID_WIDTH, rows * SLOT_SIZE));
+        } else {
+            grid.getLayout().width(GRID_WIDTH).height(rows * SLOT_SIZE).flexShrink(0);
+            addChild(scrollingGrid(grid));
+        }
         if (machine instanceof MEWildcardPatternBufferPartMachine wildcard) addMaterials(wildcard);
 
         nameEditor = new MEPatternBufferNameEditorElement(EDITOR_X, 2, machine);
@@ -121,14 +133,30 @@ public final class MEPatternBufferPageElement extends UIElement {
                 .setTextAlignVertical(Vertical.CENTER);
         networkStatusLabel.getStyle().overflowVisible(false).tooltips(networkStatus(machine));
         addChildren(networkStatusLabel, nameEditor);
-        if (patternSlotCount > PER_PAGE) {
-            for (int direction : new int[] { -1, 1 }) {
-                var button = new GTButtonElement(direction < 0 ? 122 : 140, 0, 16, 13, GuiTextures.BUTTON,
-                        event -> changePage(direction)).setText(Component.literal(direction < 0 ? "<" : ">"));
-                button.addEventListener(UIEvents.TICK, event -> button.setVisible(!nameEditor.isEditing()));
-                addChild(button);
-            }
-        }
+    }
+
+    private static GTScrollerViewElement scrollingGrid(UIElement grid) {
+        var view = new GTScrollerViewElement(INSET, GRID_TOP, GRID_WIDTH + SCROLLBAR_WIDTH + 1,
+                VISIBLE_ROWS * SLOT_SIZE);
+        view.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
+                .verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
+                .minScrollPixel(SLOT_SIZE).maxScrollPixel(SLOT_SIZE).scrollerViewStyle(0));
+        view.verticalContainer(container -> container.getLayout().minHeight(0));
+        view.viewPort(port -> {
+            port.getLayout().paddingAll(0).minWidth(0).minHeight(0);
+            UITemplate.setBackgroundTexture(port, IGuiTexture.EMPTY);
+        });
+        view.verticalScroller(scroller -> {
+            scroller.getLayout().width(SCROLLBAR_WIDTH).marginLeft(1).flexShrink(0).gapRow(0);
+            scroller.headButton(button -> button.setDisplay(false));
+            scroller.tailButton(button -> button.setDisplay(false));
+            scroller.scrollContainer(track -> UITemplate.setBackgroundTexture(track,
+                    GuiTextures.SLIDER_BACKGROUND_VERTICAL));
+            scroller.scrollBar(thumb -> thumb.buttonStyle(style -> style.baseTexture(GuiTextures.BUTTON)
+                    .hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)));
+        });
+        view.addScrollViewChild(grid);
+        return view;
     }
 
     private void addMaterials(MEWildcardPatternBufferPartMachine wildcard) {
@@ -164,16 +192,6 @@ public final class MEPatternBufferPageElement extends UIElement {
                 event.hasHandler = true;
             }, true);
             addChild(UITemplate.setBounds(slot, INSET + pos % 9 * 18, 34 + pos / 9 * 18, 18, 18));
-        }
-    }
-
-    private void changePage(int step) {
-        if (editor != null) removeChild(editor);
-        page = Math.floorMod(page + step, Math.ceilDiv(patternSlots.size(), PER_PAGE));
-        for (int i = 0; i < patternSlots.size(); i++) {
-            boolean visible = i / PER_PAGE == page;
-            patternSlots.get(i).setVisible(visible);
-            patternSlots.get(i).setActive(visible);
         }
     }
 
