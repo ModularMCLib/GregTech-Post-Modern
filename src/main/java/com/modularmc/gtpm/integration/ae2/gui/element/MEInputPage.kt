@@ -225,7 +225,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		lines.add(Component.translatable("gtpm.gui.config_slot.remove"))
 	}
 
-	private fun amountLabel(y: Int, text: () -> Component) = object : GTLabelElement(1, y, 16, 10) {
+	private fun amountLabel(y: Int, text: () -> Component) = object : GTLabelElement(1, y, 16, 10, text()) {
 		override fun screenTick() {
 			setValue(text())
 			super.screenTick()
