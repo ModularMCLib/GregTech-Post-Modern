@@ -1,0 +1,388 @@
+package com.modularmc.gtpm.client.gui.multiblock.editor
+
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
+import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
+import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement
+import com.lowdragmc.lowdraglib2.gui.ui.utils.UIElementProvider
+import com.modularmc.gtpm.api.gui.GuiTextures
+import com.modularmc.gtpm.api.gui.UITemplate
+import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectList
+import net.minecraft.network.chat.Component
+import org.joml.Vector2f
+import java.util.*
+import java.util.function.*
+import java.util.function.Function
+import java.util.regex.Pattern
+
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.editor",
+	value = [Variant(
+		id = "new",
+		source = "+ New rule",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")]
+	), Variant(
+		id = "rule",
+		source = "Rule",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则")]
+	), Variant(
+		id = "remove",
+		source = "Remove rule",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")]
+	), Variant(
+		id = "name",
+		source = "Rule ID",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")]
+	), Variant(
+		id = "invalid_name",
+		source = "Use letters, numbers, dots, underscores or hyphens.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请用字母、数字、点、下划线或短横线填写 ID。")]
+	), Variant(
+		id = "duplicate",
+		source = "Duplicate rule ID %s",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")]
+	), Variant(
+		id = "range",
+		source = "Enter two integers between %s and %s, in ascending order.",
+		translations = [Translation(
+			locale = MinecraftLocale.ZH_CN,
+			text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。"
+		)]
+	), Variant(
+		id = "min",
+		source = "Minimum",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")]
+	), Variant(
+		id = "max",
+		source = "Maximum",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")]
+	), Variant(
+		id = "dir",
+		source = "Direction",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方向")]
+	), Variant(
+		id = "front",
+		source = "Front",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前")]
+	), Variant(
+		id = "back_dir",
+		source = "Back",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后")]
+	), Variant(
+		id = "up",
+		source = "Up",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上")]
+	), Variant(
+		id = "down",
+		source = "Down",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下")]
+	), Variant(
+		id = "left",
+		source = "Left",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左")]
+	), Variant(
+		id = "right",
+		source = "Right",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右")]
+	), Variant(
+		id = "integer",
+		source = "Enter an integer between %s and %s.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请输入 %s 到 %s 之间的整数。")]
+	)]
+)
+internal class RuleForm(
+	private val panel: MultiblockOptions,
+	private val changed: Runnable,
+	private val focus: IntConsumer,
+	private val remove: Consumer<Supplier<PatternDefinition>>,
+	private val layout: Supplier<MultiblockLayout>
+) {
+	@JvmRecord
+	private data class Line(val caption: GTLabelElement?, val fields: Array<out UIElement>, val visible: BooleanSupplier)
+
+	private val lines: ObjectList<Line> = ObjectArrayList<Line>()
+
+	fun notice(caption: Component) {
+		line(caption)
+	}
+
+	fun edited() {
+		changed.run()
+	}
+
+	fun visibleWhen(condition: BooleanSupplier) {
+		val last = lines.removeLast()
+		lines.add(Line(last.caption, last.fields, condition))
+	}
+
+	private fun line(caption: Component?, vararg fields: UIElement) {
+		lines.add(
+			RuleForm.Line(
+				if (caption == null) null else panel.caption(caption),
+				fields,
+				BooleanSupplier { true })
+		)
+		panel.addScrollViewChildren(*fields)
+	}
+
+	/** Rebuild only the trailing controls for the current selection. Earlier inputs keep their focus and values. */
+	fun tail(build: Runnable): Runnable {
+		val start: Int = lines.size
+		build.run()
+		return Runnable {
+			while (lines.size > start) {
+				val row = lines.removeLast()
+				if (row.caption != null) panel.removeScrollViewChild(row.caption)
+				for (field in row.fields) panel.removeScrollViewChild(field)
+			}
+			build.run()
+			arrange()
+		}
+	}
+
+	fun arrange() {
+		val area = layout.get()
+		panel.startRows(area.sidebar)
+		val width = panel.rowWidth()
+		for (row in lines) {
+			val visible = row.visible.getAsBoolean()
+			if (row.caption != null) {
+				row.caption.setDisplay(visible)
+				if (visible) UITemplate.setBounds<GTLabelElement?>(row.caption, 0, panel.nextRow(8), width, 10)
+			}
+			if (row.fields.size == 0) continue
+			val y = if (visible) panel.nextRow(MultiblockLayout.ROW) else 0
+			if (row.fields.size == 3 && row.fields[1] is Selector<*>) {
+				for (field in row.fields) field.setDisplay(visible)
+				UITemplate.setBounds<UIElement>(row.fields[0], 0, y, MultiblockLayout.ROW, MultiblockLayout.ROW)
+				UITemplate.setBounds<UIElement>(
+					row.fields[1],
+					MultiblockLayout.STEP,
+					y,
+					width - 2 * MultiblockLayout.STEP,
+					MultiblockLayout.ROW
+				)
+				UITemplate.setBounds<UIElement>(
+					row.fields[2],
+					width - MultiblockLayout.ROW,
+					y,
+					MultiblockLayout.ROW,
+					MultiblockLayout.ROW
+				)
+				continue
+			}
+			val columns: Int = row.fields.size
+			for (i in 0..<columns) {
+				val field = row.fields[i]
+				field.setDisplay(visible)
+				if (!visible) continue
+				val left = i * (width + MultiblockLayout.GAP) / columns
+				val right = (i + 1) * (width + MultiblockLayout.GAP) / columns - MultiblockLayout.GAP
+				UITemplate.setBounds<UIElement>(field, left, y, right - left, MultiblockLayout.ROW)
+			}
+		}
+		panel.finish(area.sideX(), area.top(), area.contentHeight())
+	}
+
+	fun section(sections: ObjectList<Fixed>): Supplier<Fixed> {
+		val indices: ObjectArrayList<Int> = ObjectArrayList<Int>(sections.size)
+		for (i in sections.indices) indices.add(i)
+		val part: Selector<Int> = choice<Int>(tr("section"), indices, 0, Function { i: Int ->
+			val block = sections.get(i)
+			Component.literal(
+				(i + 1).toString() + "  ·  " + block.width() + " × " + block.height() + " × " +
+						block.depth() + "  ·  " + block.layers.first().first()
+			)
+		})
+		return Supplier { sections.get(part.getValue()!!) }
+	}
+
+	fun target(ids: ObjectList<String>, index: Int) {
+		if (ids.isEmpty()) return
+		val entries: ObjectArrayList<Int> = ObjectArrayList<Int>(ids.size + 1)
+		for (i in -1..<ids.size) entries.add(i)
+		val picker: Selector<Int> = select<Int>(
+			tr("rule"),
+			entries,
+			index,
+			Function { i: Int -> if (i < 0) tr("new") else Component.literal(ids.get(i)) })
+		picker.setOnValueChanged(Consumer { value: Int? ->
+			picker.setValue(index, false)
+			focus.accept(value!!)
+		})
+	}
+
+	fun removeRule(action: Supplier<PatternDefinition>) {
+		val button = action(0, 0, 60, tr("remove"), Runnable { remove.accept(action) })
+		primary(button, true)
+		line(null, button)
+	}
+
+	fun <T> choice(
+		caption: Component,
+		values: ObjectList<T>,
+		selected: T,
+		label: Function<T, Component>
+	): Selector<T> {
+		val picker: Selector<T> = select<T>(caption, values, selected, label)
+		picker.setOnValueChanged(Consumer { value: T ->
+			changed.run()
+			arrange()
+		})
+		return picker
+	}
+
+	fun direction(label: Component, value: PatternDirection): Selector<PatternDirection> {
+		return choice<PatternDirection>(
+			label, ObjectList.of<PatternDirection>(*PatternDirection.values()), value,
+			Function { direction: PatternDirection ->
+				tr(
+					if (direction == PatternDirection.BACK) "back_dir" else direction.name.lowercase()
+				)
+			})
+	}
+
+	fun offset(label: Component, value: PatternOrigin.Offset): Supplier<PatternOrigin.Offset> {
+		val width = input(tr("width"), Integer.toString(value.width))
+		val height = input(tr("height"), Integer.toString(value.height))
+		val depth = input(tr("depth"), Integer.toString(value.depth))
+		line(label, width, height, depth)
+		return Supplier {
+			PatternOrigin.Offset(
+				integer(depth, -128, 128),
+				integer(height, -128, 128),
+				integer(width, -128, 128)
+			)
+		}
+	}
+
+	@JvmRecord
+	internal data class Bounds(val lower: GTTextFieldElement, val upper: GTTextFieldElement) {
+		fun read(min: Int, max: Int): IntArray {
+			val first: Int = integer(lower, min, max)
+			val last: Int = integer(upper, min, max)
+			require(last >= first) { tr("range", min, max).string }
+			return intArrayOf(first, last)
+		}
+	}
+
+	fun bounds(caption: Component, first: Int, last: Int): Bounds {
+		val bounds = Bounds(input(tr("min"), Integer.toString(first)), input(tr("max"), Integer.toString(last)))
+		line(caption, bounds.lower, bounds.upper)
+		return bounds
+	}
+
+	fun field(caption: Component?, value: String): GTTextFieldElement {
+		val input = input(if (caption == null) tr("expression_tip") else caption, value)
+		line(caption, input)
+		return input
+	}
+
+	private fun input(caption: Component, value: String): GTTextFieldElement {
+		val input = GTTextFieldElement(0, 0, 60, MultiblockLayout.ROW)
+		input.setAnyString().setText(value, false).setTextResponder(Consumer { raw: String? -> changed.run() })
+		input.style.tooltips(caption)
+		styleInput(input)
+		return input
+	}
+
+	fun <T> select(
+		caption: Component?, values: ObjectList<T>, selected: T,
+		label: Function<T, Component>
+	): Selector<T> {
+		val picker = object : Selector<T>() {
+			private var page = if (values.size > PAGE) values.indexOf(selected) / PAGE else 0
+
+			fun showPage(delta: Int) {
+				page = Math.floorMod(page + delta, Math.ceilDiv(values.size, PAGE))
+				val start: Int = page * PAGE
+				setCandidates(values.subList(start, Math.min(start + PAGE, values.size)))
+				if (delta != 0) show()
+			}
+
+			override fun updateDialogPosition() {
+				super.updateDialogPosition()
+				val ui = getModularUI()
+				if (ui == null) return
+				val anchor = localToWorld(Vector2f(getPositionX(), getPositionY()))
+				val height =
+					if (getCandidates().size > 5) 80 else getCandidates().size * (MultiblockLayout.ROW - 2) + MultiblockLayout.GAP
+				if (anchor.y + MultiblockLayout.ROW + height > ui.getScreenHeight() - MultiblockLayout.GAP) {
+					val y = ui.ui.rootElement.worldToLocalLayoutOffset(anchor).y
+					dialog.layout.top(y - height)
+				}
+			}
+		}
+		picker.selectorStyle { it.maxItemCount(5).scrollerViewHeight(80f) }
+		picker.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
+		picker.setValue(selected, false)
+		picker.setCandidateUIProvider(UIElementProvider { value: T ->
+			val text = label.apply(value)
+			val row = GTLabelElement(text)
+			row.layout.widthPercent(100f).height((MultiblockLayout.ROW - 2).toFloat())
+			row.textStyle(Consumer { style: TextElement.TextStyle? ->
+				style!!.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
+					.textColor(-0x1).textShadow(true).textAlignVertical(Vertical.CENTER).textWrap(TextWrap.HIDE)
+			})
+			row.style.tooltips(text)
+			row
+		})
+		if (values.size > PAGE) {
+			// LDLib creates one widget tree per candidate. Bound that work for large block palettes.
+			picker.showPage(0)
+			line(
+				caption,
+				action(0, 0, MultiblockLayout.ROW, Component.literal("<"), Runnable { picker.showPage(-1) }),
+				picker,
+				action(0, 0, MultiblockLayout.ROW, Component.literal(">"), Runnable { picker.showPage(1) })
+			)
+		} else {
+			picker.setCandidates(values)
+			line(caption, picker)
+		}
+		return picker
+	}
+
+	companion object {
+		private const val PAGE = 64
+
+		private val IDENTIFIER: Pattern = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}")
+
+		fun identifier(input: GTTextFieldElement): String {
+			val id: String = input.getText().trim()
+			require(IDENTIFIER.matcher(id).matches()) { tr("invalid_name").string }
+			return id
+		}
+
+		fun integer(input: GTTextFieldElement, min: Int, max: Int): Int {
+			try {
+				val value = Integer.parseInt(input.getText().trim())
+				if (value >= min && value <= max) return value
+			} catch (failure: NumberFormatException) {
+				throw IllegalArgumentException(tr("integer", min, max).string, failure)
+			}
+			throw IllegalArgumentException(tr("integer", min, max).string)
+		}
+
+		fun tr(key: String, vararg args: Any): Component {
+			return Component.translatable("gtpm.multiblock.editor." + key, *args)
+		}
+	}
+}
