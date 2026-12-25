@@ -455,13 +455,13 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (player !== openedPlayer || preview?.fingerprint?.toULong(16)?.toLong() != fingerprint) return
 		try {
 			val result = controller.autoBuildBatch(player, request(controller.definition), fingerprint)
+			refresh()
 			status = result.status
 			placed = result.placed
 			removed = result.removed
-			firstProblem = result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
+			firstProblem = result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message } ?: firstProblem
 			val message = Component.translatable("gtpm.multiblock.autobuild.status." + result.status.name.lowercase())
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_result", message, placed, removed), true)
-			refresh()
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Terminal execution failed for {}", definitionId, exception)
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_failed"), true)
@@ -544,11 +544,13 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
 		val resolved = BatchPlanner().resolveBatch(controller, player, request(definition))
-		if (status == null) {
-			firstProblem = resolved.plan.sharedProblems.firstOrNull()?.message
-				?: resolved.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
-		}
+		// Execution errors describe the previous attempt. Recheck the live plan even after a failed build.
+		val problem = resolved.plan.sharedProblems.firstOrNull()?.message
+			?: resolved.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
+		if (problem != firstProblem) status = null
+		firstProblem = problem
 		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
+			status = null
 			preview = StructurePreview.bound(definition.id, resolved)
 		}
 	}
