@@ -7,8 +7,8 @@ import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.PendingStructure
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.ResolutionContext
-import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.position
-import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.problem
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.position
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.problem
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion.ResolvedCandidate
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion.UnresolvedCell
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern

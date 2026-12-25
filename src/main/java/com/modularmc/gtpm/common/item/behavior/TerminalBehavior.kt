@@ -425,6 +425,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		gradeOptions.clear()
 		included.clear()
 		val planner = BatchPlanner()
+		for (name in definition.structureOrder) if (name in selectedStructures) included.add(name)
+		if (included.isEmpty()) included.add(MultiblockControllerMachine.DEFAULT_STRUCTURE)
+		if (mode == StructureOperation.BUILD) {
+			for (name in ObjectArrayList(included)) included.addAll(definition.getRequiredStructures(name))
+		}
+		val shared = Object2ObjectLinkedOpenHashMap<String, ObjectList<ResourceLocation>>()
 		for (name in definition.structureOrder) {
 			var request = planner.defaultStructureOptions(definition, name)
 			val pattern = definition.getPattern(name)
@@ -449,23 +455,30 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 				if (dimensions.containsKey(axis)) repetitions = pattern.resizeLayout(repetitions, request.choices, repeat.index, dimensions.getInt(axis))
 			}
 			request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, IntArrayList(repetitions), request.tierChoices, request.flipMode, mode, request.choices))
-			val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
+			structures[name] = request
 			val available = planner.activeTierChoiceOptions(definition, request)
-			gradeOptions[name] = available
-			for ((key, values) in available) {
-				val selected = tierChoices[key]?.takeIf { it in values } ?: favorites[key]?.takeIf { it in values } ?: values.first()
-				tiers[key] = selected
-				tierChoices[key] = selected
+			gradeOptions[name] = if (name in included && included.size > 1) Object2ObjectLinkedOpenHashMap(available) else available
+			if (name !in included) continue
+			for ((group, ids) in available) {
+				val previous = shared[group]
+				shared[group] = if (previous == null) ids else previous.filterTo(ObjectArrayList()) { it in ids }
+			}
+		}
+		for ((name, request) in structures) {
+			val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
+			val available = gradeOptions.getValue(name)
+			for ((group, ids) in available) {
+				val common = shared[group]
+				val values = if (name in included && !common.isNullOrEmpty()) common else ids
+				val selected = tierChoices[group]?.takeIf { it in values } ?: favorites[group]?.takeIf { it in values } ?: values.first()
+				tiers[group] = selected
+				if (name in included) tierChoices[group] = selected
+				if (values !== ids) available[group] = values
 			}
 			structures[name] = StructureRequest(name, request.repetitions, tiers, request.flipMode, mode, request.choices)
-			if (name in selectedStructures) included.add(name)
 		}
 		choices.keys.removeIf { key -> (key.startsWith("$") || key.startsWith("@measure:")) && structures.values.none { key in it.choices } }
 		for (request in structures.values) choices.putAll(request.choices)
-		if (included.isEmpty()) included.add(MultiblockControllerMachine.DEFAULT_STRUCTURE)
-		if (mode == StructureOperation.BUILD) {
-			for (name in ObjectArrayList(included)) included.addAll(definition.getRequiredStructures(name))
-		}
 		patternGeneration = generation()
 	}
 

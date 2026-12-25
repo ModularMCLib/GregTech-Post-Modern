@@ -72,6 +72,15 @@ class MultiblockInfo(val definition: MultiblockMachineDefinition) {
         for ((group, values) in BatchPlanner().activeTierChoiceOptions(definition, structure)) {
             tiers[group] = structure.tierChoices[group]?.takeIf { it in values } ?: values.first()
         }
+        // A structural grade applies to all included structures using that grade group.
+        for ((name, old) in requests) {
+            if (name == structure.structureName || name !in selectedNames) continue
+            var updated = old
+            for ((group, id) in tiers) {
+                if (group in old.tierChoices && old.tierChoices[group] != id) updated = updated.withTierChoice(group, id)
+            }
+            if (updated !== old) requests[name] = updated
+        }
         requests[structure.structureName] = StructureRequest(
             structure.structureName, structure.repetitions, tiers, structure.flipMode, structure.mode, structure.choices
         )
