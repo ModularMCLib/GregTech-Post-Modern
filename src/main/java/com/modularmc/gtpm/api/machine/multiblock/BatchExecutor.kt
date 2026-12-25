@@ -6,8 +6,8 @@ import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource.Reservation
-import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSources
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.*
+import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.position
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.problem
@@ -394,7 +394,7 @@ internal object BatchExecutor {
 		}
 		val excluded = bindings.firstOrNull()?.excludedContainer ?: ItemStack.EMPTY
 		val request = MaterialRequest(demands, excluded, bindings)
-		for (result in MaterialSources.request(player, request)) {
+		for (result in request.bindSources(player)) {
 			val session = result.session
 			for (allocation in result.materials.allocations) {
 				work.placements.get(allocation.demandIndex).reservations

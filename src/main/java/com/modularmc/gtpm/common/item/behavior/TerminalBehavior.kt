@@ -9,8 +9,8 @@ import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
-import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSources
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.*
+import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
@@ -553,7 +553,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 	}
 
-	private fun sources(player: ServerPlayer, useWireless: Boolean) = MaterialSources.request(player, MaterialRequest(ObjectList.of(), stack, null)) { useWireless || it != WIRELESS }
+	private fun sources(player: ServerPlayer, useWireless: Boolean) = MaterialRequest(ObjectList.of(), stack, null).bindSources(player) { useWireless || it != WIRELESS }
 
 	/** A saved plan can only fill gaps. Re-resolve at the new orientation and check the live supply before committing. */
 	private fun reuse(controller: MultiblockControllerMachine, player: ServerPlayer): Boolean {
