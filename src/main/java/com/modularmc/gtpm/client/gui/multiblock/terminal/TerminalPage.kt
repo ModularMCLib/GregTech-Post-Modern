@@ -79,6 +79,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		setOverflowVisible(true)
 		title.style.tooltips(definition.block.name, Component.literal("${state.dimension} @ ${state.position.toShortString()}"))
 		project.setDisplay(definition.isRenderWorldPreview)
+		project.style.tooltips(text("world_preview"))
 		view.setActions(::actions)
 		addChildren(machine, title, stock, panel, expand, view, options, fill, replace, remove, feedback, project, run)
 	}
@@ -151,7 +152,20 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun project() {
-		if (ready) MultiblockInWorldPreviewRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
+		if (!ready) return
+		MultiblockInWorldPreviewRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
+		updateProjection()
+	}
+
+	private var showingProjection = false
+
+	private fun updateProjection() {
+		val visible = MultiblockInWorldPreviewRenderer.isPreviewVisible(state.position, name)
+		if (visible == showingProjection) return
+		showingProjection = visible
+		selected(project, visible)
+		project.setText(if (visible) text("visible") else terminal("projection"))
+		project.style.tooltips(text("world_preview"))
 	}
 
 	private fun actions(menu: PreviewMenu) {
@@ -342,6 +356,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	override fun screenTick() {
 		super.screenTick()
+		if (definition.isRenderWorldPreview) updateProjection()
 		if (confirm > 0 && --confirm == 0) updateAction()
 		if (editTicks > 0 && !options.hasError() && --editTicks == 0) {
 			state.dimensions.putAll(pending)
