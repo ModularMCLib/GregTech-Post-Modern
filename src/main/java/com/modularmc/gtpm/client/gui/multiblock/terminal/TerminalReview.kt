@@ -21,33 +21,57 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 
 internal fun terminal(key: String, vararg values: Any): Component = Component.translatable("gtpm.multiblock.autobuild.terminal.$key", *values)
 
+/** Use the same classification for the whole plan and a single visible layer. */
+internal class ActionCounts {
+	private var fills = 0
+	private var changes = 0
+	private var skipped = 0
+	private var removals = 0
+	val hasWork get() = fills + changes + removals > 0
+
+	fun add(part: StructurePreview.Contribution) {
+		when (part.action) {
+			CellAction.PLACE -> if (part.installed == null) fills++ else changes++
+			CellAction.UPDATE_DIRECTION, CellAction.CLEAR_FOR_AIR -> changes++
+			CellAction.DEMOLISH_CANDIDATE -> removals++
+			CellAction.SKIP -> skipped++
+			else -> Unit
+		}
+	}
+
+	fun summary(demolish: Boolean = removals > 0): Component = when {
+		demolish -> terminal("targets", removals)
+		!hasWork && skipped == 0 -> terminal("no_changes")
+		else -> terminal("added", fills, changes, skipped)
+	}
+}
+
 /** Summarize a single server snapshot once. Controls never read the potentially stale client world. */
 internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavior) {
 	private class Group(val from: BlockState, val to: BlockState, var count: Int = 0)
 
 	private val groups = Object2ObjectLinkedOpenHashMap<String, Group>()
 	private val totals = Reference2IntOpenHashMap<Block>()
-	private var fills = 0
-	private var changes = 0
-	private var skipped = 0
-	private var removals = 0
+	private val counts = ActionCounts()
+	private var protectedCount = 0
 	val missing = plan.materials.sumOf { it.missing }
 	val required = plan.materials.sumOf { it.required }
-	val hasWork get() = fills + changes + removals > 0
+	val hasWork get() = counts.hasWork
 
 	init {
 		for (cell in plan.cells) {
 			val part = cell.representative()
 			val old = part.installed
 			totals.addTo(part.targetState.block, 1)
-			when (part.action) {
-				CellAction.PLACE -> if (old == null) fills++ else changes++
-				CellAction.UPDATE_DIRECTION, CellAction.CLEAR_FOR_AIR -> changes++
-				CellAction.DEMOLISH_CANDIDATE -> removals++
-				CellAction.SKIP -> skipped++
-				else -> continue
+			if (state.area.isNotEmpty() && cell.relativePos !in state.area) continue
+			counts.add(part)
+			if (old == null || part.action == CellAction.KEEP || part.action == CellAction.CONTROLLER ||
+				part.action == CellAction.IGNORE_ANY
+			) continue
+			if (state.replaceMode && part.action == CellAction.SKIP && old.hasBlockEntity()) {
+				protectedCount++
+				continue
 			}
-			if (old == null || state.area.isNotEmpty() && cell.relativePos !in state.area) continue
 			val key = BuildScope.group(old, part.targetState)
 			if (part.action == CellAction.SKIP && key !in state.retained) continue
 			groups.getOrPut(key) { Group(old, part.targetState) }.count++
@@ -56,14 +80,11 @@ internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavio
 
 	fun count(block: Block): Int = totals.getInt(block)
 
-	fun summary(demolish: Boolean): Component = when {
-		demolish -> terminal("targets", removals)
-		missing > 0 -> terminal("materials", required, missing)
-		!hasWork && skipped == 0 -> terminal("no_changes")
-		else -> terminal("added", fills, changes, skipped)
-	}
+	fun summary(demolish: Boolean): Component =
+		if (missing > 0) terminal("materials", required, missing) else counts.summary(demolish)
 
 	fun showGroups(options: MultiblockOptions, state: TerminalBehavior, change: () -> Unit) {
+		if (protectedCount > 0) options.caption(terminal("protect").copy().append(" × $protectedCount"))
 		for ((key, group) in groups) {
 			val label = group.from.block.name.copy()
 			if (group.from !== group.to) label.append(" → ").append(if (group.to.isAir) Component.translatable("block.minecraft.air") else group.to.block.name)

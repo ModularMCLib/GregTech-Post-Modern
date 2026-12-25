@@ -27,7 +27,9 @@ import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.api.machine.MachineDefinition
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
+import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Contribution
@@ -42,6 +44,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.la
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.marker
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.textFor
 import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.unrestricted
+import com.modularmc.gtpm.client.gui.multiblock.terminal.ActionCounts
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient
 import com.modularmc.gtpm.integration.xei.GTXEIHelper
@@ -338,7 +341,7 @@ class ClientMultiblockPreviewElement(
 		scene.setRenderSelect(false)
 		scene.setAfterWorldRender(Consumer { ignored: Scene? ->
 			outlines.draw(
-				selection, state.isHighlightHatches(), scene.activeVolume(),
+				selection, state.isHighlightHatches, scene.activeVolume(),
 				scene.selectionMode()
 			)
 		})
@@ -408,7 +411,7 @@ class ClientMultiblockPreviewElement(
 
 		val previous: GTButtonElement = navigationButton(4, 16, "previous", Runnable { moveLayer(-1) })
 		icon(previous, GuiTextures.BUTTON_LEFT)
-		layerButton = navigationButton(22, 38, "layer", Runnable { moveLayer(if (state.isAllLayers()) 1 else 0) })
+		layerButton = navigationButton(22, 38, "layer", Runnable { moveLayer(if (state.isAllLayers) 1 else 0) })
 		val next: GTButtonElement = navigationButton(62, 16, "next", Runnable { moveLayer(1) })
 		icon(next, GuiTextures.BUTTON_RIGHT)
 		focusButton = navigationButton(width - 94, 24, "focus", Runnable {
@@ -417,7 +420,7 @@ class ClientMultiblockPreviewElement(
 			updateNavigationText()
 		})
 		hatchButton = navigationButton(width - 68, 31, "hatches", Runnable {
-			state.setHighlightHatches(!state.isHighlightHatches())
+			state.isHighlightHatches = !state.isHighlightHatches
 			updateNavigationText()
 		})
 		hatchButton.setText(Component.translatable("gtpm.multiblock.preview.button.hatches"))
@@ -501,7 +504,7 @@ class ClientMultiblockPreviewElement(
 			hatchButton.setDisplay(!spacesOnly)
 		}
 		clearCandidates()
-		state.setPreview(preview)
+		state.replace(preview)
 		rebuildPreview(refit)
 	}
 
@@ -532,11 +535,16 @@ class ClientMultiblockPreviewElement(
 			sceneCells.clear()
 			var controllerState: BlockState? = null
 			val scenePos = MutableBlockPos()
-			for (cell in state.getPreview().cells) {
-				if (cell.renderState().isAir() != spacesOnly) continue
+			for (cell in state.preview.cells) {
+				val displayed = displayState(cell)
+				if (displayed.isAir != spacesOnly) continue
 				val packedPos = scenePosition(cell.relativePos)
 				scenePos.set(packedPos)
-				val blockInfo = if (spacesOnly) marker(cell) else cell.renderInfo().createBlockInfo()
+				val blockInfo = when {
+					spacesOnly -> marker(cell)
+					displayed !== cell.renderState() -> MultiblockBlockInfo(displayed)
+					else -> cell.renderInfo().createBlockInfo()
+				}
 				previewLevel.addBlock(scenePos, blockInfo)
 				cell.worldPos?.let { previewLevel.copyMachineAppearance(level, it, scenePos) }
 				loadedPositions.add(packedPos)
@@ -578,13 +586,21 @@ class ClientMultiblockPreviewElement(
 		)
 	}
 
+	/** Show the obstruction itself when replacement must clear a required air cell. */
+	private fun displayState(cell: StructurePreview.Cell): BlockState {
+		val target = cell.renderState()
+		if (!showAvailability || !target.isAir) return target
+		val part = cell.representative()
+		return if (part.action == CellAction.CLEAR_FOR_AIR || part.action == CellAction.SKIP) part.installed ?: target else target
+	}
+
 	private fun rebuildRenderedCore(resetCamera: Boolean) {
 		val visible: ObjectList<StructurePreview.Cell> = state.visibleCells()
 		outlines.clear()
 		val rendered = LongArrayList(visible.size)
 		for (cell in visible) {
-			if (cell.renderState().isAir() != spacesOnly) continue
 			val pos = scenePosition(cell.relativePos)
+			if (!sceneCells.containsKey(pos)) continue
 			rendered.add(pos)
 			outlines.add(pos, cell, showAvailability)
 		}
@@ -593,7 +609,7 @@ class ClientMultiblockPreviewElement(
 		updateSelection()
 		scene.setBlocks(rendered, renderHook, resetCamera)
 		if (resetCamera) fitCamera()
-		renderedViewRevision = state.getViewRevision()
+		renderedViewRevision = state.viewRevision
 	}
 
 	private fun fitCamera() {
@@ -661,7 +677,7 @@ class ClientMultiblockPreviewElement(
 		updateJEIMaterial?.accept(ItemStack.EMPTY)
 		materialViewport.clearAllScrollViewChildren()
 		materialSlots.clear()
-		materialCandidates = state.getPreview().materials.stream()
+		materialCandidates = state.preview.materials.stream()
 			.map<ObjectList<ItemStack>> { material: StructurePreview.Material ->
 				material.candidates().stream()
 					.map<ItemStack> { candidate: ItemStack ->
@@ -685,7 +701,7 @@ class ClientMultiblockPreviewElement(
 		slot.setBackgroundTexture(GuiTextures.SLOT)
 		slot.setOnAddedTooltips(BiConsumer { element: GTItemSlotElement?, tooltips: MutableList<Component> ->
 			addMaterialTooltips(
-				state.getPreview().materials.get(slotIndex), tooltips
+				state.preview.materials.get(slotIndex), tooltips
 			)
 		})
 		slot.xeiRecipeIngredient()
@@ -733,7 +749,7 @@ class ClientMultiblockPreviewElement(
 				)
 			)
 		}
-		if (showAvailability && state.getPreview().availabilityKnown) {
+		if (showAvailability && state.preview.availabilityKnown) {
 			val amount = if (material.unlimited) "∞" else material.available.toString()
 			tooltips.add(Component.translatable("gtpm.multiblock.preview.material.available", amount))
 			if (material.missing > 0) {
@@ -796,8 +812,8 @@ class ClientMultiblockPreviewElement(
 		val tooltips = ObjectArrayList<Component>()
 		val detail = Screen.hasShiftDown()
 		val demolition = cell.demolitionTarget()
-		var name = if (spacesOnly) labelFor(cell) else cell.renderState().block.name
-		if (!detail && state.getPreview().availabilityKnown && !cell.conflict && !demolition) name =
+		var name = if (spacesOnly) labelFor(cell) else displayState(cell).block.name
+		if (!detail && state.preview.availabilityKnown && !cell.conflict && !demolition) name =
 			name.copy().append(" · ").append(actionName(cell.representative()))
 		tooltips.add(name)
 		val pos = cell.relativePos
@@ -869,7 +885,7 @@ class ClientMultiblockPreviewElement(
 		for (i in linked.indices) {
 			val pos = linked.getLong(i)
 			val cell = sceneCells.get(pos)
-			if (cell != null && (state.isAllLayers() || cell.relativePos.y == state.getVisibleLayer())) outlines.link(
+			if (cell != null && (state.isAllLayers || cell.relativePos.y == state.visibleLayer)) outlines.link(
 				pos
 			)
 		}
@@ -901,14 +917,14 @@ class ClientMultiblockPreviewElement(
 			val cell = primaryCell()
 			if (cell != null) {
 				list.item(if (spacesOnly) textFor("same") else text("same"), Runnable { selectSame(cell) })
-				if (state.isAllLayers()) list.item(text("only_layer"), Runnable {
+				if (state.isAllLayers) list.item(text("only_layer"), Runnable {
 					state.showLayer(cell.relativePos.y)
 					rebuildRenderedCore(false)
 					selectionChanged()
 					updateNavigationText()
 				})
 			}
-			if (!state.isAllLayers()) list.item(
+			if (!state.isAllLayers) list.item(
 				Component.translatable("gtpm.multiblock.preview.button.layer_all"),
 				Runnable { moveLayer(0) })
 			list.more(text("select"), Consumer { list: PreviewMenu -> this.selectionActions(list) })
@@ -929,22 +945,21 @@ class ClientMultiblockPreviewElement(
 			selectionChanged()
 		})
 		val cell = primaryCell()
-		if (cell != null && state.getPreview().structures.size > 1) list.item(text("focus"), Runnable {
-			state.setFocusedStructure(cell.representative().structureName)
+		if (cell != null && state.preview.structures.size > 1) list.item(text("focus"), Runnable {
+			state.focus(cell.representative().structureName)
 			rebuildRenderedCore(false)
 			updateNavigationText()
 		})
 	}
 
 	private fun selectSame(cell: StructurePreview.Cell) {
-		val block = cell.renderState().block
+		val block = displayState(cell).block
 		val matches = LongArrayList()
 		for (i in renderedPositions.indices) {
 			val pos = renderedPositions.getLong(i)
 			val candidate = sceneCells.get(pos)
-			if (if (spacesOnly) unrestricted(candidate) == unrestricted(cell) else candidate.renderState()
-					.`is`(block)
-			) matches.add(pos)
+			val same = if (spacesOnly) unrestricted(candidate) == unrestricted(cell) else displayState(candidate).block === block
+			if (same) matches.add(pos)
 		}
 		val anchor = selection.primary()
 		selection.select(matches, PreviewSelection.Mode.REPLACE)
@@ -969,8 +984,8 @@ class ClientMultiblockPreviewElement(
 	}
 
 	private fun updateNavigationText() {
-		focusButton.setDisplay(state.getPreview().structures.size > 1)
-		val focus = state.getFocusedStructure()
+		focusButton.setDisplay(state.preview.structures.size > 1)
+		val focus = state.focusedStructure
 		focusButton.setText(
 			if (focus == null) Component.translatable("gtpm.multiblock.preview.button.structure_all") else Component.translatable(
 				"gtpm.multiblock.preview.button.structure"
@@ -980,17 +995,26 @@ class ClientMultiblockPreviewElement(
 			if (focus == null) Component.translatable("gtpm.multiblock.preview.tooltip.focus") else structureName(focus)
 		)
 		layerButton.setText(
-			if (state.isAllLayers()) Component.translatable("gtpm.multiblock.preview.button.layer_all") else Component.translatable(
+			if (state.isAllLayers) Component.translatable("gtpm.multiblock.preview.button.layer_all") else Component.translatable(
 				"gtpm.multiblock.preview.button.layer",
-				state.getVisibleLayer()
+				state.visibleLayer
 			)
 		)
-		selected(hatchButton, state.isHighlightHatches())
+		if (showAvailability) {
+			val tip = Component.translatable("gtpm.multiblock.preview.tooltip.layer")
+			if (state.isAllLayers) layerButton.style.tooltips(tip) else {
+				val counts = ActionCounts()
+				for (index in renderedPositions.indices) counts.add(sceneCells.get(renderedPositions.getLong(index)).representative())
+				val summary = counts.summary()
+				layerButton.style.tooltips(summary, tip)
+			}
+		}
+		selected(hatchButton, state.isHighlightHatches)
 	}
 
 	private fun updateDiagnosticText() {
 		diagnosticLabel.setText(
-			if (state.getPreview().materials.stream()
+			if (state.preview.materials.stream()
 					.anyMatch { material: StructurePreview.Material -> material.missing > 0 }
 			) Component.translatable("gtpm.multiblock.preview.diagnostic.missing_material") else Component.empty())
 	}
@@ -1023,7 +1047,7 @@ class ClientMultiblockPreviewElement(
 		val currentLevel: Level? = Minecraft.getInstance().level
 		if (currentLevel !== sourceLevel) {
 			rebuildForLevel(currentLevel)
-		} else if (renderedViewRevision != state.getViewRevision()) {
+		} else if (renderedViewRevision != state.viewRevision) {
 			rebuildRenderedCore(false)
 			updateNavigationText()
 		}

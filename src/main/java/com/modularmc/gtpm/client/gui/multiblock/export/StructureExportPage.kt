@@ -511,12 +511,7 @@ class StructureExportPage private constructor(
 		if (!modified) recent = RecentScanDraft.find(captured)
 		bar.destination(resolved.definition.key, !modified, saving)
 		showPreview(resolved)
-		if (spaces.available) {
-			options.row(SpaceView.textFor(if (spaces.active) "close" else "open")) {
-				spaces.toggle()
-				reload()
-			}.style.tooltips(SpaceView.textFor("hint"))
-		}
+		spaces.addShortcut(options)
 		if (recent != null) options.row(Component.translatable("gtpm.multiblock.editor.edit"), ::edit)
 		val pattern = resolved.pattern
 		if (pattern.getMeasurements().isNotEmpty() || pattern.getChoiceDescriptors().isNotEmpty() ||

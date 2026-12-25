@@ -1,11 +1,13 @@
 package com.modularmc.gtpm.client.gui.multiblock.selection
 
 import com.modularmc.gtpm.api.gui.UITemplate
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransVariants
@@ -58,9 +60,9 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
         MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f).setTextColor(-0x1)
             .setTextShadow(true)
     private var spaces: StructurePreview? = null
-    val available get() = spaces != null
-    var active = false
-        private set
+    private var shortcut: GTButtonElement? = null
+    private var active = false
+    private val caption get() = textFor(if (active) "close" else "open")
     private var links: TemplateLinks = TemplateLinks.EMPTY
 
     init {
@@ -71,8 +73,8 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
 
     fun resize(width: Int, height: Int) {
         UITemplate.setBounds(legend, 7, height - 17, width - 14, 10)
-        // On narrow previews the reset and focus controls share this row.
-        UITemplate.setBounds(toggle, 82, if (width >= 208) 4 else 24, 28, 16)
+        // A scan contains one structure, so its hidden focus control leaves room next to the layer controls.
+        UITemplate.setBounds(toggle, 80, 4, (width - 150).coerceIn(22, 28), 16)
     }
 
     fun show(resolved: StructurePreview, scanning: Boolean, links: TemplateLinks) {
@@ -104,19 +106,24 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
         display(if (active) spaces else null)
     }
 
-    fun actions(menu: PreviewMenu) {
-        if (spaces != null && toggle.isActive()) menu.item(
-            textFor(if (active) "close" else "open"),
-            Runnable { this.toggle() })
+    fun addShortcut(options: MultiblockOptions) {
+        shortcut = if (spaces == null) null else options.row(caption, ::toggle).also {
+            it.style.tooltips(textFor("hint"))
+        }
     }
 
-    fun toggle() {
+    fun actions(menu: PreviewMenu) {
+        if (spaces != null && toggle.isActive) menu.item(caption, ::toggle)
+    }
+
+    private fun toggle() {
         display(if (active) null else spaces)
     }
 
     private fun display(markers: StructurePreview?) {
         active = markers != null
         toggle.setText(textFor(if (active) "hide" else "show"))
+        shortcut?.setText(caption)
         MultiblockWidgets.selected(toggle, active)
         legend.setDisplay(active)
         preview.setPreview(if (markers != null) markers else source, active, links)
