@@ -74,11 +74,16 @@ public final class RecipeSearch {
             }
             groups.computeIfAbsent(type, ignored -> new ObjectArrayList<>()).add(input);
         }
-        if (groups == null) return openType(machine, base, routes);
+        if (groups == null) return openType(machine, base, routes, base.db().iterator(machine, r -> true));
+        // All modes use the same input keys. Each index still needs its own cursor and route checks.
+        var firstType = groups.firstKey();
+        var inputs = firstType.db().iterator(machine, r -> true);
         RecipeSearch first = null;
         RecipeSearch last = null;
         for (var group : groups.object2ObjectEntrySet()) {
-            RecipeSearch search = openType(machine, group.getKey(), group.getValue());
+            var type = group.getKey();
+            var recipes = inputs == null || type == firstType ? inputs : inputs.forDatabase(type.db());
+            RecipeSearch search = openType(machine, type, group.getValue(), recipes);
             if (search == null) continue;
             if (last == null) first = search;
             else last.following = search;
@@ -88,8 +93,7 @@ public final class RecipeSearch {
     }
 
     private static @Nullable RecipeSearch openType(IRecipeLogicMachine machine, GTRecipeType type,
-                                                   ObjectList<InputRoute> routes) {
-        var recipes = type.db().iterator(machine, recipe -> true);
+                                                   ObjectList<InputRoute> routes, @Nullable RecipeIterator recipes) {
         var custom = type.getCustomRecipeLogicRunners();
         if ((recipes == null || !recipes.hasNext()) && custom.isEmpty()) return null;
         return new RecipeSearch(machine, recipes, null, custom, routes);

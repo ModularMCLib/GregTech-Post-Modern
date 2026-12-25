@@ -310,6 +310,12 @@ public final class RecipeDB {
             cursor = new Cursor(db.rootBranch, null);
         }
 
+        /** Start an independent traversal for another machine mode during this same search. */
+        @ApiStatus.Internal
+        public RecipeIterator forDatabase(RecipeDB db) {
+            return new RecipeIterator(db, ingredients, predicate);
+        }
+
         @Override
         public boolean hasNext() {
             if (next != null) return true;
