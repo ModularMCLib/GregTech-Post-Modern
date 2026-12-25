@@ -24,20 +24,20 @@ xaerosMinimap = "26.6.0"
 sodium = "0.8.15+mc1.21.1"
 
 ## modrinth maven ##
-jade = "15.10.0+neoforge"
+jade = "15.10.6+neoforge"
 iris = "1.8.14-beta.1+1.21.1-neoforge"
-modernfix = "4SPHwiDB" # 5.24.3+mc1.21.1
+modernfix = "ujMe59ec" # 5.29.1+mc1.21.1
 modernui = "eMf1VSQd" # 3.13.0.1
 
 ## cursemaven ##
-jech = "9163765" # 4.5.30
-worldStripper = "5592921"
+jech = "10433610" # 5.1.0
+worldStripper = "9325339" # 6.0.0
 javd = "5711894"
 trenzalore = "5623160"
 journeyMap = "10140858"
 spark = "6225208"
-observable = "5733591"
-kotlinforforge = "5.7.0"
+observable = "6697124" # 5.4.4
+kotlinforforge = "5.13.0"
 
 
 [libraries]
