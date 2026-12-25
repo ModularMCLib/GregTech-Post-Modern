@@ -206,6 +206,7 @@ public final class StructureExportPage extends UIElement {
         var empty = new StructurePreview(GTPM.id("structure_exporter"), "export", false,
                 ObjectList.of(), ObjectList.of(), ObjectList.of());
         preview = new ClientMultiblockPreviewElement(184, 172, new PreviewVisibility(empty), false);
+        preview.setSelectionColor(0xffca4f);
         spaces = new SpaceView(preview, empty);
         preview.setOnSelectionChanged(() -> {
             if (editing) editor.followSelection();

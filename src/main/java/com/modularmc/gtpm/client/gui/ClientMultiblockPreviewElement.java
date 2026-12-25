@@ -504,7 +504,7 @@ public final class ClientMultiblockPreviewElement extends UIElement {
             if (cell.renderState().isAir() != spacesOnly) continue;
             long pos = PreviewSelection.scenePosition(cell.relativePos());
             rendered.add(pos);
-            outlines.add(pos, cell);
+            outlines.add(pos, cell, showAvailability);
         }
         renderedPositions = rendered;
         selection.retainVisible(rendered);
@@ -644,6 +644,10 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     /** Open the same floating command surface from an explicit toolbar shortcut. */
     public void openActions(UIElement anchor, Component title, Consumer<PreviewMenu> actions) {
         menu.open(anchor, 0, anchor.getContentHeight(), title, actions);
+    }
+
+    public void setSelectionColor(int color) {
+        outlines.setSelectionColor(color);
     }
 
     public void setActions(Consumer<PreviewMenu> actions) {

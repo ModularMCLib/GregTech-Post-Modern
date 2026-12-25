@@ -14,11 +14,19 @@ import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
-import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.GAP
-import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.ROW
-import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.STEP
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.GAP
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.ROW
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.STEP
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
-import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.*
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.displayName
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.parameterButton
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
@@ -186,6 +194,11 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		val pattern = definition.getPattern(name)
 		val sizes = pattern.getDimensions(structure.repetitions.toIntArray(), structure.choices)
 		title.setValue(definition.block.name.copy().append("   " + sizes.reversedArray().joinToString(" × ")))
+		view.setSelectionColor(when {
+			demolish -> 0xff564b
+			state.replaceMode -> 0xffa047
+			else -> 0x54f79d
+		})
 		selected(fill, !demolish && !state.replaceMode)
 		selected(replace, state.replaceMode)
 		selected(remove, demolish)
