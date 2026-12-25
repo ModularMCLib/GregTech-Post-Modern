@@ -100,8 +100,7 @@ internal object PreviewStreamCodec : StreamCodec<RegistryFriendlyByteBuf, Struct
 		}
 	}
 
-	private fun RegistryFriendlyByteBuf.state(): BlockState =
-		requireNotNull(Block.BLOCK_STATE_REGISTRY.byId(readVarInt())) { "Unknown preview block state" }
+	private fun RegistryFriendlyByteBuf.state(): BlockState = requireNotNull(Block.BLOCK_STATE_REGISTRY.byId(readVarInt())) { "Unknown preview block state" }
 
 	private inline fun <T> RegistryFriendlyByteBuf.entries(read: () -> T): ObjectList<T> {
 		val count = readVarInt()

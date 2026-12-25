@@ -28,7 +28,12 @@ internal object PreviewProjection {
 	fun create(id: ResourceLocation, plan: BatchPlan, resolved: BatchResolution?): StructurePreview {
 		val order = plan.executionOrder()
 		return StructurePreview(
-			id, plan.fingerprint.toULong().toString(16), resolved != null, structures(plan), cells(plan, order), materials(order, resolved)
+			id,
+			plan.fingerprint.toULong().toString(16),
+			resolved != null,
+			structures(plan),
+			cells(plan, order),
+			materials(order, resolved),
 		)
 	}
 
@@ -49,7 +54,7 @@ internal object PreviewProjection {
 			val parts = cell.contributors.mapTo(ObjectArrayList(cell.contributors.size)) { part ->
 				Contribution(
 					part.structureName, part.cellKey, part.relativePos, part.blockState, part.action, part.requiredDirection,
-					RenderInfo(part.blockInfo), part.hatchReplaceable, part.observedState?.takeUnless { it.isAir }
+					RenderInfo(part.blockInfo), part.hatchReplaceable, part.observedState?.takeUnless { it.isAir },
 				)
 			}
 			if (parts.size > 1) parts.sortWith(compareBy { index.getOrDefault(it.structureName, Int.MAX_VALUE) })
@@ -74,7 +79,9 @@ internal object PreviewProjection {
 				check(remaining.addTo(key, -1) > 0) { "Resolved material totals do not match placement cells" }
 				val group = if (resolved == null && cell.tierGroups.isEmpty() && cell.materialCandidates.isNotEmpty()) {
 					cell.materialCandidates
-				} else ObjectList.of(key)
+				} else {
+					ObjectList.of(key)
+				}
 				val demand = rows.getOrPut(group) { Demand() }
 				demand.count++
 				demand.byStructure.addTo(structure.structureName, 1L)
@@ -86,16 +93,26 @@ internal object PreviewProjection {
 		for ((group, demand) in rows) {
 			val allocation = resolved?.materials?.getValue(group.first())
 			if (allocation != null) {
-				check(allocation.required == demand.count && (allocation.unlimited ||
-					allocation.allocatedBySource.longStream().sum() == demand.count - allocation.missing)) {
+				check(
+					allocation.required == demand.count && (
+						allocation.unlimited ||
+							allocation.allocatedBySource.longStream().sum() == demand.count - allocation.missing
+						),
+				) {
 					"Allocated and missing amounts do not match demand"
 				}
 			}
 			val amounts = demand.byStructure.object2LongEntrySet().mapTo(ObjectArrayList()) { StructureAmount(it.key, it.longValue) }
-			result.add(Material(
-				ObjectImmutableList(group.mapTo(ObjectArrayList(group.size)) { it.prototype() }),
-				demand.count, allocation?.available ?: 0, allocation?.missing ?: 0, allocation?.unlimited == true, ObjectImmutableList(amounts)
-			))
+			result.add(
+				Material(
+					ObjectImmutableList(group.mapTo(ObjectArrayList(group.size)) { it.prototype() }),
+					demand.count,
+					allocation?.available ?: 0,
+					allocation?.missing ?: 0,
+					allocation?.unlimited == true,
+					ObjectImmutableList(amounts),
+				),
+			)
 		}
 		return ObjectImmutableList(result)
 	}

@@ -25,10 +25,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** One immutable preview snapshot. Only bound previews contain real stock and installed block states. */
 @JvmRecord
-data class StructurePreview(
-	val definitionId: ResourceLocation, val fingerprint: String, val availabilityKnown: Boolean,
-	val structures: ObjectList<Structure>, val cells: ObjectList<Cell>, val materials: ObjectList<Material>
-) {
+data class StructurePreview(val definitionId: ResourceLocation, val fingerprint: String, val availabilityKnown: Boolean, val structures: ObjectList<Structure>, val cells: ObjectList<Cell>, val materials: ObjectList<Material>) {
 	fun verticalBounds(): IntArray {
 		if (cells.isEmpty()) return intArrayOf(0, 0)
 		var low = Int.MAX_VALUE
@@ -46,9 +43,7 @@ data class StructurePreview(
 	data class Structure(val name: String, val mode: Mode)
 
 	@JvmRecord
-	data class Cell(
-		val relativePos: BlockPos, val worldPos: BlockPos?, val contributions: ObjectList<Contribution>, val conflict: Boolean
-	) {
+	data class Cell(val relativePos: BlockPos, val worldPos: BlockPos?, val contributions: ObjectList<Contribution>, val conflict: Boolean) {
 		fun state() = representative().targetState
 		fun renderState() = renderRepresentative().targetState
 		fun renderInfo() = renderRepresentative().renderInfo
@@ -70,33 +65,26 @@ data class StructurePreview(
 	}
 
 	@JvmRecord
-	data class Contribution(
-		val structureName: String, val cellKey: PatternCellKey, val relativePos: BlockPos, val targetState: BlockState,
-		val action: CellAction, val requiredDirection: Direction?, val renderInfo: RenderInfo, val hatchReplaceable: Boolean, val installed: BlockState?
-	)
+	data class Contribution(val structureName: String, val cellKey: PatternCellKey, val relativePos: BlockPos, val targetState: BlockState, val action: CellAction, val requiredDirection: Direction?, val renderInfo: RenderInfo, val hatchReplaceable: Boolean, val installed: BlockState?)
 
 	/** Local previews keep the initializer. The network carries only block state and item components. */
-	class RenderInfo internal constructor(
-		val blockState: BlockState, internal val hasBlockEntity: Boolean, private val stack: ItemStack,
-		private val local: PlannedBlockInfo? = null
-	) {
+	class RenderInfo internal constructor(val blockState: BlockState, internal val hasBlockEntity: Boolean, private val stack: ItemStack, private val local: PlannedBlockInfo? = null) {
 		internal constructor(info: PlannedBlockInfo) : this(info.blockState(), info.hasBlockEntity(), info.itemStack(), info)
 
 		fun itemStack(): ItemStack = stack.copy()
 
 		fun createBlockInfo(): MultiblockBlockInfo = local?.createBlockInfo() ?: MultiblockBlockInfo(blockState, hasBlockEntity, stack.copy(), null)
 
-		override fun equals(other: Any?): Boolean = this === other || other is RenderInfo && blockState == other.blockState &&
-			hasBlockEntity == other.hasBlockEntity && ItemStack.isSameItemSameComponents(stack, other.stack)
+		override fun equals(other: Any?): Boolean = this === other || (
+			other is RenderInfo && blockState == other.blockState &&
+				hasBlockEntity == other.hasBlockEntity && ItemStack.isSameItemSameComponents(stack, other.stack)
+			)
 
 		override fun hashCode() = 31 * (31 * blockState.hashCode() + hasBlockEntity.hashCode()) + ItemStack.hashItemAndComponents(stack)
 	}
 
 	@JvmRecord
-	data class Material(
-		private val items: ObjectList<ItemStack>, val required: Long, val available: Long, val missing: Long,
-		val unlimited: Boolean, val structures: ObjectList<StructureAmount>
-	) {
+	data class Material(private val items: ObjectList<ItemStack>, val required: Long, val available: Long, val missing: Long, val unlimited: Boolean, val structures: ObjectList<StructureAmount>) {
 		fun candidates(): ObjectList<ItemStack> = items.stream().map(ItemStack::copy).collect(ObjectImmutableList.toList())
 		fun displayStack(): ItemStack = items.first().copyWithCount(required.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
 	}
@@ -112,8 +100,7 @@ data class StructurePreview(
 
 		@JvmField
 		val CODEC: ContextualFieldCodec<StructurePreview> = object : ContextualFieldCodec<StructurePreview> {
-			override fun codec(context: ContextualFieldCodec.Context<StructurePreview>) =
-				StreamFieldCodec.create(STREAM_CODEC, (context.holder as ItemSyncHolder).registries)
+			override fun codec(context: ContextualFieldCodec.Context<StructurePreview>) = StreamFieldCodec.create(STREAM_CODEC, (context.holder as ItemSyncHolder).registries)
 
 			override fun isImmutable() = true
 		}

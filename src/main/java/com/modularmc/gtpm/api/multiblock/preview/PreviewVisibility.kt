@@ -77,9 +77,11 @@ class PreviewVisibility(preview: StructurePreview) {
 		replace(preview)
 	}
 
-	fun visibleCells(): ObjectList<StructurePreview.Cell> = if (isAllLayers) preview.cells else
+	fun visibleCells(): ObjectList<StructurePreview.Cell> = if (isAllLayers) {
+		preview.cells
+	} else {
 		preview.cells.stream().filter { it.relativePos.y == visibleLayer }.collect(ObjectImmutableList.toList())
+	}
 
-	fun isFocused(cell: StructurePreview.Cell): Boolean =
-		focusedStructure == null || cell.contributions.any { it.structureName == focusedStructure }
+	fun isFocused(cell: StructurePreview.Cell): Boolean = focusedStructure == null || cell.contributions.any { it.structureName == focusedStructure }
 }
