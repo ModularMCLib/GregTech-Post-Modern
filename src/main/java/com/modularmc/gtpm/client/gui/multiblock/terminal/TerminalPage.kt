@@ -71,7 +71,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private var editTicks = 0
 	private var review: TerminalReview? = null
 	private var frame = MultiblockLayout.COMPACT
-	private val ready get() = review != null && review?.plan === state.preview && editTicks == 0 && state.acceptedRevision == state.settingsRevision
+	private val ready get() = review != null && review?.plan?.fingerprint == state.preview?.fingerprint && editTicks == 0 && state.acceptedRevision == state.settingsRevision
 
 	init {
 		style.backgroundTexture(GuiTextures.BACKGROUND)
@@ -392,10 +392,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			layoutChanged()
 		}
 		val plan = state.preview ?: return
-		if (editTicks == 0 && !options.editing() && (state.refreshUI || plan !== review?.plan)) {
+		if (editTicks == 0 && !options.editing() && (state.refreshUI || plan.fingerprint != review?.plan?.fingerprint)) {
 			state.refreshUI = false
-			if (plan !== review?.plan) {
-				if (review?.plan?.fingerprint != plan.fingerprint) confirm = 0
+			if (plan.fingerprint != review?.plan?.fingerprint) {
+				confirm = 0
 				review = TerminalReview(plan, state)
 				view.setPreview(plan)
 				MultiblockInWorldPreviewRenderer.updatePreview(state.position, plan, duration)

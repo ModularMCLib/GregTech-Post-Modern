@@ -130,14 +130,15 @@ class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selectio
 					),
 				)
 				).toFloat()
-			renderer!!.setCameraOrtho(range * zoom, range * zoom, range * zoom)
-			renderer!!.setCameraLookAt(
-				center,
-				camZoom().toDouble(),
-				Math.toRadians(rotationYaw.toDouble()),
-				Math.toRadians(rotationPitch.toDouble()),
-			)
 		}
+		// setLevel installs a new renderer even when the camera itself should stay put.
+		renderer!!.setCameraOrtho(range * zoom, range * zoom, range * zoom)
+		renderer!!.setCameraLookAt(
+			center,
+			camZoom().toDouble(),
+			Math.toRadians(rotationYaw.toDouble()),
+			Math.toRadians(rotationPitch.toDouble()),
+		)
 	}
 
 	override fun renderBlockOverLay(renderer: WorldSceneRenderer) {

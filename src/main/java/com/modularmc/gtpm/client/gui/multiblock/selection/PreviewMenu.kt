@@ -166,7 +166,6 @@ class PreviewMenu : UIElement() {
 		ui.shouldCloseOnEsc(false)
 		setDisplay(true)
 		enter(title, fill)
-		focus()
 	}
 
 	fun close() {
@@ -250,6 +249,8 @@ class PreviewMenu : UIElement() {
 	}
 
 	private fun drawPage(page: Int) {
+		// Transfer focus before removing the pressed row so an open submenu or star stays in this popup.
+		focus()
 		panel.clearAllChildren()
 		val font = Minecraft.getInstance().font
 		var span = max(
