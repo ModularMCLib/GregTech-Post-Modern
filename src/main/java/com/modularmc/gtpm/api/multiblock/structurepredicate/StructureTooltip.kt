@@ -43,7 +43,7 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 	private fun visit(rule: PredicateRule, states: ObjectSet<BlockState>?) {
 		if (rule.maxCount == 0 || rule.maxLayerCount == 0) return
 		val source = rule.source
-		val combined = rule.observedPredicate as? CombinedPredicate
+		val combined = rule.alternatives ?: rule.observedPredicate as? CombinedPredicate
 		when {
 			source != null -> visit(source, states)
 
