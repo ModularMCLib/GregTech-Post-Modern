@@ -3,6 +3,8 @@ package com.modularmc.gtpm.integration.xei;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
+import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
+import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
@@ -144,18 +146,19 @@ public final class GTRecipeUI {
         return ModularUI.of(createUI(recipe, recipeTier, chanceTier));
     }
 
-    /**
-     * Creates ingredient elements only for capabilities that need UI-based recipe-viewer extraction.
-     * Excluded capabilities do not allocate display containers or contribute a research slot.
-     */
-    public static List<UIElement> createXEIIngredientElements(GTRecipeDefinition recipe, int recipeTier,
-                                                              int chanceTier,
-                                                              Predicate<RecipeCapability<?>> capabilityFilter) {
+    public static boolean isCustomCapability(RecipeCapability<?> capability) {
+        return capability != ItemRecipeCapability.CAP && capability != FluidRecipeCapability.CAP &&
+                capability != EURecipeCapability.CAP && capability != CWURecipeCapability.CAP;
+    }
+
+    /** Keep the original slot indices when only some entries need UI-based ingredient discovery. */
+    public static List<UIElement> createXEIIngredientElements(GTRecipeDefinition recipe, int tier,
+                                                              Predicate<Content> needsElement) {
         var storages = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
                 Reference2ObjectArrayMap<RecipeCapability<?>, Object>::new);
         var contents = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
                 Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>::new);
-        collectStorage(storages, contents, recipe, capabilityFilter);
+        collectStorage(storages, contents, recipe, GTRecipeUI::isCustomCapability);
         var recipeHolder = new GTRecipeTypeUI.RecipeHolder(GTRecipeTypeUI.XEI_PROGRESS, storages,
                 DataComponentMap.EMPTY, recipe.conditions, false, false);
         var elements = new ObjectArrayList<UIElement>();
@@ -166,27 +169,20 @@ public final class GTRecipeUI {
                 Object storage = storages.get(io, capability);
                 List<Content> capabilityContents = contentsEntry.getValue();
                 for (int index = 0; index < capabilityContents.size(); index++) {
+                    var content = capabilityContents.get(index);
+                    if (!needsElement.test(content)) continue;
                     UIElement element = capability.createElement();
                     if (element == null) {
                         continue;
                     }
                     element.setId("%s_%d".formatted(capability.slotName(io), index));
                     capability.applyElementInfo(element, index, true, io, recipeHolder, recipe.recipeType,
-                            recipe, capabilityContents.get(index), storage, recipeTier, chanceTier);
+                            recipe, content, storage, tier, tier);
                     elements.add(element);
                 }
             }
         }
 
-        if (recipe.recipeType.isHasResearchSlot() && capabilityFilter.test(ItemRecipeCapability.CAP)) {
-            GTItemSlotElement element = ItemRecipeCapability.CAP.createElement();
-            int index = recipe.recipeType.getMaxInputs(ItemRecipeCapability.CAP);
-            element.setId("%s_%d".formatted(ItemRecipeCapability.CAP.slotName(IO.IN), index));
-            ItemRecipeCapability.CAP.applyElementInfo(element, index, true, IO.IN, recipeHolder,
-                    recipe.recipeType, null, null, storages.get(IO.IN, ItemRecipeCapability.CAP), recipeTier,
-                    chanceTier);
-            elements.add(element);
-        }
         return List.copyOf(elements);
     }
 

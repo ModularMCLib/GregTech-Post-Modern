@@ -17,6 +17,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -149,6 +151,22 @@ public abstract class RecipeCapability<T> {
 
     public boolean doAddGuiSlots() {
         return isRecipeSearchFilter();
+    }
+
+    /**
+     * Item stacks to index for one custom recipe entry in JEI and EMI. Called during client recipe indexing,
+     * which may run off the render thread. Return read-only stacks and leave the recipe content untouched.
+     */
+    public List<ItemStack> getRecipeViewerStacks(T content) {
+        return List.of();
+    }
+
+    /**
+     * Fluid counterparts of {@link #getRecipeViewerStacks}. Both lists may contribute to the same entry.
+     * Empty lists leave ingredient discovery to the entry's UI element.
+     */
+    public List<FluidStack> getRecipeViewerFluidStacks(T content) {
+        return List.of();
     }
 
     @NotNull
