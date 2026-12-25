@@ -126,18 +126,15 @@ public class GuiTextures {
             "gtpm:textures/gui/overlay/tool_wire_connect.png");
 
     // BASE TEXTURES
-    public static final ResourceBorderTexture BACKGROUND = new ResourceBorderTexture(Sprite.BACKGROUND,
-            "gtpm:textures/gui/base/background.png", 16, 4);
-    public static final ResourceBorderTexture BACKGROUND_INVERSE = new ResourceBorderTexture(Sprite.INSET,
-            "gtpm:textures/gui/base/background_inverse.png", 16, 1);
+    public static final ResourceBorderTexture BACKGROUND = new ResourceBorderTexture(Sprite.BACKGROUND, 16, 4);
+    public static final ResourceBorderTexture BACKGROUND_INVERSE = new ResourceBorderTexture(Sprite.INSET, 16, 1);
     public static final SteamTexture BACKGROUND_STEAM = SteamTexture
             .fullImage("gtpm:textures/gui/base/background_%s.png");
     public static final ResourceTexture CLIPBOARD_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/clipboard_background.png");
     public static final ResourceTexture CLIPBOARD_PAPER_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/clipboard_paper_background.png");
-    public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new ResourceBorderTexture(Sprite.TITLE,
-            "gtpm:textures/gui/base/title_bar_background.png", 16, 3);
+    public static final ResourceBorderTexture TITLE_BAR_BACKGROUND = new ResourceBorderTexture(Sprite.TITLE, 16, 3);
 
     public static final ResourceTexture DISPLAY = new ResourceTexture(Sprite.SCREEN);
     public static final SteamTexture DISPLAY_STEAM = SteamTexture.fullImage("gtpm:textures/gui/base/display_%s.png");
@@ -145,14 +142,12 @@ public class GuiTextures {
             0);
     public static final ResourceTexture BLANK_TRANSPARENT = new ResourceBorderTexture(
             "gtpm:textures/gui/base/blank_transparent.png", 1, 1, 0, 0);
-    public static final ResourceBorderTexture FLUID_SLOT = new ResourceBorderTexture(Sprite.FLUID_SLOT,
-            "gtpm:textures/gui/base/fluid_slot.png", 18, 1);
+    public static final ResourceBorderTexture FLUID_SLOT = new ResourceBorderTexture(Sprite.FLUID_SLOT, 18, 1);
     public static final ResourceTexture FLUID_TANK_BACKGROUND = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_background.png");
     public static final ResourceTexture FLUID_TANK_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_overlay.png");
-    public static final ResourceBorderTexture SLOT = new ResourceBorderTexture(Sprite.SLOT,
-            "gtpm:textures/gui/base/slot.png", 18, 1);
+    public static final ResourceBorderTexture SLOT = new ResourceBorderTexture(Sprite.SLOT, 18, 1);
     public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(
             "gtpm:textures/gui/base/slot_dark.png", 18,
             18, 1, 1);
@@ -170,8 +165,7 @@ public class GuiTextures {
     // FLUID & ITEM OUTPUT BUTTONS
     public static final ResourceTexture BLOCKS_INPUT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_blocks_input.png");
-    public static final ResourceBorderTexture BUTTON = new ResourceBorderTexture(Sprite.BUTTON,
-            "gtpm:textures/gui/widget/button.png", 16, 5);
+    public static final ResourceBorderTexture BUTTON = new ResourceBorderTexture(Sprite.BUTTON, 16, 5);
     public static final ResourceTexture BUTTON_ALLOW_IMPORT_EXPORT = new ResourceTexture(
             "gtpm:textures/gui/widget/button_allow_import_export.png");
     public static final ResourceTexture BUTTON_BLACKLIST = new ResourceTexture(Sprite.BLACKLIST);

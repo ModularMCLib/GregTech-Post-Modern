@@ -15,14 +15,13 @@ import org.joml.Matrix4f;
  */
 public class ResourceBorderTexture extends ResourceTexture {
 
-    public static final ResourceBorderTexture BORDERED_BACKGROUND = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/background.png", 16, 16, 4, 4);
+    public static final ResourceBorderTexture BORDERED_BACKGROUND = new ResourceBorderTexture();
 
     public Size borderSize;
     public Size imageSize;
 
     public ResourceBorderTexture() {
-        this("gtpm:textures/gui/base/background.png", 16, 16, 4, 4);
+        this(Sprite.BACKGROUND, 16, 4);
     }
 
     public ResourceBorderTexture(Sprite sprite, int size, int border) {
@@ -31,7 +30,7 @@ public class ResourceBorderTexture extends ResourceTexture {
         imageSize = new Size(size, size);
     }
 
-    /** Keep the original resource ID in serialized recipe XML while resolving the artwork at draw time. */
+    /** Keep a legacy resource ID for callers that inspect imageLocation while drawing the active sprite. */
     public ResourceBorderTexture(Sprite sprite, String legacyId, int size, int border) {
         this(sprite, size, border);
         imageLocation = ResourceLocation.parse(legacyId);
