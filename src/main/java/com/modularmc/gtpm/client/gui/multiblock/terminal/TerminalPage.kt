@@ -169,6 +169,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			state.area.clear()
 			changed()
 		}
+		if (!demolish && state.area.isEmpty()) menu.item(terminal("preset"), ::savePlan)
 		menu.item(terminal("stock"), ::toggleStock)
 		if (definition.isRenderWorldPreview) menu.item(terminal("projection"), ::project)
 		menu.more(terminal("more")) {
@@ -240,7 +241,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				state.wireless = !state.wireless
 				changed()
 			}
-			if (!demolish) options.casings(state.noHatchMode, ::casings)
+			if (!demolish) {
+				options.casings(state.noHatchMode, ::casings)
+				if (state.area.isEmpty()) options.row(terminal("preset"), ::savePlan).style.tooltips(terminal("saved"))
+			}
 		}
 		options.finish(frame.sideX(), frame.top() + STEP, frame.contentHeight() - 3 * STEP)
 		options.interactive(state.preview != null)
@@ -279,6 +283,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		state.initialize(definition)
 		state.settingsRevision++
 		rebuild()
+	}
+
+	private fun savePlan() {
+		if (ready) state.rpcToServer("savePlan", state.settingsRevision)
 	}
 
 	private fun execute() {

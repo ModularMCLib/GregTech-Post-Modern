@@ -312,6 +312,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		private set
 	@SaveField private var definitionId: ResourceLocation? = null
 
+	@SaveField private var planOwner: ResourceLocation? = null
+	@SaveField private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
+	@SaveField private var savedCasings = true
+	@SaveField private var savedWireless = false
+
 	@SyncBoth internal var replaceMode = false
 	@SyncBoth internal var mode = StructureOperation.BUILD
 	@SyncBoth internal val retained: ObjectSet<String> = ObjectLinkedOpenHashSet()
@@ -354,6 +359,23 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		initialize(controller.definition)
 		refresh()
 		acceptedRevision = settingsRevision
+	}
+
+	@RPCMethod
+	fun savePlan(sender: RPCSender, revision: Int) {
+		val player = sender.asPlayer() ?: return
+		val controller = openedController ?: return
+		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty()) return
+		// Structure requests are immutable snapshots. Retain neither the menu's live selections nor its storage sessions.
+		savedPlan.clear()
+		for (name in controller.definition.structureOrder) {
+			if (name in included) savedPlan.add(structures.getValue(name))
+		}
+		planOwner = controller.definition.id
+		savedCasings = noHatchMode
+		savedWireless = wireless
+		saveToStack()
+		player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.saved"), true)
 	}
 
 	@RPCMethod
@@ -434,9 +456,36 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val player = checkNotNull(openedPlayer)
 		val definition = controller.definition
 		if (patternGeneration != generation()) initialize(definition)
-		boundSources = MaterialSources.request(player, MaterialRequest(ObjectList.of(), stack, null))
-		if (!wireless) boundSources.removeIf { it.providerId == WIRELESS }
+		boundSources = sources(player, wireless)
 		preview = StructurePreview.bound(definition.id, BatchPlanner().resolveBatch(controller, player, request(definition)))
+	}
+
+	private fun sources(player: ServerPlayer, useWireless: Boolean) =
+		MaterialSources.request(player, MaterialRequest(ObjectList.of(), stack, null)) { useWireless || it != WIRELESS }
+
+	/** A saved plan can only fill gaps. Re-resolve at the new orientation and check the live supply before committing. */
+	private fun reuse(controller: MultiblockControllerMachine, player: ServerPlayer): Boolean {
+		val definition = controller.definition
+		if (planOwner != definition.id || savedPlan.isEmpty()) return false
+		val names = ObjectLinkedOpenHashSet<String>()
+		for (entry in savedPlan) {
+			if (entry.mode != StructureOperation.BUILD || entry.structureName !in definition.structureOrder || !names.add(entry.structureName)) return false
+			val pattern = definition.getPattern(entry.structureName)
+			val repeats = pattern.getRepeatDescriptors()
+			if (repeats.size != entry.repetitions.size || repeats.any { entry.repetitions.getInt(it.index) !in it.minimum..it.maximum }) return false
+		}
+		val request = BatchRequest(savedPlan, BuildScope.FILL, savedCasings, sources(player, savedWireless))
+		val plan = BatchPlanner().resolveWorld(controller, player, request)
+		val problem = plan.sharedProblems.firstOrNull() ?: plan.buildPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
+		if (problem != null) {
+			player.displayClientMessage(problem.message, true)
+			return false
+		}
+		val result = controller.autoBuildBatch(player, request, plan.fingerprint)
+		val message = Component.translatable("gtpm.multiblock.autobuild.status." + result.status.name.lowercase())
+		player.displayClientMessage(result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
+			?: Component.translatable("gtpm.multiblock.autobuild.execution_result", message, result.placed, result.removed), true)
+		return true
 	}
 
 	override fun createSyncHolder(stack: ItemStack, registries: RegistryAccess) = TerminalBehavior(stack, registries)
@@ -464,6 +513,14 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		definitionId = controller.definition.id
 		saveToStack()
+		if (player.isShiftKeyDown) {
+			try {
+				if (reuse(controller, player)) return true
+			} catch (failure: RuntimeException) {
+				GTPM.LOGGER.error("Cannot apply saved terminal plan for {} at {}", definitionId, position, failure)
+				return reject(player, "open_failed")
+			}
+		}
 		return openBound(player, hand)
 	}
 

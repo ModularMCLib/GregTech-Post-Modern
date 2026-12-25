@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 
 import java.util.Comparator;
+import java.util.function.Predicate;
 
 /**
  * Ordered material-request providers shared by inventory and optional storage integrations.
@@ -32,10 +33,17 @@ public final class MaterialSources {
      * Only reservations are created here; callers retain responsibility for commit and rollback.
      */
     public static ObjectList<MaterialRequest.Result> request(ServerPlayer player, MaterialRequest request) {
+        return request(player, request, id -> true);
+    }
+
+    /** Filter discovery before opening storage. A reservation always uses its original bindings. */
+    public static ObjectList<MaterialRequest.Result> request(ServerPlayer player, MaterialRequest request,
+                                                            Predicate<ResourceLocation> enabled) {
         ObjectList<MaterialRequest.Result> results = new ObjectArrayList<>();
         if (request.getBindings() == null) {
             for (Registration registration : getProviders()) {
                 ResourceLocation id = GTRegistries.MATERIAL_SOURCES.getKey(registration);
+                if (!enabled.test(id)) continue;
                 request.select(id, null);
                 results.add(registration.provider().request(player, request));
             }
