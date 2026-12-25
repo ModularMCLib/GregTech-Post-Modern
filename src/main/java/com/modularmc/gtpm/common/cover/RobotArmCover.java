@@ -102,41 +102,26 @@ public class RobotArmCover extends ConveyorCover {
     }
 
     protected int doTransferExact(IItemHandler sourceInventory, IItemHandler targetInventory, int maxTransferAmount) {
-        Map<ItemStack, TypeItemInfo> sourceItemAmount = countInventoryItemsByType(sourceInventory);
+        int remaining = maxTransferAmount;
+        for (var item : countInventoryItemsByType(sourceInventory).values()) {
+            int batch = getFilteredItemAmount(item.itemStack);
+            if (batch <= 0 || item.totalCount < batch) continue;
 
-        Iterator<ItemStack> iterator = sourceItemAmount.keySet().iterator();
-        while (iterator.hasNext()) {
-            TypeItemInfo sourceInfo = sourceItemAmount.get(iterator.next());
-            int itemAmount = sourceInfo.totalCount;
-            int itemToMoveAmount = getFilteredItemAmount(sourceInfo.itemStack);
-
-            if (itemAmount >= itemToMoveAmount) {
-                sourceInfo.totalCount = itemToMoveAmount;
-            } else {
-                iterator.remove();
+            // Banking consumes this second's quota, even when the batch cannot move yet.
+            int buffered = Math.min(batch, itemsTransferBuffered);
+            int needed = batch - buffered;
+            if (needed > remaining) {
+                itemsTransferBuffered += remaining;
+                return maxTransferAmount;
             }
-        }
 
-        int itemsTransferred = 0;
-        int maxTotalTransferAmount = maxTransferAmount + itemsTransferBuffered;
-        boolean notEnoughTransferRate = false;
-        for (TypeItemInfo itemInfo : sourceItemAmount.values()) {
-            if (maxTotalTransferAmount >= itemInfo.totalCount) {
-                boolean result = moveInventoryItemsExact(sourceInventory, targetInventory, itemInfo);
-                itemsTransferred += result ? itemInfo.totalCount : 0;
-                maxTotalTransferAmount -= result ? itemInfo.totalCount : 0;
-            } else {
-                notEnoughTransferRate = true;
-            }
+            item.totalCount = batch;
+            if (!moveInventoryItemsExact(sourceInventory, targetInventory, item)) continue;
+            itemsTransferBuffered -= buffered;
+            remaining -= needed;
+            if (remaining == 0) break;
         }
-        // if we didn't transfer anything because of too small transfer rate, buffer it
-        if (itemsTransferred == 0 && notEnoughTransferRate) {
-            itemsTransferBuffered += maxTransferAmount;
-        } else {
-            // otherwise, if transfer succeed, empty transfer buffer value
-            itemsTransferBuffered = 0;
-        }
-        return Math.min(itemsTransferred, maxTransferAmount);
+        return maxTransferAmount - remaining;
     }
 
     protected int doKeepExact(IItemHandler sourceInventory, IItemHandler targetInventory, int maxTransferAmount) {
