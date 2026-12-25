@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.GAP
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.ROW
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.STEP
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
@@ -97,8 +98,17 @@ internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavio
 		}
 	}
 
-	fun stock(options: MultiblockOptions) {
-		for (material in plan.materials) {
+	fun stock(options: MultiblockOptions, height: Int? = null) {
+		if (plan.materials.isEmpty()) {
+			if (height == null) options.caption(counts.summary())
+			return
+		}
+		val rows = height?.let { (options.remainingHeight(it) - 12) / (STEP + GAP) } ?: plan.materials.size
+		if (rows <= 0) return
+		val heading = terminal("stock").copy().append("  ·  ").append(terminal("materials", required, missing))
+		options.caption(heading)
+		for (index in 0 until minOf(rows, plan.materials.size)) {
+			val material = plan.materials[index]
 			val stack = material.displayStack()
 			val amount = if (material.unlimited) "∞" else material.available.toString()
 			val demand = terminal("demand", material.required, amount, material.missing)

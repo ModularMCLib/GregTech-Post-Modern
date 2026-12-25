@@ -119,6 +119,8 @@ class MultiblockOptions : GTScrollerViewElement() {
 
 	fun rowWidth(): Int = width
 
+	fun remainingHeight(height: Int): Int = height - y - MultiblockLayout.GAP
+
 	fun nextRow(height: Int): Int {
 		val top = y
 		y += height + MultiblockLayout.GAP

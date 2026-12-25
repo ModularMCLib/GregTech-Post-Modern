@@ -222,6 +222,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		selected(replace, state.replaceMode)
 		selected(remove, demolish)
 		selected(stock, showStock && panelOpen)
+		val panelHeight = frame.contentHeight() - 3 * STEP
 		options.begin(frame.sidebar)
 		if (showStock) {
 			review?.stock(options)
@@ -297,9 +298,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			if (!demolish) {
 				options.casings(state.noHatchMode, ::casings)
 				if (state.area.isEmpty()) options.row(terminal("preset"), ::savePlan).style.tooltips(terminal("saved"))
+				review?.stock(options, panelHeight)
 			}
 		}
-		options.finish(frame.sideX(), frame.top() + STEP, frame.contentHeight() - 3 * STEP)
+		options.finish(frame.sideX(), frame.top() + STEP, panelHeight)
 		options.interactive(state.preview != null)
 		updateAction()
 	}
