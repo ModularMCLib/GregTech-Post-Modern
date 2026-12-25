@@ -4,7 +4,7 @@ mmclutils = "0.1.0-SNAPSHOT"
 registratelib = "2.0.0-SNAPSHOT"
 configuration = "3.1.1-neoforge"
 
-jei = "19.51.0.417"
+jei = "19.76.1.484"
 emi = "1.1.24+1.21.1"
 ae2 = "19.2.20"
 curios = "9.6.1+1.21.1"

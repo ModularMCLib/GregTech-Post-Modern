@@ -334,7 +334,7 @@ public class GTRecipeTypeUI {
         if (GTPM.MODS.isEMILoaded()) {
             EmiApi.displayRecipeCategory(GTRecipeEMICategory.machineCategory(recipeType.getCategory()));
         } else if (GTPM.MODS.isJEILoaded()) {
-            GTJEIPlugin.jeiRuntime.getRecipesGui().showTypes(
+            GTJEIPlugin.jeiRuntime.getGuiRuntime().getRecipesGui().showTypes(
                     recipeType.getClientCategories().stream()
                             .filter(GTRecipeCategory::isXEIVisible)
                             .map(GTRecipeJEICategory::machineType)
