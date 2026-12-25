@@ -11,36 +11,19 @@ import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
-import java.util.*
-import java.util.function.*
+import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import java.util.function.Function
-import kotlin.Any
-import kotlin.Boolean
-import kotlin.Char
-import kotlin.code
-import kotlin.collections.distinct
-import kotlin.collections.filter
-import kotlin.collections.map
-import kotlin.collections.plus
-import kotlin.map
-import kotlin.plus
-import kotlin.require
-import kotlin.sequences.distinct
-import kotlin.sequences.filter
-import kotlin.sequences.map
-import kotlin.sequences.plus
-import kotlin.text.filter
-import kotlin.text.indexOf
-import kotlin.text.isEmpty
-import kotlin.text.map
-import kotlin.text.substring
+import java.util.function.Supplier
 
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.editor",
@@ -258,9 +241,26 @@ internal object PredicateForm {
 	fun label(draft: PatternDefinition, symbol: Char): Component {
 		val predicate = draft.predicates.get(symbol)
 		if (predicate == null) return RuleForm.tr(if (symbol == '#') "air" else "any")
-		val part: PartRule? = PartRule.read(predicate)
-		val value = if (part == null) argument(predicate) else part.ability
-		return Component.literal(symbol.toString() + "  ·  " + (if (value.isEmpty()) predicate.type else value))
+		val row = Component.literal("$symbol  ·  ")
+		val ids = when (predicate.type) {
+			"gtpm:block" -> CandidateBlocks.read(predicate.properties["ids"])
+			"gtpm:block_state" -> CandidateBlocks.read(predicate.properties["block"])
+			else -> ObjectList.of()
+		}
+		if (ids.isNotEmpty()) {
+			for ((index, id) in ids.withIndex()) {
+				if (index > 0) row.append(", ")
+				val key = ResourceLocation.tryParse(id)
+				if (key != null && BuiltInRegistries.BLOCK.containsKey(key)) {
+					row.append(BuiltInRegistries.BLOCK.get(key).name)
+				} else {
+					row.append(id)
+				}
+			}
+			return row
+		}
+		val value = PartRule.read(predicate)?.ability ?: argument(predicate)
+		return row.append(value.ifEmpty { predicate.type })
 	}
 
 	private fun argument(predicate: PatternPredicateDefinition): String {

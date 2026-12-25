@@ -22,7 +22,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
-import java.util.*
 import java.util.function.BooleanSupplier
 import java.util.function.Function
 import java.util.function.Supplier

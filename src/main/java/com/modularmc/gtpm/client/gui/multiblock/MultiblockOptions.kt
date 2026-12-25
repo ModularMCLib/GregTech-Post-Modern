@@ -27,7 +27,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.Reference2IntMap
 
-import java.util.function.*
+import java.util.function.BiConsumer
+import java.util.function.Consumer
+import java.util.function.IntConsumer
+import java.util.function.IntUnaryOperator
+import java.util.function.ObjIntConsumer
 import kotlin.math.max
 
 /** A scrollable column. All rows use the same insets, independent of the scrollbar's visibility.  */

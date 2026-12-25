@@ -20,8 +20,6 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import java.util.function.Function
-import kotlin.Any
-import kotlin.require
 
 /** Ordered block alternatives shared by a block predicate and the casing of a part predicate. */
 @TransVariants(
