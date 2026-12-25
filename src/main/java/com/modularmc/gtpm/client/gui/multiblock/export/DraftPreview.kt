@@ -9,7 +9,8 @@ import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.PendingStructure
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.ResolutionContext
-import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion.*
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion.ConstraintIds
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion.ConstraintLimit
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayout
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern
