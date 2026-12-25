@@ -58,7 +58,9 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
         MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f).setTextColor(-0x1)
             .setTextShadow(true)
     private var spaces: StructurePreview? = null
-    private var active = false
+    val available get() = spaces != null
+    var active = false
+        private set
     private var links: TemplateLinks = TemplateLinks.EMPTY
 
     init {
@@ -68,7 +70,9 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
     }
 
     fun resize(width: Int, height: Int) {
-        UITemplate.setBounds<GTLabelElement>(legend, 7, height - 17, width - 14, 10)
+        UITemplate.setBounds(legend, 7, height - 17, width - 14, 10)
+        // On narrow previews the reset and focus controls share this row.
+        UITemplate.setBounds(toggle, 82, if (width >= 208) 4 else 24, 28, 16)
     }
 
     fun show(resolved: StructurePreview, scanning: Boolean, links: TemplateLinks) {
@@ -106,7 +110,7 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
             Runnable { this.toggle() })
     }
 
-    private fun toggle() {
+    fun toggle() {
         display(if (active) null else spaces)
     }
 
