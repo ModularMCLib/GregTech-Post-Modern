@@ -88,8 +88,13 @@ object MultiblockWidgets {
 	}
 
 	@JvmStatic
-	fun primary(button: GTButtonElement, destructive: Boolean) {
-		val up = if (destructive) OreSprites.BTN_DEFAULT_RED else OreSprites.BTN_DEFAULT_GREEN
+	fun primary(button: GTButtonElement, destructive: Boolean, enabled: Boolean = true) {
+		button.setActive(enabled)
+		val up = when {
+			!enabled -> OreSprites.BTN_DISABLED
+			destructive -> OreSprites.BTN_DEFAULT_RED
+			else -> OreSprites.BTN_DEFAULT_GREEN
+		}
 		val down = if (destructive) OreSprites.BTN_PRESSED_RED else OreSprites.BTN_PRESSED_GREEN
 		Style.pipeline<Button.ButtonStyle>(
 			StyleOrigin.USER,

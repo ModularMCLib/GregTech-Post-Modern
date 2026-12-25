@@ -371,8 +371,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		}
 		run.setText(terminal(caption))
 		run.style.tooltips(terminal(hint))
-		primary(run, demolish)
-		run.setActive(ready && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null)
+		val enabled = ready && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
+		primary(run, demolish, enabled)
 		project.setActive(ready && name in state.included)
 		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
 			?: state.firstProblem?.takeIf { report?.missing == 0L }

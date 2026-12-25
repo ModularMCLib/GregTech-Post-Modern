@@ -50,7 +50,6 @@ internal class ExportBar(write: Runnable) : UIElement() {
 
 	init {
 		export = action(0, 0, 56, StructureExportPage.tr("write"), write)
-		primary(export, false)
 		folder.setActive(false)
 		json.style.tooltips(StructureExportPage.tr("format"), Component.literal("JSON  ·  .json"))
 		binary.style.tooltips(
@@ -113,7 +112,7 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		selected(binary, !asJson)
 		json.setActive(available && !asJson)
 		binary.setActive(available && asJson)
-		export.setActive(available)
+		primary(export, false, available)
 		export.setText(StructureExportPage.tr("write").copy().append(" ").append(if (asJson) Component.literal("JSON") else StructureExportPage.tr("binary")))
 	}
 

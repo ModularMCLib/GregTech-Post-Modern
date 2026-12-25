@@ -125,7 +125,6 @@ class PatternEditor(private val source: PatternDefinition, private var draft: Pa
 		this.validate = validate
 		this.close = close
 		setAllowHitTest(false)
-		primary(apply, false)
 		addChildren(options, previous, next, status, back, apply)
 		for (page in SECTIONS) {
 			val tab = action(0, MultiblockLayout.GAP, 50, RuleForm.tr(page), Runnable { showSection(page) })
@@ -359,7 +358,7 @@ class PatternEditor(private val source: PatternDefinition, private var draft: Pa
 			else -> throw IllegalStateException(section)
 		}
 		controls.arrange()
-		apply.setActive(pending != null)
+		primary(apply, false, pending != null)
 		message(RuleForm.tr(if (includesController && !picked.isEmpty()) "locked" else "pick"), ink())
 	}
 
