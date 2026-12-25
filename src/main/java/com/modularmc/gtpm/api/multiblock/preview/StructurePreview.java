@@ -181,6 +181,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
             ObjectList<MaterialKey> candidates = entry.getKey();
             MaterialRequirement requirement = entry.getValue();
             long missing = 0;
+            long available = 0;
             boolean unlimited = false;
             if (resolved != null) {
                 for (var keyRequirement : requirement.keyCounts.object2LongEntrySet()) {
@@ -190,13 +191,14 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
                         throw new IllegalStateException("Resolver omitted a required material allocation");
                     }
                     AllocationPart part = cursor.take(keyRequirement.getLongValue());
+                    available += Math.min(cursor.available, Long.MAX_VALUE - available);
                     missing = checkedAdd(missing, part.missing, "missing material count");
                     unlimited |= part.unlimited;
                 }
             }
             materials.add(new Material(
                     candidates.stream().map(MaterialKey::prototype).collect(ObjectImmutableList.toList()),
-                    requirement.total, missing, unlimited, requirement.structureAmounts()));
+                    requirement.total, available, missing, unlimited, requirement.structureAmounts()));
         }
         allocations.values().forEach(AllocationCursor::verifyConsumed);
         return new ObjectImmutableList<>(materials);
@@ -508,7 +510,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
     /**
      * One complete, never-truncated material row.
      */
-    public record Material(ObjectList<ItemStack> candidates, long required,
+    public record Material(ObjectList<ItemStack> candidates, long required, long available,
                            long missing, boolean unlimited, ObjectList<StructureAmount> structures) {
 
         private static final StreamCodec<RegistryFriendlyByteBuf, Material> STREAM_CODEC = new StreamCodec<>() {
@@ -521,10 +523,11 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
                     candidates.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer));
                 }
                 long required = buffer.readVarLong();
+                long available = buffer.readVarLong();
                 long missing = buffer.readVarLong();
                 boolean unlimited = buffer.readBoolean();
                 ObjectList<StructureAmount> structures = readList(buffer, StructureAmount.STREAM_CODEC);
-                return new Material(candidates, required, missing, unlimited, structures);
+                return new Material(candidates, required, available, missing, unlimited, structures);
             }
 
             @Override
@@ -534,6 +537,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
                     ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, candidate);
                 }
                 buffer.writeVarLong(value.required);
+                buffer.writeVarLong(value.available);
                 buffer.writeVarLong(value.missing);
                 buffer.writeBoolean(value.unlimited);
                 writeList(buffer, value.structures, StructureAmount.STREAM_CODEC);
@@ -616,12 +620,14 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
 
     private static final class AllocationCursor {
 
+        private final long available;
         private long remainingRequired;
         private long remainingAllocated;
         private long remainingMissing;
         private final boolean unlimited;
 
         private AllocationCursor(BatchResolution.MaterialAllocation allocation) {
+            available = allocation.available();
             remainingRequired = allocation.required();
             remainingAllocated = allocation.allocatedBySource().longStream().sum();
             remainingMissing = allocation.missing();

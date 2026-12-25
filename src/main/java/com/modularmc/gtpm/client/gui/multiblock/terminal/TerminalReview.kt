@@ -67,7 +67,7 @@ internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavio
 	fun stock(options: MultiblockOptions) {
 		for (material in plan.materials) {
 			val stack = material.displayStack()
-			val amount = if (material.unlimited) "∞" else (material.required - material.missing).toString()
+			val amount = if (material.unlimited) "∞" else material.available.toString()
 			val demand = terminal("demand", material.required, amount, material.missing)
 			val label = options.caption(stack.hoverName.copy().append("  $amount / ${material.required}"))
 			if (material.missing > 0) label.setTextColor(danger())

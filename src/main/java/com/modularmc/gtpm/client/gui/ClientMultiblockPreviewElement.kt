@@ -243,6 +243,10 @@ import kotlin.math.*
 		source = "Missing material",
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "材料不足")]
 	), Variant(
+		id = "preview.material.available",
+		source = "Available: %s",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可用：%s")]
+	), Variant(
 		id = "preview.material.missing",
 		source = "Missing: %s",
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "缺少：%s")]
@@ -730,6 +734,8 @@ class ClientMultiblockPreviewElement(
 			)
 		}
 		if (showAvailability && state.getPreview().availabilityKnown) {
+			val amount = if (material.unlimited) "∞" else material.available.toString()
+			tooltips.add(Component.translatable("gtpm.multiblock.preview.material.available", amount))
 			if (material.missing > 0) {
 				tooltips.add(Component.translatable("gtpm.multiblock.preview.material.missing", material.missing))
 			}
