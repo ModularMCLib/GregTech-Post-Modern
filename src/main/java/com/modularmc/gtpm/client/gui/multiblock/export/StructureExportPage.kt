@@ -343,7 +343,7 @@ class StructureExportPage private constructor(
 			if (recent != null) menu.item(tr("restore"), Runnable { this.openScan() })
 			menu.item(rescanLabel(), Runnable { this.rescan() })
 		} else if (owner != null && info != null) {
-			menu.toggle(text("casings"), info!!.isNoHatchMode(), Runnable { this.toggleCasings() })
+			menu.toggle(text("casings"), checkNotNull(info).isNoHatchMode, Runnable { this.toggleCasings() })
 			val order = owner!!.structureOrder
 			if (order.size > 1) {
 				menu.toggle(tr("all"), all, Runnable { this.toggleAll() })
@@ -654,7 +654,7 @@ class StructureExportPage private constructor(
 	}
 
 	private fun toggleCasings() {
-		info!!.setNoHatchMode(!info!!.isNoHatchMode())
+		info?.let { it.isNoHatchMode = !it.isNoHatchMode }
 		reload()
 	}
 
