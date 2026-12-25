@@ -103,27 +103,33 @@ internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavio
 			if (height == null) options.caption(counts.summary())
 			return
 		}
-		val rows = height?.let { (options.remainingHeight(it) - 12) / (STEP + GAP) } ?: plan.materials.size
-		if (rows <= 0) return
-		val heading = terminal("stock").copy().append("  ·  ").append(terminal("materials", required, missing))
-		options.caption(heading)
-		for (index in 0 until minOf(rows, plan.materials.size)) {
-			val material = plan.materials[index]
+		val available = height?.let { options.remainingHeight(it) - 12 }
+		if (available != null && available < STEP) return
+		val compact = available != null && available / (STEP + GAP) < plan.materials.size
+		val columns = if (compact) maxOf(1, options.rowWidth() / 64) else 1
+		val width = options.rowWidth() / columns
+		options.caption(terminal("stock").copy().append("  ·  ").append(terminal("materials", required, missing)))
+		var top = 0
+		for ((index, material) in plan.materials.withIndex()) {
+			val column = index % columns
+			if (column == 0) top = options.nextRow(if (compact) ROW else STEP)
+			val x = column * width
 			val stack = material.displayStack()
 			val amount = if (material.unlimited) "∞" else material.available.toString()
 			val demand = terminal("demand", material.required, amount, material.missing)
-			val top = options.nextRow(STEP)
-			val icon = GTImageElement(0, top + 2, ROW, ROW, ItemStackTexture(stack.copyWithCount(1)))
-			val name = label(STEP, top, options.rowWidth() - STEP, stack.hoverName).setFontSize(8f)
+			val icon = GTImageElement(x, top + (if (compact) 0 else 2), ROW, ROW, ItemStackTexture(stack.copyWithCount(1)))
 			val counts = Component.literal("$amount / ${material.required}")
-			if (material.missing > 0) counts.append("   −${material.missing}")
-			val line = label(STEP, top + 10, options.rowWidth() - STEP, counts).setFontSize(8f)
+			if (!compact) {
+				val name = label(x + STEP, top, width - STEP, stack.hoverName).setFontSize(8f)
+				name.style.tooltips(stack.hoverName, demand)
+				options.addScrollViewChild(name)
+				if (material.missing > 0) counts.append("   −${material.missing}")
+			}
+			val line = label(x + STEP, top + (if (compact) 3 else 10), width - STEP, counts).setFontSize(8f)
 			if (material.missing > 0) line.setTextColor(danger())
 			icon.style.tooltips(stack.hoverName, demand)
-			name.style.tooltips(stack.hoverName, demand)
 			line.style.tooltips(stack.hoverName, demand)
 			options.addScrollViewChild(icon)
-			options.addScrollViewChild(name)
 			options.addScrollViewChild(line)
 		}
 	}
