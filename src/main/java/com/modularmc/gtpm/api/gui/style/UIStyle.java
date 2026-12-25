@@ -11,6 +11,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -112,6 +113,15 @@ public interface UIStyle {
         if (sprite == Sprite.SETTINGS) return new Texture(sprite.light, palette.gearTint());
         if (sprite.dark == null) return new Texture(sprite.light);
         return new Texture(palette.dark() ? sprite.dark : sprite.light, palette.surfaceTint());
+    }
+
+    /**
+     * Supplies XML progress layers and slot overlays keyed by their original resource IDs.
+     * Called once per registered palette at client setup. Unlisted images retain their original artwork.
+     * Replacements must preserve the source dimensions and frame order for cropped textures.
+     */
+    default Map<ResourceLocation, Texture> recipeTextures(UIPalette palette) {
+        return Map.of();
     }
 
     /** Vertical offset in GUI pixels for an icon on the resting or depressed face, within the original hit box. */

@@ -34,6 +34,7 @@ public class ResourceTexture extends TransformTexture {
     private final IntSupplier fixedColor = () -> color;
     protected IntSupplier dynamicColor = fixedColor;
     private @Nullable Sprite sprite;
+    boolean recipeArtwork;
 
     public ResourceTexture(Sprite sprite) {
         this(sprite.defaultLocation());
@@ -56,6 +57,11 @@ public class ResourceTexture extends TransformTexture {
         this.imageHeight = height;
     }
 
+    /** Returns the style role retained by copies and UV crops, or null for a resource image. */
+    public @Nullable Sprite sprite() {
+        return sprite;
+    }
+
     public ResourceTexture getSubTexture(float offsetX, float offsetY, float width, float height) {
         var texture = new ResourceTexture(imageLocation, this.offsetX + imageWidth * offsetX,
                 this.offsetY + imageHeight * offsetY, imageWidth * width, imageHeight * height);
@@ -65,6 +71,7 @@ public class ResourceTexture extends TransformTexture {
 
     protected void copyStyleTo(ResourceTexture texture) {
         texture.sprite = sprite;
+        texture.recipeArtwork = recipeArtwork;
         texture.color = color;
         // A fixed tint belongs to the copy. An explicit supplier remains shared.
         if (dynamicColor != fixedColor) texture.dynamicColor = dynamicColor;
@@ -109,7 +116,8 @@ public class ResourceTexture extends TransformTexture {
     @OnlyIn(Dist.CLIENT)
     protected void drawSubAreaInternal(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
                                        float drawnV, float drawnWidth, float drawnHeight) {
-        var artwork = sprite == null ? null : MachineUIStyles.texture(sprite);
+        var artwork = sprite != null ? MachineUIStyles.texture(sprite) :
+                recipeArtwork ? MachineUIStyles.recipeTexture(imageLocation) : null;
         int drawColor = dynamicColor.getAsInt();
         if (artwork != null && artwork.tint() != -1) {
             drawColor = FastColor.ARGB32.multiply(drawColor, artwork.tint());

@@ -2,6 +2,8 @@ package com.modularmc.gtpm.api.capability.recipe;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
+import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
@@ -242,7 +244,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
         element.setAttribute("draw-hover-tips", "true");
         element.setAttribute("can-put-items", "true");
         element.setAttribute("can-take-items", "true");
-        element.setAttribute("legacy-background", "border_texture:gtpm:textures/gui/base/slot.png");
+        element.setAttribute("legacy-background", GuiTextureMetadata.styleTexture(Sprite.SLOT));
         return element;
     }
 
