@@ -21,11 +21,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 
 /** Resolve only on opening the submenu. Each model lists how many selected positions accept it. */
-internal class HatchMenu(
-	private val definition: MultiblockMachineDefinition,
-	private val state: TerminalBehavior,
-	private val changed: () -> Unit
-) {
+internal class HatchMenu(private val definition: MultiblockMachineDefinition, private val state: TerminalBehavior, private val changed: () -> Unit) {
 	fun add(menu: PreviewMenu, selection: ObjectList<StructurePreview.Cell>) {
 		val selected = Object2ObjectLinkedOpenHashMap<String, ObjectOpenHashSet<PatternCellKey>>()
 		val pinned = ObjectArrayList<String>()
@@ -42,9 +38,11 @@ internal class HatchMenu(
 		}
 		if (count == 0) return
 		menu.more(terminal("hatch_pick", count)) { list ->
-			if (pinned.isNotEmpty()) list.item(terminal("hatch_reset", pinned.size)) {
-				for (address in pinned) state.hatches.remove(address)
-				changed()
+			if (pinned.isNotEmpty()) {
+				list.item(terminal("hatch_reset", pinned.size)) {
+					for (address in pinned) state.hatches.remove(address)
+					changed()
+				}
 			}
 			val positions = Object2ObjectLinkedOpenHashMap<ResourceLocation, ObjectArrayList<String>>()
 			for ((name, keys) in selected) {
@@ -59,7 +57,7 @@ internal class HatchMenu(
 					val eligible = models.getOrPut(cell.predicate) {
 						val candidates = CandidateExpansion.resolveCandidates(
 							definition, cell.predicate, BatchPlanner.CANONICAL_FRONT, BatchPlanner.CANONICAL_UP,
-							request.flipMode, ids, problems, null, layout
+							request.flipMode, ids, problems, null, layout,
 						)
 						val result = ObjectLinkedOpenHashSet<ResourceLocation>()
 						for (candidate in candidates) {

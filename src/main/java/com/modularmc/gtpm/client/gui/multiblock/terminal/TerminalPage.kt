@@ -33,15 +33,14 @@ import com.modularmc.gtpm.config.GTPMConfigHolder
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
 
-import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
-import com.lowdragmc.lowdraglib2.gui.ui.UI
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.math.Size
-
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
+import com.lowdragmc.lowdraglib2.gui.ui.UI
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.math.Size
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 internal class TerminalPage private constructor(private val state: TerminalBehavior, private val definition: MultiblockMachineDefinition) : UIElement() {
@@ -179,9 +178,11 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				changed()
 			}
 		}
-		if (state.area.isNotEmpty()) menu.item(terminal("whole")) {
-			state.area.clear()
-			changed()
+		if (state.area.isNotEmpty()) {
+			menu.item(terminal("whole")) {
+				state.area.clear()
+				changed()
+			}
 		}
 		if (!demolish && state.area.isEmpty()) menu.item(terminal("preset"), ::savePlan)
 		menu.item(terminal("stock"), ::toggleStock)
@@ -210,11 +211,13 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		val pattern = definition.getPattern(name)
 		val sizes = pattern.getDimensions(structure.repetitions.toIntArray(), structure.choices)
 		title.setValue(definition.block.name.copy().append("   " + sizes.reversedArray().joinToString(" × ")))
-		view.setSelectionColor(when {
-			demolish -> 0xff564b
-			state.replaceMode -> 0xffa047
-			else -> 0x54f79d
-		})
+		view.setSelectionColor(
+			when {
+				demolish -> 0xff564b
+				state.replaceMode -> 0xffa047
+				else -> 0x54f79d
+			},
+		)
 		selected(fill, !demolish && !state.replaceMode)
 		selected(replace, state.replaceMode)
 		selected(remove, demolish)
@@ -223,22 +226,31 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		if (showStock) {
 			review?.stock(options)
 		} else {
-			if (state.area.isNotEmpty()) options.row(terminal("scope", state.area.size)) {
-				state.area.clear()
-				changed()
-			}.style.tooltips(terminal("whole"))
+			if (state.area.isNotEmpty()) {
+				options.row(terminal("scope", state.area.size)) {
+					state.area.clear()
+					changed()
+				}.style.tooltips(terminal("whole"))
+			}
 			if (order.size > 1) {
 				options.step(displayName(name), { switch(-1) }, { switch(1) }, true, true)
-				val locked = name in state.included && (state.included.size == 1 || !demolish && state.included.any { name in definition.getRequiredStructures(it) })
-				if (locked) options.caption(text("required")) else options.toggle(text("selected"), name in state.included) {
-					if (!state.selectedStructures.remove(name)) state.selectedStructures.add(name)
-					changed()
+				val required = !demolish && state.included.any { name in definition.getRequiredStructures(it) }
+				val locked = name in state.included && (state.included.size == 1 || required)
+				if (locked) {
+					options.caption(text("required"))
+				} else {
+					options.toggle(text("selected"), name in state.included) {
+						if (!state.selectedStructures.remove(name)) state.selectedStructures.add(name)
+						changed()
+					}
 				}
 			}
 			if (!demolish) {
-				if (state.hatches.isNotEmpty()) options.row(terminal("hatch_reset", state.hatches.size)) {
-					state.hatches.clear()
-					changed()
+				if (state.hatches.isNotEmpty()) {
+					options.row(terminal("hatch_reset", state.hatches.size)) {
+						state.hatches.clear()
+						changed()
+					}
 				}
 				for ((key, values) in state.gradeOptions.getValue(name)) {
 					val chosen = structure.tierChoices.getValue(key)
@@ -259,14 +271,28 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				}
 			}
 			if (demolish || state.replaceMode) review?.showGroups(options, state, ::changed)
-			options.parameters(pattern, structure.repetitions.toIntArray(), structure.choices, pending,
+			options.parameters(
+				pattern,
+				structure.repetitions.toIntArray(),
+				structure.choices,
+				pending,
 				{ dimension, value -> pending.put(dimension.axis, value) },
-				{ key, value -> state.choices[key] = value; layoutChanged() },
-				{ confirm = 0; editTicks = 5; updateAction() })
+				{ key, value ->
+					state.choices[key] = value
+					layoutChanged()
+				},
+				{
+					confirm = 0
+					editTicks = 5
+					updateAction()
+				},
+			)
 			if (definition.isAllowFlip) options.toggle(text("flip_name"), state.flipMode, ::flip)
-			if (GTPM.MODS.AE2.isLoaded) options.toggle(terminal("me"), state.wireless) {
-				state.wireless = !state.wireless
-				changed()
+			if (GTPM.MODS.AE2.isLoaded) {
+				options.toggle(terminal("me"), state.wireless) {
+					state.wireless = !state.wireless
+					changed()
+				}
 			}
 			if (!demolish) {
 				options.casings(state.noHatchMode, ::casings)
@@ -350,7 +376,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			?: state.firstProblem?.takeIf { report?.missing == 0L }
 			?: report?.summary(demolish) ?: Component.literal("…")
 		feedback.setValue(message)
-		feedback.setTextColor(if (state.firstProblem != null || report != null && report.missing > 0) danger() else ink())
+		feedback.setTextColor(if (state.firstProblem != null || (report != null && report.missing > 0)) danger() else ink())
 		feedback.style.tooltips(message, state.firstProblem ?: terminal(hint))
 	}
 

@@ -8,8 +8,8 @@ import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.ROW
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.STEP
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
-import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 
 import net.minecraft.network.chat.Component
@@ -67,7 +67,9 @@ internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavio
 			counts.add(part)
 			if (old == null || part.action == CellAction.KEEP || part.action == CellAction.CONTROLLER ||
 				part.action == CellAction.IGNORE_ANY
-			) continue
+			) {
+				continue
+			}
 			if (state.replaceMode && part.action == CellAction.SKIP && old.hasBlockEntity()) {
 				protectedCount++
 				continue
@@ -80,8 +82,7 @@ internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavio
 
 	fun count(block: Block): Int = totals.getInt(block)
 
-	fun summary(demolish: Boolean): Component =
-		if (missing > 0) terminal("materials", required, missing) else counts.summary(demolish)
+	fun summary(demolish: Boolean): Component = if (missing > 0) terminal("materials", required, missing) else counts.summary(demolish)
 
 	fun showGroups(options: MultiblockOptions, state: TerminalBehavior, change: () -> Unit) {
 		if (protectedCount > 0) options.caption(terminal("protect").copy().append(" × $protectedCount"))

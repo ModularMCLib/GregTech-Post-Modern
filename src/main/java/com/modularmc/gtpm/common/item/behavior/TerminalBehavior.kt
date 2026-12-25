@@ -21,15 +21,17 @@ import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder
 import com.modularmc.gtpm.api.sync_system.managed.SyncItem
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
+import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalPage
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
+
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
-import it.unimi.dsi.fastutil.ints.IntArrayList
-import it.unimi.dsi.fastutil.objects.*
+
 import net.minecraft.core.BlockPos
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.chat.Component
@@ -43,320 +45,367 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec3
-import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
-import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalPage
+
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.objects.*
 
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.autobuild",
-	value = [Variant(
-		id = "commit_material_failed",
-		source = "Could not commit material for %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法提交位置 %s 的材料。")]
-	), Variant(
-		id = "count_overflow",
-		source = "Automatic-build material counts exceeded the supported range.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建材料数量超出支持范围。")]
-	), Variant(
-		id = "failed",
-		source = "Auto-build failed.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建失败。")]
-	), Variant(
-		id = "invalid_repeat",
-		source = "Invalid repeat count: %d.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无效重复次数：%d。")]
-	), Variant(
-		id = "invalid_target_level",
-		source = "The player and multiblock controller are not in the same server level.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家与多方块主机不在同一个服务端维度。")]
-	), Variant(
-		id = "invalid_tier",
-		source = "Invalid tier %2\$d for category %1\$s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "类别 %1\$s 的等级 %2\$d 无效。")]
-	), Variant(
-		id = "missing_material",
-		source = "Missing material for %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "位置 %s 缺少材料。")]
-	), Variant(
-		id = "no_candidate",
-		source = "No placeable candidate for %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "位置 %s 没有可放置候选。")]
-	), Variant(
-		id = "pattern_unavailable",
-		source = "Multiblock structure pattern is not available: %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "多方块结构样式不可用：%s。")]
-	), Variant(
-		id = "player_inventory_unavailable",
-		source = "The player's inventory is unavailable.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家物品栏不可用。")]
-	), Variant(
-		id = "refund_failed",
-		source = "Committed automatic-build material could not be returned to its source.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已提交的自动搭建材料无法返还原来源。")]
-	), Variant(
-		id = "status.failed",
-		source = "Failed",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "失败")]
-	), Variant(
-		id = "status.partial_success",
-		source = "Partially successful",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "部分成功")]
-	), Variant(
-		id = "status.success",
-		source = "Successful",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "成功")]
-	), Variant(
-		id = "success",
-		source = "Auto-build completed: placed %d, removed %d, stages %d.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建完成：放置 %d，拆除 %d，阶段 %d。")]
-	), Variant(
-		id = "terminal.access_denied",
-		source = "You do not have permission to use this controller.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "你没有权限操作这台主机。")]
-	), Variant(
-		id = "terminal.controller_missing",
-		source = "The bound controller is missing or has been replaced.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机不存在或已被替换。")]
-	), Variant(
-		id = "terminal.open",
-		source = "Use a controller to open. Sneak-use to apply a saved fill plan.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右键主机打开，潜行右键复用已保存的补齐方案。")]
-	), Variant(
-		id = "terminal.open_failed",
-		source = "Could not open the terminal interface.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法打开终端界面。")]
-	), Variant(
-		id = "terminal.out_of_range",
-		source = "The bound controller is out of reach.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机超出操作范围。")]
-	), Variant(
-		id = "terminal.unbound",
-		source = "Bind the terminal to a multiblock controller first.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先将终端绑定至多方块主机。")]
-	), Variant(
-		id = "terminal.unloaded",
-		source = "The bound controller's chunk is not loaded.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定主机所在的区块尚未加载。")]
-	), Variant(
-		id = "terminal.wrong_dimension",
-		source = "The bound controller is in another dimension.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机位于其他维度。")]
-	), Variant(
-		id = "unknown_tier_category",
-		source = "Unknown tier block category: %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未知等级方块类别：%s。")]
-	), Variant(
-		id = "unloaded",
-		source = "Target position is not loaded: %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标位置未加载：%s。")]
-	), Variant(
-		id = "unsupported_liquid_candidate",
-		source = "Liquid candidate is not supported: %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "暂不支持流体候选：%s。")]
-	), Variant(
-		id = "pattern_reloaded_incompatible",
-		source = "The multiblock pattern changed incompatibly. Reopen the terminal.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "多方块结构样式发生了不兼容变更，请重新打开终端。"
-		)]
-	), Variant(
-		id = "execution_failed",
-		source = "Automatic building failed; the bound terminal session was closed.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建失败，已关闭绑定的终端会话。")]
-	), Variant(
-		id = "execution_result",
-		source = "Auto-build %s: %s placed, %s removed",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建%s：放置%s，拆除%s")]
-	), Variant(
-		id = "terminal.bound",
-		source = "Bound to %s at %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定至 %s，坐标：%s。")]
-	), Variant(
-		id = "terminal.build_now",
-		source = "Build now",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "开始搭建")]
-	), Variant(
-		id = "terminal.replace_now",
-		source = "Replace",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换搭建")]
-	), Variant(
-		id = "terminal.replace_hint",
-		source = "Fill gaps and replace mismatches. Keep matching blocks and hatches.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。"
-		)]
-	), Variant(
-		id = "terminal.dismantle",
-		source = "Dismantle",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "执行拆除")]
-	), Variant(
-		id = "terminal.confirm",
-		source = "Confirm",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "确认拆除")]
-	), Variant(
-		id = "terminal.confirm_hint",
-		source = "Click again within three seconds to dismantle the selected structures.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在三秒内再次点击，确认拆除所选结构。")]
-	), Variant(
-		id = "terminal.materials",
-		source = "Need %s · Short %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "需 %s · 缺 %s")]
-	), Variant(
-		id = "terminal.targets",
-		source = "Remove %s blocks",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "待拆 %s 个方块")]
-	), Variant(
-		id = "terminal.build_hint",
-		source = "Fill empty positions and leave installed blocks in place.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "仅补齐空位。已占用的位置会跳过。"
-		)]
-	), Variant(
-		id = "terminal.demolish_hint",
-		source = "Only remove matching blocks. Skip the controller, air and wildcard positions.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。"
-		)]
-	), Variant(
-		id = "terminal.result",
-		source = "%s · P:%s R:%s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s · 放置:%s 拆除:%s")]
-	), Variant(
-		id = "terminal.me",
-		source = "ME supply",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME 取料")]
-	), Variant(
-		id = "terminal.stock",
-		source = "Materials",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "用料")]
-	), Variant(
-		id = "terminal.scope",
-		source = "Selection (%s)",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仅选区 %s 格")]
-	), Variant(
-		id = "terminal.whole",
-		source = "Entire structure",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整个结构")]
-	), Variant(
-		id = "terminal.review",
-		source = "Review changes",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "核对差异")]
-	), Variant(
-		id = "terminal.keep",
-		source = "Keep",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保留")]
-	), Variant(
-		id = "terminal.swap",
-		source = "Replace",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换")]
-	), Variant(
-		id = "terminal.protect",
-		source = "Protected",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保护")]
-	), Variant(
-		id = "terminal.favorite",
-		source = "Default next time",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "收藏为下次默认")]
-	), Variant(
-		id = "terminal.unfavorite",
-		source = "Clear default",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "取消收藏")]
-	), Variant(
-		id = "terminal.invalid_hatch",
-		source = "This position does not accept %s. Reset hatch choices.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该位置不接受 %s，请重置仓室选型")]
-	), Variant(
-		id = "terminal.hatch_pick",
-		source = "Assign hatches · %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "指定仓室 · %s 格")]
-	), Variant(
-		id = "terminal.hatch_reset",
-		source = "Auto-select · %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复自动选仓 · %s 格")]
-	), Variant(
-		id = "terminal.added",
-		source = "Fill %s · Replace %s · Skip %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "补 %s · 换 %s · 跳过 %s")]
-	), Variant(
-		id = "terminal.demand",
-		source = "%s needed · %s available · %s missing",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "需要 %s · 可用 %s · 缺 %s")]
-	), Variant(
-		id = "terminal.preset",
-		source = "Save plan",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保存方案")]
-	), Variant(
-		id = "terminal.saved",
-		source = "Sneak-use a matching controller to fill gaps.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方案已保存，潜行右键同种主机即可补齐。")]
-	), Variant(
-		id = "terminal.items",
-		source = "%s × %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s × %s")]
-	), Variant(
-		id = "terminal.choose",
-		source = "Choose blocks",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选材")]
-	), Variant(
-		id = "terminal.ports",
-		source = "Hatch selection",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仓室选材")]
-	), Variant(
-		id = "terminal.more",
-		source = "More options",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "更多设置")]
-	), Variant(
-		id = "terminal.projection",
-		source = "Project",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "投影")]
-	), Variant(
-		id = "terminal.no_changes",
-		source = "No changes",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无需更改")]
-	)]
+	value = [
+		Variant(
+			id = "commit_material_failed",
+			source = "Could not commit material for %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法提交位置 %s 的材料。")],
+		), Variant(
+			id = "count_overflow",
+			source = "Automatic-build material counts exceeded the supported range.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建材料数量超出支持范围。")],
+		), Variant(
+			id = "failed",
+			source = "Auto-build failed.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建失败。")],
+		), Variant(
+			id = "invalid_repeat",
+			source = "Invalid repeat count: %d.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无效重复次数：%d。")],
+		), Variant(
+			id = "invalid_target_level",
+			source = "The player and multiblock controller are not in the same server level.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家与多方块主机不在同一个服务端维度。")],
+		), Variant(
+			id = "invalid_tier",
+			source = "Invalid tier %2\$d for category %1\$s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "类别 %1\$s 的等级 %2\$d 无效。")],
+		), Variant(
+			id = "missing_material",
+			source = "Missing material for %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "位置 %s 缺少材料。")],
+		), Variant(
+			id = "no_candidate",
+			source = "No placeable candidate for %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "位置 %s 没有可放置候选。")],
+		), Variant(
+			id = "pattern_unavailable",
+			source = "Multiblock structure pattern is not available: %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "多方块结构样式不可用：%s。")],
+		), Variant(
+			id = "player_inventory_unavailable",
+			source = "The player's inventory is unavailable.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家物品栏不可用。")],
+		), Variant(
+			id = "refund_failed",
+			source = "Committed automatic-build material could not be returned to its source.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已提交的自动搭建材料无法返还原来源。")],
+		), Variant(
+			id = "status.failed",
+			source = "Failed",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "失败")],
+		), Variant(
+			id = "status.partial_success",
+			source = "Partially successful",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "部分成功")],
+		), Variant(
+			id = "status.success",
+			source = "Successful",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "成功")],
+		), Variant(
+			id = "success",
+			source = "Auto-build completed: placed %d, removed %d, stages %d.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建完成：放置 %d，拆除 %d，阶段 %d。")],
+		), Variant(
+			id = "terminal.access_denied",
+			source = "You do not have permission to use this controller.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "你没有权限操作这台主机。")],
+		), Variant(
+			id = "terminal.controller_missing",
+			source = "The bound controller is missing or has been replaced.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机不存在或已被替换。")],
+		), Variant(
+			id = "terminal.open",
+			source = "Use a controller to open. Sneak-use to apply a saved fill plan.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右键主机打开，潜行右键复用已保存的补齐方案。")],
+		), Variant(
+			id = "terminal.open_failed",
+			source = "Could not open the terminal interface.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法打开终端界面。")],
+		), Variant(
+			id = "terminal.out_of_range",
+			source = "The bound controller is out of reach.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机超出操作范围。")],
+		), Variant(
+			id = "terminal.unbound",
+			source = "Bind the terminal to a multiblock controller first.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先将终端绑定至多方块主机。")],
+		), Variant(
+			id = "terminal.unloaded",
+			source = "The bound controller's chunk is not loaded.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定主机所在的区块尚未加载。")],
+		), Variant(
+			id = "terminal.wrong_dimension",
+			source = "The bound controller is in another dimension.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机位于其他维度。")],
+		), Variant(
+			id = "unknown_tier_category",
+			source = "Unknown tier block category: %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未知等级方块类别：%s。")],
+		), Variant(
+			id = "unloaded",
+			source = "Target position is not loaded: %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标位置未加载：%s。")],
+		), Variant(
+			id = "unsupported_liquid_candidate",
+			source = "Liquid candidate is not supported: %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "暂不支持流体候选：%s。")],
+		), Variant(
+			id = "pattern_reloaded_incompatible",
+			source = "The multiblock pattern changed incompatibly. Reopen the terminal.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "多方块结构样式发生了不兼容变更，请重新打开终端。",
+				),
+			],
+		), Variant(
+			id = "execution_failed",
+			source = "Automatic building failed; the bound terminal session was closed.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建失败，已关闭绑定的终端会话。")],
+		), Variant(
+			id = "execution_result",
+			source = "Auto-build %s: %s placed, %s removed",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建%s：放置%s，拆除%s")],
+		), Variant(
+			id = "terminal.bound",
+			source = "Bound to %s at %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定至 %s，坐标：%s。")],
+		), Variant(
+			id = "terminal.build_now",
+			source = "Build now",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "开始搭建")],
+		), Variant(
+			id = "terminal.replace_now",
+			source = "Replace",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换搭建")],
+		), Variant(
+			id = "terminal.replace_hint",
+			source = "Fill gaps and replace mismatches. Keep matching blocks and hatches.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。",
+				),
+			],
+		), Variant(
+			id = "terminal.dismantle",
+			source = "Dismantle",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "执行拆除")],
+		), Variant(
+			id = "terminal.confirm",
+			source = "Confirm",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "确认拆除")],
+		), Variant(
+			id = "terminal.confirm_hint",
+			source = "Click again within three seconds to dismantle the selected structures.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在三秒内再次点击，确认拆除所选结构。")],
+		), Variant(
+			id = "terminal.materials",
+			source = "Need %s · Short %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "需 %s · 缺 %s")],
+		), Variant(
+			id = "terminal.targets",
+			source = "Remove %s blocks",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "待拆 %s 个方块")],
+		), Variant(
+			id = "terminal.build_hint",
+			source = "Fill empty positions and leave installed blocks in place.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "仅补齐空位。已占用的位置会跳过。",
+				),
+			],
+		), Variant(
+			id = "terminal.demolish_hint",
+			source = "Only remove matching blocks. Skip the controller, air and wildcard positions.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。",
+				),
+			],
+		), Variant(
+			id = "terminal.result",
+			source = "%s · P:%s R:%s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s · 放置:%s 拆除:%s")],
+		), Variant(
+			id = "terminal.me",
+			source = "ME supply",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME 取料")],
+		), Variant(
+			id = "terminal.stock",
+			source = "Materials",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "用料")],
+		), Variant(
+			id = "terminal.scope",
+			source = "Selection (%s)",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仅选区 %s 格")],
+		), Variant(
+			id = "terminal.whole",
+			source = "Entire structure",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整个结构")],
+		), Variant(
+			id = "terminal.review",
+			source = "Review changes",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "核对差异")],
+		), Variant(
+			id = "terminal.keep",
+			source = "Keep",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保留")],
+		), Variant(
+			id = "terminal.swap",
+			source = "Replace",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换")],
+		), Variant(
+			id = "terminal.protect",
+			source = "Protected",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保护")],
+		), Variant(
+			id = "terminal.favorite",
+			source = "Default next time",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "收藏为下次默认")],
+		), Variant(
+			id = "terminal.unfavorite",
+			source = "Clear default",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "取消收藏")],
+		), Variant(
+			id = "terminal.invalid_hatch",
+			source = "This position does not accept %s. Reset hatch choices.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该位置不接受 %s，请重置仓室选型")],
+		), Variant(
+			id = "terminal.hatch_pick",
+			source = "Assign hatches · %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "指定仓室 · %s 格")],
+		), Variant(
+			id = "terminal.hatch_reset",
+			source = "Auto-select · %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复自动选仓 · %s 格")],
+		), Variant(
+			id = "terminal.added",
+			source = "Fill %s · Replace %s · Skip %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "补 %s · 换 %s · 跳过 %s")],
+		), Variant(
+			id = "terminal.demand",
+			source = "%s needed · %s available · %s missing",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "需要 %s · 可用 %s · 缺 %s")],
+		), Variant(
+			id = "terminal.preset",
+			source = "Save plan",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保存方案")],
+		), Variant(
+			id = "terminal.saved",
+			source = "Sneak-use a matching controller to fill gaps.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方案已保存，潜行右键同种主机即可补齐。")],
+		), Variant(
+			id = "terminal.items",
+			source = "%s × %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s × %s")],
+		), Variant(
+			id = "terminal.choose",
+			source = "Choose blocks",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选材")],
+		), Variant(
+			id = "terminal.ports",
+			source = "Hatch selection",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仓室选材")],
+		), Variant(
+			id = "terminal.more",
+			source = "More options",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "更多设置")],
+		), Variant(
+			id = "terminal.projection",
+			source = "Project",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "投影")],
+		), Variant(
+			id = "terminal.no_changes",
+			source = "No changes",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无需更改")],
+		),
+	],
 )
 class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryAccess = RegistryAccess.EMPTY) :
-	ItemSyncHolder(stack, registries), IItemUIFactory, SyncItem {
+	ItemSyncHolder(stack, registries),
+	IItemUIFactory,
+	SyncItem {
 	@SaveField var position: BlockPos = BlockPos.ZERO
 		private set
+
 	@SaveField var dimension: ResourceLocation = Level.OVERWORLD.location()
 		private set
+
 	@SaveField private var definitionId: ResourceLocation? = null
 
 	@SaveField private var planOwner: ResourceLocation? = null
+
 	@SaveField private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
+
 	@SaveField private val savedHatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+
 	@SaveField private var savedCasings = true
+
 	@SaveField private var savedWireless = false
 
 	@SyncBoth internal var replaceMode = false
+
 	@SyncBoth internal var mode = StructureOperation.BUILD
+
 	@SyncBoth internal val retained: ObjectSet<String> = ObjectLinkedOpenHashSet()
+
 	@SyncBoth internal val area: ObjectSet<BlockPos> = ObjectLinkedOpenHashSet()
-	@SaveField @SyncBoth internal var noHatchMode = true
-	@SaveField @SyncBoth internal var flipMode = false
-	@SaveField @SyncBoth internal var wireless = false
-	@SaveField @SyncBoth internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+
+	@SaveField @SyncBoth
+	internal var noHatchMode = true
+
+	@SaveField @SyncBoth
+	internal var flipMode = false
+
+	@SaveField @SyncBoth
+	internal var wireless = false
+
+	@SaveField @SyncBoth
+	internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+
 	@SyncBoth internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+
 	@SyncBoth internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
-	@SaveField @SyncBoth internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
-	@SaveField @SyncBoth internal val choices: Object2ObjectMap<String, String> = Object2ObjectLinkedOpenHashMap()
-	@SaveField @SyncBoth internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
+
+	@SaveField @SyncBoth
+	internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
+
+	@SaveField @SyncBoth
+	internal val choices: Object2ObjectMap<String, String> = Object2ObjectLinkedOpenHashMap()
+
+	@SaveField @SyncBoth
+	internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
 
 	internal val gradeOptions = Object2ObjectLinkedOpenHashMap<String, Object2ObjectMap<String, ObjectList<ResourceLocation>>>()
+
 	@SyncToClient internal val structures: Object2ObjectMap<String, StructureRequest> = Object2ObjectLinkedOpenHashMap()
+
 	@SyncToClient internal val included: ObjectSet<String> = ObjectLinkedOpenHashSet()
+
 	@SyncToClient internal var preview: StructurePreview? = null
+
 	@SyncToClient internal var status: BatchStatus? = null
+
 	@SyncToClient internal var firstProblem: Component? = null
+
 	@SyncToClient internal var placed = 0
+
 	@SyncToClient internal var removed = 0
+
 	@SyncToServer internal var settingsRevision = 0
+
 	@SyncToClient internal var acceptedRevision = 0
 	internal var refreshUI = false
 	private var openedController: MultiblockControllerMachine? = null
@@ -504,8 +553,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 	}
 
-	private fun sources(player: ServerPlayer, useWireless: Boolean) =
-		MaterialSources.request(player, MaterialRequest(ObjectList.of(), stack, null)) { useWireless || it != WIRELESS }
+	private fun sources(player: ServerPlayer, useWireless: Boolean) = MaterialSources.request(player, MaterialRequest(ObjectList.of(), stack, null)) { useWireless || it != WIRELESS }
 
 	/** A saved plan can only fill gaps. Re-resolve at the new orientation and check the live supply before committing. */
 	private fun reuse(controller: MultiblockControllerMachine, player: ServerPlayer): Boolean {
@@ -528,8 +576,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		val result = controller.autoBuildBatch(player, request, plan.fingerprint)
 		val message = Component.translatable("gtpm.multiblock.autobuild.status." + result.status.name.lowercase())
-		player.displayClientMessage(result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
-			?: Component.translatable("gtpm.multiblock.autobuild.execution_result", message, result.placed, result.removed), true)
+		player.displayClientMessage(
+			result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
+				?: Component.translatable("gtpm.multiblock.autobuild.execution_result", message, result.placed, result.removed),
+			true,
+		)
 		return true
 	}
 
@@ -635,10 +686,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 	}
 
-	private fun canAccess(controller: MultiblockControllerMachine, player: Player, hand: InteractionHand) =
-		!player.isSpectator && player.getItemInHand(hand) === stack && controller.level === player.level() &&
-			player.distanceToSqr(Vec3.atCenterOf(controller.blockPos)) <= 64 && player.level().mayInteract(player, controller.blockPos) &&
-			MachineOwner.canOpenOwnerMachine(player, controller) && MachineOwner.canBreakOwnerMachine(player, controller)
+	private fun canAccess(controller: MultiblockControllerMachine, player: Player, hand: InteractionHand) = !player.isSpectator && player.getItemInHand(hand) === stack && controller.level === player.level() &&
+		player.distanceToSqr(Vec3.atCenterOf(controller.blockPos)) <= 64 && player.level().mayInteract(player, controller.blockPos) &&
+		MachineOwner.canOpenOwnerMachine(player, controller) && MachineOwner.canBreakOwnerMachine(player, controller)
 
 	private fun reject(player: ServerPlayer, reason: String): Boolean {
 		player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal." + reason), true)
