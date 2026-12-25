@@ -349,7 +349,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
             return new Contribution(executionRepresentative.structureName, executionRepresentative.cellKey,
                     executionRepresentative.relativePos, AIR_CONFLICT_MARKER_STATE, executionRepresentative.action,
                     executionRepresentative.requiredDirection, AIR_CONFLICT_RENDER_INFO,
-                    executionRepresentative.hatchReplaceable);
+                    executionRepresentative.hatchReplaceable, executionRepresentative.installed);
         }
 
         public ObjectList<String> contributorNames() {
@@ -372,7 +372,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
      */
     public record Contribution(String structureName, CellKey cellKey, BlockPos relativePos,
                                BlockState targetState, CellAction action, @Nullable Direction requiredDirection,
-                               RenderInfo renderInfo, boolean hatchReplaceable) {
+                               RenderInfo renderInfo, boolean hatchReplaceable, @Nullable BlockState installed) {
 
         private static final StreamCodec<RegistryFriendlyByteBuf, Contribution> STREAM_CODEC = new StreamCodec<>() {
 
@@ -388,7 +388,8 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
                         buffer.readEnum(Direction.class) : null;
                 RenderInfo renderInfo = RenderInfo.decode(buffer);
                 return new Contribution(structureName, cellKey, relativePos, targetState, action,
-                        requiredDirection, renderInfo, buffer.readBoolean());
+                        requiredDirection, renderInfo, buffer.readBoolean(),
+                        buffer.readBoolean() ? buffer.readById(Block.BLOCK_STATE_REGISTRY::byId) : null);
             }
 
             @Override
@@ -402,13 +403,16 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
                 if (value.requiredDirection != null) buffer.writeEnum(value.requiredDirection);
                 value.renderInfo.encode(buffer);
                 buffer.writeBoolean(value.hatchReplaceable);
+                buffer.writeBoolean(value.installed != null);
+                if (value.installed != null) buffer.writeById(Block.BLOCK_STATE_REGISTRY::getId, value.installed);
             }
         };
 
         private static Contribution fromPlan(PlannedCell cell) {
             return new Contribution(cell.structureName(), CellKey.fromPlan(cell.cellKey()), cell.relativePos(),
                     cell.blockState(), cell.action(), cell.requiredDirection(), RenderInfo.fromPlan(cell.blockInfo()),
-                    cell.hatchReplaceable());
+                    cell.hatchReplaceable(), cell.observedState() == null || cell.observedState().isAir() ?
+                            null : cell.observedState());
         }
     }
 

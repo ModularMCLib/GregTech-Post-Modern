@@ -146,7 +146,7 @@ public final class BatchExecutor {
         for (StructurePlan structure : plan.executionOrder()) {
             results.add(executeStructure(controller, player, request, structure));
         }
-        finalizeSuccessfulBuilds(controller, results, optionsByName);
+        finalizeSuccessfulBuilds(controller, results, optionsByName, plan.executionOrder());
         return BatchResult.of(results);
     }
 
@@ -284,10 +284,14 @@ public final class BatchExecutor {
                 return work;
             }
             if (cell.action() == CellAction.CONTROLLER ||
-                    cell.action() == CellAction.IGNORE_ANY) {
+                    cell.action() == CellAction.IGNORE_ANY || cell.action() == CellAction.SKIP) {
                 continue;
             }
             BlockState current = level.getBlockState(pos);
+            if (current != cell.observedState()) {
+                work.problems().add(problem(pos, "gtpm.multiblock.autobuild.stale_plan"));
+                return work;
+            }
             if (structure.mode() == StructureOperation.DEMOLISH) {
                 if (cell.action() == CellAction.DEMOLISH_CANDIDATE && !current.isAir()) {
                     BuildProblem clearProblem = validateClear(controller, player, level, pos, current);
@@ -301,7 +305,7 @@ public final class BatchExecutor {
             }
             if (cell.blockState().isAir()) {
                 if (!current.isAir()) {
-                    if (!request.replaceMode()) {
+                    if (!request.scope().getReplace()) {
                         work.problems().add(problem(pos,
                                 "gtpm.multiblock.autobuild.blocked", position(pos)));
                         return work;
@@ -327,7 +331,7 @@ public final class BatchExecutor {
                 continue;
             }
             boolean replaceable = current.isAir() || current.canBeReplaced();
-            if (!current.isAir() && !request.replaceMode()) {
+            if (!current.isAir() && !request.scope().getReplace()) {
                 work.problems().add(problem(pos,
                         "gtpm.multiblock.autobuild.blocked", position(pos)));
                 return work;
@@ -696,12 +700,14 @@ public final class BatchExecutor {
 
     private static void finalizeSuccessfulBuilds(MultiblockControllerMachine controller,
                                                  ObjectList<StructureResult> results,
-                                                 Object2ObjectMap<String, StructureRequest> optionsByName) {
+                                                 Object2ObjectMap<String, StructureRequest> optionsByName,
+                                                 ObjectList<StructurePlan> plans) {
         for (int index = 0; index < results.size(); index++) {
             StructureResult result = results.get(index);
             if (!result.success() || result.mode() != StructureOperation.BUILD) continue;
             StructureRequest options = optionsByName.get(result.structureName());
-            if (!commitExactStructure(controller, options)) {
+            if (!commitExactStructure(controller, options) &&
+                    plans.get(index).cells().stream().noneMatch(cell -> cell.action() == CellAction.SKIP)) {
                 ObjectArrayList<BuildProblem> problems = new ObjectArrayList<>(result.problems());
                 problems.add(problem(controller.getBlockPos(),
                         "gtpm.multiblock.autobuild.structure_check_failed", result.structureName()));

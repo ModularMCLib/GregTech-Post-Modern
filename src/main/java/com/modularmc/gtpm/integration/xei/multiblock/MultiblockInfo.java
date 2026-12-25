@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialKey;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchRequest;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
 import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard;
@@ -133,7 +134,7 @@ public final class MultiblockInfo {
             var requests = definition.getStructureOrder().stream().filter(included::contains)
                     .map(structures::get).collect(ObjectImmutableList.toList());
             var plan = new BatchPlanner().resolveCanonical(definition,
-                    new BatchRequest(requests, false, noHatchMode, ObjectList.of()));
+                    new BatchRequest(requests, BuildScope.FILL, noHatchMode, ObjectList.of()));
             var result = StructurePreview.canonical(definition.getId(), plan);
             var materials = new ObjectArrayList<>(result.materials());
             materials.addFirst(new StructurePreview.Material(ObjectList.of(definition.asStack()),

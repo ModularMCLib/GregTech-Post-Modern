@@ -336,8 +336,8 @@ public final class BatchPlanner {
         ObjectArrayList<StructurePlan> demolitionPlans = new ObjectArrayList<>();
         ObjectArrayList<StructurePlan> buildPlans = new ObjectArrayList<>();
         for (PendingStructure structure : pending) {
-            StructurePlan plan = resolveStructure(definition, structure, request.noHatchMode(), context,
-                    materials);
+            StructurePlan plan = resolveStructure(definition, structure, request.noHatchMode(), request.scope(),
+                    context, materials);
             if (structure.options().mode() == StructureOperation.DEMOLISH) {
                 demolitionPlans.add(plan);
             } else {

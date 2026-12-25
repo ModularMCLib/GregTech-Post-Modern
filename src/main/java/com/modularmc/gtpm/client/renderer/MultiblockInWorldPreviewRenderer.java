@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchRequest;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner;
@@ -231,7 +232,7 @@ public final class MultiblockInWorldPreviewRenderer {
         ObjectList<StructureRequest> structures = order.stream().filter(selected::contains)
                 .map(name -> planner.defaultStructureOptions(definition, name))
                 .collect(ObjectImmutableList.toList());
-        return new BatchRequest(structures, false, true, ObjectList.of());
+        return new BatchRequest(structures, BuildScope.FILL, true, ObjectList.of());
     }
 
     public static void onClientTick() {

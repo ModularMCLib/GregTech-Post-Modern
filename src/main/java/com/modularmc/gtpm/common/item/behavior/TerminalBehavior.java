@@ -15,6 +15,7 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSources;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchRequest;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchStatus;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
@@ -244,6 +245,10 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @SaveField
     @SyncBoth
     private boolean replaceMode;
+    @SyncBoth
+    private final ObjectSet<String> retained = new ObjectLinkedOpenHashSet<>();
+    @SyncBoth
+    private final ObjectSet<BlockPos> area = new ObjectLinkedOpenHashSet<>();
     @Getter
     @SaveField
     @SyncBoth
@@ -429,10 +434,11 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     private BatchRequest createRequest(ObjectList<MaterialRequest.Result> sources) {
         var definition = openedController.getDefinition();
         return new BatchRequest(definition.getStructureOrder().stream().filter(included::contains)
-                .map(structures::get).collect(ObjectArrayList.toList()), replaceMode, noHatchMode, sources);
+                .map(structures::get).collect(ObjectArrayList.toList()),
+                new BuildScope(replaceMode, retained, area), noHatchMode, sources);
     }
 
-    @ServerFieldChangeListener(fieldName = { "replaceMode", "noHatchMode" })
+    @ServerFieldChangeListener(fieldName = { "replaceMode", "noHatchMode", "retained", "area" })
     public void onBuildOptionsChanged() {
         status = null;
         firstProblem = null;

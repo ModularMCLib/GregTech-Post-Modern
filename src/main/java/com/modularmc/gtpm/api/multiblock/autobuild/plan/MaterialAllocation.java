@@ -153,7 +153,7 @@ public final class MaterialAllocation {
         for (PlannedCell cell : plan.cells()) {
             switch (cell.action()) {
                 case PLACE, UPDATE_DIRECTION, CONTROLLER -> virtualWorld.put(cell.relativePos(), cell.blockState());
-                case KEEP -> {
+                case KEEP, SKIP -> {
                     BlockState observed = cell.observedState();
                     if (observed == null && cell.worldPos() != null) {
                         throw new IllegalStateException("KEEP plan cell has no observed state: " +

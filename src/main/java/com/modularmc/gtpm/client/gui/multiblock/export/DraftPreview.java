@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.client.gui.multiblock.export;
 
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan;
@@ -133,7 +134,7 @@ record DraftPreview(PatternDefinition definition, MultiBlockPattern pattern, Str
                 new CandidateExpansion.ConstraintIds(), requirements, problems);
         var pending = new BatchPlanner.PendingStructure(options, options.repetitions(), cells, requirements, problems);
         var materials = MaterialAllocation.create(ObjectList.of(), ObjectList.of(), context, true);
-        var result = StructurePlanner.resolveStructure(scan.owner(), pending, false, context, materials);
+        var result = StructurePlanner.resolveStructure(scan.owner(), pending, false, BuildScope.FILL, context, materials);
         if (!result.valid()) throw new IllegalArgumentException(result.problems().getFirst().message().getString());
         var builds = ObjectList.of(result);
         var merged = PlanAssembly.mergeCells(ObjectList.of(), builds);

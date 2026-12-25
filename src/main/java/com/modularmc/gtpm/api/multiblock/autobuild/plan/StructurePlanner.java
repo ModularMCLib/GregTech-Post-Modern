@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.multiblock.autobuild.plan;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialKey;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope;
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 
@@ -27,7 +28,7 @@ public final class StructurePlanner {
 
     public static StructurePlan resolveStructure(MultiblockMachineDefinition definition,
                                                  PendingStructure pending,
-                                                 boolean noHatchMode,
+                                                 boolean noHatchMode, BuildScope scope,
                                                  ResolutionContext context,
                                                  MaterialAllocation materials) {
         ObjectArrayList<BuildProblem> problems = new ObjectArrayList<>(pending.problems());
@@ -40,7 +41,7 @@ public final class StructurePlanner {
         boolean buildMode = pending.options().mode() == StructureOperation.BUILD;
         ObjectList<UnresolvedCell> observedCells = materials.applyVirtualWorld(pending.cells());
         if (!buildMode && !context.canonical()) {
-            var plan = demolition(pending, observedCells, context, problems);
+            var plan = demolition(pending, observedCells, scope, context, problems);
             materials.applyPlan(plan);
             return plan;
         }
@@ -66,6 +67,7 @@ public final class StructurePlanner {
                     observed);
             BlockState targetState = candidate.state();
             if (observed != null && (buildMode || action == CellAction.CONTROLLER)) {
+                action = scope.restrict(cell.relativePos(), observed, targetState, action);
                 if (action == CellAction.KEEP || action == CellAction.CONTROLLER) {
                     targetState = observed;
                 } else if (action == CellAction.UPDATE_DIRECTION && cell.requiredDirection() != null) {
@@ -135,7 +137,7 @@ public final class StructurePlanner {
     }
 
     private static StructurePlan demolition(PendingStructure pending, ObjectList<UnresolvedCell> observedCells,
-                                            ResolutionContext context, ObjectList<BuildProblem> problems) {
+                                            BuildScope scope, ResolutionContext context, ObjectList<BuildProblem> problems) {
         var options = pending.options();
         var planned = new ObjectArrayList<PlannedCell>(observedCells.size());
         // Use the original cell rule even when the player chose a different tier or disabled hatch placement.
@@ -147,7 +149,7 @@ public final class StructurePlanner {
                 var action = CellAction.CONTROLLER;
                 if (!cell.relativePos().equals(BlockPos.ZERO)) {
                     if (!matcher.matches(cell.worldPos(), cell.predicate())) continue;
-                    action = CellAction.DEMOLISH_CANDIDATE;
+                    action = scope.restrict(cell.relativePos(), observed, observed, CellAction.DEMOLISH_CANDIDATE);
                 }
                 planned.add(new PlannedCell(cell.structureName(), cell.cellKey(), cell.relativePos(), cell.worldPos(),
                         observed, observed, PlannedBlockInfo.from(observed), action, cell.predicate(),
