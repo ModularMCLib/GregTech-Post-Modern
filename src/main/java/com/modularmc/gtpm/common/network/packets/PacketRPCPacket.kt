@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.network.packets
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 
@@ -12,12 +13,12 @@ import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.network.handling.IPayloadContext
 
 /** Bidirectional static-method transport matching LDLib2's packet ID and encoded arguments. */
-class PacketRPCPacket(private val packetID: String, private val data: ByteArray) : CustomPacketPayload {
-	private constructor(buffer: RegistryFriendlyByteBuf) : this(buffer.readUtf(), buffer.readByteArray())
+class PacketRPCPacket(private val packetID: String, private val data: SyncFieldData) : CustomPacketPayload {
+	private constructor(buffer: RegistryFriendlyByteBuf) : this(buffer.readUtf(), SyncFieldData.fromBytes(buffer.readByteArray()))
 
 	private fun encode(buffer: RegistryFriendlyByteBuf) {
 		buffer.writeUtf(packetID)
-		buffer.writeByteArray(data)
+		buffer.writeByteArray(data.toBytes())
 	}
 
 	fun execute(context: IPayloadContext) {

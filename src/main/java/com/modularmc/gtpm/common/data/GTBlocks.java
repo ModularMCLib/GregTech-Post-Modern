@@ -43,6 +43,7 @@ import com.modularmc.registrate.localization.annotation.Variant;
 import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.BlockEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
+import com.modularmc.registrate.util.nullness.NonNullConsumer;
 import com.modularmc.registrate.util.nullness.NonNullFunction;
 import com.modularmc.registrate.util.nullness.NonNullSupplier;
 
@@ -120,7 +121,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 source = "Sealed Block",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "密封方块")),
                })
-@SuppressWarnings({ "removal", "unchecked" })
+@SuppressWarnings("unchecked")
 public class GTBlocks {
 
     public static final ObjectList<Block> GLASS = new ObjectArrayList<>();
@@ -767,7 +768,7 @@ public class GTBlocks {
 
     private static BlockEntry<Block> createMachineCasingBlock(int tier) {
         String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
-        var entry = REGISTRATE
+        return REGISTRATE
                 .block("%s_machine_casing".formatted(tierName), Block::new)
                 .onRegister(block -> MACHINE_CASINGS.put(tier, block))
                 .localization(text -> text
@@ -780,15 +781,11 @@ public class GTBlocks {
                 .item(BlockItem::new)
                 .build()
                 .register();
-        if (!GTCEuAPI.isHighTier() && tier > GTValues.UHV) {
-            REGISTRATE.setCreativeTab(entry, null);
-        }
-        return entry;
     }
 
     private static BlockEntry<Block> createHermeticCasing(int tier) {
         String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
-        var entry = REGISTRATE
+        return REGISTRATE
                 .block("%s_hermetic_casing".formatted(tierName), Block::new)
                 .addLayer(() -> RenderType::cutoutMipped)
                 .onRegister(block -> HERMETIC_CASINGS.put(tier, block))
@@ -802,10 +799,6 @@ public class GTBlocks {
                 .item(BlockItem::new)
                 .build()
                 .register();
-        if (!GTCEuAPI.isHighTier() && tier > GTValues.UHV) {
-            REGISTRATE.setCreativeTab(entry, null);
-        }
-        return entry;
     }
 
     private static BlockEntry<Block> createSteamCasing(String name, String material, TipSpec tips,
@@ -980,8 +973,12 @@ public class GTBlocks {
         return new SaplingBlock(treeGrower, properties);
     }
 
+    private static final NonNullConsumer<Block> BURN_AS_LOG = b -> ((FireBlock) Blocks.FIRE).setFlammable(b, 5, 5);
+    private static final NonNullConsumer<Block> BURN_AS_PLANKS = b -> ((FireBlock) Blocks.FIRE).setFlammable(b, 5, 20);
+
     public static final BlockEntry<RubberLogBlock> RUBBER_LOG = REGISTRATE.block("rubber_log", RubberLogBlock::new)
-            .properties(p -> p.strength(2.0F).sound(SoundType.WOOD))
+            .initialProperties(() -> Blocks.SPRUCE_WOOD)
+            .onRegister(BURN_AS_LOG)
             .loot((table, block) -> table.add(block, LootTable.lootTable()
                     .withPool(table
                             .applyExplosionCondition(block, LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)))
@@ -1025,6 +1022,7 @@ public class GTBlocks {
     public static final BlockEntry<LeavesBlock> RUBBER_LEAVES = REGISTRATE
             .block("rubber_leaves", LeavesBlock::new)
             .initialProperties(() -> Blocks.OAK_LEAVES)
+            .onRegister(b -> ((FireBlock) Blocks.FIRE).setFlammable(b, 30, 60))
             .localization(text -> text
                     .source("Rubber Leaves")
                     .translation(MinecraftLocale.ZH_CN, "橡胶树叶"))
@@ -1050,6 +1048,7 @@ public class GTBlocks {
     public static final BlockEntry<RotatedPillarBlock> STRIPPED_RUBBER_LOG = REGISTRATE
             .block("stripped_rubber_log", RotatedPillarBlock::new)
             .initialProperties(() -> Blocks.STRIPPED_SPRUCE_LOG)
+            .onRegister(BURN_AS_LOG)
             .localization(text -> text
                     .source("Stripped Rubber Log")
                     .translation(MinecraftLocale.ZH_CN, "去皮橡胶原木"))
@@ -1062,6 +1061,7 @@ public class GTBlocks {
     public static final BlockEntry<RubberWoodBlock> RUBBER_WOOD = REGISTRATE
             .block("rubber_wood", RubberWoodBlock::new)
             .initialProperties(() -> Blocks.SPRUCE_WOOD)
+            .onRegister(BURN_AS_LOG)
             .localization(text -> text
                     .source("Rubber Wood")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木"))
@@ -1075,6 +1075,7 @@ public class GTBlocks {
     public static final BlockEntry<RotatedPillarBlock> STRIPPED_RUBBER_WOOD = REGISTRATE
             .block("stripped_rubber_wood", RotatedPillarBlock::new)
             .initialProperties(() -> Blocks.STRIPPED_SPRUCE_WOOD)
+            .onRegister(BURN_AS_LOG)
             .localization(text -> text
                     .source("Stripped Rubber Wood")
                     .translation(MinecraftLocale.ZH_CN, "去皮橡胶木"))
@@ -1089,6 +1090,7 @@ public class GTBlocks {
     public static final BlockEntry<Block> RUBBER_PLANK = REGISTRATE
             .block("rubber_planks", Block::new)
             .initialProperties(() -> Blocks.SPRUCE_PLANKS)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Rubber Planks")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木板"))
@@ -1101,6 +1103,7 @@ public class GTBlocks {
     public static final BlockEntry<SlabBlock> RUBBER_SLAB = REGISTRATE
             .block("rubber_slab", SlabBlock::new)
             .initialProperties(() -> Blocks.SPRUCE_SLAB)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Rubber Slab")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木台阶"))
@@ -1116,6 +1119,7 @@ public class GTBlocks {
     public static final BlockEntry<FenceBlock> RUBBER_FENCE = REGISTRATE
             .block("rubber_fence", FenceBlock::new)
             .initialProperties(() -> Blocks.SPRUCE_FENCE)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Rubber Fence")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木栅栏"))
@@ -1212,6 +1216,7 @@ public class GTBlocks {
     public static final BlockEntry<StairBlock> RUBBER_STAIRS = REGISTRATE
             .block("rubber_stairs", (p) -> new StairBlock(RUBBER_PLANK.getDefaultState(), p))
             .initialProperties(() -> Blocks.SPRUCE_STAIRS)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Rubber Stairs")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木楼梯"))
@@ -1239,6 +1244,7 @@ public class GTBlocks {
     public static final BlockEntry<FenceGateBlock> RUBBER_FENCE_GATE = REGISTRATE
             .block("rubber_fence_gate", (p) -> new FenceGateBlock(RUBBER_TYPE, p))
             .initialProperties(() -> Blocks.SPRUCE_FENCE_GATE)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Rubber Fence Gate")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木栅栏门"))
@@ -1274,6 +1280,7 @@ public class GTBlocks {
     public static final BlockEntry<Block> TREATED_WOOD_PLANK = REGISTRATE
             .block("treated_wood_planks", Block::new)
             .initialProperties(() -> Blocks.OAK_PLANKS)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Treated Wood Planks")
                     .translation(MinecraftLocale.ZH_CN, "防腐木板"))
@@ -1294,6 +1301,7 @@ public class GTBlocks {
             .blockstate(
                     (ctx, prov) -> prov.slabBlock(ctx.getEntry(), prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get()),
                             prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
+            .onRegister(BURN_AS_PLANKS)
             .tag(BlockTags.WOODEN_SLABS, BlockTags.MINEABLE_WITH_AXE)
             .item()
             .tag(ItemTags.WOODEN_SLABS)
@@ -1303,6 +1311,7 @@ public class GTBlocks {
     public static final BlockEntry<FenceBlock> TREATED_WOOD_FENCE = REGISTRATE
             .block("treated_wood_fence", FenceBlock::new)
             .initialProperties(() -> Blocks.SPRUCE_FENCE)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Treated Wood Fence")
                     .translation(MinecraftLocale.ZH_CN, "防腐木栅栏"))
@@ -1398,6 +1407,7 @@ public class GTBlocks {
     public static final BlockEntry<StairBlock> TREATED_WOOD_STAIRS = REGISTRATE
             .block("treated_wood_stairs", (p) -> new StairBlock(TREATED_WOOD_PLANK.getDefaultState(), p))
             .initialProperties(() -> Blocks.SPRUCE_STAIRS)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Treated Wood Stairs")
                     .translation(MinecraftLocale.ZH_CN, "防腐木楼梯"))
@@ -1426,6 +1436,7 @@ public class GTBlocks {
     public static final BlockEntry<FenceGateBlock> TREATED_WOOD_FENCE_GATE = REGISTRATE
             .block("treated_wood_fence_gate", (p) -> new FenceGateBlock(TREATED_WOOD_TYPE, p))
             .initialProperties(() -> Blocks.SPRUCE_FENCE_GATE)
+            .onRegister(BURN_AS_PLANKS)
             .localization(text -> text
                     .source("Treated Wood Fence Gate")
                     .translation(MinecraftLocale.ZH_CN, "防腐木栅栏门"))
@@ -1903,7 +1914,9 @@ public class GTBlocks {
         if (((BlockPropertiesAccessor) props).isIsAir()) newProps.air();
         if (((BlockPropertiesAccessor) props).isIgnitedByLava()) newProps.ignitedByLava();
         if (((BlockPropertiesAccessor) props).isLiquid()) newProps.liquid();
-        if (((BlockPropertiesAccessor) props).isForceSolidOff()) newProps.forceSolidOff();
+        if (((BlockPropertiesAccessor) props).isForceSolidOff()) {
+            ((BlockPropertiesAccessor) newProps).setForceSolidOff(true);
+        }
         if (((BlockPropertiesAccessor) props).isForceSolidOn()) newProps.forceSolidOn();
         newProps.pushReaction(((BlockPropertiesAccessor) props).getPushReaction());
         if (((BlockPropertiesAccessor) props).isRequiresCorrectToolForDrops()) newProps.requiresCorrectToolForDrops();

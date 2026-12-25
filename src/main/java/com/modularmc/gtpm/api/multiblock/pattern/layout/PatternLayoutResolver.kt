@@ -207,7 +207,7 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 				} else {
 					val properties = Object2ObjectLinkedOpenHashMap<String, Any>()
 					for ((key, value) in source.properties) properties[key] = bound(value)
-					PatternPredicateCompiler.compile(source.copy(properties = properties))
+					compileSymbol(symbol, source.copy(properties = properties), "${definition.key}#${reference.id}")
 				}
 		}
 		return local
@@ -378,8 +378,14 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		result[' '] = PatternPredicate.any()
 		result['#'] = PatternPredicate.air()
 		result['@'] = PatternPredicateCompiler.controller(definition.key.machineId)
-		source.forEach { (symbol, value) -> result[symbol] = PatternPredicateCompiler.compile(value) }
+		source.forEach { (symbol, value) -> result[symbol] = compileSymbol(symbol, value, definition.key.toString()) }
 		return result
+	}
+
+	private fun compileSymbol(symbol: Char, predicate: PatternPredicateDefinition, declaration: String): PatternPredicate = try {
+		PatternPredicateCompiler.compile(predicate)
+	} catch (exception: IllegalArgumentException) {
+		throw IllegalArgumentException("Invalid predicate for token '$symbol' in '$declaration': ${exception.message}", exception)
 	}
 
 	private inline fun <T> Argument<T>.bind(resolve: (String) -> T): Argument.Constant<T> = when (this) {

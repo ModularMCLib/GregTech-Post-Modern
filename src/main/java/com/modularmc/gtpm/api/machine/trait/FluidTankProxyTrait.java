@@ -1,11 +1,13 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.api.capability.recipe.IO;
+import com.modularmc.gtpm.api.transfer.fluid.FluidExportSource;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -13,8 +15,11 @@ import lombok.experimental.Accessors;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Predicate;
+
 @Accessors(chain = true)
-public class FluidTankProxyTrait extends MachineTrait implements IFluidHandlerModifiable, ICapabilityTrait {
+public class FluidTankProxyTrait extends MachineTrait
+                                 implements IFluidHandlerModifiable, ICapabilityTrait, FluidExportSource {
 
     public static final MachineTraitType<FluidTankProxyTrait> TYPE = new MachineTraitType<>(FluidTankProxyTrait.class);
 
@@ -122,6 +127,13 @@ public class FluidTankProxyTrait extends MachineTrait implements IFluidHandlerMo
             }
         }
         return isEmpty;
+    }
+
+    @Override
+    public int exportFluids(IFluidHandler target, Predicate<FluidStack> allowed, int limit) {
+        var source = proxy;
+        if (!canCapOutput() || source == null || source == this || target == this) return 0;
+        return GTTransferUtils.transferFluidsFiltered(source, target, allowed, limit);
     }
 
     public void exportToNearby(Direction... facings) {

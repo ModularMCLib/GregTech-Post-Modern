@@ -219,10 +219,10 @@ public final class CandidateExpansion {
         CandidateOrder order = new CandidateOrder();
         Direction direction = resolveDirection(predicate, frontFacing, upwardsFacing, flipped);
         for (PredicateRule simple : predicate.limited) {
-            addSimpleCandidates(candidates, simple, order, constraintIds, direction);
+            addSimpleCandidates(candidates, simple, order, constraintIds, direction, ObjectList.of());
         }
         for (PredicateRule simple : predicate.common) {
-            addSimpleCandidates(candidates, simple, order, constraintIds, direction);
+            addSimpleCandidates(candidates, simple, order, constraintIds, direction, ObjectList.of());
         }
         for (StructurePredicate structurePredicate : predicate.structurePatternPredicates) {
             ObjectList<StructureChoice> choices = structureChoices(structurePredicate, definition, constraintIds,
@@ -259,13 +259,25 @@ public final class CandidateExpansion {
         return result;
     }
 
-    public static void addSimpleCandidates(Object2ObjectMap<BlockState, CandidateAccumulator> result,
-                                           PredicateRule simple, CandidateOrder order, ConstraintIds constraintIds,
-                                           @Nullable Direction direction) {
+    private static void addSimpleCandidates(Object2ObjectMap<BlockState, CandidateAccumulator> result,
+                                            PredicateRule simple, CandidateOrder order, ConstraintIds constraintIds,
+                                            @Nullable Direction direction, ObjectList<ConstraintLimit> inherited) {
         if (simple.isAny()) return;
-        ConstraintLimit limit = ConstraintLimit.fromSimple(simple, constraintIds.id(simple));
+        var limits = new ObjectArrayList<ConstraintLimit>(inherited.size() + 1);
+        limits.addAll(inherited);
+        limits.add(ConstraintLimit.fromSimple(simple, constraintIds.id(simple)));
+        var alternatives = simple.getAlternatives();
+        if (alternatives != null) {
+            for (var child : alternatives.limited) {
+                addSimpleCandidates(result, child, order, constraintIds, direction, limits);
+            }
+            for (var child : alternatives.common) {
+                addSimpleCandidates(result, child, order, constraintIds, direction, limits);
+            }
+            return;
+        }
         if (simple.isAir()) {
-            addCandidate(result, MultiblockBlockInfo.EMPTY, ObjectList.of(limit), false, false, ObjectSet.of(),
+            addCandidate(result, MultiblockBlockInfo.EMPTY, limits, false, false, ObjectSet.of(),
                     order.next(),
                     direction, state -> PatternObservation.of(state.isAir()));
             return;
@@ -280,7 +292,7 @@ public final class CandidateExpansion {
                     (representative.getBlockState().equals(state) || simple.getPreviewStates() == null &&
                             representative.getBlockState().getBlock() == state.getBlock()) ?
                                     representative : new MultiblockBlockInfo(state);
-            addCandidate(result, info, ObjectList.of(limit), false, states.size() > 1,
+            addCandidate(result, info, limits, false, states.size() > 1,
                     tierGroups, order.next(), direction, observer);
         }
     }

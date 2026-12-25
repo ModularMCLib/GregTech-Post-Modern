@@ -9,5 +9,6 @@ title: 开发者文档
 - [多方块结构开发](General-Topics/Multiblock-Structures.md)
 - [配方定义与机器状态](Recipe-Logic/Recipe-Logic.md)
 - [字段保存与同步](Data-Sync-System/index.md)
+- [机器界面风格与配色](General-Topics/Machine-UI-Styles.md)
 - [LDLib2 界面编辑器](../Modpacks/Other-Topics/LDLib-UI-Editor.md)
 - [外部资源](External-Resources.md)

@@ -24,13 +24,12 @@ public record MachineConfigCopyData(String source, List<ItemStack> itemsToPaste,
     public static final StreamCodec<RegistryFriendlyByteBuf, MachineConfigCopyData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, MachineConfigCopyData::source,
             ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()), MachineConfigCopyData::itemsToPaste,
-            SyncFieldData.STREAM_CODEC, MachineConfigCopyData::config,
+            ByteBufCodecs.BYTE_ARRAY.map(SyncFieldData::fromBytes, SyncFieldData::toBytes), MachineConfigCopyData::config,
             MachineConfigCopyData::new
     );
 
     static {
-        FieldCodecs.register(MachineConfigCopyData.class, CODEC);
-        FieldCodecs.registerStream(MachineConfigCopyData.class, STREAM_CODEC);
+        FieldCodecs.register(MachineConfigCopyData.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 

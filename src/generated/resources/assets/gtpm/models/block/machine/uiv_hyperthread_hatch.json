@@ -1,0 +1,76 @@
+{
+    "parent": "minecraft:block/block",
+    "loader": "gtpm:machine",
+    "machine": "gtpm:uiv_hyperthread_hatch",
+    "replaceable_textures": [
+        "bottom",
+        "top",
+        "side"
+    ],
+    "variants": {
+        "is_formed=false,recipe_logic_status=idle": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front"
+                }
+            }
+        },
+        "is_formed=false,recipe_logic_status=suspend": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front"
+                }
+            }
+        },
+        "is_formed=false,recipe_logic_status=waiting": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front_active"
+                }
+            }
+        },
+        "is_formed=false,recipe_logic_status=working": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front_active"
+                }
+            }
+        },
+        "is_formed=true,recipe_logic_status=idle": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front"
+                }
+            }
+        },
+        "is_formed=true,recipe_logic_status=suspend": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front"
+                }
+            }
+        },
+        "is_formed=true,recipe_logic_status=waiting": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front_active"
+                }
+            }
+        },
+        "is_formed=true,recipe_logic_status=working": {
+            "model": {
+                "parent": "gtpm:block/casings/voltage/uiv",
+                "textures": {
+                    "overlay_front": "gtpm:block/machines/thread_hatch/thread_hatch_mk4/overlay_front_active"
+                }
+            }
+        }
+    }
+}

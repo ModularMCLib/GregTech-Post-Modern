@@ -54,13 +54,4 @@ public interface IGTAddon {
      * Register Material -> Casing block mappings here
      */
     default void collectMaterialCasings(MaterialCasingCollectionEvent event) {}
-
-    /**
-     * Does this addon require high-tier content to be enabled?
-     *
-     * @return if this addon requires highTier.
-     */
-    default boolean requiresHighTier() {
-        return false;
-    }
 }

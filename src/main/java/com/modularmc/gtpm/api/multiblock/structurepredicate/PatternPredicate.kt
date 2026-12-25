@@ -17,6 +17,7 @@ import com.modularmc.gtpm.common.data.GTBlocks.BORDERLESS_LAMPS
 import com.modularmc.gtpm.common.data.GTBlocks.LAMPS
 import com.modularmc.gtpm.config.GTPMConfigHolder
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap
 import com.modularmc.registrate.util.entry.BlockEntry
 
 import net.minecraft.core.Direction
@@ -38,7 +39,6 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectLists
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
-import java.util.EnumMap
 import java.util.Optional
 import java.util.function.Function
 import java.util.function.Predicate
@@ -49,7 +49,7 @@ open class PatternPredicate {
 	/** Unknown Java rules keep their full observation; registered rules explicitly describe reusable inputs. */
 	open fun hasPositionDependencies(): Boolean = javaClass == PatternPredicate::class.java && rulesHavePositionDependencies()
 
-	protected fun rulesHavePositionDependencies(): Boolean = common.all { it.source?.hasPositionDependencies() == true } && limited.all { it.source?.hasPositionDependencies() == true }
+	protected fun rulesHavePositionDependencies(): Boolean = common.all { it.hasPositionDependencies() } && limited.all { it.hasPositionDependencies() }
 
 	open fun canReuseObservation(): Boolean = javaClass == PatternPredicate::class.java && limited.isEmpty() && common.all { it.source?.canReuseObservation() == true }
 
@@ -57,6 +57,7 @@ open class PatternPredicate {
 		positions.add(state.pos.asLong())
 		for (rule in common) rule.source?.collectDependencies(state, positions)
 		for (rule in limited) rule.source?.collectDependencies(state, positions)
+		for (rule in limited) rule.alternatives?.collectDependencies(state, positions)
 		for (rule in common) (rule.observedPredicate as? CombinedPredicate)?.preparedBranches?.forEach { it.collectDependencies(state, positions) }
 		for (rule in limited) (rule.observedPredicate as? CombinedPredicate)?.preparedBranches?.forEach { it.collectDependencies(state, positions) }
 	}
@@ -88,7 +89,7 @@ open class PatternPredicate {
 			if (rule.maxCount == 0 || rule.maxLayerCount == 0) continue
 			val source = rule.source
 			if (source == null) {
-				val combined = rule.observedPredicate as? CombinedPredicate
+				val combined = rule.alternatives ?: rule.observedPredicate as? CombinedPredicate
 				val observation = combined?.observeCandidate(state, definition) ?: rule.observeCandidate(state)
 				if (observation.matched) return observation.withAliases(facts)
 			} else {
@@ -170,10 +171,10 @@ open class PatternPredicate {
 
 	/** Consumes only this position's captured selection, without evaluating its rules again. */
 	open fun acceptPosition(state: MultiblockState, observation: PatternObservation): Boolean {
-		if (!observation.matched) return false
-		val position = observation.positionMatch as Position
+		val position = observation.positionMatch as? Position ?: return false
 		var matched = false
 		for ((rule, limited, observed) in position.rules) {
+			if (!observation.matched && observed.matched) continue
 			if (rule.acceptPosition(state, observed, limited)) matched = true
 		}
 		if (matched) {
@@ -212,6 +213,13 @@ open class PatternPredicate {
 		val result = ObjectArrayList<PatternPreviewCandidate>()
 		for (rule in limited.asSequence() + common.asSequence()) {
 			if (rule.maxCount == 0 || rule.maxLayerCount == 0) continue
+			val alternatives = rule.alternatives
+			if (alternatives != null) {
+				for ((info, observation) in alternatives.getPreviewCandidates(definition)) {
+					result.add(PatternPreviewCandidate(info, observation.withAliases(facts)))
+				}
+				continue
+			}
 			val source = rule.source
 			if (source == null) {
 				for (state in rule.candidateStates()) {
@@ -352,39 +360,33 @@ open class PatternPredicate {
 		return this
 	}
 
-	fun setMinGlobalLimited(min: Int): PatternPredicate {
-		limited.addAll(common)
-		common.clear()
-		limited.forEach { it.minCount = min }
-		return this
+	/** A limit after OR counts the whole choice once, retaining limits already applied to individual branches. */
+	private inline fun limit(configure: PredicateRule.() -> Unit): PatternPredicate = apply {
+		if (common.size + limited.size > 1) {
+			val alternatives = PatternPredicate()
+			alternatives.common = common
+			alternatives.limited = limited
+			common = ObjectArrayList()
+			limited = ObjectArrayList.of(PredicateRule(alternatives))
+		} else if (common.isNotEmpty()) {
+			limited.add(common.removeAt(0))
+		}
+		limited.firstOrNull()?.configure()
 	}
+
+	fun setMinGlobalLimited(min: Int): PatternPredicate = limit { minCount = min }
 
 	fun setMinGlobalLimited(min: Int, previewCount: Int): PatternPredicate = setMinGlobalLimited(min).setPreviewCount(previewCount)
 
-	fun setMaxGlobalLimited(max: Int): PatternPredicate {
-		limited.addAll(common)
-		common.clear()
-		limited.forEach { it.maxCount = max }
-		return this
-	}
+	fun setMaxGlobalLimited(max: Int): PatternPredicate = limit { maxCount = max }
 
 	fun setMaxGlobalLimited(max: Int, previewCount: Int): PatternPredicate = setMaxGlobalLimited(max).setPreviewCount(previewCount)
 
-	fun setMinLayerLimited(min: Int): PatternPredicate {
-		limited.addAll(common)
-		common.clear()
-		limited.forEach { it.minLayerCount = min }
-		return this
-	}
+	fun setMinLayerLimited(min: Int): PatternPredicate = limit { minLayerCount = min }
 
 	fun setMinLayerLimited(min: Int, previewCount: Int): PatternPredicate = setMinLayerLimited(min).setPreviewCount(previewCount)
 
-	fun setMaxLayerLimited(max: Int): PatternPredicate {
-		limited.addAll(common)
-		common.clear()
-		limited.forEach { it.maxLayerCount = max }
-		return this
-	}
+	fun setMaxLayerLimited(max: Int): PatternPredicate = limit { maxLayerCount = max }
 
 	fun setMaxLayerLimited(max: Int, previewCount: Int): PatternPredicate = setMaxLayerLimited(max).setPreviewCount(previewCount)
 
@@ -448,9 +450,9 @@ open class PatternPredicate {
 	open fun isAir(): Boolean = common.size == 1 && limited.isEmpty() &&
 		common.first().source?.isAir() == true
 
-	fun isSingle(): Boolean = !isAny() && !isAir() && common.size + limited.size == 1
+	fun isSingle(): Boolean = !isAny() && !isAir() && common.size + limited.size == 1 && limited.firstOrNull()?.alternatives == null
 
-	fun hasAir(): Boolean = common.any { it.source?.hasAir() == true }
+	fun hasAir(): Boolean = common.any { it.source?.hasAir() == true } || limited.any { it.alternatives?.hasAir() == true }
 
 	protected fun canAcceptObserved(state: MultiblockState): Boolean = if (limited.isNotEmpty()) {
 		limited.any { it.canAcceptPosition(state, true) }
@@ -549,13 +551,17 @@ open class PatternPredicate {
 			return lamps(*all.toTypedArray())
 		}
 
-		private val lampsByColor = EnumMap<DyeColor, PatternPredicate>(DyeColor::class.java)
+		private val lampsByColor = Enum2ObjectMap<DyeColor, PatternPredicate>(DyeColor::class.java)
 
 		@JvmStatic
 		fun lampsByColor(color: DyeColor): PatternPredicate = lampsByColor.computeIfAbsent(color) { lamps(LAMPS[it]!!, BORDERLESS_LAMPS[it]!!) }
 
 		@JvmStatic
 		fun abilities(vararg abilities: PartAbility): PatternPredicate = PatternPredicate(AbilityPredicate(ObjectArrayList(abilities.asList())))
+
+		/** Explicit opt-in for one optional hatch. JSON structures use the hyperthread_hatch ability. */
+		@JvmStatic
+		fun hyperthreadHatch(): PatternPredicate = abilities(PartAbility.HYPERTHREAD_HATCH).setMaxGlobalLimited(1)
 
 		@JvmStatic
 		fun ability(ability: PartAbility, vararg tiers: Int): PatternPredicate = if (tiers.isEmpty()) {

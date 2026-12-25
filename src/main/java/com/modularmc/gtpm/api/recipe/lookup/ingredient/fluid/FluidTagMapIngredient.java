@@ -31,12 +31,10 @@ public class FluidTagMapIngredient extends AbstractMapIngredient {
         }
     }
 
-    @SuppressWarnings("deprecation")
     @NotNull
     public static List<AbstractMapIngredient> from(@NotNull FluidStack stack) {
         List<AbstractMapIngredient> ingredients = new ObjectArrayList<>();
-        stack.getFluid().builtInRegistryHolder().tags()
-                .forEach(tag -> ingredients.add(new FluidTagMapIngredient(tag)));
+        stack.getTags().forEach(tag -> ingredients.add(new FluidTagMapIngredient(tag)));
         return ingredients;
     }
 

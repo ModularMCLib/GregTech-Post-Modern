@@ -1,18 +1,20 @@
 package com.modularmc.gtpm.common.machine.multiblock.part;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.GTCapability;
-import com.modularmc.gtpm.api.capability.IDataAccessMachine;
 import com.modularmc.gtpm.api.capability.IOpticalDataAccessHatch;
-import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
+import com.modularmc.gtpm.common.pipelike.optical.LevelOpticalPipeNet;
+import com.modularmc.gtpm.common.pipelike.optical.ResearchNetwork;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 public class OpticalDataHatchMachine extends MultiblockPartMachine
                                      implements IOpticalDataAccessHatch {
@@ -27,41 +29,36 @@ public class OpticalDataHatchMachine extends MultiblockPartMachine
 
     @Override
     public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-        if (!isFormed()) {
-            return false;
-        }
+        if (!isFormed()) return false;
+        if (!isTransmitter) return ResearchNetwork.available(this, recipeType, recipeId);
+        var bank = transmittingBank();
+        return bank != null && bank.isRecipeAvailable(recipeType, recipeId);
+    }
 
-        if (isTransmitter()) {
-            MultiblockControllerMachine controller = getControllers().first();
-            return controller instanceof IDataAccessMachine dataAccessMachine &&
-                    dataAccessMachine.isRecipeAvailable(recipeType, recipeId);
-        } else {
-            IDataAccessMachine cap = getLevel().getCapability(GTCapability.CAPABILITY_DATA_ACCESS,
-                    getBlockPos().relative(getFrontFacing()), getFrontFacing().getOpposite());
-            return cap != null && cap.isRecipeAvailable(recipeType, recipeId);
+    public @Nullable DataBankMachine transmittingBank() {
+        if (!isTransmitter || !isFormed()) return null;
+        for (var controller : getControllers()) {
+            if (controller instanceof DataBankMachine bank) return bank;
         }
+        return null;
     }
 
     @Override
     public void notifyListeners() {
-        if (isTransmitter()) {
-            IDataAccessMachine cap = getLevel().getCapability(GTCapability.CAPABILITY_DATA_ACCESS,
-                    getBlockPos().relative(getFrontFacing()), getFrontFacing().getOpposite());
-            if (cap != null) {
-                cap.notifyListeners();
-            }
-            return;
-        }
-        for (MultiblockControllerMachine controller : getControllers()) {
-            if (controller instanceof IDataAccessMachine dataAccessMachine) {
-                dataAccessMachine.notifyListeners();
-            } else if (controller instanceof IRecipeLogicMachine recipeLogicMachine) {
-                recipeLogicMachine.getRecipeLogic().onRecipeHandlerChanged();
-            }
-        }
+        if (getLevel() instanceof ServerLevel level) LevelOpticalPipeNet.getOrCreate(level).invalidateResearch();
     }
 
-    /** Creates the holder-scoped default preview used by a surrounding multiblock controller. */
+    @Override
+    public void addedToController(MultiblockControllerMachine controller, String structureName) {
+        super.addedToController(controller, structureName);
+        notifyListeners();
+    }
+
+    @Override
+    public void removedFromController(MultiblockControllerMachine controller, String structureName) {
+        super.removedFromController(controller, structureName);
+        notifyListeners();
+    }
 
     @Override
     public boolean canShared(MultiblockControllerMachine controller, String structureName) {

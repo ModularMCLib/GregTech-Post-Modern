@@ -7572,7 +7572,7 @@ public final class FastutilCollections {
             return result;
         }, decoded -> Object2IntMaps.synchronize((Object2IntMap) decoded)));
         register(Object2LongMap.class, (type, current) -> new Construction(() -> {
-            var result = new Object2LongOpenHashMap();
+            var result = new Object2LongLinkedOpenHashMap();
             if (current != null) result.defaultReturnValue(((Object2LongMap) current).defaultReturnValue());
             return result;
         }));
@@ -7779,7 +7779,7 @@ public final class FastutilCollections {
             return result;
         }, decoded -> Object2DoubleMaps.synchronize((Object2DoubleMap) decoded)));
         register(Object2ObjectMap.class, (type, current) -> new Construction(() -> {
-            var result = new Object2ObjectOpenHashMap();
+            var result = new Object2ObjectLinkedOpenHashMap();
             if (current != null) result.defaultReturnValue(((Object2ObjectMap) current).defaultReturnValue());
             return result;
         }));
@@ -7918,7 +7918,7 @@ public final class FastutilCollections {
         }, decoded -> Object2ReferenceMaps.synchronize((Object2ReferenceMap) decoded)));
         register(ObjectCollection.class, (type, current) -> new Construction(ObjectArrayList::new));
         register(ObjectList.class, (type, current) -> new Construction(ObjectArrayList::new));
-        register(ObjectSet.class, (type, current) -> new Construction(ObjectOpenHashSet::new));
+        register(ObjectSet.class, (type, current) -> new Construction(ObjectLinkedOpenHashSet::new));
         register(ObjectSortedSet.class, (type, current) -> new Construction(() -> current == null ?
                 new ObjectRBTreeSet() : new ObjectRBTreeSet(((ObjectSortedSet) current).comparator())));
         register(ObjectBigList.class, (type, current) -> new Construction(ObjectBigArrayBigList::new));

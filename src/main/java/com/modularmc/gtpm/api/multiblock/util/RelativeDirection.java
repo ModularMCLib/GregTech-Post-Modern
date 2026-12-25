@@ -30,7 +30,7 @@ public enum RelativeDirection implements StringRepresentable {
     FRONT(UnaryOperator.identity(), Direction.NORTH),
     BACK(Direction::getOpposite, Direction.SOUTH);
 
-    public static final EnumCodec<RelativeDirection> CODEC = StringRepresentable
+    public static final StringRepresentableCodec<RelativeDirection> CODEC = StringRepresentable
             .fromEnum(RelativeDirection::values);
 
     public static final RelativeDirection[] VALUES = values();

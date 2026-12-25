@@ -101,8 +101,8 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     @SaveField
     protected final NotifiableItemStackHandler circuitInventory;
 
-    public FluidHatchPartMachine(BlockEntityCreationInfo info, int tier, IO io, int initialCapacity, int slots) {
-        super(info, tier, io);
+    public FluidHatchPartMachine(BlockEntityCreationInfo info, IO io, int initialCapacity, int slots) {
+        super(info, io);
         this.slots = slots;
         this.tank = attachTrait(createTank(initialCapacity, slots));
 
@@ -331,7 +331,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
 
     private UIElement createSingleSlotGUI(Player player) {
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, 89, 63);
-        UITemplate.setBackgroundTexture(root, GuiTextures.BACKGROUND_INVERSE);
+        UITemplate.setBackgroundTexture(root, GuiTextures.DISPLAY_FRAME);
         root.addChild(new GTImageElement(4, 4, 81, 55, GuiTextures.DISPLAY));
 
         GTFluidSlotElement fluidSlot = createFluidSlot(player, 0, 67, 22);

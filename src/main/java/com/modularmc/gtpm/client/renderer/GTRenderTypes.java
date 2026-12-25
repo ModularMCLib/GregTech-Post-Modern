@@ -6,8 +6,8 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -99,9 +99,8 @@ public class GTRenderTypes extends RenderType {
         return ENTITY_BLOOM.apply(location);
     }
 
-    @SuppressWarnings("deprecation")
     public static RenderType entityBloomBlockSheet() {
-        return entityBloom(TextureAtlas.LOCATION_BLOCKS);
+        return entityBloom(InventoryMenu.BLOCK_ATLAS);
     }
 
     public static RenderType getMonitor() {

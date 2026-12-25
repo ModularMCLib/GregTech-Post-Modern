@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.api.gui.slot;
 
-import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -52,10 +50,6 @@ public record DynamicItemSlotBinding(UUID bindingId, UUID targetId, UUID targetI
             buffer.writeBoolean(value.present());
         }
     };
-
-    static {
-        FieldCodecs.registerStream(DynamicItemSlotBinding.class, STREAM_CODEC);
-    }
 
     /**
      * Returns whether this reserved range is a removed lifecycle tombstone.

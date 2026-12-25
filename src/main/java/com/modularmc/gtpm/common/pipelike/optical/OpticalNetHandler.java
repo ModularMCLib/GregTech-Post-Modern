@@ -2,128 +2,64 @@ package com.modularmc.gtpm.common.pipelike.optical;
 
 import com.modularmc.gtpm.api.capability.IDataAccessMachine;
 import com.modularmc.gtpm.api.capability.IOpticalComputationProvider;
-import com.modularmc.gtpm.api.capability.IOpticalDataAccessHatch;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Collection;
+/** A cached sided capability follows the live route, including after a cable is split or reconnected. */
+@NullMarked
+public record OpticalNetHandler(OpticalPipeBlockEntity pipe, Direction side)
+        implements IDataAccessMachine, IOpticalComputationProvider {
 
-public class OpticalNetHandler implements IDataAccessMachine, IOpticalComputationProvider {
-
-    private final OpticalPipeBlockEntity pipe;
-    private final Level world;
-    private final Direction facing;
-
-    @Getter
-    private OpticalPipeNet net;
-
-    public OpticalNetHandler(OpticalPipeNet net, @NotNull OpticalPipeBlockEntity pipe, @Nullable Direction facing) {
-        this.net = net;
-        this.pipe = pipe;
-        this.facing = facing;
-        this.world = pipe.getLevel();
-    }
-
-    public void updateNetwork(OpticalPipeNet net) {
-        this.net = net;
+    private @Nullable OpticalRoutePath route() {
+        if (pipe.isRemoved() || !pipe.isConnected(side)) return null;
+        var net = pipe.getOpticalPipeNet();
+        return net == null ? null : net.getNetData(pipe.getBlockPos(), side);
     }
 
     @Override
-    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-        boolean isAvailable = traverseRecipeAvailable(recipeType, recipeId);
-        if (isAvailable) setPipesActive();
-        return isAvailable;
+    public boolean isRecipeAvailable(GTRecipeType type, ResourceLocation id) {
+        var path = route();
+        var hatch = path == null ? null : path.getDataHatch();
+        if (hatch == null || !hatch.isTransmitter() || !hatch.isRecipeAvailable(type, id)) return false;
+        pipe.getOpticalPipeNet().indicateActivity();
+        return true;
     }
 
     @Override
     public void notifyListeners() {
-        IOpticalDataAccessHatch hatch = getDataHatch();
-        if (hatch != null && !hatch.isTransmitter()) {
-            hatch.notifyListeners();
-        }
+        if (pipe.getLevel() instanceof ServerLevel level) LevelOpticalPipeNet.getOrCreate(level).invalidateResearch();
+    }
+
+    private @Nullable IOpticalComputationProvider endpoint() {
+        var path = route();
+        return path == null ? null : path.getComputationHatch();
     }
 
     @Override
-    public int requestCWUt(int cwut, boolean simulate, @NotNull Collection<IOpticalComputationProvider> seen) {
-        if (cwut == 0) return 0;
-        int provided = traverseRequestCWUt(cwut, simulate, seen);
-        if (provided > 0) setPipesActive();
-        return provided;
-    }
-
-    @Override
-    public int getMaxCWUt(@NotNull Collection<IOpticalComputationProvider> seen) {
-        return traverseMaxCWUt(seen);
-    }
-
-    @Override
-    public boolean canBridge(@NotNull Collection<IOpticalComputationProvider> seen) {
-        return traverseCanBridge(seen);
-    }
-
-    private void setPipesActive() {
-        for (BlockPos pos : net.getAllNodes().keySet()) {
-            if (world.getBlockEntity(pos) instanceof OpticalPipeBlockEntity opticalPipe) {
-                opticalPipe.setActive(true, 100);
-            }
-        }
-    }
-
-    private boolean isNetInvalidForTraversal() {
-        return net == null || pipe == null || pipe.isRemoved();
-    }
-
-    private boolean traverseRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-        IOpticalDataAccessHatch hatch = getDataHatch();
-        return hatch != null && hatch.isTransmitter() && hatch.isRecipeAvailable(recipeType, recipeId);
-    }
-
-    private int traverseRequestCWUt(int cwut, boolean simulate, @NotNull Collection<IOpticalComputationProvider> seen) {
-        IOpticalComputationProvider provider = getComputationProvider(seen);
+    public long requestCWUt(long amount, boolean simulate) {
+        var provider = endpoint();
         if (provider == null) return 0;
-        return provider.requestCWUt(cwut, simulate, seen);
+        long drawn = provider.requestCWUt(amount, simulate);
+        if (!simulate && drawn > 0) pipe.getOpticalPipeNet().indicateActivity();
+        return drawn;
     }
 
-    private int traverseMaxCWUt(@NotNull Collection<IOpticalComputationProvider> seen) {
-        IOpticalComputationProvider provider = getComputationProvider(seen);
-        if (provider == null) return 0;
-        return provider.getMaxCWUt(seen);
+    @Override
+    public long getMaxCWUt() {
+        var provider = endpoint();
+        return provider == null ? 0 : provider.getMaxCWUt();
     }
 
-    private boolean traverseCanBridge(@NotNull Collection<IOpticalComputationProvider> seen) {
-        IOpticalComputationProvider provider = getComputationProvider(seen);
-        if (provider == null) return true; // nothing found, so don't report a problem, just pass quietly
-        return provider.canBridge(seen);
-    }
-
-    @Nullable
-    private IOpticalComputationProvider getComputationProvider(@NotNull Collection<IOpticalComputationProvider> seen) {
-        if (isNetInvalidForTraversal()) return null;
-
-        OpticalRoutePath inv = net.getNetData(pipe.getBlockPos(), facing);
-        if (inv == null) return null;
-
-        IOpticalComputationProvider hatch = inv.getComputationHatch();
-        if (hatch == null || seen.contains(hatch)) return null;
-        return hatch;
-    }
-
-    @Nullable
-    private IOpticalDataAccessHatch getDataHatch() {
-        if (isNetInvalidForTraversal()) return null;
-
-        OpticalRoutePath routePath = net.getNetData(pipe.getBlockPos(), facing);
-        if (routePath == null) return null;
-
-        return routePath.getDataHatch();
+    @Override
+    public boolean canBridge() {
+        var provider = endpoint();
+        return provider != null && provider.canBridge();
     }
 }

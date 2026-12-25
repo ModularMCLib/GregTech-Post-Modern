@@ -1,0 +1,68 @@
+package com.modularmc.gtpm.common.machine.multiblock.electric;
+
+import com.modularmc.gtpm.api.GTValues;
+import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
+import com.modularmc.gtpm.api.data.chemical.material.Material;
+import com.modularmc.gtpm.api.data.tag.TagPrefix;
+import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
+import com.modularmc.gtpm.common.data.GTMaterialBlocks;
+import com.modularmc.gtpm.common.data.GTMaterials;
+import com.modularmc.gtpm.utils.GTUtil;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
+
+import org.jspecify.annotations.NullMarked;
+
+import java.util.List;
+
+@NullMarked
+public abstract class MiningMultiblockMachine extends WorkableElectricMultiblockMachine {
+
+    protected MiningMultiblockMachine(BlockEntityCreationInfo info, RecipeLogic logic) {
+        super(info, logic);
+    }
+
+    /** Mining can use one extra tier of aggregate power, independently of the highest input hatch. */
+    public int getMiningTier() {
+        int tier = getTier();
+        if (energyContainer == null) return tier;
+        return Math.clamp(GTUtil.getFloorTierByVoltage(energyContainer.getEffectiveVoltage()), tier, tier + 1);
+    }
+
+    public boolean isMiningBoosted() {
+        return getMiningTier() > getTier();
+    }
+
+    protected void addMiningPowerLine(List<Component> lines) {
+        int tier = getMiningTier();
+        lines.add(Component.translatable("gtpm.multiblock.max_energy_per_tick", GTValues.V[tier], GTValues.VNF[tier]));
+    }
+
+    /** Vein depletion depends on the installed rig, even when running one tier faster. */
+    public boolean shouldDepleteVein() {
+        int divisor = rigDepletionDivisor(getTier());
+        return divisor == 1 || GTValues.RNG.nextInt(divisor) == 0;
+    }
+
+    public static int rigDepletionDivisor(int tier) {
+        return switch (tier) {
+            case GTValues.HV -> 2;
+            case GTValues.EV -> 8;
+            default -> 1;
+        };
+    }
+
+    public static Material rigMaterial(int tier) {
+        return switch (tier) {
+            case GTValues.HV -> GTMaterials.Titanium;
+            case GTValues.EV -> GTMaterials.TungstenSteel;
+            default -> GTMaterials.Steel;
+        };
+    }
+
+    public static Block getFrameState(int tier) {
+        return GTMaterialBlocks.MATERIAL_BLOCKS.get(TagPrefix.frameGt, rigMaterial(tier)).get();
+    }
+}

@@ -10,12 +10,16 @@ import com.modularmc.gtpm.api.gui.editor.EditableMachineUI;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MachineDefinition.BeforeWorkingPredicate;
+import com.modularmc.gtpm.api.machine.MachineFactory;
 import com.modularmc.gtpm.api.machine.MachineTooltip;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
+import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
+import com.modularmc.gtpm.api.machine.trait.work.PeriodicWorkLogic;
+import com.modularmc.gtpm.api.machine.trait.work.WorkProgram;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
@@ -23,6 +27,8 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.recipe.modifier.RecipeModifierList;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
+import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.client.renderer.BlockEntityWithBERModelRenderer;
@@ -67,6 +73,8 @@ import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -100,7 +108,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     @Getter
     private @Nullable NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> blockModel = null;
     @Getter
-    protected final Map<Property<?>, @Nullable Comparable<?>> modelProperties = new IdentityHashMap<>();
+    protected final Reference2ObjectArrayMap<Property<?>, @Nullable Comparable<?>> modelProperties = new Reference2ObjectArrayMap<>();
     private VoxelShape shape = Shapes.block();
     private RotationState rotationState = RotationState.NON_Y_AXIS;
     /**
@@ -117,17 +125,17 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     private NonNullConsumer<BlockEntityType<MetaMachine>> onBlockEntityRegister = NonNullConsumer.noop();
     @Getter // getter for KJS
     private GTRecipeType @NotNull [] recipeTypes = new GTRecipeType[0];
-    @Getter // getter for KJS
-    private int tier;
+    private int tier = -1;
     private Reference2IntMap<RecipeCapability<?>> recipeOutputLimits = new Reference2IntOpenHashMap<>();
     private int paintingColor = GTPMConfigHolder.INSTANCE.client.getDefaultPaintingColor();
     private BiFunction<ItemStack, Integer, Integer> itemColor = ((itemStack, tintIndex) -> tintIndex == 2 ?
-            GTValues.VC[tier] : tintIndex == 1 ? paintingColor : -1);
+            GTValues.VC[getTier()] : tintIndex == 1 ? paintingColor : -1);
     private PartAbility[] abilities = new PartAbility[0];
     private final ObjectArrayList<Component> tooltips = new ObjectArrayList<>();
     private final TipSpec.Builder tips = TipSpec.builder();
     private @Nullable BiConsumer<ItemStack, List<Component>> tooltipBuilder;
-    private RecipeModifier recipeModifier = new RecipeModifierList(GTRecipeModifiers.OC_NON_PERFECT);
+    private @Nullable Supplier<? extends RecipeLogic> recipeLogicFactory;
+    private RecipeModifier recipeModifier = GTRecipeModifiers.PROCESSING;
     private boolean alwaysTryModifyRecipe;
     @Getter
     private BeforeWorkingPredicate beforeWorking = (machine, recipe) -> null;
@@ -158,7 +166,12 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         this.name = name;
         this.blockFactory = blockFactory;
         this.itemFactory = itemFactory;
-        this.blockEntityFactory = blockEntityFactory;
+        if (blockEntityFactory instanceof MachineFactory family) {
+            this.blockEntityFactory = family.constructor();
+            tips.include(family.overclock().tips()).include(family.tips());
+        } else {
+            this.blockEntityFactory = blockEntityFactory;
+        }
         this.definition = definition;
     }
 
@@ -227,6 +240,10 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         return getThis();
     }
 
+    public int getTier() {
+        return Math.max(0, tier);
+    }
+
     public TYPE tier(int tier) {
         this.tier = tier;
         return getThis();
@@ -255,6 +272,19 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     public TYPE alwaysTryModifyRecipe(boolean alwaysTryModifyRecipe) {
         this.alwaysTryModifyRecipe = alwaysTryModifyRecipe;
         return getThis();
+    }
+
+    /** Supplies a fresh logic per machine. Cannot be combined with a constructor-supplied logic. */
+    public TYPE recipeLogic(@NotNull Supplier<? extends RecipeLogic> factory) {
+        if (recipeLogicFactory != null) throw new IllegalStateException("Multiple work programs on one machine");
+        recipeLogicFactory = factory;
+        return getThis();
+    }
+
+    /** Registers a stateless cycle program. The machine owns its timer, waiting state and subscription. */
+    public <M extends MetaMachine & IRecipeLogicMachine> TYPE workProgram(@NotNull Class<M> owner,
+                                                                          @NotNull WorkProgram<? super M> program) {
+        return recipeLogic(() -> new PeriodicWorkLogic<>(owner, program));
     }
 
     public TYPE beforeWorking(BiPredicate<IRecipeLogicMachine, GTRecipe> beforeWorking) {
@@ -339,7 +369,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
 
     @Tolerate
     public TYPE recipeTypes(GTRecipeType... types) {
-        List<GTRecipeType> typeList = new ArrayList<>();
+        var typeList = new ObjectArrayList<GTRecipeType>();
         Collections.addAll(typeList, this.recipeTypes);
 
         for (int i = 0; i < types.length; i++) {
@@ -512,6 +542,16 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         return getThis();
     }
 
+    /** Keeps mixed description, stat and instruction rows in the order declared by the machine. */
+    public TYPE tip(TipRole role, String key, Object... arguments) {
+        return tip(role, Component.translatable(key, arguments));
+    }
+
+    public TYPE tip(TipRole role, Component line) {
+        tips.line(TipSlot.FEATURES, role, line);
+        return getThis();
+    }
+
     /** Adds a reusable tooltip to the machine item and the placed machine's information panel. */
     public TYPE tips(TipSpec spec) {
         tips.include(spec);
@@ -571,7 +611,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     }
 
     @Tolerate
-    public TYPE modelProperties(Map<Property<?>, ? extends Comparable<?>> properties) {
+    public TYPE modelProperties(Reference2ObjectMap<Property<?>, ? extends Comparable<?>> properties) {
         this.modelProperties.putAll(properties);
         return getThis();
     }
@@ -637,7 +677,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         definition.setStateDefinition(builder.create(MachineDefinition::defaultRenderState, MachineRenderState::new));
 
         MachineRenderState defaultState = definition.getStateDefinition().any();
-        for (var entry : this.modelProperties.entrySet()) {
+        for (var entry : this.modelProperties.reference2ObjectEntrySet()) {
             if (entry.getValue() == null) continue;
             defaultState = defaultState.setValue((Property) entry.getKey(), (Comparable) entry.getValue());
         }
@@ -705,6 +745,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             components.addAll(staticTooltips);
             if (tooltipBuilder != null) tooltipBuilder.accept(itemStack, components);
         });
+        definition.setRecipeLogicFactory(recipeLogicFactory);
         definition.setRecipeModifier(recipeModifier);
         definition
                 .setTips(tips.dynamic((context, lines) -> definition.getTooltipBuilder().accept(context.stack(), lines))
@@ -782,7 +823,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
                     .addLayer(() -> RenderType::cutout)
                     .exBlockstate(builder.blockModel != null ? builder.blockModel : createMachineModel(builder.model))
                     .properties(builder.blockProp)
-                    .onRegister(b -> Arrays.stream(builder.abilities).forEach(a -> a.register(builder.tier, b)));
+                    .onRegister(b -> Arrays.stream(builder.abilities).forEach(a -> a.register(builder.getTier(), b)));
         }
 
         private static <DEFINITION extends MachineDefinition> Block makeBlock(MachineBuilder<DEFINITION, ?> builder, DEFINITION definition,

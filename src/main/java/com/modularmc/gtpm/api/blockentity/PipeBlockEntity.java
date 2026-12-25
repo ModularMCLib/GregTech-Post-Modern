@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
@@ -100,7 +101,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
     }
 
     @Override
-    public PacketRPCBlockEntity createRPCPacket(byte[] data) {
+    public PacketRPCBlockEntity createRPCPacket(ManagedRPC data) {
         return new PacketRPCBlockEntity(this, data);
     }
 

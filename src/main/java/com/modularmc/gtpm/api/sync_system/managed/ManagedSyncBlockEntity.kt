@@ -1,32 +1,30 @@
 package com.modularmc.gtpm.api.sync_system.managed
 
-import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
-import com.modularmc.gtpm.api.gui.factory.MachineUIHolder
 import com.modularmc.gtpm.api.machine.MetaMachine
-import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.api.sync_system.ClassSyncData
+import com.modularmc.gtpm.common.network.MachineObservers
+import com.modularmc.gtpm.common.network.MachineSyncBatch
 import com.modularmc.gtpm.common.network.packets.CPacketMachineSyncToServer
-import com.modularmc.gtpm.common.network.packets.SPacketMachineSyncToClient
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.NbtOps
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.world.level.ChunkPos
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.chunk.LevelChunk
 import net.neoforged.neoforge.network.PacketDistributor
 
-import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.jetbrains.annotations.Nullable
 
@@ -38,9 +36,11 @@ import org.jetbrains.annotations.Nullable
 abstract class ManagedSyncBlockEntity :
 	BlockEntity,
 	ISyncManaged {
-	private val savedSyncDataKey = "${GTPM.MOD_ID}_sync_data"
-
 	private var dirty = false
+	private var lastSaveRequest = Long.MIN_VALUE
+	private var storedContents: Any? = null
+	private var pendingSave: Pair<ByteArray, ObjectArrayList<Any?>>? = null
+	private var loadingFields = false
 
 	constructor(info: BlockEntityCreationInfo) : super(info.type(), info.pos(), info.state())
 
@@ -56,40 +56,59 @@ abstract class ManagedSyncBlockEntity :
 	 * Saves BE data to world save.
 	 */
 	final override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+		lastSaveRequest = Long.MIN_VALUE
 		super.saveAdditional(tag, registries)
-		val savedData = getSyncDataHolder().serializeToSaveFieldData(registries)
-		if (!savedData.isEmpty()) {
-			tag.put(
-				savedSyncDataKey,
-				SyncFieldData.CODEC
-					.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), savedData)
-					.getOrThrow(),
-			)
-		}
+		val storage = getSyncDataHolder()
+		val values = storage.savedValues()
+		storage.saveFields(tag, registries)
+		pendingSave = values?.let { tag.getByteArray(SAVED_FIELDS) to it }
 	}
 
 	/**
-	 * Loads BE data from world save.<br></br>
-	 * Override this to add logic for modifying saved data before it is loaded (e.g. for cross-version
-	 * compatibility).<br></br>
-	 * When overriding, `super.loadAdditional(tag, registries)` must be called **AFTER** any custom logic.
+	 * Loads the machine fields after the block entity has read its own data.
 	 */
 	@MustBeInvokedByOverriders
 	override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
 		super.loadAdditional(tag, registries)
-		if (tag.contains(savedSyncDataKey)) {
-			val savedData = SyncFieldData.CODEC
-				.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(savedSyncDataKey))
-				.getOrThrow()
-			getSyncDataHolder().deserializeFieldData(registries, savedData, false)
+		loadingFields = true
+		try {
+			val storage = getSyncDataHolder()
+			storage.loadFields(tag, registries)
+			storedContents = storage.savedValues() ?: tag.getByteArray(SAVED_FIELDS)
+			pendingSave = null
+		} finally {
+			loadingFields = false
 		}
 	}
 
-	/**
-	 * Loads BE data from client update packet
-	 */
-	@MustBeInvokedByOverriders
-	open fun clientLoad(tag: CompoundTag, registries: HolderLookup.Provider) {}
+	/** Only accept values captured with this chunk's actual bytes. Other callers may copy a BE at any time. */
+	fun rememberStoredContents(tag: CompoundTag) {
+		val bytes = tag.getByteArray(SAVED_FIELDS)
+		storedContents = pendingSave?.takeIf { it.first === bytes }?.second ?: bytes
+		pendingSave = null
+	}
+
+	private fun storedContentsChanged(registries: HolderLookup.Provider): Boolean {
+		val previous = storedContents ?: return true
+		if (previous !is ByteArray) return previous != getSyncDataHolder().savedValues()
+		val data = getSyncDataHolder().serializeToSaveFieldData(registries)
+		return if (data.isEmpty()) previous.isNotEmpty() else !previous.contentEquals(data.toBytes())
+	}
+
+	companion object {
+		/** Check escaping references at world-save and unload boundaries only, independently of viewers. */
+		@JvmStatic
+		fun checkStoredContents(chunk: LevelChunk) {
+			if (chunk.isUnsaved) return
+			val level = chunk.level as? ServerLevel ?: return
+			for (entity in chunk.blockEntities.values) {
+				if (entity is ManagedSyncBlockEntity && entity.storedContentsChanged(level.registryAccess())) {
+					chunk.isUnsaved = true
+					return
+				}
+			}
+		}
+	}
 
 	final override fun handleUpdateTag(tag: CompoundTag, registries: HolderLookup.Provider) {}
 
@@ -109,35 +128,71 @@ abstract class ManagedSyncBlockEntity :
 	@Nullable
 	override fun getParentSyncObject(): ISyncManaged? = null
 
-	final override fun markAsChanged() {
-		dirty = true
+	override fun setLevel(level: Level) {
+		super.setLevel(level)
+		if (level !is ServerLevel) return
+		for (field in ClassSyncData.getClassData(javaClass).storages) {
+			val storage = field.handle.get(this) as ManagedStorage? ?: continue
+			val sync = field.hasSyncToClient || field.hasSyncBoth
+			storage.setChangeListener { onFieldWrite(sync, true) }
+		}
 	}
 
+	final override fun onFieldWrite(sync: Boolean, persist: Boolean) {
+		val world = level as? ServerLevel ?: return
+		if (isRemoved || loadingFields) return
+		if (sync) getSyncDataHolder().requested = true
+		if (persist) requestSave(world)
+	}
+
+	final override fun markAsChanged() {
+		if (loadingFields) return
+		dirty = true
+		onFieldWrite(sync = true, persist = true)
+	}
+
+	// Explicit vanilla calls also notify surrounding blocks, even after another write in this tick.
 	override fun setChanged() {
-		level?.blockEntityChanged(blockPos)
+		if (loadingFields) return
+		val world = level ?: return
+		if (world is ServerLevel) requestSave(world) else world.blockEntityChanged(blockPos)
+		if (!blockState.isAir) world.updateNeighbourForOutputSignal(blockPos, blockState.block)
+	}
+
+	private fun requestSave(serverLevel: ServerLevel) {
+		val tick = serverLevel.gameTime
+		if (lastSaveRequest == tick) return
+		val chunk = serverLevel.chunkSource.getChunkNow(blockPos.x shr 4, blockPos.z shr 4) ?: return
+		chunk.isUnsaved = true
+		storedContents = null
+		lastSaveRequest = tick
+	}
+
+	override fun setRemoved() {
+		getSyncDataHolder().resyncAllFields()
+		super.setRemoved()
 	}
 
 	@MustBeInvokedByOverriders
 	open fun serverTick() {
-		setChanged()
-		val serverLevel = level as? ServerLevel
+		val serverLevel = level as? ServerLevel ?: return
 		val storage = getSyncDataHolder()
-		val fullSync = storage.isFullSyncPending()
-		if (serverLevel != null && storage.scanAndMarkChanges(serverLevel.registryAccess())) {
-			val changes = storage.collectClientNetworkChanges(serverLevel.registryAccess(), false)
-			if (!changes.isEmpty()) {
-				val recipients = ReferenceOpenHashSet(serverLevel.chunkSource.chunkMap.getPlayers(ChunkPos(blockPos), false))
-				for (player in serverLevel.players()) {
-					val holder = (player.containerMenu as? ModularUIContainerMenu)?.uiHolder as? MachineUIHolder
-					if (holder?.getMachine() === this) recipients.add(player)
-				}
-				val packet = SPacketMachineSyncToClient(blockPos, changes, fullSync)
-				for (player in recipients) PacketDistributor.sendToPlayer(player, packet)
-			}
+		val viewers = MachineObservers.viewers(serverLevel, this)
+		if (viewers.isEmpty()) {
+			storage.pauseClientUpdates()
+			dirty = false
+			return
+		}
+		// Compare simple values directly. Only inspect escaped mutable contents periodically.
+		val inspect = (serverLevel.gameTime + blockPos.hashCode()) % 20L == 0L
+		val full = storage.isFullSyncPending()
+		val changes = storage.pollClientChanges(serverLevel.registryAccess(), inspect)
+		if (!changes.isEmpty()) {
+			for (index in viewers.indices) MachineSyncBatch.enqueue(viewers[index], this, changes, full)
 			dirty = true
 		}
 		if (dirty) {
-			level!!.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
+			serverLevel.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
 			dirty = false
 		}
 	}

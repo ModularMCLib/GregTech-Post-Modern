@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.block.property.GTBlockStateProperties;
 import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.gui.GuiTextures;
+import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
@@ -589,17 +590,9 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     }
 
     private GTItemSlotElement getSlot(int slotIndex) {
-        GTItemSlotElement slot = new GTItemSlotElement();
-        slot.layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.left(slotIndex * 18);
-            layout.top(0);
-            layout.width(18);
-            layout.height(18);
-        });
+        GTItemSlotElement slot = UITemplate.setBounds(new GTItemSlotElement(), slotIndex * 18, 0, 18, 18);
         slot.setIngredientIO(GTXEIHelper.input());
         slot.setBackgroundTexture(GuiTextures.SLOT);
-        slot.setItemCountDecorationXOffset(ClientMultiblockPreviewElement::countDecorationOffset);
         slot.setOnAddedTooltips((element, tooltips) -> addMaterialTooltips(
                 state.getPreview().materials().get(slotIndex), tooltips));
         slot.xeiRecipeIngredient();
@@ -969,14 +962,6 @@ public final class ClientMultiblockPreviewElement extends UIElement {
         var button = MultiblockWidgets.action(x, 4, width, Component.empty(), click);
         button.getStyle().tooltips(Component.translatable("gtpm.multiblock.preview.tooltip." + key));
         return button;
-    }
-
-    private static int countDecorationOffset(ItemStack stack) {
-        int count = stack.getCount();
-        if (count >= 100_000) return 9;
-        if (count >= 10_000) return 6;
-        if (count >= 1_000) return 3;
-        return 0;
     }
 
     private static void runOnRenderThread(Runnable action) {

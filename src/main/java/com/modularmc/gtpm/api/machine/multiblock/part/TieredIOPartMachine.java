@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.machine.multiblock.part;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.IControllable;
 import com.modularmc.gtpm.api.capability.recipe.IO;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
@@ -28,7 +29,7 @@ import lombok.Getter;
                                 source = "§2Inputs",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§2输入")),
                })
-public class TieredIOPartMachine extends TieredPartMachine implements IControllable {
+public class TieredIOPartMachine extends MultiblockPartMachine implements ITieredMachine, IControllable {
 
     protected final IO io;
 
@@ -41,8 +42,8 @@ public class TieredIOPartMachine extends TieredPartMachine implements IControlla
     @RerenderOnChanged
     protected boolean workingEnabled;
 
-    public TieredIOPartMachine(BlockEntityCreationInfo info, int tier, IO io) {
-        super(info, tier);
+    public TieredIOPartMachine(BlockEntityCreationInfo info, IO io) {
+        super(info);
         this.io = io;
         this.workingEnabled = true;
     }

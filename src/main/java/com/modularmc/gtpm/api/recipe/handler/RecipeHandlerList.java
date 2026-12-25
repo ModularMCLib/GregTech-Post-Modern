@@ -5,33 +5,28 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.trait.IRecipeHandlerTrait;
 import com.modularmc.gtpm.api.machine.trait.NotifiableRecipeHandlerTrait;
-import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import net.minecraft.core.BlockPos;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 public class RecipeHandlerList {
 
     public static final RecipeHandlerList NO_DATA = new RecipeHandlerList(IO.NONE);
 
-    public static final Comparator<RecipeHandlerList> COMPARATOR = (h1, h2) -> {
-        int cmp = Long.compare(h1.getPriority(), h2.getPriority());
-        if (cmp != 0) return cmp;
-        boolean b1 = h1.getTotalContentAmount() > 0;
-        boolean b2 = h2.getTotalContentAmount() > 0;
-        return Boolean.compare(b1, b2);
-    };
-
-    @Getter
-    private final Map<RecipeCapability<?>, List<IRecipeHandler<?>>> handlerMap = new Reference2ObjectOpenHashMap<>();
-    private final List<IRecipeHandler<?>> allHandlers = new ArrayList<>();
-    private final List<NotifiableRecipeHandlerTrait<?>> allHandlerTraits = new ArrayList<>();
+    private final Reference2ObjectArrayMap<RecipeCapability<?>, List<IRecipeHandler<?>>> handlerMap = new Reference2ObjectArrayMap<>();
+    private final List<NotifiableRecipeHandlerTrait<?>> allHandlerTraits = new ObjectArrayList<>();
 
     @Getter
     private final IO handlerIO;
@@ -40,8 +35,18 @@ public class RecipeHandlerList {
 
     @Setter
     @Getter
-    @NotNull
-    private RecipeHandlerGroup group = RecipeHandlerGroupColor.UNDYED;
+    private @Nullable BlockPos position;
+    private boolean distinct;
+    private boolean localInputs;
+
+    /** Optional type restriction for a distinct input, read at the start of each search. */
+    public @Nullable GTRecipeType recipeType() {
+        return null;
+    }
+
+    public boolean hasLocalInputs() {
+        return localInputs;
+    }
 
     protected RecipeHandlerList(IO handlerIO) {
         this.handlerIO = handlerIO;
@@ -83,16 +88,10 @@ public class RecipeHandlerList {
 
     public void addHandlers(Iterable<IRecipeHandler<?>> handlers) {
         for (var handler : handlers) {
-            getHandlerMap().computeIfAbsent(handler.getCapability(), c -> new ArrayList<>()).add(handler);
-            allHandlers.add(handler);
+            var capability = handler.getCapability();
+            handlerMap.computeIfAbsent(capability, c -> new ObjectArrayList<>(1)).add(handler);
+            localInputs |= !capability.shouldBypassDistinct();
             if (handler instanceof NotifiableRecipeHandlerTrait<?> rht) allHandlerTraits.add(rht);
-        }
-        if (handlerIO.support(IO.OUT)) sort();
-    }
-
-    private void sort() {
-        for (var list : getHandlerMap().values()) {
-            list.sort(IRecipeHandler.ENTRY_COMPARATOR);
         }
     }
 
@@ -105,10 +104,8 @@ public class RecipeHandlerList {
     }
 
     protected void setDistinct(boolean distinct, boolean notify) {
-        boolean currentDistinct = isDistinct();
-        if (currentDistinct != distinct) {
-            this.group = distinct ? RecipeHandlerGroupDistinctness.BUS_DISTINCT :
-                    new RecipeHandlerGroupColor(color);
+        if (!(this instanceof PatternInput) && this.distinct != distinct) {
+            this.distinct = distinct;
             for (var rht : allHandlerTraits) {
                 rht.setDistinct(distinct);
                 if (notify) rht.notifyListeners();
@@ -117,7 +114,7 @@ public class RecipeHandlerList {
     }
 
     public boolean isDistinct() {
-        return this.group == RecipeHandlerGroupDistinctness.BUS_DISTINCT;
+        return distinct || this instanceof PatternInput;
     }
 
     public void setColor(int color) {
@@ -126,9 +123,6 @@ public class RecipeHandlerList {
 
     public void setColor(int color, boolean notify) {
         this.color = color;
-        if (this.group != RecipeHandlerGroupDistinctness.BUS_DISTINCT) {
-            this.group = new RecipeHandlerGroupColor(color);
-        }
         if (notify) {
             for (var rht : allHandlerTraits) {
                 rht.notifyListeners();
@@ -137,75 +131,20 @@ public class RecipeHandlerList {
     }
 
     public boolean hasCapability(RecipeCapability<?> cap) {
-        return getHandlerMap().containsKey(cap);
+        return handlerMap.containsKey(cap);
     }
 
     public @NotNull List<IRecipeHandler<?>> getCapability(RecipeCapability<?> cap) {
-        return getHandlerMap().getOrDefault(cap, Collections.emptyList());
+        return handlerMap.getOrDefault(cap, List.of());
     }
 
     public @NotNull Set<RecipeCapability<?>> getCapabilities() {
-        return getHandlerMap().keySet();
-    }
-
-    /**
-     * @return whether any of the capabilities in this RHL should bypass distinct checks
-     */
-    public boolean doesCapabilityBypassDistinct() {
-        for (var capability : getCapabilities()) {
-            if (capability.shouldBypassDistinct()) return true;
-        }
-        return false;
+        return handlerMap.keySet();
     }
 
     public boolean isValid(IO extIO) {
         if (this == NO_DATA || handlerIO == IO.NONE) return false;
         return (extIO == IO.BOTH || handlerIO == IO.BOTH || extIO == handlerIO);
-    }
-
-    public long getPriority() {
-        long priority = 0;
-        for (var handler : allHandlers) priority += handler.getPriority();
-        return priority;
-    }
-
-    public double getTotalContentAmount() {
-        double sum = 0;
-        for (var handler : allHandlers) sum += handler.getTotalContentAmount();
-        return sum;
-    }
-
-    @Contract(pure = true)
-    public Map<RecipeCapability<?>, List<Object>> handleRecipe(IO io, GTRecipe recipe,
-                                                               Map<RecipeCapability<?>, List<Object>> contents,
-                                                               boolean simulate) {
-        if (getHandlerMap().isEmpty()) return contents;
-        var copy = new Reference2ObjectOpenHashMap<RecipeCapability<?>, List<Object>>(contents.size());
-        for (var entry : contents.entrySet()) {
-            copy.put(entry.getKey(), new ArrayList<>(entry.getValue()));
-        }
-        for (var it = copy.reference2ObjectEntrySet().fastIterator(); it.hasNext();) {
-            var entry = it.next();
-            var handlerList = getCapability(entry.getKey());
-            for (var handler : handlerList) {
-                var left = handler.handleRecipe(io, recipe, entry.getValue(), simulate);
-                if (left.isEmpty()) {
-                    it.remove();
-                    break;
-                } else {
-                    entry.setValue(new ArrayList<>(left));
-                }
-            }
-        }
-        return copy;
-    }
-
-    public List<IRecipeHandler<?>> getHandlersFlat() {
-        List<IRecipeHandler<?>> handlerList = new ArrayList<>();
-        for (var handlerEntry : getHandlerMap().entrySet()) {
-            handlerList.addAll(handlerEntry.getValue());
-        }
-        return handlerList;
     }
 
     private record Subscription(List<ISubscription> subs) implements ISubscription {
@@ -217,14 +156,14 @@ public class RecipeHandlerList {
     }
 
     public ISubscription subscribe(Runnable listener) {
-        List<ISubscription> subs = new ArrayList<>(allHandlerTraits.size());
+        List<ISubscription> subs = new ObjectArrayList<>(allHandlerTraits.size());
         allHandlerTraits.forEach(rht -> subs.add(rht.addChangedListener(listener)));
         return new Subscription(subs);
     }
 
     public ISubscription subscribe(Runnable listener, RecipeCapability<?> cap) {
         var capList = getCapability(cap);
-        List<ISubscription> subs = new ArrayList<>(capList.size());
+        List<ISubscription> subs = new ObjectArrayList<>(capList.size());
         for (var handler : capList) {
             if (handler instanceof IRecipeHandlerTrait<?> trait) {
                 subs.add(trait.addChangedListener(listener));

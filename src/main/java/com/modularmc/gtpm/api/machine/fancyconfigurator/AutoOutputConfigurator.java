@@ -108,12 +108,8 @@ public final class AutoOutputConfigurator {
     static IFancyConfiguratorButton.Toggle createAutoOutputFluidConfigurator(
                                                                              AutoOutputMachine autoOutputMachine) {
         return createAutoOutputConfigurator(
-                GuiTextures.group(
-                        GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0, 1, 0.5),
-                        GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 1 / 3f, 1, 1 / 3f)),
-                GuiTextures.group(
-                        GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0.5, 1, 0.5),
-                        GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 2 / 3f, 1, 1 / 3f)),
+                GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 1 / 3f, 1, 1 / 3f),
+                GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 2 / 3f, 1, 1 / 3f),
                 autoOutputMachine::isAutoOutputFluids,
                 "gtpm.gui.fluid_auto_output",
                 (event, enabled) -> {
@@ -126,12 +122,8 @@ public final class AutoOutputConfigurator {
     static IFancyConfiguratorButton.Toggle createAutoOutputItemConfigurator(
                                                                             AutoOutputMachine autoOutputMachine) {
         return createAutoOutputConfigurator(
-                GuiTextures.group(
-                        GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0, 1, 0.5),
-                        GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 1 / 3f, 1, 1 / 3f)),
-                GuiTextures.group(
-                        GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0.5, 1, 0.5),
-                        GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 2 / 3f, 1, 1 / 3f)),
+                GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 1 / 3f, 1, 1 / 3f),
+                GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 2 / 3f, 1, 1 / 3f),
                 autoOutputMachine::isAutoOutputItems,
                 "gtpm.gui.item_auto_output",
                 (event, enabled) -> {

@@ -25,10 +25,10 @@ import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.IGTTool;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
+import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.misc.forge.QuantumFluidHandlerItemStack;
 import com.modularmc.gtpm.api.multiblock.autobuild.BlockCategories;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.StructurePredicateType;
-import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
@@ -45,6 +45,7 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.ItemStackMapIngredie
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.ItemTagMapIngredient;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor;
 import com.modularmc.gtpm.common.block.CableBlock;
 import com.modularmc.gtpm.common.block.DuctPipeBlock;
@@ -56,6 +57,7 @@ import com.modularmc.gtpm.common.data.GTAttachmentTypes;
 import com.modularmc.gtpm.common.data.GTBedrockFluids;
 import com.modularmc.gtpm.common.data.GTBlockEntities;
 import com.modularmc.gtpm.common.data.GTBlocks;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 import com.modularmc.gtpm.common.data.GTCommandArguments;
 import com.modularmc.gtpm.common.data.GTCovers;
 import com.modularmc.gtpm.common.data.GTCreativeModeTabs;
@@ -80,9 +82,11 @@ import com.modularmc.gtpm.common.data.GTRecipeCapabilities;
 import com.modularmc.gtpm.common.data.GTRecipeCategories;
 import com.modularmc.gtpm.common.data.GTRecipeConditions;
 import com.modularmc.gtpm.common.data.GTRecipeDataComponents;
+import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.common.data.GTRecipeSerializers;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.GTSoundEntries;
+import com.modularmc.gtpm.common.data.GTStructureTiers;
 import com.modularmc.gtpm.common.data.GTToolBehaviors;
 import com.modularmc.gtpm.common.data.GTToolTiers;
 import com.modularmc.gtpm.common.data.GTValueProviderTypes;
@@ -213,7 +217,7 @@ public class CommonProxy {
         GTRecipeCapabilities.init();
         GTMaterialSources.init();
         GTRecipeConditions.init();
-        ChanceLogic.init();
+        GTChanceLogics.init();
         GTRecipeTypes.init();
         GTRecipeCategories.init();
 
@@ -225,6 +229,9 @@ public class CommonProxy {
         GTArmorMaterials.init();
         GTItems.init();
 
+        GTStructureTiers.init();
+        PartAbility.init();
+        GTRecipeModifiers.init();
         StructurePredicateType.init();
         StructureCache.loadAsync();
         GTMachineUtils.init();
@@ -405,6 +412,7 @@ public class CommonProxy {
 
     @SubscribeEvent
     public static void loadComplete(FMLLoadCompleteEvent event) {
+        event.enqueueWork(ClassSyncData::init);
         event.enqueueWork(StructurePatternRegistry::reloadAllPatternsAsync);
     }
 

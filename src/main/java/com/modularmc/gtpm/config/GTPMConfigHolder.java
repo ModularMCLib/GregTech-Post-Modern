@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.config;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.client.bloom.BloomType;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -782,20 +781,6 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "跳过所有权检查的最低权限等级"))
         public int ownerOPBypass = Commands.LEVEL_GAMEMASTERS;
 
-        /**
-         * <strong>Addons mods should not reference this config directly.</strong>
-         * Use {@link GTCEuAPI#isHighTier()} instead.
-         */
-        @Configurable
-        @Configurable.Comment({ "If High Tier (>UV-tier) GT content should be registered.",
-                "Items and Machines enabled with this config will have missing recipes by default.",
-                "This is intended for modpack developers only, and is not playable without custom tweaks or addons.",
-                "Other mods can override this to true, regardless of the config file.",
-                "Default: false" })
-        @Trans(source = "highTierContent",
-               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "极高电压内容"))
-        public boolean highTierContent = false;
-
         @Configurable
         @Configurable.Comment({ "Whether the Assembly Line should require the item inputs to be in order.",
                 "Default: true" })
@@ -816,7 +801,7 @@ public class GTPMConfigHolder {
         })
         @Trans(source = "steamMultiParallelAmount",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "蒸汽多方块机器并行数"))
-        public int steamMultiParallelAmount = 8;
+        public long steamMultiParallelAmount = 8;
 
         @Configurable
         @Configurable.Comment("Small Steam Boiler Options")
@@ -1106,6 +1091,17 @@ public class GTPMConfigHolder {
         @Trans(source = "defaultUIColor",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "默认UI颜色"))
         public String defaultUIColor = "#FFFFFF";
+        @Configurable
+        @Configurable.Comment({ "Registered machine UI style ID. Default: gtpm:ore" })
+        @Trans(source = "uiStyle",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面风格"))
+        public String uiStyle = "gtpm:ore";
+        @Configurable
+        @Configurable.Comment({ "Palette ID for uiStyle. Unsupported IDs use the selected style's default palette.",
+                "For gtpm:ore: gtpm:light (default), gtpm:dark." })
+        @Trans(source = "uiPalette",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "界面配色"))
+        public String uiPalette = "gtpm:light";
         @Configurable
         @Configurable.Comment({ "Use VBO cache for multiblock preview.",
                 "Disable if you have issues with rendering multiblocks.", "Default: true" })

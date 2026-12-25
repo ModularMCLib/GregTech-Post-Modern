@@ -41,13 +41,13 @@ public class SteamHatchPartMachine extends FluidHatchPartMachine {
     public static final boolean IS_STEEL = GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks;
 
     public SteamHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, 0, IO.IN, SteamHatchPartMachine.INITIAL_TANK_CAPACITY, 1);
+        super(info, IO.IN, SteamHatchPartMachine.INITIAL_TANK_CAPACITY, 1);
     }
 
     @Override
     protected NotifiableFluidTank createTank(int initialCapacity, int slots) {
         return super.createTank(initialCapacity, slots)
-                .setFilter(fluidStack -> fluidStack.getFluid().is(GTMaterials.Steam.getFluidTag()));
+                .setFilter(f -> f.is(GTMaterials.Steam.getFluidTag()));
     }
 
     @Override

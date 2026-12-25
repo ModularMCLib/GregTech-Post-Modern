@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.gui.factory;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
-import com.modularmc.gtpm.api.sync_system.SyncFieldData;
+import com.modularmc.gtpm.common.network.MachineSyncBatch;
 
 import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -98,9 +99,11 @@ public final class MachineBlockUIHolder implements MachineUIHolder, MenuProvider
 
     @Override
     public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        MachineSyncBatch.openMenu((ServerPlayer) player, machine);
         buffer.writeBlockPos(pos);
         IUIMachine.BLOCK_STATE_CODEC.encode(buffer, blockState);
-        SyncFieldData.STREAM_CODEC.encode(buffer, machine.getSyncDataHolder().getClientData(player.registryAccess()));
+        buffer.writeByteArray(
+                machine.getSyncDataHolder().collectClientNetworkChanges(player.registryAccess(), true).toBytes());
     }
 
     @Override

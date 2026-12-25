@@ -15,12 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Document;
 import org.xml.sax.InputSource;
 
-import java.io.InputStream;
 import java.io.StringReader;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
@@ -72,8 +67,7 @@ public class EditableMachineUI {
      * @return {@code assets/<namespace>/ui/machine/<path>.xml} as a resource location.
      */
     public ResourceLocation getXmlLocation() {
-        return ResourceLocation.fromNamespaceAndPath(uiPath.getNamespace(),
-                "ui/machine/%s.xml".formatted(uiPath.getPath()));
+        return GTUIXmlTarget.machine(uiPath).xmlLocation();
     }
 
     /**
@@ -137,18 +131,7 @@ public class EditableMachineUI {
 
     private synchronized String getRuntimeXml(ResourceManager resourceManager) {
         if (!customXmlCacheLoaded || customXmlCacheOwner != resourceManager) {
-            ResourceLocation location = getXmlLocation();
-            var resource = resourceManager.getResource(location);
-            if (resource.isPresent()) {
-                try (InputStream inputStream = resource.get().open()) {
-                    customXmlCache = decodeUtf8(inputStream.readAllBytes(), location);
-                } catch (Exception e) {
-                    GTPM.LOGGER.error("Failed to load machine UI XML from {}", location, e);
-                    throw new IllegalStateException("Failed to load machine UI XML from " + location, e);
-                }
-            } else {
-                customXmlCache = null;
-            }
+            customXmlCache = GTUIXmlTarget.machine(uiPath).readRuntimeXml(resourceManager);
             customXmlCacheOwner = resourceManager;
             customXmlCacheLoaded = true;
         }
@@ -178,17 +161,6 @@ public class EditableMachineUI {
             GTPM.LOGGER.error("Failed to parse LDLib2 machine UI XML from {}", source, e);
             throw new IllegalStateException("Failed to parse LDLib2 machine UI XML from " + source, e);
         }
-    }
-
-    private static String decodeUtf8(byte[] bytes, ResourceLocation location) throws CharacterCodingException {
-        var decoder = StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        String xml = decoder.decode(ByteBuffer.wrap(bytes)).toString();
-        if (!xml.isEmpty() && xml.charAt(0) == '\uFEFF') {
-            throw new IllegalArgumentException("Machine UI XML must be UTF-8 without BOM: " + location);
-        }
-        return xml;
     }
 
     /**

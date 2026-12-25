@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.machine.multiblock.part;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
@@ -14,14 +13,16 @@ import com.modularmc.gtpm.api.gui.fancy.TooltipsPanel;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
-import com.modularmc.gtpm.api.machine.multiblock.part.TieredPartMachine;
+import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.common.data.GTItems;
@@ -100,8 +101,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "故障的发生概率现为正常值的%f倍。")),
                })
-public class MaintenanceHatchPartMachine extends TieredPartMachine
-                                         implements IMaintenanceMachine {
+public class MaintenanceHatchPartMachine extends MultiblockPartMachine implements ITieredMachine, IMaintenanceMachine {
 
     private static final float MAX_DURATION_MULTIPLIER = 1.1f;
     private static final float MIN_DURATION_MULTIPLIER = 0.9f;
@@ -130,7 +130,7 @@ public class MaintenanceHatchPartMachine extends TieredPartMachine
     protected TickableSubscription maintenanceSubs;
 
     public MaintenanceHatchPartMachine(BlockEntityCreationInfo info, boolean isConfigurable) {
-        super(info, isConfigurable ? GTValues.HV : GTValues.LV);
+        super(info);
         this.isConfigurable = isConfigurable;
         this.itemStackHandler = attachTrait(createInventory());
         this.itemStackHandler.setFilter(itemStack -> itemStack.is(GTItems.DUCT_TAPE.get()));
@@ -368,8 +368,8 @@ public class MaintenanceHatchPartMachine extends TieredPartMachine
             tips.line(TipRole.SUMMARY,
                     text.line(lang -> lang.source("Adjusts recipe duration and maintenance check rate")
                             .translation(MinecraftLocale.ZH_CN, "调节配方耗时与维护检查频率")))
-                    .line(TipRole.STAT, text.line(lang -> lang.source("Recipe Duration Multiplier: §f%s× to %s×")
-                            .translation(MinecraftLocale.ZH_CN, "配方耗时倍率：§f%s× 至 %s×"), min, max))
+                    .line(TipRole.STAT, text.line(lang -> lang.source("Recipe Duration Multiplier: %s× to %s×")
+                            .translation(MinecraftLocale.ZH_CN, "配方耗时倍率：%s× 至 %s×"), min, max))
                     .dynamicLine(TipRole.STAT, context -> {
                         if (context.machine() instanceof MaintenanceHatchPartMachine hatch) {
                             return current.component(FormattingUtil.formatNumber2Places(hatch.getDurationMultiplier()),
@@ -377,16 +377,17 @@ public class MaintenanceHatchPartMachine extends TieredPartMachine
                         }
                         return null;
                     })
-                    .details(TipSpec.builder()
-                            .line(TipRole.DETAIL, example.component(min,
-                                    FormattingUtil.formatNumber2Places(timeMultiplierOf(MIN_DURATION_MULTIPLIER))))
-                            .line(TipRole.DETAIL, example.component(max,
-                                    FormattingUtil.formatNumber2Places(timeMultiplierOf(MAX_DURATION_MULTIPLIER))))
-                            .line(TipRole.DETAIL,
-                                    text.line(lang -> lang
-                                            .source("Shorter recipes increase the rate of maintenance checks")
-                                            .translation(MinecraftLocale.ZH_CN, "缩短配方耗时时，维护检查会更加频繁")))
-                            .build());
+                    .line(TipRole.HEADING, text.line(lang -> lang.source("Load settings")
+                            .translation(MinecraftLocale.ZH_CN, "负荷档位")))
+                    .line(TipSlot.FEATURES, TipRole.STAT, example.component(min,
+                            FormattingUtil.formatNumber2Places(timeMultiplierOf(MIN_DURATION_MULTIPLIER))))
+                    .line(TipSlot.FEATURES, TipRole.STAT, example.component("1",
+                            FormattingUtil.formatNumber2Places(timeMultiplierOf(1))))
+                    .line(TipSlot.FEATURES, TipRole.STAT, example.component(max,
+                            FormattingUtil.formatNumber2Places(timeMultiplierOf(MAX_DURATION_MULTIPLIER))))
+                    .line(TipRole.FEATURE,
+                            text.line(lang -> lang.source("Shorter recipes increase the rate of maintenance checks")
+                                    .translation(MinecraftLocale.ZH_CN, "缩短配方耗时时，维护检查会更加频繁")));
         }));
     }
 

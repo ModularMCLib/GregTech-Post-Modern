@@ -56,7 +56,7 @@ public interface IUIMachine extends IMachineFeature {
     default ModularUIContainerMenu createClientMenu(int windowId, Inventory inventory, MachineBlockUIHolder holder,
                                                     RegistryFriendlyByteBuf data) {
         holder.getMachine().getSyncDataHolder().deserializeFieldData(inventory.player.registryAccess(),
-                SyncFieldData.STREAM_CODEC.decode(data), true, true, true);
+                SyncFieldData.fromBytes(data.readByteArray()), true, true, true);
         return new GTMachineUIContainerMenu(UIRegistry.MENU.get(), windowId, inventory, holder);
     }
 

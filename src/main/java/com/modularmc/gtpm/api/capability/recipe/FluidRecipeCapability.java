@@ -8,14 +8,12 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerFluidIngredient;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroup;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerGroupDistinctness;
-import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
+import com.modularmc.gtpm.api.recipe.delivery.OutputRoute;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.fluid.*;
-import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.TooltipsHandler;
@@ -27,7 +25,6 @@ import com.modularmc.gtpm.integration.xei.entry.fluid.FluidStackList;
 import com.modularmc.gtpm.integration.xei.entry.fluid.FluidTagList;
 import com.modularmc.gtpm.integration.xei.handlers.fluid.CycleFluidEntryHandler;
 
-import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.Translation;
@@ -57,8 +54,6 @@ import org.w3c.dom.Element;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.modularmc.gtpm.api.recipe.RecipeHelper.addToRecipeHandlerMap;
-
 @Trans(key = "gtpm.gui.content.fluid_range",
        source = "%s-%smB",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s-%smB"))
@@ -75,13 +70,8 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
     }
 
     @Override
-    public SizedFluidIngredient copyInner(SizedFluidIngredient content) {
-        return content.copy();
-    }
-
-    @Override
     public SizedFluidIngredient copyWithModifier(SizedFluidIngredient content, ContentModifier modifier) {
-        if (content.ingredient().hasNoFluids()) return content.copy();
+        if (content.ingredient().hasNoFluids()) return content;
         if (content.ingredient() instanceof IntProviderFluidIngredient provider) {
             IntProviderFluidIngredient copy = IntProviderFluidIngredient.of(provider.getInner(),
                     ModifiedIntProvider.of(provider.getCountProvider(), modifier));
@@ -156,205 +146,14 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
     }
 
     @Override
-    public int limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, int multiplier, boolean tick) {
-        if (holder instanceof ICustomParallel p) return p.limitFluidParallel(recipe, multiplier, tick);
-        var outputContents = (tick ? recipe.tickOutputs : recipe.outputs).get(this);
-        if (outputContents == null || outputContents.isEmpty()) return multiplier;
-
-        if (!holder.hasCapabilityProxies()) return 0;
-
-        var handlers = holder.getCapabilitiesFlat(IO.OUT, this);
-        if (handlers.isEmpty()) return 0;
-
-        int minMultiplier = 0;
-        int maxMultiplier = multiplier;
-
-        int maxAmount = 0;
-        List<SizedFluidIngredient> ingredients = new ArrayList<>(outputContents.size());
-        for (var content : outputContents) {
-            var ing = this.of(content.content);
-            maxAmount = Math.max(maxAmount, ing.amount());
-            ingredients.add(ing);
-        }
-        if (maxAmount == 0) return multiplier;
-        if (multiplier > Integer.MAX_VALUE / maxAmount) {
-            maxMultiplier = multiplier = Integer.MAX_VALUE / maxAmount;
-        }
-
-        while (minMultiplier != maxMultiplier) {
-            List<SizedFluidIngredient> copied = new ArrayList<>();
-            for (final var ing : ingredients) {
-                copied.add(this.copyWithModifier(ing, ContentModifier.multiplier(multiplier)));
-            }
-
-            for (var handler : handlers) {
-                // noinspection unchecked
-                copied = (List<SizedFluidIngredient>) handler.handleRecipe(IO.OUT, recipe, copied, true);
-                if (copied.isEmpty()) break;
-            }
-            int[] bin = ParallelLogic.adjustMultiplier(copied.isEmpty(), minMultiplier, multiplier, maxMultiplier);
-            minMultiplier = bin[0];
-            multiplier = bin[1];
-            maxMultiplier = bin[2];
-        }
-
-        return multiplier;
+    public long limitMaxParallelByOutput(IRecipeCapabilityHolder holder, GTRecipe recipe, long multiplier,
+                                         boolean tick) {
+        return OutputRoute.limit(holder, recipe, this, multiplier, tick);
     }
 
     @Override
-    public int getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, int limit, boolean tick) {
-        if (!holder.hasCapabilityProxies()) return 0;
-
-        var inputs = (tick ? recipe.tickInputs : recipe.inputs).get(this);
-        if (inputs == null || inputs.isEmpty()) return limit;
-
-        // Find all the fluids in the combined Fluid Input inventories and create oversized FluidStacks
-        List<Object2LongMap<FluidStack>> inventoryGroups = getInputContents(holder);
-        if (inventoryGroups.isEmpty()) return 0;
-
-        // map the recipe ingredients to account for duplicated and notConsumable ingredients.
-        // notConsumable ingredients are not counted towards the max ratio
-
-        var nonConsumables = new Object2LongOpenHashMap<SizedFluidIngredient>();
-        var consumables = new Object2LongOpenHashMap<SizedFluidIngredient>();
-        for (Content content : inputs) {
-            SizedFluidIngredient ing = of(content.content);
-
-            int amount;
-            if (ing.ingredient() instanceof IntProviderFluidIngredient provider) {
-                amount = provider.getCountProvider().getMaxValue();
-            } else {
-                amount = ing.amount();
-            }
-
-            if (content.chance == 0) {
-                nonConsumables.addTo(ing, amount);
-            } else {
-                boolean has = false;
-                for (var recipeIng : consumables.object2LongEntrySet()) {
-                    var stack = ing.getFluids()[0];
-                    if (recipeIng.getKey().ingredient().test(stack)) {
-                        recipeIng.setValue(recipeIng.getLongValue() + stack.getAmount());
-                        has = true;
-                        break;
-                    }
-                }
-                if (!has) {
-                    consumables.addTo(ing, amount);
-                }
-            }
-        }
-
-        // is this even possible
-        if (consumables.isEmpty() && nonConsumables.isEmpty()) return limit;
-
-        int maxMultiplier = 0;
-        // Check every inventory group
-        for (var group : inventoryGroups) {
-            // Check for enough NC in inventory group
-            boolean satisfied = true;
-            for (var ncEntry : Object2LongMaps.fastIterable(nonConsumables)) {
-                SizedFluidIngredient ingredient = ncEntry.getKey();
-                long needed = ncEntry.getLongValue();
-                for (var stackEntry : Object2LongMaps.fastIterable(group)) {
-                    if (ingredient.test(stackEntry.getKey())) {
-                        long count = stackEntry.getLongValue();
-                        long lesser = Math.min(needed, count);
-                        count -= lesser;
-                        needed -= lesser;
-                        stackEntry.setValue(count);
-                        if (needed == 0) break;
-                    }
-                }
-                if (needed > 0) {
-                    satisfied = false;
-                    break;
-                }
-            }
-            // Not enough NC -> skip this inventory
-            if (!satisfied) continue;
-            // Satisfied NC + no consumables -> early return
-            if (consumables.isEmpty()) return limit;
-
-            int invMultiplier = Integer.MAX_VALUE;
-            // Loop over all consumables
-
-            for (var cEntry : Object2LongMaps.fastIterable(consumables)) {
-                SizedFluidIngredient ingredient = cEntry.getKey();
-                final long needed = cEntry.getLongValue();
-                final long maxNeeded = needed * limit;
-                long available = 0;
-                // Search stacks in our inventory group, summing them up
-                for (var stackEntry : Object2LongMaps.fastIterable(group)) {
-                    if (ingredient.test(stackEntry.getKey())) {
-                        available += stackEntry.getLongValue();
-                        // We can stop if we already have enough for max parallel
-                        if (available >= maxNeeded) break;
-                    }
-                }
-                // ratio will equal 0 if available < needed
-                int ratio = MathUtils.saturatedCast(Math.min(limit, available / needed));
-                invMultiplier = Math.min(invMultiplier, ratio);
-                // Not enough of this ingredient in this group -> skip inventory
-                if (ratio == 0) break;
-            }
-            // We found an inventory group that can do max parallel -> early return
-            if (invMultiplier == limit) return limit;
-            maxMultiplier = Math.max(maxMultiplier, invMultiplier);
-        }
-
-        return maxMultiplier;
-    }
-
-    private static List<Object2LongMap<FluidStack>> getInputContents(IRecipeCapabilityHolder holder) {
-        var handlerLists = holder.getCapabilitiesForIO(IO.IN);
-        if (handlerLists.isEmpty()) return Collections.emptyList();
-
-        Map<RecipeHandlerGroup, List<RecipeHandlerList>> handlerGroups = new HashMap<>();
-        for (var handler : handlerLists) {
-            if (!handler.hasCapability(FluidRecipeCapability.CAP)) continue;
-            addToRecipeHandlerMap(handler.getGroup(), handler, handlerGroups);
-        }
-
-        List<RecipeHandlerList> distinctHandlerLists = handlerGroups.getOrDefault(
-                RecipeHandlerGroupDistinctness.BUS_DISTINCT,
-                Collections.emptyList());
-        List<Object2LongMap<FluidStack>> invs = new ArrayList<>(distinctHandlerLists.size() + 1);
-        // Handle distinct groups first, adding an inventory based on their contents individually.
-        for (RecipeHandlerList handlerList : distinctHandlerLists) {
-            var handlers = handlerList.getCapability(FluidRecipeCapability.CAP);
-            Object2LongOpenHashMap<FluidStack> distinctInv = new Object2LongOpenHashMap<>();
-
-            for (IRecipeHandler<?> handler : handlers) {
-                for (var content : handler.getContents()) {
-                    if (content instanceof FluidStack stack && !stack.isEmpty()) {
-                        distinctInv.addTo(stack, stack.getAmount());
-                    }
-                }
-            }
-            if (!distinctInv.isEmpty()) invs.add(distinctInv);
-        }
-
-        // Then handle other groups. The logic of undyed hatches belonging to
-        // everything has already been taken care of by addToRecipeMap()
-        for (Map.Entry<RecipeHandlerGroup, List<RecipeHandlerList>> handlerListEntry : handlerGroups.entrySet()) {
-            if (handlerListEntry.getKey() == RecipeHandlerGroupDistinctness.BUS_DISTINCT) continue;
-
-            Object2LongOpenHashMap<FluidStack> inventory = new Object2LongOpenHashMap<>();
-            for (RecipeHandlerList handlerList : handlerListEntry.getValue()) {
-                var handlers = handlerList.getCapability(FluidRecipeCapability.CAP);
-                for (var handler : handlers) {
-                    for (var content : handler.getContents()) {
-                        if (content instanceof FluidStack stack && !stack.isEmpty()) {
-                            inventory.addTo(stack, stack.getAmount());
-                        }
-                    }
-                }
-            }
-            if (!inventory.isEmpty()) invs.add(inventory);
-        }
-
-        return invs;
+    public long getMaxParallelByInput(IRecipeCapabilityHolder holder, GTRecipe recipe, long limit, boolean tick) {
+        return InputRoute.limit(holder, recipe, this, limit, tick);
     }
 
     @Override
@@ -422,9 +221,12 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
             }
             if (content != null) {
                 SizedFluidIngredient ingredient = FluidRecipeCapability.CAP.of(content.content);
-                float chance = (float) recipeType.getChanceFunction()
-                        .getBoostedChance(content, recipeTier, chanceTier) / content.maxChance;
+                boolean tick = isTickSlot(index, io, recipe);
+                int boosted = recipeType.getChanceFunction().getBoostedChance(content, recipeTier, chanceTier);
+                double selection = GTRecipeXEIHelper.selectionChance(recipe, content, io, tick);
+                float chance = (float) (selection * boosted / content.maxChance);
                 tank.setXEIChance(chance);
+                if (recipeHolder == null) tank.setContentOverlay(content.createOverlay(tick, chance));
                 tank.setXEIAmount(getXEIAmount(ingredient));
                 tank.setXEIPossibleFluids(() -> mapFluid(ingredient).getStacks().stream());
                 if (io == IO.IN && content.chance == 0) {
@@ -442,10 +244,9 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                                 countProvider.getMinValue(), countProvider.getMaxValue())
                                 .withStyle(ChatFormatting.GOLD));
                     }
-                    GTRecipeXEIHelper.setConsumedChance(content,
-                            recipe.getChanceLogicForCapability(this, io, isTickSlot(index, io, recipe)),
-                            tooltips, recipeTier, chanceTier, recipeType.getChanceFunction());
-                    if (isTickSlot(index, io, recipe)) {
+                    GTRecipeXEIHelper.setConsumedChance(content, recipe.getChanceLogicForCapability(this, io, tick),
+                            tooltips, boosted, selection);
+                    if (tick) {
                         tooltips.add(Component.translatable("gtpm.gui.content.per_tick"));
                     }
                 });
@@ -501,19 +302,6 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
             }
         }
         return stackList;
-    }
-
-    public interface ICustomParallel {
-
-        /**
-         * Custom impl of the parallel limiter used by ParallelLogic to limit by outputs
-         *
-         * @param recipe     Recipe
-         * @param multiplier Initial multiplier
-         * @param tick       Tick or not
-         * @return Limited multiplier
-         */
-        int limitFluidParallel(GTRecipe recipe, int multiplier, boolean tick);
     }
 
     // Fluids should be respected for distinct checks

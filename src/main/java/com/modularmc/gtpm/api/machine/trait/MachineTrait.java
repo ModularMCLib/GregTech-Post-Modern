@@ -55,7 +55,7 @@ public abstract class MachineTrait implements ISyncManaged {
 
     @Override
     public @Nullable ISyncManaged getParentSyncObject() {
-        return getMachine();
+        return machine;
     }
 
     /**
@@ -102,12 +102,6 @@ public abstract class MachineTrait implements ISyncManaged {
 
     public final boolean hasCapability(@Nullable Direction side) {
         return capabilityValidator.test(side);
-    }
-
-    @Override
-    public void markAsChanged() {
-        if (machine == null) return;
-        getMachine().markAsChanged();
     }
 
     public MachineRenderState getRenderState() {

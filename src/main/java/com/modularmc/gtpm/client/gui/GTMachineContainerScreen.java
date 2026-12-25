@@ -3,6 +3,7 @@ package com.modularmc.gtpm.client.gui;
 import com.modularmc.gtpm.api.gui.element.GTSceneElement;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
@@ -27,8 +28,13 @@ public final class GTMachineContainerScreen extends ModularUIContainerScreen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return keyCode == GLFW.GLFW_KEY_ESCAPE && machineMenu.closeDirectionalCover() ||
-                super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (machineMenu.getModularUI().ui.rootElement instanceof FancyMachineUIWidget shell &&
+                    shell.closeLocalEditor())
+                return true;
+            if (machineMenu.closeDirectionalCover()) return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     private ModularUI refreshPointer(double mouseX, double mouseY) {

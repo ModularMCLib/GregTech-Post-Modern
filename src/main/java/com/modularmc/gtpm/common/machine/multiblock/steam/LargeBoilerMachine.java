@@ -51,7 +51,6 @@ import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @TransVariants(keyPrefix = "gtpm.multiblock.large_boiler",
@@ -162,10 +161,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
             } else if (maxDrain > 0) { // if maxDrain is 0 because throttle is too low, skip trying to make steam
                 // drain water
                 var drainWater = List.of(SizedFluidIngredient.of(Fluids.WATER, maxDrain));
-                List<IRecipeHandler<?>> inputTanks = new ArrayList<>();
-                inputTanks.addAll(getCapabilitiesFlat(IO.IN, FluidRecipeCapability.CAP));
-                inputTanks.addAll(getCapabilitiesFlat(IO.BOTH, FluidRecipeCapability.CAP));
-                for (IRecipeHandler<?> tank : inputTanks) {
+                for (var tank : getCapabilitiesFlat(IO.IN, FluidRecipeCapability.CAP)) {
                     drainWater = (List<SizedFluidIngredient>) tank.handleRecipe(IO.IN, null, drainWater, false);
                     if (drainWater == null || drainWater.isEmpty()) {
                         break;
@@ -179,10 +175,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
                 if (drained > 0) {
                     // fill steam
                     var fillSteam = List.of(SizedFluidIngredient.of(GTMaterials.Steam.getFluid(steamGenerated)));
-                    List<IRecipeHandler<?>> outputTanks = new ArrayList<>();
-                    outputTanks.addAll(getCapabilitiesFlat(IO.OUT, FluidRecipeCapability.CAP));
-                    outputTanks.addAll(getCapabilitiesFlat(IO.BOTH, FluidRecipeCapability.CAP));
-                    for (IRecipeHandler<?> tank : outputTanks) {
+                    for (var tank : getCapabilitiesFlat(IO.OUT, FluidRecipeCapability.CAP)) {
                         fillSteam = (List<SizedFluidIngredient>) tank.handleRecipe(IO.OUT, null, fillSteam, false);
                         if (fillSteam == null) break;
                     }
@@ -382,17 +375,19 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
         @Override
         public void setupRecipe(GTRecipe recipe) {
             super.setupRecipe(recipe);
+            var lastRecipe = getLastRecipe();
             if (lastRecipe != null) {
                 setCurrentThrottle(getMachine().getThrottle());
-                duration = (int) Math.round(lastRecipe.duration / (currentThrottle / 100.0));
+                first.setDuration((int) Math.round(lastRecipe.duration / (currentThrottle / 100.0)));
             }
         }
 
         public void modifyFuelBurnTime(int newThrottle) {
+            var lastRecipe = getLastRecipe();
             if (lastRecipe != null) {
                 double newThrottleMultiplier = (double) currentThrottle / newThrottle;
-                duration = (int) Math.round(lastRecipe.duration / (newThrottle / 100.0));
-                progress = (int) Math.round(newThrottleMultiplier * progress);
+                first.setDuration((int) Math.round(lastRecipe.duration / (newThrottle / 100.0)));
+                setProgress((int) Math.round(newThrottleMultiplier * getProgress()));
             }
             setCurrentThrottle(newThrottle);
         }

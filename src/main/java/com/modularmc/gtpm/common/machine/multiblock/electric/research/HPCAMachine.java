@@ -41,6 +41,7 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.GTUtil;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -74,7 +75,6 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.AccessLevel;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -165,7 +165,7 @@ import static com.modularmc.gtpm.data.recipe.CustomTags.HPCA_COOLANTS;
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class HPCAMachine extends WorkableElectricMultiblockMachine
-                         implements IOpticalComputationProvider, ComputationProducer {
+                         implements ComputationProducer {
 
     private static final int PAGE_WIDTH = 190;
     private static final int PAGE_HEIGHT = 125;
@@ -276,33 +276,15 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
     }
 
     @Override
-    public int requestCWUt(int cwut, boolean simulate, @NotNull Collection<IOpticalComputationProvider> seen) {
-        seen.add(this);
-        return isActive() && isWorkingEnabled() && !hasNotEnoughEnergy ? hpcaHandler.allocateCWUt(cwut, simulate) : 0;
-    }
-
-    @Override
-    public int getMaxCWUt(@NotNull Collection<IOpticalComputationProvider> seen) {
-        seen.add(this);
-        return isActive() && isWorkingEnabled() ? hpcaHandler.getMaxCWUt() : 0;
-    }
-
-    @Override
-    public boolean canBridge(@NotNull Collection<IOpticalComputationProvider> seen) {
-        seen.add(this);
-        // don't show a problem if the structure is not yet formed
-        return !isFormed() || hpcaHandler.hasHPCABridge();
-    }
-
-    @Override
-    public int getOfferedCWUt() {
+    public long getOfferedCWUt() {
         return isActive() && isWorkingEnabled() && !hasNotEnoughEnergy ? hpcaHandler.getMaxCWUt() : 0;
     }
 
     @Override
-    public void applyProducedCWUt(int allocatedCWUt) {
+    public void applyProducedCWUt(long allocatedCWUt) {
         if (allocatedCWUt > 0) {
-            hpcaHandler.setAllocatedCWUt(allocatedCWUt);
+            hpcaHandler
+                    .setAllocatedCWUt(MathUtils.saturatedAddNonNegative(hpcaHandler.getAllocatedCWUt(), allocatedCWUt));
         }
     }
 
@@ -525,14 +507,14 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
         // transaction info
         /** How much CWU/t is currently allocated for this tick. */
         @Getter
-        private int allocatedCWUt;
+        private long allocatedCWUt;
 
         // cached gui info
         // holding these values past the computation clear because GUI is too "late" to read the state in time
         @SyncToClient
         private long cachedEUt;
         @SyncToClient
-        private int cachedCWUt;
+        private long cachedCWUt;
 
         public HPCAGridHandler(@Nullable HPCAMachine controller) {
             this.controller = controller;
@@ -601,7 +583,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
          */
         public double calculateTemperatureChange(IFluidHandler coolantTank, boolean forceCoolWithActive) {
             // calculate temperature increase
-            int maxCWUt = Math.max(1, getMaxCWUt()); // avoids dividing by 0 and the behavior is no different
+            long maxCWUt = Math.max(1, getMaxCWUt()); // avoids dividing by 0 and the behavior is no different
             int maxCoolingDemand = getMaxCoolingDemand();
 
             // temperature increase is proportional to the amount of actively used computation
@@ -689,27 +671,15 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
             }
         }
 
-        /** Allocate computation on a given request. Allocates for one tick. */
-        public int allocateCWUt(int cwut, boolean simulate) {
-            if (cwut == 0) return 0;
-            int maxCWUt = getMaxCWUt();
-            int availableCWUt = maxCWUt - this.allocatedCWUt;
-            int toAllocate = Math.min(cwut, availableCWUt);
-            if (!simulate) {
-                this.allocatedCWUt += toAllocate;
-            }
-            return toAllocate;
-        }
-
-        public void setAllocatedCWUt(int allocatedCWUt) {
+        public void setAllocatedCWUt(long allocatedCWUt) {
             this.allocatedCWUt = Math.max(0, Math.min(allocatedCWUt, getMaxCWUt()));
         }
 
         /** The maximum amount of CWUs (Compute Work Units) created per tick. */
-        public int getMaxCWUt() {
-            int maxCWUt = 0;
+        public long getMaxCWUt() {
+            long maxCWUt = 0;
             for (var computationProvider : computationProviders) {
-                maxCWUt += computationProvider.getCWUPerTick();
+                maxCWUt = MathUtils.saturatedAddNonNegative(maxCWUt, computationProvider.getCWUPerTick());
             }
             return maxCWUt;
         }
@@ -726,7 +696,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
 
             // energy draw is proportional to the amount of actively used computation
             // a + c(b - a) / d
-            return upkeepEUt + ((maximumEUt - upkeepEUt) * allocatedCWUt / maximumCWUt);
+            return upkeepEUt + (long) ((maximumEUt - upkeepEUt) * ((double) allocatedCWUt / maximumCWUt));
         }
 
         /** The amount of EU/t this HPCA uses just to stay on with 0 output computation. */
@@ -789,7 +759,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
 
         public void addInfo(List<Component> textList) {
             // Max Computation
-            MutableComponent data = Component.literal(Integer.toString(getMaxCWUt())).withStyle(ChatFormatting.AQUA);
+            MutableComponent data = Component.literal(Long.toString(getMaxCWUt())).withStyle(ChatFormatting.AQUA);
             textList.add(Component.translatable("gtpm.multiblock.hpca.info_max_computation", data)
                     .withStyle(ChatFormatting.GRAY));
 

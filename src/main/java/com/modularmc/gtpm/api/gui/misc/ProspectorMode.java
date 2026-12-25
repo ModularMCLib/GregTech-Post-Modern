@@ -195,8 +195,7 @@ public abstract class ProspectorMode<T> {
                 FluidInfo::new);
 
         static {
-            FieldCodecs.register(FluidInfo.class, CODEC);
-            FieldCodecs.registerStream(FluidInfo.class, STREAM_CODEC);
+            FieldCodecs.register(FluidInfo.class, CODEC, STREAM_CODEC);
         }
 
         @Getter

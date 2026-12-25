@@ -1,38 +1,33 @@
 package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.data.RotationState;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
-import com.modularmc.gtpm.api.machine.multiblock.CoilWorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
-import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
+import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
+import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
-import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.tooltip.MachineTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
 import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.DistillationTowerMachine;
+import com.modularmc.gtpm.common.machine.multiblock.electric.ElectricBlastFurnaceMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.gcym.*;
+import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
-
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 
 import java.util.Comparator;
 
@@ -63,45 +58,52 @@ public class GCYMMachines {
 
     public static void init() {}
 
+    private static MachineBuilder<MachineDefinition, ?> controlHatch(MachineBuilder<MachineDefinition, ?> builder,
+                                                                     PartAbility ability, String overlay) {
+        return builder.rotationState(RotationState.ALL)
+                .abilities(ability)
+                .modelProperty(IS_FORMED, false)
+                .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
+                .model(createWorkableTieredHullMachineModel(GTPM.id("block/machines/" + overlay))
+                        .andThen((ctx, prov, model) -> model.addReplaceableTextures("bottom", "top", "side")));
+    }
+
     public static final MachineDefinition[] PARALLEL_HATCH = registerTieredMachines("parallel_hatch",
             ParallelHatchPartMachine::new,
-            (tier, builder) -> builder
-                    .localization(text -> text.source(switch (tier) {
-                        case IV -> "Elite Parallel Control Hatch";
-                        case LuV -> "Master Parallel Control Hatch";
-                        case ZPM -> "Ultimate Parallel Control Hatch";
-                        case UV -> "Super Parallel Control Hatch";
-                        default -> throw new IllegalArgumentException(
-                                "Unsupported parallel control hatch tier: " + tier);
-                    }).translation(MinecraftLocale.ZH_CN, switch (tier) {
-                        case IV -> "§9IV§r并行控制仓";
-                        case LuV -> "§dLuV§r并行控制仓";
-                        case ZPM -> "§cZPM§r并行控制仓";
-                        case UV -> "§3UV§r并行控制仓";
-                        default -> throw new IllegalArgumentException(
-                                "Unsupported parallel control hatch tier: " + tier);
-                    }))
-                    .rotationState(RotationState.ALL)
-                    .abilities(PartAbility.PARALLEL_HATCH)
-                    .modelProperty(IS_FORMED, false)
-                    .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
-                    .model(createWorkableTieredHullMachineModel(
-                            GTPM.id("block/machines/parallel_hatch_mk" + (tier - 4)))
-                            .andThen((ctx, prov, model) -> {
-                                model.addReplaceableTextures("bottom", "top", "side");
-                            }))
-                    .tips(PartTooltips.parallelHatch(tier))
+            (tier, builder) -> controlHatch(builder, PartAbility.PARALLEL_HATCH, "parallel_hatch_mk" + (tier - EV))
+                    .localization(text -> text.source(VNF[tier] + "§r Parallel Control Hatch")
+                            .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r并行控制仓"))
+                    .tips(PartTooltips.parallelHatch(ParallelHatchPartMachine.parallelCapacity(tier)))
                     .register(),
-            IV, LuV, ZPM, UV);
+            tiersBetween(IV, MAX));
+
+    public static final MachineDefinition INFINITE_PARALLEL_HATCH = controlHatch(
+            REGISTRATE.machine("infinite_parallel_hatch", ParallelHatchPartMachine::infinite).tier(MAX),
+            PartAbility.PARALLEL_HATCH, "parallel_hatch")
+            .localization(text -> text.source("Infinite Parallel Control Hatch")
+                    .translation(MinecraftLocale.ZH_CN, "无限并行控制仓"))
+            .tips(PartTooltips.parallelHatch(ParallelLogic.MAX_PARALLEL))
+            .register();
+
+    public static final MachineDefinition[] HYPERTHREAD_HATCH = registerTieredMachines("hyperthread_hatch",
+            HyperthreadHatchPartMachine::new,
+            (tier, builder) -> controlHatch(builder, PartAbility.HYPERTHREAD_HATCH,
+                    "thread_hatch/thread_hatch_mk" + (tier - ZPM))
+                    .localization(text -> text.source(VNF[tier] + "§r Hyperthread Hatch")
+                            .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r超线程仓"))
+                    .tips(PartTooltips.hyperthreadHatch(tier))
+                    .register(),
+            tiersBetween(UV, MAX));
 
     public final static MultiblockMachineDefinition LARGE_MACERATION_TOWER = REGISTRATE
-            .multiblock("large_maceration_tower", LargeMacerationTowerMachine::new)
+            .multiblock("large_maceration_tower",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(LargeMacerationTowerMachine::new))
             .localization(text -> text
                     .source("Large Maceration Tower")
                     .translation(MinecraftLocale.ZH_CN, "大型研磨塔"))
             .rotationState(RotationState.ALL)
             .recipeType(MACERATOR_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_SECURE_MACERATION)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -111,13 +113,14 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CHEMICAL_BATH = REGISTRATE
-            .multiblock("large_chemical_bath", LargeChemicalBathMachine::new)
+            .multiblock("large_chemical_bath",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(LargeChemicalBathMachine::new))
             .localization(text -> text
                     .source("Large Chemical Bath")
                     .translation(MinecraftLocale.ZH_CN, "大型化学浸洗机"))
             .rotationState(RotationState.ALL)
             .recipeTypes(CHEMICAL_BATH_RECIPES, ORE_WASHER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_WATERTIGHT)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -130,13 +133,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CENTRIFUGE = REGISTRATE
-            .multiblock("large_centrifuge", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_centrifuge", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Centrifugal Unit")
                     .translation(MinecraftLocale.ZH_CN, "大型离心机组"))
             .rotationState(RotationState.ALL)
             .recipeTypes(CENTRIFUGE_RECIPES, THERMAL_CENTRIFUGE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_VIBRATION_SAFE)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -146,13 +149,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_MIXER = REGISTRATE
-            .multiblock("large_mixer", LargeMixerMachine::new)
+            .multiblock("large_mixer", ProcessingMultiblockMachine.FACTORY.withConstructor(LargeMixerMachine::new))
             .localization(text -> text
                     .source("Large Mixing Vessel")
                     .translation(MinecraftLocale.ZH_CN, "大型搅拌罐"))
             .rotationState(RotationState.ALL)
             .recipeType(MIXER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_REACTION_SAFE)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -165,13 +168,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ELECTROLYZER = REGISTRATE
-            .multiblock("large_electrolyzer", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_electrolyzer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Electrolysis Chamber")
                     .translation(MinecraftLocale.ZH_CN, "大型电解槽"))
             .rotationState(RotationState.ALL)
             .recipeType(ELECTROLYZER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_NONCONDUCTING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -181,13 +184,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ELECTROMAGNET = REGISTRATE
-            .multiblock("large_electromagnet", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_electromagnet", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Electromagnet")
                     .translation(MinecraftLocale.ZH_CN, "大型电磁工厂"))
             .rotationState(RotationState.ALL)
             .recipeTypes(ELECTROMAGNETIC_SEPARATOR_RECIPES, POLARIZER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_NONCONDUCTING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -197,13 +200,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_PACKER = REGISTRATE
-            .multiblock("large_packer", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_packer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Packaging Machine")
                     .translation(MinecraftLocale.ZH_CN, "大型打包机"))
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.PACKER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_TUNGSTENSTEEL_ROBUST)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -213,7 +216,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ASSEMBLER = REGISTRATE
-            .multiblock("large_assembler", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_assembler", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Assembling Factory")
                     .translation(MinecraftLocale.ZH_CN, "大型组装厂"))
@@ -222,8 +225,7 @@ public class GCYMMachines {
                     GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards)
             .rotationState(RotationState.ALL)
             .recipeType(ASSEMBLER_RECIPES)
-            .recipeModifiers(DEFAULT_ENVIRONMENT_REQUIREMENT, GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK,
-                    BATCH_MODE)
+            .recipeModifier(CLEAN_BATCH_PROCESSING)
             .appearanceBlock(CASING_LARGE_SCALE_ASSEMBLING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -233,7 +235,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CIRCUIT_ASSEMBLER = REGISTRATE
-            .multiblock("large_circuit_assembler", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_circuit_assembler", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Circuit Assembling Facility")
                     .translation(MinecraftLocale.ZH_CN, "大型电路组装设施"))
@@ -242,8 +244,7 @@ public class GCYMMachines {
                     GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards)
             .rotationState(RotationState.ALL)
             .recipeType(CIRCUIT_ASSEMBLER_RECIPES)
-            .recipeModifiers(DEFAULT_ENVIRONMENT_REQUIREMENT, GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK,
-                    BATCH_MODE)
+            .recipeModifier(CLEAN_BATCH_PROCESSING)
             .appearanceBlock(CASING_LARGE_SCALE_ASSEMBLING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -253,13 +254,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ARC_SMELTER = REGISTRATE
-            .multiblock("large_arc_smelter", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_arc_smelter", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Arc Smelter")
                     .translation(MinecraftLocale.ZH_CN, "大型电弧炉"))
             .rotationState(RotationState.ALL)
             .recipeType(ARC_FURNACE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_HIGH_TEMPERATURE_SMELTING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -269,7 +270,7 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_ENGRAVING_LASER = REGISTRATE
-            .multiblock("large_engraving_laser", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_engraving_laser", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Engraving Laser")
                     .translation(MinecraftLocale.ZH_CN, "大型激光蚀刻机"))
@@ -277,8 +278,7 @@ public class GCYMMachines {
                     GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards)
             .rotationState(RotationState.ALL)
             .recipeType(LASER_ENGRAVER_RECIPES)
-            .recipeModifiers(DEFAULT_ENVIRONMENT_REQUIREMENT, GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK,
-                    BATCH_MODE)
+            .recipeModifier(CLEAN_BATCH_PROCESSING)
             .appearanceBlock(CASING_LASER_SAFE_ENGRAVING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -288,13 +288,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_SIFTING_FUNNEL = REGISTRATE
-            .multiblock("large_sifting_funnel", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_sifting_funnel", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Sifting Funnel")
                     .translation(MinecraftLocale.ZH_CN, "大型筛选漏斗"))
             .rotationState(RotationState.ALL)
             .recipeType(SIFTER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_VIBRATION_SAFE)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -304,40 +304,28 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition BLAST_ALLOY_SMELTER = REGISTRATE
-            .multiblock("alloy_blast_smelter", CoilWorkableElectricMultiblockMachine::new)
+            .multiblock("alloy_blast_smelter", ElectricBlastFurnaceMachine.FACTORY)
             .localization(text -> text
                     .source("Alloy Blast Smelter")
                     .translation(MinecraftLocale.ZH_CN, "合金冶炼炉"))
-            .tips(MultiblockTooltips.HEATING_COILS)
             .rotationState(RotationState.ALL)
             .recipeType(ALLOY_BLAST_RECIPES)
-            .recipeModifiers(GTRecipeModifiers::ebfOverclock)
             .appearanceBlock(CASING_HIGH_TEMPERATURE_SMELTING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
             .workableCasingModel(GTPM.id("block/casings/gcym/high_temperature_smelting_casing"),
                     GTPM.id("block/multiblock/gcym/blast_alloy_smelter"))
-            .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.blast_furnace.max_temperature",
-                            Component
-                                    .translatable(
-                                            NumberUtils.formatGrouped(coilMachine.getCoilType().getCoilTemperature() +
-                                                    100L * Math.max(0, coilMachine.getTier() - GTValues.MV)) + "K")
-                                    .setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
-                }
-            })
             .register();
 
     public final static MultiblockMachineDefinition LARGE_AUTOCLAVE = REGISTRATE
-            .multiblock("large_autoclave", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_autoclave", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Crystallization Chamber")
                     .translation(MinecraftLocale.ZH_CN, "大型高压结晶室"))
             .rotationState(RotationState.ALL)
             .recipeType(AUTOCLAVE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_WATERTIGHT)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -347,13 +335,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_MATERIAL_PRESS = REGISTRATE
-            .multiblock("large_material_press", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_material_press", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Material Press")
                     .translation(MinecraftLocale.ZH_CN, "大型挤压机"))
             .rotationState(RotationState.ALL)
             .recipeTypes(BENDER_RECIPES, COMPRESSOR_RECIPES, FORGE_HAMMER_RECIPES, FORMING_PRESS_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_STRESS_PROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -363,13 +351,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_BREWER = REGISTRATE
-            .multiblock("large_brewer", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_brewer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Brewing Vat")
                     .translation(MinecraftLocale.ZH_CN, "大型酿造厂"))
             .rotationState(RotationState.ALL)
             .recipeTypes(BREWING_RECIPES, FERMENTING_RECIPES, FLUID_HEATER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_CORROSION_PROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -379,13 +367,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_CUTTER = REGISTRATE
-            .multiblock("large_cutter", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_cutter", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Cutting Saw")
                     .translation(MinecraftLocale.ZH_CN, "大型切割机"))
             .rotationState(RotationState.ALL)
             .recipeTypes(CUTTER_RECIPES, LATHE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_SHOCK_PROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -395,13 +383,14 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_DISTILLERY = REGISTRATE
-            .multiblock("large_distillery", DistillationTowerMachine::new)
+            .multiblock("large_distillery",
+                    ProcessingMultiblockMachine.FACTORY.withConstructor(DistillationTowerMachine::new))
             .localization(text -> text
                     .source("Large Fractionating Distillery")
                     .translation(MinecraftLocale.ZH_CN, "大型分馏蒸馏厂"))
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeTypes(DISTILLATION_RECIPES, DISTILLERY_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_WATERTIGHT)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder
                     .start(definition, RIGHT, BACK, UP)
@@ -414,13 +403,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_EXTRACTOR = REGISTRATE
-            .multiblock("large_extractor", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_extractor", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Extraction Machine")
                     .translation(MinecraftLocale.ZH_CN, "大型提取机"))
             .rotationState(RotationState.ALL)
             .recipeTypes(EXTRACTOR_RECIPES, CANNER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_WATERTIGHT)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -430,13 +419,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_EXTRUDER = REGISTRATE
-            .multiblock("large_extruder", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_extruder", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Extrusion Machine")
                     .translation(MinecraftLocale.ZH_CN, "大型压模机"))
             .rotationState(RotationState.ALL)
             .recipeType(EXTRUDER_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_STRESS_PROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -446,13 +435,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_SOLIDIFIER = REGISTRATE
-            .multiblock("large_solidifier", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_solidifier", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Solidification Array")
                     .translation(MinecraftLocale.ZH_CN, "大型固化阵列"))
             .rotationState(RotationState.ALL)
             .recipeType(FLUID_SOLIDFICATION_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_WATERTIGHT)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -462,13 +451,13 @@ public class GCYMMachines {
             .register();
 
     public final static MultiblockMachineDefinition LARGE_WIREMILL = REGISTRATE
-            .multiblock("large_wiremill", WorkableElectricMultiblockMachine::new)
+            .multiblock("large_wiremill", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Large Wire Factory")
                     .translation(MinecraftLocale.ZH_CN, "大型线材工厂"))
             .rotationState(RotationState.ALL)
             .recipeType(WIREMILL_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_STRESS_PROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
@@ -479,39 +468,29 @@ public class GCYMMachines {
 
     // spotless:off
     public static final MultiblockMachineDefinition ROTARY_HEARTH_FURNACE = REGISTRATE
-            .multiblock("rotary_hearth_furnace", CoilWorkableElectricMultiblockMachine::new)
+            .multiblock("rotary_hearth_furnace", ElectricBlastFurnaceMachine.FACTORY)
             .localization(text -> text
                     .source("Rotary Hearth Furnace")
                     .translation(MinecraftLocale.ZH_CN, "转底炉"))
-            .tips(MultiblockTooltips.HEATING_COILS)
             .rotationState(RotationState.ALL)
             .recipeType(BLAST_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, GTRecipeModifiers::ebfOverclock, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_HIGH_TEMPERATURE_SMELTING)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
             .workableCasingModel(GTPM.id("block/casings/gcym/high_temperature_smelting_casing"),
                     GTPM.id("block/multiblock/gcym/rotary_hearth_furnace"))
-            .additionalDisplay((controller, components) -> {
-                if (controller instanceof CoilWorkableElectricMultiblockMachine coilMachine && controller.isFormed()) {
-                    components.add(Component.translatable("gtpm.multiblock.blast_furnace.max_temperature",
-                            Component.translatable(
-                                    NumberUtils.formatGrouped(coilMachine.getCoilType().getCoilTemperature() +
-                                            100L * Math.max(0, coilMachine.getTier() - GTValues.MV)) + "K")
-                                    .setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
-                }
-            })
             .register();
 
     public final static MultiblockMachineDefinition MEGA_VACUUM_FREEZER = REGISTRATE
-            .multiblock("mega_vacuum_freezer", WorkableElectricMultiblockMachine::new)
+            .multiblock("mega_vacuum_freezer", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
                     .source("Bulk Blast Chiller")
                     .translation(MinecraftLocale.ZH_CN, "巨型真空冷冻机"))
             .rotationState(RotationState.ALL)
             .recipeType(VACUUM_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
+            .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_ALUMINIUM_FROSTPROOF)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()

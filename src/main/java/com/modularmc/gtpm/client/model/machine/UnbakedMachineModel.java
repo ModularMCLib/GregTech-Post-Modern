@@ -6,10 +6,10 @@ import com.modularmc.gtpm.client.model.machine.multipart.MultiPartUnbakedModel;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
 
 import net.minecraft.client.renderer.block.model.*;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
 
@@ -54,7 +54,7 @@ public class UnbakedMachineModel implements IUnbakedGeometry<UnbakedMachineModel
                            ItemOverrides overrides) {
         Map<String, TextureAtlasSprite> textureOverrides = new HashMap<>();
         for (var entry : this.textureOverrides.entrySet()) {
-            Material material = new Material(TextureAtlas.LOCATION_BLOCKS, entry.getValue());
+            Material material = new Material(InventoryMenu.BLOCK_ATLAS, entry.getValue());
             textureOverrides.put(entry.getKey(), spriteGetter.apply(material));
         }
 

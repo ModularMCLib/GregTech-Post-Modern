@@ -64,6 +64,9 @@ public interface BlockPropertiesAccessor {
     boolean isForceSolidOff();
 
     @Accessor
+    void setForceSolidOff(boolean forceSolidOff);
+
+    @Accessor
     boolean isForceSolidOn();
 
     @Accessor

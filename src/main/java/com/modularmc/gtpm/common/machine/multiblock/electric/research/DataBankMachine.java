@@ -16,6 +16,8 @@ import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachi
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.common.pipelike.optical.LevelOpticalPipeNet;
+import com.modularmc.gtpm.common.pipelike.optical.ResearchNetwork;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -24,14 +26,15 @@ import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Trans(key = "gtpm.multiblock.data_bank.providing",
@@ -45,11 +48,6 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
 
     private IMaintenanceMachine maintenance;
     private EnergyContainerList energyContainer;
-    private final List<IDataAccessMachine> dataAccesses = new ArrayList<>();
-    private final List<IDataAccessMachine> receivers = new ArrayList<>();
-    private final List<IDataAccessMachine> transmitters = new ArrayList<>();
-    private boolean isQuerying;
-
     @Getter
     private int energyUsage = 0;
 
@@ -65,24 +63,12 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
     public void formStructure(String structureName) {
         super.formStructure(structureName);
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
-        dataAccesses.clear();
-        receivers.clear();
-        transmitters.clear();
-        List<IEnergyContainer> energyContainers = new ArrayList<>();
+        this.maintenance = null;
+        var energyContainers = new ObjectArrayList<IEnergyContainer>();
         Long2ObjectMap<IO> ioMap = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("ioMap",
                 Long2ObjectMaps.emptyMap());
         for (IMultiPart part : getParts()) {
             IO io = ioMap.getOrDefault(part.self().getBlockPos().asLong(), IO.BOTH);
-            var block = part.self().getBlockState().getBlock();
-            if (part instanceof IDataAccessMachine dataAccessMachine) {
-                if (PartAbility.DATA_ACCESS.isApplicable(block)) {
-                    dataAccesses.add(dataAccessMachine);
-                } else if (PartAbility.OPTICAL_DATA_RECEPTION.isApplicable(block)) {
-                    receivers.add(dataAccessMachine);
-                } else if (PartAbility.OPTICAL_DATA_TRANSMISSION.isApplicable(block)) {
-                    transmitters.add(dataAccessMachine);
-                }
-            }
             if (part instanceof IMaintenanceMachine maintenanceMachine) {
                 this.maintenance = maintenanceMachine;
             }
@@ -99,7 +85,7 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
         this.energyContainer = new EnergyContainerList(energyContainers);
         this.energyUsage = calculateEnergyUsage();
 
-        if (this.maintenance == null) {
+        if (this.maintenance == null && GTPMConfigHolder.INSTANCE.machines.enableMaintenance) {
             invalidateStructure(structureName);
             return;
         }
@@ -137,52 +123,30 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
             this.energyContainer = EnergyContainerList.EMPTY;
             this.energyUsage = 0;
             this.maintenance = null;
-            this.dataAccesses.clear();
-            this.receivers.clear();
-            this.transmitters.clear();
             updateTickSubscription();
         }
     }
 
     @Override
     public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-        if (isQuerying) return false;
-        isQuerying = true;
-        try {
-            return queryRecipe(recipeType, recipeId);
-        } finally {
-            isQuerying = false;
-        }
-    }
-
-    private boolean queryRecipe(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
-        if (!getWorkLogic().isWorking()) {
-            return false;
-        }
-        for (IDataAccessMachine dataAccess : dataAccesses) {
-            if (dataAccess.isRecipeAvailable(recipeType, recipeId)) {
-                return true;
-            }
-        }
-        for (IDataAccessMachine receiver : receivers) {
-            if (receiver.isRecipeAvailable(recipeType, recipeId)) {
-                return true;
-            }
-        }
-        return false;
+        return ResearchNetwork.available(this, recipeType, recipeId);
     }
 
     @Override
     public void notifyListeners() {
-        if (isQuerying) return;
-        isQuerying = true;
-        try {
-            for (IDataAccessMachine transmitter : transmitters) {
-                transmitter.notifyListeners();
-            }
-        } finally {
-            isQuerying = false;
-        }
+        if (getLevel() instanceof ServerLevel level) LevelOpticalPipeNet.getOrCreate(level).research().invalidate(this);
+    }
+
+    @Override
+    public void notifyWorkStatusChanged(WorkLogic.Status previous, WorkLogic.Status next) {
+        super.notifyWorkStatusChanged(previous, next);
+        if (previous == WorkLogic.Status.WORKING || next == WorkLogic.Status.WORKING) notifyListeners();
+    }
+
+    @Override
+    public void setWorkingEnabled(boolean enabled) {
+        getWorkLogic().setStatus(enabled ? WorkLogic.Status.IDLE : WorkLogic.Status.SUSPEND);
+        updateTickSubscription();
     }
 
     @Override
@@ -204,6 +168,7 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
     }
 
     private void clearDisplayRuntimeState() {
+        notifyListeners();
         if (tickSubs != null) {
             tickSubs.unsubscribe();
             tickSubs = null;
@@ -211,7 +176,7 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
     }
 
     protected void updateTickSubscription() {
-        if (isFormed) {
+        if (isFormed && isWorkingEnabled()) {
             tickSubs = subscribeServerTick(tickSubs, this::tick);
         } else if (tickSubs != null) {
             tickSubs.unsubscribe();
@@ -220,7 +185,6 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
     }
 
     public void tick() {
-        boolean wasProviding = getWorkLogic().isWorking();
         int energyToConsume = this.getEnergyUsage();
         boolean hasMaintenance = GTPMConfigHolder.INSTANCE.machines.enableMaintenance && this.maintenance != null;
         if (hasMaintenance) {
@@ -245,9 +209,6 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
         } else {
             getWorkLogic().setWaiting(Component.translatable("gtpm.recipe_logic.insufficient_in").append(": ")
                     .append(EURecipeCapability.CAP.getName()));
-        }
-        if (wasProviding != getWorkLogic().isWorking()) {
-            notifyListeners();
         }
         updateTickSubscription();
     }

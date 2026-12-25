@@ -1,12 +1,14 @@
 package com.modularmc.gtpm.integration.jei.recipe;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.integration.xei.GTRecipeUI;
@@ -20,15 +22,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
@@ -55,13 +62,11 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
     }
 
     public static void registerRecipes(IRecipeRegistration registration) {
-        List<GTRecipeCategory> subCategories = new ArrayList<>();
+        var subCategories = new ObjectArrayList<GTRecipeCategory>();
         for (GTRecipeCategory category : GTRegistries.RECIPE_CATEGORIES) {
             if (!category.shouldRegisterDisplays()) continue;
             var type = category.getRecipeType();
-            if (category == type.getCategory()) {
-                type.buildRepresentativeRecipes();
-            } else {
+            if (category != type.getCategory()) {
                 subCategories.add(category);
                 continue;
             }
@@ -122,6 +127,43 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
     @Override
     public @Nullable ResourceLocation getRegistryName(@NotNull GTRecipeDefinition recipe) {
         return recipe.id;
+    }
+
+    @Override
+    public void setRecipe(IRecipeLayoutBuilder builder, GTRecipeDefinition recipe, IFocusGroup focuses) {
+        super.setRecipe(builder, recipe, focuses);
+        addCustomIngredients(builder, recipe.inputs, RecipeIngredientRole.INPUT);
+        addCustomIngredients(builder, recipe.tickInputs, RecipeIngredientRole.INPUT);
+        addCustomIngredients(builder, recipe.outputs, RecipeIngredientRole.OUTPUT);
+        addCustomIngredients(builder, recipe.tickOutputs, RecipeIngredientRole.OUTPUT);
+    }
+
+    private static void addCustomIngredients(IRecipeLayoutBuilder builder,
+                                             Reference2ObjectMap<RecipeCapability<?>, List<Content>> contents,
+                                             RecipeIngredientRole role) {
+        var entries = Reference2ObjectMaps.fastIterator(contents);
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            if (!GTRecipeUI.isCustomCapability(entry.getKey())) continue;
+            for (var content : entry.getValue()) {
+                boolean catalyst = role == RecipeIngredientRole.INPUT && content.chance == 0;
+                addCustomIngredient(builder, entry.getKey(), content, catalyst ? RecipeIngredientRole.CATALYST : role);
+            }
+        }
+    }
+
+    private static <T> void addCustomIngredient(IRecipeLayoutBuilder builder, RecipeCapability<T> capability,
+                                                Content content, RecipeIngredientRole role) {
+        T value = capability.of(content.content);
+        for (var stack : capability.getRecipeViewerStacks(value)) {
+            if (!stack.isEmpty()) builder.addInvisibleIngredients(role).addItemStack(stack);
+        }
+        for (var fluid : capability.getRecipeViewerFluidStacks(value)) {
+            if (!fluid.isEmpty()) {
+                builder.addInvisibleIngredients(role)
+                        .addFluidStack(fluid.getFluid(), fluid.getAmount(), fluid.getComponentsPatch());
+            }
+        }
     }
 
     private static ModularUI createModularUI(GTRecipeDefinition recipe) {

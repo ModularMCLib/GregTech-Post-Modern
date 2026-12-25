@@ -74,8 +74,7 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
             EntityDamageBehavior::new);
 
     static {
-        FieldCodecs.register(EntityDamageBehavior.class, CODEC);
-        FieldCodecs.registerStream(EntityDamageBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(EntityDamageBehavior.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 
@@ -104,7 +103,7 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
 
     public EntityDamageBehavior(String mobType, float bonus, EntityType<?>... entities) {
         this(mobType, bonus, Arrays.stream(entities)
-                .<Holder<EntityType<?>>>map(EntityType::builtInRegistryHolder)
+                .map(BuiltInRegistries.ENTITY_TYPE::wrapAsHolder)
                 .toList());
     }
 

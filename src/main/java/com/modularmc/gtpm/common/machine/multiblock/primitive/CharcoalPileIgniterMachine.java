@@ -172,10 +172,10 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
         @Override
         public void serverTick() {
             super.serverTick();
-            if (isWorking() && duration > 0) {
-                if (++progress >= duration) {
-                    progress = 0;
-                    duration = 0;
+            if (isWorking() && getDuration() > 0) {
+                first.advance();
+                if (getProgress() >= getDuration()) {
+                    first.clearProgress();
                     getMachine().convertLogBlocks();
                     setStatus(Status.IDLE);
                 }
@@ -183,7 +183,7 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
         }
 
         public void setDuration(int max) {
-            this.duration = max;
+            first.setDuration(max);
         }
     }
 }

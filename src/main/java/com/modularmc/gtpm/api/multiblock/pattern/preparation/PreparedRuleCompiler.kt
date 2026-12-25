@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.multiblock.pattern.preparation
 
 import com.modularmc.gtpm.api.multiblock.MultiblockState
 import com.modularmc.gtpm.api.multiblock.structurepredicate.*
+import com.modularmc.gtpm.common.data.GTStructureTiers
 import com.modularmc.gtpm.common.machine.multiblock.part.RotorHolderPartMachine
 
 import net.minecraft.network.chat.Component
@@ -100,7 +101,12 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 		val rules = Array(predicate.limited.size + predicate.common.size) { index ->
 			val rule = ruleAt(predicate, index)
 			val source = rule.source
-			val child = if (source != null) compile(source, state, loaded) else combined(rule.observedPredicate as CombinedPredicate, state, loaded, true)
+			val alternatives = rule.alternatives
+			val child = when {
+				source != null -> compile(source, state, loaded)
+				alternatives != null -> compile(alternatives, state, loaded)
+				else -> combined(rule.observedPredicate as CombinedPredicate, state, loaded, true)
+			}
 			rule(rule, index < predicate.limited.size, child)
 		}
 		return PreparedNode.Pattern(id, rules, predicate.facts.toTypedArray()).also { native(id).node = it }
@@ -146,8 +152,8 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 				native(id).observation = observation
 				val consistency = when (source) {
 					is PreparedPositionRule -> source.consistencyProperty
-					is HeatingCoilPredicate -> "CoilType"
-					is CleanroomFilterPredicate -> "FilterType"
+					is HeatingCoilPredicate -> GTStructureTiers.COIL.key
+					is CleanroomFilterPredicate -> GTStructureTiers.FILTER.key
 					else -> ""
 				}
 				val aggregation = when (source) {
@@ -288,7 +294,7 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 				if (source != null) {
 					if (!trusted(source)) return false
 				} else {
-					val observed = rule.observedPredicate as? CombinedPredicate ?: return false
+					val observed = rule.alternatives ?: rule.observedPredicate as? CombinedPredicate ?: return false
 					if (!trusted(observed)) return false
 				}
 			}
@@ -332,6 +338,7 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 			for (index in 0 until predicate.limited.size + predicate.common.size) {
 				val rule = ruleAt(predicate, index)
 				rule.source?.let { dependencies(it, state, positions) }
+				rule.alternatives?.let { dependencies(it, state, positions) }
 				val observed = rule.observedPredicate as? CombinedPredicate
 				if (observed != null) for (branch in observed.preparedBranches) dependencies(branch, state, positions)
 			}

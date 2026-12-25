@@ -2,6 +2,7 @@ package com.modularmc.gtpm.common.network.packets;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -11,15 +12,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Routes annotated RPC methods through the managed root of one menu opening. */
-public record PacketRPCMenu(int containerId, byte[] data) implements CustomPacketPayload {
+public record PacketRPCMenu(int containerId, ManagedRPC data) implements CustomPacketPayload {
 
     public static final Type<PacketRPCMenu> TYPE = new Type<>(GTPM.id("rpc_menu"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PacketRPCMenu> CODEC = StreamCodec.ofMember(
-            PacketRPCMenu::encode, buffer -> new PacketRPCMenu(buffer.readVarInt(), buffer.readByteArray()));
+            PacketRPCMenu::encode, buffer -> new PacketRPCMenu(buffer.readVarInt(), new ManagedRPC(buffer)));
 
     private void encode(RegistryFriendlyByteBuf buffer) {
         buffer.writeVarInt(containerId);
-        buffer.writeByteArray(data);
+        data.write(buffer);
     }
 
     public void execute(IPayloadContext context) {

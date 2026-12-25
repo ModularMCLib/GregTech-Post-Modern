@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.boost.ChanceBoostFunction;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.recipe.lookup.RecipeAdditionHandler;
 import com.modularmc.gtpm.api.recipe.lookup.RecipeDB;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
@@ -98,7 +99,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     @Getter
     protected SoundEntry sound;
     @Getter
-    protected List<Function<DataComponentMap, String>> dataInfos = new ArrayList<>();
+    protected List<Function<DataComponentMap, String>> dataInfos = new ObjectArrayList<>();
     @Getter
     @Setter
     protected boolean isScanner;
@@ -108,17 +109,13 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     protected boolean hasResearchSlot;
     @Getter
     // Must be linked to keep JSON output stable.
-    protected final Map<RecipeType<?>, List<RecipeHolder<GTRecipe>>> proxyRecipes = new Object2ObjectLinkedOpenHashMap<>();
+    protected final Object2ObjectLinkedOpenHashMap<RecipeType<?>, List<RecipeHolder<GTRecipe>>> proxyRecipes = new Object2ObjectLinkedOpenHashMap<>();
     @Getter
     private final GTRecipeCategory category;
     @Getter
-    private final Map<GTRecipeCategory, Set<GTRecipeDefinition>> categoryMap = new Object2ObjectOpenHashMap<>();
-    private final Map<GTRecipeCategory, Set<GTRecipeDefinition>> clientCategoryMap = new Reference2ObjectOpenHashMap<>();
-    /**
-     * Prevents recipe-viewer reloads from appending the same synthetic display recipes to the current recipe
-     * generation. The flag is reset after the client accepts a new recipe sync.
-     */
-    private boolean representativeRecipesBuilt;
+    private final Object2ObjectOpenHashMap<GTRecipeCategory, Set<GTRecipeDefinition>> categoryMap = new Object2ObjectOpenHashMap<>();
+    // The client reload builds both indexes before publishing them to JEI and EMI readers.
+    private volatile ClientRecipes clientRecipes = new ClientRecipes();
     private final RecipeDB db = new RecipeDB();
     @ApiStatus.Internal
     @Getter
@@ -129,14 +126,11 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     @Setter
     @Getter
     private int voltageTextOffset = 20;
-    private final Map<String, Collection<GTRecipeDefinition>> researchEntries = new Object2ObjectOpenHashMap<>();
-    private final Map<String, Collection<GTRecipeDefinition>> clientResearchEntries = new Object2ObjectOpenHashMap<>();
+    private final Object2ObjectOpenHashMap<String, Collection<GTRecipeDefinition>> researchEntries = new Object2ObjectOpenHashMap<>();
     @Getter
-    private final List<ICustomRecipeLogic> customRecipeLogicRunners = new ArrayList<>();
+    private final List<ICustomRecipeLogic> customRecipeLogicRunners = new ObjectArrayList<>();
     @Getter
     private int minRecipeConditions = 0;
-    @Getter
-    private int clientMinRecipeConditions;
 
     private GTRecipeType(GTRegistrate registrate, String name, String group) {
         this.registrate = registrate;
@@ -147,7 +141,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     }
 
     public GTRecipeType proxyRecipe(RecipeType<?> type) {
-        proxyRecipes.putIfAbsent(type, new ArrayList<>());
+        proxyRecipes.computeIfAbsent(type, key -> new ObjectArrayList<>());
         return this;
     }
 
@@ -266,30 +260,55 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         return registryName.toString();
     }
 
+    /** Unmodified recipe candidates for previews. Registered entries retain the database's lazy traversal. */
     public @NotNull Iterator<GTRecipe> searchRecipe(IRecipeCapabilityHolder holder, Predicate<GTRecipe> canHandle) {
         if (!holder.hasCapabilityProxies()) return Collections.emptyIterator();
         var iterator = db.iterator(holder, canHandle);
-        if (iterator == null) {
-            return Collections.emptyIterator();
-        }
-        boolean any = false;
-        while (iterator.hasNext()) {
-            GTRecipe recipe = iterator.next();
-            if (recipe == null) continue;
-            any = true;
-            break;
-        }
+        if (iterator == null) return Collections.emptyIterator();
+        if (customRecipeLogicRunners.isEmpty() || iterator.hasNext()) return iterator;
+        var recipe = findCustomRecipe(holder, InputRoute.candidates(holder), canHandle);
+        return recipe == null ? Collections.emptyIterator() : ObjectIterators.singleton(recipe);
+    }
 
-        if (any) {
-            iterator.reset();
-            return iterator;
-        }
+    /** Direct consumers such as tool drops and miners need material matching without machine modifiers. */
+    public @Nullable GTRecipe findMatchingRecipe(IRecipeCapabilityHolder holder) {
+        return findMatchingRecipe(holder, recipe -> RecipeHelper.matchContents(holder, recipe).isSuccess());
+    }
 
-        for (ICustomRecipeLogic logic : customRecipeLogicRunners) {
-            GTRecipe recipe = logic.createCustomRecipe(holder);
-            if (recipe != null && canHandle.test(recipe)) return Collections.singleton(recipe).iterator();
+    /**
+     * Offers a private, route-bound job to the caller on the level thread. A successful offer stops the search
+     * immediately because it may consume inputs. Rejected offers must leave the inventories unchanged.
+     */
+    public @Nullable GTRecipe findMatchingRecipe(IRecipeCapabilityHolder holder, Predicate<GTRecipe> accept) {
+        if (!holder.hasCapabilityProxies()) return null;
+        var recipes = db.iterator(holder, recipe -> true);
+        if (recipes == null || !recipes.hasNext() && customRecipeLogicRunners.isEmpty()) return null;
+        var routes = InputRoute.candidates(holder);
+        while (recipes.hasNext()) {
+            var template = recipes.next();
+            for (int i = 0; i < routes.size(); i++) {
+                if (!routes.get(i).permits(template)) continue;
+                var candidate = template.copyFor(routes.get(i));
+                if (accept.test(candidate)) return candidate;
+            }
         }
-        return Collections.emptyIterator();
+        return findCustomRecipe(holder, routes, accept);
+    }
+
+    private @Nullable GTRecipe findCustomRecipe(IRecipeCapabilityHolder holder, ObjectList<InputRoute> routes,
+                                                Predicate<GTRecipe> accept) {
+        if (customRecipeLogicRunners.isEmpty()) return null;
+        var inputs = new InputRoute.Materials(holder);
+        for (var route : routes) {
+            inputs.select(route);
+            for (var logic : customRecipeLogicRunners) {
+                var recipe = logic.createCustomRecipe(inputs);
+                if (recipe == null || !route.permits(recipe)) continue;
+                recipe.bindInput(route);
+                if (accept.test(recipe)) return recipe;
+            }
+        }
+        return null;
     }
 
     public int getMaxInputs(RecipeCapability<?> cap) {
@@ -352,7 +371,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
 
     @Nullable
     public Collection<GTRecipeDefinition> getClientDataStickEntry(String researchId) {
-        return clientResearchEntries.get(researchId);
+        return clientRecipes.research.get(researchId);
     }
 
     public boolean removeDataStickEntry(@NotNull String researchId, @NotNull GTRecipeDefinition recipe) {
@@ -381,21 +400,6 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         return new RecipeHolder<>(built.id, built);
     }
 
-    public synchronized void buildRepresentativeRecipes() {
-        if (representativeRecipesBuilt) {
-            return;
-        }
-        for (ICustomRecipeLogic logic : customRecipeLogicRunners) {
-            logic.buildRepresentativeRecipes();
-        }
-        representativeRecipesBuilt = true;
-    }
-
-    /** Adds a representative recipe for the client recipe viewer. */
-    public void addToMainCategory(GTRecipeDefinition recipe) {
-        addToClientCategory(category, recipe);
-    }
-
     public void addToCategoryMap(GTRecipeCategory category, GTRecipeDefinition recipe) {
         setMinRecipeConditions(recipe.conditions.size());
         categoryMap.computeIfAbsent(category, k -> new ObjectLinkedOpenHashSet<>()).add(recipe);
@@ -410,11 +414,11 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     }
 
     public Set<GTRecipeCategory> getClientCategories() {
-        return Collections.unmodifiableSet(clientCategoryMap.keySet());
+        return Collections.unmodifiableSet(clientRecipes.categories.keySet());
     }
 
     public Set<GTRecipeDefinition> getClientRecipesInCategory(GTRecipeCategory category) {
-        return Collections.unmodifiableSet(clientCategoryMap.getOrDefault(category, Set.of()));
+        return Collections.unmodifiableSet(clientRecipes.categories.getOrDefault(category, Set.of()));
     }
 
     public String getTranslationKey() {
@@ -429,8 +433,9 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         return db;
     }
 
+    /** The recipe manager owns staging from start to publication on the reload application thread. */
     @ApiStatus.Internal
-    public synchronized void beginStagingRecipes() {
+    public void beginStagingRecipes() {
         additionHandler.beginStaging();
         categoryMap.clear();
         researchEntries.clear();
@@ -441,7 +446,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
      * Replaces the active lookup database with the recipes collected for the current reload.
      */
     @ApiStatus.Internal
-    public synchronized void completeStagingRecipes() {
+    public void completeStagingRecipes() {
         additionHandler.completeStaging();
         for (Set<GTRecipeDefinition> recipes : categoryMap.values()) {
             for (GTRecipeDefinition recipe : recipes) {
@@ -450,34 +455,32 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         }
     }
 
-    /**
-     * Rebuilds the client-side recipe-viewer generation from the recipes that were accepted by the current
-     * {@link net.minecraft.world.item.crafting.RecipeManager}. This removes decoded recipes from prior server syncs
-     * before recipe-viewer preload data is generated.
-     */
+    public int getClientMinRecipeConditions() {
+        return clientRecipes.maxConditions;
+    }
+
+    /** Called once for each type on a client recipe reload, including types that became empty. */
     @ApiStatus.Internal
-    public synchronized void replaceClientRecipes(Iterable<GTRecipeDefinition> recipes) {
-        clientCategoryMap.clear();
-        clientResearchEntries.clear();
-        representativeRecipesBuilt = false;
-        clientMinRecipeConditions = 0;
-        for (GTRecipeDefinition recipe : recipes) {
-            addClientRecipe(recipe);
+    public void replaceClientRecipes(Iterable<GTRecipeDefinition> recipes) {
+        var next = new ClientRecipes();
+        for (var recipe : recipes) {
+            next.maxConditions = Math.max(next.maxConditions, recipe.conditions.size());
+            next.categories.computeIfAbsent(recipe.recipeCategory, key -> new ObjectLinkedOpenHashSet<>()).add(recipe);
+            addResearchEntries(next.research, recipe);
         }
+        clientRecipes = next;
     }
 
-    @ApiStatus.Internal
-    void addClientRecipe(GTRecipeDefinition recipe) {
-        addToClientCategory(recipe.recipeCategory, recipe);
-        addResearchEntries(clientResearchEntries, recipe);
+    private static final class ClientRecipes {
+
+        private final Reference2ObjectOpenHashMap<GTRecipeCategory, Set<GTRecipeDefinition>> categories = new Reference2ObjectOpenHashMap<>(
+                1);
+        private final Object2ObjectOpenHashMap<String, Collection<GTRecipeDefinition>> research = new Object2ObjectOpenHashMap<>(
+                1);
+        private int maxConditions;
     }
 
-    private void addToClientCategory(GTRecipeCategory category, GTRecipeDefinition recipe) {
-        clientMinRecipeConditions = Math.max(clientMinRecipeConditions, recipe.conditions.size());
-        clientCategoryMap.computeIfAbsent(category, key -> new ObjectLinkedOpenHashSet<>()).add(recipe);
-    }
-
-    private static void addResearchEntries(Map<String, Collection<GTRecipeDefinition>> index,
+    private static void addResearchEntries(Object2ObjectOpenHashMap<String, Collection<GTRecipeDefinition>> index,
                                            GTRecipeDefinition recipe) {
         for (RecipeCondition<?> condition : recipe.conditions) {
             if (condition instanceof ResearchCondition researchCondition) {
@@ -488,20 +491,24 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         }
     }
 
+    /**
+     * Generates jobs that depend on live stack data, after registered recipes have been tried.
+     * Implementations run on the owning level thread and must not retain machine inputs between searches.
+     */
+    @FunctionalInterface
     public interface ICustomRecipeLogic {
 
         /**
-         * @return A custom recipe to run given the current holder's inputs. Will be called only if a registered
-         *         recipe is not found to run. Return null if no recipe should be run by your logic.
+         * Return a new job for these borrowed, non-null materials, or null to continue the search.
+         * Only inspect the supplied stacks. The runtime binds the route, applies modifiers and performs transfers.
          */
         @Nullable
-        GTRecipe createCustomRecipe(IRecipeCapabilityHolder holder);
+        GTRecipe createCustomRecipe(InputRoute.Materials inputs);
 
         /**
-         * Build all representative recipes in this method, then add them to the appropriate recipe category.
-         * These are added to XEI to demonstrate the custom logic.
-         * Not required, can NOOP if unneeded.
+         * Emits optional display-only recipes during a client reload. Each definition supplies its category.
+         * The non-null receiver belongs to the current reload and must not be retained.
          */
-        default void buildRepresentativeRecipes() {}
+        default void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {}
     }
 }

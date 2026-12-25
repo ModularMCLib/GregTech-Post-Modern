@@ -1,9 +1,6 @@
 package com.modularmc.gtpm.common.machine.trait.customlogic;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
-import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.item.IGTTool;
@@ -11,6 +8,7 @@ import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
@@ -28,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Consumer;
 
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.ingot;
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.nugget;
@@ -49,15 +49,10 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
     INSTANCE;
 
     @Override
-    public @Nullable GTRecipe createCustomRecipe(IRecipeCapabilityHolder holder) {
-        var recipeHandlers = holder.getCapabilitiesFlat(IO.IN, ItemRecipeCapability.CAP);
-        for (var handler : recipeHandlers) {
-            for (var content : handler.getContents()) {
-                if (!(content instanceof ItemStack stack)) continue;
-                if (stack.isEmpty()) continue;
-                var recipe = search(stack);
-                if (recipe != null) return recipe;
-            }
+    public @Nullable GTRecipe createCustomRecipe(InputRoute.Materials inputs) {
+        for (var stack : inputs.items()) {
+            var recipe = search(stack);
+            if (recipe != null) return recipe;
         }
         return null;
     }
@@ -96,7 +91,7 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
                                                                          long voltage, int durationFactor) {
         GTRecipeBuilder builder = createDurabilityRecipe(id, inputStack, mat, fullAmount, durability, voltage,
                 durationFactor);
-        return builder == null ? null : builder.buildDefinition();
+        return builder == null ? null : builder.category(ARC_FURNACE_RECYCLING).buildDefinition();
     }
 
     private @Nullable GTRecipeBuilder createDurabilityRecipe(String id, ItemStack inputStack, @NotNull Material mat,
@@ -130,7 +125,7 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
     }
 
     @Override
-    public void buildRepresentativeRecipes() {
+    public void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {
         ItemStack stack = GTItems.TURBINE_ROTOR.asStack();
         stack.set(DataComponents.CUSTOM_NAME, Component.translatable("gtpm.auto_decomp.rotor"));
         GTRecipeDefinition rotorRecipe;
@@ -156,7 +151,7 @@ public enum ArcFurnaceLogic implements GTRecipeType.ICustomRecipeLogic {
 
         assert pickaxeRecipe != null : "Default Tool Decomp recipe couldn't be generated";
         pickaxeRecipe.setId(pickaxeRecipe.getId().withPrefix("/"));
-        ARC_FURNACE_RECYCLING.addRecipe(pickaxeRecipe);
-        ARC_FURNACE_RECYCLING.addRecipe(rotorRecipe);
+        output.accept(pickaxeRecipe);
+        output.accept(rotorRecipe);
     }
 }

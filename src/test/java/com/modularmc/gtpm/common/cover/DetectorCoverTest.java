@@ -27,15 +27,15 @@ public class DetectorCoverTest {
         });
     }
 
-    @GameTest(template = "electrolyzer", batch = "coverTests")
+    @GameTest(template = "electrolyzer", batch = "coverTests", timeoutTicks = 60)
     public static void testFluidDetectorCover(GameTestHelper helper) {
+        var lamp = new BlockPos(0, 2, 1);
+        TestUtils.assertLampOff(helper, lamp);
         helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        MetaMachine machine = helper.getBlockEntity(new BlockPos(1, 2, 1));
         TestUtils.placeCover(helper, machine, GTItems.COVER_FLUID_DETECTOR.asStack(), Direction.WEST);
-        helper.runAtTickTime(40, () -> {
-            TestUtils.assertLampOn(helper, new BlockPos(0, 2, 1));
-            helper.succeed();
-        });
+        // Allow one full detector cycle after the electrolyzer has accumulated fluid.
+        helper.runAtTickTime(40, () -> helper.succeedWhen(() -> TestUtils.assertLampOn(helper, lamp)));
     }
 
     @GameTest(template = "electrolyzer", batch = "coverTests")

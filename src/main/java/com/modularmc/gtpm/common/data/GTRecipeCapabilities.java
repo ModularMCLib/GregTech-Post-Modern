@@ -12,7 +12,7 @@ public class GTRecipeCapabilities {
     public final static RecipeCapability<SizedIngredient> ITEM = ItemRecipeCapability.CAP;
     public final static RecipeCapability<SizedFluidIngredient> FLUID = FluidRecipeCapability.CAP;
     public final static RecipeCapability<Long> EU = EURecipeCapability.CAP;
-    public final static RecipeCapability<Integer> CWU = CWURecipeCapability.CAP;
+    public final static RecipeCapability<Long> CWU = CWURecipeCapability.CAP;
 
     public static void init() {
         REGISTRATE.recipeCapability(ITEM.name).definition(ITEM).register();

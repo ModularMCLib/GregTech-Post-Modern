@@ -52,6 +52,7 @@
 		"BlockMixin",
 		"BlockPropertiesAccessor",
 		"ChunkGeneratorMixin",
+		"ChunkMapMixin",
 		"EntityMixin",
 		"FluidStackAccessor",
 		"GrowingPlantBlockAccessor",

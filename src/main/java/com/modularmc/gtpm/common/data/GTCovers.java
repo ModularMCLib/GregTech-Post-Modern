@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
 import com.modularmc.gtpm.client.renderer.cover.*;
@@ -25,10 +24,8 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 public class GTCovers {
 
-    public static final int[] ALL_TIERS = GTValues.tiersBetween(GTValues.LV,
-            GTCEuAPI.isHighTier() ? GTValues.OpV : GTValues.UV);
-    public static final int[] ALL_TIERS_WITH_ULV = GTValues.tiersBetween(GTValues.ULV,
-            GTCEuAPI.isHighTier() ? GTValues.OpV : GTValues.UV);
+    public static final int[] ALL_TIERS = GTValues.tiersBetween(GTValues.LV, GTValues.MAX);
+    public static final int[] ALL_TIERS_WITH_ULV = GTValues.tiersBetween(GTValues.ULV, GTValues.OpV);
 
     public final static CoverDefinition FACADE = REGISTRATE.cover("facade")
             .behavior(FacadeCover::new)
@@ -75,7 +72,7 @@ public class GTCovers {
             () -> tier -> IOCoverRenderer.PUMP_LIKE_COVER_RENDERER, ALL_TIERS);
 
     public final static CoverDefinition[] FLUID_REGULATORS = registerTiered("fluid_regulator", FluidRegulatorCover::new,
-            () -> tier -> IOCoverRenderer.PUMP_LIKE_COVER_RENDERER, ALL_TIERS);
+            () -> tier -> IOCoverRenderer.PUMP_LIKE_COVER_RENDERER, GTValues.tiersBetween(GTValues.LV, GTValues.OpV));
 
     public final static CoverDefinition COMPUTER_MONITOR = REGISTRATE.cover("computer_monitor")
             .behavior(ComputerMonitorCover::new).defaultRenderer().register();

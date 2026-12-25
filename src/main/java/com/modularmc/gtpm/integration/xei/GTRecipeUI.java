@@ -3,14 +3,18 @@ package com.modularmc.gtpm.integration.xei;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
+import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
+import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.data.DimensionMarker;
 import com.modularmc.gtpm.api.gui.GuiTextures;
+import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.OverclockingLogic;
@@ -18,7 +22,6 @@ import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.RecipeData;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentListMap;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI.RecipeUISize;
 import com.modularmc.gtpm.api.registry.GTRegistries;
@@ -31,6 +34,7 @@ import com.modularmc.gtpm.common.recipe.condition.DimensionCondition;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2ObjectMap;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -56,14 +60,12 @@ import net.minecraft.world.level.block.Blocks;
 import com.google.common.collect.Table;
 import com.google.common.collect.Tables;
 import dev.vfyjxf.taffy.style.TaffyPosition;
-import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -131,30 +133,32 @@ public final class GTRecipeUI {
     private GTRecipeUI() {}
 
     public static UI createUI(GTRecipeDefinition recipe, int recipeTier, int chanceTier) {
-        var storages = Tables.newCustomTable(new EnumMap<>(IO.class), LinkedHashMap<RecipeCapability<?>, Object>::new);
-        var contents = Tables.newCustomTable(new EnumMap<>(IO.class),
-                LinkedHashMap<RecipeCapability<?>, List<Content>>::new);
+        var storages = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
+                Reference2ObjectArrayMap<RecipeCapability<?>, Object>::new);
+        var contents = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
+                Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>::new);
         collectStorage(storages, contents, recipe, capability -> true);
 
-        return new RecipeView(recipe, storages, contents, recipeTier, chanceTier).createUI();
+        return new RecipeLayout(recipe, storages, contents, recipeTier, chanceTier).createUI();
     }
 
     public static ModularUI createModularUI(GTRecipeDefinition recipe, int recipeTier, int chanceTier) {
         return ModularUI.of(createUI(recipe, recipeTier, chanceTier));
     }
 
-    /**
-     * Creates ingredient elements only for capabilities that need UI-based recipe-viewer extraction.
-     * Excluded capabilities do not allocate display containers or contribute a research slot.
-     */
-    public static List<UIElement> createXEIIngredientElements(GTRecipeDefinition recipe, int recipeTier,
-                                                              int chanceTier,
-                                                              Predicate<RecipeCapability<?>> capabilityFilter) {
-        var storages = Tables.newCustomTable(new EnumMap<>(IO.class),
-                Object2ObjectArrayMap<RecipeCapability<?>, Object>::new);
-        var contents = Tables.newCustomTable(new EnumMap<>(IO.class),
-                Object2ObjectArrayMap<RecipeCapability<?>, List<Content>>::new);
-        collectStorage(storages, contents, recipe, capabilityFilter);
+    public static boolean isCustomCapability(RecipeCapability<?> capability) {
+        return capability != ItemRecipeCapability.CAP && capability != FluidRecipeCapability.CAP &&
+                capability != EURecipeCapability.CAP && capability != CWURecipeCapability.CAP;
+    }
+
+    /** Keep the original slot indices when only some entries need UI-based ingredient discovery. */
+    public static List<UIElement> createXEIIngredientElements(GTRecipeDefinition recipe, int tier,
+                                                              Predicate<Content> needsElement) {
+        var storages = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
+                Reference2ObjectArrayMap<RecipeCapability<?>, Object>::new);
+        var contents = Tables.newCustomTable(new Enum2ObjectMap<>(IO.class),
+                Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>::new);
+        collectStorage(storages, contents, recipe, GTRecipeUI::isCustomCapability);
         var recipeHolder = new GTRecipeTypeUI.RecipeHolder(GTRecipeTypeUI.XEI_PROGRESS, storages,
                 DataComponentMap.EMPTY, recipe.conditions, false, false);
         var elements = new ObjectArrayList<UIElement>();
@@ -165,31 +169,24 @@ public final class GTRecipeUI {
                 Object storage = storages.get(io, capability);
                 List<Content> capabilityContents = contentsEntry.getValue();
                 for (int index = 0; index < capabilityContents.size(); index++) {
+                    var content = capabilityContents.get(index);
+                    if (!needsElement.test(content)) continue;
                     UIElement element = capability.createElement();
                     if (element == null) {
                         continue;
                     }
                     element.setId("%s_%d".formatted(capability.slotName(io), index));
                     capability.applyElementInfo(element, index, true, io, recipeHolder, recipe.recipeType,
-                            recipe, capabilityContents.get(index), storage, recipeTier, chanceTier);
+                            recipe, content, storage, tier, tier);
                     elements.add(element);
                 }
             }
         }
 
-        if (recipe.recipeType.isHasResearchSlot() && capabilityFilter.test(ItemRecipeCapability.CAP)) {
-            GTItemSlotElement element = ItemRecipeCapability.CAP.createElement();
-            int index = recipe.recipeType.getMaxInputs(ItemRecipeCapability.CAP);
-            element.setId("%s_%d".formatted(ItemRecipeCapability.CAP.slotName(IO.IN), index));
-            ItemRecipeCapability.CAP.applyElementInfo(element, index, true, IO.IN, recipeHolder,
-                    recipe.recipeType, null, null, storages.get(IO.IN, ItemRecipeCapability.CAP), recipeTier,
-                    chanceTier);
-            elements.add(element);
-        }
         return List.copyOf(elements);
     }
 
-    private static final class RecipeView {
+    private static final class RecipeLayout {
 
         private final GTRecipeDefinition recipe;
         private final Table<IO, RecipeCapability<?>, Object> storages;
@@ -200,21 +197,21 @@ public final class GTRecipeUI {
         private final int templateX;
         private final int minTier;
         private final int recipeTier;
-        private final List<GTLabelElement> recipeParaTexts = new ArrayList<>();
+        private final List<GTLabelElement> recipeParaTexts = new ObjectArrayList<>();
         private int tier;
         private long recipeVoltageTooltipEUt;
-        private OverclockingLogic overclockingLogic = OverclockingLogic.NON_PERFECT_OVERCLOCK;
+        private OverclockingLogic overclockingLogic = OverclockingLogic.LOSSY;
         private UIElement root;
         private UIElement recipeContentRoot;
         private UIElement voltageClickArea;
         private GTLabelElement recipeVoltageText;
         private GTLabelElement voltageTextWidget;
 
-        private RecipeView(GTRecipeDefinition recipe,
-                           Table<IO, RecipeCapability<?>, Object> storages,
-                           Table<IO, RecipeCapability<?>, List<Content>> contents,
-                           int recipeTier,
-                           int chanceTier) {
+        private RecipeLayout(GTRecipeDefinition recipe,
+                             Table<IO, RecipeCapability<?>, Object> storages,
+                             Table<IO, RecipeCapability<?>, List<Content>> contents,
+                             int recipeTier,
+                             int chanceTier) {
             this.recipe = recipe;
             this.storages = storages;
             this.contents = contents;
@@ -228,12 +225,8 @@ public final class GTRecipeUI {
         }
 
         private UI createUI() {
-            root = new UIElement();
-            root.layout(layout -> {
-                layout.positionType(TaffyPosition.ABSOLUTE);
-                layout.width(rootSize.width());
-                layout.height(rootSize.height());
-            });
+            root = UITemplate.setBounds(new UIElement(), 0, 0, rootSize.width(), rootSize.height());
+            UITemplate.setBackgroundTexture(root, GuiTextures.colorRect(MachineUIStyles.palette().recipeBackground()));
 
             UI template = createRecipeContent();
             attachRecipeContent(template.rootElement);
@@ -280,7 +273,7 @@ public final class GTRecipeUI {
             long eu = RecipeHelper.getRealEUtWithIO(recipe);
             for (Component text : GTRecipeXEIHelper.getRecipeParaText(recipe, recipe.duration, eu)) {
                 textsY += LINE_HEIGHT;
-                GTLabelElement label = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X, true);
+                GTLabelElement label = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X);
                 root.addChild(label);
                 recipeParaTexts.add(label);
             }
@@ -292,7 +285,7 @@ public final class GTRecipeUI {
                 Component text = Component.translatable(eu > 0 ? "gtpm.recipe.eu" : "gtpm.recipe.eu_inverted",
                         FormattingUtil.formatNumber2Places(minAmperage), GTValues.VN[minVoltageTier])
                         .withStyle(ChatFormatting.UNDERLINE);
-                recipeVoltageText = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X, true);
+                recipeVoltageText = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X);
                 recipeVoltageTooltipEUt = Math.abs(eu);
                 recipeVoltageText.addEventListener(UIEvents.HOVER_TOOLTIPS,
                         event -> event.hoverTooltips = new HoverTooltips(List.of(createRecipeVoltageTooltip()), null,
@@ -309,19 +302,10 @@ public final class GTRecipeUI {
 
         private void addVoltageTierText(int y) {
             int x = getVoltageXOffset(tier, rootSize.width());
-            voltageTextWidget = createLabel(Component.literal(GTValues.VNF[tier]), x, y, rootSize.width() - x,
-                    false);
-            voltageTextWidget.textStyle(textStyle -> textStyle.textColor(-1).textShadow(false));
+            voltageTextWidget = createLabel(tierText(tier), x, y, rootSize.width() - x);
             root.addChild(voltageTextWidget);
 
-            voltageClickArea = new UIElement();
-            voltageClickArea.layout(layout -> {
-                layout.positionType(TaffyPosition.ABSOLUTE);
-                layout.left(x);
-                layout.top(y);
-                layout.width(rootSize.width() - x);
-                layout.height(LINE_HEIGHT);
-            });
+            voltageClickArea = UITemplate.setBounds(new UIElement(), x, y, rootSize.width() - x, LINE_HEIGHT);
             voltageClickArea.addEventListener(UIEvents.MOUSE_DOWN, this::setRecipeOC);
             voltageClickArea.addEventListener(UIEvents.HOVER_TOOLTIPS,
                     event -> event.hoverTooltips = new HoverTooltips(getVoltageTierTooltips(), null, null, null));
@@ -343,8 +327,7 @@ public final class GTRecipeUI {
                 return;
             }
             overclockingLogic = event.isShiftDown() ?
-                    OverclockingLogic.PERFECT_OVERCLOCK :
-                    OverclockingLogic.NON_PERFECT_OVERCLOCK;
+                    OverclockingLogic.PERFECT : OverclockingLogic.LOSSY;
             if (recipe.recipeType == GTRecipeTypes.FUSION_RECIPES) {
                 overclockingLogic = FusionReactorMachine.FUSION_OC;
             }
@@ -363,7 +346,7 @@ public final class GTRecipeUI {
                 recipeParaTexts.get(i).setValue(texts.get(i));
             }
             if (voltageTextWidget != null) {
-                voltageTextWidget.setValue(Component.literal(preview.tierText()));
+                voltageTextWidget.setValue(tierText(tier));
                 int x = getVoltageXOffset(tier, rootSize.width());
                 voltageTextWidget.layout(layout -> {
                     layout.left(x);
@@ -387,20 +370,17 @@ public final class GTRecipeUI {
         private OverclockPreview calculateOverclockPreview() {
             long inputEUt = recipe.getInputEUt();
             int duration = recipe.duration;
-            String tierText = GTValues.VNF[tier];
 
             if (tier > minTier && inputEUt > 0) {
                 int overclocks = tier - minTier;
                 if (minTier == GTValues.ULV) {
                     overclocks--;
                 }
-                var params = new OverclockingLogic.OCParams(inputEUt, recipe.duration, overclocks, 1);
-                var result = overclockingLogic.runOverclockingLogic(params, GTValues.V[tier]);
-                duration = (int) (duration * result.durationMultiplier());
-                inputEUt = (long) (inputEUt * result.eutMultiplier());
-                tierText = tierText.formatted(ChatFormatting.ITALIC);
+                var result = overclockingLogic.calculate(inputEUt, recipe.duration, overclocks, GTValues.V[tier], 0, 1);
+                duration /= result.speedFactor();
+                inputEUt *= result.powerFactor();
             }
-            return new OverclockPreview(duration, inputEUt, tierText);
+            return new OverclockPreview(duration, inputEUt);
         }
 
         private List<Component> getVoltageTierTooltips() {
@@ -420,7 +400,12 @@ public final class GTRecipeUI {
         }
     }
 
-    private record OverclockPreview(int duration, long eut, String tierText) {}
+    private record OverclockPreview(int duration, long eut) {}
+
+    private static Component tierText(int tier) {
+        int color = MachineUIStyles.palette().tierColor(tier);
+        return Component.literal(GTValues.VN[tier]).withColor(color);
+    }
 
     private static void addCWUInfo(UIElement root, RecipeUISize rootSize, GTRecipeDefinition recipe,
                                    List<Content> contents, boolean perTick, int[] yOffset) {
@@ -428,16 +413,17 @@ public final class GTRecipeUI {
             return;
         }
         if (perTick) {
-            int cwu = contents.stream().map(Content::getContent).mapToInt(CWURecipeCapability.CAP::of).sum();
+            long cwu = CWURecipeCapability.sum(contents);
             yOffset[0] += LINE_HEIGHT;
             root.addChild(createLabel(Component.translatable("gtpm.recipe.computation_per_tick",
-                    NumberUtils.formatGrouped(cwu)), TEXT_X, yOffset[0], rootSize.width() - 2 * TEXT_X, false));
+                    NumberUtils.formatGrouped(cwu)), TEXT_X, yOffset[0], rootSize.width() - 2 * TEXT_X));
         }
-        if (RecipeData.getBoolean(recipe.data, "duration_is_total_cwu")) {
+        long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
+        if (work > 0) {
             yOffset[0] += LINE_HEIGHT;
             root.addChild(createLabel(Component.translatable("gtpm.recipe.total_computation",
-                    NumberUtils.formatGrouped(recipe.duration)), TEXT_X, yOffset[0],
-                    rootSize.width() - 2 * TEXT_X, false));
+                    NumberUtils.formatGrouped(work)), TEXT_X, yOffset[0],
+                    rootSize.width() - 2 * TEXT_X));
         }
     }
 
@@ -452,13 +438,13 @@ public final class GTRecipeUI {
                 root.addChild(createDimensionMarker(dimCondition, rootSize));
             } else {
                 yOffset += LINE_HEIGHT;
-                root.addChild(createLabel(tooltip, TEXT_X, yOffset, rootSize.width() - 2 * TEXT_X, false));
+                root.addChild(createLabel(tooltip, TEXT_X, yOffset, rootSize.width() - 2 * TEXT_X));
             }
         }
         for (var dataInfo : recipe.recipeType.getDataInfos()) {
             yOffset += LINE_HEIGHT;
             root.addChild(createLabel(Component.literal(dataInfo.apply(recipe.data)), TEXT_X, yOffset,
-                    rootSize.width() - 2 * TEXT_X, false));
+                    rootSize.width() - 2 * TEXT_X));
         }
     }
 
@@ -470,13 +456,7 @@ public final class GTRecipeUI {
         CustomItemStackHandler handler = new CustomItemStackHandler(1);
         GTItemSlotElement slot = new GTItemSlotElement(handler, 0);
         handler.setStackInSlot(0, icon);
-        slot.layout(layout -> {
-            layout.positionType(TaffyPosition.ABSOLUTE);
-            layout.left(rootSize.width() - 44);
-            layout.top(rootSize.height() - 32);
-            layout.width(18);
-            layout.height(18);
-        });
+        UITemplate.setBounds(slot, rootSize.width() - 44, rootSize.height() - 32, 18, 18);
         slot.setCanTakeItems(false);
         slot.setCanPutItems(false);
         slot.setIngredientIO(GTXEIHelper.input());
@@ -490,15 +470,11 @@ public final class GTRecipeUI {
         return slot;
     }
 
-    private static GTLabelElement createLabel(Component text, int x, int y, int width, boolean legacyWhiteText) {
-        GTLabelElement label = new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text);
-        label.textStyle(textStyle -> {
-            textStyle.textWrap(TextWrap.NONE);
-            if (legacyWhiteText) {
-                textStyle.textColor(-1).textShadow(true);
-            }
-        });
-        return label;
+    private static GTLabelElement createLabel(Component text, int x, int y, int width) {
+        return new GTLabelElement(x, y, Math.max(width, 0), LINE_HEIGHT, text)
+                .setTextWrap(TextWrap.NONE)
+                .usePaletteTextColor()
+                .setTextShadow(false);
     }
 
     private static int getVoltageXOffset(int tier, int width) {
@@ -522,10 +498,6 @@ public final class GTRecipeUI {
         String recipeId = String.valueOf(recipe.id);
         GTButtonElement button = new GTButtonElement(rootSize.width() - 18, rootSize.height() - 30, 15, 15);
         button.setText(Component.literal("ID"));
-        button.buttonStyle(style -> style
-                .baseTexture(GuiTextures.BUTTON)
-                .hoverTexture(GuiTextures.BUTTON)
-                .pressedTexture(GuiTextures.BUTTON));
         button.setOnClick(event -> Minecraft.getInstance().keyboardHandler.setClipboard(recipeId));
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
                 List.of(Component.literal("click to copy: " + recipeId)), null, null, null));
@@ -546,10 +518,10 @@ public final class GTRecipeUI {
     }
 
     private static void collectContents(Table<IO, RecipeCapability<?>, List<Content>> contents,
-                                        ContentListMap recipeContents,
+                                        Reference2ObjectMap<RecipeCapability<?>, List<Content>> recipeContents,
                                         IO io,
                                         Predicate<RecipeCapability<?>> capabilityFilter) {
-        var entries = recipeContents.fastIterator();
+        var entries = Reference2ObjectMaps.fastIterator(recipeContents);
         while (entries.hasNext()) {
             var entry = entries.next();
             RecipeCapability<?> cap = entry.getKey();
@@ -577,16 +549,9 @@ public final class GTRecipeUI {
             return;
         }
         var row = contents.row(io);
-        var capabilities = new Object2ObjectLinkedOpenHashMap<RecipeCapability<?>, List<Object>>(row.size());
         for (var entry : row.entrySet()) {
-            RecipeCapability<?> cap = entry.getKey();
-            capabilities.put(cap, cap.createXEIContainerContents(entry.getValue(), recipe, io));
-        }
-        var containers = capabilities.object2ObjectEntrySet().fastIterator();
-        while (containers.hasNext()) {
-            var entry = containers.next();
-            RecipeCapability<?> cap = entry.getKey();
-            var slots = entry.getValue();
+            var cap = entry.getKey();
+            var slots = cap.createXEIContainerContents(entry.getValue(), recipe, io);
             int maxSlots = io == IO.IN ? recipe.recipeType.getMaxInputs(cap) : recipe.recipeType.getMaxOutputs(cap);
             while (slots.size() < maxSlots) {
                 slots.add(null);

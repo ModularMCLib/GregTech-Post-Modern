@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.data.machines.tooltip;
 import com.modularmc.gtpm.api.tooltip.TipLine;
 import com.modularmc.gtpm.api.tooltip.TipMeter;
 import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.machine.storage.DrumMachine;
@@ -22,7 +23,7 @@ public final class StorageTooltips {
 
     public static TipSpec tank(long capacity) {
         return TipSpec.builder()
-                .line(TipRole.SUMMARY, Component.translatable("gtpm.machine.quantum_tank.tooltip"))
+                .line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable("gtpm.machine.quantum_tank.tooltip"))
                 .line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.fluid_storage_capacity",
                         NumberUtils.formatGrouped(capacity)))
                 .dynamic((context, lines) -> {
@@ -46,7 +47,8 @@ public final class StorageTooltips {
                             amount = content.amount();
                         }
                     }
-                    if (amount == 0 && !fluid.isEmpty()) amount = fluid.getAmount();
+                    if (fluid.isEmpty()) return;
+                    if (amount == 0) amount = fluid.getAmount();
                     Component text = Component.translatable("gtpm.universal.tooltip.fluid_stored", fluid.getHoverName(),
                             NumberUtils.formatGrouped(amount));
                     lines.add(new TipLine(text, TipRole.STAT,
@@ -57,7 +59,7 @@ public final class StorageTooltips {
 
     public static TipSpec chest(long capacity) {
         return TipSpec.builder()
-                .line(TipRole.SUMMARY, Component.translatable("gtpm.machine.quantum_chest.tooltip"))
+                .line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable("gtpm.machine.quantum_chest.tooltip"))
                 .dynamic((context, lines) -> {
                     ItemStack item;
                     long amount;

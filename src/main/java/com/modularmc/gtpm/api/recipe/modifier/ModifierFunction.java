@@ -1,31 +1,28 @@
 package com.modularmc.gtpm.api.recipe.modifier;
 
-import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
-import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.RecipeData;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
-import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.network.chat.Component;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Represents a function that accepts a GTRecipe and returns a modified version of the GTRecipe, or null.
@@ -52,7 +49,7 @@ public interface ModifierFunction {
     /**
      * Use this static to denote that the recipe doesn't get modified
      */
-    ModifierFunction IDENTITY = ModifierFunction.builder().build();
+    ModifierFunction IDENTITY = recipe -> recipe;
 
     static ModifierFunction cancel(Component reason) {
         return new ModifierFunction() {
@@ -129,9 +126,9 @@ public interface ModifierFunction {
     @Accessors(chain = true, fluent = true)
     final class FunctionBuilder {
 
-        private int parallels = 1;
-        private int subtickParallels = 1;
-        private int batchParallels = 1;
+        private long parallels = 1;
+        private long subtickParallels = 1;
+        private long batchParallels = 1;
         private int addOCs = 0;
         private ContentModifier eutModifier = ContentModifier.IDENTITY;
         private ContentModifier durationModifier = ContentModifier.IDENTITY;
@@ -139,7 +136,7 @@ public interface ModifierFunction {
         private ContentModifier outputModifier = ContentModifier.IDENTITY;
         private ContentModifier tickInputModifier = ContentModifier.IDENTITY;
         private ContentModifier tickOutputModifier = ContentModifier.IDENTITY;
-        private final List<RecipeCondition<?>> addedConditions = new ArrayList<>();
+        private final List<RecipeCondition<?>> addedConditions = new ObjectArrayList<>();
 
         public FunctionBuilder() {}
 
@@ -180,58 +177,39 @@ public interface ModifierFunction {
         public ModifierFunction build() {
             if (parallels == 0) return NULL;
             return recipe -> {
-                var newConditions = new ArrayList<>(recipe.conditions);
-                newConditions.addAll(addedConditions);
-                var copied = new GTRecipe(recipe.recipeType, recipe.id,
+                var conditions = recipe.conditions;
+                if (!addedConditions.isEmpty()) {
+                    conditions = new ObjectArrayList<>(recipe.conditions.size() + addedConditions.size());
+                    conditions.addAll(recipe.conditions);
+                    conditions.addAll(addedConditions);
+                }
+                long power = eutModifier == ContentModifier.IDENTITY ? 0 : RecipeHelper.getRealEUtWithIO(recipe);
+                var copied = recipe.derive(
                         inputModifier.applyContents(recipe.inputs),
                         outputModifier.applyContents(recipe.outputs),
-                        applyAllButEU(tickInputModifier, recipe.tickInputs),
-                        applyAllButEU(tickOutputModifier, recipe.tickOutputs),
-                        new HashMap<>(recipe.inputChanceLogics), new HashMap<>(recipe.outputChanceLogics),
-                        new HashMap<>(recipe.tickInputChanceLogics), new HashMap<>(recipe.tickOutputChanceLogics),
-                        newConditions,
-                        RecipeData.copy(recipe.data), recipe.tier, recipe.duration, recipe.recipeCategory,
-                        recipe.groupColor);
-                copied.parallels = recipe.parallels * parallels;
-                copied.subtickParallels = recipe.subtickParallels * subtickParallels;
+                        tickInputModifier.applyTickContents(recipe.tickInputs,
+                                power > 0 ? eutModifier.apply(power) : null),
+                        tickOutputModifier.applyTickContents(recipe.tickOutputs,
+                                power < 0 ? eutModifier.apply(-power) : null),
+                        conditions);
+                copied.parallels = MathUtils.saturatedMultiplyNonNegative(recipe.parallels, parallels);
+                copied.subtickParallels = MathUtils.saturatedMultiplyNonNegative(recipe.subtickParallels,
+                        subtickParallels);
                 copied.ocLevel = recipe.ocLevel + addOCs;
-                copied.batchParallels = recipe.batchParallels * batchParallels;
-                if (RecipeData.getBoolean(recipe.data, "duration_is_total_cwu")) {
-                    copied.duration = (int) Math.max(1, (recipe.duration * (1f - 0.025f * addOCs)));
+                copied.batchParallels = MathUtils.saturatedMultiplyNonNegative(recipe.batchParallels, batchParallels);
+                long work = RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU);
+                if (work > 0) {
+                    if (addOCs > 0) {
+                        int remaining = Math.max(0, 40 - addOCs);
+                        long reduced = work / 40 * remaining + work % 40 * remaining / 40;
+                        copied.data = RecipeData.putLong(copied.data, CWURecipeCapability.TOTAL_CWU,
+                                Math.max(1, reduced));
+                    }
                 } else {
                     copied.duration = Math.max(1, durationModifier.apply(recipe.duration));
                 }
-                if (eutModifier != ContentModifier.IDENTITY) {
-                    var preEUt = RecipeHelper.getRealEUtWithIO(recipe);
-                    if (preEUt != 0) {
-                        long eut = EURecipeCapability.CAP.copyWithModifier(Math.abs(preEUt), eutModifier);
-                        EURecipeCapability.putEUContent(preEUt > 0 ? copied.tickInputs : copied.tickOutputs, eut);
-                    }
-                }
                 return copied;
             };
-        }
-
-        private static Map<RecipeCapability<?>, List<Content>> applyAllButEU(ContentModifier cm,
-                                                                             Map<RecipeCapability<?>, List<Content>> contents) {
-            if (cm == ContentModifier.IDENTITY) return new HashMap<>(contents);
-            Map<RecipeCapability<?>, List<Content>> copyContents = new HashMap<>();
-            for (var entry : contents.entrySet()) {
-                var cap = entry.getKey();
-                var contentList = entry.getValue();
-                if (contentList != null && !contentList.isEmpty()) {
-                    if (cap == EURecipeCapability.CAP) {
-                        copyContents.put(cap, new ArrayList<>(contentList));
-                        continue;
-                    }
-                    List<Content> contentsCopy = new ArrayList<>();
-                    for (Content content : contentList) {
-                        contentsCopy.add(content.copy(cap, cm));
-                    }
-                    copyContents.put(cap, contentsCopy);
-                }
-            }
-            return copyContents;
         }
     }
 }

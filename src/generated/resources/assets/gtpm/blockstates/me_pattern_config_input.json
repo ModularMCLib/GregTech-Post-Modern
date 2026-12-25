@@ -1,0 +1,28 @@
+{
+    "variants": {
+        "facing=down": {
+            "model": "gtpm:block/machine/me_pattern_config_input",
+            "x": 90
+        },
+        "facing=east": {
+            "model": "gtpm:block/machine/me_pattern_config_input",
+            "y": 90
+        },
+        "facing=north": {
+            "model": "gtpm:block/machine/me_pattern_config_input"
+        },
+        "facing=south": {
+            "model": "gtpm:block/machine/me_pattern_config_input",
+            "y": 180
+        },
+        "facing=up": {
+            "gtpm:z": 180,
+            "model": "gtpm:block/machine/me_pattern_config_input",
+            "x": 270
+        },
+        "facing=west": {
+            "model": "gtpm:block/machine/me_pattern_config_input",
+            "y": 270
+        }
+    }
+}

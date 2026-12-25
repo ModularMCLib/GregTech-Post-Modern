@@ -41,7 +41,8 @@ public class OpticalRoutePath implements IRoutePath<IDataAccessMachine> {
 
     @Nullable
     public IOpticalComputationProvider getComputationHatch() {
-        return getTargetCapability(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, targetPipe.getLevel());
+        var port = getComputationPort(targetPipe.getLevel());
+        return port instanceof IOpticalComputationProvider provider ? provider : null;
     }
 
     @Nullable

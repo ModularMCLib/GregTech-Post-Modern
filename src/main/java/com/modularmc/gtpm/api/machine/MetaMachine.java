@@ -38,6 +38,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.client.model.IBlockEntityRendererBakedModel;
@@ -72,7 +73,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.TickTask;
@@ -212,7 +212,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     @Override
-    public PacketRPCBlockEntity createRPCPacket(byte[] data) {
+    public PacketRPCBlockEntity createRPCPacket(ManagedRPC data) {
         return new PacketRPCBlockEntity(this, data);
     }
 
@@ -1072,11 +1072,6 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     public void onAddFancyInformationTooltip(List<Component> tooltips) {
         getDefinition().appendTooltips(new TipSpec.Context(getDefinition().asStack(), this, GTUtil.isShiftDown()),
                 tooltips);
-        String mainKey = String.format("%s.machine.%s.tooltip", getDefinition().getId().getNamespace(),
-                getDefinition().getId().getPath());
-        if (Language.getInstance().has(mainKey)) {
-            tooltips.addFirst(Component.translatable(mainKey));
-        }
     }
 
     @Override

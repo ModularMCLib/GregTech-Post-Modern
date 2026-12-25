@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlan;
 import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder;
+import com.modularmc.gtpm.api.sync_system.serialization.StreamFieldCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -61,7 +62,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
 
         @Override
         public Codec<StructurePreview> codec(Context<StructurePreview> context) {
-            return FieldCodecs.fromStreamCodec(STREAM_CODEC, ((ItemSyncHolder) context.holder()).getRegistries());
+            return StreamFieldCodec.create(STREAM_CODEC, ((ItemSyncHolder) context.holder()).getRegistries());
         }
 
         @Override
@@ -103,10 +104,6 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
             writeList(buffer, value.materials, Material.STREAM_CODEC);
         }
     };
-
-    static {
-        FieldCodecs.registerStream(StructurePreview.class, STREAM_CODEC);
-    }
 
     /**
      * Projects a canonical XEI plan whose material availability is intentionally unknown.

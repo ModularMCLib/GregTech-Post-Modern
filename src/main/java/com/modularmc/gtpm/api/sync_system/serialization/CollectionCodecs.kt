@@ -1,5 +1,12 @@
 package com.modularmc.gtpm.api.sync_system.serialization
 
+import com.modularmc.gtpm.api.sync_system.TrackedCollection
+import com.modularmc.gtpm.api.sync_system.TrackedIntList
+import com.modularmc.gtpm.api.sync_system.TrackedObject2LongMap
+import com.modularmc.gtpm.api.sync_system.TrackedObjectList
+import com.modularmc.gtpm.api.sync_system.TrackedObjectMap
+import com.modularmc.gtpm.api.sync_system.TrackedObjectSet
+
 import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
@@ -9,7 +16,8 @@ import it.unimi.dsi.fastutil.BigList
 import java.lang.reflect.Type
 import java.lang.reflect.TypeVariable
 import java.util.Optional
-import java.util.concurrent.ConcurrentHashMap
+
+import java.lang.reflect.Array as ReflectArray
 
 /**
  * Builds collection codecs from declared generic contracts and collection-specific factory tables.
@@ -18,8 +26,6 @@ import java.util.concurrent.ConcurrentHashMap
 object CollectionCodecs {
 
 	class Construction @JvmOverloads constructor(val create: () -> Any, val finish: (Any) -> Any = { it })
-
-	private val factories = ConcurrentHashMap<Class<*>, (Type, Any?) -> Construction>()
 
 	@JvmStatic
 	fun isContainer(type: Type): Boolean = Types.raw(type)?.let {
@@ -125,10 +131,23 @@ object CollectionCodecs {
 		}
 	}
 
+	internal fun isReadOnly(current: Any): Boolean = JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)
+
 	/** Applies detached decoded contents while preserving the existing container's policies and references. */
 	@JvmStatic
 	fun update(current: Any, decoded: Any): Boolean {
-		if (JavaCollections.isReadOnly(current) || FastutilCollections.isReadOnly(current) || KotlinCollections.isReadOnly(current)) return false
+		if (current.javaClass.isArray) {
+			val size = ReflectArray.getLength(current)
+			if (size != ReflectArray.getLength(decoded)) return false
+			System.arraycopy(decoded, 0, current, 0, size)
+			return true
+		}
+		if (current is TrackedCollection) {
+			// Replacing a whole field is one change, even for a table with thousands of keys.
+			current.writes.cleared()
+			return update(current.data, decoded)
+		}
+		if (isReadOnly(current)) return false
 		if (JavaCollections.isFixedSize(current)) {
 			@Suppress("UNCHECKED_CAST")
 			val target = current as MutableList<Any?>
@@ -167,9 +186,18 @@ object CollectionCodecs {
 		return construction.finish(copy)
 	}
 
-	private fun construction(type: Type, current: Any?): Construction {
-		val declared = requireNotNull(Types.raw(type))
-		(current?.javaClass?.let(factories::get) ?: factories[declared])?.let { return it(type, current) }
+	internal fun construction(type: Type, current: Any?): Construction {
+		if (current is TrackedCollection) return construction(type, current.data)
+		// A full network decode has no existing instance to supply the backing collection.
+		if (current == null) {
+			when (Types.raw(type)) {
+				TrackedObjectList::class.java -> return Construction({ TrackedObjectList<Any?>() })
+				TrackedIntList::class.java -> return Construction(::TrackedIntList)
+				TrackedObjectSet::class.java -> return Construction({ TrackedObjectSet<Any?>() })
+				TrackedObjectMap::class.java -> return Construction({ TrackedObjectMap<Any?, Any?>() })
+				TrackedObject2LongMap::class.java -> return Construction({ TrackedObject2LongMap<Any?>() })
+			}
+		}
 		return FastutilCollections.construction(type, current)
 			?: KotlinCollections.construction(type, current)
 			?: JavaCollections.construction(type, current)

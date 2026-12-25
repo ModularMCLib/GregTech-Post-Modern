@@ -28,7 +28,7 @@ sealed interface PartPredicate : StructurePredicate {
 				if (limits == RestrictedPredicate.Limits.EMPTY) selection else CountedPartPredicate(selection, limits.restrict(selection))
 			}
 		}
-		private val GROUP_CODEC: MapCodec<PartGroupPredicate> = ENTRY_CODEC.codec().listOf().fieldOf("parts").xmap(
+		private val GROUP_CODEC: MapCodec<PartGroupPredicate> = ENTRY_CODEC.codec().listOf(1, Int.MAX_VALUE).fieldOf("parts").xmap(
 			{ PartGroupPredicate(ObjectImmutableList(it)) },
 			PartGroupPredicate::parts,
 		)

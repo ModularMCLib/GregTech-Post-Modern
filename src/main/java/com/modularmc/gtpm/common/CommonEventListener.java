@@ -18,6 +18,7 @@ import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEnderRegistry;
 import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
 import com.modularmc.gtpm.api.multiblock.scheduling.FormationExecutors;
 import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.api.sync_system.SyncChanges;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.client.TooltipsHandler;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
@@ -37,7 +38,8 @@ import com.modularmc.gtpm.common.item.armor.QuarkTechSuite;
 import com.modularmc.gtpm.common.item.behavior.ToggleEnergyConsumerBehavior;
 import com.modularmc.gtpm.common.item.datacomponents.FormatStringList;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
-import com.modularmc.gtpm.common.network.packets.SPacketMachineSyncToClient;
+import com.modularmc.gtpm.common.network.MachineObservers;
+import com.modularmc.gtpm.common.network.MachineSyncBatch;
 import com.modularmc.gtpm.common.network.packets.SPacketSendWorldID;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketAddHazardZone;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketRemoveHazardZone;
@@ -59,6 +61,8 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,7 +79,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -86,9 +92,11 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -259,6 +267,12 @@ public class CommonEventListener {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void syncFields(ServerTickEvent.Post event) {
+        SyncChanges.flush();
+        MachineSyncBatch.flush();
+    }
+
     @SubscribeEvent
     public static void multiblockTick(ServerTickEvent.Post event) {
         ObjectArrayList<ServerLevel> levels = new ObjectArrayList<>();
@@ -279,8 +293,24 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
+    public static void onChunkSaved(ChunkDataEvent.Save event) {
+        var source = event.getChunk();
+        if (source instanceof ImposterProtoChunk proto) source = proto.getWrapped();
+        if (!(source instanceof LevelChunk chunk)) return;
+        var entities = chunk.getBlockEntities();
+        if (entities.isEmpty()) return;
+        for (var entry : event.getData().getList("block_entities", Tag.TAG_COMPOUND)) {
+            var tag = (CompoundTag) entry;
+            if (entities.get(BlockEntity.getPosFromTag(tag)) instanceof ManagedSyncBlockEntity machine) {
+                machine.rememberStoredContents(tag);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void multiblockChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
+            ManagedSyncBlockEntity.checkStoredContents(chunk);
             MultiblockWorldSavedData.getOrCreate(level).clearChunkIndex(chunk);
         }
     }
@@ -315,6 +345,7 @@ public class CommonEventListener {
 
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
+        MachineSyncBatch.clear();
         FormationExecutors.release(event.getServer());
         ServerCache.instance.clear();
         VirtualEnderRegistry.release();
@@ -452,7 +483,16 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
+    public static void onMachineMenuChange(PlayerContainerEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            MachineObservers.clear();
+            if (event instanceof PlayerContainerEvent.Close) MachineSyncBatch.closeMenu(player, event.getContainer());
+        }
+    }
+
+    @SubscribeEvent
     public static void onChunkSent(ChunkWatchEvent.Sent event) {
+        MachineObservers.clear();
         ServerPlayer player = event.getPlayer();
         ServerLevel level = event.getLevel();
         for (var blockEntity : event.getChunk().getBlockEntities().values()) {
@@ -465,13 +505,13 @@ public class CommonEventListener {
             if (data.isEmpty()) {
                 continue;
             }
-            PacketDistributor.sendToPlayer(player,
-                    new SPacketMachineSyncToClient(syncBlockEntity.getBlockPos(), data, true));
+            MachineSyncBatch.enqueue(player, syncBlockEntity, data, true);
         }
     }
 
     @SubscribeEvent
     public static void onChunkUnWatch(ChunkWatchEvent.UnWatch event) {
+        MachineSyncBatch.unwatch(event.getPlayer(), event.getLevel(), event.getPos());
         ChunkPos pos = event.getPos();
         ServerPlayer player = event.getPlayer();
         var data = EnvironmentalHazardSavedData.getOrCreate(event.getLevel());

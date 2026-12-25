@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.machine.trait;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
@@ -50,7 +49,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
     @Override
     public void findAndHandleRecipe() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            lastRecipe = null;
+            first.clearRecipe();
             var data = BedrockOreVeinSavedData.getOrCreate(serverLevel);
             if (veinMaterials == null) {
                 this.veinMaterials = data.getOreInChunk(getChunkX(), getChunkZ());
@@ -94,7 +93,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
             }
             var recipe = GTRecipeBuilder.ofRaw()
                     .duration(MAX_PROGRESS)
-                    .EUt(GTValues.VA[getMachine().getEnergyTier()])
+                    .EUt(GTValues.VA[getMachine().getMiningTier()])
                     .outputItems(stack)
                     .build();
             if (RecipeHelper.matchContents(getMachine(), recipe).isSuccess()) {
@@ -116,7 +115,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
             produced *= BedrockOreMinerMachine.getRigMultiplier(getMachine().getTier());
 
             // Overclocks produce 50% more ore
-            if (isOverclocked()) {
+            if (getMachine().isMiningBoosted()) {
                 produced = produced * 3 / 2;
             }
             return produced;
@@ -134,10 +133,7 @@ public class BedrockOreMinerLogic extends RecipeLogic {
 
     @Override
     public void onRecipeFinish() {
-        getMachine().afterWorking();
-        if (lastRecipe != null) {
-            RecipeHelper.handleRecipeIO(getMachine(), lastRecipe, IO.OUT, this.chanceCaches);
-        }
+        if (!finishDelivery()) return;
         depleteVein();
         // try it again
         var match = getOreMinerRecipe();
@@ -153,23 +149,16 @@ public class BedrockOreMinerLogic extends RecipeLogic {
         } else {
             setStatus(Status.IDLE);
         }
-        progress = 0;
-        duration = 0;
+        first.clearProgress();
     }
 
     protected void depleteVein() {
         if (getMachine().getLevel() instanceof ServerLevel serverLevel) {
-            int chance = BedrockOreMinerMachine.getDepletionChance(getMachine().getTier());
             var data = BedrockOreVeinSavedData.getOrCreate(serverLevel);
-            // chance to deplete based on the rig
-            if (chance == 1 || GTValues.RNG.nextInt(chance) == 0) {
+            if (getMachine().shouldDepleteVein()) {
                 data.depleteVein(getChunkX(), getChunkZ(), 0, false);
             }
         }
-    }
-
-    protected boolean isOverclocked() {
-        return getMachine().getEnergyTier() > getMachine().getTier();
     }
 
     private int getChunkX() {

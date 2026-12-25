@@ -150,7 +150,7 @@ public interface IMaintenanceMachine extends IMultiPart {
             }
             var durationMultiplier = getDurationMultiplier();
             if (durationMultiplier != 1) {
-                recipe = recipe.copy();
+                recipe = recipe.derive();
                 recipe.duration = (int) (recipe.duration * durationMultiplier);
             }
         }

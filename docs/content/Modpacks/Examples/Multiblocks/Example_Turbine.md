@@ -21,7 +21,7 @@ title: "Turbine 示例"
             .machine((holder) => new $LargeTurbineMachine(holder, GTValues.LuV)) // The value shows one rotor holder tier above the recommended minimum rotor holder. The tier of rotor holder provides a boost based on the efficiency stat.
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeTypes("gas_turbine")
-            .recipeModifiers([GTRecipeModifiers.OC_NON_PERFECT_SUBTICK, GTRecipeModifiers.BATCH_MODE, (machine, recipe) => $LargeTurbineMachine.recipeModifier(machine, recipe)])
+            .recipeModifier((machine, recipe) => $LargeTurbineMachine.recipeModifier(machine, recipe), true)
             .appearanceBlock(GTBlocks.CASING_STAINLESS_TURBINE)
             .pattern(definition => FactoryBlockPattern.start()
                     .aisle("BBBBBBB", "BBBCBBB", "BBBDBBB", "BBBCBBB", "BBBBBBB")
@@ -53,7 +53,7 @@ title: "Turbine 示例"
             .multiblock("hyper_gas_turbine", (holder) -> new LargeTurbineMachine(holder, GTValues.LuV)) // The value shows one rotor holder tier above the recommended minimum rotor holder. The tier of rotor holder provides a boost based on the efficiency stat.
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.GAS_TURBINE_FUELS)
-            .recipeModifiers(GTRecipeModifiers.OC_NON_PERFECT_SUBTICK, GTRecipeModifiers.BATCH_MODE, LargeTurbineMachine::recipeModifier)
+            .recipeModifier(LargeTurbineMachine::recipeModifier, true)
             .appearanceBlock(GTBlocks.CASING_STAINLESS_TURBINE)
             .pattern(definition -> FactoryBlockPattern.start()
                 .aisle("BBBBBBB", "BBBCBBB", "BBBDBBB", "BBBCBBB", "BBBBBBB")

@@ -2,12 +2,15 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.style.LayoutStyle;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -77,13 +80,27 @@ public class GTLabelElement extends Label {
 
     @Override
     public GTLabelElement textStyle(Consumer<TextStyle> style) {
-        super.textStyle(style);
+        super.textStyle(textStyle -> {
+            style.accept(textStyle);
+            // Legacy machine and cover labels use vanilla inventory gray on the window surface.
+            Integer color = textStyle.getInline(PropertyRegistry.TEXT_COLOR);
+            if (color != null && (color == 0x404040 || color == 0xFF404040)) {
+                textStyle.setInline(PropertyRegistry.TEXT_COLOR, null);
+                usePaletteTextColor();
+            }
+        });
         return this;
     }
 
     @Override
     public GTLabelElement layout(Consumer<LayoutStyle> layout) {
         super.layout(layout);
+        return this;
+    }
+
+    /** Apply the selected palette without overriding a label's explicit status color. */
+    public GTLabelElement usePaletteTextColor() {
+        getTextStyle().set(StyleOrigin.USER, PropertyRegistry.TEXT_COLOR, MachineUIStyles.palette().textColor());
         return this;
     }
 

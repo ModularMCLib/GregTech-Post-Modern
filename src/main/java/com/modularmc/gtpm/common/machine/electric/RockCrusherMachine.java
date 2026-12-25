@@ -6,8 +6,8 @@ import com.modularmc.gtpm.common.data.machines.GTMachineUtils;
 
 public class RockCrusherMachine extends SimpleTieredMachine {
 
-    public RockCrusherMachine(BlockEntityCreationInfo info, int tier) {
-        super(info, tier, GTMachineUtils.defaultTankSizeFunction);
+    public RockCrusherMachine(BlockEntityCreationInfo info) {
+        super(info, GTMachineUtils.defaultTankSizeFunction);
         environmentalExplosionTrait.setEnableEnvironmentalExplosions(false);
     }
 }

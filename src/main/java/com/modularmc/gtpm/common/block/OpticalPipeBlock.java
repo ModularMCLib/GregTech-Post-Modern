@@ -62,34 +62,16 @@ public class OpticalPipeBlock extends PipeBlock<OpticalPipeType, OpticalPipeProp
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlock(GTCapability.CAPABILITY_DATA_ACCESS, (level, pos, state, blockEntity, side) -> {
-            if (blockEntity instanceof OpticalPipeBlockEntity opticalPipeBlockEntity) {
-                if (level.isClientSide) {
-                    return opticalPipeBlockEntity.getClientDataHandler();
-                }
-                if (opticalPipeBlockEntity.getHandlers().isEmpty()) {
-                    opticalPipeBlockEntity.initHandlers();
-                }
-                opticalPipeBlockEntity.checkNetwork();
-                return opticalPipeBlockEntity.getHandlers().getOrDefault(side,
-                        opticalPipeBlockEntity.getDefaultHandler());
-            }
-            return null;
-        }, this);
-        event.registerBlock(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, (level, pos, state, blockEntity, side) -> {
-            if (blockEntity instanceof OpticalPipeBlockEntity opticalPipeBlockEntity) {
-                if (level.isClientSide) {
-                    return opticalPipeBlockEntity.getClientComputationHandler();
-                }
-                if (opticalPipeBlockEntity.getHandlers().isEmpty()) {
-                    opticalPipeBlockEntity.initHandlers();
-                }
-                opticalPipeBlockEntity.checkNetwork();
-                return opticalPipeBlockEntity.getHandlers().getOrDefault(side,
-                        opticalPipeBlockEntity.getDefaultHandler());
-            }
-            return null;
-        }, this);
+        event.registerBlock(GTCapability.CAPABILITY_DATA_ACCESS,
+                (level, pos, state, blockEntity,
+                 side) -> side != null && blockEntity instanceof OpticalPipeBlockEntity pipe ? pipe.handler(side) :
+                         null,
+                this);
+        event.registerBlock(GTCapability.CAPABILITY_COMPUTATION_PROVIDER,
+                (level, pos, state, blockEntity,
+                 side) -> side != null && blockEntity instanceof OpticalPipeBlockEntity pipe ? pipe.handler(side) :
+                         null,
+                this);
         event.registerBlock(GTCapability.CAPABILITY_COVERABLE, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof PipeBlockEntity<?, ?> pipe) {
                 return pipe.getCoverContainer();
@@ -155,9 +137,6 @@ public class OpticalPipeBlock extends PipeBlock<OpticalPipeType, OpticalPipeProp
     public boolean canPipeConnectToBlock(IPipeNode<OpticalPipeType, OpticalPipeProperties> selfTile, Direction side,
                                          Level level, BlockPos pos) {
         if (level.getCapability(GTCapability.CAPABILITY_DATA_ACCESS, pos, side.getOpposite()) != null) return true;
-        if (level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PROVIDER, pos, side.getOpposite()) != null) {
-            return true;
-        }
         var computationPort = level.getCapability(GTCapability.CAPABILITY_COMPUTATION_PORT, pos, side.getOpposite());
         return computationPort != null && computationPort.getComputationPortPolicy().acceptsOptical();
     }

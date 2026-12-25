@@ -21,6 +21,8 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.experimental.Tolerate;
@@ -37,13 +39,13 @@ public class MultiblockMachineBuilder<DEFINITION extends MultiblockMachineDefini
         TYPE extends MultiblockMachineBuilder<DEFINITION, TYPE>> extends MachineBuilder<DEFINITION, TYPE> {
 
     private boolean generator;
-    private final Map<String, Function<MultiblockMachineDefinition, MultiBlockPattern>> patternFactories = new LinkedHashMap<>();
-    private final Map<String, List<String>> structureDependencies = new LinkedHashMap<>();
+    private final Object2ObjectArrayMap<String, Function<MultiblockMachineDefinition, MultiBlockPattern>> patternFactories = new Object2ObjectArrayMap<>();
+    private final Object2ObjectArrayMap<String, List<String>> structureDependencies = new Object2ObjectArrayMap<>();
     /**
      * Set this to false only if your multiblock is set up such that it could have a wall-shared controller.
      */
     private boolean allowFlip = true;
-    private final List<Supplier<ItemStack[]>> recoveryItems = new ArrayList<>();
+    private final List<Supplier<ItemStack[]>> recoveryItems = new ObjectArrayList<>();
     private Function<MultiblockControllerMachine, Comparator<IMultiPart>> partSorter = (c) -> (a, b) -> 0;
     private @Nullable TriFunction<MultiblockControllerMachine, IMultiPart, Direction, BlockState> partAppearance;
     @Getter

@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.machine.fancyconfigurator;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.cover.CoverBehavior;
-import com.modularmc.gtpm.api.gui.ColorPattern;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
@@ -13,7 +12,10 @@ import com.modularmc.gtpm.api.gui.factory.CoverUIHelper;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyUIProvider;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.DirectionalAutoOutputMachine;
@@ -112,28 +114,19 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
     private static final int CONTROL_GAP = 1;
     private static final int CONTROL_ROW_GAP = 3;
     private static final int CONTROL_GROUP_WIDTH = CONTROL_SIZE * 2 + CONTROL_GAP;
-    private static final int ITEM_COLOR = 0xffff6e0f;
-    private static final int FLUID_COLOR = 0xff00b4ff;
-
-    private static final IGuiTexture ITEM_MODE_OFF = GuiTextures.group(
-            GuiTextures.VANILLA_BUTTON,
-            GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 0, 1, 1 / 3f));
-    private static final IGuiTexture ITEM_MODE_OUTPUT = GuiTextures.group(
-            GuiTextures.VANILLA_BUTTON,
-            GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 1 / 3f, 1, 1 / 3f));
-    private static final IGuiTexture ITEM_MODE_AUTO = GuiTextures.group(
-            GuiTextures.VANILLA_BUTTON,
-            GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 2 / 3f, 1, 1 / 3f));
-    private static final IGuiTexture FLUID_MODE_OFF = GuiTextures.group(
-            GuiTextures.VANILLA_BUTTON,
-            GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 0, 1, 1 / 3f));
-    private static final IGuiTexture FLUID_MODE_OUTPUT = GuiTextures.group(
-            GuiTextures.VANILLA_BUTTON,
-            GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 1 / 3f, 1, 1 / 3f));
-    private static final IGuiTexture FLUID_MODE_AUTO = GuiTextures.group(
-            GuiTextures.VANILLA_BUTTON,
-            GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 2 / 3f, 1, 1 / 3f));
-    private static final IGuiTexture COVER_CONFIG_TEXTURE = GuiTextures.group(GuiTextures.IO_CONFIG_COVER_SETTINGS);
+    private static final IGuiTexture SETTINGS_ICON = new ResourceTexture(Sprite.SETTINGS);
+    private static final IGuiTexture ITEM_MODE_OFF = GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 0, 1,
+            1 / 3f);
+    private static final IGuiTexture ITEM_MODE_OUTPUT = GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 1 / 3f,
+            1, 1 / 3f);
+    private static final IGuiTexture ITEM_MODE_AUTO = GuiTextures.IO_CONFIG_ITEM_MODES_BUTTON.getSubTexture(0, 2 / 3f,
+            1, 1 / 3f);
+    private static final IGuiTexture FLUID_MODE_OFF = GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 0, 1,
+            1 / 3f);
+    private static final IGuiTexture FLUID_MODE_OUTPUT = GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0,
+            1 / 3f, 1, 1 / 3f);
+    private static final IGuiTexture FLUID_MODE_AUTO = GuiTextures.IO_CONFIG_FLUID_MODES_BUTTON.getSubTexture(0, 2 / 3f,
+            1, 1 / 3f);
 
     private final MetaMachine machine;
     private final Player player;
@@ -176,11 +169,12 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         int sceneWidth = pageWidth - 2 * SCENE_MARGIN;
         int sceneHeight = pageHeight - 2 * SCENE_MARGIN;
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, pageWidth, pageHeight);
-        root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
+        UITemplate.setBackgroundTexture(root, GuiTextures.BACKGROUND_INVERSE);
 
         UIElement sceneContainer = UITemplate.setBounds(new UIElement(), SCENE_MARGIN, SCENE_MARGIN,
                 sceneWidth, sceneHeight);
-        sceneContainer.style(style -> style.backgroundTexture(ColorPattern.BLACK.rectTexture()));
+        UITemplate.setBackgroundTexture(sceneContainer,
+                GuiTextures.colorRect(MachineUIStyles.palette().sceneBackground()));
         root.addChild(sceneContainer);
 
         if (supportsItemOutput()) {
@@ -207,7 +201,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
 
     @Override
     public IGuiTexture getTabIcon() {
-        return GuiTextures.TOOL_COVER_SETTINGS;
+        return SETTINGS_ICON;
     }
 
     @Override
@@ -402,7 +396,8 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         }
 
         private void refreshState() {
-            setButtonTexture(getItemModeTexture());
+            var icon = getItemModeTexture();
+            setButtonIcon(icon, icon == ITEM_MODE_AUTO);
             List<Component> tooltips = getItemModeTooltips();
             style(style -> style.tooltips(tooltips.toArray(Component[]::new)));
         }
@@ -424,7 +419,8 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         }
 
         private void refreshState() {
-            setButtonTexture(getFluidModeTexture());
+            var icon = getFluidModeTexture();
+            setButtonIcon(icon, icon == FLUID_MODE_AUTO);
             List<Component> tooltips = getFluidModeTooltips();
             style(style -> style.tooltips(tooltips.toArray(Component[]::new)));
         }
@@ -435,7 +431,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         private ItemAutoOutputLabel(int sceneWidth) {
             super(SCENE_MARGIN, SCENE_MARGIN, sceneWidth / 2, 9,
                     Component.translatable("gtpm.gui.auto_output.name"));
-            setTextColor(ITEM_COLOR);
+            setTextColor(MachineUIStyles.palette().itemLabel());
             setTextShadow(false);
             setAllowHitTest(false);
             refreshVisibility();
@@ -457,7 +453,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         private FluidAutoOutputLabel(int sceneWidth) {
             super(SCENE_MARGIN + sceneWidth / 2, SCENE_MARGIN, sceneWidth / 2, 9,
                     Component.translatable("gtpm.gui.auto_output.name"));
-            setTextColor(FLUID_COLOR);
+            setTextColor(MachineUIStyles.palette().fluidLabel());
             setTextShadow(false);
             setTextAlignHorizontal(Horizontal.RIGHT);
             setAllowHitTest(false);
@@ -479,7 +475,7 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
     private final class CoverControls extends UIElement {
 
         private final GTButtonElement configure = new GTButtonElement(0, 0, CONTROL_SIZE, CONTROL_SIZE,
-                COVER_CONFIG_TEXTURE, CombinedDirectionalFancyConfigurator.this::onCoverConfigClick).noText();
+                GuiTextures.BUTTON, CombinedDirectionalFancyConfigurator.this::onCoverConfigClick).noText();
         private final GTItemSlotElement slot = new GTItemSlotElement();
 
         private CoverControls() {
@@ -503,6 +499,9 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
         private void refreshState() {
             CoverBehavior cover = getSelectedCover();
             boolean configurable = cover != null && CoverUIHelper.canOpen(cover, player);
+            configure.setButtonIcon(GuiTextures.IO_CONFIG_COVER_SETTINGS,
+                    configurable && player.containerMenu instanceof GTMachineUIContainerMenu menu &&
+                            menu.getDirectionalCover() != null);
             configure.setVisible(configurable);
             configure.setActive(configurable);
             slot.setVisible(selectedSide != null);

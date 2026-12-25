@@ -3,15 +3,20 @@ package com.modularmc.gtpm.api.gui.element;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
+import com.lowdragmc.lowdraglib2.gui.ui.Style;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement.TextStyle;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.ui.style.LayoutStyle;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
@@ -21,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -36,12 +42,24 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-button", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTButtonElement extends Button {
 
+    private static final IGuiTexture HOVER = new ResourceBorderTexture(Sprite.BUTTON_HOVER, 16, 5);
+    private static final IGuiTexture DOWN = new ResourceBorderTexture(Sprite.BUTTON_DOWN, 16, 5);
+    private static final IGuiTexture SELECTED = new ResourceBorderTexture(Sprite.SELECTED, 16, 5);
+    private static final IGuiTexture SELECTED_HOVER = new ResourceBorderTexture(Sprite.SELECTED_HOVER, 16, 5);
+    private static final IGuiTexture SELECTED_DOWN = new ResourceBorderTexture(Sprite.SELECTED_DOWN, 16, 5);
+    private IGuiTexture icon = IGuiTexture.EMPTY;
+    private boolean standardButton;
+    private boolean selected;
+
     @Nullable
     private UIEventListener clickHandler;
 
-    public GTButtonElement() {}
+    public GTButtonElement() {
+        setButtonTexture(GuiTextures.BUTTON);
+    }
 
     public GTButtonElement(int x, int y, int width, int height) {
+        this();
         UITemplate.setBounds(this, x, y, width, height);
     }
 
@@ -53,18 +71,59 @@ public class GTButtonElement extends Button {
     }
 
     public GTButtonElement setButtonTexture(IGuiTexture texture) {
-        buttonStyle(style -> style
-                .baseTexture(texture)
-                .hoverTexture(texture)
-                .pressedTexture(texture));
+        if (texture == GuiTextures.BUTTON || texture == GuiTextures.VANILLA_BUTTON) {
+            return setButtonIcon(IGuiTexture.EMPTY, false);
+        }
+        return setButtonTextures(texture, texture, texture);
+    }
+
+    /** Applies an icon to a button with custom state textures. */
+    public void setIcon(IGuiTexture icon) {
+        this.icon = icon;
+    }
+
+    /** Changes the artwork without moving the button or its pointer target. */
+    public GTButtonElement setButtonIcon(IGuiTexture icon, boolean selected) {
+        this.icon = icon;
+        if (standardButton && this.selected == selected) return this;
+        standardButton = true;
+        this.selected = selected;
+        Style.pipeline(StyleOrigin.USER, getButtonStyle(),
+                style -> style.baseTexture(selected ? SELECTED : GuiTextures.BUTTON)
+                        .hoverTexture(selected ? SELECTED_HOVER : HOVER)
+                        .pressedTexture(selected ? SELECTED_DOWN : DOWN));
+        Style.pipeline(StyleOrigin.USER, text.getTextStyle(), style -> style
+                .textColor(selected ? -1 : MachineUIStyles.palette().textColor()).textShadow(false));
         return this;
     }
 
-    static GTButtonElement numericStep(int x, int width, int height, String sign, LongSupplier step,
-                                       Consumer<UIEvent> onClick) {
+    protected final int faceOffset() {
+        // LDLib resets pointer state on release and leave. A selected face stays recessed.
+        if (!standardButton) return 0;
+        return MachineUIStyles.style().buttonOffset(selected || (getState() == State.PRESSED && isActive()));
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void drawBackgroundAdditional(GUIContext context) {
+        super.drawBackgroundAdditional(context);
+        if (icon == IGuiTexture.EMPTY) return;
+        float w = getSizeWidth();
+        float h = getSizeHeight();
+        int size = Math.min(w >= 25 ? 17 : 16, (int) Math.min(w - 4, h - 7));
+        if (size <= 0) return;
+        context.drawTexture(icon, getPositionX() + Math.round((w - size) / 2),
+                getPositionY() + (int) ((h - size) / 2) + faceOffset(), size, size);
+    }
+
+    /** Creates a step button whose label and click action share the current numeric input step. */
+    @ApiStatus.Internal
+    public static GTButtonElement numericStep(int x, int width, int height, String sign, LongSupplier step,
+                                              Consumer<UIEvent> onClick) {
         GTButtonElement button = new GTButtonElement(x, 0, width, height, GuiTextures.VANILLA_BUTTON, onClick) {
 
-            private final TextTexture label = GuiTextures.text("").setColor(0x404040).setDropShadow(false);
+            private final TextTexture label = GuiTextures.text("").setColor(MachineUIStyles.palette().textColor())
+                    .setDropShadow(false);
             private long displayedStep;
 
             @Override
@@ -79,7 +138,8 @@ public class GTButtonElement extends Button {
                     label.updateText(text)
                             .scale(available / Math.max(available, Minecraft.getInstance().font.width(text)));
                 }
-                context.drawTexture(label, getPositionX(), getPositionY(), getSizeWidth(), getSizeHeight());
+                context.drawTexture(label, getPositionX(), getPositionY() + faceOffset(), getSizeWidth(),
+                        getSizeHeight());
             }
         };
         button.noText();
@@ -89,7 +149,10 @@ public class GTButtonElement extends Button {
 
     public GTButtonElement setButtonTextures(IGuiTexture baseTexture, IGuiTexture hoverTexture,
                                              IGuiTexture pressedTexture) {
-        buttonStyle(style -> style
+        standardButton = false;
+        selected = false;
+        icon = IGuiTexture.EMPTY;
+        Style.pipeline(StyleOrigin.USER, getButtonStyle(), style -> style
                 .baseTexture(baseTexture)
                 .hoverTexture(hoverTexture)
                 .pressedTexture(pressedTexture));

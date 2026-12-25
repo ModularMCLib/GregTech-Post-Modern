@@ -3,9 +3,9 @@ package com.modularmc.gtpm.integration.jade.provider;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
+import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
@@ -34,19 +34,21 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
     protected CompoundTag write(MetaMachine machine) {
         var data = new CompoundTag();
         if (machine instanceof ParallelHatchPartMachine parallelHatch) {
-            data.putInt("parallel", parallelHatch.getCurrentParallel());
-        } else if (machine instanceof MultiblockControllerMachine controller) {
-            if (controller instanceof IRecipeLogicMachine rlm &&
-                    rlm.getWorkLogic().isActive() &&
-                    rlm.getRecipeLogic().getLastRecipe() != null) {
-                data.putInt("parallel", rlm.getRecipeLogic().getLastRecipe().parallels);
-                data.putInt("batch", rlm.getRecipeLogic().getLastRecipe().batchParallels);
-                data.putInt("subtickParallel", rlm.getRecipeLogic().getLastRecipe().subtickParallels);
-                data.putBoolean("exact", true);
+            data.putLong("parallel", parallelHatch.getCurrentParallel());
+        } else if (machine instanceof IRecipeLogicMachine host) {
+            var logic = host.getRecipeLogic();
+            var recipe = logic.getLastRecipe();
+            if (host.getWorkLogic().isActive() && recipe != null) {
+                if (logic.hasMultipleThreads()) return data;
+                if (recipe.parallels > 1 || recipe.batchParallels > 1 || recipe.subtickParallels > 1) {
+                    data.putLong("parallel", recipe.parallels);
+                    data.putLong("batch", recipe.batchParallels);
+                    data.putLong("subtickParallel", recipe.subtickParallels);
+                    data.putBoolean("exact", true);
+                }
             } else {
-                controller.getParallelHatch()
-                        .ifPresent(parallelHatch -> data.putInt("parallel",
-                                parallelHatch.getCurrentParallel()));
+                long limit = host.getConfiguredParallelLimit();
+                if (limit > 1) data.putLong("parallel", limit);
             }
         }
         return data;
@@ -56,15 +58,17 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (data.contains("parallel")) {
-            int parallel = data.getInt("parallel");
-            if (!data.getBoolean("exact") && parallel > 1) {
+            long parallel = data.getLong("parallel");
+            if (!data.getBoolean("exact")) {
+                if (parallel <= 1) return;
                 Component parallels = Component.literal(NumberUtils.formatGrouped(parallel))
                         .withStyle(ChatFormatting.DARK_PURPLE);
                 tooltip.add(Component.translatable("gtpm.multiblock.parallel", parallels));
             } else {
-                int batch = data.getInt("batch");
-                int subtickParallel = data.getInt("subtickParallel");
-                int totalRuns = parallel * batch * subtickParallel;
+                long batch = data.getLong("batch");
+                long subtickParallel = data.getLong("subtickParallel");
+                long totalRuns = MathUtils.saturatedMultiplyNonNegative(
+                        MathUtils.saturatedMultiplyNonNegative(parallel, batch), subtickParallel);
                 if (totalRuns == 1) return;
                 Component runs = Component.literal(NumberUtils.formatGrouped(totalRuns))
                         .withStyle(ChatFormatting.DARK_PURPLE);

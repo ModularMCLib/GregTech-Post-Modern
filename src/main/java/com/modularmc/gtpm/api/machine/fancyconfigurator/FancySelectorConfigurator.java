@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.machine.fancyconfigurator;
 
-import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.SelectableEnum;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
@@ -54,11 +53,11 @@ public class FancySelectorConfigurator<T extends Enum<T> & SelectableEnum>
     }
 
     /**
-     * Returns the button and enum icon for the current value.
+     * The panel draws the button face around the current enum icon.
      */
     @Override
     public IGuiTexture getIcon(State state) {
-        return GuiTextures.group(GuiTextures.VANILLA_BUTTON, currentValue().getIcon());
+        return currentValue().getIcon();
     }
 
     /**

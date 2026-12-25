@@ -25,11 +25,6 @@
 						{
 							"ability": "maintenance",
 							"count": 1
-						},
-						{
-							"ability": "parallel_hatch",
-							"max": 1,
-							"preview": 1
 						}
 					]
 				}

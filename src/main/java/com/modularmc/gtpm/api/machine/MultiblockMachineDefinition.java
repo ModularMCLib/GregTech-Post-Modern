@@ -11,14 +11,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.apache.commons.lang3.function.TriFunction;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -29,9 +35,13 @@ public class MultiblockMachineDefinition extends MachineDefinition {
     @Getter
     @Setter
     private boolean generator;
-    private final Map<String, Function<MultiblockMachineDefinition, MultiBlockPattern>> patternFactories = new LinkedHashMap<>();
-    private final Map<String, MultiBlockPattern> patterns = new LinkedHashMap<>();
-    private Map<String, List<String>> structureDependencies = Map.of();
+    // Freeze registration order before the reload workers start. Only an individual pattern can change later.
+    private final Object2ObjectArrayMap<String, PatternFactory> patternFactories = new Object2ObjectArrayMap<>(1);
+    @Getter
+    private final Set<String> structureNames = Collections.unmodifiableSet(patternFactories.keySet());
+    @Getter
+    private List<String> structureOrder = List.of();
+    private Object2ObjectMap<String, List<String>> structureDependencies = Object2ObjectMaps.emptyMap();
     /**
      * Set this to false only if your multiblock is set up such that it could have a wall-shared controller.
      */
@@ -61,43 +71,40 @@ public class MultiblockMachineDefinition extends MachineDefinition {
 
     public void setPatternFactory(String structureName,
                                   Function<MultiblockMachineDefinition, MultiBlockPattern> patternFactory) {
-        this.patternFactories.put(structureName, patternFactory);
+        if (patternFactories.put(structureName, new PatternFactory(patternFactory)) == null) {
+            structureOrder = buildStructureOrder();
+        }
         StructurePatternRegistry.registerJavaDefinition(this, structureName);
     }
 
+    @RequiredArgsConstructor
+    private static final class PatternFactory {
+
+        private final Function<MultiblockMachineDefinition, MultiBlockPattern> factory;
+        private final AtomicReference<@Nullable MultiBlockPattern> published = new AtomicReference<>();
+    }
+
     public MultiBlockPattern getPattern(String structureName) {
-        requirePatternFactory(structureName);
-        synchronized (this.patterns) {
-            MultiBlockPattern pattern = this.patterns.get(structureName);
-            if (pattern != null) return pattern;
-        }
-        MultiBlockPattern resolved = StructurePatternRegistry.resolvePattern(this, structureName);
-        synchronized (this.patterns) {
-            MultiBlockPattern existing = this.patterns.putIfAbsent(structureName, resolved);
-            return existing == null ? resolved : existing;
-        }
+        var published = requirePatternFactory(structureName).published;
+        var cached = published.get();
+        if (cached != null) return cached;
+        var resolved = StructurePatternRegistry.resolvePattern(this, structureName);
+        // An asynchronous reload that finished while we were resolving must win over this first read.
+        var existing = published.compareAndExchange(null, resolved);
+        return existing == null ? resolved : existing;
     }
 
     public void reloadPattern(String structureName) {
-        requirePatternFactory(structureName);
-        MultiBlockPattern resolved = StructurePatternRegistry.resolvePattern(this, structureName);
-        synchronized (this.patterns) {
-            patterns.put(structureName, resolved);
-        }
+        var published = requirePatternFactory(structureName).published;
+        published.set(StructurePatternRegistry.resolvePattern(this, structureName));
     }
 
     public MultiBlockPattern createJavaPattern(String structureName) {
-        return requirePatternFactory(structureName).apply(this);
+        return requirePatternFactory(structureName).factory.apply(this);
     }
 
-    public Set<String> getStructureNames() {
-        return Collections.unmodifiableSet(this.patternFactories.keySet());
-    }
-
-    /**
-     * Returns the stable definition order used by batch building and demolition.
-     */
-    public List<String> getStructureOrder() {
+    /** Batch building and demolition use the main structure first, then registration order. */
+    private List<String> buildStructureOrder() {
         var order = new String[patternFactories.size()];
         String main = MultiblockControllerMachine.DEFAULT_STRUCTURE;
         int index = 0;
@@ -111,17 +118,17 @@ public class MultiblockMachineDefinition extends MachineDefinition {
     /**
      * Installs and validates direct structure dependencies after all patterns have been registered.
      */
-    public void setStructureDependencies(Map<String, List<String>> dependencies) {
+    public void setStructureDependencies(Object2ObjectMap<String, List<String>> dependencies) {
         for (String structureName : dependencies.keySet()) {
             if (!patternFactories.containsKey(structureName)) {
                 throw new IllegalArgumentException("Unknown structure dependency owner '" + structureName +
                         "' in " + getId());
             }
         }
-        LinkedHashMap<String, List<String>> validated = new LinkedHashMap<>();
+        var validated = new Object2ObjectArrayMap<String, List<String>>(patternFactories.size());
         for (String structureName : getStructureOrder()) {
             List<String> required = List.copyOf(dependencies.getOrDefault(structureName, List.of()));
-            if (new HashSet<>(required).size() != required.size()) {
+            if (new ObjectOpenHashSet<>(required).size() != required.size()) {
                 throw new IllegalArgumentException("Duplicate required structure for '" + structureName + "' in " +
                         getId());
             }
@@ -138,7 +145,7 @@ public class MultiblockMachineDefinition extends MachineDefinition {
             validated.put(structureName, required);
         }
         validateDependencyGraph(validated);
-        structureDependencies = Collections.unmodifiableMap(validated);
+        structureDependencies = validated;
     }
 
     /**
@@ -154,13 +161,13 @@ public class MultiblockMachineDefinition extends MachineDefinition {
      */
     public List<String> getRequiredStructures(String structureName) {
         requirePatternFactory(structureName);
-        LinkedHashSet<String> required = new LinkedHashSet<>();
+        var required = new ObjectOpenHashSet<String>(patternFactories.size());
         collectDependencies(structureName, required);
         return getStructureOrder().stream().filter(required::contains).toList();
     }
 
-    private Function<MultiblockMachineDefinition, MultiBlockPattern> requirePatternFactory(String structureName) {
-        Function<MultiblockMachineDefinition, MultiBlockPattern> factory = this.patternFactories.get(structureName);
+    private PatternFactory requirePatternFactory(String structureName) {
+        var factory = this.patternFactories.get(structureName);
         if (factory == null) {
             throw new IllegalArgumentException("Unknown multiblock structure '" + structureName + "' for " + getId());
         }
@@ -175,15 +182,15 @@ public class MultiblockMachineDefinition extends MachineDefinition {
         }
     }
 
-    private void validateDependencyGraph(Map<String, List<String>> dependencies) {
-        Set<String> visiting = new HashSet<>();
-        Set<String> visited = new HashSet<>();
+    private void validateDependencyGraph(Object2ObjectMap<String, List<String>> dependencies) {
+        var visiting = new ObjectOpenHashSet<String>(dependencies.size());
+        var visited = new ObjectOpenHashSet<String>(dependencies.size());
         for (String structureName : getStructureOrder()) {
             validateDependencyNode(structureName, dependencies, visiting, visited);
         }
     }
 
-    private void validateDependencyNode(String structureName, Map<String, List<String>> dependencies,
+    private void validateDependencyNode(String structureName, Object2ObjectMap<String, List<String>> dependencies,
                                         Set<String> visiting, Set<String> visited) {
         if (visited.contains(structureName)) return;
         if (!visiting.add(structureName)) {

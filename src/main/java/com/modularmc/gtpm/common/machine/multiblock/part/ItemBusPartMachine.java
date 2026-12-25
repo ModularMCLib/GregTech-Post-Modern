@@ -96,8 +96,8 @@ public class ItemBusPartMachine extends TieredIOPartMachine
     @Getter
     protected final FilterHandler<ItemStack, ItemFilter> filterHandler;
 
-    public ItemBusPartMachine(BlockEntityCreationInfo info, int tier, IO io) {
-        super(info, tier, io);
+    public ItemBusPartMachine(BlockEntityCreationInfo info, IO io) {
+        super(info, io);
         this.inventory = attachTrait(createInventory());
         this.circuitSlotEnabled = true;
         this.circuitInventory = attachTrait(createCircuitItemHandler(io)).shouldSearchContent(false);

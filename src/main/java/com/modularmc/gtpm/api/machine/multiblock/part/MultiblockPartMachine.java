@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
+import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeModePart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.machine.trait.IRecipeHandlerTrait;
@@ -20,9 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.*;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -37,8 +36,11 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
 
     @SyncToClient
     @RerenderOnChanged
-    protected final Map<BlockPos, Set<String>> controllerStructures = new Object2ObjectOpenHashMap<>(8);
-    protected final SortedSet<MultiblockControllerMachine> controllers = new ReferenceLinkedOpenHashSet<>(8);
+    private final Object2ObjectArrayMap<BlockPos, ObjectArraySet<String>> controllerStructures = new Object2ObjectArrayMap<>(
+            1);
+    protected final SortedSet<MultiblockControllerMachine> controllers = new ReferenceLinkedOpenHashSet<>(1);
+    private final SortedSet<MultiblockControllerMachine> attachedControllers = Collections
+            .unmodifiableSortedSet(controllers);
 
     private @Nullable RecipeHandlerList handlerList;
 
@@ -58,7 +60,7 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
 
     @Override
     public boolean isFormed() {
-        return controllerStructures.values().stream().anyMatch(structures -> !structures.isEmpty());
+        return !controllerStructures.isEmpty();
     }
 
     // Not sure if necessary, but added to match the Controller class
@@ -79,7 +81,7 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
         if (controllers.size() != controllerStructures.size()) {
             onControllersUpdated();
         }
-        return Collections.unmodifiableSortedSet(controllers);
+        return attachedControllers;
     }
 
     public List<RecipeHandlerList> getRecipeHandlers() {
@@ -88,7 +90,7 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
 
     protected RecipeHandlerList getHandlerList() {
         if (handlerList == null) {
-            List<IRecipeHandler<?>> handlers = new ArrayList<>();
+            var handlers = new ObjectArrayList<IRecipeHandler<?>>();
             IO handlerIO = null;
             for (var trait : getAllTraits()) {
                 if (trait instanceof IRecipeHandlerTrait<?> rht) {
@@ -100,7 +102,10 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
             if (handlers.isEmpty()) {
                 handlerList = RecipeHandlerList.NO_DATA;
             } else {
-                handlerList = RecipeHandlerList.of(handlerIO, getPaintingColor(), handlers);
+                handlerList = this instanceof RecipeModePart part && handlerIO != IO.OUT ?
+                        part.createModeInput(handlerIO, handlers) : RecipeHandlerList.of(handlerIO, handlers);
+                handlerList.setColor(getPaintingColor());
+                handlerList.setPosition(getBlockPos());
             }
         }
         return handlerList;
@@ -111,13 +116,14 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
         super.onUnload();
         if (getLevel() instanceof ServerLevel serverLevel) {
             // Need to copy if > 1 so that we can call removedFromController safely without CME
-            Set<MultiblockControllerMachine> toIter = controllers.size() > 1 ? new ObjectOpenHashSet<>(controllers) :
+            Collection<MultiblockControllerMachine> toIter = controllers.size() > 1 ?
+                    new ObjectArrayList<>(controllers) :
                     controllers;
             for (MultiblockControllerMachine controller : toIter) {
                 if (serverLevel.isLoaded(controller.self().getBlockPos())) {
                     Set<String> structureNames = controllerStructures.get(controller.self().getBlockPos());
                     if (structureNames != null) {
-                        for (String structureName : new ArrayList<>(structureNames)) {
+                        for (String structureName : new ObjectArrayList<>(structureNames)) {
                             removedFromController(controller, structureName);
                         }
                     }
@@ -158,9 +164,10 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
     @MustBeInvokedByOverriders
     @Override
     public void addedToController(MultiblockControllerMachine controller, String structureName) {
-        controllerStructures.computeIfAbsent(controller.self().getBlockPos().immutable(), $ -> new LinkedHashSet<>())
+        controllerStructures.computeIfAbsent(controller.self().getBlockPos().immutable(), $ -> new ObjectArraySet<>(1))
                 .add(structureName);
         controllers.add(controller);
+        if (!isRemote() && this instanceof RecipeModePart part) part.validateRecipeMode();
 
         syncDataHolder.markClientSyncFieldDirty("controllerStructures");
         MachineRenderState renderState = getRenderState();
@@ -173,7 +180,7 @@ public class MultiblockPartMachine extends MetaMachine implements IMultiPart {
     @Nullable
     public String getSubstructureName(MultiblockControllerMachine controller) {
         Set<String> structures = controllerStructures.get(controller.self().getBlockPos());
-        if (structures == null || structures.isEmpty()) {
+        if (structures == null) {
             return null;
         }
         if (structures.contains(MultiblockControllerMachine.DEFAULT_STRUCTURE)) {

@@ -17,7 +17,6 @@ import net.minecraft.client.color.item.ItemColors;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -216,7 +215,7 @@ public class FacadeCoverRenderer extends BaseBakedModel implements ICoverRendere
         if (defaultItemModel != null) {
             return defaultItemModel.getParticleIcon(modelData);
         }
-        return super.getParticleIcon();
+        return super.getParticleIcon(modelData);
     }
 
     @Override
@@ -225,15 +224,6 @@ public class FacadeCoverRenderer extends BaseBakedModel implements ICoverRendere
             defaultItemModel.applyTransform(transformType, poseStack, leftHand);
         }
         return this;
-    }
-
-    @SuppressWarnings("deprecation")
-    @Override
-    public ItemTransforms getTransforms() {
-        if (defaultItemModel != null) {
-            return defaultItemModel.getTransforms();
-        }
-        return super.getTransforms();
     }
 
     @Override

@@ -3,7 +3,6 @@ package com.modularmc.gtpm.api.gui.element;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
 
-import com.lowdragmc.lowdraglib2.LDLib2;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
@@ -179,7 +178,7 @@ public class GTComponentPanelElement extends UIElement {
 
     @Override
     public boolean isIntersectWithPoint(double localX, double localY) {
-        if (!LDLib2.isClient() || !super.isIntersectWithPoint(localX, localY)) {
+        if (!GTPM.isClientSide() || !super.isIntersectWithPoint(localX, localY)) {
             return false;
         }
         Style style = getStyleUnderMouse(localX, localY);
@@ -230,7 +229,7 @@ public class GTComponentPanelElement extends UIElement {
     }
 
     private void refreshDisplayText() {
-        if (!LDLib2.isClient()) {
+        if (!GTPM.isClientSide()) {
             return;
         }
         formatDisplayText();
@@ -317,7 +316,7 @@ public class GTComponentPanelElement extends UIElement {
     }
 
     private void onMouseDown(UIEvent event) {
-        if (!LDLib2.isClient()) {
+        if (!GTPM.isClientSide()) {
             event.hasHandler = false;
             return;
         }
@@ -325,7 +324,7 @@ public class GTComponentPanelElement extends UIElement {
     }
 
     private void onHoverTooltips(UIEvent event) {
-        if (LDLib2.isClient()) {
+        if (GTPM.isClientSide()) {
             ClientEventHandlers.onHoverTooltips(this, event);
         }
     }

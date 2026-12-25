@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTCEuAPI;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
@@ -28,6 +27,9 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.api.registry.registrate.MultiblockMachineBuilder;
+import com.modularmc.gtpm.api.tooltip.TipLine;
+import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.renderer.machine.*;
 import com.modularmc.gtpm.common.block.BoilerFireboxType;
@@ -75,13 +77,13 @@ import it.unimi.dsi.fastutil.Pair;
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
@@ -95,6 +97,15 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
 
 @TransVariants(keyPrefix = "gtpm",
                value = {
+                       @Variant(id = "machine.generator.output_current",
+                                source = "§eOutput current: %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输出电流：%s")),
+                       @Variant(id = "machine.workable.fluid_capacity",
+                                source = "Fluid Capacity: %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体容量：%s")),
+                       @Variant(id = "machine.generator.production",
+                                source = "Power generation",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发电效率")),
                        @Variant(id = "fluid_pipe.max_temperature",
                                 source = "§cTemperature Limit: §f%s",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c温度上限：§f%s")),
@@ -102,25 +113,25 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
                                 source = "Converts Energy between EU and FE",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "在EU和FE之间转换能量形式。")),
                        @Variant(id = "machine.energy_converter.tooltip_conversion_eu",
-                                source = "§aEU Conversion: §f%dA %d EU (%s§f) -> %d Native",
+                                source = "§aEU Conversion: §f%sA %s EU (%s§f) -> %s Native",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§aEU转换：§f%dA %d EU（%s§f）§7 -> %d FE")),
+                                                            text = "§aEU转换：§f%sA %s EU（%s§f）§7 -> %s FE")),
                        @Variant(id = "machine.energy_converter.tooltip_conversion_native",
-                                source = "§cNative Conversion: §f%d FE -> %dA %d EU (%s§f)",
+                                source = "§cNative Conversion: §f%s FE -> %sA %s EU (%s§f)",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§cFE转换：§f%d FE -> %dA %d EU （%s§f）")),
+                                                            text = "§cFE转换：§f%s FE -> %sA %s EU （%s§f）")),
                        @Variant(id = "machine.energy_converter.tooltip_tool_usage",
                                 source = "Starts as §fFE Converter§7, use Soft Mallet to change",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "默认§f转换为FE§r，使用软锤切换。")),
                        @Variant(id = "machine.large_combustion_engine.tooltip.boost_extreme",
-                                source = "Supply §f80 mB/s§7 of Liquid Oxygen to produce up to §f%s EU/t§7 at §f2x§7 fuel consumption.",
+                                source = "Supply 80 mB/s of Liquid Oxygen to produce up to %s at §42×§a fuel consumption.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "提供§f80 mB/s§7的液态氧，并消耗§f双倍§7燃料以产生高达§f%s§7EU/t的功率。")),
+                                                            text = "供给80mB/s液氧，燃料消耗§4翻倍§a，最高输出 %s。")),
                        @Variant(id = "machine.large_combustion_engine.tooltip.boost_regular",
-                                source = "Supply §f20 mB/s§7 of Oxygen to produce up to §f%s EU/t§7 at §f2x§7 fuel consumption.",
+                                source = "Supply 20 mB/s of Oxygen to produce up to %s at §42×§a fuel consumption.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "提供§f20 mB/s§7的氧气，并消耗§f双倍§7燃料以产生高达§f%s§7EU/t的功率。")),
+                                                            text = "供给20mB/s氧气，燃料消耗§4翻倍§a，最高输出 %s。")),
                        @Variant(id = "machine.multiblock.tank.tooltip",
                                 source = "Fill and drain through the controller or tank valves.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "通过控制器或储罐阀门进行吞吐。")),
@@ -138,56 +149,54 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "默认§f降压§r，使用螺丝刀切换。")),
                        @Variant(id = "machine.transformer.tooltip_transform_down",
-                                source = "§aTransform Down: §f%dA %s EU (%s§f) -> %dA %s EU (%s§f)",
+                                source = "§aTransform Down: §f%sA %s EU (%s§7) -> %sA %s EU (%s§7)",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§a降压：§f%dA %s EU（%s§f）-> %dA %s EU（%s§f）")),
+                                                            text = "§a降压：§f%sA %s EU（%s§7）-> %sA %s EU（%s§7）")),
                        @Variant(id = "machine.transformer.tooltip_transform_up",
-                                source = "§cTransform Up: §f%dA %s EU (%s§f) -> %dA %s EU (%s§f)",
+                                source = "§cTransform Up: §f%sA %s EU (%s§7) -> %sA %s EU (%s§7)",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§c升压：§f%dA %s EU（%s§f）-> %dA %s EU（%s§f）")),
+                                                            text = "§c升压：§f%sA %s EU（%s§7）-> %sA %s EU（%s§7）")),
                        @Variant(id = "multiblock.large_boiler.explosion_tooltip",
                                 source = "Will explode if provided Fuel with no Water",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无水时提供燃料将爆炸")),
                        @Variant(id = "multiblock.large_boiler.heat_time_tooltip",
-                                source = "§7Takes §f%d seconds §7to boiling up",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7需要§f%d秒§7预热")),
+                                source = "§7Takes §f%s seconds §7to boiling up",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7需要§f%s秒§7预热")),
                        @Variant(id = "multiblock.large_boiler.max_temperature",
-                                source = "Max Temperature: %dK, Steam Production: %dmB/t",
+                                source = "Max Temperature: %sK, Steam Production: %smB/t",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "最高温度：%dK，蒸汽产量：%dmB/t")),
+                                                            text = "最高温度：%sK，蒸汽产量：%smB/t")),
                        @Variant(id = "multiblock.turbine.efficiency_tooltip",
-                                source = "Each Rotor Holder above %s§7 adds §f10%% efficiency and multiplies EU/t by 2§7.",
+                                source = "Each rotor holder tier above %s adds 10%% efficiency and doubles EU/t.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "转子支架等级超过%s§r时，每级§7增加§f10%%效率，并翻倍输出功率§7。")),
+                                                            text = "转子座等级每超过%s一级，效率增加10%%，输出功率翻倍。")),
                        @Variant(id = "universal.tooltip.amperage_in_till",
-                                source = "§eAmperage IN up to: §f%dA",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输入电流上限：§f%dA")),
+                                source = "§eAmperage IN up to: §f%sA",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输入电流上限：§f%sA")),
                        @Variant(id = "universal.tooltip.amperage_out_till",
-                                source = "§eAmperage OUT up to: §f%dA",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输出电流上限：§f%dA")),
+                                source = "§eAmperage OUT up to: §f%sA",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输出电流上限：§f%sA")),
                        @Variant(id = "universal.tooltip.base_production_eut",
-                                source = "§eBase Production: §f%d EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§e基础产能功率：§f%d EU/t")),
+                                source = "Base Production: %s",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基础产能功率：%s")),
                        @Variant(id = "universal.tooltip.item_storage_total",
-                                source = "§6Item Capacity: §f%d items",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6物品容量：§f%d物品")),
+                                source = "§6Item Capacity: §f%s items",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6物品容量：§f%s物品")),
                        @Variant(id = "universal.tooltip.terrain_resist",
                                 source = "This Machine will not explode when exposed to the Elements",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "该机器不会在暴露于恶劣天气时爆炸")),
                        @Variant(id = "universal.tooltip.uses_per_hour_lubricant",
-                                source = "Uses §f%d mB/hr §7of §6Lubricant §7while working",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "工作时消耗§f%d mB/hr§7§6润滑油§7")),
+                                source = "Consumes %s mB of Lubricant per hour",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每小时消耗%s mB润滑油")),
                })
 public class GTMachineUtils {
 
-    public static final int[] ALL_TIERS = GTValues.tiersBetween(ULV, GTCEuAPI.isHighTier() ? MAX : UHV);
-    public static final int[] ELECTRIC_TIERS = GTValues.tiersBetween(LV, GTCEuAPI.isHighTier() ? OpV : UV);
+    public static final int[] ALL_TIERS = GTValues.tiersBetween(ULV, MAX);
+    public static final int[] ELECTRIC_TIERS = GTValues.tiersBetween(LV, OpV);
     public static final int[] LOW_TIERS = GTValues.tiersBetween(LV, EV);
-    public static final int[] HIGH_TIERS = GTValues.tiersBetween(IV, GTCEuAPI.isHighTier() ? OpV : UHV);
-    public static final int[] MULTI_HATCH_TIERS = GTValues.tiersBetween(EV, GTCEuAPI.isHighTier() ? MAX : UHV);
-    public static final int[] DUAL_HATCH_TIERS = GTValues.tiersBetween(LuV, GTCEuAPI.isHighTier() ? MAX : UHV);
+    public static final int[] HIGH_TIERS = GTValues.tiersBetween(IV, OpV);
+    public static final int[] MULTI_HATCH_TIERS = GTValues.tiersBetween(EV, MAX);
+    public static final int[] DUAL_HATCH_TIERS = GTValues.tiersBetween(LuV, MAX);
 
     public static final Int2IntFunction defaultTankSizeFunction = tier -> (tier <= GTValues.LV ? 8 :
             tier == GTValues.MV ? 12 : tier == GTValues.HV ? 16 : tier == GTValues.EV ? 32 : 64) *
@@ -210,45 +219,6 @@ public class GTMachineUtils {
     public static final PartAbility[] DUAL_OUTPUT_HATCH_ABILITIES = new PartAbility[] {
             PartAbility.EXPORT_ITEMS, PartAbility.EXPORT_FLUIDS,
     };
-
-    private static String chineseVoltageName(int tier) {
-        String name = switch (tier) {
-            case ULV -> "超低压";
-            case LV -> "低压";
-            case MV -> "中压";
-            case HV -> "高压";
-            case EV -> "超高压";
-            case IV -> "强导压";
-            case LuV -> "剧差压";
-            case ZPM -> "零点压";
-            case UV -> "极限压";
-            case UHV -> "极高压";
-            case UEV -> "极超压";
-            case UIV -> "极巨压";
-            case UXV -> "极顶压";
-            case OpV -> "过载压";
-            case MAX -> "上限压";
-            default -> throw new IllegalArgumentException("Unknown tier: " + tier);
-        };
-        return VCF[tier].replace("§l", "") + name + "§r";
-    }
-
-    public static String tieredChineseName(int tier, String name) {
-        String prefix = switch (tier) {
-            case ULV -> "原始";
-            case LV -> "基础";
-            case MV, HV, EV -> "进阶";
-            case IV, LuV, ZPM -> "精英";
-            case UV -> "终极";
-            case UHV, UEV, UIV, UXV -> "史诗";
-            case OpV -> "传奇";
-            case MAX -> "MAX";
-            default -> throw new IllegalArgumentException("Unknown tier: " + tier);
-        };
-        String color = tier <= LV ? "" : VCF[tier];
-        String suffix = VLVT[tier];
-        return color + prefix + name + (suffix.startsWith("§") ? suffix : " " + suffix);
-    }
 
     public static MachineDefinition[] registerSimpleMachines(String name, GTRecipeType recipeType,
                                                              Int2IntFunction tankScalingFunction,
@@ -302,15 +272,13 @@ public class GTMachineUtils {
                                                              IntFunction<@Nullable Consumer<LocalizationDeclaration.Builder>> primaryTooltip,
                                                              int... tiers) {
         return registerTieredMachines(registrate, name,
-                (info, tier) -> new SimpleTieredMachine(info, tier, tankScalingFunction), (tier, builder) -> {
+                info -> new SimpleTieredMachine(info, tankScalingFunction), (tier, builder) -> {
                     if (hasPollutionDebuff) {
                         builder.recipeModifiers(GTRecipeModifiers.ENVIRONMENT_REQUIREMENT
                                 .apply(GTMedicalConditions.CARBON_MONOXIDE_POISONING, 100 * tier),
-                                GTRecipeModifiers.OC_NON_PERFECT)
+                                GTRecipeModifiers.PROCESSING)
                                 .conditionalTooltip(defaultEnvironmentRequirement(),
                                         GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards);
-                    } else {
-                        builder.recipeModifier(GTRecipeModifiers.OC_NON_PERFECT);
                     }
                     return builder
                             .primaryTooltip(primaryTooltip.apply(tier))
@@ -320,7 +288,8 @@ public class GTMachineUtils {
                                 if (recipeName != null) {
                                     String chinese = recipeName.translations().get(MinecraftLocale.ZH_CN);
                                     if (chinese != null) {
-                                        text.translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, chinese));
+                                        text.translation(MinecraftLocale.ZH_CN,
+                                                VLVH_ZH[tier] + chinese + VLVT_ZH[tier]);
                                     }
                                 }
                             })
@@ -328,7 +297,7 @@ public class GTMachineUtils {
                             .rotationState(RotationState.NON_Y_AXIS)
                             .recipeType(recipeType)
                             .workableTieredHullModel(GTPM.id("block/machines/" + name))
-                            .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
+                            .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
                                     tankScalingFunction.applyAsInt(tier), true))
                             .register();
                 },
@@ -336,7 +305,7 @@ public class GTMachineUtils {
     }
 
     public static MachineDefinition[] registerTieredMachines(String name,
-                                                             BiFunction<BlockEntityCreationInfo, Integer, MetaMachine> factory,
+                                                             Function<BlockEntityCreationInfo, MetaMachine> factory,
                                                              BiFunction<Integer, MachineBuilder<MachineDefinition, ?>, MachineDefinition> builder,
                                                              int... tiers) {
         return registerTieredMachines(REGISTRATE, name, factory, builder, tiers);
@@ -344,14 +313,13 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerTieredMachines(GTRegistrate registrate,
                                                              String name,
-                                                             BiFunction<BlockEntityCreationInfo, Integer, MetaMachine> factory,
+                                                             Function<BlockEntityCreationInfo, MetaMachine> factory,
                                                              BiFunction<Integer, MachineBuilder<MachineDefinition, ?>, MachineDefinition> builder,
                                                              int... tiers) {
         MachineDefinition[] definitions = new MachineDefinition[GTValues.TIER_COUNT];
         for (int tier : tiers) {
             var register = registrate
-                    .machine(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name,
-                            info -> factory.apply(info, tier))
+                    .machine(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name, factory)
                     .tier(tier);
             definitions[tier] = builder.apply(tier, register);
         }
@@ -420,7 +388,7 @@ public class GTMachineUtils {
         final String ioOverlay = io == OUT ? OVERLAY_FLUID_HATCH_OUTPUT : OVERLAY_FLUID_HATCH_INPUT;
         final String emissiveOverlay = io == OUT ? "overlay_pipe_out_emissive" : "overlay_pipe_in_emissive";
         return registerTieredMachines(registrate, name,
-                (holder, tier) -> new FluidHatchPartMachine(holder, tier, io, initialCapacity, slots),
+                holder -> new FluidHatchPartMachine(holder, io, initialCapacity, slots),
                 (tier, builder) -> builder
                         .localization(text -> {
                             text.source(VNF[tier] + ' ' + displayName);
@@ -452,7 +420,7 @@ public class GTMachineUtils {
     public static MachineDefinition[] registerTransformerMachines(GTRegistrate registrate, String langName,
                                                                   int baseAmp) {
         return registerTieredMachines(registrate, "transformer_%da".formatted(baseAmp),
-                (holder, tier) -> new TransformerMachine(holder, tier, baseAmp),
+                holder -> new TransformerMachine(holder, baseAmp),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
                         .itemColor((itemStack, index) -> switch (index) {
@@ -476,23 +444,23 @@ public class GTMachineUtils {
                             };
                             if (type != null) {
                                 text.translation(MinecraftLocale.ZH_CN,
-                                        "%s%s（%s§r）".formatted(chineseVoltageName(tier), type,
+                                        "%s%s（%s§r）".formatted(VOLTAGE_NAMES_ZH[tier], type,
                                                 VNF[tier].replace("§l", "")));
                             }
                         })
-                        .tooltips(Component.translatable("gtpm.machine.transformer.description"),
-                                Component.translatable("gtpm.machine.transformer.tooltip_tool_usage"),
-                                Component.translatable("gtpm.machine.transformer.tooltip_transform_down",
-                                        baseAmp, NumberUtils.formatGrouped(GTValues.V[tier + 1]),
-                                        GTValues.VNF[tier + 1],
-                                        baseAmp * 4, NumberUtils.formatGrouped(GTValues.V[tier]),
-                                        GTValues.VNF[tier]),
-                                Component.translatable("gtpm.machine.transformer.tooltip_transform_up",
-                                        baseAmp * 4, NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier],
-                                        baseAmp, NumberUtils.formatGrouped(GTValues.V[tier + 1]),
-                                        GTValues.VNF[tier + 1]))
+                        .tip(TipRole.FEATURE, "gtpm.machine.transformer.description")
+                        .tip(TipRole.STAT, "gtpm.machine.transformer.tooltip_transform_down",
+                                baseAmp, NumberUtils.formatGrouped(GTValues.V[tier + 1]),
+                                GTValues.VNF[tier + 1],
+                                baseAmp * 4, NumberUtils.formatGrouped(GTValues.V[tier]),
+                                GTValues.VNF[tier])
+                        .tip(TipRole.STAT, "gtpm.machine.transformer.tooltip_transform_up",
+                                baseAmp * 4, NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier],
+                                baseAmp, NumberUtils.formatGrouped(GTValues.V[tier + 1]),
+                                GTValues.VNF[tier + 1])
+                        .tip(TipRole.KEY, "gtpm.machine.transformer.tooltip_tool_usage")
                         .register(),
-                GTValues.tiersBetween(ULV, GTCEuAPI.isHighTier() ? OpV : UV));
+                GTValues.tiersBetween(ULV, OpV));
         // UHV not needed, as a UV transformer transforms up to UHV
     }
 
@@ -511,7 +479,7 @@ public class GTMachineUtils {
                                                               float hazardStrengthPerOperation,
                                                               int... tiers) {
         return registerTieredMachines(registrate, name,
-                (holder, tier) -> new SimpleGeneratorMachine(holder, tier, hazardStrengthPerOperation * tier,
+                holder -> new SimpleGeneratorMachine(holder, hazardStrengthPerOperation * holder.machineTier(),
                         tankScalingFunction),
                 (tier, builder) -> builder
                         .localization(text -> {
@@ -523,7 +491,7 @@ public class GTMachineUtils {
                                 default -> null;
                             };
                             if (chinese != null)
-                                text.translation(MinecraftLocale.ZH_CN, tieredChineseName(tier, chinese));
+                                text.translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + chinese + VLVT_ZH[tier]);
                         })
                         .editableUI(SimpleGeneratorMachine.EDITABLE_UI_CREATOR.apply(GTPM.id(name), recipeType))
                         .rotationState(RotationState.ALL)
@@ -532,7 +500,7 @@ public class GTMachineUtils {
                         .addOutputLimit(ItemRecipeCapability.CAP, 0)
                         .addOutputLimit(FluidRecipeCapability.CAP, 0)
                         .simpleGeneratorModel(GTPM.id("block/generators/" + name))
-                        .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
+                        .tips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
                                 tankScalingFunction.applyAsInt(tier), false))
                         .register(),
                 tiers);
@@ -562,7 +530,7 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerBatteryBuffer(GTRegistrate registrate, int batterySlotSize) {
         return registerTieredMachines(registrate, "battery_buffer_" + batterySlotSize + "x",
-                (holder, tier) -> new BatteryBufferMachine(holder, tier, batterySlotSize),
+                holder -> new BatteryBufferMachine(holder, batterySlotSize),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
                         .model(GTMachineModels.createBatteryBufferModel(batterySlotSize))
@@ -571,17 +539,16 @@ public class GTMachineUtils {
                                         VCF[tier] + VOLTAGE_NAMES[tier] + ChatFormatting.RESET,
                                         batterySlotSize))
                                 .translation(MinecraftLocale.ZH_CN,
-                                        "%sx%s电池箱（%s§r）".formatted(batterySlotSize, chineseVoltageName(tier),
+                                        "%sx%s电池箱（%s§r）".formatted(batterySlotSize, VOLTAGE_NAMES_ZH[tier],
                                                 VNF[tier])))
-                        .tooltips(
-                                Component.translatable("gtpm.universal.tooltip.item_storage_capacity",
-                                        batterySlotSize),
-                                Component.translatable("gtpm.universal.tooltip.voltage_in_out",
-                                        NumberUtils.formatGrouped(GTValues.V[tier]),
-                                        GTValues.VNF[tier]),
-                                Component.translatable("gtpm.universal.tooltip.amperage_in_till",
-                                        batterySlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_NORMAL),
-                                Component.translatable("gtpm.universal.tooltip.amperage_out_till", batterySlotSize))
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity",
+                                batterySlotSize)
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.voltage_in_out",
+                                NumberUtils.formatGrouped(GTValues.V[tier]),
+                                GTValues.VNF[tier])
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.amperage_in_till",
+                                batterySlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_NORMAL)
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.amperage_out_till", batterySlotSize)
                         .register(),
                 ALL_TIERS);
     }
@@ -592,7 +559,7 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerCharger(GTRegistrate registrate, int itemSlotSize) {
         return registerTieredMachines(registrate, "charger_" + itemSlotSize + "x",
-                (holder, tier) -> new BatteryBufferMachine(holder, tier, itemSlotSize,
+                holder -> new BatteryBufferMachine(holder, itemSlotSize,
                         BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER, 0),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
@@ -603,14 +570,14 @@ public class GTMachineUtils {
                                         VCF[tier] + VOLTAGE_NAMES[tier] + ChatFormatting.RESET,
                                         itemSlotSize))
                                 .translation(MinecraftLocale.ZH_CN,
-                                        "%sx%s闪聚充电箱（%s§r）".formatted(itemSlotSize, chineseVoltageName(tier),
+                                        "%sx%s闪聚充电箱（%s§r）".formatted(itemSlotSize, VOLTAGE_NAMES_ZH[tier],
                                                 VNF[tier])))
-                        .tooltips(Component.translatable("gtpm.universal.tooltip.item_storage_capacity", itemSlotSize),
-                                Component.translatable("gtpm.universal.tooltip.voltage_in_out",
-                                        NumberUtils.formatGrouped(GTValues.V[tier]),
-                                        GTValues.VNF[tier]),
-                                Component.translatable("gtpm.universal.tooltip.amperage_in_till",
-                                        itemSlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER))
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity", itemSlotSize)
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.voltage_in_out",
+                                NumberUtils.formatGrouped(GTValues.V[tier]),
+                                GTValues.VNF[tier])
+                        .tip(TipRole.STAT, "gtpm.universal.tooltip.amperage_in_till",
+                                itemSlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER)
                         .register(),
                 ALL_TIERS);
     }
@@ -628,7 +595,7 @@ public class GTMachineUtils {
         }
 
         MachineDefinition[] converters = registerTieredMachines(registrate, amperage + "a_energy_converter",
-                (holder, tier) -> new ConverterMachine(holder, tier, amperage),
+                holder -> new ConverterMachine(holder, amperage),
                 (tier, builder) -> builder
                         .rotationState(RotationState.ALL)
                         .localization(text -> text
@@ -638,16 +605,16 @@ public class GTMachineUtils {
                                 .translation(MinecraftLocale.ZH_CN, "%d§e安§r%s§r能量转换器".formatted(amperage, VNF[tier])))
                         .modelProperty(GTMachineModelProperties.IS_FE_TO_EU, false)
                         .model(GTMachineModels.createConverterModel(amperage))
-                        .tooltips(Component.translatable("gtpm.machine.energy_converter.description"),
-                                Component.translatable("gtpm.machine.energy_converter.tooltip_tool_usage"),
-                                Component.translatable("gtpm.machine.energy_converter.tooltip_conversion_native",
-                                        FeCompat.toFeLong(V[tier] * amperage,
-                                                FeCompat.ratio(true)),
-                                        amperage, V[tier], GTValues.VNF[tier]),
-                                Component.translatable("gtpm.machine.energy_converter.tooltip_conversion_eu", amperage,
-                                        V[tier], GTValues.VNF[tier],
-                                        FeCompat.toFeLong(V[tier] * amperage,
-                                                FeCompat.ratio(false))))
+                        .tip(TipRole.FEATURE, "gtpm.machine.energy_converter.description")
+                        .tip(TipRole.STAT, "gtpm.machine.energy_converter.tooltip_conversion_native",
+                                FeCompat.toFeLong(V[tier] * amperage,
+                                        FeCompat.ratio(true)),
+                                amperage, V[tier], GTValues.VNF[tier])
+                        .tip(TipRole.STAT, "gtpm.machine.energy_converter.tooltip_conversion_eu", amperage,
+                                V[tier], GTValues.VNF[tier],
+                                FeCompat.toFeLong(V[tier] * amperage,
+                                        FeCompat.ratio(false)))
+                        .tip(TipRole.KEY, "gtpm.machine.energy_converter.tooltip_tool_usage")
                         .register(),
                 ALL_TIERS);
 
@@ -666,7 +633,7 @@ public class GTMachineUtils {
                                                          PartAbility ability) {
         String name = io == IN ? "target" : "source";
         return registerTieredMachines(registrate, amperage + "a_laser_" + name + "_hatch",
-                (holder, tier) -> new LaserHatchPartMachine(holder, io, tier, amperage), (tier, builder) -> builder
+                holder -> new LaserHatchPartMachine(holder, io, amperage), (tier, builder) -> builder
                         .localization(text -> text
                                 .source(VNF[tier] + "§r " + NumberUtils.formatGrouped(amperage) + "§eA§r Laser " +
                                         FormattingUtil.toEnglishName(name) + " Hatch")
@@ -695,7 +662,7 @@ public class GTMachineUtils {
 
         return registrate.machine(material.getName() + "_crate", holder -> new CrateMachine(holder, material, capacity))
                 .rotationState(RotationState.NONE)
-                .tooltips(Component.translatable("gtpm.universal.tooltip.item_storage_capacity", capacity))
+                .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity", capacity)
                 .modelProperty(GTMachineModelProperties.IS_TAPED, false)
                 .model(GTMachineModels.createCrateModel(wooden))
                 .paintingColor(wooden ? 0xFFFFFF : material.getMaterialRGB())
@@ -729,14 +696,19 @@ public class GTMachineUtils {
                 .rotationState(RotationState.NONE)
                 .simpleModel(GTPM.id("block/machine/template/drum/" + (wooden ? "wooden" : "metal") + "_drum"))
                 .tips(StorageTooltips.tank(capacity))
-                .tooltipBuilder((stack, list) -> {
-                    if (material.hasProperty(PropertyKey.FLUID_PIPE)) {
-                        FluidPipeProperties pipeprops = material.getProperty(PropertyKey.FLUID_PIPE);
-                        pipeprops.appendTooltips(list, false, true);
-                    }
-                })
                 .paintingColor(wooden ? 0xFFFFFF : material.getMaterialRGB())
                 .itemColor((s, i) -> wooden ? 0xFFFFFF : material.getMaterialRGB());
+        if (material.hasProperty(PropertyKey.FLUID_PIPE)) {
+            FluidPipeProperties filter = material.getProperty(PropertyKey.FLUID_PIPE);
+            builder.tips(TipSpec.builder().dynamic((context, lines) -> {
+                int first = lines.size();
+                filter.appendTooltips(lines, false, true);
+                TipRole role = context.expanded() ? TipRole.STAT : TipRole.KEY;
+                for (int i = first; i < lines.size(); i++) {
+                    lines.set(i, new TipLine(lines.get(i), role, null, TipSlot.CONTROLS));
+                }
+            }).build());
+        }
         configure.accept(builder);
         var definition = builder.register();
         DRUM_CAPACITY.put(definition, capacity);
@@ -755,7 +727,7 @@ public class GTMachineUtils {
                     GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name,
                     MachineDefinition::new,
                     MetaMachineBlock::new, QuantumTankMachineItem::new,
-                    (holder) -> new QuantumTankMachine(holder, tier, maxAmount))
+                    holder -> new QuantumTankMachine(holder, maxAmount))
                     .localization(text -> {
                         text.source(toEnglishName(name) + " " + LVT[tier]);
                         String chinese = switch (name) {
@@ -786,8 +758,11 @@ public class GTMachineUtils {
 
     public static MachineDefinition[] registerQuantumChests(GTRegistrate registrate, String name, int... tiers) {
         return registerTieredMachines(registrate, name,
-                (holder, tier) -> new QuantumChestMachine(holder, tier,
-                        tier == MAX ? Long.MAX_VALUE : 4_000_000 * (long) Math.pow(2, tier - 1)),
+                holder -> {
+                    int tier = holder.machineTier();
+                    return new QuantumChestMachine(holder,
+                            tier == MAX ? Long.MAX_VALUE : 4_000_000 * (long) Math.pow(2, tier - 1));
+                },
                 (tier, builder) -> builder
                         .localization(text -> {
                             text.source(toEnglishName(name) + " " + LVT[tier]);
@@ -840,13 +815,15 @@ public class GTMachineUtils {
 
     static MultiblockMachineBuilder<?, ?> multiblockTank(GTRegistrate registrate, String name, int capacity,
                                                          Supplier<Block> casing, @Nullable PropertyFluidFilter filter) {
-        return registrate
-                .multiblock(name, holder -> new MultiblockTankMachine(holder, capacity, filter))
-                .tooltips(
-                        Component.translatable("gtpm.machine.multiblock.tank.tooltip"),
-                        Component.translatable("gtpm.universal.tooltip.fluid_storage_capacity", capacity),
-                        (filter != null) ? Component.translatable("gtpm.fluid_pipe.max_temperature",
-                                FormattingUtil.formatTemperature(filter.getMaxFluidTemperature())) : null)
+        var builder = registrate.multiblock(name, holder -> new MultiblockTankMachine(holder, capacity, filter))
+                .tip(TipRole.FEATURE, "gtpm.machine.multiblock.tank.tooltip")
+                .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity",
+                        NumberUtils.formatGrouped(capacity));
+        if (filter != null) {
+            builder.tip(TipRole.STAT, "gtpm.fluid_pipe.max_temperature",
+                    FormattingUtil.formatTemperature(filter.getMaxFluidTemperature()));
+        }
+        return builder
                 .rotationState(RotationState.ALL)
                 .recipeType(DUMMY_RECIPES)
                 .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE,
@@ -877,21 +854,20 @@ public class GTMachineUtils {
     }
 
     public static MultiblockMachineDefinition[] registerTieredMultis(String name,
-                                                                     BiFunction<BlockEntityCreationInfo, Integer, MultiblockControllerMachine> factory,
+                                                                     Function<BlockEntityCreationInfo, MultiblockControllerMachine> factory,
                                                                      BiFunction<Integer, MultiblockMachineBuilder<?, ?>, MultiblockMachineDefinition> builder,
                                                                      int... tiers) {
         return registerTieredMultis(REGISTRATE, name, factory, builder, tiers);
     }
 
     public static MultiblockMachineDefinition[] registerTieredMultis(GTRegistrate registrate, String name,
-                                                                     BiFunction<BlockEntityCreationInfo, Integer, MultiblockControllerMachine> factory,
+                                                                     Function<BlockEntityCreationInfo, MultiblockControllerMachine> factory,
                                                                      BiFunction<Integer, MultiblockMachineBuilder<?, ?>, MultiblockMachineDefinition> builder,
                                                                      int... tiers) {
         MultiblockMachineDefinition[] definitions = new MultiblockMachineDefinition[GTValues.TIER_COUNT];
         for (int tier : tiers) {
             var register = registrate
-                    .multiblock(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name,
-                            holder -> factory.apply(holder, tier))
+                    .multiblock(GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_" + name, factory::apply)
                     .tier(tier);
             definitions[tier] = builder.apply(tier, register);
         }
@@ -945,13 +921,11 @@ public class GTMachineUtils {
                 .model(createWorkableCasingMachineModel(texture,
                         GTPM.id("block/multiblock/generator/large_%s_boiler".formatted(name)))
                         .andThen(b -> b.addDynamicRenderer(() -> DynamicRenderHelper.makeBoilerPartRender(firebox, casing))))
-                .tooltips(
-                        Component.translatable("gtpm.multiblock.large_boiler.max_temperature", maxTemperature + 274,
-                                maxTemperature),
-                        Component.translatable("gtpm.multiblock.large_boiler.heat_time_tooltip",
-                                maxTemperature / heatSpeed / 20),
-                        Component.translatable("gtpm.multiblock.large_boiler.explosion_tooltip")
-                                .withStyle(ChatFormatting.DARK_RED));
+                .tip(TipRole.STAT, "gtpm.multiblock.large_boiler.max_temperature",
+                        TipSpec.count(maxTemperature + 274), TipSpec.count(maxTemperature))
+                .tip(TipRole.REQUIREMENT, "gtpm.multiblock.large_boiler.heat_time_tooltip",
+                        TipSpec.count(maxTemperature / heatSpeed / 20))
+                .tip(TipRole.WARNING, "gtpm.multiblock.large_boiler.explosion_tooltip");
         // spotless:on
     }
 
@@ -978,7 +952,8 @@ public class GTMachineUtils {
                                                                 Supplier<? extends Block> casing,
                                                                 ResourceLocation casingTexture,
                                                                 ResourceLocation overlayModel) {
-        return registrate.multiblock(name, holder -> new LargeCombustionEngineMachine(holder, tier))
+        return registrate.multiblock(name, LargeCombustionEngineMachine::new)
+                .tier(tier)
                 .rotationState(RotationState.ALL)
                 .recipeType(GTRecipeTypes.COMBUSTION_GENERATOR_FUELS)
                 .generator(true)
@@ -992,15 +967,12 @@ public class GTMachineUtils {
                         () -> new ItemLike[] {
                                 GTMaterialItems.MATERIAL_ITEMS.get(TagPrefix.dustTiny, GTMaterials.Ash).get() })
                 .workableCasingModel(casingTexture, overlayModel)
-                .tooltips(
-                        Component.translatable("gtpm.universal.tooltip.base_production_eut", V[tier]),
-                        Component.translatable("gtpm.universal.tooltip.uses_per_hour_lubricant",
-                                FluidType.BUCKET_VOLUME),
-                        tier > EV ?
-                                Component.translatable("gtpm.machine.large_combustion_engine.tooltip.boost_extreme",
-                                        V[tier] * 4) :
-                                Component.translatable("gtpm.machine.large_combustion_engine.tooltip.boost_regular",
-                                        V[tier] * 3));
+                .tip(TipRole.HEADING, "gtpm.machine.generator.production")
+                .tip(TipRole.FEATURE, "gtpm.universal.tooltip.base_production_eut", production(V[tier]))
+                .tip(TipRole.REQUIREMENT, "gtpm.universal.tooltip.uses_per_hour_lubricant", FluidType.BUCKET_VOLUME)
+                .tip(TipRole.BONUS, tier > EV ? "gtpm.machine.large_combustion_engine.tooltip.boost_extreme" :
+                        "gtpm.machine.large_combustion_engine.tooltip.boost_regular",
+                        production(V[tier] * (tier > EV ? 4 : 3)));
     }
 
     public static MultiblockMachineDefinition registerLargeTurbine(String name, int tier, GTRecipeType recipeType,
@@ -1050,7 +1022,7 @@ public class GTMachineUtils {
                                                                    ResourceLocation casingTexture,
                                                                    ResourceLocation overlayModel, boolean needsMuffler,
                                                                    @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
-        var builder = registrate.multiblock(name, holder -> new LargeTurbineMachine(holder, tier));
+        var builder = registrate.multiblock(name, LargeTurbineMachine::new).tier(tier);
         if (localization != null) {
             builder.localization(localization);
         }
@@ -1068,13 +1040,26 @@ public class GTMachineUtils {
                         () -> new ItemLike[] {
                                 GTMaterialItems.MATERIAL_ITEMS.get(TagPrefix.dustTiny, GTMaterials.Ash).get() })
                 .workableCasingModel(casingTexture, overlayModel)
-                .tooltips(
-                        Component.translatable("gtpm.universal.tooltip.base_production_eut", V[tier] * 2),
-                        Component.translatable("gtpm.multiblock.turbine.efficiency_tooltip", VNF[tier]))
+                .tip(TipRole.HEADING, "gtpm.machine.generator.production")
+                .tip(TipRole.FEATURE, "gtpm.universal.tooltip.base_production_eut", production(V[tier] * 2))
+                .tip(TipRole.BONUS, "gtpm.multiblock.turbine.efficiency_tooltip", VNF[tier])
                 .register();
     }
 
-    // Tooltips
+    private static Component production(long eut) {
+        return Component.literal(NumberUtils.formatGrouped(eut) + " EU/t").withStyle(ChatFormatting.YELLOW);
+    }
+
+    public static TipSpec auxiliaryPower(int tier) {
+        return TipSpec.builder()
+                .line(TipSlot.FEATURES, TipRole.STAT, Component.translatable("gtpm.universal.tooltip.voltage_in",
+                        NumberUtils.formatGrouped(V[tier]), VNF[tier]))
+                .line(TipSlot.FEATURES, TipRole.STAT,
+                        Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
+                                NumberUtils.formatGrouped(V[tier] * 64L)).withStyle(ChatFormatting.WHITE))
+                .build();
+    }
+
     public static Component explosion() {
         if (GTPMConfigHolder.INSTANCE.machines.shouldWeatherOrTerrainExplosion)
             return Component.translatable("gtpm.universal.tooltip.terrain_resist");
@@ -1090,24 +1075,25 @@ public class GTMachineUtils {
         return environmentRequirement(GTMedicalConditions.CARBON_MONOXIDE_POISONING);
     }
 
-    public static Component[] workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,
-                                             long tankCapacity, boolean input) {
-        var tooltipComponents = new ObjectArrayList<Component>(3);
-        tooltipComponents.add(input ?
-                Component.translatable("gtpm.universal.tooltip.voltage_in",
-                        NumberUtils.formatGrouped(voltage), GTValues.VNF[tier]) :
-                Component.translatable("gtpm.universal.tooltip.voltage_out",
-                        NumberUtils.formatGrouped(voltage), GTValues.VNF[tier]));
-        tooltipComponents.add(Component.translatable(
-                "gtpm.universal.tooltip.energy_storage_capacity",
-                NumberUtils.formatGrouped(energyCapacity)));
+    public static TipSpec workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,
+                                         long tankCapacity, boolean input) {
+        var tips = TipSpec.builder()
+                .line(TipRole.STAT, Component.translatable(input ? "gtpm.universal.tooltip.voltage_in" :
+                        "gtpm.universal.tooltip.voltage_out", NumberUtils.formatGrouped(voltage), GTValues.VNF[tier])
+                        .withStyle(ChatFormatting.WHITE));
+        if (!input) {
+            tips.line(TipRole.STAT, Component.translatable("gtpm.machine.generator.output_current",
+                    TipSpec.value(TieredEnergyMachine.DEFAULT_AMPERAGE + " A")));
+        }
+        tips.line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
+                NumberUtils.formatGrouped(energyCapacity)).withStyle(ChatFormatting.WHITE));
         if (recipeType.getMaxInputs(FluidRecipeCapability.CAP) > 0 ||
                 recipeType.getMaxOutputs(FluidRecipeCapability.CAP) > 0) {
-            tooltipComponents.add(Component.translatable(
-                    "gtpm.universal.tooltip.fluid_storage_capacity",
-                    NumberUtils.formatGrouped(tankCapacity)));
+            tips.line(TipRole.STAT, Component.translatable("gtpm.machine.workable.fluid_capacity",
+                    TipSpec.value(NumberUtils.formatGrouped(tankCapacity) + " mB")).withColor(0x7A8CFF));
         }
-        return tooltipComponents.toArray(Component[]::new);
+        if (input) tips.include(SimpleTieredMachine.OVERCLOCK.tips());
+        return tips.build();
     }
 
     public static void init() {}

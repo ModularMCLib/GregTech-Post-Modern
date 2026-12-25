@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.machine.storage;
 
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
@@ -74,7 +73,7 @@ public class CreativeTankMachine extends QuantumTankMachine {
     private int ticksPerCycle = 1;
 
     public CreativeTankMachine(BlockEntityCreationInfo info) {
-        super(info, GTValues.MAX, 1);
+        super(info, 1);
     }
 
     protected FluidCache createCacheFluidHandler() {

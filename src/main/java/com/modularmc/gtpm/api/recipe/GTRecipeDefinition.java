@@ -1,13 +1,11 @@
 package com.modularmc.gtpm.api.recipe;
 
-import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.api.recipe.content.ContentListMap;
-import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
+import com.modularmc.gtpm.common.data.GTChanceLogics;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -18,15 +16,15 @@ import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class GTRecipeDefinition implements Recipe<RecipeInput> {
 
@@ -36,14 +34,14 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     public ResourceLocation id;
     public final GTRecipeType recipeType;
     public final GTRecipeCategory recipeCategory;
-    public final ContentListMap inputs;
-    public final ContentListMap outputs;
-    public final ContentListMap tickInputs;
-    public final ContentListMap tickOutputs;
-    public final Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics;
-    public final Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics;
-    public final Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics;
-    public final Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics;
+    public final Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
     public final List<RecipeCondition<?>> conditions;
     @NotNull
     public final DataComponentMap data;
@@ -53,14 +51,14 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
 
     public GTRecipeDefinition(ResourceLocation id,
                               GTRecipeType recipeType,
-                              ContentListMap inputs,
-                              ContentListMap outputs,
-                              ContentListMap tickInputs,
-                              ContentListMap tickOutputs,
-                              Map<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
-                              Map<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
-                              Map<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
-                              Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
+                              Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
+                              Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs,
+                              Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickOutputs,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> inputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> outputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickInputChanceLogics,
+                              Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics,
                               List<RecipeCondition<?>> conditions,
                               @NotNull DataComponentMap data,
                               int tier,
@@ -85,33 +83,43 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
         this.groupColor = groupColor;
     }
 
+    /** Take ownership once at publication. Builders can continue to edit their lists and maps. */
     public static GTRecipeDefinition fromRuntime(GTRecipe recipe) {
         return new GTRecipeDefinition(recipe.id, recipe.recipeType,
-                ContentListMap.copyOf(recipe.inputs), ContentListMap.copyOf(recipe.outputs),
-                ContentListMap.copyOf(recipe.tickInputs), ContentListMap.copyOf(recipe.tickOutputs),
-                new HashMap<>(recipe.inputChanceLogics), new HashMap<>(recipe.outputChanceLogics),
-                new HashMap<>(recipe.tickInputChanceLogics), new HashMap<>(recipe.tickOutputChanceLogics),
-                new ArrayList<>(recipe.conditions),
-                RecipeData.copy(recipe.data), recipe.tier, recipe.duration, recipe.recipeCategory, recipe.groupColor);
+                copyContents(recipe.inputs), copyContents(recipe.outputs), copyContents(recipe.tickInputs),
+                copyContents(recipe.tickOutputs),
+                copyChanceLogics(recipe.inputChanceLogics), copyChanceLogics(recipe.outputChanceLogics),
+                copyChanceLogics(recipe.tickInputChanceLogics), copyChanceLogics(recipe.tickOutputChanceLogics),
+                List.copyOf(recipe.conditions), recipe.data, recipe.tier, recipe.duration, recipe.recipeCategory,
+                recipe.groupColor);
     }
 
+    private static Reference2ObjectMap<RecipeCapability<?>, List<Content>> copyContents(Reference2ObjectMap<RecipeCapability<?>, List<Content>> source) {
+        if (source.isEmpty()) return Reference2ObjectMaps.emptyMap();
+        var result = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(source.size());
+        for (var it = Reference2ObjectMaps.fastIterator(source); it.hasNext();) {
+            var entry = it.next();
+            result.put(entry.getKey(), List.copyOf(entry.getValue()));
+        }
+        return result;
+    }
+
+    private static Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> copyChanceLogics(
+                                                                                          Reference2ObjectMap<RecipeCapability<?>, ChanceLogic> source) {
+        return source.isEmpty() ? Reference2ObjectMaps.emptyMap() : new Reference2ObjectArrayMap<>(source);
+    }
+
+    /** Published contents are shared read-only. Each machine gets its own routing and execution state. */
     public GTRecipe toRuntime() {
-        return new GTRecipe(recipeType, id,
-                inputs.copy().asContentMap(), outputs.copy().asContentMap(),
-                tickInputs.copy().asContentMap(), tickOutputs.copy().asContentMap(),
-                new HashMap<>(inputChanceLogics), new HashMap<>(outputChanceLogics),
-                new HashMap<>(tickInputChanceLogics), new HashMap<>(tickOutputChanceLogics),
-                new ArrayList<>(conditions), RecipeData.copy(data), tier, duration,
-                recipeCategory, groupColor);
+        return new GTRecipe(recipeType, id, inputs, outputs, tickInputs, tickOutputs,
+                inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
+                conditions, data, tier, duration, recipeCategory, groupColor);
     }
 
     public GTRecipeDefinition withId(ResourceLocation id) {
-        return new GTRecipeDefinition(id, recipeType,
-                inputs.copy(), outputs.copy(), tickInputs.copy(), tickOutputs.copy(),
-                new HashMap<>(inputChanceLogics), new HashMap<>(outputChanceLogics),
-                new HashMap<>(tickInputChanceLogics), new HashMap<>(tickOutputChanceLogics),
-                new ArrayList<>(conditions), RecipeData.copy(data), tier, duration,
-                recipeCategory, groupColor);
+        return new GTRecipeDefinition(id, recipeType, inputs, outputs, tickInputs, tickOutputs,
+                inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
+                conditions, data, tier, duration, recipeCategory, groupColor);
     }
 
     public List<Content> getInputContents(RecipeCapability<?> capability) {
@@ -135,64 +143,28 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     }
 
     public long getInputEUt() {
-        return calculateEUt(tickInputs);
+        return RecipeHelper.calculateEUt(tickInputs);
     }
 
     public long getOutputEUt() {
-        return calculateEUt(tickOutputs);
+        return RecipeHelper.calculateEUt(tickOutputs);
     }
 
     public ChanceLogic getChanceLogicForCapability(RecipeCapability<?> cap, IO io, boolean isTick) {
         if (io == IO.OUT) {
             if (isTick) {
-                return tickOutputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return tickOutputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             } else {
-                return outputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return outputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             }
         } else if (io == IO.IN) {
             if (isTick) {
-                return tickInputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return tickInputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             } else {
-                return inputChanceLogics.getOrDefault(cap, ChanceLogic.OR);
+                return inputChanceLogics.getOrDefault(cap, GTChanceLogics.OR);
             }
         }
-        return ChanceLogic.OR;
-    }
-
-    private long calculateEUt(ContentListMap contents) {
-        var outputs = contents.get(EURecipeCapability.CAP);
-        if (outputs == null) return 0;
-        long eut = 0;
-        for (var content : outputs) {
-            eut += EURecipeCapability.CAP.of(content.content);
-        }
-        return eut;
-    }
-
-    public List<List<AbstractMapIngredient>> getInputMapIngredients() {
-        return buildMapIngredients(inputs);
-    }
-
-    public List<List<AbstractMapIngredient>> getTickInputMapIngredients() {
-        return buildMapIngredients(tickInputs);
-    }
-
-    private static List<List<AbstractMapIngredient>> buildMapIngredients(ContentListMap contents) {
-        List<List<AbstractMapIngredient>> ingredients = new ArrayList<>();
-        contents.forEachEntry(new ContentListMap.EntryConsumer() {
-
-            @Override
-            public <T> void accept(RecipeCapability<T> capability, List<Content> contents) {
-                if (!capability.isRecipeSearchFilter()) return;
-                for (Content content : contents) {
-                    List<AbstractMapIngredient> mapIngredients = capability.getDefaultMapIngredient(content.content);
-                    if (mapIngredients != null && !mapIngredients.isEmpty()) {
-                        ingredients.add(mapIngredients);
-                    }
-                }
-            }
-        });
-        return ingredients;
+        return GTChanceLogics.OR;
     }
 
     @Override

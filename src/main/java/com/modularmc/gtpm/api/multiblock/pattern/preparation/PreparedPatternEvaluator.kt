@@ -284,14 +284,14 @@ internal class PreparedPatternEvaluator(private val input: PreparedPatternInput,
 			}
 
 			is PreparedNode.Pattern -> {
-				if (!observation.matched) {
-					false
-				} else {
-					var matched = false
-					for (index in observation.children.indices) if (acceptRule(node.rules[index], observation.children[index])) matched = true
-					if (matched) node.aliases.forEach { counts.addTo(it, 1) }
-					matched
+				var matched = false
+				for (index in observation.children.indices) {
+					val child = observation.children[index]
+					if (!observation.matched && child.matched) continue
+					if (acceptRule(node.rules[index], child)) matched = true
 				}
+				if (matched) node.aliases.forEach { counts.addTo(it, 1) }
+				matched
 			}
 
 			is PreparedNode.Combined -> {

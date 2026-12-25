@@ -29,8 +29,7 @@ public record GlobalPosWithRot(BlockPos pos, Direction side, ResourceKey<Level> 
     );
 
     static {
-        FieldCodecs.register(GlobalPosWithRot.class, CODEC);
-        FieldCodecs.registerStream(GlobalPosWithRot.class, STREAM_CODEC);
+        FieldCodecs.register(GlobalPosWithRot.class, CODEC, STREAM_CODEC);
     }
     // spotless:on
 }

@@ -8,25 +8,11 @@
         "gtpm:luv_field_generator",
         "gtpm:zpm_field_generator",
         "gtpm:uv_field_generator",
-        {
-            "id": "gtpm:uhv_field_generator",
-            "required": false
-        },
-        {
-            "id": "gtpm:uev_field_generator",
-            "required": false
-        },
-        {
-            "id": "gtpm:uiv_field_generator",
-            "required": false
-        },
-        {
-            "id": "gtpm:uxv_field_generator",
-            "required": false
-        },
-        {
-            "id": "gtpm:opv_field_generator",
-            "required": false
-        }
+        "gtpm:uhv_field_generator",
+        "gtpm:uev_field_generator",
+        "gtpm:uiv_field_generator",
+        "gtpm:uxv_field_generator",
+        "gtpm:opv_field_generator",
+        "gtpm:max_field_generator"
     ]
 }

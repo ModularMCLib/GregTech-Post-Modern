@@ -11,10 +11,10 @@ import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class ItemRecipeHandler implements IRecipeHandler<SizedIngredient> {
@@ -36,14 +36,14 @@ public class ItemRecipeHandler implements IRecipeHandler<SizedIngredient> {
 
     @Override
     public @NotNull List<Object> getContents() {
-        List<ItemStack> ingredients = new ArrayList<>();
+        var ingredients = new ObjectArrayList<Object>(storage.getSlots());
         for (int i = 0; i < storage.getSlots(); ++i) {
             ItemStack stack = storage.getStackInSlot(i);
             if (!stack.isEmpty()) {
                 ingredients.add(stack);
             }
         }
-        return new ArrayList<>(ingredients);
+        return ingredients;
     }
 
     @Override

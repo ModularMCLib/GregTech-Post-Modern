@@ -103,20 +103,24 @@ public class GTToggleButtonElement extends GTButtonElement {
 
     private void refreshState() {
         lastPressed = pressedSupplier.getAsBoolean();
-        IGuiTexture stateTexture = getStateTexture(lastPressed);
-        buttonStyle(style -> style
-                .baseTexture(stateTexture)
-                .hoverTexture(stateTexture)
-                .pressedTexture(stateTexture));
+        if (texture == GuiTextures.VANILLA_BUTTON || texture == GuiTextures.BUTTON) {
+            setButtonIcon(IGuiTexture.EMPTY, lastPressed);
+        } else if (texture == GuiTextures.BUTTON_LOCK) {
+            setButtonIcon(lastPressed ? GuiTextures.BUTTON_LOCK : GuiTextures.BUTTON_UNLOCK, lastPressed);
+        } else if (useBaseBackground) {
+            setButtonIcon(texture, lastPressed);
+        } else if (hasStateIcons()) {
+            setButtonIcon(GuiTextures.buttonState(texture, lastPressed), lastPressed);
+        } else {
+            setButtonTexture(GuiTextures.buttonState(texture, lastPressed));
+        }
         updateTooltips();
     }
 
-    private IGuiTexture getStateTexture(boolean pressed) {
-        if (useBaseBackground) {
-            IGuiTexture background = GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, pressed ? 0.5 : 0, 1, 0.5);
-            return GuiTextures.group(background, texture);
-        }
-        return GuiTextures.buttonState(texture, pressed);
+    private boolean hasStateIcons() {
+        return texture == GuiTextures.BUTTON_POWER || texture == GuiTextures.BUTTON_BLACKLIST ||
+                texture == GuiTextures.BUTTON_FILTER_NBT || texture == GuiTextures.BUTTON_BATCH ||
+                texture == GuiTextures.BUTTON_DISTINCT_BUSES || texture == GuiTextures.BUTTON_STRUCTURE_CHECK;
     }
 
     private void updateTooltips() {

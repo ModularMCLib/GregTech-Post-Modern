@@ -40,13 +40,13 @@ public class PumpHatchPartMachine extends FluidHatchPartMachine
                                   implements PumpHatch {
 
     public PumpHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, 0, IO.OUT, FluidType.BUCKET_VOLUME, 1);
+        super(info, IO.OUT, FluidType.BUCKET_VOLUME, 1);
     }
 
     @Override
     protected NotifiableFluidTank createTank(int initialCapacity, int slots) {
         return super.createTank(initialCapacity, slots)
-                .setFilter(fluidStack -> fluidStack.getFluid().is(GTMaterials.Water.getFluidTag()));
+                .setFilter(f -> f.is(GTMaterials.Water.getFluidTag()));
     }
 
     @Override

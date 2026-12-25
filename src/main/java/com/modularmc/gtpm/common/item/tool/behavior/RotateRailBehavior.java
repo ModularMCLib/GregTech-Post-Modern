@@ -35,8 +35,7 @@ public class RotateRailBehavior implements IToolBehavior<RotateRailBehavior> {
     public static final StreamCodec<ByteBuf, RotateRailBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
-        FieldCodecs.register(RotateRailBehavior.class, CODEC);
-        FieldCodecs.registerStream(RotateRailBehavior.class, STREAM_CODEC);
+        FieldCodecs.register(RotateRailBehavior.class, CODEC, STREAM_CODEC);
     }
 
     protected RotateRailBehavior() {}

@@ -13,7 +13,8 @@ import com.modularmc.gtpm.api.gui.element.GTStringSelectorElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.machine.TieredMachine;
+import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
@@ -54,8 +55,7 @@ import java.util.Arrays;
                                 source = "Voltage",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压")),
                })
-public class CreativeEnergyContainerMachine extends TieredMachine
-                                            implements ILaserContainer, IUIMachine {
+public class CreativeEnergyContainerMachine extends MetaMachine implements ITieredMachine, ILaserContainer, IUIMachine {
 
     @SaveField
     @SyncToClient
@@ -80,7 +80,7 @@ public class CreativeEnergyContainerMachine extends TieredMachine
     private boolean doExplosion = false;
 
     public CreativeEnergyContainerMachine(BlockEntityCreationInfo info) {
-        super(info, GTValues.MAX);
+        super(info);
     }
 
     //////////////////////////////////////

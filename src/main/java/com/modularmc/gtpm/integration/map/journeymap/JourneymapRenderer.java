@@ -51,6 +51,7 @@ public class JourneymapRenderer extends GenericMapRenderer {
 
     protected static final ResourceLocation STONE = ResourceLocation.withDefaultNamespace("block/stone");
     protected static final Map<Material, NativeImage> MATERIAL_ICONS = new HashMap<>();
+    private static final Map<Material, NativeImage> DEPLETED_MATERIAL_ICONS = new Object2ObjectOpenHashMap<>();
 
     @Getter
     private static final Map<String, Overlay> markers = new Object2ObjectOpenHashMap<>();
@@ -149,7 +150,11 @@ public class JourneymapRenderer extends GenericMapRenderer {
                             }
                             return String.join("\n", s1, s2);
                         }))
-                .setOverlayListener(new MarkerListener(vein, name));
+                .setOverlayListener(new MarkerListener(vein, name, () -> {
+                    vein.depleted(!vein.depleted());
+                    removeMarker(dim, id);
+                    addMarker(name, dim, vein, id);
+                }));
 
         return overlay;
     }
@@ -161,11 +166,13 @@ public class JourneymapRenderer extends GenericMapRenderer {
             // TODO figure out how to draw a block here instead in this case.
             return null;
         }
-        if (MATERIAL_ICONS.containsKey(material)) {
-            return MATERIAL_ICONS.get(material);
+        var icons = vein.depleted() ? DEPLETED_MATERIAL_ICONS : MATERIAL_ICONS;
+        NativeImage cached = icons.get(material);
+        if (cached != null) {
+            return cached;
         }
 
-        int materialRGBA = ColorUtils.argbToRgba(material.getMaterialARGB());
+        int materialRGBA = ColorUtils.argbToRgba(OreRenderLayer.applyDepletionTint(vein, material.getMaterialARGB()));
 
         ResourceLocation layer1 = MaterialIconType.rawOre.getItemTexturePath(material.getMaterialIconSet(), true);
         TextureAtlasSprite baseTexture = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
@@ -187,7 +194,8 @@ public class JourneymapRenderer extends GenericMapRenderer {
             }
         }
         if (material.getMaterialSecondaryARGB() != -1) {
-            int materialSecondaryRGBA = ColorUtils.argbToRgba(material.getMaterialSecondaryARGB());
+            int materialSecondaryRGBA = ColorUtils.argbToRgba(
+                    OreRenderLayer.applyDepletionTint(vein, material.getMaterialSecondaryARGB()));
             ResourceLocation layer2 = MaterialIconType.rawOre.getItemTexturePath(material.getMaterialIconSet(),
                     "secondary", true);
             if (layer2 == null) {
@@ -212,7 +220,7 @@ public class JourneymapRenderer extends GenericMapRenderer {
             return color;
         });
 
-        MATERIAL_ICONS.put(material, result);
+        icons.put(material, result);
         return result;
     }
 
@@ -262,10 +270,12 @@ public class JourneymapRenderer extends GenericMapRenderer {
 
         private final ChunkPos fluidCenterPos;
         private final ProspectorMode.FluidInfo fluidInfo;
+        private final Runnable depletionAction;
 
-        private MarkerListener(GeneratedVeinMetadata oreVein, String label) {
+        private MarkerListener(GeneratedVeinMetadata oreVein, String label, Runnable depletionAction) {
             this.oreVein = oreVein;
             this.label = label;
+            this.depletionAction = depletionAction;
 
             this.fluidCenterPos = null;
             this.fluidInfo = null;
@@ -276,6 +286,7 @@ public class JourneymapRenderer extends GenericMapRenderer {
             this.fluidInfo = fluidInfo;
             this.label = label;
             this.oreVein = null;
+            this.depletionAction = () -> fluidInfo.left(0);
         }
 
         @Override
@@ -316,13 +327,9 @@ public class JourneymapRenderer extends GenericMapRenderer {
         @Override
         public void onOverlayMenuPopup(UIState mapState, Point2D.Double mousePosition, BlockPos blockPosition,
                                        ModPopupMenu modPopupMenu) {
-            modPopupMenu.addMenuItem("button.gtpm.mark_as_depleted.name", (b) -> {
-                if (oreVein != null) {
-                    oreVein.depleted(!oreVein.depleted());
-                } else if (fluidInfo != null) {
-                    fluidInfo.left(0);
-                }
-            });
+            String depletionKey = oreVein == null ? "button.gtpm.mark_as_depleted.name" :
+                    OreRenderLayer.getDepletionActionKey(oreVein);
+            modPopupMenu.addMenuItem(depletionKey, b -> depletionAction.run());
             modPopupMenu.addMenuItem("button.gtpm.toggle_waypoint.name", (b) -> {
                 if (oreVein != null) {
                     Material firstMaterial = oreVein.definition().value().veinGenerator().getAllMaterials().getFirst();

@@ -285,7 +285,8 @@ public class GTDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<SyncFieldData>> ITEM_DATA = REGISTRATE
             .<SyncFieldData>dataComponent("item_data")
             .properties(builder -> builder.persistent(SyncFieldData.CODEC)
-                    .networkSynchronized(SyncFieldData.STREAM_CODEC))
+                    .networkSynchronized(
+                            ByteBufCodecs.BYTE_ARRAY.map(SyncFieldData::fromBytes, SyncFieldData::toBytes)))
             .register();
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FluidProspectionCache>> FLUID_PROSPECTION_CACHE = REGISTRATE
             .<FluidProspectionCache>dataComponent("fluid_prospection_cache")

@@ -30,8 +30,7 @@ public record MedicalConditionTrackerData(List<Entry> medicalConditions, List<Me
                     MedicalConditionTrackerData::new);
 
     static {
-        FieldCodecs.register(MedicalConditionTrackerData.class, CODEC);
-        FieldCodecs.registerStream(MedicalConditionTrackerData.class, STREAM_CODEC);
+        FieldCodecs.register(MedicalConditionTrackerData.class, CODEC, STREAM_CODEC);
     }
 
     public MedicalConditionTrackerData {
@@ -55,8 +54,7 @@ public record MedicalConditionTrackerData(List<Entry> medicalConditions, List<Me
                 Entry::new);
 
         static {
-            FieldCodecs.register(Entry.class, CODEC);
-            FieldCodecs.registerStream(Entry.class, STREAM_CODEC);
+            FieldCodecs.register(Entry.class, CODEC, STREAM_CODEC);
         }
     }
 

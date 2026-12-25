@@ -4,18 +4,19 @@ import com.modularmc.gtpm.api.capability.recipe.*;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
-import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
 
 // Utils for interacting with recipes without using a machine
 public class DummyRecipeUtils {
@@ -102,14 +103,14 @@ public class DummyRecipeUtils {
 
         @Override
         public @NotNull List<Object> getContents() {
-            List<ItemStack> stacks = new ArrayList<>();
+            var stacks = new ObjectArrayList<Object>(storage.getSlots());
             for (int i = 0; i < storage.getSlots(); ++i) {
                 ItemStack stack = storage.getStackInSlot(i);
                 if (!stack.isEmpty()) {
                     stacks.add(stack);
                 }
             }
-            return new ArrayList<>(stacks);
+            return stacks;
         }
 
         @Override
@@ -133,21 +134,11 @@ public class DummyRecipeUtils {
     public static class DummyRecipeCapabilityHolder implements IRecipeCapabilityHolder {
 
         @Getter
-        protected final Map<IO, List<RecipeHandlerList>> capabilitiesProxy;
-        @Getter
-        protected final Map<IO, Map<RecipeCapability<?>, List<IRecipeHandler<?>>>> capabilitiesFlat;
-        @Getter
-        protected final Map<RecipeCapability<?>, Object2IntMap<?>> cacheChances = new IdentityHashMap<>();
+        private final RecipePorts recipePorts = new RecipePorts();
 
         public DummyRecipeCapabilityHolder(RecipeHandlerList... handlers) {
-            this.capabilitiesProxy = new EnumMap<>(IO.class);
-            this.capabilitiesFlat = new EnumMap<>(IO.class);
             for (RecipeHandlerList handler : handlers) {
                 addHandlerList(handler);
-            }
-
-            for (RecipeCapability<?> cap : GTRegistries.RECIPE_CAPABILITIES) {
-                cacheChances.put(cap, cap.makeChanceCache());
             }
         }
     }

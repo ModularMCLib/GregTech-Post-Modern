@@ -16,7 +16,6 @@ import com.modularmc.gtpm.common.block.StoneBlockType;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMachines;
-import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.machines.GTAEMachines;
 import com.modularmc.gtpm.common.data.machines.GTMachineUtils;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -430,23 +429,22 @@ public class MachineRecipeLoader {
     }
 
     private static void registerAssemblerRecipes(RecipeOutput provider) {
-        for (int i = 0; i < CHEMICAL_DYES.length; i++) {
-            CANNER_RECIPES.recipeBuilder("spray_can_" + CHEMICAL_DYES[i].getName())
+        for (var color : DyeColor.values()) {
+            var dye = CHEMICAL_DYES[color.getId()];
+            CANNER_RECIPES.recipeBuilder("spray_can_" + dye.getName())
                     .inputItems(SPRAY_EMPTY)
-                    .inputFluids(CHEMICAL_DYES[i].getFluid(L * 4))
-                    .outputItems(SPRAY_CAN_DYES[i])
+                    .inputFluids(dye.getFluid(L * 4))
+                    .outputItems(SPRAY_CAN_DYES.get(color))
                     .EUt(VA[ULV]).duration(200)
                     .addMaterialInfo(true)
                     .save(provider);
-
-            DyeColor color = DyeColor.byId(i);
 
             LampBlock lamp = GTBlocks.LAMPS.get(color).get();
             for (int lampMeta = 0; lampMeta < 8; lampMeta++) {
                 ASSEMBLER_RECIPES.recipeBuilder("lamp_" + color + "_" + lampMeta)
                         .inputItems(plate, Glass, 6)
                         .inputItems(dust, Glowstone, 1)
-                        .inputFluids(GTMaterials.CHEMICAL_DYES[i].getFluid(GTValues.L))
+                        .inputFluids(dye.getFluid(L))
                         .outputItems(lamp.getStackFromIndex(lampMeta))
                         .circuitMeta(lampMeta + 1).EUt(VA[ULV]).duration(40)
                         .addMaterialInfo(true)
@@ -457,7 +455,7 @@ public class MachineRecipeLoader {
                 ASSEMBLER_RECIPES.recipeBuilder("borderless_lamp_" + color + "_" + lampMeta)
                         .inputItems(plate, Glass, 6)
                         .inputItems(dust, Glowstone, 1)
-                        .inputFluids(GTMaterials.CHEMICAL_DYES[i].getFluid(GTValues.L))
+                        .inputFluids(dye.getFluid(L))
                         .outputItems(lamp.getStackFromIndex(lampMeta))
                         .circuitMeta(lampMeta + 9).EUt(VA[ULV]).duration(40)
                         .addMaterialInfo(true)
@@ -1404,11 +1402,12 @@ public class MachineRecipeLoader {
                 .outputItems(GELLED_TOLUENE)
                 .duration(100).EUt(16).save(provider);
 
-        for (int i = 0; i < CHEMICAL_DYES.length; i++) {
-            FLUID_SOLIDFICATION_RECIPES.recipeBuilder("solidify_" + CHEMICAL_DYES[i].getName() + "_to_ball")
-                    .inputFluids(CHEMICAL_DYES[i].getFluid(L / 2))
+        for (var color : DyeColor.values()) {
+            var dye = CHEMICAL_DYES[color.getId()];
+            FLUID_SOLIDFICATION_RECIPES.recipeBuilder("solidify_" + dye.getName() + "_to_ball")
+                    .inputFluids(dye.getFluid(L / 2))
                     .notConsumable(SHAPE_MOLD_BALL)
-                    .outputItems(DYE_ONLY_ITEMS[i])
+                    .outputItems(DYE_ONLY_ITEMS.get(color))
                     .duration(100).EUt(16).save(provider);
         }
 

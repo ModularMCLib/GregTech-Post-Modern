@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.recipe;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.recipe.condition.AdjacentBlockCondition;
 import com.modularmc.gtpm.common.recipe.condition.AdjacentFluidCondition;
@@ -8,6 +9,7 @@ import com.modularmc.gtpm.data.recipe.builder.GTRecipeBuilder;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -37,7 +39,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-@SuppressWarnings("deprecation")
 @PrefixGameTestTemplate(false)
 @GameTestHolder(GTPM.MOD_ID)
 public class GTRecipeSerializerTest {
@@ -51,8 +52,8 @@ public class GTRecipeSerializerTest {
 
         // Create Fluid Condition based on fluidSetIn
         TagKey<Fluid> lavaTag = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "lava"));
-        HolderSet<Fluid> waterSet = HolderSet.direct(Fluids.WATER.builtInRegistryHolder(),
-                Fluids.FLOWING_WATER.builtInRegistryHolder());
+        HolderSet<Fluid> waterSet = HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(Fluids.WATER),
+                BuiltInRegistries.FLUID.wrapAsHolder(Fluids.FLOWING_WATER));
         HolderSet<Fluid> lavaSet = GTRegistries.builtinRegistry()
                 .registryOrThrow(Registries.FLUID)
                 .getOrCreateTag(lavaTag);
@@ -61,8 +62,8 @@ public class GTRecipeSerializerTest {
 
         // Create Block Condition based on blockSetIn
         TagKey<Block> oreTag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores"));
-        HolderSet<Block> blockSet = HolderSet.direct(Blocks.DIAMOND_BLOCK.builtInRegistryHolder(),
-                Blocks.GOLD_BLOCK.builtInRegistryHolder());
+        HolderSet<Block> blockSet = HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.DIAMOND_BLOCK),
+                BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.GOLD_BLOCK));
         HolderSet<Block> oreSet = GTRegistries.builtinRegistry()
                 .registryOrThrow(Registries.BLOCK)
                 .getOrCreateTag(oreTag);
@@ -74,7 +75,8 @@ public class GTRecipeSerializerTest {
                 .addCondition(fluidCondition)
                 .addCondition(blockCondition)
                 .blastFurnaceTemp(1800)
-                .durationIsTotalCWU(true)
+                .CWUt(3_000_000_000L)
+                .totalCWU(Long.MAX_VALUE)
                 .buildDefinition();
         JsonElement recipeJson = Recipe.CODEC.encodeStart(ops, originalRecipe)
                 .getOrThrow(GameTestAssertException::new);
@@ -110,7 +112,10 @@ public class GTRecipeSerializerTest {
         }
         helper.assertTrue(RecipeData.getInt(recipe.data, "ebf_temp") == 1800,
                 "Recipe data int did not deserialize properly");
-        helper.assertTrue(RecipeData.getBoolean(recipe.data, "duration_is_total_cwu"),
+        helper.assertTrue(RecipeData.getLong(recipe.data, CWURecipeCapability.TOTAL_CWU) == Long.MAX_VALUE &&
+                CWURecipeCapability.sum(recipe.tickInputs.get(CWURecipeCapability.CAP)) == 3_000_000_000L,
+                "Research work or CWU/t lost precision");
+        helper.assertTrue(RecipeData.getBoolean(recipe.data, "hide_duration"),
                 "Recipe data boolean did not deserialize properly");
         helper.succeed();
     }
@@ -122,7 +127,8 @@ public class GTRecipeSerializerTest {
         GTRecipeDefinition originalRecipe = GTRecipeBuilder.ofRaw()
                 .blastFurnaceTemp(2100)
                 .fusionStartEU(160000000L)
-                .hideDuration(true)
+                .CWUt(4_000_000_000L)
+                .totalCWU(Long.MAX_VALUE)
                 .buildDefinition();
 
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
@@ -136,6 +142,9 @@ public class GTRecipeSerializerTest {
                     "Recipe data int did not round-trip over network");
             helper.assertTrue(RecipeData.getLong(decoded.data, "eu_to_start") == 160000000L,
                     "Recipe data long did not round-trip over network");
+            helper.assertTrue(RecipeData.getLong(decoded.data, CWURecipeCapability.TOTAL_CWU) == Long.MAX_VALUE &&
+                    CWURecipeCapability.sum(decoded.tickInputs.get(CWURecipeCapability.CAP)) == 4_000_000_000L,
+                    "Network lost research work or CWU/t");
             helper.assertTrue(RecipeData.getBoolean(decoded.data, "hide_duration"),
                     "Recipe data boolean did not round-trip over network");
         } finally {
@@ -150,8 +159,8 @@ public class GTRecipeSerializerTest {
     @GameTest(template = "empty_5x5")
     public static void testSerializingFluidCondition(GameTestHelper helper) {
         TagKey<Fluid> lavaTag = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "lava"));
-        HolderSet<Fluid> waterSet = HolderSet.direct(Fluids.WATER.builtInRegistryHolder(),
-                Fluids.FLOWING_WATER.builtInRegistryHolder());
+        HolderSet<Fluid> waterSet = HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(Fluids.WATER),
+                BuiltInRegistries.FLUID.wrapAsHolder(Fluids.FLOWING_WATER));
         HolderSet<Fluid> lavaSet = GTRegistries.builtinRegistry()
                 .registryOrThrow(Registries.FLUID)
                 .getOrCreateTag(lavaTag);
@@ -176,8 +185,8 @@ public class GTRecipeSerializerTest {
     @GameTest(template = "empty_5x5")
     public static void testSerializingBlockCondition(GameTestHelper helper) {
         TagKey<Block> oreTag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores"));
-        HolderSet<Block> blockSet = HolderSet.direct(Blocks.DIAMOND_BLOCK.builtInRegistryHolder(),
-                Blocks.GOLD_BLOCK.builtInRegistryHolder());
+        HolderSet<Block> blockSet = HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.DIAMOND_BLOCK),
+                BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.GOLD_BLOCK));
         HolderSet<Block> oreSet = GTRegistries.builtinRegistry()
                 .registryOrThrow(Registries.BLOCK)
                 .getOrCreateTag(oreTag);

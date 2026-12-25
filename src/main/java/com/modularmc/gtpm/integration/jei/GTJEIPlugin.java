@@ -17,6 +17,7 @@ import com.modularmc.gtpm.integration.jei.orevein.GTBedrockFluidInfoCategory;
 import com.modularmc.gtpm.integration.jei.orevein.GTBedrockOreInfoCategory;
 import com.modularmc.gtpm.integration.jei.orevein.GTOreVeinInfoCategory;
 import com.modularmc.gtpm.integration.jei.recipe.GTRecipeJEICategory;
+import com.modularmc.gtpm.integration.jei.recipe.PatternRecipeTransfer;
 import com.modularmc.gtpm.integration.jei.subtype.CircuitSubtypeInterpreter;
 import com.modularmc.gtpm.integration.jei.subtype.MaterialSubtypeInterpreter;
 import com.modularmc.gtpm.integration.jei.subtype.PotionFluidSubtypeInterpreter;
@@ -85,6 +86,17 @@ public class GTJEIPlugin implements IModPlugin {
             }
         }
         registry.addRecipeCategories(new GTProgrammedCircuitCategory(jeiHelpers));
+    }
+
+    @Override
+    public void registerRecipeTransferHandlers(@NotNull IRecipeTransferRegistration registration) {
+        if (!GTPM.MODS.isJEILoaded()) return;
+        for (GTRecipeCategory category : GTRegistries.RECIPE_CATEGORIES) {
+            if (!category.shouldRegisterDisplays()) continue;
+            var type = GTRecipeJEICategory.TYPES.apply(category);
+            registration.addRecipeTransferHandler(new PatternRecipeTransfer(type, registration.getTransferHelper()),
+                    type);
+        }
     }
 
     @Override

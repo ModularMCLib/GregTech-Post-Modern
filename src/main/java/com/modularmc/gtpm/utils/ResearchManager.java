@@ -1,13 +1,12 @@
 package com.modularmc.gtpm.utils;
 
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
-import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.capability.recipe.IRecipeCapabilityHolder;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeSerializer;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTItems;
@@ -34,8 +33,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -67,7 +64,7 @@ public final class ResearchManager {
         return GTItems.TOOL_DATA_STICK.asStack();
     }
 
-    public static ItemStack getDefaultResearchStationItem(int cwut) {
+    public static ItemStack getDefaultResearchStationItem(long cwut) {
         if (cwut > 32) {
             return GTItems.TOOL_DATA_MODULE.asStack();
         }
@@ -123,22 +120,19 @@ public final class ResearchManager {
             if (entry.researchItem().isEmpty() && entry.researchFluid().isEmpty())
                 throw new IllegalStateException("Both entry types in the research entry are null!");
 
-            createDefaultResearchRecipe(builder.recipeType, entry.researchId(),
-                    entry.researchItem(), entry.researchFluid(),
-                    entry.dataStack(), entry.duration(), entry.tier(), entry.EUt(), entry.CWUt(), provider);
+            createDefaultResearchRecipe(builder.recipeType, entry, provider);
         }
     }
 
-    public static void createDefaultResearchRecipe(GTRecipeType recipeType, String researchId,
-                                                   ItemStack researchItem, FluidStack researchFluid,
-                                                   ItemStack dataItem,
-                                                   int duration, int tier, long eut, int CWUt,
-                                                   RecipeOutput provider) {
-        if (!GTPMConfigHolder.INSTANCE.machines.enableResearch) return;
-
+    private static void createDefaultResearchRecipe(GTRecipeType recipeType, GTRecipeBuilder.ResearchRecipeEntry entry,
+                                                    RecipeOutput provider) {
+        var researchId = entry.researchId();
+        var dataItem = entry.dataStack();
+        var researchItem = entry.researchItem();
+        var researchFluid = entry.researchFluid();
         dataItem.set(GTDataComponents.RESEARCH_ITEM, new ResearchItem(researchId, recipeType));
 
-        if (CWUt > 0) {
+        if (entry.CWUt() > 0) {
             var builder = GTRecipeTypes.RESEARCH_STATION_RECIPES
                     .recipeBuilder(researchId)
                     .inputItems(dataItem.getItem());
@@ -147,10 +141,10 @@ public final class ResearchManager {
             if (!researchFluid.isEmpty()) builder.inputFluids(researchFluid);
 
             builder.outputItems(dataItem)
-                    .EUt(eut)
-                    .tier(tier)
-                    .CWUt(CWUt)
-                    .totalCWU(duration)
+                    .EUt(entry.EUt())
+                    .tier(entry.tier())
+                    .CWUt(entry.CWUt())
+                    .totalCWU(entry.totalCWU())
                     .save(provider);
         } else {
             var builder = GTRecipeTypes.SCANNER_RECIPES.recipeBuilder(StringUtils.toLowerUnderscore(researchId))
@@ -160,9 +154,9 @@ public final class ResearchManager {
             if (!researchFluid.isEmpty()) builder.inputFluids(researchFluid);
 
             builder.outputItems(dataItem)
-                    .duration(duration)
-                    .EUt(eut)
-                    .tier(tier)
+                    .duration(entry.duration())
+                    .EUt(entry.EUt())
+                    .tier(entry.tier())
                     .researchScan(true)
                     .save(provider);
         }
@@ -182,8 +176,7 @@ public final class ResearchManager {
                 ResearchItem::new);
 
         static {
-            FieldCodecs.register(ResearchItem.class, CODEC);
-            FieldCodecs.registerStream(ResearchItem.class, STREAM_CODEC);
+            FieldCodecs.register(ResearchItem.class, CODEC, STREAM_CODEC);
         }
 
         @Override
@@ -205,20 +198,13 @@ public final class ResearchManager {
         private static final int DURATION = 100;
 
         @Override
-        public @Nullable GTRecipe createCustomRecipe(IRecipeCapabilityHolder holder) {
-            var itemInputs = holder.getCapabilitiesFlat(IO.IN, ItemRecipeCapability.CAP).stream()
-                    .filter(IItemHandlerModifiable.class::isInstance)
-                    .map(IItemHandlerModifiable.class::cast)
-                    .toArray(IItemHandlerModifiable[]::new);
-            var inputs = new CombinedInvWrapper(itemInputs);
-            if (inputs.getSlots() > 1) {
-                // try the data recipe both ways, prioritizing overwriting the first
-                GTRecipe recipe = createDataRecipe(inputs.getStackInSlot(0), inputs.getStackInSlot(1));
-                if (recipe != null) return recipe;
-
-                return createDataRecipe(inputs.getStackInSlot(1), inputs.getStackInSlot(0));
-            }
-            return null;
+        public @Nullable GTRecipe createCustomRecipe(InputRoute.Materials inputs) {
+            var items = inputs.items();
+            if (items.size() < 2) return null;
+            var first = items.get(0);
+            var second = items.get(1);
+            var recipe = createDataRecipe(first, second);
+            return recipe != null ? recipe : createDataRecipe(second, first);
         }
 
         private @Nullable GTRecipe createDataRecipe(ItemStack first, ItemStack second) {
@@ -240,7 +226,7 @@ public final class ResearchManager {
         }
 
         @Override
-        public void buildRepresentativeRecipes() {
+        public void buildRepresentativeRecipes(Consumer<GTRecipeDefinition> output) {
             ItemStack copiedStick = GTItems.TOOL_DATA_STICK.asStack();
             copiedStick.set(DataComponents.CUSTOM_NAME, Component.translatable("gtpm.scanner.copy_stick_from"));
             ItemStack emptyStick = GTItems.TOOL_DATA_STICK.asStack();
@@ -257,7 +243,7 @@ public final class ResearchManager {
                     .buildDefinition();
             // for EMI to detect it's a synthetic recipe (not ever in JSON)
             recipe.setId(recipe.getId().withPrefix("/"));
-            GTRecipeTypes.SCANNER_RECIPES.addToMainCategory(recipe);
+            output.accept(recipe);
         }
     }
 

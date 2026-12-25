@@ -1,25 +1,25 @@
 package com.modularmc.gtpm.api.multiblock.structurepredicate
 
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.tooltip.TipSpec
 
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectSet
-import it.unimi.dsi.fastutil.objects.ObjectSets
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet
 import org.jetbrains.annotations.ApiStatus
 
 /** Collects tooltip contributions from position rules that offer usable candidates. */
 class StructureTooltip private constructor(val definition: MultiblockMachineDefinition, private val blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>) {
-	private val abilities = ObjectLinkedOpenHashSet<PartAbility>()
 	private val included = ReferenceOpenHashSet<TipSpec>()
 	private val tips = TipSpec.builder()
 
@@ -28,7 +28,7 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 	}
 
 	fun support(ability: PartAbility) {
-		if (abilities.add(ability)) include(ability.tips)
+		include(ability.tips)
 	}
 
 	private fun visit(pattern: PatternPredicate, states: ObjectSet<BlockState>? = null) {
@@ -43,7 +43,7 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 	private fun visit(rule: PredicateRule, states: ObjectSet<BlockState>?) {
 		if (rule.maxCount == 0 || rule.maxLayerCount == 0) return
 		val source = rule.source
-		val combined = rule.observedPredicate as? CombinedPredicate
+		val combined = rule.alternatives ?: rule.observedPredicate as? CombinedPredicate
 		when {
 			source != null -> visit(source, states)
 
@@ -92,21 +92,31 @@ class StructureTooltip private constructor(val definition: MultiblockMachineDefi
 		blockAbilities[block]?.forEach(::support)
 	}
 
-	@JvmRecord
-	data class Summary(val abilities: ObjectSet<PartAbility>, val tips: TipSpec)
-
 	companion object {
 		@ApiStatus.Internal
 		@JvmStatic
-		fun collect(definition: MultiblockMachineDefinition, blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>): Summary {
+		fun collect(definition: MultiblockMachineDefinition, blockAbilities: Reference2ObjectMap<Block, ObjectList<PartAbility>>): TipSpec {
 			val tooltip = StructureTooltip(definition, blockAbilities)
 			val visited = ReferenceOpenHashSet<PatternPredicate>()
-			for (name in definition.structureOrder) {
+			fun read(name: String, target: StructureTooltip) {
+				visited.clear()
 				for (predicate in definition.getPattern(name).getAllPredicates()) {
-					if (visited.add(predicate)) tooltip.visit(predicate)
+					if (visited.add(predicate)) target.visit(predicate)
 				}
 			}
-			return Summary(ObjectSets.unmodifiable(tooltip.abilities), tooltip.tips.build())
+
+			if (DEFAULT_STRUCTURE in definition.structureNames) read(DEFAULT_STRUCTURE, tooltip)
+			for (name in definition.structureOrder) {
+				if (name == DEFAULT_STRUCTURE) continue
+				val section = StructureTooltip(definition, blockAbilities)
+				section.included.addAll(tooltip.included)
+				read(name, section)
+				val extra = section.tips.build()
+				if (extra === TipSpec.EMPTY) continue
+				val label = Component.translatableWithFallback(definition.id.toLanguageKey("structure", name), name).withStyle(ChatFormatting.AQUA)
+				tooltip.tips.group(Component.translatable("gtpm.tooltip.machine.requires_structure", label), extra)
+			}
+			return tooltip.tips.build()
 		}
 	}
 }

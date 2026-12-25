@@ -1,7 +1,10 @@
 package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.GuiTextures;
+import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.TooltipsHandler;
@@ -17,11 +20,8 @@ import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
-import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
-import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
-import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
@@ -76,9 +76,8 @@ public class GTFluidSlotElement extends FluidSlot {
     private IGuiTexture background = IGuiTexture.EMPTY;
     private IGuiTexture overlay = IGuiTexture.EMPTY;
     private IGuiTexture contentOverlay = IGuiTexture.EMPTY;
-    private IGuiTexture hoverOverlay = new ColorRectTexture(0x80FFFFFF);
+    private IGuiTexture hoverOverlay = GuiTextures.colorRect(0x80FFFFFF);
     private boolean showAmount;
-    private boolean showFluidTooltips = true;
     private IngredientIO ingredientIO = IngredientIO.NONE;
     private float xeiChance = 1.0f;
     private int xeiAmount = 1;
@@ -89,9 +88,11 @@ public class GTFluidSlotElement extends FluidSlot {
     private BiConsumer<GTFluidSlotElement, List<Component>> onAddedTooltips;
 
     public GTFluidSlotElement() {
-        getStyle().backgroundTexture(IGuiTexture.EMPTY);
+        UITemplate.setBackgroundTexture(this, IGuiTexture.EMPTY);
         getSlotStyle().fillDirection(FillDirection.DOWN_TO_UP);
         amountLabel.addClass("__gtm-fluid-slot_amount-label__");
+        UITemplate.setBackgroundTexture(amountLabel, IGuiTexture.EMPTY);
+        amountLabel.textStyle(style -> style.textColor(-1).textShadow(true));
         amountLabel.setVisible(false);
     }
 
@@ -338,7 +339,7 @@ public class GTFluidSlotElement extends FluidSlot {
             hoverOverlay = IGuiTexture.EMPTY;
         }
         if (element.hasAttribute("draw-hover-tips")) {
-            showFluidTooltips = XmlUtils.getAsBoolean(element, "draw-hover-tips", true);
+            getSlotStyle().showFluidTooltips(XmlUtils.getAsBoolean(element, "draw-hover-tips", true));
         }
         if (element.hasAttribute("show-amount")) {
             setShowAmount(XmlUtils.getAsBoolean(element, "show-amount", false));
@@ -401,25 +402,19 @@ public class GTFluidSlotElement extends FluidSlot {
     }
 
     @Override
-    protected void onHoverTooltips(UIEvent event) {
-        if (showFluidTooltips) {
-            event.hoverTooltips = new HoverTooltips(getFullTooltipTexts(), null, null, null);
-        }
-    }
-
-    @Override
     protected void onMouseDown(UIEvent event) {
         event.stopPropagation();
         event.hasHandler = false;
     }
 
     @Override
-    public List<Component> getFullTooltipTexts() {
+    public List<Component> getFullTooltipTexts(boolean withFluidName) {
+        if (!getSlotStyle().showFluidTooltips()) return List.of();
         var tooltips = new ArrayList<Component>();
         var fluid = getFluid();
         var tooltipCapacity = Math.max(getCapacity(), fluid.getAmount());
         if (!fluid.isEmpty()) {
-            tooltips.add(fluid.getHoverName());
+            if (withFluidName) tooltips.add(fluid.getHoverName());
             if (showAmount) {
                 tooltips.add(Component.translatable("gtpm.fluid.amount",
                         NumberUtils.formatGrouped(fluid.getAmount()),
