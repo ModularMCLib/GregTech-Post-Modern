@@ -76,6 +76,7 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun selected(button: GTButtonElement, selected: Boolean) {
 		button.setButtonIcon(IGuiTexture.EMPTY, selected)
+		button.textStyle { it.textColor(if (selected) -1 else ink()).textShadow(selected) }
 	}
 
 	@JvmStatic
@@ -111,11 +112,16 @@ object MultiblockWidgets {
 		control.textStyle(Consumer { style: TextElement.TextStyle -> style.textAlignHorizontal(Horizontal.LEFT) })
 		control.getLayout().paddingRight(26f)
 		control.getStyle().tooltips(text("toggle", name, text(if (enabled) "on" else "off")))
-		val handle = UIElement()
-		UITemplate.setBounds<UIElement>(handle, width - 24, 1, 24, 14)
-		handle.getStyle().backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
-		handle.setAllowHitTest(false)
-		control.addChild(handle)
+		val track = UIElement()
+		UITemplate.setBounds(track, width - 24, 1, 24, 14)
+		track.style.backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
+		track.setAllowHitTest(false)
+		val thumb = UIElement()
+		UITemplate.setBounds(thumb, if (enabled) 12 else 0, 0, 12, 14)
+		thumb.style.backgroundTexture(OreSprites.BTN_DEFAULT)
+		thumb.setAllowHitTest(false)
+		track.addChild(thumb)
+		control.addChild(track)
 		return control
 	}
 

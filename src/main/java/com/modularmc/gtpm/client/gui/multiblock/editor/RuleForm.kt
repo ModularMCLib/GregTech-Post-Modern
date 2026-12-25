@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput
 
@@ -338,6 +339,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		}
 		picker.selectorStyle { it.maxItemCount(5).scrollerViewHeight(80f) }
 		picker.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
+		picker.dialog.style.backgroundTexture(GuiTextures.BACKGROUND)
 		picker.setValue(selected, false)
 		picker.setCandidateUIProvider(
 			UIElementProvider { value: T ->
@@ -345,9 +347,9 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 				val row = GTLabelElement(text)
 				row.layout.widthPercent(100f).height((MultiblockLayout.ROW - 2).toFloat())
 				row.textStyle(
-					Consumer { style: TextElement.TextStyle? ->
-						style!!.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
-							.textColor(-0x1).textShadow(true).textAlignVertical(Vertical.CENTER).textWrap(TextWrap.HIDE)
+					Consumer { style: TextElement.TextStyle ->
+						style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
+							.textColor(ink()).textShadow(false).textAlignVertical(Vertical.CENTER).textWrap(TextWrap.HIDE)
 					},
 				)
 				row.style.tooltips(text)
