@@ -160,8 +160,7 @@ public class GuiTextures {
     public static final ResourceTexture SLOT_DARKENED = new ResourceTexture(
             "gtpm:textures/gui/base/darkened_slot.png");
     public static final SteamTexture SLOT_STEAM = SteamTexture.fullImage("gtpm:textures/gui/base/slot_%s.png");
-    public static final ResourceTexture TOGGLE_BUTTON_BACK = new ResourceTexture(
-            "gtpm:textures/gui/widget/toggle_button_background.png");
+    public static final ResourceTexture TOGGLE_BUTTON_BACK = new ResourceTexture(Sprite.CONFIGURATOR_BUTTON);
 
     public static final ResourceTexture CLOSE_ICON = new ResourceTexture("gtpm:textures/gui/icon/close.png");
 
@@ -216,8 +215,7 @@ public class GuiTextures {
             "gtpm:textures/gui/widget/clipboard_text_box.png", 9, 18, 1, 1);
     public static final ResourceTexture DISTRIBUTION_MODE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_distribution_mode.png");
-    public static final ResourceTexture BUTTON_AUTO_PULL = new ResourceTexture(
-            "gtpm:textures/gui/widget/button_me_auto_pull.png");
+    public static final ResourceTexture BUTTON_AUTO_PULL = new ResourceTexture(Sprite.AUTO_PULL);
     public static final ResourceTexture LOCK = new ResourceTexture("gtpm:textures/gui/widget/lock.png");
     public static final ResourceTexture LOCK_WHITE = new ResourceTexture("gtpm:textures/gui/widget/lock_white.png");
     public static final ResourceTexture SWITCH = new ResourceTexture("gtpm:textures/gui/widget/switch.png");
@@ -238,8 +236,7 @@ public class GuiTextures {
 
     public static final ResourceTexture PATTERN_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/widget/pattern_overlay.png");
-    public static final ResourceTexture REFUND_OVERLAY = new ResourceTexture(
-            "gtpm:textures/gui/widget/refund_overlay.png");
+    public static final ResourceTexture REFUND_OVERLAY = new ResourceTexture(Sprite.REFUND);
     // INDICATORS & ICONS
     public static final ResourceTexture INDICATOR_NO_ENERGY = new ResourceTexture(
             "gtpm:textures/gui/base/indicator_no_energy.png");

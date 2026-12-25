@@ -50,13 +50,16 @@ public interface UIStyle {
         UNLOCK(shared("ore/icon/unlock")),
         VOIDING(shared("ore/icon/void_multiblock")),
         STRUCTURE_CHECK(shared("ore/icon/structure_check")),
-        ITEM_OUTPUT(shared("widget/button_item_output_overlay")),
-        FLUID_OUTPUT(shared("widget/button_fluid_output_overlay")),
-        ITEM_MODES(shared("icon/io_config/output_config_item_modes")),
-        FLUID_MODES(shared("icon/io_config/output_config_fluid_modes")),
+        ITEM_OUTPUT(shared("ore/icon/item_output")),
+        FLUID_OUTPUT(shared("ore/icon/fluid_output")),
+        ITEM_MODES(shared("ore/icon/item_modes")),
+        FLUID_MODES(shared("ore/icon/fluid_modes")),
         COVER_SLOT(shared("icon/io_config/cover_slot_overlay")),
         COVER_SETTINGS(shared("icon/io_config/cover_settings")),
-        SETTINGS(ResourceLocation.parse("gtpm:textures/item/material_sets/dull/gear.png"));
+        SETTINGS(ResourceLocation.parse("gtpm:textures/item/material_sets/dull/gear.png")),
+        CONFIGURATOR_BUTTON("configurator_button"),
+        AUTO_PULL(shared("ore/icon/auto_pull")),
+        REFUND(shared("ore/icon/refund"));
 
         private final ResourceLocation light;
         private final @Nullable ResourceLocation dark;
