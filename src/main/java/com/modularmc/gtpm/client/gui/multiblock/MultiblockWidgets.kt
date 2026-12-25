@@ -1,5 +1,17 @@
 package com.modularmc.gtpm.client.gui.multiblock
 
+import com.modularmc.gtpm.api.gui.UITemplate
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles
+import com.modularmc.gtpm.api.gui.style.UIPalette
+import com.modularmc.gtpm.api.gui.style.UIStyle
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
+
+import net.minecraft.network.chat.Component
+
 import com.lowdragmc.lowdraglib2.gui.ui.Style
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
@@ -13,145 +25,133 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin
 import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.OreSprites
-import com.modularmc.gtpm.api.gui.UITemplate
-import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.GTLabelElement
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
-import com.modularmc.gtpm.api.gui.style.MachineUIStyles
-import com.modularmc.gtpm.api.gui.style.UIPalette
-import com.modularmc.gtpm.api.gui.style.UIStyle
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
-import net.minecraft.network.chat.Component
+
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /** Shared typography and hit targets for multiblock screens.  */
 object MultiblockWidgets {
-    @JvmStatic
-    fun ink(): Int {
-        return MachineUIStyles.palette().textColor
-    }
+	@JvmStatic
+	fun ink(): Int = MachineUIStyles.palette().textColor
 
-    @JvmStatic
-    fun success(): Int {
-        return if (MachineUIStyles.palette().dark) -0x6c147b else -0xdba2eb
-    }
+	@JvmStatic
+	fun success(): Int = if (MachineUIStyles.palette().dark) -0x6c147b else -0xdba2eb
 
-    @JvmStatic
-    fun danger(): Int {
-        return if (MachineUIStyles.palette().dark) -0x6c78 else -0x67dae0
-    }
+	@JvmStatic
+	fun danger(): Int = if (MachineUIStyles.palette().dark) -0x6c78 else -0x67dae0
 
-    @JvmStatic
-    fun button(x: Int, y: Int, width: Int, text: Component): GTButtonElement {
-        val button = object : GTButtonElement(x, y, width, MultiblockLayout.ROW) {
-            override fun drawChildren(context: GUIContext) {
-                // Move the label and any item icon with the bevel. Keep the hit target fixed.
-                context.pose.pushPose()
-                context.pose.translate(0f, faceOffset().toFloat(), 0f)
-                super.drawChildren(context)
-                context.pose.popPose()
-            }
-        }
-        button.setText(text)
-        button.getLayout().paddingAll(0f)
-        button.text.getLayout().widthPercent(100f).heightPercent(100f).marginAll(0f).minWidth(0f)
-        button.textStyle(Consumer { style: TextElement.TextStyle ->
-            style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
-                .textAlignHorizontal(Horizontal.CENTER).textAlignVertical(Vertical.CENTER)
-                .textColor(ink()).textShadow(false).textWrap(TextWrap.HIDE)
-        })
-        button.getStyle().tooltips(text)
-        return button
-    }
+	@JvmStatic
+	fun button(x: Int, y: Int, width: Int, text: Component): GTButtonElement {
+		val button = object : GTButtonElement(x, y, width, MultiblockLayout.ROW) {
+			override fun drawChildren(context: GUIContext) {
+				// Move the label and any item icon with the bevel. Keep the hit target fixed.
+				context.pose.pushPose()
+				context.pose.translate(0f, faceOffset().toFloat(), 0f)
+				super.drawChildren(context)
+				context.pose.popPose()
+			}
+		}
+		button.setText(text)
+		button.getLayout().paddingAll(0f)
+		button.text.getLayout().widthPercent(100f).heightPercent(100f).marginAll(0f).minWidth(0f)
+		button.textStyle(
+			Consumer { style: TextElement.TextStyle ->
+				style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
+					.textAlignHorizontal(Horizontal.CENTER).textAlignVertical(Vertical.CENTER)
+					.textColor(ink()).textShadow(false).textWrap(TextWrap.HIDE)
+			},
+		)
+		button.getStyle().tooltips(text)
+		return button
+	}
 
-    @JvmStatic
-    fun action(x: Int, y: Int, width: Int, text: Component, action: Runnable): GTButtonElement {
-        return button(x, y, width, text).setOnClick(UIEventListener { event: UIEvent ->
-            event.stopPropagation()
-            action.run()
-        })
-    }
+	@JvmStatic
+	fun action(x: Int, y: Int, width: Int, text: Component, action: Runnable): GTButtonElement = button(x, y, width, text).setOnClick(
+		UIEventListener { event: UIEvent ->
+			event.stopPropagation()
+			action.run()
+		},
+	)
 
-    @JvmStatic
-    fun selected(button: GTButtonElement, selected: Boolean) {
-        button.setButtonIcon(IGuiTexture.EMPTY, selected)
-    }
+	@JvmStatic
+	fun selected(button: GTButtonElement, selected: Boolean) {
+		button.setButtonIcon(IGuiTexture.EMPTY, selected)
+	}
 
-    @JvmStatic
-    fun parameterButton(button: GTButtonElement, open: Boolean) {
-        val caption = text(if (open) "collapse" else "parameters")
-        button.setText(caption)
-        button.getStyle().tooltips(caption, Component.translatable("gtpm.multiblock.menu.help"))
-        selected(button, open)
-    }
+	@JvmStatic
+	fun parameterButton(button: GTButtonElement, open: Boolean) {
+		val caption = text(if (open) "collapse" else "parameters")
+		button.setText(caption)
+		button.getStyle().tooltips(caption, Component.translatable("gtpm.multiblock.menu.help"))
+		selected(button, open)
+	}
 
-    @JvmStatic
-    fun primary(button: GTButtonElement, destructive: Boolean) {
-        val up = if (destructive) OreSprites.BTN_DEFAULT_RED else OreSprites.BTN_DEFAULT_GREEN
-        val down = if (destructive) OreSprites.BTN_PRESSED_RED else OreSprites.BTN_PRESSED_GREEN
-        Style.pipeline<Button.ButtonStyle>(
-            StyleOrigin.USER,
-            button.getButtonStyle(),
-            Consumer { style: Button.ButtonStyle ->
-                style
-                    .baseTexture(up).hoverTexture(up).pressedTexture(down)
-            })
-        button.textStyle(Consumer { style: TextElement.TextStyle -> style.textColor(-1).textShadow(true) })
-    }
+	@JvmStatic
+	fun primary(button: GTButtonElement, destructive: Boolean) {
+		val up = if (destructive) OreSprites.BTN_DEFAULT_RED else OreSprites.BTN_DEFAULT_GREEN
+		val down = if (destructive) OreSprites.BTN_PRESSED_RED else OreSprites.BTN_PRESSED_GREEN
+		Style.pipeline<Button.ButtonStyle>(
+			StyleOrigin.USER,
+			button.getButtonStyle(),
+			Consumer { style: Button.ButtonStyle ->
+				style
+					.baseTexture(up).hoverTexture(up).pressedTexture(down)
+			},
+		)
+		button.textStyle(Consumer { style: TextElement.TextStyle -> style.textColor(-1).textShadow(true) })
+	}
 
-    @JvmStatic
-    fun icon(button: GTButtonElement, icon: IGuiTexture): GTButtonElement {
-        return button.noText().setButtonIcon(icon, false)
-    }
+	@JvmStatic
+	fun icon(button: GTButtonElement, icon: IGuiTexture): GTButtonElement = button.noText().setButtonIcon(icon, false)
 
-    @JvmStatic
-    fun lever(x: Int, y: Int, width: Int, name: Component, enabled: Boolean, click: Runnable): GTButtonElement {
-        val control = action(x, y, width, name, click)
-        control.setButtonTexture(IGuiTexture.EMPTY)
-        control.textStyle(Consumer { style: TextElement.TextStyle -> style.textAlignHorizontal(Horizontal.LEFT) })
-        control.getLayout().paddingRight(26f)
-        control.getStyle().tooltips(text("toggle", name, text(if (enabled) "on" else "off")))
-        val handle = UIElement()
-        UITemplate.setBounds<UIElement>(handle, width - 24, 1, 24, 14)
-        handle.getStyle().backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
-        handle.setAllowHitTest(false)
-        control.addChild(handle)
-        return control
-    }
+	@JvmStatic
+	fun lever(x: Int, y: Int, width: Int, name: Component, enabled: Boolean, click: Runnable): GTButtonElement {
+		val control = action(x, y, width, name, click)
+		control.setButtonTexture(IGuiTexture.EMPTY)
+		control.textStyle(Consumer { style: TextElement.TextStyle -> style.textAlignHorizontal(Horizontal.LEFT) })
+		control.getLayout().paddingRight(26f)
+		control.getStyle().tooltips(text("toggle", name, text(if (enabled) "on" else "off")))
+		val handle = UIElement()
+		UITemplate.setBounds<UIElement>(handle, width - 24, 1, 24, 14)
+		handle.getStyle().backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
+		handle.setAllowHitTest(false)
+		control.addChild(handle)
+		return control
+	}
 
-    @JvmStatic
-    fun label(x: Int, y: Int, width: Int, text: Component): GTLabelElement {
-        val label = GTLabelElement(x, y, width, 10, text)
-        label.textStyle(Consumer { style: TextElement.TextStyle ->
-            style.adaptiveWidth(false).adaptiveHeight(false).fontSize(9f)
-                .textAlignHorizontal(Horizontal.LEFT).textAlignVertical(Vertical.CENTER)
-                .textColor(ink()).textShadow(false).textWrap(TextWrap.HIDE)
-        })
-        label.getStyle().tooltips(text)
-        return label
-    }
+	@JvmStatic
+	fun label(x: Int, y: Int, width: Int, text: Component): GTLabelElement {
+		val label = GTLabelElement(x, y, width, 10, text)
+		label.textStyle(
+			Consumer { style: TextElement.TextStyle ->
+				style.adaptiveWidth(false).adaptiveHeight(false).fontSize(9f)
+					.textAlignHorizontal(Horizontal.LEFT).textAlignVertical(Vertical.CENTER)
+					.textColor(ink()).textShadow(false).textWrap(TextWrap.HIDE)
+			},
+		)
+		label.getStyle().tooltips(text)
+		return label
+	}
 
-    @JvmStatic
-    fun styleInput(input: GTTextFieldElement) {
-        input.getLayout().paddingHorizontal(5f).paddingVertical(2f)
-        MachineUIStyles.withStyle(BiConsumer { style: UIStyle, palette: UIPalette ->
-            input.textFieldStyle(Consumer { field: TextField.TextFieldStyle ->
-                field.fontSize(8f).textColor(-1).cursorColor(-1).textShadow(true)
-                    .focusOverlay(style.fieldFocus(palette))
-            })
-            input.getStyle().backgroundTexture(style.fieldBackground(palette))
-        })
-    }
+	@JvmStatic
+	fun styleInput(input: GTTextFieldElement) {
+		input.getLayout().paddingHorizontal(5f).paddingVertical(2f)
+		MachineUIStyles.withStyle(
+			BiConsumer { style: UIStyle, palette: UIPalette ->
+				input.textFieldStyle(
+					Consumer { field: TextField.TextFieldStyle ->
+						field.fontSize(8f).textColor(-1).cursorColor(-1).textShadow(true)
+							.focusOverlay(style.fieldFocus(palette))
+					},
+				)
+				input.getStyle().backgroundTexture(style.fieldBackground(palette))
+			},
+		)
+	}
 
-    @JvmStatic
-    fun text(key: String, vararg arguments: Any): Component {
-        return Component.translatable("gtpm.multiblock.configuration." + key, *arguments)
-    }
+	@JvmStatic
+	fun text(key: String, vararg arguments: Any): Component = Component.translatable("gtpm.multiblock.configuration." + key, *arguments)
 
-    @JvmStatic
-    fun displayName(name: String): Component {
-        return if (name == MultiblockControllerMachine.DEFAULT_STRUCTURE) text("main") else Component.translatable(name)
-    }
+	@JvmStatic
+	fun displayName(name: String): Component = if (name == MultiblockControllerMachine.DEFAULT_STRUCTURE) text("main") else Component.translatable(name)
 }

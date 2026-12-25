@@ -1,12 +1,5 @@
 package com.modularmc.gtpm.client.gui
 
-import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
-import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
-import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace
 import com.modularmc.gtpm.api.gui.element.GTSceneElement
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection
@@ -14,7 +7,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume
 import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume.Companion.between
 import com.modularmc.gtpm.client.gui.multiblock.selection.VolumeDrag
 import com.modularmc.gtpm.client.renderer.preview.PreviewRenderer
-import it.unimi.dsi.fastutil.longs.LongList
+
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
@@ -22,8 +15,18 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
+
+import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
+import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
+import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace
+import it.unimi.dsi.fastutil.longs.LongList
 import org.joml.Vector2f
 import org.lwjgl.glfw.GLFW
+
 import java.util.function.Consumer
 import kotlin.math.max
 import kotlin.math.min
@@ -31,15 +34,7 @@ import kotlin.math.sqrt
 
 /** Preview-only scene: LDLib camera controls with packed positions and cached geometry. */
 @OnlyIn(Dist.CLIENT)
-class PreviewScene(
-	x: Int,
-	y: Int,
-	width: Int,
-	height: Int,
-	private val selection: PreviewSelection,
-	private val selectionChanged: Runnable,
-	private val contextMenu: Consumer<Vector2f>
-) : GTSceneElement(x, y, width, height) {
+class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selection: PreviewSelection, private val selectionChanged: Runnable, private val contextMenu: Consumer<Vector2f>) : GTSceneElement(x, y, width, height) {
 	private var positions: LongList = LongList.of()
 	private val start = Vector2f()
 	private val end = Vector2f()
@@ -54,14 +49,17 @@ class PreviewScene(
 	init {
 		setTickWorld(false)
 		addEventListener(UIEvents.MOUSE_LEAVE, UIEventListener { event: UIEvent? -> lastHoverPosFace = null })
-		addEventListener(UIEvents.DRAG_END, UIEventListener { event: UIEvent? ->
-			dragging = false
-			// LDLib sends mouse-up to the element under the pointer, even when the drag began in this scene.
-			if (event!!.relatedTarget !== this) {
-				if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) selectBox()
-				cancelGesture()
-			}
-		})
+		addEventListener(
+			UIEvents.DRAG_END,
+			UIEventListener { event: UIEvent? ->
+				dragging = false
+				// LDLib sends mouse-up to the element under the pointer, even when the drag began in this scene.
+				if (event!!.relatedTarget !== this) {
+					if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) selectBox()
+					cancelGesture()
+				}
+			},
+		)
 	}
 
 	fun setLevel(world: MultiblockPreviewLevel) {
@@ -97,38 +95,47 @@ class PreviewScene(
 			maxY = max(maxY, BlockPos.getY(pos))
 			maxZ = max(maxZ, BlockPos.getZ(pos))
 		}
-		val bounds = if (positions.isEmpty()) AABB(0.0, 0.0, 0.0, 0.0, 0.0, 0.0) else AABB(
-			minX.toDouble(),
-			minY.toDouble(),
-			minZ.toDouble(),
-			(maxX + 1).toDouble(),
-			(maxY + 1).toDouble(),
-			(maxZ + 1).toDouble()
-		)
+		val bounds = if (positions.isEmpty()) {
+			AABB(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+		} else {
+			AABB(
+				minX.toDouble(),
+				minY.toDouble(),
+				minZ.toDouble(),
+				(maxX + 1).toDouble(),
+				(maxY + 1).toDouble(),
+				(maxZ + 1).toDouble(),
+			)
+		}
 		(renderer as PreviewRenderer).setBlocks(positions, bounds, hook)
 		this.positions = positions
-		if (!positions.isEmpty()) this.bounds = SelectionVolume(
-			BlockPos(minX, minY, minZ),
-			BlockPos(maxX, maxY, maxZ)
-		)
+		if (!positions.isEmpty()) {
+			this.bounds = SelectionVolume(
+				BlockPos(minX, minY, minZ),
+				BlockPos(maxX, maxY, maxZ),
+			)
+		}
 		cancelGesture()
 		lastHoverPosFace = null
 		if (resetCamera) {
 			center = bounds.getCenter().toVector3f()
-			zoom = (3.5 * sqrt(
-				max(
-					1.0, max(
-						bounds.getXsize(),
-						max(bounds.getYsize(), bounds.getZsize())
-					)
+			zoom = (
+				3.5 * sqrt(
+					max(
+						1.0,
+						max(
+							bounds.getXsize(),
+							max(bounds.getYsize(), bounds.getZsize()),
+						),
+					),
 				)
-			)).toFloat()
+				).toFloat()
 			renderer!!.setCameraOrtho(range * zoom, range * zoom, range * zoom)
 			renderer!!.setCameraLookAt(
 				center,
 				camZoom().toDouble(),
 				Math.toRadians(rotationYaw.toDouble()),
-				Math.toRadians(rotationPitch.toDouble())
+				Math.toRadians(rotationPitch.toDouble()),
 			)
 		}
 	}
@@ -145,14 +152,20 @@ class PreviewScene(
 	}
 
 	override fun onMouseDown(event: UIEvent) {
-		if (event.target !== this || !intractable || selectionLocked && event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) return
+		if (event.target !== this || !intractable || (selectionLocked && event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT)) return
 		if (event.button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
 			super.onMouseDown(event)
 		} else if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
 			pressed = event.button
 			moved = false
 			mode =
-				if (Screen.hasControlDown()) PreviewSelection.Mode.TOGGLE else if (Screen.hasShiftDown()) PreviewSelection.Mode.ADD else PreviewSelection.Mode.REPLACE
+				if (Screen.hasControlDown()) {
+					PreviewSelection.Mode.TOGGLE
+				} else if (Screen.hasShiftDown()) {
+					PreviewSelection.Mode.ADD
+				} else {
+					PreviewSelection.Mode.REPLACE
+				}
 			lastClickPosFace = pickFace(event)
 			track(event)
 			start.set(end)
@@ -160,8 +173,11 @@ class PreviewScene(
 				renderer is PreviewRenderer
 			) {
 				volumeDrag = VolumeDrag(
-					bounds, (renderer as PreviewRenderer).inverseViewProjection(),
-					start.x / getContentWidth(), start.y / getPaddingHeight(), lastClickPosFace
+					bounds,
+					(renderer as PreviewRenderer).inverseViewProjection(),
+					start.x / getContentWidth(),
+					start.y / getPaddingHeight(),
+					lastClickPosFace,
 				)
 			}
 			dragging = true
@@ -175,15 +191,13 @@ class PreviewScene(
 		if (locked) cancelGesture()
 	}
 
-	fun isSelectionLocked(): Boolean {
-		return selectionLocked
-	}
+	fun isSelectionLocked(): Boolean = selectionLocked
 
 	private fun track(event: UIEvent) {
 		val mouse = getLocalMouse(event.x, event.y)
 		end.set(
 			Math.clamp(mouse.x - getContentX(), 0f, getContentWidth()),
-			Math.clamp(mouse.y - getContentY(), 0f, getPaddingHeight())
+			Math.clamp(mouse.y - getContentY(), 0f, getPaddingHeight()),
 		)
 	}
 
@@ -197,15 +211,17 @@ class PreviewScene(
 			val current = renderer
 			if (moved && drag != null && current is PreviewRenderer) {
 				drag.move(
-					current.inverseViewProjection(), end.x / getContentWidth(), end.y / getPaddingHeight(),
-					pickFace(event)
+					current.inverseViewProjection(),
+					end.x / getContentWidth(),
+					end.y / getPaddingHeight(),
+					pickFace(event),
 				)
 				activeVolume = between(drag.origin, drag.target)
 			} else if (moved && pressed == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
 				val delta = getLocalMouseNormal(event.deltaX, event.deltaY)
 				setCameraYawAndPitch(
 					(rotationYaw + delta.x + 360) % 360,
-					Math.clamp(rotationPitch + delta.y, -89.9f, 89.9f)
+					Math.clamp(rotationPitch + delta.y, -89.9f, 89.9f),
 				)
 			}
 		}
@@ -226,13 +242,9 @@ class PreviewScene(
 		event.hasHandler = true
 	}
 
-	fun activeVolume(): SelectionVolume? {
-		return activeVolume
-	}
+	fun activeVolume(): SelectionVolume? = activeVolume
 
-	fun selectionMode(): PreviewSelection.Mode {
-		return mode
-	}
+	fun selectionMode(): PreviewSelection.Mode = mode
 
 	private fun selectBox() {
 		val volume = activeVolume ?: return
@@ -287,19 +299,21 @@ class PreviewScene(
 		return faceOf(
 			(renderer as PreviewRenderer).pick(
 				(mouse.x - getContentX()) / getContentWidth(),
-				(mouse.y - getContentY()) / getPaddingHeight()
-			)
+				(mouse.y - getContentY()) / getPaddingHeight(),
+			),
 		)
 	}
 
 	companion object {
 		private const val DRAG_THRESHOLD = 3f
 
-		private fun faceOf(hit: BlockHitResult?): BlockPosFace? {
-			return if (hit != null && hit.getType() == HitResult.Type.BLOCK) BlockPosFace(
+		private fun faceOf(hit: BlockHitResult?): BlockPosFace? = if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
+			BlockPosFace(
 				hit.blockPos,
-				hit.getDirection()
-			) else null
+				hit.getDirection(),
+			)
+		} else {
+			null
 		}
 	}
 }

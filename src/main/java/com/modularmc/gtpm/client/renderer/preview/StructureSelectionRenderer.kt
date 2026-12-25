@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder.Companion.creat
 import com.modularmc.gtpm.common.data.GTDataComponents
 import com.modularmc.gtpm.common.data.GTItems
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior
+
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.LevelRenderer
 import net.minecraft.client.renderer.RenderType
@@ -40,9 +41,13 @@ object StructureSelectionRenderer {
 			lastData = data
 		}
 		val region = selection
-		if (region == null || region.first == null || (player.level().dimension()
-				.location() != region.dimension)
-		) return
+		if (region == null || region.first == null || (
+				player.level().dimension()
+					.location() != region.dimension
+				)
+		) {
+			return
+		}
 		var end = region.second
 		if (end == null) {
 			end =

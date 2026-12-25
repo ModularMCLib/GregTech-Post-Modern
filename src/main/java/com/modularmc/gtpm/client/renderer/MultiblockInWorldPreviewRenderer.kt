@@ -16,9 +16,6 @@ import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
-import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
-import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
-
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.RenderType
@@ -29,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
 
+import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
+import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.ints.IntAVLTreeSet
@@ -56,10 +55,7 @@ object MultiblockInWorldPreviewRenderer {
 	private var terminalFingerprint: String? = null
 
 	private object Projection : ISceneBlockRenderHook {
-		override fun applyVertexConsumerWrapper(
-			world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper,
-			layer: RenderType, partialTicks: Float
-		) {
+		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
 			wrapper.setColorMultiplier(0.42f, 0.93f, 1f, 1f)
 		}
 	}
@@ -164,10 +160,7 @@ object MultiblockInWorldPreviewRenderer {
 		GTPM.LOGGER.warn("Pattern generation did not stabilize while publishing the in-world preview for {}", definition.id)
 	}
 
-	private fun beginPreview(
-		source: Level, world: MultiblockPreviewLevel, pos: BlockPos, positions: LongList, layer: Int,
-		duration: Int, tint: ISceneBlockRenderHook?
-	) {
+	private fun beginPreview(source: Level, world: MultiblockPreviewLevel, pos: BlockPos, positions: LongList, layer: Int, duration: Int, tint: ISceneBlockRenderHook?) {
 		releasePreviewLevel()
 		level = world
 		sourceLevel = source
@@ -186,7 +179,7 @@ object MultiblockInWorldPreviewRenderer {
 			if (y != null && merged.relativePos.y != y) continue
 			val cell = renderRepresentative(merged)
 			val pos = cell.worldPos ?: continue
-			if (cell.action == CellAction.CONTROLLER || cell.blockState.isAir && !merged.conflict()) continue
+			if (cell.action == CellAction.CONTROLLER || (cell.blockState.isAir && !merged.conflict())) continue
 			val info = if (cell.blockState.isAir) PlannedBlockInfo.from(Blocks.WHITE_STAINED_GLASS.defaultBlockState()) else cell.blockInfo
 			world.addBlock(pos, info.createBlockInfo())
 			world.copyMachineAppearance(source, pos, pos)
@@ -213,7 +206,7 @@ object MultiblockInWorldPreviewRenderer {
 
 	@JvmStatic
 	fun onClientTick() {
-		if (sourceLevel != null && sourceLevel !== Minecraft.getInstance().level || remainingTicks > 0 && --remainingTicks == 0) cleanPreview()
+		if ((sourceLevel != null && sourceLevel !== Minecraft.getInstance().level) || (remainingTicks > 0 && --remainingTicks == 0)) cleanPreview()
 	}
 
 	@JvmStatic
