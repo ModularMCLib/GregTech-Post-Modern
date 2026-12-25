@@ -50,7 +50,7 @@ object StructurePlanner {
 				cells = retainMatchingStates(cells, matcher)
 			}
 		}
-		val solver = CandidateSearch(noHatchMode && building, materials, building, context.canonical)
+		val solver = CandidateSearch(noHatchMode && building, materials, building, context.canonical, scope)
 		val worldProblems = problems.size
 		val selected = solver.solve(cells, pending.requirements, problems)
 		if (problems.size != worldProblems) return plan()

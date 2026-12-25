@@ -372,7 +372,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
     /**
      * Exact contribution retained for conflict tooltips and stable error focus.
      */
-    public record Contribution(String structureName, CellKey cellKey, BlockPos relativePos,
+    public record Contribution(String structureName, PatternCellKey cellKey, BlockPos relativePos,
                                BlockState targetState, CellAction action, @Nullable Direction requiredDirection,
                                RenderInfo renderInfo, boolean hatchReplaceable, @Nullable BlockState installed) {
 
@@ -381,7 +381,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
             @Override
             public Contribution decode(RegistryFriendlyByteBuf buffer) {
                 String structureName = buffer.readUtf();
-                CellKey cellKey = CellKey.STREAM_CODEC.decode(buffer);
+                PatternCellKey cellKey = PatternCellKey.STREAM_CODEC.decode(buffer);
                 BlockPos relativePos = buffer.readBlockPos();
                 BlockState targetState = buffer.readById(Block.BLOCK_STATE_REGISTRY::byId);
                 CellAction action = buffer.readEnum(CellAction.class);
@@ -397,7 +397,7 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
             @Override
             public void encode(RegistryFriendlyByteBuf buffer, Contribution value) {
                 buffer.writeUtf(value.structureName);
-                CellKey.STREAM_CODEC.encode(buffer, value.cellKey);
+                PatternCellKey.STREAM_CODEC.encode(buffer, value.cellKey);
                 buffer.writeBlockPos(value.relativePos);
                 buffer.writeById(Block.BLOCK_STATE_REGISTRY::getId, value.targetState);
                 buffer.writeEnum(value.action);
@@ -411,38 +411,10 @@ public record StructurePreview(ResourceLocation definitionId, String fingerprint
         };
 
         private static Contribution fromPlan(PlannedCell cell) {
-            return new Contribution(cell.structureName(), CellKey.fromPlan(cell.cellKey()), cell.relativePos(),
+            return new Contribution(cell.structureName(), cell.cellKey(), cell.relativePos(),
                     cell.blockState(), cell.action(), cell.requiredDirection(), RenderInfo.fromPlan(cell.blockInfo()),
                     cell.hatchReplaceable(), cell.observedState() == null || cell.observedState().isAir() ?
                             null : cell.observedState());
-        }
-    }
-
-    /**
-     * Stable expanded pattern address used by preview diagnostics.
-     */
-    public record CellKey(int unitIndex, int repetition, int innerSlice, int row, int column) {
-
-        private static final StreamCodec<RegistryFriendlyByteBuf, CellKey> STREAM_CODEC = new StreamCodec<>() {
-
-            @Override
-            public CellKey decode(RegistryFriendlyByteBuf buffer) {
-                return new CellKey(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
-                        buffer.readVarInt(), buffer.readVarInt());
-            }
-
-            @Override
-            public void encode(RegistryFriendlyByteBuf buffer, CellKey value) {
-                buffer.writeVarInt(value.unitIndex);
-                buffer.writeVarInt(value.repetition);
-                buffer.writeVarInt(value.innerSlice);
-                buffer.writeVarInt(value.row);
-                buffer.writeVarInt(value.column);
-            }
-        };
-
-        private static CellKey fromPlan(PatternCellKey key) {
-            return new CellKey(key.unitIndex(), key.repetition(), key.innerSlice(), key.row(), key.column());
         }
     }
 

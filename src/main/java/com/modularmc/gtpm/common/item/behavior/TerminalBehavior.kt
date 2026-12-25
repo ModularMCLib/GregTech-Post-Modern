@@ -267,6 +267,18 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 		source = "Clear default",
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "取消收藏")]
 	), Variant(
+		id = "terminal.invalid_hatch",
+		source = "This position does not accept %s. Reset hatch choices.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该位置不接受 %s，请重置仓室选型")]
+	), Variant(
+		id = "terminal.hatch_pick",
+		source = "Assign hatches · %s",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "指定仓室 · %s 格")]
+	), Variant(
+		id = "terminal.hatch_reset",
+		source = "Auto-select · %s",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复自动选仓 · %s 格")]
+	), Variant(
 		id = "terminal.added",
 		source = "Fill %s · Replace %s · Skip %s",
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "补 %s · 换 %s · 跳过 %s")]
@@ -318,6 +330,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SaveField private var planOwner: ResourceLocation? = null
 	@SaveField private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
+	@SaveField private val savedHatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 	@SaveField private var savedCasings = true
 	@SaveField private var savedWireless = false
 
@@ -329,6 +342,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth internal var flipMode = false
 	@SaveField @SyncBoth internal var wireless = false
 	@SaveField @SyncBoth internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@SyncBoth internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 	@SyncBoth internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 	@SaveField @SyncBoth internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
 	@SaveField @SyncBoth internal val choices: Object2ObjectMap<String, String> = Object2ObjectLinkedOpenHashMap()
@@ -377,6 +391,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			if (name in included) savedPlan.add(structures.getValue(name))
 		}
 		planOwner = controller.definition.id
+		savedHatches.clear()
+		if (!noHatchMode) savedHatches.putAll(hatches)
 		savedCasings = noHatchMode
 		savedWireless = wireless
 		saveToStack()
@@ -456,7 +472,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	private fun request(definition: MultiblockMachineDefinition): BatchRequest {
 		val ordered = ObjectArrayList<StructureRequest>(included.size)
 		for (name in definition.structureOrder) if (name in included) ordered.add(structures.getValue(name))
-		return BatchRequest(ordered, BuildScope(replaceMode, retained, area), noHatchMode, boundSources)
+		return BatchRequest(ordered, BuildScope(replaceMode, retained, area, hatches), noHatchMode, boundSources)
 	}
 
 	private fun refresh() {
@@ -466,6 +482,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
 		val resolved = BatchPlanner().resolveBatch(controller, player, request(definition))
+		if (status == null) {
+			firstProblem = resolved.plan.sharedProblems.firstOrNull()?.message
+				?: resolved.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
+		}
 		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
 			preview = StructurePreview.bound(definition.id, resolved)
 		}
@@ -485,7 +505,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			val repeats = pattern.getRepeatDescriptors()
 			if (repeats.size != entry.repetitions.size || repeats.any { entry.repetitions.getInt(it.index) !in it.minimum..it.maximum }) return false
 		}
-		val request = BatchRequest(savedPlan, BuildScope.FILL, savedCasings, sources(player, savedWireless))
+		val scope = BuildScope(false, ObjectSet.of(), ObjectSet.of(), savedHatches)
+		val request = BatchRequest(savedPlan, scope, savedCasings, sources(player, savedWireless))
 		val plan = BatchPlanner().resolveWorld(controller, player, request)
 		val problem = plan.sharedProblems.firstOrNull() ?: plan.buildPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
 		if (problem != null) {

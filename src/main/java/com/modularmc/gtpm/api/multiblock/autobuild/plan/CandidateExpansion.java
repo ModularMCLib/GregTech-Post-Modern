@@ -150,8 +150,7 @@ public final class CandidateExpansion {
         for (var cell : layout.getCells()) {
             PatternPredicate predicate = cell.predicate();
             if (dismantling && (predicate.isAny() || predicate.isAir())) continue;
-            PatternCellKey cellKey = new PatternCellKey(cell.unit(), cell.repetition(), cell.inner(), cell.row(),
-                    cell.column());
+            PatternCellKey cellKey = new PatternCellKey(cell);
             BlockPos relativePos = pattern.getActualRelativeOffset(cell.width(), cell.height(), cell.depth(),
                     context.frontFacing(), context.upwardsFacing(), options.flipMode());
             BlockPos worldPos = context.canonical() ? null : context.origin().offset(relativePos);
@@ -356,7 +355,7 @@ public final class CandidateExpansion {
         hatch = hatch || isHatch(state.getBlock());
         int priority = hatch ? 2 : replaceable ? 1 : 0;
         String category = BlockCategories.getCategory(state.getBlock());
-        ObjectList<String> groups = category != null && tierGroups.contains(category) ? ObjectList.of(category) :
+        ObjectList<String> groups = !hatch && category != null && tierGroups.contains(category) ? ObjectList.of(category) :
                 ObjectList.of();
         CandidateAccumulator existing = result.get(planned.blockState());
         if (existing == null) {

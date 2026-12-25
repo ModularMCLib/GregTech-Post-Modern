@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.multiblock.autobuild.plan;
 
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialKey;
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope;
 import com.modularmc.gtpm.api.multiblock.pattern.constraint.PropertyBindings;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -50,6 +51,7 @@ import static com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner.
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "所选样式约束无法全部满足。"))
 public final class CandidateSearch {
 
+    private final BuildScope scope;
     public final boolean noHatchMode;
     public final MaterialAllocation materials;
     public final boolean consumeMaterials;
@@ -68,7 +70,8 @@ public final class CandidateSearch {
     public int @Nullable [][] bestGroupCounts;
 
     public CandidateSearch(boolean noHatchMode, MaterialAllocation materials,
-                           boolean consumeMaterials, boolean canonical) {
+                           boolean consumeMaterials, boolean canonical, BuildScope scope) {
+        this.scope = scope;
         this.noHatchMode = noHatchMode;
         this.materials = materials;
         this.consumeMaterials = consumeMaterials;
@@ -81,6 +84,11 @@ public final class CandidateSearch {
         ReferenceSet<Object> excludedLimits = noHatchMode ? new ReferenceOpenHashSet<>() : ReferenceSets.emptySet();
         if (noHatchMode) cells = filterHatches(cells, excludedLimits);
         registerLimits(cells, requirements, excludedLimits);
+        // Keep the limits of alternatives eliminated by the user's choices.
+        if (!canonical && !noHatchMode && !scope.getHatches().isEmpty()) {
+            cells = HatchAssignments.apply(cells, scope.getHatches(), problems);
+            if (cells.isEmpty()) return ObjectList.of();
+        }
         ObjectList<VariableGroup> groups = groupCells(cells);
         int[][] groupCounts = new int[groups.size()][];
         for (int index = 0; index < groups.size(); index++) {
@@ -225,7 +233,7 @@ public final class CandidateSearch {
             // Layer identity matters only where a rule actually constrains a layer's count.
             GroupKey key = new GroupKey(layerLimits.containsKey(cell.layer()) ? cell.layer() : -1,
                     cell.observedState(), cell.requiredDirection(),
-                    cell.relativePos().equals(BlockPos.ZERO), candidates);
+                    cell.relativePos().equals(BlockPos.ZERO), scope.includes(cell.relativePos()), candidates);
             grouped.computeIfAbsent(key, ignored -> new IntArrayList()).add(index);
         }
         ObjectArrayList<VariableGroup> result = new ObjectArrayList<>(grouped.size());
@@ -524,7 +532,9 @@ public final class CandidateSearch {
     public boolean willPlace(UnresolvedCell cell, ResolvedCandidate candidate) {
         return consumeMaterials && candidate.materialKey() != null && !candidate.state().isAir() &&
                 !cell.relativePos().equals(BlockPos.ZERO) && !exactObserved(cell, candidate) &&
-                !canUpdateDirection(cell, candidate);
+                !canUpdateDirection(cell, candidate) && (cell.observedState() == null ||
+                        scope.restrict(cell.relativePos(), cell.observedState(), candidate.state(),
+                                CellAction.PLACE) == CellAction.PLACE);
     }
 
     public boolean withinMaximums(int layer, ResolvedCandidate candidate) {
@@ -658,7 +668,7 @@ public final class CandidateSearch {
                                 Object2ObjectMap<String, Object> properties) {}
 
     private record GroupKey(int layer, @Nullable BlockState observedState,
-                            @Nullable Direction requiredDirection, boolean controller,
+                            @Nullable Direction requiredDirection, boolean controller, boolean included,
                             ObjectList<CandidateKey> candidates) {}
 
     private record VariableGroup(IntList cellIndices, UnresolvedCell representative) {

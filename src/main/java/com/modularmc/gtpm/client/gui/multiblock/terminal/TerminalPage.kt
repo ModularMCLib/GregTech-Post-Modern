@@ -158,6 +158,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		if (!ready) return
 		val cells = view.selectedCells()
 		if (cells.isNotEmpty()) {
+			if (!demolish) HatchMenu(definition, state, ::changed).add(menu, cells)
 			menu.item(terminal("scope", cells.size)) {
 				state.area.clear()
 				for (cell in cells) state.area.add(cell.relativePos)
@@ -186,6 +187,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun casings() {
 		state.noHatchMode = !state.noHatchMode
+		if (state.noHatchMode) state.hatches.clear()
 		changed()
 	}
 
@@ -220,6 +222,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				}
 			}
 			if (!demolish) {
+				if (state.hatches.isNotEmpty()) options.row(terminal("hatch_reset", state.hatches.size)) {
+					state.hatches.clear()
+					changed()
+				}
 				for ((key, values) in state.gradeOptions.getValue(name)) {
 					val chosen = structure.tierChoices.getValue(key)
 					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
@@ -241,7 +247,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			if (demolish || state.replaceMode) review?.showGroups(options, state, ::changed)
 			options.parameters(pattern, structure.repetitions.toIntArray(), structure.choices, pending,
 				{ dimension, value -> pending.put(dimension.axis, value) },
-				{ key, value -> state.choices[key] = value; changed() },
+				{ key, value -> state.choices[key] = value; layoutChanged() },
 				{ confirm = 0; editTicks = 5; updateAction() })
 			if (definition.isAllowFlip) options.toggle(text("flip_name"), state.flipMode, ::flip)
 			if (GTPM.MODS.AE2.isLoaded) options.toggle(terminal("me"), state.wireless) {
@@ -276,6 +282,13 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		options.verticalScroller.setNormalizedValue(0f)
 		confirm = 0
 		rebuild()
+	}
+
+	private fun layoutChanged() {
+		state.area.clear()
+		state.hatches.clear()
+		state.retained.clear()
+		changed()
 	}
 
 	private fun changed() {
@@ -317,9 +330,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		run.setText(terminal(caption))
 		run.style.tooltips(terminal(hint))
 		primary(run, demolish)
-		run.setActive(ready && report != null && report.hasWork && report.missing == 0L)
+		run.setActive(ready && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null)
 		project.setActive(ready && name in state.included)
 		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
+			?: state.firstProblem?.takeIf { report?.missing == 0L }
 			?: report?.summary(demolish) ?: Component.literal("…")
 		feedback.setValue(message)
 		feedback.setTextColor(if (state.firstProblem != null || report != null && report.missing > 0) danger() else ink())
@@ -332,8 +346,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		if (editTicks > 0 && !options.hasError() && --editTicks == 0) {
 			state.dimensions.putAll(pending)
 			pending.clear()
-			state.area.clear()
-			changed()
+			layoutChanged()
 		}
 		val plan = state.preview ?: return
 		if (editTicks == 0 && !options.editing() && (state.refreshUI || plan !== review?.plan)) {

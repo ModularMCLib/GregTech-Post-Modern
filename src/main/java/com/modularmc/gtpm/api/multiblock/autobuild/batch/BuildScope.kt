@@ -4,15 +4,25 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.level.block.state.BlockState
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
 import it.unimi.dsi.fastutil.objects.ObjectSet
 
-/** Limits changes after solving the original pattern. Positions are relative to the controller. */
-class BuildScope(val replace: Boolean, private val retained: ObjectSet<String>, private val area: ObjectSet<BlockPos>) {
+/** Areas are world-oriented offsets. Hatch choices use stable pattern addresses so plans can be rotated. */
+class BuildScope(
+	val replace: Boolean,
+	private val retained: ObjectSet<String>,
+	private val area: ObjectSet<BlockPos>,
+	val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectMaps.emptyMap()
+) {
+	fun includes(pos: BlockPos) = area.isEmpty() || pos in area
+
 	fun restrict(pos: BlockPos, installed: BlockState, target: BlockState, action: CellAction): CellAction {
 		if (action == CellAction.CONTROLLER || action == CellAction.KEEP || action == CellAction.IGNORE_ANY) return action
-		if (area.isNotEmpty() && pos !in area) return CellAction.SKIP
+		if (!includes(pos)) return CellAction.SKIP
 		if (action != CellAction.DEMOLISH_CANDIDATE) {
 			if (installed.isAir) return action
 			if (!replace || installed.hasBlockEntity()) return CellAction.SKIP
