@@ -80,10 +80,11 @@ class PreviewMenu : UIElement() {
     @JvmRecord
     private data class Page(val title: Component, val fill: Consumer<PreviewMenu>, val parentPage: Int)
 
-    @JvmRecord
-    private data class Command(
+    private class Favorite(val marked: Boolean, val hint: Component, val toggle: Runnable)
+
+    private class Command(
         val text: Component, val block: ResourceLocation?, val current: Boolean, val submenu: Boolean,
-        val run: Runnable
+        val run: Runnable, val favorite: Favorite? = null
     )
 
     private val history = ObjectArrayList<Page>()
@@ -174,6 +175,17 @@ class PreviewMenu : UIElement() {
         }))
     }
 
+    /** The star changes the next default without selecting the block or closing this page. */
+    internal fun choice(
+        label: Component, block: ResourceLocation, current: Boolean, marked: Boolean,
+        hint: Component, toggle: Runnable, select: Runnable
+    ) {
+        commands.add(Command(label, block, current, false, Runnable {
+            close()
+            select.run()
+        }, Favorite(marked, hint, toggle)))
+    }
+
     fun toggle(label: Component, enabled: Boolean, run: Runnable) {
         item(
             MultiblockWidgets.text("toggle", label, MultiblockWidgets.text(if (enabled) "on" else "off")),
@@ -212,7 +224,8 @@ class PreviewMenu : UIElement() {
         )
         for (entry in commands) {
             val iconWidth = if (entry.block != null || entry.submenu) 2 * MultiblockLayout.STEP else 0
-            span = max(span, font.width(entry.text) + 4 * MultiblockLayout.GAP + iconWidth)
+            val extra = if (entry.favorite != null) MultiblockLayout.STEP else 0
+            span = max(span, font.width(entry.text) + 4 * MultiblockLayout.GAP + iconWidth + extra)
         }
         span = min(span, width - 2 * MultiblockLayout.GAP)
         var capacity = max(2, (height - 3 * MultiblockLayout.GAP) / MultiblockLayout.STEP - 1)
@@ -255,7 +268,18 @@ class PreviewMenu : UIElement() {
         var i = start
         while (i < end) {
             val entry = commands.get(i)
-            val button = row(MultiblockLayout.GAP, y, inner, entry.text, entry.run)
+            val favorite = entry.favorite
+            val rowWidth = if (favorite == null) inner else inner - MultiblockLayout.STEP
+            if (favorite != null) {
+                val star = row(span - MultiblockLayout.STEP, y, MultiblockLayout.ROW,
+                    Component.literal(if (favorite.marked) "★" else "☆")) {
+                    favorite.toggle.run()
+                    populate(currentPage)
+                }
+                MultiblockWidgets.selected(star, favorite.marked)
+                star.style.tooltips(favorite.hint, entry.text)
+            }
+            val button = row(MultiblockLayout.GAP, y, rowWidth, entry.text, entry.run)
             if (entry.current) MultiblockWidgets.selected(button, true)
             if (entry.submenu) {
                 button.getLayout().paddingHorizontal(MultiblockLayout.ROW.toFloat())
@@ -282,7 +306,7 @@ class PreviewMenu : UIElement() {
                 button.addChild(item)
                 if (entry.current) {
                     val check = GTImageElement(
-                        inner - MultiblockLayout.ROW,
+                        rowWidth - MultiblockLayout.ROW,
                         1,
                         MultiblockLayout.ROW - 2,
                         MultiblockLayout.ROW - 2,

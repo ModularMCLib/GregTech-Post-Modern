@@ -263,6 +263,10 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 		source = "Default next time",
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "收藏为下次默认")]
 	), Variant(
+		id = "terminal.unfavorite",
+		source = "Clear default",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "取消收藏")]
+	), Variant(
 		id = "terminal.added",
 		source = "Fill %s · Replace %s · Skip %s",
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "补 %s · 换 %s · 跳过 %s")]
@@ -330,6 +334,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth internal val choices: Object2ObjectMap<String, String> = Object2ObjectLinkedOpenHashMap()
 	@SaveField @SyncBoth internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
 
+	internal val gradeOptions = Object2ObjectLinkedOpenHashMap<String, Object2ObjectMap<String, ObjectList<ResourceLocation>>>()
 	@SyncToClient internal val structures: Object2ObjectMap<String, StructureRequest> = Object2ObjectLinkedOpenHashMap()
 	@SyncToClient internal val included: ObjectSet<String> = ObjectLinkedOpenHashSet()
 	@SyncToClient internal var preview: StructurePreview? = null
@@ -401,6 +406,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	internal fun initialize(definition: MultiblockMachineDefinition) {
 		structures.clear()
+		gradeOptions.clear()
 		included.clear()
 		val planner = BatchPlanner()
 		for (name in definition.structureOrder) {
@@ -428,10 +434,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			}
 			request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, IntArrayList(repetitions), request.tierChoices, request.flipMode, mode, request.choices))
 			val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
-			for ((key, values) in planner.activeTierChoiceOptions(definition, request)) {
+			val available = planner.activeTierChoiceOptions(definition, request)
+			gradeOptions[name] = available
+			for ((key, values) in available) {
 				val selected = tierChoices[key]?.takeIf { it in values } ?: favorites[key]?.takeIf { it in values } ?: values.first()
 				tiers[key] = selected
-				tierChoices.putIfAbsent(key, selected)
+				tierChoices[key] = selected
 			}
 			structures[name] = StructureRequest(name, request.repetitions, tiers, request.flipMode, mode, request.choices)
 			if (name in selectedStructures) included.add(name)
@@ -457,7 +465,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val definition = controller.definition
 		if (patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
-		preview = StructurePreview.bound(definition.id, BatchPlanner().resolveBatch(controller, player, request(definition)))
+		val resolved = BatchPlanner().resolveBatch(controller, player, request(definition))
+		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
+			preview = StructurePreview.bound(definition.id, resolved)
+		}
 	}
 
 	private fun sources(player: ServerPlayer, useWireless: Boolean) =

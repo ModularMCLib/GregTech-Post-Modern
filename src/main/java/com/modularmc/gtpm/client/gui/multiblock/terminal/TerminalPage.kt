@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
-import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
@@ -221,14 +220,22 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				}
 			}
 			if (!demolish) {
-				for ((key, values) in BatchPlanner().activeTierChoiceOptions(definition, structure)) {
+				for ((key, values) in state.gradeOptions.getValue(name)) {
 					val chosen = structure.tierChoices.getValue(key)
 					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
+					val block = BuiltInRegistries.BLOCK.get(chosen)
+					val count = review?.count(block) ?: 0
+					val heading = if (count > 0) category.copy().append(" × $count") else category
+					options.caption(heading)
 					lateinit var button: GTButtonElement
-					button = options.row(BuiltInRegistries.BLOCK.get(chosen).name) {
-						view.openActions(button, category) { menu -> choices(menu, key, values, chosen) }
+					button = options.row(block.name) {
+						view.openActions(button, heading) { menu -> choices(menu, key, values, chosen) }
 					}
-					button.style.tooltips(category, BuiltInRegistries.BLOCK.get(chosen).name)
+					button.layout.paddingLeft(STEP.toFloat())
+					val icon = GTImageElement(1, 1, ROW - 2, ROW - 2, ItemStackTexture(block.asItem().defaultInstance))
+					icon.setAllowHitTest(false)
+					button.addChild(icon)
+					button.style.tooltips(heading, block.name)
 				}
 			}
 			if (demolish || state.replaceMode) review?.showGroups(options, state, ::changed)
@@ -254,19 +261,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private fun choices(menu: PreviewMenu, key: String, values: ObjectList<ResourceLocation>, current: ResourceLocation) {
 		for (id in values) {
 			val name = BuiltInRegistries.BLOCK.get(id).name
-			menu.item(name, id, id == current) {
+			val favorite = state.favorites[key] == id
+			menu.choice(name, id, id == current, favorite, terminal(if (favorite) "unfavorite" else "favorite"), {
+				if (favorite) state.favorites.remove(key) else state.favorites[key] = id
+			}) {
 				state.tierChoices[key] = id
 				changed()
-			}
-		}
-		menu.more(terminal("favorite")) { list ->
-			for (id in values) {
-				val label = BuiltInRegistries.BLOCK.get(id).name
-				val favorite = state.favorites[key] == id
-				list.item(label, id, favorite) {
-					if (favorite) state.favorites.remove(key) else state.favorites[key] = id
-					changed()
-				}
 			}
 		}
 	}
