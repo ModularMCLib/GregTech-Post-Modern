@@ -382,9 +382,9 @@ public final class StructureExportPage extends UIElement {
             }
         }
         recent = null;
-        options.begin(layout.sidebar(), false);
-        tab(scanTab, scanning);
-        tab(definitionTab, !scanning);
+        options.begin(layout.sidebar());
+        selected(scanTab, scanning);
+        selected(definitionTab, !scanning);
         bar.disable();
         var heading = Component.translatable("item.gtpm.structure_exporter");
         title.setValue(heading);
@@ -412,7 +412,7 @@ public final class StructureExportPage extends UIElement {
         guide.setDisplay(true);
         instructions.setValue(message);
         bar.disable();
-        bar.feedback(tr("ready"), INK);
+        bar.feedback(tr("ready"), ink());
     }
 
     private void heading(MultiblockMachineDefinition machine) {
@@ -426,7 +426,7 @@ public final class StructureExportPage extends UIElement {
             if (selection.first() == null) showGuide(tr("select_help"));
             else {
                 showGuide(tr("first", selection.first().toShortString()));
-                bar.feedback(tr("clear"), INK);
+                bar.feedback(tr("clear"), ink());
             }
             return;
         }
@@ -481,7 +481,7 @@ public final class StructureExportPage extends UIElement {
             edit();
         } catch (RuntimeException failure) {
             GTPM.LOGGER.warn("Cannot restore scan draft for {}", selection, failure);
-            bar.feedback(tr("unavailable", failure.getMessage()), DANGER);
+            bar.feedback(tr("unavailable", failure.getMessage()), danger());
         }
     }
 
@@ -514,7 +514,7 @@ public final class StructureExportPage extends UIElement {
             confirmTicks = 0;
             reload();
         } catch (RuntimeException failure) {
-            bar.feedback(tr("unavailable", failure.getMessage()), DANGER);
+            bar.feedback(tr("unavailable", failure.getMessage()), danger());
         }
     }
 
@@ -532,7 +532,7 @@ public final class StructureExportPage extends UIElement {
         }
         if (all ? order.stream().allMatch(id -> source(id) != null) : source(name) != null)
             bar.destination(new StructurePatternKey(owner.getId(), name), false, saving);
-        else bar.feedback(tr("runtime"), DANGER);
+        else bar.feedback(tr("runtime"), danger());
         spaces.show(info.resolvePreview().value(), false, TemplateLinks.EMPTY);
         var request = info.getStructures().get(name);
         var pattern = owner.getPattern(name);
@@ -562,7 +562,7 @@ public final class StructureExportPage extends UIElement {
             } else info.setStructure(BatchPlanner.normalizeChoices(owner.getPattern(options.structureName()), options));
         } catch (RuntimeException failure) {
             reload();
-            bar.feedback(tr("unavailable", failure.getMessage()), DANGER);
+            bar.feedback(tr("unavailable", failure.getMessage()), danger());
             return;
         }
         reload();
@@ -625,7 +625,7 @@ public final class StructureExportPage extends UIElement {
                 if (!all && !name.equals(order.get(index))) continue;
                 var source = source(name);
                 if (source == null) {
-                    bar.feedback(tr("runtime"), DANGER);
+                    bar.feedback(tr("runtime"), danger());
                     return;
                 }
                 definitions.add(source);
@@ -651,7 +651,7 @@ public final class StructureExportPage extends UIElement {
             if (failure != null) {
                 GTPM.LOGGER.error("Cannot export {} to {}", definitions.getFirst().getKey(), directory, failure);
                 var cause = failure.getCause() == null ? failure : failure.getCause();
-                bar.feedback(tr("failed", cause.getMessage()), DANGER);
+                bar.feedback(tr("failed", cause.getMessage()), danger());
             } else {
                 bar.saved(path, definitions.size());
             }

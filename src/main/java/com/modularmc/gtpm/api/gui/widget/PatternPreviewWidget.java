@@ -344,7 +344,7 @@ public final class PatternPreviewWidget extends UIElement {
     }
 
     private void rebuildOptions() {
-        options.begin(layout.sidebar(), expanded);
+        options.begin(layout.sidebar());
         String name = structureName();
         var structure = structure();
         var order = definition.getStructureOrder();

@@ -6,7 +6,6 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
-import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis;
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternModuleDescriptor;
@@ -64,12 +63,12 @@ public final class MultiblockOptions extends GTScrollerViewElement {
         });
     }
 
-    public void begin(int panelWidth, boolean expanded) {
+    public void begin(int panelWidth) {
         clearAllScrollViewChildren();
         controls.clear();
         inputs.clear();
         startRows(panelWidth);
-        getStyle().backgroundTexture(expanded ? new ColorRectTexture(0xb020252b) : GuiTextures.BACKGROUND_INVERSE);
+        getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
     }
 
     /** Reposition existing inputs without losing their values or keyboard focus. */
@@ -107,7 +106,7 @@ public final class MultiblockOptions extends GTScrollerViewElement {
     }
 
     public GTLabelElement caption(Component value) {
-        var title = label(0, y, width, value).setFontSize(8).setTextColor(0xffffffff).setTextShadow(true);
+        var title = label(0, y, width, value).setFontSize(8);
         addScrollViewChild(title);
         y += 12;
         return title;
@@ -125,26 +124,29 @@ public final class MultiblockOptions extends GTScrollerViewElement {
     }
 
     public GTButtonElement toggle(Component name, boolean enabled, Runnable click) {
-        var control = row(text("toggle", name, text(enabled ? "on" : "off")), click);
-        selected(control, enabled);
+        var control = lever(0, nextRow(ROW), width, name, enabled, click);
+        addScrollViewChild(control);
+        controls.add(control);
         return control;
     }
 
     public void step(Component value, Runnable previous, Runnable next, boolean canGoBack, boolean canGoForward) {
         int top = nextRow(ROW);
         var name = label(ROW + 2, top + 3, width - 2 * (ROW + 2), value).setFontSize(8)
-                .setTextAlignHorizontal(Horizontal.CENTER).setTextColor(0xffffffff).setTextShadow(true);
+                .setTextAlignHorizontal(Horizontal.CENTER);
         addScrollViewChild(name);
-        stepButton(0, top, GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_LEFT), previous, canGoBack,
+        stepButton(0, top, GuiTextures.BUTTON_LEFT, previous, canGoBack,
                 value);
-        stepButton(width - ROW, top, GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_RIGHT), next,
+        stepButton(width - ROW, top, GuiTextures.BUTTON_RIGHT, next,
                 canGoForward, value);
     }
 
     private void stepButton(int x, int top, IGuiTexture texture, Runnable move, boolean enabled, Component tip) {
         if (!enabled) return;
         var button = action(x, top, ROW, Component.empty(), move);
-        button.noText().setButtonTexture(texture);
+        if (texture == GuiTextures.BUTTON_INT_CIRCUIT_MINUS) button.setText("-", false);
+        else if (texture == GuiTextures.BUTTON_INT_CIRCUIT_PLUS) button.setText("+", false);
+        else icon(button, texture);
         button.getStyle().tooltips(tip);
         addScrollViewChild(button);
         controls.add(button);
@@ -239,10 +241,10 @@ public final class MultiblockOptions extends GTScrollerViewElement {
             var range = text("repeat_range", min, max);
             int top = nextRow(ROW);
             int split = width - 54;
-            var name = label(0, top + 3, split - 2, title).setFontSize(8).setTextColor(0xffffffff).setTextShadow(true);
+            var name = label(0, top + 3, split - 2, title).setFontSize(8);
             name.getStyle().tooltips(title, range);
             var number = label(split + ROW, top + 3, 22, Component.literal(Integer.toString(value)))
-                    .setFontSize(8).setTextColor(0xffffffff).setTextShadow(true)
+                    .setFontSize(8)
                     .setTextAlignHorizontal(Horizontal.CENTER);
             number.getStyle().tooltips(title, range);
             addScrollViewChildren(name, number);

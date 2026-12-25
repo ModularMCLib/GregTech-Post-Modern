@@ -43,7 +43,7 @@ final class ExportBar extends UIElement {
 
     ExportBar(Runnable write) {
         export = action(0, 0, 56, tr("write"), write);
-        export.textStyle(style -> style.textColor(SUCCESS));
+        primary(export, false);
         folder.setActive(false);
         json.getStyle().tooltips(tr("format"), Component.literal("JSON  ·  .json"));
         binary.getStyle().tooltips(tr("format"), tr("binary").copy().append("  ·  .bin.zst"));
@@ -99,12 +99,12 @@ final class ExportBar extends UIElement {
         this.key = key;
         this.snapshot = snapshot;
         setAvailable(!saving);
-        if (saving) feedback(tr("saving"), INK);
+        if (saving) feedback(tr("saving"), ink());
         else {
             var file = format.file(Path.of("multiblock"), key);
             var path = Component.literal(file.toString().replace('\\', '/'));
             var shortName = Component.literal(file.getFileName().toString());
-            feedback(Minecraft.getInstance().font.width(path) * 8 / 9 <= statusWidth ? path : shortName, INK);
+            feedback(Minecraft.getInstance().font.width(path) * 8 / 9 <= statusWidth ? path : shortName, ink());
             status.getStyle().tooltips(tr("path"), path, tr(snapshot ? "snapshot" : "rules"));
         }
     }
@@ -117,7 +117,7 @@ final class ExportBar extends UIElement {
 
     void saving() {
         setAvailable(false);
-        feedback(tr("saving"), INK);
+        feedback(tr("saving"), ink());
     }
 
     void saved(Path path, int count) {
@@ -125,7 +125,7 @@ final class ExportBar extends UIElement {
         folder.setActive(true);
         arrangeActions();
         folder.getStyle().tooltips(Component.literal(path.toString()));
-        feedback(tr("saved", count), SUCCESS);
+        feedback(tr("saved", count), success());
     }
 
     private void openFolder() {

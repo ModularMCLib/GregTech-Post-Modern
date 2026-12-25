@@ -39,7 +39,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.*;
-import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.DANGER;
+import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action;
 import static com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput;
 
@@ -206,7 +206,7 @@ final class RuleForm {
 
     void removeRule(Supplier<PatternDefinition> action) {
         var button = action(0, 0, 60, tr("remove"), () -> remove.accept(action));
-        button.textStyle(style -> style.textColor(DANGER));
+        primary(button, true);
         line(null, button);
     }
 

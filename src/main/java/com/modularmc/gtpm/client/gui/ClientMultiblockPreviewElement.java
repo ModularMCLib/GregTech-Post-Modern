@@ -406,7 +406,6 @@ public final class ClientMultiblockPreviewElement extends UIElement {
     public void setFullscreen(boolean fullscreen) {
         if (this.fullscreen && !fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(true);
         this.fullscreen = fullscreen;
-        getStyle().backgroundTexture(fullscreen ? IGuiTexture.EMPTY : GuiTextures.BACKGROUND_INVERSE);
     }
 
     public void setPreview(StructurePreview preview) {

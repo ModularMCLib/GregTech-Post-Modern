@@ -680,7 +680,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
             }
 
             private void rebuildOptions() {
-                options.begin(layout.sidebar(), expanded);
+                options.begin(layout.sidebar());
                 String name = structureName();
                 var structure = structures.get(name);
                 required = included.stream()
@@ -735,10 +735,10 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     UITemplate.setBounds(visibility, row.projectionX(), row.top(), 40, ROW);
                 }
                 UITemplate.setBounds(result, row.summaryX(), row.top() + 3, row.summaryWidth(), 10);
-                int normal = expanded ? 0xffffffff : INK;
-                int warning = expanded ? 0xffff9388 : DANGER;
+                int normal = ink();
+                int warning = danger();
                 result.textStyle(
-                        style -> style.textColor(firstProblem == null ? normal : warning).textShadow(expanded));
+                        style -> style.textColor(firstProblem == null ? normal : warning).textShadow(false));
                 updateAction();
             }
 
@@ -766,7 +766,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     execute.setText(terminal(confirm ? "confirm" : "dismantle"));
                     execute.getStyle().tooltips(terminal(confirm ? "confirm_hint" : "demolish_hint"));
                 }
-                execute.textStyle(style -> style.textColor(build ? SUCCESS : DANGER));
+                primary(execute, !build);
             }
 
             private Component terminal(String key, Object... values) {

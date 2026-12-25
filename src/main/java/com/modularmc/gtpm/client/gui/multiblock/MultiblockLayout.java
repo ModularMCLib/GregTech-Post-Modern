@@ -4,7 +4,6 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -78,7 +77,7 @@ public record MultiblockLayout(int width, int height, boolean expanded, int side
 
     public void placePage(UIElement main, ClientMultiblockPreviewElement preview, boolean parameters, int footer) {
         UITemplate.setBounds(main, 0, 0, width, height);
-        main.getStyle().backgroundTexture(expanded ? IGuiTexture.EMPTY : GuiTextures.BACKGROUND);
+        main.getStyle().backgroundTexture(GuiTextures.BACKGROUND);
         placePreview(preview, parameters, footer);
     }
 
@@ -89,7 +88,7 @@ public record MultiblockLayout(int width, int height, boolean expanded, int side
         int settingsX = end - 40 - GAP - 44;
         int start = settingsX - (hasChoices ? 60 + GAP : 0);
         title.getLayout().left(inset() + 2).top(inset() + 3).width(start - inset() - 2 - GAP);
-        title.textStyle(style -> style.textColor(expanded ? 0xffffffff : MultiblockWidgets.INK).textShadow(expanded));
+        title.textStyle(style -> style.textColor(MultiblockWidgets.ink()).textShadow(false));
         UITemplate.setBounds(edit, start, inset(), 60, ROW);
         UITemplate.setBounds(parameters, settingsX, inset(), 44, ROW);
         MultiblockWidgets.parameterButton(parameters, opened);

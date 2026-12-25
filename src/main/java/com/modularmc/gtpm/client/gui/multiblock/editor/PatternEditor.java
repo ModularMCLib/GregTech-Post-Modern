@@ -119,7 +119,7 @@ public final class PatternEditor extends UIElement {
         this.validate = validate;
         this.close = close;
         setAllowHitTest(false);
-        apply.textStyle(style -> style.textColor(SUCCESS));
+        primary(apply, false);
         addChildren(options, previous, next, status, back, apply);
         for (var page : SECTIONS) {
             var tab = action(0, GAP, 50, tr(page), () -> showSection(page));
@@ -196,7 +196,7 @@ public final class PatternEditor extends UIElement {
         else {
             var problem = status.getValue();
             reveal.run();
-            message(problem, DANGER);
+            message(problem, danger());
         }
     }
 
@@ -211,7 +211,7 @@ public final class PatternEditor extends UIElement {
 
     public void pick(ObjectList<PatternLayoutCell> cells) {
         if (dirty) {
-            message(tr("dirty"), DANGER);
+            message(tr("dirty"), danger());
             return;
         }
         bind(cells);
@@ -231,7 +231,7 @@ public final class PatternEditor extends UIElement {
 
     private void selectSymbol(char token) {
         if (dirty) {
-            message(tr("dirty"), DANGER);
+            message(tr("dirty"), danger());
             return;
         }
         symbol = token;
@@ -241,7 +241,7 @@ public final class PatternEditor extends UIElement {
 
     private void open(String page, int index) {
         if (dirty) {
-            message(tr("dirty"), DANGER);
+            message(tr("dirty"), danger());
             return;
         }
         section = page;
@@ -257,8 +257,8 @@ public final class PatternEditor extends UIElement {
         back.setText(tr("back"));
         previous.setActive(!undo.isEmpty());
         next.setActive(!redo.isEmpty());
-        options.begin(layout.sidebar(), false);
-        for (int i = 0; i < tabs.size(); i++) tab(tabs.get(i), SECTIONS.get(i).equals(section));
+        options.begin(layout.sidebar());
+        for (int i = 0; i < tabs.size(); i++) selected(tabs.get(i), SECTIONS.get(i).equals(section));
         form = new RuleForm(options, this::changed, index -> open(section, index), this::removeRule, () -> layout);
         pending = switch (section) {
             case "predicate" -> {
@@ -278,7 +278,7 @@ public final class PatternEditor extends UIElement {
         };
         form.arrange();
         apply.setActive(pending != null);
-        message(tr(includesController && !picked.isEmpty() ? "locked" : "pick"), INK);
+        message(tr(includesController && !picked.isEmpty() ? "locked" : "pick"), ink());
     }
 
     private void changed() {
@@ -288,7 +288,7 @@ public final class PatternEditor extends UIElement {
         previous.setActive(false);
         next.setActive(false);
         back.setText(tr("discard"));
-        message(tr("dirty"), ACCENT);
+        message(tr("dirty"), ink());
     }
 
     private void back() {
@@ -302,7 +302,7 @@ public final class PatternEditor extends UIElement {
 
     private void removeRule(Supplier<PatternDefinition> removal) {
         if (dirty) {
-            message(tr("dirty"), DANGER);
+            message(tr("dirty"), danger());
             return;
         }
         apply(removal);
@@ -328,7 +328,7 @@ public final class PatternEditor extends UIElement {
         }
         if (isDisplayed()) {
             refresh();
-            message(tr("applied"), SUCCESS);
+            message(tr("applied"), success());
         } else form = null;
         return true;
     }
@@ -351,7 +351,7 @@ public final class PatternEditor extends UIElement {
     }
 
     private void error(RuntimeException failure) {
-        message(Component.literal(failure.getMessage() == null ? failure.toString() : failure.getMessage()), DANGER);
+        message(Component.literal(failure.getMessage() == null ? failure.toString() : failure.getMessage()), danger());
     }
 
     private void message(Component text, int color) {
