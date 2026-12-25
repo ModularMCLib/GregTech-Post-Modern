@@ -161,6 +161,9 @@ public class GuiTextures {
             "gtpm:textures/gui/base/darkened_slot.png");
     public static final SteamTexture SLOT_STEAM = SteamTexture.fullImage("gtpm:textures/gui/base/slot_%s.png");
     public static final ResourceTexture TOGGLE_BUTTON_BACK = new ResourceTexture(Sprite.CONFIGURATOR_BUTTON);
+    // Keep the one-pixel bevel outside the 16px icon and the whole 24px frame clickable.
+    public static final IGuiTexture CONFIGURATOR_UP = buttonState(TOGGLE_BUTTON_BACK, false).scale(18f / 24);
+    public static final IGuiTexture CONFIGURATOR_DOWN = buttonState(TOGGLE_BUTTON_BACK, true).scale(18f / 24);
 
     public static final ResourceTexture CLOSE_ICON = new ResourceTexture("gtpm:textures/gui/icon/close.png");
 

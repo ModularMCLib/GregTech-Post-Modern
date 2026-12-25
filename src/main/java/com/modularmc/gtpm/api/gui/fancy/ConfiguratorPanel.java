@@ -49,11 +49,6 @@ public class ConfiguratorPanel extends UIElement {
     private static final int TAB_SIZE = 24;
     private static final int TAB_GAP = 2;
     private static final int EXPANDED_GAP = 2;
-    // Keep the one-pixel bevel outside the 16px icon and the whole tab clickable.
-    private static final IGuiTexture BUTTON_UP = GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0, 1, 0.5)
-            .scale(18f / TAB_SIZE);
-    private static final IGuiTexture BUTTON_DOWN = GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0.5, 1, 0.5)
-            .scale(18f / TAB_SIZE);
 
     private final List<Tab> tabs = new ObjectArrayList<>();
     @Getter
@@ -204,10 +199,10 @@ public class ConfiguratorPanel extends UIElement {
 
                 @Override
                 public GTButtonElement setButtonIcon(IGuiTexture icon, boolean selected) {
-                    IGuiTexture next = selected ? BUTTON_DOWN : BUTTON_UP;
+                    IGuiTexture next = selected ? GuiTextures.CONFIGURATOR_DOWN : GuiTextures.CONFIGURATOR_UP;
                     if (face != next) {
                         face = next;
-                        setButtonTextures(face, face, BUTTON_DOWN);
+                        setButtonTextures(face, face, GuiTextures.CONFIGURATOR_DOWN);
                     }
                     setIcon(icon);
                     return this;
