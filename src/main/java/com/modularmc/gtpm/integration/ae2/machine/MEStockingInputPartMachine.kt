@@ -106,10 +106,14 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 	override fun attachConfigurators(panel: ConfiguratorPanel) {
 		super<MENormalInputPartMachine>.attachConfigurators(panel)
 		if (!allowsManualSelection()) return
-		val icon = GuiTextures.BUTTON_AUTO_PULL
+		// Each 16px frame already has a bevel. Keep only its interior under the panel's shared bevel.
+		fun pullIcon(top: Int) = GuiTextures.BUTTON_AUTO_PULL
+			.getSubTexture(1f / 16, (top + 1f) / 32, 14f / 16, 14f / 32)
+			.scale(14f / 16)
+
 		val toggle = IFancyConfiguratorButton.Toggle(
-			icon.getSubTexture(0.0, 0.0, 1.0, 0.5),
-			icon.getSubTexture(0.0, 0.5, 1.0, 0.5),
+			pullIcon(0),
+			pullIcon(16),
 			::isAutoPull,
 		) { event, enabled ->
 			setAutoPull(enabled)

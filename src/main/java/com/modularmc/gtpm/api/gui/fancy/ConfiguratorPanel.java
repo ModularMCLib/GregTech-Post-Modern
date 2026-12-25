@@ -49,6 +49,11 @@ public class ConfiguratorPanel extends UIElement {
     private static final int TAB_SIZE = 24;
     private static final int TAB_GAP = 2;
     private static final int EXPANDED_GAP = 2;
+    // Keep the one-pixel bevel outside the 16px icon and the whole tab clickable.
+    private static final IGuiTexture BUTTON_UP = GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0, 1, 0.5)
+            .scale(18f / TAB_SIZE);
+    private static final IGuiTexture BUTTON_DOWN = GuiTextures.TOGGLE_BUTTON_BACK.getSubTexture(0, 0.5, 1, 0.5)
+            .scale(18f / TAB_SIZE);
 
     private final List<Tab> tabs = new ObjectArrayList<>();
     @Getter
@@ -185,14 +190,28 @@ public class ConfiguratorPanel extends UIElement {
         private Tab(IFancyConfigurator configurator, int index) {
             this.configurator = configurator;
             UITemplate.setBounds(this, 0, index * (TAB_SIZE + TAB_GAP), TAB_SIZE, TAB_SIZE);
+            UITemplate.setBackgroundTexture(this, texture);
             setOverflowVisible(false);
             addEventListener(UIEvents.MOUSE_DOWN, this::onPanelPress);
             addEventListener(UIEvents.DRAG_SOURCE_UPDATE, this::onPanelDrag);
             addEventListener(UIEvents.MOUSE_UP, event -> event.hasHandler = true);
             addEventListener(UIEvents.MOUSE_WHEEL, event -> event.hasHandler = true);
 
-            this.button = new GTButtonElement(0, 0, TAB_SIZE, TAB_SIZE, GuiTextures.BUTTON,
+            this.button = new GTButtonElement(0, 0, TAB_SIZE, TAB_SIZE, IGuiTexture.EMPTY,
                     this::onClick) {
+
+                private IGuiTexture face = IGuiTexture.EMPTY;
+
+                @Override
+                public GTButtonElement setButtonIcon(IGuiTexture icon, boolean selected) {
+                    IGuiTexture next = selected ? BUTTON_DOWN : BUTTON_UP;
+                    if (face != next) {
+                        face = next;
+                        setButtonTextures(face, face, BUTTON_DOWN);
+                    }
+                    setIcon(icon);
+                    return this;
+                }
 
                 @Override
                 protected void setButtonState(State state) {
@@ -268,7 +287,6 @@ public class ConfiguratorPanel extends UIElement {
             int width = Math.max(TAB_SIZE, bodyWidth + border * 2);
             int height = bodyHeight + TAB_SIZE + border;
             UIElement panel = UITemplate.setBounds(new UIElement(), 0, 0, width, height);
-            UITemplate.setBackgroundTexture(panel, texture);
             panel.style(style -> style.overflowVisible(true));
             panel.setAllowHitTest(false);
 
