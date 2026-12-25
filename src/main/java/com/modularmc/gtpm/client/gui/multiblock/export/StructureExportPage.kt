@@ -201,7 +201,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private val bar = ExportBar(Runnable { this.write() })
 	private val parameters = action(0, 0, 44, text("parameters"), Runnable { this.toggleOptions() })
 	private val scanAction = action(0, 0, 64, Component.empty(), Runnable { this.openScan() })
-	private var optionsOpen = true
+	private var optionsOpen = false
 	private var showingGuide = false
 	private var recent: RecentScanDraft? = null
 	private val bound: Boolean
@@ -491,11 +491,10 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		bar.feedback(tr("ready"), ink())
 	}
 
-	private fun heading(machine: MultiblockMachineDefinition) {
-		title.setValue(
-			Component.translatable("item.gtpm.structure_exporter").append("  /  ")
-				.append(machine.block.name),
-		)
+	private fun heading(machine: MultiblockMachineDefinition, size: String) {
+		val caption = Component.translatable("item.gtpm.structure_exporter").append("  /  ").append(machine.block.name)
+		if (layout.width >= 464) caption.append("   $size")
+		title.setValue(caption)
 		title.style.tooltips(Component.literal(machine.id.toString()))
 	}
 
@@ -526,7 +525,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		val resolved = refreshDraft()
 		val expanded = resolved.expanded
 		val modified = editor?.modified() == true
-		heading(captured.owner)
+		heading(captured.owner, "${expanded.size(PatternAxis.WIDTH)} × ${expanded.size(PatternAxis.HEIGHT)} × ${expanded.size(PatternAxis.DEPTH)}")
 		val original = tr("blocks", captured.blocks, captured.definition.predicates.size)
 		options.caption(tr("preview_size", expanded.size(PatternAxis.WIDTH), expanded.size(PatternAxis.HEIGHT), expanded.size(PatternAxis.DEPTH)))
 			.style.tooltips(tr("anchor", captured.origin.toShortString()), original, tr(if (modified) "rules" else "snapshot"))
@@ -598,9 +597,11 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private fun definitionOptions() {
 		val machine = checkNotNull(owner)
 		val model = checkNotNull(info)
-		heading(machine)
 		val order = machine.structureOrder
 		val name = order[index]
+		val pattern = machine.getPattern(name)
+		val request = model.structures.getValue(name)
+		heading(machine, pattern.getDimensions(request.repetitions.toIntArray(), request.choices).reversedArray().joinToString(" × "))
 		if (order.size > 1) {
 			options.step(displayName(name), { select(-1) }, { select(1) }, true, true)
 			options.toggle(tr("all"), all, ::toggleAll)
@@ -614,7 +615,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		spaces.show(model.resolvePreview().value, false, TemplateLinks.EMPTY)
 		options.caption(tr("preview")).style.tooltips(tr("rules"))
 		options.casings(model.isNoHatchMode, ::toggleCasings)
-		previewOptions(machine.getPattern(name), model.structures.getValue(name))
+		previewOptions(pattern, request)
 	}
 
 	private fun previewOptions(pattern: MultiBlockPattern, request: StructureRequest) {
