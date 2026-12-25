@@ -2,7 +2,6 @@ package com.modularmc.gtpm.client.gui.multiblock.selection
 
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
@@ -63,9 +62,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 )
 class SpaceView(private val preview: ClientMultiblockPreviewElement, private var source: StructurePreview) {
 	private val toggle = MultiblockWidgets.action(82, 4, 28, textFor("show"), Runnable { this.toggle() })
-	private val legend: GTLabelElement =
-		MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f).setTextColor(-0x1)
-			.setTextShadow(true)
+	private val legend = MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f)
 	private var spaces: StructurePreview? = null
 	private var shortcut: GTButtonElement? = null
 	private var active = false

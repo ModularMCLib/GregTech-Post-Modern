@@ -21,7 +21,9 @@ import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Contribution
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.selection.*
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu.Companion.text
@@ -369,10 +371,10 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 			UIEventListener { event: UIEvent -> this.addCellTooltips(event) },
 		)
 		addChild(scene)
-		selectedCount.setFontSize(8f).setTextColor(-0x710045).setTextShadow(true)
+		selectedCount.setFontSize(8f).setTextColor(ink()).setTextShadow(false)
 		selectedCount.setAllowHitTest(false)
 		selectedCount.setDisplay(false)
-		linkedCount.setFontSize(8f).setTextColor(-0x2d5701).setTextShadow(true)
+		linkedCount.setFontSize(8f).setTextColor(ink()).setTextShadow(false)
 		linkedCount.setAllowHitTest(false)
 		linkedCount.setDisplay(false)
 		addChildren(selectedCount, linkedCount)
@@ -497,8 +499,8 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 				style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
 			},
 		)
-		diagnosticLabel.setTextColor(-0x9fa0)
-		diagnosticLabel.setTextShadow(true)
+		diagnosticLabel.setTextColor(danger())
+		diagnosticLabel.setTextShadow(false)
 		diagnosticLabel.setTextWrap(TextWrap.HIDE)
 		diagnosticLabel.setAllowHitTest(false)
 		addChild(diagnosticLabel)
@@ -985,7 +987,6 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private fun updateSelectionCount() {
 		val size = selection.positions().size
 		selectedCount.setDisplay(size > 0)
-		selectedCount.setTextColor(-0x710045)
 		if (size > 0) selectedCount.setValue(Component.translatable("gtpm.multiblock.preview.selected", size))
 	}
 
@@ -1194,7 +1195,6 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 				updateSelectionCount()
 			} else {
 				selectedCount.setDisplay(true)
-				selectedCount.setTextColor(-0x1)
 				selectedCount
 					.setValue(
 						Component.literal(
