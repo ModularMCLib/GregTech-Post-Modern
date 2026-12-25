@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.common.fluid.potion;
 
-import com.modularmc.gtpm.common.data.GTFluids;
-
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 
@@ -26,20 +24,20 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.util.AttributeUtil;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.crafting.CompoundFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import com.google.common.collect.Lists;
 import com.mojang.datafixers.util.Pair;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -58,29 +56,23 @@ public class PotionFluidHelper {
     }
 
     public static FluidIngredient potionIngredient(Holder<Potion> potion, int amount) {
-        FluidStack stack = PotionFluidHelper
-                .getFluidFromPotionItem(PotionContents.createItemStack(Items.POTION, potion), amount);
-        stack.setAmount(amount);
-        return FluidIngredient.of(stack);
+        return toFluidIngredient(getFluidFromPotion(potion, amount));
     }
 
     public static SizedFluidIngredient getPotionFluidIngredientFrom(Ingredient potion, int amount) {
-        if (potion.getCustomIngredient() instanceof DataComponentIngredient component && component.isStrict()) {
-            return new SizedFluidIngredient(DataComponentFluidIngredient.of(false,
-                    DataComponents.POTION_CONTENTS,
-                    component.getItems().findFirst().orElse(ItemStack.EMPTY)
-                            .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY),
-                    GTFluids.POTION.get()), amount);
-        }
-
-        List<FluidStack> fluids = new ArrayList<>();
+        List<FluidIngredient> fluids = new ObjectArrayList<>();
         for (ItemStack stack : potion.getItems()) {
             FluidStack fluidStack = getFluidFromPotionItem(stack, amount);
             if (!fluidStack.isEmpty()) {
-                fluids.add(fluidStack);
+                fluids.add(toFluidIngredient(fluidStack));
             }
         }
-        return new SizedFluidIngredient(FluidIngredient.of(fluids.toArray(FluidStack[]::new)), amount);
+        return new SizedFluidIngredient(CompoundFluidIngredient.of(fluids), amount);
+    }
+
+    private static FluidIngredient toFluidIngredient(FluidStack stack) {
+        return stack.isComponentsPatchEmpty() ? FluidIngredient.of(stack) :
+                DataComponentFluidIngredient.of(false, stack);
     }
 
     public static FluidStack getFluidFromPotionItem(ItemStack stack, int amount) {

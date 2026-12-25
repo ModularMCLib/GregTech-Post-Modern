@@ -9,6 +9,7 @@ import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.OpticalDataHatchMachine;
 
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
@@ -96,7 +97,8 @@ public final class ResearchNetwork {
             var level = (ServerLevel) receiver.getLevel();
             var side = receiver.getFrontFacing();
             var pos = receiver.getBlockPos().relative(side);
-            if (!level.hasChunkAt(pos)) return;
+            if (!level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())))
+                return;
             var neighbor = level.getBlockEntity(pos);
             OpticalPipeNet cable = null;
             OpticalDataHatchMachine sender;

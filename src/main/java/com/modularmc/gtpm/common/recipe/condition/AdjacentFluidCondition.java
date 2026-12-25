@@ -69,8 +69,7 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
 
     public static AdjacentFluidCondition fromFluids(Collection<Fluid> fluids) {
         return new AdjacentFluidCondition(fluids.stream()
-                .map(Fluid::builtInRegistryHolder)
-                .<HolderSet<Fluid>>map(HolderSet::direct)
+                .<Supplier<HolderSet<Fluid>>>map(f -> () -> HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(f)))
                 .toList());
     }
 
@@ -146,12 +145,12 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
             Fluid fluidA = BuiltInRegistries.FLUID
                     .get(ResourceLocation.parse(RecipeData.getString(data, "fluidA")));
             if (!fluidA.defaultFluidState().isEmpty()) {
-                this.resolvedFluids.add(HolderSet.direct(fluidA.builtInRegistryHolder()));
+                this.resolvedFluids.add(HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(fluidA)));
             }
             Fluid fluidB = BuiltInRegistries.FLUID
                     .get(ResourceLocation.parse(RecipeData.getString(data, "fluidB")));
             if (!fluidB.defaultFluidState().isEmpty()) {
-                this.resolvedFluids.add(HolderSet.direct(fluidB.builtInRegistryHolder()));
+                this.resolvedFluids.add(HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(fluidB)));
             }
             // init the fluid supplier list, just to be safe
             getFluidSuppliers();

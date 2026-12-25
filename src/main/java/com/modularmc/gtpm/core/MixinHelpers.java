@@ -63,7 +63,6 @@ import java.util.function.Supplier;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
-@SuppressWarnings("deprecation")
 @ApiStatus.Internal
 public class MixinHelpers {
 
@@ -226,10 +225,9 @@ public class MixinHelpers {
                     }
                     ItemMaterialData.FLUID_MATERIAL.put(fluid, material);
 
-                    TagLoader.EntryWithSource entry = makeFluidEntry(fluid);
-
-                    ResourceLocation fluidIdTag = fluid.builtInRegistryHolder().key().location();
-                    fluidIdTag = ResourceLocation.fromNamespaceAndPath("c", fluidIdTag.getPath());
+                    ResourceLocation fluidId = BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().location();
+                    TagLoader.EntryWithSource entry = makeElementEntry(fluidId);
+                    ResourceLocation fluidIdTag = ResourceLocation.fromNamespaceAndPath("c", fluidId.getPath());
                     tagMap.computeIfAbsent(fluidIdTag, path -> new ArrayList<>()).add(entry);
 
                     FluidState state;
@@ -255,7 +253,7 @@ public class MixinHelpers {
     }
 
     public static TagLoader.EntryWithSource makeItemEntry(ItemLike item) {
-        return makeElementEntry(item.asItem().builtInRegistryHolder().key().location());
+        return makeElementEntry(BuiltInRegistries.ITEM.getResourceKey(item.asItem()).orElseThrow().location());
     }
 
     public static TagLoader.EntryWithSource makeBlockEntry(Supplier<? extends Block> block) {
@@ -263,11 +261,11 @@ public class MixinHelpers {
     }
 
     public static TagLoader.EntryWithSource makeBlockEntry(Block block) {
-        return makeElementEntry(block.builtInRegistryHolder().key().location());
+        return makeElementEntry(BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow().location());
     }
 
     public static TagLoader.EntryWithSource makeFluidEntry(Fluid fluid) {
-        return makeElementEntry(fluid.builtInRegistryHolder().key().location());
+        return makeElementEntry(BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().location());
     }
 
     public static TagLoader.EntryWithSource makeElementEntry(ResourceLocation id) {

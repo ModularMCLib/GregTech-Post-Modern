@@ -202,8 +202,6 @@ public final class ToolRecipeHandler {
             GTPM.LOGGER.warn("Did not find rod for " + material.getName() +
                     ", skipping wirecutter, butchery knife, screwdriver, crowbar recipes");
         }
-
-        GTToolType.getTypes().forEach((s, gtToolType) -> addNetheriteToolRecipe(provider, gtToolType));
     }
 
     private static void processElectricTool(@NotNull RecipeOutput provider, @NotNull ToolProperty property,

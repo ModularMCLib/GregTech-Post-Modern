@@ -40,7 +40,7 @@ public class PropertyKey<T extends IMaterialProperty> {
 
     protected T constructDefault() {
         try {
-            return type.newInstance();
+            return type.getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             return null;
         }

@@ -8,9 +8,9 @@ import com.lowdragmc.lowdraglib2.client.shader.LDLibRenderTypes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -141,8 +141,8 @@ public class ResourceTexture extends TransformTexture {
     private static final class ClientTextureLoader {
 
         private static void loadSpirit(ResourceTexture target, ResourceLocation texture) {
-            var sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
-            target.imageLocation = TextureAtlas.LOCATION_BLOCKS;
+            var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
+            target.imageLocation = InventoryMenu.BLOCK_ATLAS;
             target.offsetX = sprite.getU0();
             target.offsetY = sprite.getV0();
             target.imageWidth = sprite.getU1() - sprite.getU0();

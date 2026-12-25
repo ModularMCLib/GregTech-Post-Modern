@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.registry.registrate.provider.GTLanguageProvider;
 
 import com.modularmc.registrate.providers.core.ProviderType;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.level.material.Fluid;
 
@@ -88,7 +89,7 @@ public class MaterialFluidStorage implements FluidStorage {
                         var description = (TranslatableContents) fluid.getFluidType().getDescription().getContents();
                         name = FluidStorageKeys.getNameLocalization(description.getKey());
                     }
-                    var id = fluid.builtInRegistryHolder().key().location();
+                    var id = BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().location();
                     GTLanguageProvider.addLocalization(provider, registrate,
                             "tag.fluid.c." + id.getPath().replace('/', '.'), material.formatLocalization(name));
                 });

@@ -92,7 +92,6 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
     @Getter
     private final List<DynamicRender<?, ?>> dynamicRenders;
 
-    @Getter
     private final ItemTransforms transforms;
     private final Transformation rootTransform;
     private final ModelState modelState;
@@ -139,19 +138,26 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
         blankSprite = atlas.getSprite(GTModels.BLANK_TEXTURE);
     }
 
-    @SuppressWarnings("deprecation")
     @Override
     public TextureAtlasSprite getParticleIcon() {
+        return getDefaultParticleIcon();
+    }
+
+    private TextureAtlasSprite getDefaultParticleIcon() {
         if (particleIcon != null) {
             return particleIcon;
         } else if (multiPart != null) {
-            return multiPart.getParticleIcon();
-        } else if (!modelsByState.isEmpty()) {
-            return modelsByState.get(getDefinition().defaultRenderState()).getParticleIcon();
-        } else {
-            return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(MissingTextureAtlasSprite.getLocation());
+            return multiPart.getParticleIcon(ModelData.EMPTY);
         }
+        BakedModel defaultModel = modelsByState.get(getDefinition().defaultRenderState());
+        return defaultModel == null ? super.getParticleIcon(ModelData.EMPTY) :
+                defaultModel.getParticleIcon(ModelData.EMPTY);
+    }
+
+    @Override
+    public BakedModel applyTransform(ItemDisplayContext displayContext, PoseStack poseStack, boolean leftHand) {
+        transforms.getTransform(displayContext).apply(leftHand, poseStack);
+        return this;
     }
 
     @Override
@@ -168,7 +174,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
         } else if (modelsByState.containsKey(renderState)) {
             return modelsByState.get(renderState).getParticleIcon(modelData);
         } else {
-            return super.getParticleIcon(modelData);
+            return getDefaultParticleIcon();
         }
     }
 

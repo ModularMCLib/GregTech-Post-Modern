@@ -44,6 +44,7 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -401,7 +402,8 @@ public class MultiblockControllerMachine extends MetaMachine {
         var level = getLevel();
         if (level == null || !level.isClientSide()) return parallelHatch;
         BlockPos pos = parallelHatchPos;
-        return pos != null && level.hasChunkAt(pos) &&
+        return pos != null && level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()),
+                SectionPos.blockToSectionCoord(pos.getZ())) &&
                 getMachine(level, pos) instanceof ParallelHatchPartMachine hatch ? hatch : null;
     }
 

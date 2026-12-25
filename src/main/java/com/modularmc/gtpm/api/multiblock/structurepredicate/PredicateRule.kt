@@ -15,8 +15,6 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.LiquidBlock
 import net.minecraft.world.level.block.state.BlockState
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectArrayMap
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap
@@ -39,7 +37,14 @@ open class PredicateRule {
 	/** Retains the real observed runtime when OR/copy flattens its metadata rule. */
 	internal var observedPredicate: ObservedPatternPredicate? = null
 
+	/** Branches sharing this rule's count, with their own placement metadata and limits. */
+	var alternatives: PatternPredicate? = null
+		private set
+
+	internal fun hasPositionDependencies(): Boolean = alternatives?.hasPositionDependencies() ?: (source?.hasPositionDependencies() == true)
+
 	fun description(state: MultiblockState, excluded: Block? = null): Component? {
+		alternatives?.let { return it.description(state, excluded) }
 		val source = source
 		return if (source == null) StructureIssue.blocks(candidateStates().mapTo(ObjectArrayList()) { it.block }, excluded) else source.description(state, excluded)
 	}
@@ -54,14 +59,14 @@ open class PredicateRule {
 	internal fun diagnose(state: MultiblockState, failure: PatternDiagnostic): PatternDiagnostic {
 		if (maxCount >= 0 && state.globalCount.getInt(this) >= maxCount) return failure.copy(issue = StructureIssue.count(failure, StructureIssue.Count.MAXIMUM, description(state), maxCount, maxCount + 1))
 		if (maxLayerCount >= 0 && state.layerCount.getInt(this) >= maxLayerCount) return failure.copy(issue = StructureIssue.count(failure, StructureIssue.Count.LAYER_MAXIMUM, description(state), maxLayerCount, maxLayerCount + 1))
-		return source?.diagnose(state, failure) ?: observedPredicate?.diagnose(state, failure) ?: failure.copy(issue = StructureIssue.mismatch(failure, state.predicate.description(state, failure.actual?.block)))
+		return alternatives?.diagnose(state, failure) ?: source?.diagnose(state, failure) ?: observedPredicate?.diagnose(state, failure) ?: failure.copy(issue = StructureIssue.mismatch(failure, state.predicate.description(state, failure.actual?.block)))
 	}
 
 	private var preparedPredicate: Predicate<MultiblockState>? = null
 	private var preparedObserver: Function<MultiblockState, PatternObservation>? = null
 
 	internal fun supportsPreparation(): Boolean = javaClass == PredicateRule::class.java &&
-		(source != null || observedPredicate is CombinedPredicate) && predicate === preparedPredicate && positionObserver === preparedObserver
+		(source != null || alternatives != null || observedPredicate is CombinedPredicate) && predicate === preparedPredicate && positionObserver === preparedObserver
 
 	internal fun sealPreparedCallbacks() {
 		preparedPredicate = predicate
@@ -86,10 +91,20 @@ open class PredicateRule {
 	}
 
 	/** Keeps each registered candidate family intact when inspecting a selected preview position. */
-	fun getPreviewChoices(definition: MultiblockMachineDefinition): ObjectList<StructurePreviewChoice> = source?.previewChoices(definition)
-		?: ObjectLists.singleton(
+	fun getPreviewChoices(definition: MultiblockMachineDefinition): ObjectList<StructurePreviewChoice> {
+		source?.let { return it.previewChoices(definition) }
+		val group = alternatives ?: return ObjectLists.singleton(
 			StructurePreviewChoice.unrestricted(candidateStates().mapTo(ObjectArrayList(), ::MultiblockBlockInfo)).withObserver(::observeCandidate),
 		)
+		val choices = ObjectArrayList<StructurePreviewChoice>()
+		for (child in group.limited.asSequence() + group.common.asSequence()) {
+			val tips = child.getToolTips(null)
+			for (choice in child.getPreviewChoices(definition)) {
+				choices.add(if (tips.isEmpty()) choice else choice.copy(tooltips = ObjectArrayList(choice.tooltips).apply { addAll(tips) }))
+			}
+		}
+		return choices
+	}
 
 	@JvmField
 	var candidates: Supplier<Array<Block>>? = null
@@ -128,6 +143,17 @@ open class PredicateRule {
 	var slotName: String? = null
 
 	constructor()
+
+	internal constructor(alternatives: PatternPredicate) : this() {
+		this.alternatives = alternatives
+		predicate = Predicate { alternatives.observePosition(it).matched }
+		positionObserver = Function(alternatives::observePosition)
+		candidateObserver = Function(alternatives::observeCandidate)
+		previewStates = Supplier { alternatives.getPreviewCandidates().mapTo(ObjectArrayList()) { it.blockInfo.blockState } }
+		candidates = Supplier { candidateStates().map { it.block }.toTypedArray() }
+		blockInfo = Supplier { alternatives.getPreviewCandidates().firstOrNull()?.blockInfo }
+		sealPreparedCallbacks()
+	}
 
 	constructor(source: StructurePredicate) : this() {
 		this.source = source
@@ -168,7 +194,6 @@ open class PredicateRule {
 
 	open fun buildPredicate(): PredicateRule = this
 
-	@OnlyIn(Dist.CLIENT)
 	fun getToolTips(predicates: PatternPredicate?): ObjectList<Component> {
 		val result = ObjectArrayList<Component>()
 		toolTips?.let(result::addAll)
@@ -194,7 +219,7 @@ open class PredicateRule {
 		return result
 	}
 
-	fun test(blockWorldState: MultiblockState): Boolean = if (observedPredicate != null) {
+	fun test(blockWorldState: MultiblockState): Boolean = if (observedPredicate != null || alternatives != null) {
 		acceptPosition(blockWorldState, observePosition(blockWorldState, false), false)
 	} else {
 		source?.let { testSource(it, blockWorldState, false) }
@@ -221,7 +246,7 @@ open class PredicateRule {
 		return matched && source.test(state, true) && checkInnerConditions(state)
 	}
 
-	fun testLimited(blockWorldState: MultiblockState): Boolean = if (observedPredicate != null) {
+	fun testLimited(blockWorldState: MultiblockState): Boolean = if (observedPredicate != null || alternatives != null) {
 		acceptPosition(blockWorldState, observePosition(blockWorldState, true), true)
 	} else {
 		source?.let { testSource(it, blockWorldState, true) }
@@ -236,10 +261,12 @@ open class PredicateRule {
 				if (minLayerCount != -1) state.layerCount.putIfAbsent(this, 0)
 			}
 			source?.acceptPosition(state, observation)
+			alternatives?.acceptPosition(state, observation)
 			return false
 		}
 		if (limited && (!checkGlobal(state, true) || !checkLayer(state, true))) return false
 		if (source?.acceptPosition(state, observation) == false) return false
+		if (alternatives?.acceptPosition(state, observation) == false) return false
 		if (observedPredicate?.acceptObservation(state, observation) == false) return false
 		return checkInnerConditions(state)
 	}

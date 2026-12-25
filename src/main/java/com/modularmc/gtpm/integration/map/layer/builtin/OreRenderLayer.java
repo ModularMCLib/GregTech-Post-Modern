@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.data.worldgen.GTOreDefinition;
 import com.modularmc.gtpm.api.data.worldgen.ores.GeneratedVeinMetadata;
+import com.modularmc.gtpm.client.util.RenderUtil;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.map.GenericMapRenderer;
@@ -34,6 +35,9 @@ import java.util.function.Function;
                })
 public class OreRenderLayer extends MapRenderLayer {
 
+    private static final int DEPLETED_COLOR = 0xFF222222;
+    private static final float DEPLETED_BLEND = 0.875f;
+
     public OreRenderLayer(String key, GenericMapRenderer renderer) {
         super(key, renderer);
     }
@@ -41,6 +45,14 @@ public class OreRenderLayer extends MapRenderLayer {
     public static String getId(GeneratedVeinMetadata vein) {
         BlockPos center = vein.center();
         return "ore_veins@[" + center.getX() + "," + center.getY() + "," + center.getZ() + "]";
+    }
+
+    public static String getDepletionActionKey(GeneratedVeinMetadata vein) {
+        return vein.depleted() ? "button.gtpm.clear_depleted.name" : "button.gtpm.mark_as_depleted.name";
+    }
+
+    public static int applyDepletionTint(GeneratedVeinMetadata vein, int color) {
+        return vein.depleted() ? RenderUtil.interpolateColor(color, DEPLETED_COLOR, DEPLETED_BLEND) : color;
     }
 
     public static MutableComponent getName(GeneratedVeinMetadata vein) {

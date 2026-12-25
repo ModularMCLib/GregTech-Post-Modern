@@ -7,6 +7,7 @@ import com.modularmc.gtpm.common.computation.ComputationNetworkManager;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 
@@ -24,7 +25,9 @@ public class OpticalPipeNet extends PipeNet<OpticalPipeProperties> {
     private final Object2ObjectOpenHashMap<Endpoint, OpticalRoutePath> routes = new Object2ObjectOpenHashMap<>();
 
     public static @Nullable OpticalRoutePath route(ServerLevel level, BlockPos pipePos, Direction side) {
-        if (!level.hasChunkAt(pipePos) || !(level.getBlockEntity(pipePos) instanceof OpticalPipeBlockEntity pipe) ||
+        if (!level.hasChunk(SectionPos.blockToSectionCoord(pipePos.getX()),
+                SectionPos.blockToSectionCoord(pipePos.getZ())) ||
+                !(level.getBlockEntity(pipePos) instanceof OpticalPipeBlockEntity pipe) ||
                 !pipe.isConnected(side))
             return null;
         var net = pipe.getOpticalPipeNet();
@@ -42,7 +45,9 @@ public class OpticalPipeNet extends PipeNet<OpticalPipeProperties> {
         if (level.getGameTime() < nextActivity) return;
         nextActivity = level.getGameTime() + 100;
         for (var pos : getAllNodes().keySet()) {
-            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof OpticalPipeBlockEntity pipe) {
+            if (level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()),
+                    SectionPos.blockToSectionCoord(pos.getZ())) &&
+                    level.getBlockEntity(pos) instanceof OpticalPipeBlockEntity pipe) {
                 pipe.setActive(true, 100);
             }
         }

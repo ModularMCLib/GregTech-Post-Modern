@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.addon.AddonFinder;
 import com.modularmc.gtpm.api.data.chemical.material.ItemMaterialData;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialFlags;
+import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.data.recipe.MaterialInfoLoader;
 import com.modularmc.gtpm.data.recipe.configurable.RecipeAddition;
@@ -46,6 +47,8 @@ public class GTRecipes {
     public static void recipeAddition(RecipeOutput originalConsumer, Set<ResourceLocation> removals) {
         RecipeOutput consumer = new RecipeOutput() {
 
+            private final Set<ResourceLocation> macerations = new ObjectOpenHashSet<>();
+
             @Override
             public Advancement.@NotNull Builder advancement() {
                 return originalConsumer.advancement();
@@ -54,9 +57,13 @@ public class GTRecipes {
             @Override
             public void accept(@NotNull ResourceLocation id, @NotNull Recipe<?> recipe,
                                @Nullable AdvancementHolder advancement, ICondition @NotNull... conditions) {
-                if (!removals.contains(id)) {
-                    originalConsumer.accept(id, recipe, advancement, conditions);
+                if (removals.contains(id)) return;
+                // Explicit recipes own their byproducts. Recycling only fills missing macerator recipes.
+                if (recipe instanceof GTRecipeDefinition gt && gt.recipeType == GTRecipeTypes.MACERATOR_RECIPES &&
+                        !macerations.add(id) && gt.recipeCategory == GTRecipeCategories.MACERATOR_RECYCLING) {
+                    return;
                 }
+                originalConsumer.accept(id, recipe, advancement, conditions);
             }
         };
 
@@ -80,7 +87,6 @@ public class GTRecipes {
             PartsRecipeHandler.run(consumer, material);
             PipeRecipeHandler.run(consumer, material);
             PolarizingRecipeHandler.run(consumer, material);
-            RecyclingRecipeHandler.run(consumer, material);
             ToolRecipeHandler.run(consumer, material);
             WireCombiningHandler.run(consumer, material);
             WireRecipeHandler.run(consumer, material);
@@ -115,9 +121,14 @@ public class GTRecipes {
 
         AddonFinder.getAddonList().forEach(addon -> addon.addRecipes(consumer));
 
-        // Must run recycling recipes very last
+        // Resolve item compositions before falling back to the generic prefix recipes.
         ItemMaterialData.resolveItemMaterialInfos();
         RecyclingRecipes.init(consumer);
+        for (Material material : GTRegistries.MATERIALS) {
+            if (!material.hasFlag(MaterialFlags.DISABLE_MATERIAL_RECIPES)) {
+                RecyclingRecipeHandler.run(consumer, material);
+            }
+        }
     }
 
     /*

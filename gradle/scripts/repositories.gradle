@@ -62,6 +62,10 @@ repositories {
         forRepository { maven { url = "https://api.modrinth.com/maven/" } }
         filter { includeGroup("maven.modrinth") }
     }
+    exclusiveContent { // Sodium
+        forRepository { maven { url = "https://maven.caffeinemc.net/releases" } }
+        filter { includeGroup("net.caffeinemc") }
+    }
     exclusiveContent { // Curseforge Maven
         forRepository { maven { url = "https://cursemaven.com/" } }
         filter { includeGroup("curse.maven") }
@@ -82,7 +86,7 @@ repositories {
         forRepository { maven { url = "https://thedarkcolour.github.io/KotlinForForge/" } }
         filter { includeGroup("thedarkcolour") }
     }
-    exclusiveContent { // Argonauts, Heracles
+    exclusiveContent { // Resourceful Lib, Odyssey Allies and Odyssey Quests
         forRepository { maven { url = "https://maven.teamresourceful.com/repository/maven-public/" } }
         filter {
             includeGroupAndSubgroups("com.teamresourceful")

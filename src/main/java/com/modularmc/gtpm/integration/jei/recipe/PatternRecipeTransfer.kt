@@ -11,9 +11,11 @@ import net.minecraft.world.inventory.MenuType
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView
 import mezz.jei.api.recipe.RecipeType
+import mezz.jei.api.recipe.transfer.IRecipeTransferContext
 import mezz.jei.api.recipe.transfer.IRecipeTransferError
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper
+import mezz.jei.api.recipe.transfer.RecipeTransferResult
 
 import java.util.Optional
 
@@ -26,7 +28,16 @@ data class PatternRecipeTransfer(val type: RecipeType<GTRecipeDefinition>, val h
 
 	override fun getRecipeType(): RecipeType<GTRecipeDefinition> = type
 
-	override fun transferRecipe(menu: ModularUIContainerMenu, recipe: GTRecipeDefinition, slots: IRecipeSlotsView, player: Player, maxTransfer: Boolean, doTransfer: Boolean): IRecipeTransferError? {
+	override fun transferRecipe(context: IRecipeTransferContext<GTRecipeDefinition, ModularUIContainerMenu>, doTransfer: Boolean): IRecipeTransferError? {
+		val error = transfer(context.container, context.recipe, doTransfer)
+		if (doTransfer) context.completeRecipeTransfer(if (error == null) RecipeTransferResult.SUCCESS else RecipeTransferResult.REJECTED)
+		return error
+	}
+
+	@Deprecated("Required by JEI's legacy transfer contract. Use the transfer context overload.")
+	override fun transferRecipe(menu: ModularUIContainerMenu, recipe: GTRecipeDefinition, slots: IRecipeSlotsView, player: Player, maxTransfer: Boolean, doTransfer: Boolean): IRecipeTransferError? = transfer(menu, recipe, doTransfer)
+
+	private fun transfer(menu: ModularUIContainerMenu, recipe: GTRecipeDefinition, doTransfer: Boolean): IRecipeTransferError? {
 		val target = RecipeIdTransferTarget.find(menu.modularUI.ui.rootElement) ?: return helper.createInternalError()
 		val id = recipe.id ?: return helper.createInternalError()
 		if (!target.acceptsTransfer() || (doTransfer && !target.transfer(id))) return helper.createInternalError()

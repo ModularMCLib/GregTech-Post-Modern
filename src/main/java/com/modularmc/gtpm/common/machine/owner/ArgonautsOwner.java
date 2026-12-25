@@ -1,17 +1,18 @@
 package com.modularmc.gtpm.common.machine.owner;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.core.MixinHelpers.ClientCallWrapper;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraft.world.level.Level;
 
-import earth.terrarium.argonauts.api.client.guild.GuildClientApi;
-import earth.terrarium.argonauts.api.guild.Guild;
-import earth.terrarium.argonauts.api.guild.GuildApi;
+import earth.terrarium.argonauts.api.teams.guild.Guild;
+import earth.terrarium.argonauts.api.teams.guild.GuildApi;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -19,8 +20,8 @@ import org.jetbrains.annotations.UnmodifiableView;
 import java.util.*;
 
 @Trans(key = "gtpm.ownership.name.argonauts",
-       source = "Argonauts Guild",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Argonauts公会"))
+       source = "Odyssey Allies Guild",
+       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Odyssey Allies 公会"))
 public non-sealed class ArgonautsOwner extends MachineOwner {
 
     private static final Component displayName = Component.translatable("gtpm.ownership.name.argonauts");
@@ -30,11 +31,14 @@ public non-sealed class ArgonautsOwner extends MachineOwner {
     }
 
     public @Nullable Guild getPlayerGuild(UUID playerUUID) {
+        Level level;
         if (GTPM.isClientThread()) {
-            return GuildClientApi.API.getPlayerGuild(playerUUID);
+            level = ClientCallWrapper.getClientLevel();
         } else {
-            return GuildApi.API.getPlayerGuild(ServerLifecycleHooks.getCurrentServer(), playerUUID);
+            var server = GTPM.getMinecraftServer();
+            level = server == null ? null : server.overworld();
         }
+        return level == null ? null : GuildApi.API.getPlayerGuild(level, playerUUID).orElse(null);
     }
 
     public @Nullable Guild getGuild() {
@@ -46,11 +50,7 @@ public non-sealed class ArgonautsOwner extends MachineOwner {
     public @NotNull Set<UUID> getMembers() {
         var guild = getGuild();
         if (guild == null) return Collections.emptySet();
-        Set<UUID> members = new HashSet<>(guild.members().size());
-        for (var member : guild.members().allMembers()) {
-            members.add(member.profile().getId());
-        }
-        return members;
+        return new ObjectOpenHashSet<>(guild.members().keySet());
     }
 
     @Override
@@ -66,7 +66,7 @@ public non-sealed class ArgonautsOwner extends MachineOwner {
         if (guild == null) {
             return this.playerUUID.equals(playerUUID);
         }
-        return guild.isPublic() || guild.members().isMember(playerUUID) || guild.members().isAllied(playerUUID);
+        return guild.isPublic() || guild.isMember(playerUUID) || guild.isAllied(playerUUID);
     }
 
     @Override

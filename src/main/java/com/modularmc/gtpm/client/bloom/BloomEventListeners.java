@@ -5,8 +5,8 @@ import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -90,7 +90,7 @@ public class BloomEventListeners {
             } else {
                 // if safe mode is enabled, register the named render type as a copy of the vanilla cutout type
                 block = RenderType.cutoutMipped();
-                entity = RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS);
+                entity = RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS);
             }
             event.register(GTPM.id("bloom"), block, entity);
         }

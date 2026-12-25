@@ -14,7 +14,6 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGrou
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -82,19 +81,27 @@ public class CentralMonitorRender extends DynamicRender<CentralMonitorMachine, C
     @Override
     public AABB getRenderBoundingBox(CentralMonitorMachine machine) {
         BlockPos pos = machine.getBlockPos();
-        BoundingBox bounds = new BoundingBox(
-                pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
-                pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+        int minX = pos.getX() - 1;
+        int minY = pos.getY() - 1;
+        int minZ = pos.getZ() - 1;
+        int maxX = pos.getX() + 1;
+        int maxY = pos.getY() + 1;
+        int maxZ = pos.getZ() + 1;
 
         for (int row = 0; row <= machine.getUpDist() + machine.getDownDist(); row++) {
             for (int col = 0; col <= machine.getLeftDist() + machine.getRightDist(); col++) {
                 IMonitorComponent component = machine.getComponent(row, col);
                 if (component != null && component.isMonitor()) {
-                    // noinspection deprecation
-                    bounds.encapsulate(component.getBlockPos());
+                    BlockPos componentPos = component.getBlockPos();
+                    minX = Math.min(minX, componentPos.getX());
+                    minY = Math.min(minY, componentPos.getY());
+                    minZ = Math.min(minZ, componentPos.getZ());
+                    maxX = Math.max(maxX, componentPos.getX());
+                    maxY = Math.max(maxY, componentPos.getY());
+                    maxZ = Math.max(maxZ, componentPos.getZ());
                 }
             }
         }
-        return AABB.of(bounds);
+        return new AABB(minX, minY, minZ, maxX + 1.0, maxY + 1.0, maxZ + 1.0);
     }
 }
