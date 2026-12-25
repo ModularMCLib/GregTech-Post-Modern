@@ -20,7 +20,9 @@ class StructureCellMatcher(controller: MultiblockControllerMachine, name: String
 	fun matches(pos: BlockPos, predicate: PatternPredicate): Boolean {
 		if (predicate.isAny() || predicate.isAir() || pos == state.controllerPos ||
 			!state.update(pos, predicate) || state.blockState.isAir
-		) return false
+		) {
+			return false
+		}
 		state.io = IO.BOTH
 		if (!predicate.observePosition(state).matched) return false
 		val direction = predicate.getDirection(state, front, up, flipped) ?: return true

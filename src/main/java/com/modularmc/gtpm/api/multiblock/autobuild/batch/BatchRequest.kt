@@ -13,9 +13,4 @@ import it.unimi.dsi.fastutil.objects.ObjectList
  * @param materialSources registered source bindings in strict allocation priority order
  */
 @JvmRecord
-data class BatchRequest(
-	val structures: ObjectList<StructureRequest>,
-	val scope: BuildScope,
-	val noHatchMode: Boolean,
-	val materialSources: ObjectList<MaterialRequest.Result>,
-)
+data class BatchRequest(val structures: ObjectList<StructureRequest>, val scope: BuildScope, val noHatchMode: Boolean, val materialSources: ObjectList<MaterialRequest.Result>)

@@ -26,11 +26,7 @@ import it.unimi.dsi.fastutil.objects.ObjectImmutableList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Mutable planning state for one batch. The source snapshots never change during candidate search. */
-class MaterialAllocation private constructor(
-	private val stock: ObjectList<Object2LongMap<MaterialKey>>,
-	private val fingerprints: LongList,
-	@JvmField val unlimited: Boolean
-) {
+class MaterialAllocation private constructor(private val stock: ObjectList<Object2LongMap<MaterialKey>>, private val fingerprints: LongList, @JvmField val unlimited: Boolean) {
 	private val virtualWorld = Object2ObjectOpenHashMap<BlockPos, BlockState>()
 	private var remaining = stock
 
@@ -50,10 +46,7 @@ class MaterialAllocation private constructor(
 
 	fun sourceFingerprints(): LongList = fingerprints
 
-	fun resolveAllocations(
-		demolitions: ObjectList<StructurePlan>,
-		builds: ObjectList<StructurePlan>
-	): Object2ObjectMap<MaterialKey, BatchResolution.MaterialAllocation> {
+	fun resolveAllocations(demolitions: ObjectList<StructurePlan>, builds: ObjectList<StructurePlan>): Object2ObjectMap<MaterialKey, BatchResolution.MaterialAllocation> {
 		val required = Object2LongLinkedOpenHashMap<MaterialKey>()
 		for (plan in concat(demolitions, builds)) {
 			for (entry in plan.materials.object2LongEntrySet()) {
@@ -73,14 +66,17 @@ class MaterialAllocation private constructor(
 				missing -= assigned
 			}
 			result[entry.key] = BatchResolution.MaterialAllocation(
-				entry.longValue, bySource, available, if (unlimited) 0L else missing, unlimited
+				entry.longValue,
+				bySource,
+				available,
+				if (unlimited) 0L else missing,
+				unlimited,
 			)
 		}
 		return Object2ObjectMaps.unmodifiable(result)
 	}
 
-	fun copyRemaining(): ObjectList<Object2LongMap<MaterialKey>> =
-		remaining.mapTo(ObjectArrayList(remaining.size)) { Object2LongLinkedOpenHashMap(it) }
+	fun copyRemaining(): ObjectList<Object2LongMap<MaterialKey>> = remaining.mapTo(ObjectArrayList(remaining.size)) { Object2LongLinkedOpenHashMap(it) }
 
 	fun applyVirtualWorld(cells: ObjectList<UnresolvedCell>): ObjectList<UnresolvedCell> {
 		if (virtualWorld.isEmpty()) return cells
@@ -94,11 +90,14 @@ class MaterialAllocation private constructor(
 		for (cell in plan.cells) {
 			virtualWorld[cell.relativePos] = when (cell.action) {
 				CellAction.PLACE, CellAction.UPDATE_DIRECTION, CellAction.CONTROLLER -> cell.blockState
+
 				CellAction.KEEP, CellAction.SKIP -> {
 					check(cell.observedState != null || cell.worldPos == null) { "No observed state for ${cell.cellKey}" }
 					cell.observedState ?: cell.blockState
 				}
+
 				CellAction.CLEAR_FOR_AIR, CellAction.DEMOLISH_CANDIDATE -> Blocks.AIR.defaultBlockState()
+
 				CellAction.IGNORE_ANY -> continue
 			}
 		}
@@ -106,12 +105,7 @@ class MaterialAllocation private constructor(
 
 	companion object {
 		@JvmStatic
-		fun create(
-			sources: ObjectList<MaterialRequest.Result>,
-			keys: ObjectCollection<MaterialKey>,
-			context: ResolutionContext,
-			hasBuild: Boolean
-		): MaterialAllocation {
+		fun create(sources: ObjectList<MaterialRequest.Result>, keys: ObjectCollection<MaterialKey>, context: ResolutionContext, hasBuild: Boolean): MaterialAllocation {
 			if (!hasBuild || context.unlimitedMaterials || context.player?.isCreative == true) {
 				return MaterialAllocation(ObjectList.of(), LongList.of(), true)
 			}

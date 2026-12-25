@@ -36,7 +36,6 @@ import net.minecraft.core.SectionPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
-import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
@@ -58,34 +57,34 @@ import java.util.function.Function
 
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.autobuild",
-	value = [Variant(
-		id = "invalid_layout",
-		source = "Invalid layout for structure %s: %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "结构 %s 的布局无效：%s。")]
-	), Variant(
-		id = "outside_build_height",
-		source = "Target position is outside the world's build height: %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标位置超出世界可建造高度：%s。")]
-	), Variant(
-		id = "tier_candidate_invalid",
-		source = "Block %1\$s is not a candidate of tier group %2\$s in structure %3\$s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块 %1\$s 不是结构 %3\$s 中等级组 %2\$s 的候选。")]
-	), Variant(
-		id = "tier_domain_empty",
-		source = "The tier selection removed every candidate at pattern cell %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "等级选择移除了样式单元 %s 的全部候选。")]
-	)]
+	value = [
+		Variant(
+			id = "invalid_layout",
+			source = "Invalid layout for structure %s: %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "结构 %s 的布局无效：%s。")],
+		), Variant(
+			id = "outside_build_height",
+			source = "Target position is outside the world's build height: %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标位置超出世界可建造高度：%s。")],
+		), Variant(
+			id = "tier_candidate_invalid",
+			source = "Block %1\$s is not a candidate of tier group %2\$s in structure %3\$s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块 %1\$s 不是结构 %3\$s 中等级组 %2\$s 的候选。")],
+		), Variant(
+			id = "tier_domain_empty",
+			source = "The tier selection removed every candidate at pattern cell %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "等级选择移除了样式单元 %s 的全部候选。")],
+		),
+	],
 )
 object CandidateExpansion {
-	fun tierChoicesForPredicates(
-		definition: MultiblockMachineDefinition, predicates: ObjectList<PatternPredicate>
-	): Object2ObjectMap<String, ObjectList<ResourceLocation>> {
+	fun tierChoicesForPredicates(definition: MultiblockMachineDefinition, predicates: ObjectList<PatternPredicate>): Object2ObjectMap<String, ObjectList<ResourceLocation>> {
 		val problems = ObjectArrayList<BuildProblem>()
 		val ids = ConstraintIds()
 		val encountered = Object2ObjectLinkedOpenHashMap<String, ObjectLinkedOpenHashSet<ResourceLocation>>()
 		for (predicate in predicates) {
 			val candidates = resolveCandidates(
-				definition, predicate, BatchPlanner.CANONICAL_FRONT, BatchPlanner.CANONICAL_UP, false, ids, problems, null, null
+				definition, predicate, BatchPlanner.CANONICAL_FRONT, BatchPlanner.CANONICAL_UP, false, ids, problems, null, null,
 			)
 			check(problems.isEmpty()) { problems.first().message.string }
 			for (candidate in candidates) {
@@ -109,10 +108,7 @@ object CandidateExpansion {
 		return Object2ObjectMaps.unmodifiable(result)
 	}
 
-	fun expandStructure(
-		definition: MultiblockMachineDefinition, pattern: MultiBlockPattern, options: StructureRequest,
-		context: ResolutionContext, ids: ConstraintIds, requirements: ObjectList<ConstraintLimit>, problems: ObjectList<BuildProblem>
-	): ObjectList<UnresolvedCell> {
+	fun expandStructure(definition: MultiblockMachineDefinition, pattern: MultiBlockPattern, options: StructureRequest, context: ResolutionContext, ids: ConstraintIds, requirements: ObjectList<ConstraintLimit>, problems: ObjectList<BuildProblem>): ObjectList<UnresolvedCell> {
 		val layout = try {
 			pattern.expandLayout(options.repetitions.toIntArray(), options.choices)
 		} catch (exception: IllegalArgumentException) {
@@ -144,15 +140,21 @@ object CandidateExpansion {
 					!level.chunkSource.hasChunk(SectionPos.blockToSectionCoord(it.x), SectionPos.blockToSectionCoord(it.z)) -> "unloaded"
 					else -> null
 				}
-				if (failure == null) level.getBlockState(it) else {
+				if (failure == null) {
+					level.getBlockState(it)
+				} else {
 					if (unavailable == null) unavailable = BuildProblem(it, Component.translatable("gtpm.multiblock.autobuild.$failure", position(it)), false)
 					null
 				}
 			}
 			if (dismantling && (observed == null || observed.isAir)) continue
-			val candidates = if (dismantling) ObjectList.of() else resolveCandidates(
-				definition, predicate, context.frontFacing, context.upwardsFacing, options.flipMode, ids, problems, pos, layout
-			)
+			val candidates = if (dismantling) {
+				ObjectList.of()
+			} else {
+				resolveCandidates(
+					definition, predicate, context.frontFacing, context.upwardsFacing, options.flipMode, ids, problems, pos, layout,
+				)
+			}
 			for (limit in requirements) {
 				val requirement = limit.key as PatternRequirement
 				if (requirement.scope != "all" && requirement.scope !in cell.scopes) continue
@@ -168,10 +170,7 @@ object CandidateExpansion {
 		return cells
 	}
 
-	fun resolveCandidates(
-		definition: MultiblockMachineDefinition, predicate: PatternPredicate, front: Direction, up: Direction, flipped: Boolean,
-		ids: ConstraintIds, problems: ObjectList<BuildProblem>, pos: BlockPos?, layout: PatternLayout?
-	): ObjectList<ResolvedCandidate> {
+	fun resolveCandidates(definition: MultiblockMachineDefinition, predicate: PatternPredicate, front: Direction, up: Direction, flipped: Boolean, ids: ConstraintIds, problems: ObjectList<BuildProblem>, pos: BlockPos?, layout: PatternLayout?): ObjectList<ResolvedCandidate> {
 		if (predicate.isAny()) return ObjectList.of(ResolvedCandidate.wildcard())
 		val options = Candidates(resolveDirection(predicate, front, up, flipped), ids)
 		for (simple in predicate.limited) options.rule(simple)
@@ -209,28 +208,38 @@ object CandidateExpansion {
 			val choices = simple.candidateStates()
 			val groups = tierGroups(choices) { it.block }
 			for (state in choices) {
-				val info = if (representative != null && (representative.blockState == state ||
-						simple.previewStates == null && representative.blockState.block === state.block)
-				) representative else MultiblockBlockInfo(state)
+				val info = if (representative != null && (
+						representative.blockState == state ||
+							(simple.previewStates == null && representative.blockState.block === state.block)
+						)
+				) {
+					representative
+				} else {
+					MultiblockBlockInfo(state)
+				}
 				add(info, limits, false, choices.size > 1, groups, observer)
 			}
 		}
 
-		fun structure(
-			predicate: StructurePredicate, definition: MultiblockMachineDefinition, layout: PatternLayout?,
-			inherited: ObjectList<ConstraintLimit> = ObjectList.of()
-		) {
+		fun structure(predicate: StructurePredicate, definition: MultiblockMachineDefinition, layout: PatternLayout?, inherited: ObjectList<ConstraintLimit> = ObjectList.of()) {
 			when (predicate) {
 				is RestrictedPredicate -> {
 					val constraint = StructurePreviewConstraint(
-						predicate, predicate.minCount, predicate.maxCount, predicate.minCountByLayer, predicate.maxCountByLayer, predicate.previewCount
+						predicate,
+						predicate.minCount,
+						predicate.maxCount,
+						predicate.minCountByLayer,
+						predicate.maxCountByLayer,
+						predicate.previewCount,
 					)
 					val limits = ObjectArrayList<ConstraintLimit>(inherited.size + 1)
 					limits.add(ids.limit(constraint))
 					limits.addAll(inherited)
 					structure(predicate.predicate, definition, layout, limits)
 				}
+
 				is AlternativePredicate -> for (child in predicate.previewAlternatives(definition, layout)) structure(child, definition, layout, inherited)
+
 				else -> for (choice in predicate.previewChoices(definition)) {
 					val limits = choice.constraints.mapTo(ObjectArrayList(), ids::limit)
 					limits.addAll(inherited)
@@ -240,10 +249,7 @@ object CandidateExpansion {
 			}
 		}
 
-		private fun add(
-			info: MultiblockBlockInfo, limits: ObjectList<ConstraintLimit>, part: Boolean, replaceable: Boolean,
-			tierGroups: ObjectSet<String>, observer: Function<BlockState, PatternObservation>
-		) {
+		private fun add(info: MultiblockBlockInfo, limits: ObjectList<ConstraintLimit>, part: Boolean, replaceable: Boolean, tierGroups: ObjectSet<String>, observer: Function<BlockState, PatternObservation>) {
 			val order = next++
 			var state = info.blockState
 			if (direction != null && !state.isAir) {
@@ -253,7 +259,13 @@ object CandidateExpansion {
 			val observation = observer.apply(state)
 			if (!observation.matched) return
 			val hatch = part || isHatch(state.block)
-			val priority = if (hatch) 2 else if (replaceable) 1 else 0
+			val priority = if (hatch) {
+				2
+			} else if (replaceable) {
+				1
+			} else {
+				0
+			}
 			val category = BlockCategories.getCategory(state.block)
 			val groups = if (!hatch && category != null && category in tierGroups) ObjectList.of(category) else ObjectList.of<String>()
 			val existing = states[state]
@@ -270,7 +282,7 @@ object CandidateExpansion {
 			val key = if (stack.isEmpty || stack.`is`(Items.AIR)) null else MaterialKey.of(stack)
 			ResolvedCandidate(
 				candidate.info.blockState(), candidate.info, candidate.limits, candidate.hatch, candidate.groups,
-				candidate.priority * next + candidate.order, key, false, candidate.observation
+				candidate.priority * next + candidate.order, key, false, candidate.observation,
 			)
 		}
 	}
@@ -289,18 +301,16 @@ object CandidateExpansion {
 		return groups
 	}
 
-	private fun resolveDirection(predicate: PatternPredicate, front: Direction, up: Direction, flipped: Boolean) =
-		predicate.relativeDirection?.getRelative(front, up, flipped) ?: predicate.fixedDirection
+	private fun resolveDirection(predicate: PatternPredicate, front: Direction, up: Direction, flipped: Boolean) = predicate.relativeDirection?.getRelative(front, up, flipped) ?: predicate.fixedDirection
 
 	fun isHatch(block: Block) = PartAbility.values().any { it.isApplicable(block) }
 
-	fun validateTierChoices(
-		definition: MultiblockMachineDefinition, options: StructureRequest, cells: ObjectList<UnresolvedCell>,
-		problems: ObjectList<BuildProblem>, pos: BlockPos?
-	) {
+	fun validateTierChoices(definition: MultiblockMachineDefinition, options: StructureRequest, cells: ObjectList<UnresolvedCell>, problems: ObjectList<BuildProblem>, pos: BlockPos?) {
 		val selections = Object2ObjectLinkedOpenHashMap(options.tierChoices)
-		for (cell in cells) for (candidate in cell.candidates) {
-			for (group in candidate.tierGroups) selections.putIfAbsent(group, BuiltInRegistries.BLOCK.getKey(candidate.state.block))
+		for (cell in cells) {
+			for (candidate in cell.candidates) {
+				for (group in candidate.tierGroups) selections.putIfAbsent(group, BuiltInRegistries.BLOCK.getKey(candidate.state.block))
+			}
 		}
 		if (selections.isEmpty()) return
 		val declared = tierChoicesForPredicates(definition, definition.getPattern(options.structureName).getAllPredicates())
@@ -318,26 +328,31 @@ object CandidateExpansion {
 			}
 			if (filtered.isEmpty() && !cell.predicate.isAny()) {
 				problems.add(problem(cell.worldPos, "gtpm.multiblock.autobuild.tier_domain_empty", cell.cellKey.toString()))
-			} else cells[index] = cell.withCandidates(filtered)
+			} else {
+				cells[index] = cell.withCandidates(filtered)
+			}
 		}
 	}
 
 	@JvmRecord
 	data class UnresolvedCell(
-		val structureName: String, val cellKey: PatternCellKey, val relativePos: BlockPos, val worldPos: BlockPos?,
-		val observedState: BlockState?, val layer: Int, val predicate: PatternPredicate,
-		val candidates: ObjectList<ResolvedCandidate>, val requiredDirection: Direction?
+		val structureName: String,
+		val cellKey: PatternCellKey,
+		val relativePos: BlockPos,
+		// Canonical previews have no level or world position.
+		val worldPos: BlockPos?,
+		val observedState: BlockState?,
+		val layer: Int,
+		val predicate: PatternPredicate,
+		val candidates: ObjectList<ResolvedCandidate>,
+		val requiredDirection: Direction?,
 	) {
 		fun withCandidates(replacement: ObjectList<ResolvedCandidate>) = copy(candidates = ObjectImmutableList(replacement))
 		fun withObservedState(observed: BlockState?) = copy(observedState = observed)
 	}
 
 	@JvmRecord
-	data class ResolvedCandidate(
-		val state: BlockState, val blockInfo: PlannedBlockInfo, val limits: ObjectList<ConstraintLimit>,
-		val hatch: Boolean, val tierGroups: ObjectList<String>, val order: Int, val materialKey: MaterialKey?,
-		val any: Boolean, val observation: PatternObservation
-	) {
+	data class ResolvedCandidate(val state: BlockState, val blockInfo: PlannedBlockInfo, val limits: ObjectList<ConstraintLimit>, val hatch: Boolean, val tierGroups: ObjectList<String>, val order: Int, val materialKey: MaterialKey?, val any: Boolean, val observation: PatternObservation) {
 		companion object {
 			@JvmStatic
 			fun wildcard(): ResolvedCandidate {
@@ -347,18 +362,14 @@ object CandidateExpansion {
 		}
 	}
 
-	private class Candidate(
-		val info: PlannedBlockInfo, val limits: ObjectList<ConstraintLimit>, val hatch: Boolean, val groups: ObjectList<String>,
-		val priority: Int, val order: Int, val observation: PatternObservation
-	)
+	private class Candidate(val info: PlannedBlockInfo, val limits: ObjectList<ConstraintLimit>, val hatch: Boolean, val groups: ObjectList<String>, val priority: Int, val order: Int, val observation: PatternObservation)
 
 	@JvmRecord
-	data class ConstraintLimit(
-		val key: Any, val id: String, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int, val previewCount: Int
-	)
+	data class ConstraintLimit(val key: Any, val id: String, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int, val previewCount: Int)
 
 	class ConstraintIds {
 		private val ids = Reference2ObjectOpenHashMap<Any, String>()
+
 		// Runtime matching shares counters between value-equal structure predicates.
 		private val predicates = Object2ObjectOpenHashMap<StructurePredicate, StructurePredicate>()
 
@@ -367,8 +378,13 @@ object CandidateExpansion {
 		internal fun limit(constraint: StructurePreviewConstraint): ConstraintLimit {
 			val key = predicates.getOrPut(constraint.key) { constraint.key }
 			return ConstraintLimit(
-				key, id(key), constraint.minCount.orElse(-1), constraint.maxCount.orElse(-1),
-				constraint.minCountByLayer.orElse(-1), constraint.maxCountByLayer.orElse(-1), constraint.previewCount.orElse(-1)
+				key,
+				id(key),
+				constraint.minCount.orElse(-1),
+				constraint.maxCount.orElse(-1),
+				constraint.minCountByLayer.orElse(-1),
+				constraint.maxCountByLayer.orElse(-1),
+				constraint.previewCount.orElse(-1),
 			)
 		}
 	}

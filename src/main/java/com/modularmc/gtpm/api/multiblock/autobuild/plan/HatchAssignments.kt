@@ -13,11 +13,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 /** Only narrow existing predicate candidates. No block state or placement data comes from the client. */
 internal object HatchAssignments {
 	@JvmStatic
-	fun apply(
-		cells: ObjectList<UnresolvedCell>,
-		choices: Object2ObjectMap<String, ResourceLocation>,
-		problems: ObjectList<BuildProblem>
-	): ObjectList<UnresolvedCell> {
+	fun apply(cells: ObjectList<UnresolvedCell>, choices: Object2ObjectMap<String, ResourceLocation>, problems: ObjectList<BuildProblem>): ObjectList<UnresolvedCell> {
 		var result = cells
 		for (index in cells.indices) {
 			val cell = cells[index]

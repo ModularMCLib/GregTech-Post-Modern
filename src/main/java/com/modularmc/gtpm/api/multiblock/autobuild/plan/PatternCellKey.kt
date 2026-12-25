@@ -22,7 +22,11 @@ data class PatternCellKey(val unitIndex: Int, val repetition: Int, val innerSlic
 		@JvmField
 		val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, PatternCellKey> = object : StreamCodec<RegistryFriendlyByteBuf, PatternCellKey> {
 			override fun decode(buffer: RegistryFriendlyByteBuf) = PatternCellKey(
-				buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt()
+				buffer.readVarInt(),
+				buffer.readVarInt(),
+				buffer.readVarInt(),
+				buffer.readVarInt(),
+				buffer.readVarInt(),
 			)
 
 			override fun encode(buffer: RegistryFriendlyByteBuf, value: PatternCellKey) {
