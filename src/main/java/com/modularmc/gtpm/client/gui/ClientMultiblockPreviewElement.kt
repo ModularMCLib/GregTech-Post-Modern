@@ -377,7 +377,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		linkedCount.setDisplay(false)
 		addChildren(selectedCount, linkedCount)
 
-		materialViewport = GTScrollerViewElement(3, height - MATERIAL_BAR_HEIGHT + 1, width - 6, 22)
+		materialViewport = GTScrollerViewElement(4, height - MATERIAL_BAR_HEIGHT + 1, width - 8, 22)
 		materialViewport.scrollerStyle(
 			Consumer { style: ScrollerView.ScrollerViewStyle ->
 				style.mode(ScrollerMode.HORIZONTAL)
@@ -523,7 +523,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		val sceneHeight: Int = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT
 		sceneAspect = width.toFloat() / sceneHeight
 		scene.layout.width(width.toFloat()).height(sceneHeight.toFloat())
-		materialViewport.layout.top((height - MATERIAL_BAR_HEIGHT + 1).toFloat()).width((width - 6).toFloat())
+		materialViewport.layout.top((height - MATERIAL_BAR_HEIGHT + 1).toFloat()).width((width - 8).toFloat())
 		focusButton.layout.left((width - 94).toFloat())
 		hatchButton.layout.left((width - 68).toFloat())
 		resetButton.layout.left((width - 35).toFloat())

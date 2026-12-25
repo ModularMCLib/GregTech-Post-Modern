@@ -68,7 +68,7 @@ internal class OutlineBoxes {
 	}
 
 	companion object {
-		private const val GRID_LIMIT = 256
+		private const val GRID_LIMIT = 4
 		private fun takeX(remaining: LongSet, x: Int, y: Int, z: Int): Boolean {
 			val pos = BlockPos.asLong(x, y, z)
 			return BlockPos.getX(pos) == x && remaining.remove(pos)
