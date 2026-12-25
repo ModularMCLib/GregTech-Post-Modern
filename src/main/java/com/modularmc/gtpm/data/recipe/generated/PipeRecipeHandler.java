@@ -5,9 +5,7 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialEntry;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
-import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTItems;
-import com.modularmc.gtpm.common.pipelike.duct.DuctPipeType;
 import com.modularmc.gtpm.data.recipe.VanillaRecipeHelper;
 
 import com.modularmc.mmclutils.utils.StringUtils;
@@ -44,10 +42,6 @@ public final class PipeRecipeHandler {
         processRestrictivePipe(provider, PropertyKey.ITEM_PIPE, pipeNormalRestrictive, pipeNormalItem, material);
         processRestrictivePipe(provider, PropertyKey.ITEM_PIPE, pipeLargeRestrictive, pipeLargeItem, material);
         processRestrictivePipe(provider, PropertyKey.ITEM_PIPE, pipeHugeRestrictive, pipeHugeItem, material);
-
-        addDuctRecipes(provider, Steel, 2);
-        addDuctRecipes(provider, StainlessSteel, 4);
-        addDuctRecipes(provider, TungstenSteel, 8);
     }
 
     private static void processRestrictivePipe(@NotNull RecipeOutput provider,
@@ -319,25 +313,6 @@ public final class PipeRecipeHandler {
                 .duration(40)
                 .EUt(VA[ULV])
                 .save(provider);
-    }
-
-    private static void addDuctRecipes(RecipeOutput provider, Material material, int outputAmount) {
-        if (plate.doGenerateItem(material)) {
-            VanillaRecipeHelper.addShapedRecipe(provider, "small_duct_%s".formatted(material.getName()),
-                    GTBlocks.DUCT_PIPES[DuctPipeType.SMALL.ordinal()].asStack(outputAmount * 2), "w", "X", "h",
-                    'X', new MaterialEntry(plate, material));
-            VanillaRecipeHelper.addShapedRecipe(provider, "medium_duct_%s".formatted(material.getName()),
-                    GTBlocks.DUCT_PIPES[DuctPipeType.NORMAL.ordinal()].asStack(outputAmount), " X ", "wXh", " X ",
-                    'X', new MaterialEntry(plate, material));
-            VanillaRecipeHelper.addShapedRecipe(provider, "large_duct_%s".formatted(material.getName()),
-                    GTBlocks.DUCT_PIPES[DuctPipeType.LARGE.ordinal()].asStack(outputAmount), "XwX", "X X", "XhX",
-                    'X', new MaterialEntry(plate, material));
-        }
-        if (plateDouble.doGenerateItem(material)) {
-            VanillaRecipeHelper.addShapedRecipe(provider, "huge_duct_%s".formatted(material.getName()),
-                    GTBlocks.DUCT_PIPES[DuctPipeType.HUGE.ordinal()].asStack(outputAmount), "XwX", "X X", "XhX",
-                    'X', new MaterialEntry(plateDouble, material));
-        }
     }
 
     private static int getVoltageMultiplier(Material material) {
