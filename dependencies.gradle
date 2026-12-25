@@ -105,7 +105,9 @@ dependencies {
     extraLocalRuntime(forge.ftbteams)
     extraLocalRuntime(forge.ftbquests)
 
-//    extraLocalRuntime(forge.odyssey.quests)
+    // Odyssey bundles Hermes and Olympus. Only Resourceful Lib needs a separate runtime dependency.
+//    extraLocalRuntime(forge.odyssey.allies) { transitive = false }
+//    extraLocalRuntime(forge.odyssey.quests) { transitive = false }
     extraLocalRuntime(forge.resourcefullib)
 
 //    extraLocalRuntime(forge.xaerosminimap)

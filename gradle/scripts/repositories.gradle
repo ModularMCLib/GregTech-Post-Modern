@@ -86,7 +86,7 @@ repositories {
         forRepository { maven { url = "https://thedarkcolour.github.io/KotlinForForge/" } }
         filter { includeGroup("thedarkcolour") }
     }
-    exclusiveContent { // Argonauts, Heracles
+    exclusiveContent { // Resourceful Lib, Odyssey Allies and Odyssey Quests
         forRepository { maven { url = "https://maven.teamresourceful.com/repository/maven-public/" } }
         filter {
             includeGroupAndSubgroups("com.teamresourceful")
