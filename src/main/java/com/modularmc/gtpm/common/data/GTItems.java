@@ -31,7 +31,6 @@ import com.modularmc.gtpm.common.item.modules.TextModuleBehaviour;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.recipe.CustomTags;
 import com.modularmc.gtpm.utils.GTUtil;
-import com.modularmc.gtpm.utils.TagUtil;
 
 import com.modularmc.mmclutils.api.function.Memoization;
 import com.modularmc.registrate.builders.ItemBuilder;
@@ -612,7 +611,7 @@ public class GTItems {
                     .source("Spray Can (Solvent)")
                     .translation(MinecraftLocale.ZH_CN, "喷漆罐（溶剂）"))
             .properties(p -> p.stacksTo(1))
-            .onRegister(attach(new ColorSprayBehaviour(() -> SPRAY_EMPTY.asStack(), 1024, -1))).register();
+            .onRegister(attach(new ColorSprayBehaviour(SPRAY_EMPTY::asStack, 1024, null))).register();
 
     public static ItemEntry<ComponentItem> PORTABLE_SCANNER = REGISTRATE.item("portable_scanner", ComponentItem::new)
             .tips(ItemTooltips.PORTABLE_SCANNER)
@@ -3932,13 +3931,22 @@ public class GTItems {
             .onRegister(attach(new MachineConfigCopyBehaviour()))
             .register();
 
-    public static final ItemEntry<DyeItem>[] DYE_ONLY_ITEMS = new ItemEntry[DyeColor.values().length];
+    private static DyeItem chemicalDye(DyeColor color, Item.Properties properties) {
+        // Keep vanilla dye interactions without replacing the item returned by DyeItem.byColor.
+        DyeItem original = DyeItem.byColor(color);
+        DyeItem dye = new DyeItem(color, properties);
+        DyeItem.ITEM_BY_COLOR.replace(color, dye, original);
+        return dye;
+    }
+
+    public static final Map<DyeColor, ItemEntry<DyeItem>> DYE_ONLY_ITEMS;
+    public static final Map<DyeColor, ItemEntry<ComponentItem>> SPRAY_CAN_DYES;
     static {
-        DyeColor[] colors = DyeColor.values();
-        for (int i = 0; i < colors.length; i++) {
-            var dyeColor = colors[i];
-            DYE_ONLY_ITEMS[i] = REGISTRATE
-                    .item("chemical_%s_dye".formatted(dyeColor.getName()), (props) -> new DyeItem(dyeColor, props))
+        var dyes = new EnumMap<DyeColor, ItemEntry<DyeItem>>(DyeColor.class);
+        var sprays = new EnumMap<DyeColor, ItemEntry<ComponentItem>>(DyeColor.class);
+        for (var dyeColor : DyeColor.values()) {
+            var dye = REGISTRATE
+                    .item("chemical_%s_dye".formatted(dyeColor.getName()), p -> chemicalDye(dyeColor, p))
                     .localization(text -> {
                         text.source("Chemical %s Dye".formatted(toEnglishName(dyeColor.getName())));
                         var localization = MarkerMaterials.Color.COLORS.get(dyeColor).getLocalization();
@@ -3947,16 +3955,11 @@ public class GTItems {
                             if (chinese != null) text.translation(MinecraftLocale.ZH_CN, "%s化学染料".formatted(chinese));
                         }
                     })
-                    .tag(TagUtil.createItemTag("dyes/" + dyeColor.getName()))
+                    .tag(dyeColor.getTag())
                     .register();
-        }
-    }
+            dyes.put(dyeColor, dye);
 
-    public static final ItemEntry<ComponentItem>[] SPRAY_CAN_DYES = new ItemEntry[DyeColor.values().length];
-    static {
-        for (int i = 0; i < DyeColor.values().length; i++) {
-            var dyeColor = DyeColor.values()[i];
-            SPRAY_CAN_DYES[i] = REGISTRATE.item("%s_dye_spray_can".formatted(dyeColor.getName()), ComponentItem::new)
+            var spray = REGISTRATE.item("%s_dye_spray_can".formatted(dyeColor.getName()), ComponentItem::new)
                     .localization(text -> {
                         text.source("Spray Can (%s)".formatted(toEnglishName(dyeColor.getName())));
                         var localization = MarkerMaterials.Color.COLORS.get(dyeColor).getLocalization();
@@ -3966,8 +3969,11 @@ public class GTItems {
                         }
                     })
                     .properties(p -> p.stacksTo(1))
-                    .onRegister(attach(new ColorSprayBehaviour(() -> SPRAY_EMPTY.asStack(), 512, i))).register();
+                    .onRegister(attach(new ColorSprayBehaviour(SPRAY_EMPTY::asStack, 512, dyeColor))).register();
+            sprays.put(dyeColor, spray);
         }
+        DYE_ONLY_ITEMS = Collections.unmodifiableMap(dyes);
+        SPRAY_CAN_DYES = Collections.unmodifiableMap(sprays);
     }
 
     @Trans(key = "item.gtpm.turbine_rotor.tooltip",

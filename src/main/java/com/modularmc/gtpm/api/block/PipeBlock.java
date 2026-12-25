@@ -6,7 +6,6 @@ import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverBehavior;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.item.PipeBlockItem;
-import com.modularmc.gtpm.api.item.component.IInteractionItem;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
@@ -39,7 +38,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.*;
@@ -55,7 +53,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -227,20 +224,14 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
                             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        IPipeNode<PipeType, NodeDataType> pipeTile = getPipeTile(level, pos);
-        if (pipeTile != null) {
-            // Color pipes/cables on place if holding spray can in off-hand
-            if (placer instanceof Player player) {
-                ItemStack offhand = placer.getOffhandItem();
-                for (int i = 0; i < DyeColor.values().length; i++) {
-                    if (offhand.is(GTItems.SPRAY_CAN_DYES[i].get())) {
-                        ((IInteractionItem) GTItems.SPRAY_CAN_DYES[i].get().getComponents().get(0))
-                                .useOn(new UseOnContext(player, InteractionHand.OFF_HAND,
-                                        new BlockHitResult(Vec3.ZERO, player.getDirection(), pos, false)));
-                        break;
-                    }
-                }
-            }
+        if (!(placer instanceof Player player) || getPipeTile(level, pos) == null) return;
+        ItemStack offhand = player.getOffhandItem();
+        if (offhand.isEmpty()) return;
+        for (var spray : GTItems.SPRAY_CAN_DYES.values()) {
+            if (!offhand.is(spray.get())) continue;
+            var hit = new BlockHitResult(pos.getCenter(), player.getDirection(), pos, false);
+            offhand.onItemUseFirst(new UseOnContext(player, InteractionHand.OFF_HAND, hit));
+            break;
         }
     }
 
