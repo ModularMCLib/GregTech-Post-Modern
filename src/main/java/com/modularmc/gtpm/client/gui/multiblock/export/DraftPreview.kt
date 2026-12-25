@@ -23,24 +23,22 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks
 import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks.Companion.of
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver.rebuildPattern
-import it.unimi.dsi.fastutil.ints.IntArrayList
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet
-import it.unimi.dsi.fastutil.objects.*
+
 import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
+
+import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet
+import it.unimi.dsi.fastutil.objects.*
+
 import java.util.function.IntFunction
 
 /** Resolves an isolated pattern with the real planner, without replacing the registered machine or its caches. */
 @JvmRecord
-internal data class DraftPreview(
-	val definition: PatternDefinition, val pattern: MultiBlockPattern, val request: StructureRequest,
-	val preview: StructurePreview, val expanded: PatternLayout, val links: TemplateLinks, val generation: Long
-) {
-	fun withOptions(scan: StructureScan, options: StructureRequest): DraftPreview {
-		return resolve(scan, definition, pattern, options)
-	}
+internal data class DraftPreview(val definition: PatternDefinition, val pattern: MultiBlockPattern, val request: StructureRequest, val preview: StructurePreview, val expanded: PatternLayout, val links: TemplateLinks, val generation: Long) {
+	fun withOptions(scan: StructureScan, options: StructureRequest): DraftPreview = resolve(scan, definition, pattern, options)
 
 	/** Resolve every hit in one pass over the packed layout. Keep the primary selection first. */
 	fun locate(scan: StructureScan, selected: ObjectList<StructurePreview.Cell>): ObjectList<PatternLayoutCell> {
@@ -65,8 +63,11 @@ internal data class DraftPreview(
 				continue
 			}
 			val cell = expanded.cells.get(i)
-			if (key == primary) result.addFirst(cell)
-			else result.add(cell)
+			if (key == primary) {
+				result.addFirst(cell)
+			} else {
+				result.add(cell)
+			}
 			i++
 		}
 		require(hits.isEmpty()) { Component.translatable("gtpm.multiblock.editor.stale").string }
@@ -77,14 +78,14 @@ internal data class DraftPreview(
 		private fun rebuild(scan: StructureScan, definition: PatternDefinition): MultiBlockPattern {
 			val key = definition.key
 			return rebuildPattern(
-				scan.owner, key, scan.owner.getPattern(key.structureName),
-				definition
+				scan.owner,
+				key,
+				scan.owner.getPattern(key.structureName),
+				definition,
 			)
 		}
 
-		fun restore(scan: StructureScan, saved: RecentScanDraft): DraftPreview {
-			return resolve(scan, saved.definition, rebuild(scan, saved.definition), saved.request)
-		}
+		fun restore(scan: StructureScan, saved: RecentScanDraft): DraftPreview = resolve(scan, saved.definition, rebuild(scan, saved.definition), saved.request)
 
 		@JvmOverloads
 		fun compile(scan: StructureScan, definition: PatternDefinition, previous: DraftPreview? = null): DraftPreview {
@@ -93,10 +94,12 @@ internal data class DraftPreview(
 			var choices = empty()
 			if (previous != null) {
 				// Inserting a section renumbers repeats. An assembly also changes the paths of its host's branches.
-				for (repeat in previous.pattern.getRepeatDescriptors()) counts.put(
-					repeat.id,
-					previous.request.repetitions.getInt(repeat.index)
-				)
+				for (repeat in previous.pattern.getRepeatDescriptors()) {
+					counts.put(
+						repeat.id,
+						previous.request.repetitions.getInt(repeat.index),
+					)
+				}
 				choices = of(previous.request.choices)
 				for (branch in previous.pattern.getChoiceDescriptors()) {
 					val value = choices.get(branch.path)
@@ -109,17 +112,17 @@ internal data class DraftPreview(
 				repetitions.add(Math.clamp(count.toLong(), repeat.minimum, repeat.maximum))
 			}
 			val options = StructureRequest(
-				definition.key.structureName, repetitions,
+				definition.key.structureName,
+				repetitions,
 				Object2ObjectMaps.emptyMap<String, ResourceLocation>(),
-				false, StructureOperation.BUILD, choices
+				false,
+				StructureOperation.BUILD,
+				choices,
 			)
 			return resolve(scan, definition, pattern, options)
 		}
 
-		private fun resolve(
-			scan: StructureScan, definition: PatternDefinition, pattern: MultiBlockPattern,
-			options: StructureRequest
-		): DraftPreview {
+		private fun resolve(scan: StructureScan, definition: PatternDefinition, pattern: MultiBlockPattern, options: StructureRequest): DraftPreview {
 			var options = options
 			options = BatchPlanner.normalizeChoices(pattern, options)
 			val layout = pattern.expandLayout(options.repetitions.toIntArray(), options.choices)
@@ -134,27 +137,40 @@ internal data class DraftPreview(
 					require(positions.add(SectionPos.asLong(x, y, z))) {
 						Component.translatable(
 							"gtpm.multiblock.editor.overlap",
-							x, y, z
+							x,
+							y,
+							z,
 						).string
 					}
 				}
 			}
 			val context = ResolutionContext(
-				null, null, null, BlockPos.ZERO, scan.front, scan.up,
-				true, true
+				null,
+				null,
+				null,
+				BlockPos.ZERO,
+				scan.front,
+				scan.up,
+				true,
+				true,
 			)
 			val problems = ObjectArrayList<BuildProblem>()
 			val requirements = ObjectArrayList<ConstraintLimit>()
 			val cells = CandidateExpansion.expandStructure(
-				scan.owner, pattern, options, context,
-				ConstraintIds(), requirements, problems
+				scan.owner,
+				pattern,
+				options,
+				context,
+				ConstraintIds(),
+				requirements,
+				problems,
 			)
 			val pending = PendingStructure(options, options.repetitions, cells, requirements, problems)
 			val materials = MaterialAllocation.create(
 				ObjectList.of<MaterialRequest.Result>(),
 				ObjectList.of<MaterialKey>(),
 				context,
-				true
+				true,
 			)
 			val result =
 				StructurePlanner.resolveStructure(scan.owner, pending, false, BuildScope.FILL, context, materials)
@@ -163,22 +179,40 @@ internal data class DraftPreview(
 			val merged =
 				PlanAssembly.mergeCells(ObjectList.of<StructurePlan>(), builds)
 			val plan = BatchPlan(
-				ObjectList.of<StructurePlan>(), builds, merged, ObjectList.of<BuildProblem>(),
+				ObjectList.of<StructurePlan>(),
+				builds,
+				merged,
+				ObjectList.of<BuildProblem>(),
 				PlanAssembly.fingerprint(
-					ObjectList.of<StructurePlan>(), builds, merged, materials.sourceFingerprints(),
-					Object2ObjectMaps.emptyMap<MaterialKey, BatchResolution.MaterialAllocation>()
-				)
+					ObjectList.of<StructurePlan>(),
+					builds,
+					merged,
+					materials.sourceFingerprints(),
+					Object2ObjectMaps.emptyMap<MaterialKey, BatchResolution.MaterialAllocation>(),
+				),
 			)
 			val flipped = options.flipMode
-			val links = of(layout, IntFunction { index: Int ->
-				pattern.getActualRelativeOffset(
-					layout.width(index),
-					layout.height(index), layout.depth(index), scan.front, scan.up, flipped
-				)
-			})
+			val links = of(
+				layout,
+				IntFunction { index: Int ->
+					pattern.getActualRelativeOffset(
+						layout.width(index),
+						layout.height(index),
+						layout.depth(index),
+						scan.front,
+						scan.up,
+						flipped,
+					)
+				},
+			)
 			return DraftPreview(
-				definition, pattern, options, StructurePreview.canonical(scan.owner.id, plan),
-				layout, links, generation()
+				definition,
+				pattern,
+				options,
+				StructurePreview.canonical(scan.owner.id, plan),
+				layout,
+				links,
+				generation(),
 			)
 		}
 	}

@@ -1,10 +1,5 @@
 package com.modularmc.gtpm.client.gui.multiblock.export
 
-import com.lowdragmc.lowdraglib2.gui.ui.UI
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
-import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
-import com.lowdragmc.lowdraglib2.math.Size
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
@@ -16,10 +11,8 @@ import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
-import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternRepeatDescriptor
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
-import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.api.registry.GTRegistries
@@ -46,150 +39,163 @@ import com.modularmc.gtpm.data.pattern.StructureCache.getPatternDefinition
 import com.modularmc.gtpm.data.pattern.StructurePatternKey
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo
+
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
-import it.unimi.dsi.fastutil.ints.IntArrayList
-import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import it.unimi.dsi.fastutil.objects.ObjectList
-import it.unimi.dsi.fastutil.objects.Reference2IntMaps
+
 import net.minecraft.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
+
+import com.lowdragmc.lowdraglib2.gui.ui.UI
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
+import com.lowdragmc.lowdraglib2.math.Size
+import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectList
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps
+
 import java.io.IOException
 import java.io.UncheckedIOException
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.function.BiConsumer
 import java.util.function.Consumer
-import java.util.function.ObjIntConsumer
 import java.util.function.Supplier
 import kotlin.math.min
 
 /** A client-only workspace. Changing the preview never bakes the selected size into an exported definition. */
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.export",
-	value = [Variant(
-		id = "scan",
-		source = "Scan area",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区扫描")]
-	), Variant(
-		id = "rescan",
-		source = "Scan again",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重新扫描")]
-	), Variant(
-		id = "anchor",
-		source = "Controller  %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机  %s")]
-	), Variant(
-		id = "blocks",
-		source = "%s blocks · %s states",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")]
-	), Variant(
-		id = "snapshot",
-		source = "Saves block states, without inventories. Empty cells accept anything by default.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。"
-		)]
-	), Variant(
-		id = "ready",
-		source = "Select the source above to begin.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")]
-	), Variant(
-		id = "markers",
-		source = "A  %s   /   B  %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "A  %s   /   B  %s")]
-	), Variant(
-		id = "select_help",
-		source = "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。"
-		)]
-	), Variant(
-		id = "definition",
-		source = "Definition",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机定义")]
-	), Variant(
-		id = "format",
-		source = "File format",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出格式")]
-	), Variant(
-		id = "binary",
-		source = "Binary",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "二进制")]
-	), Variant(
-		id = "write",
-		source = "Export",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出")]
-	), Variant(
-		id = "folder",
-		source = "Folder",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "打开目录")]
-	), Variant(
-		id = "saving",
-		source = "Saving…",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "正在写入…")]
-	), Variant(
-		id = "saved",
-		source = "Saved %s file(s)",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保存 %s 个文件")]
-	), Variant(
-		id = "all",
-		source = "All structures",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全部结构")]
-	), Variant(
-		id = "preview",
-		source = "Preview only",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览参数")]
-	), Variant(
-		id = "rules",
-		source = "Exports all branches and dynamic rules.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出完整定义，保留所有分支和动态规则。")]
-	), Variant(
-		id = "runtime",
-		source = "Runtime-only predicates cannot be exported. Scan the built structure instead.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "运行时谓词无法导出，可改用选区扫描。")]
-	), Variant(
-		id = "failed",
-		source = "Export failed. %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出失败。%s")]
-	), Variant(
-		id = "unavailable",
-		source = "Preview unavailable. %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览不可用。%s")]
-	), Variant(
-		id = "path",
-		source = "Path inside the export folder",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出目录下的相对路径")]
-	), Variant(
-		id = "restore",
-		source = "Restore last draft",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复上次草稿")]
-	), Variant(
-		id = "restore_tip",
-		source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "恢复本次进入世界后为同一选区应用的规则和预览参数。"
-		)]
-	), Variant(
-		id = "preview_size",
-		source = "Preview  %s × %s × %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当前预览  %s × %s × %s")]
-	), Variant(
-		id = "size_hint",
-		source = "Width × height × depth. Original scan below.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宽 × 高 × 深。下方为原始选区统计。")]
-	)]
+	value = [
+		Variant(
+			id = "scan",
+			source = "Scan area",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区扫描")],
+		), Variant(
+			id = "rescan",
+			source = "Scan again",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重新扫描")],
+		), Variant(
+			id = "anchor",
+			source = "Controller  %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机  %s")],
+		), Variant(
+			id = "blocks",
+			source = "%s blocks · %s states",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")],
+		), Variant(
+			id = "snapshot",
+			source = "Saves block states, without inventories. Empty cells accept anything by default.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。",
+				),
+			],
+		), Variant(
+			id = "ready",
+			source = "Select the source above to begin.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")],
+		), Variant(
+			id = "markers",
+			source = "A  %s   /   B  %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "A  %s   /   B  %s")],
+		), Variant(
+			id = "select_help",
+			source = "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。",
+				),
+			],
+		), Variant(
+			id = "definition",
+			source = "Definition",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机定义")],
+		), Variant(
+			id = "format",
+			source = "File format",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出格式")],
+		), Variant(
+			id = "binary",
+			source = "Binary",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "二进制")],
+		), Variant(
+			id = "write",
+			source = "Export",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出")],
+		), Variant(
+			id = "folder",
+			source = "Folder",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "打开目录")],
+		), Variant(
+			id = "saving",
+			source = "Saving…",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "正在写入…")],
+		), Variant(
+			id = "saved",
+			source = "Saved %s file(s)",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保存 %s 个文件")],
+		), Variant(
+			id = "all",
+			source = "All structures",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全部结构")],
+		), Variant(
+			id = "preview",
+			source = "Preview only",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览参数")],
+		), Variant(
+			id = "rules",
+			source = "Exports all branches and dynamic rules.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出完整定义，保留所有分支和动态规则。")],
+		), Variant(
+			id = "runtime",
+			source = "Runtime-only predicates cannot be exported. Scan the built structure instead.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "运行时谓词无法导出，可改用选区扫描。")],
+		), Variant(
+			id = "failed",
+			source = "Export failed. %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出失败。%s")],
+		), Variant(
+			id = "unavailable",
+			source = "Preview unavailable. %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览不可用。%s")],
+		), Variant(
+			id = "path",
+			source = "Path inside the export folder",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出目录下的相对路径")],
+		), Variant(
+			id = "restore",
+			source = "Restore last draft",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复上次草稿")],
+		), Variant(
+			id = "restore_tip",
+			source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "恢复本次进入世界后为同一选区应用的规则和预览参数。",
+				),
+			],
+		), Variant(
+			id = "preview_size",
+			source = "Preview  %s × %s × %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当前预览  %s × %s × %s")],
+		), Variant(
+			id = "size_hint",
+			source = "Width × height × depth. Original scan below.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宽 × 高 × 深。下方为原始选区统计。")],
+		),
+	],
 )
-class StructureExportPage private constructor(
-	machine: ResourceLocation?,
-	private val selection: StructureExporterBehavior.Selection
-) : UIElement() {
+class StructureExportPage private constructor(machine: ResourceLocation?, private val selection: StructureExporterBehavior.Selection) : UIElement() {
 	private val options = MultiblockOptions()
 	private val title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"))
 	private val bar = ExportBar(Runnable { this.write() })
@@ -203,7 +209,7 @@ class StructureExportPage private constructor(
 	private val definitionTab = action(0, 0, 56, tr("definition"), Runnable { switchTab(false) })
 	private val guide = UIElement()
 	private val exporter = GTImageElement(
-		ItemStackTexture(GTItems.STRUCTURE_EXPORTER.asStack())
+		ItemStackTexture(GTItems.STRUCTURE_EXPORTER.asStack()),
 	)
 	private val instructions: GTLabelElement = label(0, 0, 180, Component.empty()).setTextWrap(TextWrap.WRAP)
 		.setTextAlignHorizontal(Horizontal.CENTER).setTextColor(ink()).setTextShadow(false)
@@ -238,23 +244,33 @@ class StructureExportPage private constructor(
 			false,
 			ObjectList.of<StructurePreview.Structure>(),
 			ObjectList.of<StructurePreview.Cell>(),
-			ObjectList.of<StructurePreview.Material>()
+			ObjectList.of<StructurePreview.Material>(),
 		)
 		preview = ClientMultiblockPreviewElement(184, 172, PreviewVisibility(empty), false)
 		preview.setSelectionColor(0xffca4f)
 		spaces = SpaceView(preview, empty)
-		preview.setOnSelectionChanged(Runnable {
-			if (editing) editor!!.followSelection()
-		})
-		preview.setActions(Consumer { menu: PreviewMenu ->
-			if (scanning && !saving && draft != null && scan != null) editor().actions(
-				menu,
-				Runnable { this.revealEditor() })
-			spaces.actions(menu)
-			if (!editing && !saving) menu.more(
-				text("title"),
-				Consumer { menu: PreviewMenu -> this.settings(menu) })
-		})
+		preview.setOnSelectionChanged(
+			Runnable {
+				if (editing) editor!!.followSelection()
+			},
+		)
+		preview.setActions(
+			Consumer { menu: PreviewMenu ->
+				if (scanning && !saving && draft != null && scan != null) {
+					editor().actions(
+						menu,
+						Runnable { this.revealEditor() },
+					)
+				}
+				spaces.actions(menu)
+				if (!editing && !saving) {
+					menu.more(
+						text("title"),
+						Consumer { menu: PreviewMenu -> this.settings(menu) },
+					)
+				}
+			},
+		)
 		guide.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
 		guide.setAllowHitTest(false)
 		exporter.setAllowHitTest(false)
@@ -275,7 +291,7 @@ class StructureExportPage private constructor(
 	private fun place(width: Int, height: Int) {
 		val sidebar = if (editing) min(width - 188, 192) else min(width - 188, (width / 3).coerceIn(116, 178))
 		layout = MultiblockLayout(width, height - MultiblockLayout.STEP, false, sidebar)
-		val panel = editing || optionsOpen && canConfigure()
+		val panel = editing || (optionsOpen && canConfigure())
 		options.setDisplay(panel && !editing)
 		layout.placePreview(preview, panel, 0)
 		spaces.resize(layout.previewWidth(panel), layout.contentHeight())
@@ -292,9 +308,7 @@ class StructureExportPage private constructor(
 		arrangeHeader()
 	}
 
-	private fun canConfigure(): Boolean {
-		return if (scanning) selection.first != null && selection.second != null else owner != null
-	}
+	private fun canConfigure(): Boolean = if (scanning) selection.first != null && selection.second != null else owner != null
 
 	private fun arrangeHeader() {
 		val configurable = canConfigure()
@@ -311,7 +325,7 @@ class StructureExportPage private constructor(
 			right,
 			MultiblockLayout.GAP,
 			tabWidth,
-			MultiblockLayout.ROW
+			MultiblockLayout.ROW,
 		)
 		right -= tabWidth + MultiblockLayout.GAP
 		UITemplate.setBounds<GTButtonElement>(scanTab, right, MultiblockLayout.GAP, tabWidth, MultiblockLayout.ROW)
@@ -355,15 +369,15 @@ class StructureExportPage private constructor(
 		}
 	}
 
-	private fun rescanLabel(): Component {
-		return if (confirmTicks > 0) Component.translatable("gtpm.multiblock.editor.confirm_scan") else tr("rescan")
-	}
+	private fun rescanLabel(): Component = if (confirmTicks > 0) Component.translatable("gtpm.multiblock.editor.confirm_scan") else tr("rescan")
 
 	private fun editor(): PatternEditor {
 		editor?.let { return it }
 		val captured = checkNotNull(scan)
 		val page = PatternEditor(
-			captured.definition, checkNotNull(draft).definition, preview,
+			captured.definition,
+			checkNotNull(draft).definition,
+			preview,
 			{ checkNotNull(draft).locate(captured, preview.selectedCells()) },
 			{ definition ->
 				DraftGeometry.validate(definition, StructureScan.MAX_CELLS)
@@ -405,8 +419,10 @@ class StructureExportPage private constructor(
 			definitionTab,
 			scanAction,
 			parameters,
-			bar
-		)) element.setDisplay(!active)
+			bar,
+		)) {
+			element.setDisplay(!active)
+		}
 		editor!!.setDisplay(active)
 		place(layout.width, layout.height + MultiblockLayout.STEP)
 	}
@@ -449,9 +465,13 @@ class StructureExportPage private constructor(
 		guide.setDisplay(false)
 		preview.setDisplay(true)
 		try {
-			if (scanning) scanOptions()
-			else if (owner == null) showGuide(tr("bind"))
-			else definitionOptions()
+			if (scanning) {
+				scanOptions()
+			} else if (owner == null) {
+				showGuide(tr("bind"))
+			} else {
+				definitionOptions()
+			}
 		} catch (failure: IllegalArgumentException) {
 			showGuide(Component.literal(failure.message ?: failure.toString()))
 		} catch (failure: RuntimeException) {
@@ -474,15 +494,16 @@ class StructureExportPage private constructor(
 	private fun heading(machine: MultiblockMachineDefinition) {
 		title.setValue(
 			Component.translatable("item.gtpm.structure_exporter").append("  /  ")
-				.append(machine.block.name)
+				.append(machine.block.name),
 		)
 		title.style.tooltips(Component.literal(machine.id.toString()))
 	}
 
 	private fun scanOptions() {
 		if (selection.first == null || selection.second == null) {
-			if (selection.first == null) showGuide(tr("select_help"))
-			else {
+			if (selection.first == null) {
+				showGuide(tr("select_help"))
+			} else {
 				showGuide(tr("first", selection.first.toShortString()))
 				bar.feedback(tr("clear"), ink())
 			}
@@ -490,9 +511,10 @@ class StructureExportPage private constructor(
 		}
 		options.row(rescanLabel(), Runnable { this.rescan() }).style.tooltips(
 			tr(
-				"markers", selection.first.toShortString(),
-				selection.second.toShortString()
-			)
+				"markers",
+				selection.first.toShortString(),
+				selection.second.toShortString(),
+			),
 		)
 		val captured = scan ?: StructureScan.capture(checkNotNull(Minecraft.getInstance().level), selection).also { scan = it }
 		if (!bound && owner !== captured.owner) {
@@ -515,7 +537,8 @@ class StructureExportPage private constructor(
 		if (recent != null) options.row(Component.translatable("gtpm.multiblock.editor.edit"), ::edit)
 		val pattern = resolved.pattern
 		if (pattern.getMeasurements().isNotEmpty() || pattern.getChoiceDescriptors().isNotEmpty() ||
-			expanded.moduleChoices.isNotEmpty() || pattern.getRepeatDescriptors().any { it.minimum != it.maximum }) {
+			expanded.moduleChoices.isNotEmpty() || pattern.getRepeatDescriptors().any { it.minimum != it.maximum }
+		) {
 			options.caption(tr("preview")).style.tooltips(tr("rules"))
 			previewOptions(pattern, resolved.request)
 		}
@@ -583,8 +606,11 @@ class StructureExportPage private constructor(
 			options.toggle(tr("all"), all, ::toggleAll)
 		}
 		val available = if (all) order.all { source(it) != null } else source(name) != null
-		if (available) bar.destination(StructurePatternKey(machine.id, name), false, saving)
-		else bar.feedback(tr("runtime"), danger())
+		if (available) {
+			bar.destination(StructurePatternKey(machine.id, name), false, saving)
+		} else {
+			bar.feedback(tr("runtime"), danger())
+		}
 		spaces.show(model.resolvePreview().value, false, TemplateLinks.EMPTY)
 		options.caption(tr("preview")).style.tooltips(tr("rules"))
 		options.casings(model.isNoHatchMode, ::toggleCasings)
@@ -600,8 +626,10 @@ class StructureExportPage private constructor(
 			{ dimension, value ->
 				val current = pendingSize ?: request
 				val resized = pattern.resizeLayout(
-					current.repetitions.toIntArray(), current.choices,
-					dimension.index, value
+					current.repetitions.toIntArray(),
+					current.choices,
+					dimension.index,
+					value,
 				)
 				pendingSize = current.withRepetitions(IntArrayList.wrap(resized))
 			},
@@ -609,7 +637,8 @@ class StructureExportPage private constructor(
 				val current = pendingSize ?: request
 				updatePreview(current.withChoice(key, value))
 			},
-			Runnable { inputTicks = 5 })
+			Runnable { inputTicks = 5 },
+		)
 	}
 
 	private fun updatePreview(options: StructureRequest) {
@@ -617,12 +646,14 @@ class StructureExportPage private constructor(
 			if (scanning) {
 				draft = draft!!.withOptions(scan!!, options)
 				RecentScanDraft.remember(checkNotNull(scan), checkNotNull(draft))
-			} else info!!.setStructure(
-				BatchPlanner.normalizeChoices(
-					owner!!.getPattern(options.structureName),
-					options
+			} else {
+				info!!.setStructure(
+					BatchPlanner.normalizeChoices(
+						owner!!.getPattern(options.structureName),
+						options,
+					),
 				)
-			)
+			}
 		} catch (failure: RuntimeException) {
 			reload()
 			bar.feedback(tr("unavailable", failure.message ?: failure.toString()), danger())
@@ -639,7 +670,9 @@ class StructureExportPage private constructor(
 		val declared = owner!!.getPattern(name).getSourceDefinition()
 		if (declared.key != key || declared.predicates.values.stream()
 				.anyMatch { it.type == "java" || it.type == "gtpm:java" }
-		) return null
+		) {
+			return null
+		}
 		return declared
 	}
 
@@ -665,10 +698,13 @@ class StructureExportPage private constructor(
 		super.screenTick()
 		if (generation != generation()) {
 			reload()
-		} else if (confirmTicks > 0 && --confirmTicks == 0) reload()
-		else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0 && pendingSize != null) updatePreview(
-			pendingSize!!
-		)
+		} else if (confirmTicks > 0 && --confirmTicks == 0) {
+			reload()
+		} else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0 && pendingSize != null) {
+			updatePreview(
+				pendingSize!!,
+			)
+		}
 	}
 
 	private fun write() {
@@ -698,27 +734,33 @@ class StructureExportPage private constructor(
 		bar.saving()
 		val target = bar.format()
 		val directory = GTPM.GTCEU_FOLDER.resolve("exports")
-		CompletableFuture.supplyAsync<Path>(Supplier {
-			try {
-				return@Supplier StructureExportFiles.write(directory, target, definitions)
-			} catch (exception: IOException) {
-				throw UncheckedIOException(exception)
-			}
-		}, Util.ioPool()).whenCompleteAsync(BiConsumer { path: Path?, failure: Throwable? ->
-			saving = false
-			if (modularUI?.isRemoved != false) {
-				if (failure != null) GTPM.LOGGER.error("Cannot export structures to {}", directory, failure)
-				return@BiConsumer
-			}
-			reload()
-			if (failure != null) {
-				GTPM.LOGGER.error("Cannot export {} to {}", definitions.first().key, directory, failure)
-				val cause = failure.cause ?: failure
-				bar.feedback(tr("failed", cause.message ?: cause.toString()), danger())
-			} else {
-				bar.saved(path!!, definitions.size)
-			}
-		}, Minecraft.getInstance())
+		CompletableFuture.supplyAsync<Path>(
+			Supplier {
+				try {
+					return@Supplier StructureExportFiles.write(directory, target, definitions)
+				} catch (exception: IOException) {
+					throw UncheckedIOException(exception)
+				}
+			},
+			Util.ioPool(),
+		).whenCompleteAsync(
+			BiConsumer { path: Path?, failure: Throwable? ->
+				saving = false
+				if (modularUI?.isRemoved != false) {
+					if (failure != null) GTPM.LOGGER.error("Cannot export structures to {}", directory, failure)
+					return@BiConsumer
+				}
+				reload()
+				if (failure != null) {
+					GTPM.LOGGER.error("Cannot export {} to {}", definitions.first().key, directory, failure)
+					val cause = failure.cause ?: failure
+					bar.feedback(tr("failed", cause.message ?: cause.toString()), danger())
+				} else {
+					bar.saved(path!!, definitions.size)
+				}
+			},
+			Minecraft.getInstance(),
+		)
 	}
 
 	companion object {
@@ -727,8 +769,6 @@ class StructureExportPage private constructor(
 			return UI.of(root, root::resize)
 		}
 
-		fun tr(key: String, vararg args: Any): Component {
-			return Component.translatable("gtpm.multiblock.export." + key, *args)
-		}
+		fun tr(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.export." + key, *args)
 	}
 }

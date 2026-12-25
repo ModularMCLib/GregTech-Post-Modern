@@ -1,11 +1,5 @@
 package com.modularmc.gtpm.client.gui.multiblock.editor
 
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
-import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
-import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement
-import com.lowdragmc.lowdraglib2.gui.ui.utils.UIElementProvider
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
@@ -19,14 +13,24 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput
+
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
+
+import net.minecraft.network.chat.Component
+
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
+import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
+import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement
+import com.lowdragmc.lowdraglib2.gui.ui.utils.UIElementProvider
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
-import net.minecraft.network.chat.Component
 import org.joml.Vector2f
+
 import java.util.*
 import java.util.function.*
 import java.util.function.Function
@@ -34,86 +38,84 @@ import java.util.regex.Pattern
 
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.editor",
-	value = [Variant(
-		id = "new",
-		source = "+ New rule",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")]
-	), Variant(
-		id = "rule",
-		source = "Rule",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则")]
-	), Variant(
-		id = "remove",
-		source = "Remove rule",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")]
-	), Variant(
-		id = "name",
-		source = "Rule ID",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")]
-	), Variant(
-		id = "invalid_name",
-		source = "Use letters, numbers, dots, underscores or hyphens.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请用字母、数字、点、下划线或短横线填写 ID。")]
-	), Variant(
-		id = "duplicate",
-		source = "Duplicate rule ID %s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")]
-	), Variant(
-		id = "range",
-		source = "Enter two integers between %s and %s, in ascending order.",
-		translations = [Translation(
-			locale = MinecraftLocale.ZH_CN,
-			text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。"
-		)]
-	), Variant(
-		id = "min",
-		source = "Minimum",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")]
-	), Variant(
-		id = "max",
-		source = "Maximum",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")]
-	), Variant(
-		id = "dir",
-		source = "Direction",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方向")]
-	), Variant(
-		id = "front",
-		source = "Front",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前")]
-	), Variant(
-		id = "back_dir",
-		source = "Back",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后")]
-	), Variant(
-		id = "up",
-		source = "Up",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上")]
-	), Variant(
-		id = "down",
-		source = "Down",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下")]
-	), Variant(
-		id = "left",
-		source = "Left",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左")]
-	), Variant(
-		id = "right",
-		source = "Right",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右")]
-	), Variant(
-		id = "integer",
-		source = "Enter an integer between %s and %s.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请输入 %s 到 %s 之间的整数。")]
-	)]
+	value = [
+		Variant(
+			id = "new",
+			source = "+ New rule",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")],
+		), Variant(
+			id = "rule",
+			source = "Rule",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则")],
+		), Variant(
+			id = "remove",
+			source = "Remove rule",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")],
+		), Variant(
+			id = "name",
+			source = "Rule ID",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")],
+		), Variant(
+			id = "invalid_name",
+			source = "Use letters, numbers, dots, underscores or hyphens.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请用字母、数字、点、下划线或短横线填写 ID。")],
+		), Variant(
+			id = "duplicate",
+			source = "Duplicate rule ID %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")],
+		), Variant(
+			id = "range",
+			source = "Enter two integers between %s and %s, in ascending order.",
+			translations = [
+				Translation(
+					locale = MinecraftLocale.ZH_CN,
+					text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。",
+				),
+			],
+		), Variant(
+			id = "min",
+			source = "Minimum",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")],
+		), Variant(
+			id = "max",
+			source = "Maximum",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")],
+		), Variant(
+			id = "dir",
+			source = "Direction",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方向")],
+		), Variant(
+			id = "front",
+			source = "Front",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前")],
+		), Variant(
+			id = "back_dir",
+			source = "Back",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后")],
+		), Variant(
+			id = "up",
+			source = "Up",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上")],
+		), Variant(
+			id = "down",
+			source = "Down",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下")],
+		), Variant(
+			id = "left",
+			source = "Left",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左")],
+		), Variant(
+			id = "right",
+			source = "Right",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右")],
+		), Variant(
+			id = "integer",
+			source = "Enter an integer between %s and %s.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请输入 %s 到 %s 之间的整数。")],
+		),
+	],
 )
-internal class RuleForm(
-	private val panel: MultiblockOptions,
-	private val changed: Runnable,
-	private val focus: IntConsumer,
-	private val remove: Consumer<Supplier<PatternDefinition>>,
-	private val layout: Supplier<MultiblockLayout>
-) {
+internal class RuleForm(private val panel: MultiblockOptions, private val changed: Runnable, private val focus: IntConsumer, private val remove: Consumer<Supplier<PatternDefinition>>, private val layout: Supplier<MultiblockLayout>) {
 	@JvmRecord
 	private data class Line(val caption: GTLabelElement?, val fields: Array<out UIElement>, val visible: BooleanSupplier)
 
@@ -137,7 +139,8 @@ internal class RuleForm(
 			RuleForm.Line(
 				if (caption == null) null else panel.caption(caption),
 				fields,
-				BooleanSupplier { true })
+				BooleanSupplier { true },
+			),
 		)
 		panel.addScrollViewChildren(*fields)
 	}
@@ -177,14 +180,14 @@ internal class RuleForm(
 					MultiblockLayout.STEP,
 					y,
 					width - 2 * MultiblockLayout.STEP,
-					MultiblockLayout.ROW
+					MultiblockLayout.ROW,
 				)
 				UITemplate.setBounds<UIElement>(
 					row.fields[2],
 					width - MultiblockLayout.ROW,
 					y,
 					MultiblockLayout.ROW,
-					MultiblockLayout.ROW
+					MultiblockLayout.ROW,
 				)
 				continue
 			}
@@ -204,13 +207,18 @@ internal class RuleForm(
 	fun section(sections: ObjectList<Fixed>): Supplier<Fixed> {
 		val indices: ObjectArrayList<Int> = ObjectArrayList<Int>(sections.size)
 		for (i in sections.indices) indices.add(i)
-		val part: Selector<Int> = choice<Int>(tr("section"), indices, 0, Function { i: Int ->
-			val block = sections.get(i)
-			Component.literal(
-				(i + 1).toString() + "  ·  " + block.width() + " × " + block.height() + " × " +
-						block.depth() + "  ·  " + block.layers.first().first()
-			)
-		})
+		val part: Selector<Int> = choice<Int>(
+			tr("section"),
+			indices,
+			0,
+			Function { i: Int ->
+				val block = sections.get(i)
+				Component.literal(
+					(i + 1).toString() + "  ·  " + block.width() + " × " + block.height() + " × " +
+						block.depth() + "  ·  " + block.layers.first().first(),
+				)
+			},
+		)
 		return Supplier { sections.get(part.getValue()!!) }
 	}
 
@@ -222,11 +230,14 @@ internal class RuleForm(
 			tr("rule"),
 			entries,
 			index,
-			Function { i: Int -> if (i < 0) tr("new") else Component.literal(ids.get(i)) })
-		picker.setOnValueChanged(Consumer { value: Int? ->
-			picker.setValue(index, false)
-			focus.accept(value!!)
-		})
+			Function { i: Int -> if (i < 0) tr("new") else Component.literal(ids.get(i)) },
+		)
+		picker.setOnValueChanged(
+			Consumer { value: Int? ->
+				picker.setValue(index, false)
+				focus.accept(value!!)
+			},
+		)
 	}
 
 	fun removeRule(action: Supplier<PatternDefinition>) {
@@ -235,29 +246,27 @@ internal class RuleForm(
 		line(null, button)
 	}
 
-	fun <T> choice(
-		caption: Component,
-		values: ObjectList<T>,
-		selected: T,
-		label: Function<T, Component>
-	): Selector<T> {
+	fun <T> choice(caption: Component, values: ObjectList<T>, selected: T, label: Function<T, Component>): Selector<T> {
 		val picker: Selector<T> = select<T>(caption, values, selected, label)
-		picker.setOnValueChanged(Consumer { value: T ->
-			changed.run()
-			arrange()
-		})
+		picker.setOnValueChanged(
+			Consumer { value: T ->
+				changed.run()
+				arrange()
+			},
+		)
 		return picker
 	}
 
-	fun direction(label: Component, value: PatternDirection): Selector<PatternDirection> {
-		return choice<PatternDirection>(
-			label, ObjectList.of<PatternDirection>(*PatternDirection.values()), value,
-			Function { direction: PatternDirection ->
-				tr(
-					if (direction == PatternDirection.BACK) "back_dir" else direction.name.lowercase()
-				)
-			})
-	}
+	fun direction(label: Component, value: PatternDirection): Selector<PatternDirection> = choice<PatternDirection>(
+		label,
+		ObjectList.of<PatternDirection>(*PatternDirection.values()),
+		value,
+		Function { direction: PatternDirection ->
+			tr(
+				if (direction == PatternDirection.BACK) "back_dir" else direction.name.lowercase(),
+			)
+		},
+	)
 
 	fun offset(label: Component, value: PatternOrigin.Offset): Supplier<PatternOrigin.Offset> {
 		val width = input(tr("width"), Integer.toString(value.width))
@@ -268,7 +277,7 @@ internal class RuleForm(
 			PatternOrigin.Offset(
 				integer(depth, -128, 128),
 				integer(height, -128, 128),
-				integer(width, -128, 128)
+				integer(width, -128, 128),
 			)
 		}
 	}
@@ -303,10 +312,7 @@ internal class RuleForm(
 		return input
 	}
 
-	fun <T> select(
-		caption: Component?, values: ObjectList<T>, selected: T,
-		label: Function<T, Component>
-	): Selector<T> {
+	fun <T> select(caption: Component?, values: ObjectList<T>, selected: T, label: Function<T, Component>): Selector<T> {
 		val picker = object : Selector<T>() {
 			private var page = if (values.size > PAGE) values.indexOf(selected) / PAGE else 0
 
@@ -333,17 +339,21 @@ internal class RuleForm(
 		picker.selectorStyle { it.maxItemCount(5).scrollerViewHeight(80f) }
 		picker.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
 		picker.setValue(selected, false)
-		picker.setCandidateUIProvider(UIElementProvider { value: T ->
-			val text = label.apply(value)
-			val row = GTLabelElement(text)
-			row.layout.widthPercent(100f).height((MultiblockLayout.ROW - 2).toFloat())
-			row.textStyle(Consumer { style: TextElement.TextStyle? ->
-				style!!.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
-					.textColor(-0x1).textShadow(true).textAlignVertical(Vertical.CENTER).textWrap(TextWrap.HIDE)
-			})
-			row.style.tooltips(text)
-			row
-		})
+		picker.setCandidateUIProvider(
+			UIElementProvider { value: T ->
+				val text = label.apply(value)
+				val row = GTLabelElement(text)
+				row.layout.widthPercent(100f).height((MultiblockLayout.ROW - 2).toFloat())
+				row.textStyle(
+					Consumer { style: TextElement.TextStyle? ->
+						style!!.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
+							.textColor(-0x1).textShadow(true).textAlignVertical(Vertical.CENTER).textWrap(TextWrap.HIDE)
+					},
+				)
+				row.style.tooltips(text)
+				row
+			},
+		)
 		if (values.size > PAGE) {
 			// LDLib creates one widget tree per candidate. Bound that work for large block palettes.
 			picker.showPage(0)
@@ -351,7 +361,7 @@ internal class RuleForm(
 				caption,
 				action(0, 0, MultiblockLayout.ROW, Component.literal("<"), Runnable { picker.showPage(-1) }),
 				picker,
-				action(0, 0, MultiblockLayout.ROW, Component.literal(">"), Runnable { picker.showPage(1) })
+				action(0, 0, MultiblockLayout.ROW, Component.literal(">"), Runnable { picker.showPage(1) }),
 			)
 		} else {
 			picker.setCandidates(values)
@@ -381,8 +391,6 @@ internal class RuleForm(
 			throw IllegalArgumentException(tr("integer", min, max).string)
 		}
 
-		fun tr(key: String, vararg args: Any): Component {
-			return Component.translatable("gtpm.multiblock.editor." + key, *args)
-		}
+		fun tr(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.editor." + key, *args)
 	}
 }

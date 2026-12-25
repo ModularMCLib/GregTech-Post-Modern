@@ -4,7 +4,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType
 import com.modularmc.gtpm.data.pattern.binary.PatternBinaryCodec
 import com.modularmc.gtpm.data.pattern.json.PatternJsonCodec
+
 import it.unimi.dsi.fastutil.objects.ObjectList
+
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -17,10 +19,7 @@ internal object StructureExportFiles {
 	private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
 
 	@Throws(IOException::class)
-	fun write(
-		directory: Path, format: StructureDefinitionType,
-		definitions: ObjectList<PatternDefinition>
-	): Path {
+	fun write(directory: Path, format: StructureDefinitionType, definitions: ObjectList<PatternDefinition>): Path {
 		require(definitions.isNotEmpty()) { "No structures to export" }
 		Files.createDirectories(directory)
 		val prefix = LocalDateTime.now().format(TIME) + "-" + format.directoryName + "-"

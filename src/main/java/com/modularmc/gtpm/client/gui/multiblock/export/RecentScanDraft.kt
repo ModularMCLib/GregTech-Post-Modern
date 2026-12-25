@@ -2,16 +2,15 @@ package com.modularmc.gtpm.client.gui.multiblock.export
 
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
+
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
+
 import java.lang.ref.WeakReference
 
 /** Keeps the last applied scan on the client thread, without retaining a world, widgets or rendered cells. */
 @JvmRecord
-internal data class RecentScanDraft(
-	val level: WeakReference<ClientLevel>, val scan: StructureScan, val definition: PatternDefinition,
-	val request: StructureRequest
-) {
+internal data class RecentScanDraft(val level: WeakReference<ClientLevel>, val scan: StructureScan, val definition: PatternDefinition, val request: StructureRequest) {
 	companion object {
 		private var last: RecentScanDraft? = null
 
@@ -29,8 +28,10 @@ internal data class RecentScanDraft(
 				discard(scan)
 			} else {
 				last = RecentScanDraft(
-					WeakReference(Minecraft.getInstance().level ?: return), scan, draft.definition,
-					draft.request
+					WeakReference(Minecraft.getInstance().level ?: return),
+					scan,
+					draft.definition,
+					draft.request,
 				)
 			}
 		}

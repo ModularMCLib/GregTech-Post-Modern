@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.client.gui.multiblock.editor
 
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.math.Size
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
@@ -20,13 +18,19 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.success
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu.Companion.text
+
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
+
+import net.minecraft.network.chat.Component
+
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.math.Size
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
-import net.minecraft.network.chat.Component
+
 import java.util.function.Consumer
 import java.util.function.IntConsumer
 import java.util.function.Supplier
@@ -34,72 +38,67 @@ import java.util.function.Supplier
 /** Edits only the local source. Every history transition must produce a valid preview before it takes effect. */
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.editor",
-	value = [Variant(
-		id = "predicate",
-		source = "Predicates",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "谓词")]
-	), Variant(
-		id = "edit",
-		source = "Edit rules",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑规则")]
-	), Variant(
-		id = "undo",
-		source = "Undo",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "撤销")]
-	), Variant(
-		id = "redo",
-		source = "Redo",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重做")]
-	), Variant(
-		id = "back",
-		source = "Back to export",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回导出")]
-	), Variant(
-		id = "apply",
-		source = "Apply",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "应用")]
-	), Variant(
-		id = "discard",
-		source = "Discard input",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃输入")]
-	), Variant(
-		id = "dirty",
-		source = "Apply or discard the current input first.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先应用或放弃当前输入。")]
-	), Variant(
-		id = "applied",
-		source = "Updated the preview.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已更新预览。")]
-	), Variant(
-		id = "pick",
-		source = "Select blocks and right-click to edit.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键选择方块，右键编辑。")]
-	), Variant(
-		id = "locked",
-		source = "The controller is the fixed origin.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机是结构原点，不能替换。")]
-	), Variant(
-		id = "confirm_scan",
-		source = "Discard edits and rescan?",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃编辑并重新扫描？")]
-	), Variant(
-		id = "require_air",
-		source = "Require air here",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选设为必须空气")]
-	), Variant(
-		id = "allow_any",
-		source = "Allow anything here",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选改为任意")]
-	)]
+	value = [
+		Variant(
+			id = "predicate",
+			source = "Predicates",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "谓词")],
+		), Variant(
+			id = "edit",
+			source = "Edit rules",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑规则")],
+		), Variant(
+			id = "undo",
+			source = "Undo",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "撤销")],
+		), Variant(
+			id = "redo",
+			source = "Redo",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重做")],
+		), Variant(
+			id = "back",
+			source = "Back to export",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回导出")],
+		), Variant(
+			id = "apply",
+			source = "Apply",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "应用")],
+		), Variant(
+			id = "discard",
+			source = "Discard input",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃输入")],
+		), Variant(
+			id = "dirty",
+			source = "Apply or discard the current input first.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先应用或放弃当前输入。")],
+		), Variant(
+			id = "applied",
+			source = "Updated the preview.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已更新预览。")],
+		), Variant(
+			id = "pick",
+			source = "Select blocks and right-click to edit.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键选择方块，右键编辑。")],
+		), Variant(
+			id = "locked",
+			source = "The controller is the fixed origin.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机是结构原点，不能替换。")],
+		), Variant(
+			id = "confirm_scan",
+			source = "Discard edits and rescan?",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃编辑并重新扫描？")],
+		), Variant(
+			id = "require_air",
+			source = "Require air here",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选设为必须空气")],
+		), Variant(
+			id = "allow_any",
+			source = "Allow anything here",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选改为任意")],
+		),
+	],
 )
-class PatternEditor(
-	private val source: PatternDefinition,
-	private var draft: PatternDefinition,
-	private val preview: ClientMultiblockPreviewElement,
-	private val selection: Supplier<ObjectList<PatternLayoutCell>>,
-	validate: Consumer<PatternDefinition>,
-	close: Runnable
-) : UIElement() {
+class PatternEditor(private val source: PatternDefinition, private var draft: PatternDefinition, private val preview: ClientMultiblockPreviewElement, private val selection: Supplier<ObjectList<PatternLayoutCell>>, validate: Consumer<PatternDefinition>, close: Runnable) : UIElement() {
 	private val validate: Consumer<PatternDefinition>
 	private val close: Runnable
 	private val undo = ObjectArrayList<PatternDefinition>()
@@ -135,13 +134,9 @@ class PatternEditor(
 		}
 	}
 
-	fun definition(): PatternDefinition {
-		return draft
-	}
+	fun definition(): PatternDefinition = draft
 
-	fun modified(): Boolean {
-		return draft !== source
-	}
+	fun modified(): Boolean = draft !== source
 
 	fun resize(layout: MultiblockLayout) {
 		this.layout = layout
@@ -156,7 +151,7 @@ class PatternEditor(
 				MultiblockLayout.GAP + start,
 				MultiblockLayout.GAP,
 				end - start - MultiblockLayout.GAP,
-				MultiblockLayout.ROW
+				MultiblockLayout.ROW,
 			)
 		}
 		UITemplate.setBounds<GTButtonElement>(previous, MultiblockLayout.GAP, footer, 36, MultiblockLayout.ROW)
@@ -169,7 +164,7 @@ class PatternEditor(
 			layout.sideX() + half + MultiblockLayout.GAP,
 			footer,
 			layout.sidebar - MultiblockLayout.GAP - half,
-			MultiblockLayout.ROW
+			MultiblockLayout.ROW,
 		)
 		form?.arrange() ?: refresh()
 	}
@@ -182,46 +177,77 @@ class PatternEditor(
 		}
 		val cell = preview.primaryCell()
 		if (cell != null) {
-			if (preview.hasSelectedVoid(true)) menu.item(
-				RuleForm.tr("require_air"),
-				Runnable { changeVoids(true, reveal) })
-			if (preview.hasSelectedVoid(false)) menu.item(
-				RuleForm.tr("allow_any"),
-				Runnable { changeVoids(false, reveal) })
-			menu.item(text("edit"), Runnable {
-				reveal.run()
-				showSection("predicate")
-			})
+			if (preview.hasSelectedVoid(true)) {
+				menu.item(
+					RuleForm.tr("require_air"),
+					Runnable { changeVoids(true, reveal) },
+				)
+			}
+			if (preview.hasSelectedVoid(false)) {
+				menu.item(
+					RuleForm.tr("allow_any"),
+					Runnable { changeVoids(false, reveal) },
+				)
+			}
+			menu.item(
+				text("edit"),
+				Runnable {
+					reveal.run()
+					showSection("predicate")
+				},
+			)
 		}
-		menu.more(RuleForm.tr("edit"), Consumer { rules: PreviewMenu? ->
-			for (page in SECTIONS) rules!!.item(RuleForm.tr(page), Runnable {
-				reveal.run()
-				showSection(page)
-			})
-		})
-		if (!undo.isEmpty()) menu.item(
-			RuleForm.tr("undo"),
-			Runnable { afterAction(move(undo, redo), reveal) })
-		if (!redo.isEmpty()) menu.item(
-			RuleForm.tr("redo"),
-			Runnable { afterAction(move(redo, undo), reveal) })
+		menu.more(
+			RuleForm.tr("edit"),
+			Consumer { rules: PreviewMenu? ->
+				for (page in SECTIONS) {
+					rules!!.item(
+						RuleForm.tr(page),
+						Runnable {
+							reveal.run()
+							showSection(page)
+						},
+					)
+				}
+			},
+		)
+		if (!undo.isEmpty()) {
+			menu.item(
+				RuleForm.tr("undo"),
+				Runnable { afterAction(move(undo, redo), reveal) },
+			)
+		}
+		if (!redo.isEmpty()) {
+			menu.item(
+				RuleForm.tr("redo"),
+				Runnable { afterAction(move(redo, undo), reveal) },
+			)
+		}
 	}
 
 	private fun changeVoids(requireAir: Boolean, reveal: Runnable) {
-		afterAction(apply(Supplier {
-			val cells: ObjectList<PatternLayoutCell> = selection.get()
-			require(!cells.isEmpty()) { RuleForm.tr("stale").string }
-			DraftPalette.edit(
-				draft, cells.first().token[0],
-				if (requireAir) DraftPalette.AIR else DraftPalette.ANY, cells
-			)
-		}), reveal)
+		afterAction(
+			apply(
+				Supplier {
+					val cells: ObjectList<PatternLayoutCell> = selection.get()
+					require(!cells.isEmpty()) { RuleForm.tr("stale").string }
+					DraftPalette.edit(
+						draft,
+						cells.first().token[0],
+						if (requireAir) DraftPalette.AIR else DraftPalette.ANY,
+						cells,
+					)
+				},
+			),
+			reveal,
+		)
 	}
 
 	private fun afterAction(success: Boolean, reveal: Runnable) {
 		if (isDisplayed()) return
-		if (success) close.run()
-		else {
+		if (success) {
+			close.run()
+		} else {
 			val problem = status.getValue()
 			reveal.run()
 			message(problem, danger())
@@ -229,8 +255,11 @@ class PatternEditor(
 	}
 
 	private fun showSection(page: String) {
-		if (page == "predicate") pick(selection.get())
-		else open(page, -1)
+		if (page == "predicate") {
+			pick(selection.get())
+		} else {
+			open(page, -1)
+		}
 	}
 
 	fun followSelection() {
@@ -263,8 +292,11 @@ class PatternEditor(
 			return
 		}
 		symbol = token
-		if (preview.primaryCell() != null) preview.clearSelection()
-		else pick(ObjectList.of<PatternLayoutCell>())
+		if (preview.primaryCell() != null) {
+			preview.clearSelection()
+		} else {
+			pick(ObjectList.of<PatternLayoutCell>())
+		}
 	}
 
 	private fun open(page: String, index: Int) {
@@ -292,28 +324,38 @@ class PatternEditor(
 			Runnable { this.changed() },
 			IntConsumer { index: Int -> open(section, index) },
 			Consumer { removal: Supplier<PatternDefinition> -> this.removeRule(removal) },
-			Supplier { layout })
+			Supplier { layout },
+		)
 		form = controls
 		pending = when (section) {
 			"predicate" -> {
 				if (includesController && picked.isEmpty()) {
 					controls.notice(RuleForm.tr("locked"))
 					null
-				} else PredicateForm.show(
-					controls,
-					source,
-					draft,
-					symbol,
-					picked,
-					Consumer { token: Char? -> this.selectSymbol(token!!) })
+				} else {
+					PredicateForm.show(
+						controls,
+						source,
+						draft,
+						symbol,
+						picked,
+						Consumer { token: Char? -> this.selectSymbol(token!!) },
+					)
+				}
 			}
 
 			"repeat" -> RepeatForm.show(controls, draft, rule)
+
 			"measure" -> MeasurementForm.show(controls, draft, rule)
+
 			"count" -> CountForm.show(controls, draft, rule)
+
 			"size" -> SizeForm.show(controls, draft, rule)
+
 			"branch" -> ChoiceForm.show(controls, draft, rule)
+
 			"module" -> ModuleForm.show(controls, source, draft, rule)
+
 			else -> throw IllegalStateException(section)
 		}
 		controls.arrange()
@@ -332,8 +374,11 @@ class PatternEditor(
 	}
 
 	private fun back() {
-		if (dirty) refresh()
-		else close.run()
+		if (dirty) {
+			refresh()
+		} else {
+			close.run()
+		}
 	}
 
 	private fun apply() {
@@ -369,7 +414,9 @@ class PatternEditor(
 		if (isDisplayed()) {
 			refresh()
 			message(RuleForm.tr("applied"), success())
-		} else form = null
+		} else {
+			form = null
+		}
 		return true
 	}
 
@@ -385,15 +432,18 @@ class PatternEditor(
 		draft = from.pop()
 		if (section == "predicate") bind(selection.get())
 		rule = -1
-		if (isDisplayed()) refresh()
-		else form = null
+		if (isDisplayed()) {
+			refresh()
+		} else {
+			form = null
+		}
 		return true
 	}
 
 	private fun error(failure: RuntimeException) {
 		message(
 			Component.literal(failure.message ?: failure.toString()),
-			danger()
+			danger(),
 		)
 	}
 
@@ -404,8 +454,13 @@ class PatternEditor(
 
 	companion object {
 		private val SECTIONS: ObjectList<String> = ObjectList.of<String>(
-			"predicate", "repeat", "measure", "count", "size",
-			"branch", "module"
+			"predicate",
+			"repeat",
+			"measure",
+			"count",
+			"size",
+			"branch",
+			"module",
 		)
 	}
 }

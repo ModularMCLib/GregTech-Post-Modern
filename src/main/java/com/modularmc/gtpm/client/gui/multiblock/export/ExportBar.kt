@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.client.gui.multiblock.export
 
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
@@ -13,19 +12,31 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.success
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType
 import com.modularmc.gtpm.data.pattern.StructurePatternKey
+
 import net.minecraft.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+
 import java.nio.file.Path
 
 /** Keep the chosen encoding, file destination and write action in view while the scene is expanded. */
 internal class ExportBar(write: Runnable) : UIElement() {
 	private val json = action(
-		0, 0, 40, Component.literal("JSON"),
-		Runnable { choose(StructureDefinitionType.JSON) })
+		0,
+		0,
+		40,
+		Component.literal("JSON"),
+		Runnable { choose(StructureDefinitionType.JSON) },
+	)
 	private val binary = action(
-		0, 0, 48, StructureExportPage.tr("binary"),
-		Runnable { choose(StructureDefinitionType.BINARY_ZSTD) })
+		0,
+		0,
+		48,
+		StructureExportPage.tr("binary"),
+		Runnable { choose(StructureDefinitionType.BINARY_ZSTD) },
+	)
 	private val status: GTLabelElement = label(0, 0, 180, Component.empty()).setFontSize(8f)
 	private val folder = action(0, 0, 56, StructureExportPage.tr("folder"), Runnable { this.openFolder() })
 	private val export: GTButtonElement
@@ -44,7 +55,7 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		json.style.tooltips(StructureExportPage.tr("format"), Component.literal("JSON  ·  .json"))
 		binary.style.tooltips(
 			StructureExportPage.tr("format"),
-			StructureExportPage.tr("binary").copy().append("  ·  .bin.zst")
+			StructureExportPage.tr("binary").copy().append("  ·  .bin.zst"),
 		)
 		addChildren(json, binary, status, folder, export)
 		disable()
@@ -65,7 +76,7 @@ internal class ExportBar(write: Runnable) : UIElement() {
 			right + actionWidth + MultiblockLayout.GAP,
 			0,
 			actionWidth,
-			MultiblockLayout.ROW
+			MultiblockLayout.ROW,
 		)
 		statusWidth = right - left - MultiblockLayout.GAP
 		arrangeActions()
@@ -84,13 +95,11 @@ internal class ExportBar(write: Runnable) : UIElement() {
 			if (ready) left else MultiblockLayout.GAP,
 			3,
 			if (ready) statusWidth else width,
-			10
+			10,
 		)
 	}
 
-	fun format(): StructureDefinitionType {
-		return format
-	}
+	fun format(): StructureDefinitionType = format
 
 	fun disable() {
 		key = null
@@ -112,8 +121,9 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		this.key = key
 		this.snapshot = snapshot
 		setAvailable(!saving)
-		if (saving) feedback(StructureExportPage.tr("saving"), ink())
-		else {
+		if (saving) {
+			feedback(StructureExportPage.tr("saving"), ink())
+		} else {
 			val file = format.file(Path.of("multiblock"), key)
 			val path = Component.literal(file.toString().replace('\\', '/'))
 			val shortName = Component.literal(file.getFileName().toString())
@@ -121,7 +131,7 @@ internal class ExportBar(write: Runnable) : UIElement() {
 			status.style.tooltips(
 				StructureExportPage.tr("path"),
 				path,
-				StructureExportPage.tr(if (snapshot) "snapshot" else "rules")
+				StructureExportPage.tr(if (snapshot) "snapshot" else "rules"),
 			)
 		}
 	}
