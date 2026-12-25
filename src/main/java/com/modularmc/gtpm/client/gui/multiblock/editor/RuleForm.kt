@@ -329,15 +329,14 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 				val ui = getModularUI()
 				if (ui == null) return
 				val anchor = localToWorld(Vector2f(getPositionX(), getPositionY()))
-				val height =
-					if (getCandidates().size > 5) 80 else getCandidates().size * (MultiblockLayout.ROW - 2) + MultiblockLayout.GAP
+				val height = minOf(getCandidates().size, VISIBLE_CHOICES) * CHOICE_HEIGHT + MultiblockLayout.GAP
 				if (anchor.y + MultiblockLayout.ROW + height > ui.getScreenHeight() - MultiblockLayout.GAP) {
 					val y = ui.ui.rootElement.worldToLocalLayoutOffset(anchor).y
 					dialog.layout.top(y - height)
 				}
 			}
 		}
-		picker.selectorStyle { it.maxItemCount(5).scrollerViewHeight(80f) }
+		picker.selectorStyle { it.maxItemCount(VISIBLE_CHOICES).scrollerViewHeight((VISIBLE_CHOICES * CHOICE_HEIGHT + MultiblockLayout.GAP).toFloat()) }
 		picker.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
 		picker.dialog.style.backgroundTexture(GuiTextures.BACKGROUND)
 		picker.setValue(selected, false)
@@ -345,7 +344,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 			UIElementProvider { value: T ->
 				val text = label.apply(value)
 				val row = GTLabelElement(text)
-				row.layout.widthPercent(100f).height((MultiblockLayout.ROW - 2).toFloat())
+				row.layout.widthPercent(100f).height(CHOICE_HEIGHT.toFloat()).paddingHorizontal(2f)
 				row.textStyle(
 					Consumer { style: TextElement.TextStyle ->
 						style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
@@ -374,6 +373,8 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 
 	companion object {
 		private const val PAGE = 64
+		private const val VISIBLE_CHOICES = 5
+		private const val CHOICE_HEIGHT = MultiblockLayout.ROW - 2
 
 		private val IDENTIFIER: Pattern = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}")
 
