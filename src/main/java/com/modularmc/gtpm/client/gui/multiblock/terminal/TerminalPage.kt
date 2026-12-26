@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.GAP
@@ -44,6 +45,7 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.math.Size
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 internal class TerminalPage private constructor(private val state: TerminalBehavior, private val definition: MultiblockMachineDefinition) : UIElement() {
@@ -148,6 +150,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun mode(dismantle: Boolean, overwrite: Boolean) {
+		if (!worldBound && (dismantle || overwrite)) return
 		state.mode = if (dismantle) StructureOperation.DEMOLISH else StructureOperation.BUILD
 		state.replaceMode = overwrite
 		state.retained.clear()
@@ -164,9 +167,14 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private fun placeWhole() {
 		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
 		val client = Minecraft.getInstance()
-		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine ?: return
+		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine
 		state.rpcToServer("preparePlacement", state.settingsRevision)
-		MultiblockInWorldPreviewRenderer.beginPlacement(checkNotNull(review).plan, controller.blockPos, controller.frontFacing, controller.upwardsFacing)
+		MultiblockInWorldPreviewRenderer.beginPlacement(
+			checkNotNull(review).plan,
+			controller?.blockPos ?: state.position,
+			controller?.frontFacing ?: state.placementFront,
+			controller?.upwardsFacing ?: state.placementUp,
+		)
 		client.screen?.onClose()
 		client.player?.closeContainer()
 		client.setScreen(null)
@@ -223,6 +231,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun rebuild() {
+		replace.setActive(worldBound)
+		remove.setActive(worldBound)
 		val structure = state.structures.getValue(name)
 		val pattern = definition.getPattern(name)
 		val sizes = pattern.getDimensions(structure.repetitions.toIntArray(), structure.choices)
@@ -361,7 +371,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun execute() {
-		if (!ready) return
+		if (!ready || !worldBound) return
 		if (demolish && confirm == 0) {
 			confirm = 60
 		} else {
@@ -387,7 +397,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		}
 		run.setText(terminal(caption))
 		run.style.tooltips(terminal(hint))
-		val enabled = ready && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
+		val enabled = ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
 		project.setActive(ready && name in state.included)
 		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
@@ -398,6 +408,9 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		feedback.setTextColor(if (state.firstProblem != null || (report != null && report.missing > 0)) danger() else ink())
 		feedback.style.tooltips(message, state.firstProblem ?: terminal(hint))
 	}
+
+	private val worldBound: Boolean
+		get() = Minecraft.getInstance().level?.let { MetaMachine.getMachine(it, state.position) } is MultiblockControllerMachine
 
 	override fun screenTick() {
 		super.screenTick()
@@ -426,5 +439,36 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			val root = TerminalPage(state, definition)
 			return UI.of(root, root::resize)
 		}
+	}
+}
+
+/** Selects a registered structure before the terminal is attached to a world controller. */
+internal class TerminalDefinitionPage private constructor(private val state: TerminalBehavior) : UIElement() {
+	private val options = MultiblockOptions()
+
+	init {
+		style.backgroundTexture(GuiTextures.BACKGROUND)
+		val title = label(8, 7, 284, terminal("choose_definition"))
+		val hint = label(8, 20, 284, terminal("choose_definition_hint")).setFontSize(8f)
+		options.begin(292)
+		val definitions = ObjectArrayList<MultiblockMachineDefinition>().apply {
+			GTRegistries.MACHINES.stream().forEach { machine ->
+				(machine as? MultiblockMachineDefinition)?.let(::add)
+			}
+			sortBy { it.id.toString() }
+		}
+		if (definitions.isEmpty()) {
+			options.caption(terminal("no_definitions"))
+		} else {
+			definitions.forEach { definition ->
+				options.row(definition.block.name) { state.rpcToServer("selectDefinition", definition.id) }
+			}
+		}
+		options.finish(4, 34, 160)
+		addChildren(title, hint, options)
+	}
+
+	companion object {
+		fun create(state: TerminalBehavior): UI = UI.of(TerminalDefinitionPage(state))
 	}
 }

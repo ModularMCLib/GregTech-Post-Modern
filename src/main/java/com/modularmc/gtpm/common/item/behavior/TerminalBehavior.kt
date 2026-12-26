@@ -23,6 +23,7 @@ import com.modularmc.gtpm.api.sync_system.managed.SyncItem
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
+import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalDefinitionPage
 import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalPage
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
@@ -133,8 +134,8 @@ import it.unimi.dsi.fastutil.objects.*
 			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整体放置前，请在物品栏中准备一个主机方块。")],
 		), Variant(
 			id = "terminal.open",
-			source = "Use a controller to open. Sneak-use to apply a saved fill plan.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右键主机打开，潜行右键复用已保存的补齐方案。")],
+				source = "Use in the air to choose a structure. Right-click a controller to bind. Sneak-use applies a saved fill plan.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "对空使用选择结构，右键主机绑定，潜行使用复用已保存的补齐方案。")],
 		), Variant(
 			id = "terminal.open_failed",
 			source = "Could not open the terminal interface.",
@@ -147,6 +148,18 @@ import it.unimi.dsi.fastutil.objects.*
 			id = "terminal.unbound",
 			source = "Bind the terminal to a multiblock controller first.",
 			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先将终端绑定至多方块主机。")],
+		), Variant(
+			id = "terminal.choose_definition",
+			source = "Choose a multiblock definition before placing it.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择要搭建的多方块结构。")],
+		), Variant(
+			id = "terminal.choose_definition_hint",
+			source = "Select a registered structure. The terminal will preview it from your inventory.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择已注册结构，终端会根据你的库存生成预览。")],
+		), Variant(
+			id = "terminal.no_definitions",
+			source = "No multiblock definitions are available.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "没有可用的多方块结构定义。")],
 		), Variant(
 			id = "terminal.unloaded",
 			source = "The bound controller's chunk is not loaded.",
@@ -369,6 +382,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField private var savedWireless = false
 
 	@SaveField @SyncBoth
+	internal var placementFront = Direction.NORTH
+
+	@SaveField @SyncBoth
+	internal var placementUp = Direction.UP
+
+	@SaveField @SyncBoth
 	internal var replaceMode = false
 
 	@SaveField @SyncBoth
@@ -477,6 +496,33 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	@RPCMethod
+	fun selectDefinition(sender: RPCSender, id: ResourceLocation) {
+		val player = sender.asPlayer() ?: return
+		if (player !== openedPlayer || player.isSpectator) return
+		val hand = when {
+			player.mainHandItem === stack -> InteractionHand.MAIN_HAND
+			player.offhandItem === stack -> InteractionHand.OFF_HAND
+			else -> return
+		}
+		val definition = GTRegistries.MACHINES.get(id) as? MultiblockMachineDefinition ?: return
+		if (definitionId != definition.id) {
+			dimensions.clear()
+			choices.clear()
+			selectedStructures.clear()
+			selectedStructures.add(MultiblockControllerMachine.DEFAULT_STRUCTURE)
+			flipMode = false
+		}
+		definitionId = definition.id
+		position = player.blockPosition().relative(player.direction).immutable()
+		dimension = player.level().dimension().location()
+		placementFront = player.direction
+		placementUp = Direction.UP
+		saveToStack()
+		player.closeContainer()
+		if (!openConfigured(player, hand)) reject(player, "open_failed")
+	}
+
+	@RPCMethod
 	fun execute(sender: RPCSender, fingerprint: Long) {
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
@@ -506,11 +552,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty() || front.axis == up.axis) return
 		if (dimension != player.level().dimension().location()) return reject(player, "wrong_dimension").let { }
-		val bound = boundController(player) ?: return reject(player, "controller_missing").let { }
-		if (!canAccess(bound, player, hand)) return reject(player, "access_denied").let { }
+		val bound = boundController(player)
+		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
+			?: return reject(player, "unbound").let { }
+		if (bound != null && !canAccess(bound, player, hand)) return reject(player, "access_denied").let { }
 		if (player.isSpectator || player.distanceToSqr(Vec3.atCenterOf(anchor)) > 4096.0 || !player.level().isLoaded(anchor)) return
 
-		val definition = bound.definition
 		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
 		if (placementHatches.isNotEmpty()) {
 			hatches.clear()
@@ -519,7 +566,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		initialize(definition)
 		boundSources = sources(player, wireless)
 		val liveRequest = request(definition)
-		val livePlan = BatchPlanner().resolveBatch(bound, player, liveRequest)
+		val livePlan = if (bound != null) {
+			BatchPlanner().resolveBatch(bound, player, liveRequest)
+		} else {
+			BatchPlanner().resolvePlacement(definition, player, liveRequest, position, placementFront, placementUp)
+		}
 		if (livePlan.plan.fingerprint != fingerprint) {
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.stale_plan"), true)
 			return
@@ -659,12 +710,13 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	private fun refresh() {
-		val controller = checkNotNull(openedController)
 		val player = checkNotNull(openedPlayer)
-		val definition = controller.definition
+		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
+			?: return
 		if (patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
-		val resolved = BatchPlanner().resolveBatch(controller, player, request(definition))
+		val resolved = openedController?.let { BatchPlanner().resolveBatch(it, player, request(definition)) }
+			?: BatchPlanner().resolvePlacement(definition, player, request(definition), position, placementFront, placementUp)
 		// Execution errors describe the previous attempt. Recheck the live plan even after a failed build.
 		val problem = resolved.plan.sharedProblems.firstOrNull()?.message
 			?: resolved.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
@@ -723,6 +775,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (!canAccess(controller, player, hand)) return reject(player, "access_denied")
 		position = controller.blockPos.immutable()
 		dimension = player.level().dimension().location()
+		placementFront = controller.frontFacing
+		placementUp = controller.upwardsFacing
 		if (definitionId != controller.definition.id) {
 			dimensions.clear()
 			choices.clear()
@@ -744,25 +798,43 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	override fun use(item: ItemStack, level: Level, player: Player, usedHand: InteractionHand): InteractionResultHolder<ItemStack> {
-		if (player is ServerPlayer && !(create(item, player.registryAccess()) as TerminalBehavior).openBound(player, usedHand)) return InteractionResultHolder.fail(item)
+		if (player is ServerPlayer) {
+			val state = create(item, player.registryAccess()) as TerminalBehavior
+			val opened = when {
+				state.definitionId == null -> state.openUnbound(player, usedHand)
+				state.boundController(player) != null -> state.openBound(player, usedHand)
+				else -> state.openConfigured(player, usedHand)
+			}
+			if (!opened) return InteractionResultHolder.fail(item)
+		}
 		return InteractionResultHolder.sidedSuccess(item, level.isClientSide)
 	}
 
 	override fun canCreateUI(holder: HeldItemUIHolder, player: Player): Boolean {
-		val id = definitionId ?: return false
-		return GTRegistries.MACHINES.get(id) is MultiblockMachineDefinition && isUIStillValid(holder, player)
+		val id = definitionId
+		return (id == null || GTRegistries.MACHINES.get(id) is MultiblockMachineDefinition) && isUIStillValid(holder, player)
 	}
 
 	override fun isUIStillValid(holder: HeldItemUIHolder, player: Player): Boolean {
-		if (definitionId == null || !ItemStack.isSameItem(holder.held, holder.openedStack) || dimension != player.level().dimension().location()) return false
+		if (definitionId == null) return holder.isHoldingOpenedStack && !player.isSpectator
+		if (!ItemStack.isSameItem(holder.held, holder.openedStack) || dimension != player.level().dimension().location()) return false
 		if (player.level().isClientSide) return true
 		if (!player.level().isLoaded(position)) return false
-		val controller = boundController(player) ?: return false
+		val controller = boundController(player) ?: return holder.held === stack
 		return (openedController == null || openedController === controller) && holder.held === stack && canAccess(controller, player, holder.hand)
 	}
 
 	override fun createUI(holder: HeldItemUIHolder, player: Player): UI {
-		val definition = GTRegistries.MACHINES.get(checkNotNull(definitionId)) as MultiblockMachineDefinition
+		val id = definitionId
+		if (id == null) {
+			if (player is ServerPlayer) {
+				openedController = null
+				openedPlayer = player
+				return UI.of(UITemplate.setBounds(UIElement(), 0, 0, MultiblockLayout.WIDTH, MultiblockLayout.HEIGHT))
+			}
+			return TerminalDefinitionPage.create(this)
+		}
+		val definition = GTRegistries.MACHINES.get(id) as MultiblockMachineDefinition
 		initialize(definition)
 		if (player !is ServerPlayer) return TerminalPage.create(this, definition)
 		openedController = boundController(player)
@@ -794,6 +866,31 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	private fun boundController(player: Player) = (MetaMachine.getMachine(player.level(), position) as? MultiblockControllerMachine)?.takeIf { it.definition.id == definitionId }
 
+	private fun openUnbound(player: ServerPlayer, hand: InteractionHand): Boolean {
+		if (player.isSpectator || player.getItemInHand(hand) !== stack) return false
+		dimension = player.level().dimension().location()
+		position = player.blockPosition().relative(player.direction).immutable()
+		placementFront = player.direction
+		placementUp = Direction.UP
+		saveToStack()
+		return try {
+			HeldItemUIHelper.open(player, hand) || reject(player, "open_failed")
+		} catch (exception: RuntimeException) {
+			GTPM.LOGGER.error("Failed to open unbound terminal for {}", player.gameProfile.name, exception)
+			reject(player, "open_failed")
+		}
+	}
+
+	private fun openConfigured(player: ServerPlayer, hand: InteractionHand): Boolean {
+		if (definitionId == null || player.isSpectator || player.getItemInHand(hand) !== stack) return false
+		return try {
+			HeldItemUIHelper.open(player, hand) || reject(player, "open_failed")
+		} catch (exception: RuntimeException) {
+			GTPM.LOGGER.error("Failed to open terminal builder for {}", player.gameProfile.name, exception)
+			reject(player, "open_failed")
+		}
+	}
+
 	private fun openBound(player: ServerPlayer, hand: InteractionHand): Boolean {
 		if (definitionId == null) return reject(player, "unbound")
 		if (dimension != player.level().dimension().location()) return reject(player, "wrong_dimension")
@@ -802,7 +899,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (player.distanceToSqr(Vec3.atCenterOf(position)) > 64) return reject(player, "out_of_range")
 		if (!canAccess(controller, player, hand)) return reject(player, "access_denied")
 		return try {
-			HeldItemUIHelper.open(player, hand) || reject(player, "open_failed")
+			openConfigured(player, hand)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Failed to open terminal bound to {} at {} for {}", definitionId, position, player.gameProfile.name, exception)
 			reject(player, "open_failed")
