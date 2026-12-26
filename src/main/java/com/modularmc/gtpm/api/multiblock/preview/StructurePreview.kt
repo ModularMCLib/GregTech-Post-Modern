@@ -17,6 +17,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.state.BlockState
@@ -50,13 +51,13 @@ data class StructurePreview(val definitionId: ResourceLocation, val fingerprint:
 		fun renderInfo() = renderRepresentative().renderInfo
 
 		/** A wildcard cannot mask the last actual target. */
-		fun representative() = contributions.lastOrNull { it.action != CellAction.IGNORE_ANY } ?: contributions.last()
+		fun representative(): Contribution = contributions.lastOrNull { it.action != CellAction.IGNORE_ANY } ?: contributions.last()
 
 		/** A conflict must remain selectable even if every target is air. */
 		fun renderRepresentative(): Contribution {
 			val last = representative()
 			if (!conflict || !last.targetState.isAir) return last
-			return contributions.lastOrNull { it.action != CellAction.IGNORE_ANY && !it.targetState.isAir }
+			return contributions.lastOrNull { (val targetState, val action) -> action != CellAction.IGNORE_ANY && !targetState.isAir }
 				?: last.copy(targetState = conflictMarker.blockState, renderInfo = conflictMarker)
 		}
 
@@ -76,10 +77,10 @@ data class StructurePreview(val definitionId: ResourceLocation, val fingerprint:
 
 		fun createBlockInfo(): MultiblockBlockInfo = local?.createBlockInfo() ?: MultiblockBlockInfo(blockState, hasBlockEntity, stack.copy(), null)
 
-		fun createBlockInfo(rotation: Rotation): MultiblockBlockInfo = if (rotation == Rotation.NONE) {
-			createBlockInfo()
-		} else {
-			MultiblockBlockInfo(blockState.rotate(rotation), hasBlockEntity, stack.copy(), null)
+		internal fun createBlockInfo(level: LevelAccessor, pos: BlockPos, rotation: Rotation): MultiblockBlockInfo {
+			if (rotation == Rotation.NONE) return createBlockInfo()
+			val rotated = blockState.rotate(level, pos, rotation)
+			return local?.withState(rotated)?.createBlockInfo() ?: MultiblockBlockInfo(rotated, hasBlockEntity, stack.copy(), null)
 		}
 
 		override fun equals(other: Any?): Boolean = this === other || (

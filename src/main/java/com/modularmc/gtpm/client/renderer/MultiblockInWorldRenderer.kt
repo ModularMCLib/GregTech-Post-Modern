@@ -215,7 +215,7 @@ object MultiblockInWorldRenderer {
 			val part = cell.representative()
 			if (part.action == CellAction.IGNORE_ANY || part.targetState.isAir) continue
 			val at = current.anchor.offset(current.relative(cell.relativePos))
-			world.addBlock(at, part.renderInfo.createBlockInfo(current.rotation))
+			world.addBlock(at, part.renderInfo.createBlockInfo(source, at, current.rotation))
 			world.copyMachineAppearance(source, at, at)
 			positions.add(at.asLong())
 		}
@@ -355,6 +355,7 @@ object MultiblockInWorldRenderer {
 	private fun renderPlacementOutline(poseStack: PoseStack, camera: Camera) {
 		val current = placement ?: return
 		val source = sourceLevel ?: return
+		val projection = level ?: return
 		var minX = Int.MAX_VALUE
 		var minY = Int.MAX_VALUE
 		var minZ = Int.MAX_VALUE
@@ -374,7 +375,7 @@ object MultiblockInWorldRenderer {
 			maxZ = maxOf(maxZ, at.z)
 			if (!part.targetState.isAir) {
 				val installed = source.getBlockState(at)
-				if (!installed.isAir && installed != part.targetState.rotate(current.rotation)) blocked = true
+				if (!installed.isAir && installed != projection.getBlockState(at)) blocked = true
 			}
 		}
 		if (minX == Int.MAX_VALUE) return
