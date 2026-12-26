@@ -3,11 +3,14 @@ package com.modularmc.gtpm.api.team
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.common.team.*
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+
 import java.util.Optional
 import java.util.UUID
 
@@ -16,13 +19,7 @@ enum class ArchivePolicy { CONTINUE_CURRENT, CONTINUE_IN_FLIGHT, PAUSE, CANCEL_A
 enum class DataScope { TEAM, PLAYER, MEMBER, RELATION }
 
 /** Typed fields belong to the registering mod. The factory must create a fresh, independent sync root. */
-data class TeamDataKey<T : ISyncManaged>(
-	val id: ResourceLocation,
-	val scope: DataScope,
-	val read: ResourceLocation,
-	val write: ResourceLocation,
-	val factory: () -> T,
-)
+data class TeamDataKey<T : ISyncManaged>(val id: ResourceLocation, val scope: DataScope, val read: ResourceLocation, val write: ResourceLocation, val factory: () -> T)
 
 data class TeamSubject(val team: TeamId, val player: UUID? = null, val relation: UUID? = null)
 data class TeamPage(val permission: ResourceLocation, val rows: (TeamId, UUID) -> List<Component>)
@@ -76,14 +73,12 @@ class TeamApi private constructor(private val server: MinecraftServer) {
 		return directory.act(server, player.uuid, team, revision, action, arguments, requestId)
 	}
 
-	fun select(player: ServerPlayer, owner: OwnerRef, revision: Long) =
-		if (player.server === server) directory.select(player.uuid, owner, revision) else failure(TeamErrorCode.ACCESS_DENIED)
+	fun select(player: ServerPlayer, owner: OwnerRef, revision: Long) = if (player.server === server) directory.select(player.uuid, owner, revision) else failure(TeamErrorCode.ACCESS_DENIED)
 
 	fun researchSubjects(player: UUID): Set<OwnerRef> = directory.readableResearch(player)
 
 	/** Only call after the consumer has verified participation and committed the actual research result. */
-	fun completeResearch(team: TeamId, requestId: UUID, participants: Set<UUID>, result: ResourceLocation) =
-		directory.completeResearch(team, requestId, participants, result)
+	fun completeResearch(team: TeamId, requestId: UUID, participants: Set<UUID>, result: ResourceLocation) = directory.completeResearch(team, requestId, participants, result)
 
 	fun <T : ISyncManaged> read(actor: UUID, subject: TeamSubject, key: TeamDataKey<T>): TeamResult<T> {
 		val team = directory.data.teams[subject.team] ?: return failure(TeamErrorCode.TEAM_NOT_FOUND)
@@ -101,8 +96,11 @@ class TeamApi private constructor(private val server: MinecraftServer) {
 		val path = path(actor, subject, key) ?: return failure(TeamErrorCode.ACCESS_DENIED)
 		if (!can(actor, team.id, key.write)) return failure(TeamErrorCode.ACCESS_DENIED)
 		if (team.revision != expectedRevision) return failure(TeamErrorCode.STALE_REVISION)
-		if (value == null) directory.data.extensionFields.remove(path)
-		else directory.data.extensionFields[path] = value.getSyncDataHolder().serializeToSaveFieldData(server.registryAccess()).toBytes()
+		if (value == null) {
+			directory.data.extensionFields.remove(path)
+		} else {
+			directory.data.extensionFields[path] = value.getSyncDataHolder().serializeToSaveFieldData(server.registryAccess()).toBytes()
+		}
 		return directory.changed(actor, team, "data/write", key.id.toString())
 	}
 
@@ -110,8 +108,11 @@ class TeamApi private constructor(private val server: MinecraftServer) {
 		if (TeamExtensions.fields[key.id] !== key) return null
 		val target = when (key.scope) {
 			DataScope.TEAM -> subject.team.asString()
+
 			DataScope.PLAYER -> if (subject.player == actor) actor.toString() else return null
+
 			DataScope.MEMBER -> directory.roster.active(subject.player ?: return null, subject.team)?.id?.toString() ?: return null
+
 			DataScope.RELATION -> directory.data.groupLinks[subject.relation ?: return null]?.takeIf {
 				it.active && (it.parent == subject.team || it.child == subject.team)
 			}?.id?.toString() ?: return null

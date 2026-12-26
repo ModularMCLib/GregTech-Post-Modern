@@ -1,11 +1,5 @@
 package com.modularmc.gtpm.common.team.terminal
 
-import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder
-import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
-import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
@@ -21,18 +15,29 @@ import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 import com.modularmc.gtpm.api.team.*
-import com.modularmc.gtpm.common.team.*
 import com.modularmc.gtpm.common.network.packets.PacketRPCMenu
-import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import com.modularmc.gtpm.common.team.*
+
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.MenuProvider
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
+
+import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
+import com.lowdragmc.lowdraglib2.gui.ui.UI
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+
 import java.util.UUID
 
 /** Each opening has its own filtered snapshot, delta cursor and RPC nonce. */
-class TeamTerminal private constructor(private val window: Int, private val viewer: Player) : IContainerUIHolder, ISyncManaged {
+class TeamTerminal private constructor(private val window: Int, private val viewer: Player) :
+	IContainerUIHolder,
+	ISyncManaged {
 	private val storage by lazy(LazyThreadSafetyMode.NONE) { SyncDataHolder(this) }
 	private var selected: TeamId? = null
 	private var tab = "teams"
@@ -41,12 +46,19 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	private var lastSequence = -1L
 
 	@SyncToClient private var nonce = UUID.randomUUID()
+
 	@SyncToClient private var version = 0L
+
 	@SyncToClient private var title: Component = Component.empty()
+
 	@SyncToClient private var status: Component = Component.empty()
+
 	@SyncToClient private var work: Component = Component.empty()
+
 	@SyncToClient private val lines = ObjectArrayList<Component>()
+
 	@SyncToClient private val keys = ObjectArrayList<String>()
+
 	@SyncToClient private val choices = ObjectArrayList<String>()
 
 	override fun getSyncDataHolder() = storage
@@ -114,27 +126,36 @@ class TeamTerminal private constructor(private val window: Int, private val view
 				offset = 0
 				status = Component.empty()
 			}
+
 			"next" -> offset += SIZE
+
 			"previous" -> offset -= SIZE
+
 			"row" -> {
 				val row = options.getOrNull(argument.toIntOrNull() ?: return) ?: return
 				selected = row.team ?: return
 				tab = "overview"
 				offset = 0
 			}
+
 			else -> {
 				if (event !in choices) return
 				val actor = player.uuid
 				val result = when (event) {
 					"create" -> directory.create(actor, argument.trim())
+
 					"personal" -> directory.select(actor, OwnerRef.Player(actor), directory.workContext(actor).revision)
+
 					"represent" -> directory.select(actor, OwnerRef.Team(selected ?: return), directory.workContext(actor).revision)
+
 					"accept", "decline" -> argument.uuidOrNull()?.let { directory.answer(actor, it, event == "accept") }
 						?: failure(TeamErrorCode.INVALID_ARGUMENT)
+
 					"acceptasset" -> options.firstOrNull { it.key == argument }?.offer?.let { source ->
 						val record = directory.data.teams[source] ?: return
 						directory.act(player.server, actor, source, record.revision, event, argument)
 					} ?: failure(TeamErrorCode.INVALID_ARGUMENT)
+
 					else -> {
 						val id = selected ?: return
 						val team = directory.data.teams[id] ?: return
@@ -217,7 +238,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	}
 
 	private class Menu(id: Int, inventory: Inventory, val terminal: TeamTerminal) :
-		ModularUIContainerMenu(UIRegistry.MENU.get(), id, inventory, terminal), SyncMenu {
+		ModularUIContainerMenu(UIRegistry.MENU.get(), id, inventory, terminal),
+		SyncMenu {
 		override fun getSyncManaged() = terminal
 		override fun broadcastChanges() {
 			super.broadcastChanges()
@@ -232,13 +254,18 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		private const val SIZE = 8
 		private val ID = GTPM.id("team")
 		private val menuTitle = TeamText.title
+
 		@JvmStatic fun register() = UIRegistry.register(ID) { window, inventory, _ ->
 			Menu(window, inventory, TeamTerminal(window, inventory.player))
 		}
 
-		fun open(player: ServerPlayer) = UIRegistry.open(player, ID, object : MenuProvider {
-			override fun getDisplayName() = menuTitle()
-			override fun createMenu(id: Int, inventory: Inventory, player: Player) = Menu(id, inventory, TeamTerminal(id, player))
-		})
+		fun open(player: ServerPlayer) = UIRegistry.open(
+			player,
+			ID,
+			object : MenuProvider {
+				override fun getDisplayName() = menuTitle()
+				override fun createMenu(id: Int, inventory: Inventory, player: Player) = Menu(id, inventory, TeamTerminal(id, player))
+			},
+		)
 	}
 }

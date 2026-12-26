@@ -3,12 +3,15 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import com.modularmc.gtpm.integration.team.ExternalTeams
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.neoforged.neoforge.server.ServerLifecycleHooks
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import org.slf4j.LoggerFactory
+
 import java.util.UUID
 
 internal enum class ArchiveBinding { PAUSE, TRACK, UNBIND }
@@ -22,7 +25,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 	private val roster = directory.roster
 	private val pending = ObjectOpenHashSet<String>()
 
-	fun current(id: TeamId) = data.externalBindings.values.firstOrNull { it.teamId == id && it.status != ExternalBindingStatus.UNBOUND }
+	fun current(id: TeamId) = data.externalBindings.values.firstOrNull { (val teamId, val status) -> teamId == id && status != ExternalBindingStatus.UNBOUND }
 
 	/** A verified officer may invite. Titles never imply ownership or delegation. */
 	fun officer(team: TeamRecord, actor: UUID): Boolean {
@@ -192,7 +195,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			if (binding?.key == "$provider|$external") return TeamResult.Success(binding.key, team.revision)
 			if (binding != null || "$provider|$external" in data.externalBindings) return failure(EXTERNAL_BINDING_CONFLICT)
 			val snapshot = read(server, provider, external) ?: return failure(PROVIDER_UNAVAILABLE)
-			if (snapshot.preferredLeader.orElse(null) != actor || snapshot.members.none { it.formal && it.playerId == actor }) return failure(ACCESS_DENIED)
+			if (snapshot.preferredLeader.orElse(null) != actor || snapshot.members.none { (val formal, val playerId) -> formal && playerId == actor }) return failure(ACCESS_DENIED)
 			val link = ExternalBinding(provider, external, team.id, ExternalBindingStatus.ACTIVE, 0, 0)
 			data.externalBindings[link.key] = link
 			reconcile(link, snapshot)
@@ -201,31 +204,36 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		if (binding == null) return failure(TEAM_NOT_FOUND)
 		when (action) {
 			"pause" -> pause(binding)
+
 			"resume" -> {
 				val link = binding.copy(status = ExternalBindingStatus.ACTIVE, revision = binding.revision + 1)
 				data.externalBindings[link.key] = link
 				refresh(server, link)
 			}
+
 			"unbind" -> {
 				val snapshot = read(server, binding.provider, binding.externalId) ?: return failure(PROVIDER_UNAVAILABLE)
 				if (snapshot.preferredLeader.orElse(null) != actor) return failure(ACCESS_DENIED)
 				unlink(binding)
 			}
+
 			"binding" -> {
 				if (args[0].isEmpty()) return TeamResult.Success(TeamText.detail(binding.key, TeamText.value(binding.status), TeamText.item(data.externalNames[binding.key].orEmpty(), candidate(binding)?.toString().orEmpty())), team.revision)
 				data.archiveBindings[team.id] = args[0].enumOrNull<ArchiveBinding>() ?: return failure(INVALID_ARGUMENT)
 			}
+
 			"candidate" -> {
 				val target = args[0].uuidOrNull() ?: return failure(INVALID_ARGUMENT)
 				if (candidate(binding) != target) return failure(LEADERSHIP_TARGET_INVALID)
 				val snapshot = read(server, binding.provider, binding.externalId) ?: return failure(PROVIDER_UNAVAILABLE)
-				if (snapshot.preferredLeader.orElse(null) != target || snapshot.members.none { it.formal && it.playerId == target }) return failure(STALE_REVISION)
+				if (snapshot.preferredLeader.orElse(null) != target || snapshot.members.none { (val formal, val playerId) -> formal && playerId == target }) return failure(STALE_REVISION)
 				when (args.getOrNull(1)) {
 					"accept" -> return directory.transferLeader(actor, team, target)
 					"decline" -> data.rejectedLeaders[binding.key] = target
 					else -> return failure(INVALID_ARGUMENT)
 				}
 			}
+
 			else -> return failure(UNKNOWN_OPERATION)
 		}
 		return directory.changed(actor, data.teams.getValue(team.id), "binding/$action", binding.key)

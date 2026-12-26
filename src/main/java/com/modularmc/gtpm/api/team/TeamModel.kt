@@ -241,20 +241,9 @@ data class TeamRecord(
 			creator = Optional.of(leader),
 		)
 	}
-
 }
 
-data class MembershipRecord(
-	val id: UUID,
-	val playerId: UUID,
-	val teamId: TeamId,
-	val kind: MembershipKind,
-	val status: MembershipStatus,
-	val joinedAt: Long,
-	val endedAt: Long,
-	val source: ResourceLocation = TeamId.NATIVE_PROVIDER,
-	val role: String = "member",
-) {
+data class MembershipRecord(val id: UUID, val playerId: UUID, val teamId: TeamId, val kind: MembershipKind, val status: MembershipStatus, val joinedAt: Long, val endedAt: Long, val source: ResourceLocation = TeamId.NATIVE_PROVIDER, val role: String = "member") {
 	companion object {
 		@JvmField
 		val CODEC: Codec<MembershipRecord> = RecordCodecBuilder.create { instance ->
@@ -293,16 +282,7 @@ data class MembershipRecord(
 	fun restore(): MembershipRecord = copy(status = MembershipStatus.ACTIVE)
 }
 
-data class InvitationRecord(
-	val id: UUID,
-	val teamId: TeamId,
-	val playerId: UUID,
-	val requestedKind: MembershipKind,
-	val inviterId: UUID,
-	val createdAt: Long,
-	val expiresAt: Long,
-	val status: InvitationStatus = InvitationStatus.PENDING,
-) {
+data class InvitationRecord(val id: UUID, val teamId: TeamId, val playerId: UUID, val requestedKind: MembershipKind, val inviterId: UUID, val createdAt: Long, val expiresAt: Long, val status: InvitationStatus = InvitationStatus.PENDING) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<InvitationRecord> = RecordCodecBuilder.create { instance ->
@@ -340,14 +320,7 @@ data class WorkContextRecord(val playerId: UUID, val owner: OwnerRef, val revisi
 	}
 }
 
-data class ExternalBinding(
-	val provider: ResourceLocation,
-	val externalId: String,
-	val teamId: TeamId,
-	val status: ExternalBindingStatus,
-	val revision: Long,
-	val lastSuccess: Long,
-) {
+data class ExternalBinding(val provider: ResourceLocation, val externalId: String, val teamId: TeamId, val status: ExternalBindingStatus, val revision: Long, val lastSuccess: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<ExternalBinding> = RecordCodecBuilder.create { instance ->
@@ -364,15 +337,7 @@ data class ExternalBinding(
 	}
 }
 
-data class TeamGrant(
-	val id: UUID,
-	val teamId: TeamId,
-	val playerId: UUID,
-	val permission: ResourceLocation,
-	val expiresAt: Long,
-	val active: Boolean,
-	val scope: String = "*",
-) {
+data class TeamGrant(val id: UUID, val teamId: TeamId, val playerId: UUID, val permission: ResourceLocation, val expiresAt: Long, val active: Boolean, val scope: String = "*") {
 	companion object {
 		@JvmField
 		val CODEC: Codec<TeamGrant> = RecordCodecBuilder.create { instance ->
@@ -391,13 +356,7 @@ data class TeamGrant(
 	fun isEffective(now: Long): Boolean = active && (expiresAt == 0L || expiresAt > now)
 }
 
-data class GroupLink(
-	val id: UUID,
-	val parent: TeamId,
-	val child: TeamId,
-	val active: Boolean,
-	val revision: Long,
-) {
+data class GroupLink(val id: UUID, val parent: TeamId, val child: TeamId, val active: Boolean, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<GroupLink> = RecordCodecBuilder.create { instance ->
@@ -412,12 +371,7 @@ data class GroupLink(
 	}
 }
 
-data class AllianceMember(
-	val alliance: ResourceLocation,
-	val teamId: TeamId,
-	val active: Boolean,
-	val revision: Long,
-) {
+data class AllianceMember(val alliance: ResourceLocation, val teamId: TeamId, val active: Boolean, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AllianceMember> = RecordCodecBuilder.create { instance ->
@@ -431,13 +385,7 @@ data class AllianceMember(
 	}
 }
 
-data class TeamSnapshot(
-	val primary: Optional<TeamId>,
-	val partTime: List<TeamId>,
-	val memberships: List<MembershipRecord>,
-	val workContext: WorkContextRecord,
-	val revision: Long,
-) {
+data class TeamSnapshot(val primary: Optional<TeamId>, val partTime: List<TeamId>, val memberships: List<MembershipRecord>, val workContext: WorkContextRecord, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<TeamSnapshot> = RecordCodecBuilder.create { instance ->
@@ -454,11 +402,7 @@ data class TeamSnapshot(
 	}
 }
 
-data class RoleDefinition(
-	val key: ResourceLocation,
-	val permissions: List<ResourceLocation>,
-	val delegable: Boolean,
-) {
+data class RoleDefinition(val key: ResourceLocation, val permissions: List<ResourceLocation>, val delegable: Boolean) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<RoleDefinition> = RecordCodecBuilder.create { instance ->
@@ -472,15 +416,7 @@ data class RoleDefinition(
 	}
 }
 
-data class RoleBinding(
-	val id: UUID,
-	val teamId: TeamId,
-	val playerId: UUID,
-	val role: ResourceLocation,
-	val scope: String,
-	val expiresAt: Long,
-	val active: Boolean,
-) {
+data class RoleBinding(val id: UUID, val teamId: TeamId, val playerId: UUID, val role: ResourceLocation, val scope: String, val expiresAt: Long, val active: Boolean) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<RoleBinding> = RecordCodecBuilder.create { instance ->
@@ -499,13 +435,7 @@ data class RoleBinding(
 	fun isEffective(now: Long): Boolean = active && (expiresAt == 0L || expiresAt > now)
 }
 
-data class DepartmentRecord(
-	val id: UUID,
-	val teamId: TeamId,
-	val name: String,
-	val parentId: Optional<UUID>,
-	val revision: Long,
-) {
+data class DepartmentRecord(val id: UUID, val teamId: TeamId, val name: String, val parentId: Optional<UUID>, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<DepartmentRecord> = RecordCodecBuilder.create { instance ->
@@ -520,14 +450,7 @@ data class DepartmentRecord(
 	}
 }
 
-data class PositionRecord(
-	val id: UUID,
-	val teamId: TeamId,
-	val departmentId: Optional<UUID>,
-	val name: String,
-	val permissions: List<ResourceLocation>,
-	val revision: Long,
-) {
+data class PositionRecord(val id: UUID, val teamId: TeamId, val departmentId: Optional<UUID>, val name: String, val permissions: List<ResourceLocation>, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<PositionRecord> = RecordCodecBuilder.create { instance ->
@@ -544,15 +467,7 @@ data class PositionRecord(
 	}
 }
 
-data class AssignmentRecord(
-	val id: UUID,
-	val teamId: TeamId,
-	val playerId: UUID,
-	val positionId: Optional<UUID>,
-	val departmentId: Optional<UUID>,
-	val active: Boolean,
-	val revision: Long,
-) {
+data class AssignmentRecord(val id: UUID, val teamId: TeamId, val playerId: UUID, val positionId: Optional<UUID>, val departmentId: Optional<UUID>, val active: Boolean, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AssignmentRecord> = RecordCodecBuilder.create { instance ->
@@ -579,18 +494,7 @@ enum class ApprovalStatus {
 	EXPIRED,
 }
 
-data class ApprovalRequestRecord(
-	val id: UUID,
-	val teamId: TeamId,
-	val requesterId: UUID,
-	val requestType: ResourceLocation,
-	val payload: String,
-	val expectedRevision: Long,
-	val status: ApprovalStatus,
-	val reviewerId: Optional<UUID>,
-	val createdAt: Long,
-	val updatedAt: Long,
-) {
+data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requesterId: UUID, val requestType: ResourceLocation, val payload: String, val expectedRevision: Long, val status: ApprovalStatus, val reviewerId: Optional<UUID>, val createdAt: Long, val updatedAt: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<ApprovalRequestRecord> = RecordCodecBuilder.create { instance ->
@@ -617,14 +521,7 @@ data class ApprovalRequestRecord(
 	)
 }
 
-data class AssetSummary(
-	val provider: ResourceLocation,
-	val instanceId: String,
-	val owner: OwnerRef,
-	val displayName: String,
-	val status: String,
-	val revision: Long,
-) {
+data class AssetSummary(val provider: ResourceLocation, val instanceId: String, val owner: OwnerRef, val displayName: String, val status: String, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AssetSummary> = RecordCodecBuilder.create { instance ->
@@ -640,16 +537,7 @@ data class AssetSummary(
 	}
 }
 
-data class AuditRecord(
-	val id: UUID,
-	val actorId: UUID,
-	val subject: String,
-	val action: ResourceLocation,
-	val result: String,
-	val reason: String,
-	val at: Long,
-	val revision: Long,
-) {
+data class AuditRecord(val id: UUID, val actorId: UUID, val subject: String, val action: ResourceLocation, val result: String, val reason: String, val at: Long, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AuditRecord> = RecordCodecBuilder.create { instance ->

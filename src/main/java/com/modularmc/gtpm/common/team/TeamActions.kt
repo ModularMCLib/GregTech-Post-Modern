@@ -2,8 +2,10 @@ package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
-import net.minecraft.server.MinecraftServer
+
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
+
 import java.util.UUID
 
 internal fun String.uuidOrNull(): UUID? = try {
@@ -22,13 +24,21 @@ internal val teamActions = setOf(
 /** Both menu and command requests resolve the actor on the server. */
 internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String, requestId: UUID = UUID.randomUUID()): TeamResult<*> {
 	if (id in isolated) return failure(TEAM_NOT_FOUND)
-	val team = data.teams[id]?.takeIf { visible(actor, it) || action == "allow" && it.memberKey(actor) in data.exclusions || action == "acceptasset" && data.offers["$machines|$input"]?.let { recipient ->
-		when (recipient) {
-			is OwnerRef.Player -> recipient.playerId == actor
-			is OwnerRef.Team -> data.teams[recipient.teamId]?.leader?.orElse(null) == actor
+	val team = data.teams[id] ?: return failure(TEAM_NOT_FOUND)
+	if (!visible(actor, team)) {
+		val allowed = when (action) {
+			"allow" -> team.memberKey(actor) in data.exclusions
+
+			"acceptasset" -> when (val recipient = data.offers["$machines|$input"]) {
+				is OwnerRef.Player -> recipient.playerId == actor
+				is OwnerRef.Team -> data.teams[recipient.teamId]?.leader?.orElse(null) == actor
+				else -> false
+			}
+
 			else -> false
 		}
-	} == true } ?: return failure(TEAM_NOT_FOUND)
+		if (!allowed) return failure(TEAM_NOT_FOUND)
+	}
 	if (input.length > 1024 || input.any(Char::isISOControl)) return failure(INVALID_ARGUMENT)
 	if (revision != team.revision) return failure(STALE_REVISION)
 	val args = input.trim().split(' ')
@@ -36,63 +46,118 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	val leader = team.leader.orElse(null) == actor
 	val member = roster.active(actor, id) != null
 	fun show(value: Any) = TeamResult.Success(value, revision)
-	if (action == "info") return show(TeamText.detail(TeamText.team(team.name, team.id.value.toString(), revision),
-		TeamText.item(TeamText.value(team.status), TeamText.value(team.joinPolicy)), team.description))
+	if (action == "info") {
+		return show(
+			TeamText.detail(
+				TeamText.team(team.name, team.id.value.toString(), revision),
+				TeamText.item(TeamText.value(team.status), TeamText.value(team.joinPolicy)),
+				team.description,
+			),
+		)
+	}
 	if (action == "assets" && (can(actor, team, "asset/view") || team.memberKey(actor) in data.archiveViewers)) {
 		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
-		return show(data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
-			.map { TeamText.asset(it.instanceId, TeamText.value(it.status), Component.translatable(it.displayName)) }.toList())
+		return show(
+			data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
+				.map { (val instanceId, val status, val displayName) -> TeamText.asset(instanceId, TeamText.value(status), Component.translatable(displayName)) }.toList(),
+		)
 	}
 	if (action in assetActions) {
 		if (team.status == TeamStatus.ARCHIVED && action !in listOf("dispose", "recover", "acceptasset")) return failure(TEAM_ARCHIVED)
-		return if (action == "archive" || action == "offer") request(actor, team, action, input, requestId)
-		else assetAction(actor, team, action, input)
+		return if (action == "archive" || action == "offer") {
+			request(actor, team, action, input, requestId)
+		} else {
+			assetAction(actor, team, action, input)
+		}
 	}
 	if (team.status != TeamStatus.ACTIVE) return failure(TEAM_ARCHIVED)
 	return when (action) {
 		"join", "primary" -> applyOrInvite(actor, team, actor, if (action == "join") MembershipKind.PART_TIME else MembershipKind.PRIMARY)
-		"invite" -> applyOrInvite(actor, team, target ?: return failure(INVALID_ARGUMENT),
-			(args.getOrNull(1) ?: "primary").enumOrNull<MembershipKind>() ?: return failure(INVALID_ARGUMENT))
+
+		"invite" -> applyOrInvite(
+			actor,
+			team,
+			target ?: return failure(INVALID_ARGUMENT),
+			(args.getOrNull(1) ?: "primary").enumOrNull<MembershipKind>() ?: return failure(INVALID_ARGUMENT),
+		)
+
 		"leave" -> leave(actor, team, actor, false)
+
 		"transfer" -> transferLeader(actor, team, target ?: return failure(INVALID_ARGUMENT))
+
 		"remove", "ban" -> leave(actor, team, target ?: return failure(INVALID_ARGUMENT), action == "ban")
+
 		"unban", "allow" -> {
 			if (target == null) return failure(INVALID_ARGUMENT)
-			if (action == "unban" && leader) data.bans.remove(team.memberKey(target))
-			else if (action == "allow" && target == actor) {
+			if (action == "unban" && leader) {
+				data.bans.remove(team.memberKey(target))
+			} else if (action == "allow" && target == actor) {
 				data.exclusions.remove(team.memberKey(actor))
 				bindings.queue(id)
+			} else {
+				return failure(ACCESS_DENIED)
 			}
-			else return failure(ACCESS_DENIED)
 			changed(actor, team, "member/$action", input)
 		}
+
 		"profile" -> {
 			if (!leader) return failure(LEADER_REQUIRED)
 			val parts = input.split('|', limit = 3).map(String::trim)
 			if (!validName(parts[0]) || parts.getOrNull(1).orEmpty().length > 12 || parts.getOrNull(2).orEmpty().length > 512) return failure(INVALID_NAME)
 			if (nameInUse(parts[0], id)) return failure(NAME_ALREADY_USED)
-			changed(actor, team.copy(name = parts[0], shortName = parts.getOrElse(1) { team.shortName },
-				description = parts.getOrElse(2) { team.description }), "team/profile", input)
+			changed(
+				actor,
+				team.copy(
+					name = parts[0],
+					shortName = parts.getOrElse(1) { team.shortName },
+					description = parts.getOrElse(2) { team.description },
+				),
+				"team/profile",
+				input,
+			)
 		}
+
 		"admission" -> {
 			if (!leader) return failure(LEADER_REQUIRED)
 			val policy = args.first().enumOrNull<JoinPolicy>() ?: return failure(INVALID_ARGUMENT)
 			val visibility = args.getOrNull(1)?.enumOrNull<TeamVisibility>() ?: return failure(INVALID_ARGUMENT)
 			changed(actor, team.copy(joinPolicy = policy, visibility = visibility), "team/admission", input)
 		}
+
 		"members" -> if (member) show(roster.rows(id).map { TeamText.detail(it.playerId.toString(), TeamText.value(it.kind), TeamText.value(it.status)) }) else failure(ACCESS_DENIED)
-		"inbox" -> if (can(actor, team, "members/invite")) show(data.invitations.values.filter {
-			it.teamId == id && it.status == InvitationStatus.PENDING && it.expiresAt > now()
-		}) else failure(ACCESS_DENIED)
+
+		"inbox" -> if (can(actor, team, "members/invite")) {
+			show(
+				data.invitations.values.filter { (val teamId, val status, val expiresAt) ->
+					teamId == id && status == InvitationStatus.PENDING && expiresAt > now()
+				}.map { (val id, val playerId, val requestedKind) -> TeamText.invitation(id.toString(), playerId.toString(), TeamText.value(requestedKind)) },
+			)
+		} else {
+			failure(ACCESS_DENIED)
+		}
+
 		"audit" -> if (can(actor, team, "audit/view")) show(data.audits.asReversed().filter { it.subject == id.asString() }.take(20)) else failure(ACCESS_DENIED)
+
 		"research", "business" -> request(actor, team, action, input, requestId)
+
 		in organizationActions -> organization(actor, team, action, input)
-		in relationActions -> if (action == "rule" || action == "share") request(actor, team, action, input, requestId)
-			else relations(actor, team, action, input)
+
+		in relationActions -> if (action == "rule" || action == "share") {
+			request(actor, team, action, input, requestId)
+		} else {
+			relations(actor, team, action, input)
+		}
+
 		in reviewActions -> review(actor, team, action, args)
-		in accessActions -> if (action in listOf("revoke", "grants")) authorization(actor, team, action, input, requestId)
-			else request(actor, team, action, input, requestId)
+
+		in accessActions -> if (action in listOf("revoke", "grants")) {
+			authorization(actor, team, action, input, requestId)
+		} else {
+			request(actor, team, action, input, requestId)
+		}
+
 		in bindingActions -> bindings.act(server, actor, team, action, args)
+
 		else -> failure(UNKNOWN_OPERATION)
 	}
 }

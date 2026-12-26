@@ -4,7 +4,9 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
+
 import net.minecraft.server.level.ServerLevel
+
 import java.util.UUID
 
 internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offer", "acceptasset", "classify", "port")
@@ -77,8 +79,10 @@ object MachineAssets {
 		if (machine.ownerRef !is OwnerRef.Team) return true
 		val directory = TeamDirectory.get(level.server)
 		val row = directory.data.assets["$machines|${machine.assetInstanceId}"] ?: return false
-		return row.status == "PUBLIC" || row.status == "ACTIVE" &&
-			directory.data.teams[(row.owner as? OwnerRef.Team)?.teamId]?.status == TeamStatus.ACTIVE
+		return row.status == "PUBLIC" || (
+			row.status == "ACTIVE" &&
+				directory.data.teams[(row.owner as? OwnerRef.Team)?.teamId]?.status == TeamStatus.ACTIVE
+			)
 	}
 
 	private val publicActions = setOf(MachineAction.VIEW, MachineAction.RUN, MachineAction.CONFIGURE, MachineAction.BREAK)
@@ -128,7 +132,7 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 		val row = data.assets["$machines|${args[0]}"] ?: return failure(INVALID_ARGUMENT)
 		val receiver = data.offers[row.key] ?: return failure(CONFLICT)
 		val accepts = when (receiver) {
-			is OwnerRef.Team -> data.teams[receiver.teamId]?.let { it.status == TeamStatus.ACTIVE && it.leader.orElse(null) == actor } == true
+			is OwnerRef.Team -> data.teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
 			is OwnerRef.Player -> receiver.playerId == actor
 			else -> false
 		}
@@ -148,23 +152,28 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 	}
 	if (archived) {
 		if (team.memberKey(actor) !in data.archiveViewers || action != "dispose") return failure(ACCESS_DENIED)
-	} else if (!leader && !(action == "dispose" && can(actor, team, "asset/view"))) return failure(ACCESS_DENIED)
+	} else if (!leader && !(action == "dispose" && can(actor, team, "asset/view"))) {
+		return failure(ACCESS_DENIED)
+	}
 	if (action == "archive") return archive(actor, team)
 	val selected = selectAssets(team, args[0])
 	if (selected.isEmpty() || selected.any { it.provider != machines }) return failure(INVALID_ARGUMENT)
 	val option = args.getOrNull(1) ?: return failure(INVALID_ARGUMENT)
 	when (action) {
 		"port" -> return configurePorts(actor, team, selected, args)
+
 		"classify" -> {
 			if (!validName(option)) return failure(INVALID_NAME)
 			selected.forEach { data.categories[it.key] = option }
 		}
+
 		"plan" -> {
 			if (option !in listOf("FREEZE", "PUBLIC", "BEFORE", "TRANSFER", "CLEAR")) return failure(INVALID_ARGUMENT)
 			if (option != "CLEAR" && selected.any { it.key in data.assetPlans }) return failure(CONFLICT)
 			if (option == "TRANSFER" && selected.any { it.key !in data.offers }) return failure(CONFLICT)
 			selected.forEach { if (option == "CLEAR") data.assetPlans.remove(it.key) else data.assetPlans[it.key] = option }
 		}
+
 		"offer" -> {
 			val target = option.substringAfter(':').uuidOrNull() ?: return failure(INVALID_ARGUMENT)
 			val owner = when (option.substringBefore(':')) {
@@ -175,8 +184,9 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 			if (selected.any { it.key in data.offers || it.status != "ACTIVE" }) return failure(CONFLICT)
 			selected.forEach { data.offers[it.key] = owner }
 		}
+
 		"dispose" -> {
-			if (selected.any { it.status != "FROZEN" && it.status != "HELD" }) return failure(CONFLICT)
+			if (selected.any { (val status) -> status != "FROZEN" && status != "HELD" }) return failure(CONFLICT)
 			val status = when (option) {
 				"restore" -> if (archived) "HELD" else "ACTIVE"
 				"public" -> "PUBLIC"
@@ -185,6 +195,7 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 			}
 			selected.forEach { changeAsset(it, status) }
 		}
+
 		else -> return failure(UNKNOWN_OPERATION)
 	}
 	return changed(actor, team, "asset/$action", input)
@@ -193,8 +204,8 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 private fun TeamDirectory.archive(actor: UUID, team: TeamRecord): TeamResult<*> = with(data) {
 	val id = team.id
 	val current = selectAssets(team, "*")
-	if (groupLinks.values.any { it.parent == id && it.active }) return failure(CONFLICT)
-	if (current.any { assetPlans[it.key] == "BEFORE" || assetPlans[it.key] == "TRANSFER" && it.key !in offers }) return failure(CONFLICT)
+	if (groupLinks.values.any { (val parent, val active) -> parent == id && active }) return failure(CONFLICT)
+	if (current.any { assetPlans[it.key] == "BEFORE" || (assetPlans[it.key] == "TRANSFER" && it.key !in offers) }) return failure(CONFLICT)
 	val rows = roster.rows(id)
 	for (row in rows) {
 		if (can(row.playerId, team, "asset/view")) archiveViewers.add(team.memberKey(row.playerId))
@@ -218,7 +229,7 @@ private fun TeamDirectory.archive(actor: UUID, team: TeamRecord): TeamResult<*> 
 	invitations.replaceAll { _, invite ->
 		if (invite.teamId == id && invite.status == InvitationStatus.PENDING) invite.withStatus(InvitationStatus.REVOKED) else invite
 	}
-	groupLinks.values.removeIf { it.child == id || it.parent == id }
+	groupLinks.values.removeIf { (val child, val parent) -> child == id || parent == id }
 	allianceMembers.values.filter { it.teamId == id }.forEach { relations(actor, teams.getValue(id), "exit", it.alliance.toString()) }
 	grants.values.removeIf { it.teamId == id }
 	changed(actor, teams.getValue(id).copy(status = TeamStatus.ARCHIVED), "team/archive", "assets=${current.size}").also {

@@ -3,7 +3,9 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.TeamErrorCode
 import com.modularmc.gtpm.api.tooltip.TipSpec
 import com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE
+
 import com.modularmc.registrate.localization.MinecraftLocale
+
 import net.minecraft.network.chat.Component
 
 /** The same template supplies the data generator and both sides of the menu. */
@@ -231,13 +233,15 @@ object TeamText {
 
 	fun error(code: TeamErrorCode) = errors.getValue(code.name.lowercase()).component()
 	fun value(name: String): Component = values[name.lowercase()]?.component() ?: Component.literal(name)
-	fun value(entry: Enum<*>) = value(when (entry.name) {
-		"PRIMARY" -> "main"
-		"POSITION" -> "position_scope"
-		"PROJECT" -> "project_scope"
-		"TRANSFER" -> "asset_transfer"
-		else -> entry.name
-	})
+	fun value(entry: Enum<*>) = value(
+		when (entry.name) {
+			"PRIMARY" -> "main"
+			"POSITION" -> "position_scope"
+			"PROJECT" -> "project_scope"
+			"TRANSFER" -> "asset_transfer"
+			else -> entry.name
+		},
+	)
 }
 
 internal operator fun TipSpec.Template.invoke(vararg arguments: Any): Component = component(*arguments)

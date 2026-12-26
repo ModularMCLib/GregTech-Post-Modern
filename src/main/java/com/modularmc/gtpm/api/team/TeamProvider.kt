@@ -10,15 +10,7 @@ import java.util.UUID
 
 data class ExternalMember(val playerId: UUID, val role: String, val formal: Boolean)
 
-data class ExternalTeamSnapshot(
-	val provider: ResourceLocation,
-	val externalId: String,
-	val name: String,
-	val members: List<ExternalMember>,
-	val preferredLeader: Optional<UUID>,
-	val revision: Long,
-	val complete: Boolean = true,
-)
+data class ExternalTeamSnapshot(val provider: ResourceLocation, val externalId: String, val name: String, val members: List<ExternalMember>, val preferredLeader: Optional<UUID>, val revision: Long, val complete: Boolean = true)
 
 /**
  * Supplies a stable external team snapshot to GTPM.

@@ -3,7 +3,9 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
+
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import java.util.Optional
 import java.util.UUID
 
@@ -15,9 +17,16 @@ internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String,
 	val id = team.id
 	val leader = team.leader.orElse(null) == actor
 	val reviewer = canReview(actor, team)
-	if (action == "requests") return TeamResult.Success(data.approvals.values.filter {
-		it.teamId == id && (it.requesterId == actor || reviewer)
-	}.map { "${it.id} ${it.requestType} ${it.payload} ${it.status} ${data.execution[it.id]}" }, team.revision)
+	if (action == "requests") {
+		return TeamResult.Success(
+			data.approvals.values.filter { (val teamId, val requesterId) ->
+				teamId == id && (requesterId == actor || reviewer)
+			}.map { (val id, val requestType, val payload, val status) ->
+				TeamText.detail(id.toString(), TeamText.item(requestType.toString(), payload), TeamText.item(TeamText.value(status), data.execution[id]?.let(TeamText::value) ?: ""))
+			},
+			team.revision,
+		)
+	}
 	if (action == "quorum") {
 		if (!leader) return failure(LEADER_REQUIRED)
 		val count = args[0].toIntOrNull()?.takeIf { it in 1..16 } ?: return failure(INVALID_ARGUMENT)
@@ -38,7 +47,9 @@ internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String,
 	val request = data.approvals[key]?.takeIf { it.teamId == id } ?: return failure(INVALID_ARGUMENT)
 	if (action == "cancel") {
 		if (request.requesterId != actor) return failure(ACCESS_DENIED)
-	} else if (!reviewer || actor == request.requesterId) return failure(ACCESS_DENIED)
+	} else if (!reviewer || actor == request.requesterId) {
+		return failure(ACCESS_DENIED)
+	}
 	if (request.status != ApprovalStatus.PENDING) return TeamResult.Success(request.status, team.revision)
 	val voters = data.votes.getOrPut(key) { ObjectOpenHashSet() }
 	val status = when {
@@ -57,8 +68,7 @@ internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String,
 	return TeamResult.Success(status, team.revision)
 }
 
-internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord) =
-	roster.active(actor, team.id) != null && (team.memberKey(actor) in data.reviewers || can(actor, team, "approval/review"))
+internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord) = roster.active(actor, team.id) != null && (team.memberKey(actor) in data.reviewers || can(actor, team, "approval/review"))
 
 internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String, payload: String, key: UUID): TeamResult<*> {
 	if (team.leader.orElse(null) != actor) return failure(LEADER_REQUIRED)
@@ -68,17 +78,32 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 	val rule = rule(team.id, type)
 	if (rule == Rule.DENY) return failure(ACCESS_DENIED)
 	val existing = data.approvals.values.firstOrNull {
-		it.id == key || (it.teamId == team.id && it.requesterId == actor && it.requestType == type && it.payload == payload &&
-			it.expectedRevision == team.revision && it.status == ApprovalStatus.PENDING && it.createdAt + 7 * 86400000L > now())
+		it.id == key || (
+			it.teamId == team.id && it.requesterId == actor && it.requestType == type && it.payload == payload &&
+				it.expectedRevision == team.revision && it.status == ApprovalStatus.PENDING && it.createdAt + 7 * 86400000L > now()
+			)
 	}
-	if (existing != null) return if (existing.requesterId == actor && existing.teamId == team.id && existing.requestType == type &&
-		existing.payload == payload) TeamResult.Success(existing.id, team.revision) else failure(CONFLICT)
+	if (existing != null) {
+		return if (existing.requesterId == actor && existing.teamId == team.id && existing.requestType == type &&
+			existing.payload == payload
+		) {
+			TeamResult.Success(existing.id, team.revision)
+		} else {
+			failure(CONFLICT)
+		}
+	}
 	val solo = roster.rows(team.id).size == 1
 	if (rule == Rule.ALLOW || (solo && rule != Rule.REVIEW)) {
 		val response = executeOperation(actor, team, action, payload, key)
 		if (response is TeamResult.Success) data.completed[key] = identity
-		audit(actor, team.id.asString(), "approval/direct", "$key $action solo=$solo", team.revision,
-			if (response is TeamResult.Success) "APPLIED" else "FAILED")
+		audit(
+			actor,
+			team.id.asString(),
+			"approval/direct",
+			"$key $action solo=$solo",
+			team.revision,
+			if (response is TeamResult.Success) "APPLIED" else "FAILED",
+		)
 		return response
 	}
 	val time = now()
@@ -120,11 +145,10 @@ internal fun TeamDirectory.recoverRequests() {
 	}
 }
 
-private fun TeamDirectory.executeOperation(actor: UUID, team: TeamRecord, action: String, input: String, id: UUID): TeamResult<*> =
-	when (action) {
-		"research", "business" -> operation(actor, team, action, input, id)
-		in assetActions -> assetAction(actor, team, action, input)
-		in relationActions -> relations(actor, team, action, input)
-		in accessActions -> authorization(actor, team, action, input, id)
-		else -> failure(UNKNOWN_OPERATION)
-	}
+private fun TeamDirectory.executeOperation(actor: UUID, team: TeamRecord, action: String, input: String, id: UUID): TeamResult<*> = when (action) {
+	"research", "business" -> operation(actor, team, action, input, id)
+	in assetActions -> assetAction(actor, team, action, input)
+	in relationActions -> relations(actor, team, action, input)
+	in accessActions -> authorization(actor, team, action, input, id)
+	else -> failure(UNKNOWN_OPERATION)
+}

@@ -3,8 +3,11 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import net.minecraft.resources.ResourceLocation
+
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import java.util.UUID
 
 internal fun TeamDirectory.readableResearch(actor: UUID): Set<OwnerRef> = with(data) {
@@ -19,9 +22,11 @@ internal fun TeamDirectory.readableResearch(actor: UUID): Set<OwnerRef> = with(d
 		if (!can(actor, team, "research/read", target?.toString().orEmpty())) continue
 		val include = when (mode) {
 			ResearchSharing.MEMBERS, ResearchSharing.PARTICIPANTS -> true
-			ResearchSharing.POSITION -> target != null && assignments.values.any {
-				it.teamId == id && it.playerId == actor && it.active && it.positionId.orElse(null) == target
+
+			ResearchSharing.POSITION -> target != null && assignments.values.any { (val teamId, val playerId, val active, val positionId) ->
+				teamId == id && playerId == actor && active && positionId.orElse(null) == target
 			}
+
 			ResearchSharing.PROJECT -> target != null && projects[target] == id && actor in participants[target].orEmpty()
 		}
 		if (include) result.add(OwnerRef.Team(id))
@@ -79,7 +84,7 @@ internal fun TeamDirectory.operation(actor: UUID, team: TeamRecord, action: Stri
 }
 
 internal fun TeamDirectory.archiveConsumers(team: TeamId) {
-	for ((id, consumer) in TeamExtensions.consumers) {
+	for ([id, consumer] in TeamExtensions.consumers) {
 		val job = UUID.randomUUID()
 		data.archiveJobs[job] = team
 		data.jobPolicies[job] = consumer.policy
@@ -89,7 +94,7 @@ internal fun TeamDirectory.archiveConsumers(team: TeamId) {
 }
 
 internal fun TeamDirectory.finishArchiveJobs() {
-	for ((job, team) in data.archiveJobs.toMap()) {
+	for ([job, team] in data.archiveJobs.toMap()) {
 		if (job in data.jobResults) continue
 		val provider = data.jobProviders.getValue(job)
 		val handler = TeamExtensions.consumers[provider] ?: continue
@@ -104,7 +109,13 @@ internal fun TeamDirectory.finishArchiveJobs() {
 			is TeamResult.Success -> result.value.take(512)
 			is TeamResult.Failure -> result.code.name
 		}
-		audit(UUID(0, 0), team.asString(), "archive/business", "$job $provider $policy ${data.jobResults[job]}",
-			data.teams.getValue(team).revision, if (result is TeamResult.Success) "APPLIED" else "FAILED")
+		audit(
+			UUID(0, 0),
+			team.asString(),
+			"archive/business",
+			"$job $provider $policy ${data.jobResults[job]}",
+			data.teams.getValue(team).revision,
+			if (result is TeamResult.Success) "APPLIED" else "FAILED",
+		)
 	}
 }

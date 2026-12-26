@@ -2,8 +2,11 @@ package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import net.minecraft.resources.ResourceLocation
+
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import java.util.UUID
 
 internal val relationActions = setOf("parent", "attach", "detach", "rule", "alliance", "sign", "admit", "exit", "share", "relations")
@@ -31,10 +34,12 @@ internal fun TeamDirectory.shares(team: TeamId, actor: UUID, permission: Resourc
 
 internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: String, input: String): TeamResult<*> = with(data) {
 	val id = team.id
-	if (action == "relations" && roster.active(actor, id) != null) return TeamResult.Success(
-		groupLinks.values.filter { it.parent == id || it.child == id } + allianceMembers.values.filter { it.teamId == id || alliances[it.alliance] == id },
-		team.revision,
-	)
+	if (action == "relations" && roster.active(actor, id) != null) {
+		return TeamResult.Success(
+			groupLinks.values.filter { (val parent, val child) -> parent == id || child == id } + allianceMembers.values.filter { (val teamId, val alliance) -> teamId == id || alliances[alliance] == id },
+			team.revision,
+		)
+	}
 	if (team.leader.orElse(null) != actor) return failure(LEADER_REQUIRED)
 	val args = input.split(' ')
 	val first = args[0]
@@ -45,38 +50,47 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 	when (action) {
 		"parent" -> {
 			if (other == null || teams[other]?.let { it.status == TeamStatus.ACTIVE && visible(actor, it) } != true || id in ancestry(other)) return failure(CONFLICT)
-			groupLinks.values.removeIf { it.child == id && !it.active }
+			groupLinks.values.removeIf { (val child, val active) -> child == id && !active }
 			val link = GroupLink(UUID.randomUUID(), other, id, false, team.revision + 1)
 			groupLinks[link.id] = link
 		}
+
 		"attach" -> {
-			val pending = groupLinks.values.singleOrNull { !it.active && it.parent == id && it.child == other } ?: return failure(INVALID_ARGUMENT)
+			val pending = groupLinks.values.singleOrNull { (val active, val parent, val child) -> !active && parent == id && child == other } ?: return failure(INVALID_ARGUMENT)
 			if (pending.child in ancestry(id) || teams[pending.child]?.revision != pending.revision ||
-				teams[pending.child]?.status != TeamStatus.ACTIVE) return failure(STALE_REVISION)
+				teams[pending.child]?.status != TeamStatus.ACTIVE
+			) {
+				return failure(STALE_REVISION)
+			}
 			groupLinks.values.removeIf { it.child == pending.child }
 			groupLinks[pending.id] = pending.copy(active = true, revision = pending.revision + 1)
 			changed(actor, teams.getValue(pending.child), "group/attach", id.asString())
 		}
+
 		"detach" -> {
-			val link = groupLinks.values.firstOrNull { (it.child == id && it.parent == other) || (it.parent == id && it.child == other) }
+			val link = groupLinks.values.firstOrNull { (val parent, val child) -> (child == id && parent == other) || (parent == id && child == other) }
 				?: return failure(INVALID_ARGUMENT)
 			groupLinks.remove(link.id)
 			changed(actor, teams.getValue(other!!), "group/detach", id.asString())
 		}
+
 		"rule" -> {
 			val mode = second?.enumOrNull<Rule>() ?: return failure(INVALID_ARGUMENT)
 			val path = "${id.asString()}|$key"
 			if (mode == Rule.INHERIT) rules.remove(path) else rules[path] = mode
 		}
+
 		"alliance" -> {
 			if (alliances.putIfAbsent(key, id) != null) return failure(CONFLICT)
 			number("ALN", key)
 			allianceMembers[memberKey] = AllianceMember(key, id, true, 1)
 		}
+
 		"sign" -> {
 			if (key !in alliances || allianceMembers[memberKey]?.active == true) return failure(CONFLICT)
 			allianceMembers[memberKey] = AllianceMember(key, id, false, team.revision + 1)
 		}
+
 		"admit" -> {
 			if (alliances[key] != id) return failure(ACCESS_DENIED)
 			val target = second?.uuidOrNull()?.let(TeamId::nativeTeam) ?: return failure(INVALID_ARGUMENT)
@@ -87,19 +101,23 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 			allianceMembers[path] = entry.copy(active = true, revision = entry.revision + 1)
 			changed(actor, accepting, "alliance/admit", first)
 		}
+
 		"exit" -> {
 			if (memberKey !in allianceMembers) return failure(INVALID_ARGUMENT)
 			if (alliances[key] == id) {
-				val successor = allianceMembers.values.firstOrNull { it.alliance == key && it.teamId != id && it.active }
+				val successor = allianceMembers.values.firstOrNull { (val alliance, val teamId, val active) -> alliance == key && teamId != id && active }
 				if (successor == null) {
 					alliances.remove(key)
 					codes.remove("ALN|$key")
 					allianceMembers.values.removeIf { it.alliance == key }
-				} else alliances[key] = successor.teamId
+				} else {
+					alliances[key] = successor.teamId
+				}
 			}
 			allianceMembers.remove(memberKey)
 			shares.removeIf { it.startsWith("$memberKey|") }
 		}
+
 		"share" -> {
 			if (allianceMembers[memberKey]?.active != true || args.size != 4 || args[2].isBlank()) return failure(INVALID_ARGUMENT)
 			val permission = ResourceLocation.tryParse(args[1]) ?: return failure(INVALID_ARGUMENT)
@@ -111,6 +129,7 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 				else -> return failure(INVALID_ARGUMENT)
 			}
 		}
+
 		else -> return failure(UNKNOWN_OPERATION)
 	}
 	changed(actor, team, "relations/$action", input)

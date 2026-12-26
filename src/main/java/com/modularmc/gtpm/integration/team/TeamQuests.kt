@@ -9,11 +9,14 @@ import com.modularmc.gtpm.common.team.TeamDirectory
 import com.modularmc.gtpm.common.team.can
 import com.modularmc.gtpm.common.team.key
 import com.modularmc.gtpm.common.team.uuidOrNull
+
+import net.minecraft.server.level.ServerLevel
+
 import dev.ftb.mods.ftbquests.api.FTBQuestsAPI
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI
 import earth.terrarium.heracles.common.handlers.progress.QuestProgressHandler
 import earth.terrarium.heracles.common.handlers.quests.QuestHandler
-import net.minecraft.server.level.ServerLevel
+
 import java.util.UUID
 
 /** Null is unavailable. RecipeCondition.check must never invert unavailable progress into success. */

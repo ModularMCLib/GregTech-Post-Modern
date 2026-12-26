@@ -141,8 +141,7 @@ object ExternalTeams {
 		}
 	}
 
-	private fun MinecraftServer.isRealMember(playerId: UUID) =
-		playerId != Util.NIL_UUID && playerList.getPlayer(playerId) !is FakePlayer
+	private fun MinecraftServer.isRealMember(playerId: UUID) = playerId != Util.NIL_UUID && playerList.getPlayer(playerId) !is FakePlayer
 
 	private fun String.toTeamId(): UUID? {
 		if (length != 36) return null

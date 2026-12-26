@@ -2,8 +2,10 @@ package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
+
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import java.util.Optional
 import java.util.UUID
 
@@ -13,7 +15,9 @@ internal class Roster(private val data: TeamSavedData, isolated: Set<TeamId>) {
 	private val teams = Object2ObjectOpenHashMap<TeamId, ObjectOpenHashSet<UUID>>()
 
 	init {
-		data.memberships.values.filter { (val teamId, val status) -> status != MembershipStatus.ENDED && teamId !in isolated && data.teams[teamId]?.status == TeamStatus.ACTIVE }.forEach(::index)
+		data.memberships.values.filter { (val teamId, val status) ->
+			status != MembershipStatus.ENDED && teamId !in isolated && data.teams[teamId]?.status == TeamStatus.ACTIVE
+		}.forEach(::index)
 	}
 
 	private fun index(row: MembershipRecord) {
@@ -84,9 +88,7 @@ internal fun TeamDirectory.create(actor: UUID, name: String): TeamResult<TeamRec
 	return changed(actor, team, "team/create", name)
 }
 
-internal fun TeamDirectory.applyOrInvite(
-	actor: UUID, team: TeamRecord, player: UUID, kind: MembershipKind,
-): TeamResult<*> {
+internal fun TeamDirectory.applyOrInvite(actor: UUID, team: TeamRecord, player: UUID, kind: MembershipKind): TeamResult<*> {
 	val applying = player == actor
 	if (team.joinPolicy == JoinPolicy.CLOSED || (applying && team.joinPolicy == JoinPolicy.INVITE_ONLY)) return failure(ACCESS_DENIED)
 	if (!applying && !can(actor, team, "members/invite")) return failure(ACCESS_DENIED)
@@ -95,7 +97,7 @@ internal fun TeamDirectory.applyOrInvite(
 	if (applying && kind == MembershipKind.PRIMARY && roster.primary(player) != null) return failure(PRIMARY_ALREADY_ASSIGNED)
 	if (applying && team.joinPolicy == JoinPolicy.OPEN) return admit(actor, team, player, kind)
 	val previous = data.invitations.values.firstOrNull { (val teamId, val playerId, val inviterId, val expiresAt, val status) ->
-        teamId == team.id && playerId == player && (playerId == inviterId) == applying &&
+		teamId == team.id && playerId == player && (playerId == inviterId) == applying &&
 			status == InvitationStatus.PENDING && expiresAt > now()
 	}
 	if (previous != null) return if (previous.requestedKind == kind) TeamResult.Success(previous.id, team.revision) else failure(ALREADY_MEMBER)
@@ -122,7 +124,8 @@ internal fun TeamDirectory.answer(actor: UUID, id: UUID, accept: Boolean): TeamR
 		return changed(actor, team, if (withdraw) "member/revoke" else "member/decline", id.toString())
 	}
 	if (team.status != TeamStatus.ACTIVE || team.joinPolicy == JoinPolicy.CLOSED ||
-		(application && team.joinPolicy == JoinPolicy.INVITE_ONLY) || (!application && !can(row.inviterId, team, "members/invite"))) {
+		(application && team.joinPolicy == JoinPolicy.INVITE_ONLY) || (!application && !can(row.inviterId, team, "members/invite"))
+	) {
 		return failure(ACCESS_DENIED)
 	}
 	return admit(actor, team, row.playerId, row.requestedKind).also {

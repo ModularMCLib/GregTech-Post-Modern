@@ -2,8 +2,10 @@ package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
+
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
 import java.util.UUID
 
 /** Invalid rows stay on disk for repair. Never pick a winner based on map traversal order. */
@@ -12,7 +14,7 @@ internal fun TeamSavedData.quarantine(): Set<TeamId> {
 	val primary = Object2ObjectOpenHashMap<UUID, TeamId>()
 	val membership = ObjectOpenHashSet<Pair<TeamId, UUID>>()
 	val leaders = ObjectOpenHashSet<TeamId>()
-	for ((key, row) in memberships) {
+	for ([key, row] in memberships) {
 		if (row.status == MembershipStatus.ENDED) continue
 		val team = teams[row.teamId]
 		if (key != row.id || team == null || !membership.add(row.teamId to row.playerId)) invalid.add(row.teamId)
@@ -23,14 +25,17 @@ internal fun TeamSavedData.quarantine(): Set<TeamId> {
 				invalid.add(row.teamId)
 			}
 			if (team?.leader?.orElse(null) == row.playerId && row.status == MembershipStatus.ACTIVE &&
-				row.source == TeamId.NATIVE_PROVIDER) leaders.add(row.teamId)
+				row.source == TeamId.NATIVE_PROVIDER
+			) {
+				leaders.add(row.teamId)
+			}
 		}
 	}
-	for ((key, team) in teams) {
-		if (team.id != key || team.status == TeamStatus.ACTIVE && key !in leaders) invalid.add(key)
+	for ([key, team] in teams) {
+		if (team.id != key || (team.status == TeamStatus.ACTIVE && key !in leaders)) invalid.add(key)
 	}
 	val bound = ObjectOpenHashSet<TeamId>()
-	for ((key, link) in externalBindings) {
+	for ([key, link] in externalBindings) {
 		if (link.status != ExternalBindingStatus.UNBOUND && (key != link.key || !bound.add(link.teamId) || link.teamId !in teams)) invalid.add(link.teamId)
 	}
 	val parents = Object2ObjectOpenHashMap<TeamId, TeamId>()

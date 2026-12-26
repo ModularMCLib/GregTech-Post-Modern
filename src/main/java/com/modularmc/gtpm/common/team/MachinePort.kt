@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import com.modularmc.gtpm.config.GTPMConfigHolder
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.item.ItemStack
@@ -16,12 +16,18 @@ import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.capability.IFluidHandler
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction
 import net.neoforged.neoforge.items.IItemHandler
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+
 import java.util.UUID
 
 internal fun TeamDirectory.configurePorts(actor: UUID, team: TeamRecord, selected: List<AssetSummary>, args: List<String>): TeamResult<*> {
-	if (args.size != 5 || args[1] !in listOf("any", "unsided") && Direction.byName(args[1]) == null ||
+	if (args.size != 5 || (args[1] !in listOf("any", "unsided") && Direction.byName(args[1]) == null) ||
 		args[2] !in listOf("item", "fluid", "energy", "laser") || args[3] !in listOf("in", "out") ||
-		args[4] !in listOf("inherit", "allow", "deny")) return failure(INVALID_ARGUMENT)
+		args[4] !in listOf("inherit", "allow", "deny")
+	) {
+		return failure(INVALID_ARGUMENT)
+	}
 	for (asset in selected) {
 		val rules = data.portRules.getOrPut(asset.key) { Object2ObjectOpenHashMap() }
 		val key = "${args[1]}|${args[2]}|${args[3]}"
@@ -67,24 +73,18 @@ class MachinePort(private val machine: MetaMachine, side: Direction?, medium: St
 
 	fun items(source: IItemHandler?): IItemHandler? = source?.let { handler ->
 		object : IItemHandler by handler {
-			override fun insertItem(slot: Int, stack: ItemStack, simulate: Boolean) =
-				if (permits(true)) handler.insertItem(slot, stack, simulate) else stack
-			override fun extractItem(slot: Int, amount: Int, simulate: Boolean) =
-				if (permits(false)) handler.extractItem(slot, amount, simulate) else ItemStack.EMPTY
-			override fun getStackInSlot(slot: Int): ItemStack =
-				if (permits(false) || permits(true)) handler.getStackInSlot(slot).copy() else ItemStack.EMPTY
+			override fun insertItem(slot: Int, stack: ItemStack, simulate: Boolean) = if (permits(true)) handler.insertItem(slot, stack, simulate) else stack
+			override fun extractItem(slot: Int, amount: Int, simulate: Boolean) = if (permits(false)) handler.extractItem(slot, amount, simulate) else ItemStack.EMPTY
+			override fun getStackInSlot(slot: Int): ItemStack = if (permits(false) || permits(true)) handler.getStackInSlot(slot).copy() else ItemStack.EMPTY
 		}
 	}
 
 	fun fluids(source: IFluidHandler?): IFluidHandler? = source?.let { handler ->
 		object : IFluidHandler by handler {
 			override fun fill(resource: FluidStack, action: FluidAction) = if (permits(true)) handler.fill(resource, action) else 0
-			override fun drain(resource: FluidStack, action: FluidAction): FluidStack =
-				if (permits(false)) handler.drain(resource, action) else FluidStack.EMPTY
-			override fun drain(maxDrain: Int, action: FluidAction): FluidStack =
-				if (permits(false)) handler.drain(maxDrain, action) else FluidStack.EMPTY
-			override fun getFluidInTank(tank: Int): FluidStack =
-				if (permits(false) || permits(true)) handler.getFluidInTank(tank).copy() else FluidStack.EMPTY
+			override fun drain(resource: FluidStack, action: FluidAction): FluidStack = if (permits(false)) handler.drain(resource, action) else FluidStack.EMPTY
+			override fun drain(maxDrain: Int, action: FluidAction): FluidStack = if (permits(false)) handler.drain(maxDrain, action) else FluidStack.EMPTY
+			override fun getFluidInTank(tank: Int): FluidStack = if (permits(false) || permits(true)) handler.getFluidInTank(tank).copy() else FluidStack.EMPTY
 		}
 	}
 
@@ -98,8 +98,7 @@ class MachinePort(private val machine: MetaMachine, side: Direction?, medium: St
 	fun energy(source: IEnergyContainer): IEnergyContainer = object : IEnergyContainer by source {
 		override fun inputsEnergy(side: Direction?) = permits(true) && source.inputsEnergy(side)
 		override fun outputsEnergy(side: Direction?) = permits(false) && source.outputsEnergy(side)
-		override fun acceptEnergyFromNetwork(side: Direction?, voltage: Long, amperage: Long) =
-			if (permits(true)) source.acceptEnergyFromNetwork(side, voltage, amperage) else 0L
+		override fun acceptEnergyFromNetwork(side: Direction?, voltage: Long, amperage: Long) = if (permits(true)) source.acceptEnergyFromNetwork(side, voltage, amperage) else 0L
 		override fun changeEnergy(differenceAmount: Long) = if (permits(differenceAmount > 0)) source.changeEnergy(differenceAmount) else 0L
 		override fun addEnergy(energyToAdd: Long) = changeEnergy(energyToAdd)
 		override fun removeEnergy(energyToRemove: Long) = -changeEnergy(-energyToRemove)

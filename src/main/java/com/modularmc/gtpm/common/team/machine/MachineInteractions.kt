@@ -4,12 +4,10 @@ package com.modularmc.gtpm.common.team.machine
 
 import com.modularmc.gtpm.api.block.MetaMachineBlock
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper
-import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
-import com.modularmc.gtpm.common.machine.electric.ConverterMachine
-import com.modularmc.gtpm.common.machine.multiblock.part.DiodePartMachine
 import com.modularmc.gtpm.api.gui.factory.CoverUIHolder
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
 import com.modularmc.gtpm.api.item.tool.GTToolType
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
@@ -18,23 +16,24 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.common.cover.WirelessTransmitterCover
 import com.modularmc.gtpm.common.data.GTDataComponents
+import com.modularmc.gtpm.common.machine.electric.ConverterMachine
 import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup
+import com.modularmc.gtpm.common.machine.multiblock.part.DiodePartMachine
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 import com.modularmc.gtpm.common.machine.storage.CreativeTankMachine
 import com.modularmc.gtpm.common.machine.storage.QuantumChestMachine
 import com.modularmc.gtpm.utils.ExtendedUseOnContext
-
-import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
-import net.minecraft.world.item.ItemStack
 import net.neoforged.neoforge.fluids.capability.IFluidHandler
 import net.neoforged.neoforge.items.IItemHandler
+
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 
 /** Recheck the current server instance. A missing owner is never a public machine, including for old saves. */
 fun allowed(player: Player, machine: MetaMachine, action: MachineAction): Boolean {
@@ -80,8 +79,7 @@ fun canUseMachine(player: Player, machine: MetaMachine, context: ExtendedUseOnCo
 	return canExchange(player, machine)
 }
 
-private fun canExchange(player: Player, machine: MetaMachine) =
-	allowed(player, machine, MachineAction.INSERT) && allowed(player, machine, MachineAction.EXTRACT)
+private fun canExchange(player: Player, machine: MetaMachine) = allowed(player, machine, MachineAction.INSERT) && allowed(player, machine, MachineAction.EXTRACT)
 
 fun canBuild(player: Player, machine: MetaMachine, mode: StructureOperation): Boolean = when (mode) {
 	StructureOperation.BUILD -> MachineOwner.canPlace(player) && allowed(player, machine, MachineAction.PLACE)
@@ -112,21 +110,21 @@ fun canUseMenu(player: ServerPlayer, action: MachineAction): Boolean {
 			inReach(player, holder.pos) && player.level().getBlockEntity(holder.pos) === machine &&
 				allowed(player, machine, action) && (machine !is CentralMonitorMachine || canViewTargets(player, machine))
 		}
+
 		is CoverUIHolder -> canUseCover(player, holder, action)
+
 		else -> true
 	}
 }
 
 fun canExchangeSlots(player: Player): Boolean = player !is ServerPlayer ||
-	canUseMenu(player, MachineAction.INSERT) && canUseMenu(player, MachineAction.EXTRACT)
+	(canUseMenu(player, MachineAction.INSERT) && canUseMenu(player, MachineAction.EXTRACT))
 
-private fun inReach(player: ServerPlayer, pos: BlockPos): Boolean =
-	!player.isSpectator && player.level().isLoaded(pos) && player.canInteractWithBlock(pos, 0.0)
+private fun inReach(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.level().isLoaded(pos) && player.canInteractWithBlock(pos, 0.0)
 
-private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean =
-	inReach(player, holder.interactionAnchor) && holder.cover != null &&
-		allowedAt(player, player.level(), holder.interactionAnchor, MachineAction.VIEW) &&
-		allowedAt(player, player.level(), holder.pos, action)
+private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean = inReach(player, holder.interactionAnchor) && holder.cover != null &&
+	allowedAt(player, player.level(), holder.interactionAnchor, MachineAction.VIEW) &&
+	allowedAt(player, player.level(), holder.pos, action)
 
 internal fun canChangeCoverFields(player: ServerPlayer): Boolean {
 	val cover = (player.containerMenu as? GTMachineUIContainerMenu)?.directionalCover ?: return false
@@ -171,22 +169,27 @@ internal fun canSendToBlock(player: ServerPlayer, pos: BlockPos, call: ManagedRP
 
 private fun canInvoke(player: ServerPlayer, machine: MetaMachine, name: String): Boolean = when (name) {
 	"openDirectionalCover", "requestChannels" -> allowed(player, machine, MachineAction.VIEW)
+
 	"setWorkingEnabled", "setPatternPaused", "requestStructureCheck" -> allowed(player, machine, MachineAction.RUN)
+
 	"clickQuantumChestImportSlot" -> allowed(player, machine, MachineAction.INSERT)
+
 	"exportQuantumChestItem", "pickupMEItemConfigStock", "refundMEPatternBufferContents" -> allowed(player, machine, MachineAction.EXTRACT)
+
 	"clickFluidHatchSlot", "clickFluidSlot", "clickSteamHatchFluidSlot", "clickPumpHatchFluidSlot",
 	"clickMultiblockTankFluidSlot", "clickSteamBoilerFluidSlot", "clickBufferFluidSlot", "clickPumpFluidSlot",
 	"clickQuantumTankFluidSlot", "clickMEPatternBufferShareTank", "clickSupplyCatalyst", "clickPatternItem",
-	"clickPatternFluid" -> canExchange(player, machine)
+	"clickPatternFluid",
+	-> canExchange(player, machine)
+
 	"removeDirectionalCover", "placeDirectionalCover" -> allowed(player, machine, MachineAction.CONFIGURE) && allowed(player, machine, MachineAction.EXTRACT)
+
 	else -> allowed(player, machine, MachineAction.CONFIGURE)
 }
 
-fun canViewTargets(player: Player, monitor: CentralMonitorMachine): Boolean =
-	player.level().isClientSide || monitor.monitorGroups.all { canViewGroup(player, monitor, it) }
+fun canViewTargets(player: Player, monitor: CentralMonitorMachine): Boolean = player.level().isClientSide || monitor.monitorGroups.all { canViewGroup(player, monitor, it) }
 
-fun canViewGroup(player: Player, monitor: CentralMonitorMachine, group: MonitorGroup): Boolean =
-	canViewTarget(player, monitor, group.targetRaw, group.dataSlot)
+fun canViewGroup(player: Player, monitor: CentralMonitorMachine, group: MonitorGroup): Boolean = canViewTarget(player, monitor, group.targetRaw, group.dataSlot)
 
 private fun canViewTarget(player: Player, monitor: CentralMonitorMachine, pos: BlockPos?, slot: Int): Boolean {
 	if (pos == null) return true
@@ -212,7 +215,9 @@ fun canEditGroup(sender: RPCSender, monitor: CentralMonitorMachine, positions: L
 	if (removing != null && positions.containsAll(removing.monitorPositions) &&
 		(!removing.itemStackHandler.getStackInSlot(0).isEmpty || removing.placeholderSlotsHandler.hasContents()) &&
 		!allowed(player, monitor, MachineAction.EXTRACT)
-	) return false
+	) {
+		return false
+	}
 	return positions.all { allowedAt(player, level, it, MachineAction.CONFIGURE) }
 }
 
