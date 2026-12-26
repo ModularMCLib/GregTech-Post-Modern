@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.gui.factory;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.common.team.terminal.TeamTerminal;
 import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
@@ -50,6 +51,7 @@ public final class UIRegistry {
         register(HELD_ITEM, HeldItemUIHolderContext::read);
         register(COVER, CoverUIHolder::read);
         GTUIEditorMenu.register();
+        TeamTerminal.register();
     }
 
     /** Registers a client decoder during common initialization, including optional integration boundaries. */

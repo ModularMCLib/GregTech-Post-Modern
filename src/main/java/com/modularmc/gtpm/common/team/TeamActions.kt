@@ -34,7 +34,8 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	val leader = team.leader.orElse(null) == actor
 	val member = roster.active(actor, id) != null
 	fun show(value: Any) = TeamResult.Success(value, revision)
-	if (action == "info") return show("${team.name} ${team.id.value} ${team.status} ${team.joinPolicy} ${team.description} #$revision")
+	if (action == "info") return show(TeamText.detail(TeamText.team(team.name, team.id.value.toString(), revision),
+		TeamText.item(TeamText.value(team.status), TeamText.value(team.joinPolicy)), team.description))
 	if (action == "assets" && (can(actor, team, "asset/view") || team.memberKey(actor) in data.archiveViewers)) {
 		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
 		return show(data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
@@ -74,7 +75,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 			val visibility = args.getOrNull(1)?.enumOrNull<TeamVisibility>() ?: return failure(INVALID_ARGUMENT)
 			changed(actor, team.copy(joinPolicy = policy, visibility = visibility), "team/admission", input)
 		}
-		"members" -> if (member) show(roster.rows(id).map { "${it.playerId} ${it.kind} ${it.status}" }) else failure(ACCESS_DENIED)
+		"members" -> if (member) show(roster.rows(id).map { TeamText.detail(it.playerId.toString(), TeamText.value(it.kind), TeamText.value(it.status)) }) else failure(ACCESS_DENIED)
 		"inbox" -> if (can(actor, team, "members/invite")) show(data.invitations.values.filter {
 			it.teamId == id && it.status == InvitationStatus.PENDING && it.expiresAt > now()
 		}) else failure(ACCESS_DENIED)

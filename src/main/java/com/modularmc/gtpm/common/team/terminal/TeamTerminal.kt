@@ -1,0 +1,235 @@
+package com.modularmc.gtpm.common.team.terminal
+
+import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
+import com.lowdragmc.lowdraglib2.gui.ui.UI
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.gui.GuiTextures
+import com.modularmc.gtpm.api.gui.UITemplate
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
+import com.modularmc.gtpm.api.gui.factory.UIRegistry
+import com.modularmc.gtpm.api.sync_system.SyncDataHolder
+import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
+import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
+import com.modularmc.gtpm.api.sync_system.managed.SyncMenu
+import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
+import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
+import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
+import com.modularmc.gtpm.api.team.*
+import com.modularmc.gtpm.common.team.*
+import com.modularmc.gtpm.common.network.packets.PacketRPCMenu
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.MenuProvider
+import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.entity.player.Player
+import java.util.UUID
+
+/** Each opening has its own filtered snapshot, delta cursor and RPC nonce. */
+class TeamTerminal private constructor(private val window: Int, private val viewer: Player) : IContainerUIHolder, ISyncManaged {
+	private val storage by lazy(LazyThreadSafetyMode.NONE) { SyncDataHolder(this) }
+	private var selected: TeamId? = null
+	private var tab = "teams"
+	private var offset = 0
+	private var options = emptyList<Row>()
+	private var lastSequence = -1L
+
+	@SyncToClient private var nonce = UUID.randomUUID()
+	@SyncToClient private var version = 0L
+	@SyncToClient private var title: Component = Component.empty()
+	@SyncToClient private var status: Component = Component.empty()
+	@SyncToClient private var work: Component = Component.empty()
+	@SyncToClient private val lines = ObjectArrayList<Component>()
+	@SyncToClient private val keys = ObjectArrayList<String>()
+	@SyncToClient private val choices = ObjectArrayList<String>()
+
+	override fun getSyncDataHolder() = storage
+	override fun getParentSyncObject(): ISyncManaged? = null
+	override fun createRPCPacket(data: ManagedRPC) = PacketRPCMenu(window, data)
+	override fun isStillValid(player: Player) = viewer === player && player.isAlive
+
+	private fun refresh(force: Boolean) {
+		val player = viewer as? ServerPlayer ?: return
+		val directory = TeamDirectory.get(player.server)
+		val data = directory.data
+		if (!force && data.sequence == lastSequence && player.tickCount % 20 != 0) return
+		lastSequence = data.sequence
+		val actor = player.uuid
+		val team = selected?.let { data.teams[it] }?.takeIf { directory.visible(actor, it) }
+		if (selected != null && team == null) {
+			selected = null
+			tab = "teams"
+			offset = 0
+			status = Component.empty()
+		}
+		val page = directory.page(actor, team, tab)
+		if (page == null) {
+			tab = "overview"
+			offset = 0
+			status = Component.empty()
+			refresh(true)
+			return
+		}
+		val context = directory.workContext(actor)
+		val current = (context.owner as? OwnerRef.Team)?.let { data.teams[it.teamId]?.name } ?: TeamText.personal()
+		work = TeamText.work(current)
+		offset = offset.coerceIn(0, ((page.rows.size - 1).coerceAtLeast(0) / SIZE) * SIZE)
+		val heading = TeamText.heading(team?.name ?: TeamText.title(), TeamText.pages.getValue(tab)(), offset / SIZE + 1, (page.rows.size + SIZE - 1).coerceAtLeast(SIZE) / SIZE)
+		val next = page.rows.drop(offset).take(SIZE)
+		val actions = page.actions
+		if (force || next != options || choices != actions || title != heading || version == 0L) {
+			title = heading
+			keys.clear()
+			next.mapTo(keys) { it.key }
+			options = next
+			lines.clear()
+			next.mapTo(lines) { it.label }
+			choices.clear()
+			choices.addAll(actions)
+			version++
+		}
+	}
+
+	@RPCMethod
+	fun navigate(sender: RPCSender, opening: UUID, expected: Long, event: String, argument: String) {
+		val player = sender.asPlayer() ?: return
+		if (player !== viewer || opening != nonce || expected != version || argument.length > 1024) return
+		val directory = TeamDirectory.get(player.server)
+		if (lastSequence != directory.data.sequence) {
+			status = TeamText.updated()
+			refresh(true)
+			return
+		}
+		when (event) {
+			"tab" -> {
+				if (argument !in pages) return
+				tab = argument
+				if (tab == "teams") selected = null
+				offset = 0
+				status = Component.empty()
+			}
+			"next" -> offset += SIZE
+			"previous" -> offset -= SIZE
+			"row" -> {
+				val row = options.getOrNull(argument.toIntOrNull() ?: return) ?: return
+				if (row.team != null) {
+					selected = row.team
+					tab = "overview"
+					offset = 0
+				}
+			}
+			else -> {
+				if (event !in choices) return
+				val actor = player.uuid
+				val result = when (event) {
+					"create" -> directory.create(actor, argument.trim())
+					"personal" -> directory.select(actor, OwnerRef.Player(actor), directory.workContext(actor).revision)
+					"represent" -> directory.select(actor, OwnerRef.Team(selected ?: return), directory.workContext(actor).revision)
+					"accept", "decline" -> directory.answer(actor, argument.uuidOrNull() ?: return, event == "accept")
+					else -> {
+						val id = selected ?: return
+						val team = directory.data.teams[id] ?: return
+						directory.act(player.server, actor, id, team.revision, event, argument)
+					}
+				}
+				status = when (result) {
+					is TeamResult.Failure -> TeamText.error(result.code)
+					is TeamResult.Success -> if (result.value is UUID) TeamText.registered(result.value.toString()) else TeamText.success(result.revision)
+				}
+			}
+		}
+		refresh(true)
+	}
+
+	override fun createUI(player: Player): ModularUI {
+		val root = UITemplate.setBounds(UIElement(), 0, 0, 318, 228)
+		root.style { it.backgroundTexture(GuiTextures.BACKGROUND) }
+		var input = ""
+		var action = 0
+		fun send(event: String, argument: String = "") {
+			if (player.level().isClientSide && version != 0L) rpcToServer("navigate", nonce, version, event, argument)
+		}
+		fun button(x: Int, y: Int, width: Int, caption: Component, click: () -> Unit): GTButtonElement {
+			val element = GTButtonElement(x, y, width, 15).setText(caption).setOnClick { click() }
+			root.addChild(element)
+			return element
+		}
+		fun label(x: Int, y: Int, width: Int) = GTLabelElement(x, y, width, 12).also { root.addChild(it) }
+		val heading = label(8, 6, 199)
+		val identity = label(209, 6, 100)
+		pages.forEachIndexed { i, page -> button(7, 22 + 16 * i, 62, TeamText.pages.getValue(page)()) { send("tab", page) } }
+		val field = GTTextFieldElement(72, 175, 238, 15)
+		field.setAnyString()
+		field.setTextResponder { input = it }
+		root.addChild(field)
+		val rows = List(SIZE) { i ->
+			button(72, 22 + 16 * i, 238, Component.empty()) {
+				input = keys.getOrNull(i) ?: return@button
+				field.setText(input, false)
+				send("row", i.toString())
+			}
+		}
+		button(72, 152, 28, Component.literal("<")) { send("previous") }
+		button(282, 152, 28, Component.literal(">")) { send("next") }
+		val hint = label(103, 154, 177)
+		button(72, 193, 20, Component.literal("<")) { action = (action - 1).mod(choices.size.coerceAtLeast(1)) }
+		val operation = label(96, 195, 123)
+		button(220, 193, 20, Component.literal(">")) { action = (action + 1).mod(choices.size.coerceAtLeast(1)) }
+		button(243, 193, 67, TeamText.confirm()) { choices.getOrNull(action)?.let { send(it, input) } }
+		val feedback = label(8, 210, 301)
+		var displayed = -1L
+		var lastAction = -1
+		root.addEventListener(UIEvents.TICK) {
+			if (displayed != version || lastAction != action) {
+				if (displayed != version) action = 0
+				lastAction = action
+				displayed = version
+				heading.setText(title)
+				identity.setText(work)
+				feedback.setText(status)
+				rows.forEachIndexed { i, row ->
+					val value = lines.getOrNull(i)
+					row.setVisible(value != null)
+					row.setText(value?.string?.take(36).orEmpty(), false)
+					row.style { it.tooltips(TeamText.item(value ?: Component.empty(), keys.getOrNull(i).orEmpty())) }
+				}
+				val choice = choices.getOrNull(action)
+				operation.setText(choice?.let(TeamText::value) ?: TeamText.readonly())
+				hint.setText((TeamText.hints[choice] ?: TeamText.hints.getValue("default"))())
+			}
+		}
+		return UIRegistry.createUI(UI.of(root), player)
+	}
+
+	private class Menu(id: Int, inventory: Inventory, val terminal: TeamTerminal) :
+		ModularUIContainerMenu(UIRegistry.MENU.get(), id, inventory, terminal), SyncMenu {
+		override fun getSyncManaged() = terminal
+		override fun broadcastChanges() {
+			super.broadcastChanges()
+			val player = inventory.player as? ServerPlayer ?: return
+			if (player.containerMenu !== this) return
+			terminal.refresh(false)
+			syncToPlayer(player, containerId)
+		}
+	}
+
+	companion object {
+		private const val SIZE = 8
+		private val ID = GTPM.id("team")
+		private val menuTitle = TeamText.title
+		@JvmStatic fun register() = UIRegistry.register(ID) { window, inventory, _ ->
+			Menu(window, inventory, TeamTerminal(window, inventory.player))
+		}
+
+		fun open(player: ServerPlayer) = UIRegistry.open(player, ID, object : MenuProvider {
+			override fun getDisplayName() = menuTitle()
+			override fun createMenu(id: Int, inventory: Inventory, player: Player) = Menu(id, inventory, TeamTerminal(id, player))
+		})
+	}
+}

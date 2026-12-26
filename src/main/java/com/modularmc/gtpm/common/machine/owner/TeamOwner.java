@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.machine.owner;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.team.TeamId;
 import com.modularmc.gtpm.common.team.TeamDirectory;
+import com.modularmc.gtpm.common.team.TeamText;
 
 import net.minecraft.network.chat.Component;
 
@@ -33,7 +34,7 @@ public final class TeamOwner extends MachineOwner {
 
     @Override
     public Component getTypeDisplayName() {
-        return Component.literal("GTPM Team");
+        return TeamText.INSTANCE.getType().component();
     }
 
     @Override
@@ -57,7 +58,7 @@ public final class TeamOwner extends MachineOwner {
     @Override
     public void displayInfo(List<Component> compList) {
         super.displayInfo(compList);
-        compList.add(Component.literal("Team ID: " + teamId.asString()));
+        compList.add(TeamText.INSTANCE.getOwner().component(teamId.asString()));
     }
 
     @Override

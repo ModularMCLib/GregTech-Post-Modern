@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.*
+import com.modularmc.gtpm.common.team.terminal.TeamTerminal
 import com.mojang.brigadier.arguments.StringArgumentType.greedyString
 import com.mojang.brigadier.arguments.StringArgumentType.getString
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
@@ -18,7 +19,8 @@ private typealias Context = CommandContext<CommandSourceStack>
 object TeamCommands {
 	@JvmStatic
 	fun attach(root: LiteralArgumentBuilder<CommandSourceStack>) {
-		val team = literal("team")
+		val team = literal("team").executes { if (TeamTerminal.open(it.source.playerOrException)) 1 else 0 }
+		team.then(literal("terminal").executes { if (TeamTerminal.open(it.source.playerOrException)) 1 else 0 })
 		team.then(literal("create").then(argument("name", greedyString()).executes { ctx ->
 			ctx.respond { actor -> create(actor, getString(ctx, "name").trim()) }
 		}))
@@ -26,11 +28,11 @@ object TeamCommands {
 			team.then(literal(query).executes { ctx ->
 				ctx.respond { actor ->
 					val values = when (query) {
-						"list" -> memberships(actor).map { "${it.kind} ${data.teams[it.teamId]?.name} ${it.teamId.value}" }
+						"list" -> memberships(actor).map { TeamText.detail(TeamText.value(it.kind), data.teams[it.teamId]?.name.orEmpty(), it.teamId.value.toString()) }
 						"invitations" -> data.invitations.values.filter {
 							it.playerId == actor && it.status == InvitationStatus.PENDING && it.expiresAt > now()
-						}.map { "${it.id} ${it.teamId.value} ${it.requestedKind}" }
-						else -> data.teams.values.filter { visible(actor, it) }.map { "${it.name} ${it.id.value}" }
+						}.map { TeamText.detail(it.id.toString(), it.teamId.value.toString(), TeamText.value(it.requestedKind)) }
+						else -> data.teams.values.filter { visible(actor, it) }.map { TeamText.item(it.name, it.id.value.toString()) }
 					}
 					TeamResult.Success(values.take(50), data.sequence)
 				}
@@ -70,13 +72,26 @@ object TeamCommands {
 		val result = TeamDirectory.get(source.server).block(source.playerOrException.uuid)
 		return when (result) {
 			is TeamResult.Success -> {
-				val value = result.value
-				val message = if (value is TeamRecord) "${value.name} ${value.id.value} #${result.revision}" else value.toString()
-				source.sendSuccess({ Component.literal(message.take(4096)) }, false)
+				val message = when (val value = result.value) {
+					is TeamRecord -> TeamText.team(value.name, value.id.value.toString(), result.revision)
+					is MembershipRecord -> TeamText.member(TeamText.value(value.kind), value.teamId.value.toString())
+					is UUID -> TeamText.registered(value.toString())
+					is Component -> value
+					is Enum<*> -> TeamText.value(value)
+					is List<*> -> if (value.isEmpty()) TeamText.empty() else Component.empty().also { out ->
+						value.take(32).forEachIndexed { i, entry ->
+							if (i > 0) out.append("\n")
+							out.append(entry as? Component ?: Component.literal(entry.toString().take(320)))
+						}
+					}
+					is String -> Component.literal(value.take(4096))
+					else -> TeamText.success(result.revision)
+				}
+				source.sendSuccess({ message }, false)
 				1
 			}
 			is TeamResult.Failure -> {
-				source.sendFailure(Component.literal(result.detail))
+				source.sendFailure(TeamText.error(result.code))
 				0
 			}
 		}

@@ -1,0 +1,132 @@
+package com.modularmc.gtpm.common.team.terminal
+
+import com.modularmc.gtpm.api.team.*
+import com.modularmc.gtpm.common.team.*
+import com.modularmc.gtpm.common.team.TeamText.value
+import net.minecraft.network.chat.Component
+import java.util.UUID
+
+internal val pages = TeamText.pages.keys
+
+internal data class Row(val key: String, val label: Component, val team: TeamId? = null)
+internal data class Page(val rows: List<Row>, val actions: List<String>)
+
+/** Only visible rows leave the server. Selecting a directory entry never selects a work identity. */
+internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Page? = with(data) {
+	if (tab == "teams" || team == null && tab == "overview") {
+		val rows = teams.values.filter { visible(actor, it) }.sortedBy { it.name }.map {
+			Row(it.id.value.toString(), TeamText.item(it.name, value(roster.active(actor, it.id)?.kind ?: it.status)), it.id)
+		}
+		return Page(rows, listOf("create", "personal"))
+	}
+	if (team == null) return null
+	val id = team.id
+	val leader = team.leader.orElse(null) == actor
+	val member = roster.active(actor, id)
+	val archived = team.status == TeamStatus.ARCHIVED
+	val manager = can(actor, team, "organization/manage")
+	val reviewer = canReview(actor, team)
+	val viewAssets = can(actor, team, "asset/view") || team.memberKey(actor) in archiveViewers
+	val actions = mutableListOf<String>()
+	val rows = buildList {
+		fun row(key: Any, label: Component) { add(Row(key.toString(), label)) }
+		fun row(key: Any, label: String) = row(key, Component.literal(label.take(256)))
+		when (tab) {
+			"overview" -> {
+				row(id.value, TeamText.status(team.name, value(team.status), team.revision))
+				row(id.value, "${team.shortName}  ${team.description}")
+				row(id.value, TeamText.item(value(team.joinPolicy), value(team.visibility)))
+				if (member != null) {
+					row(actor, value(member.kind))
+					if (can(actor, team, "machine/place")) actions.add("represent")
+					actions.add("personal")
+					if (!leader) actions.add("leave")
+				} else if (!archived && team.joinPolicy in listOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL)) actions.addAll(listOf("primary", "join"))
+				if (leader && !archived) actions.addAll(listOf("profile", "admission"))
+			}
+			"people" -> {
+				if (member != null) roster.rows(id).forEach {
+					row(it.playerId, TeamText.detail(value(it.kind), value(it.status), it.playerId.toString()))
+				}
+				val invite = can(actor, team, "members/invite")
+				invitations.values.filter { it.teamId == id && (it.playerId == actor || invite) &&
+					it.status == InvitationStatus.PENDING && it.expiresAt > now() }.forEach {
+					row(it.id, TeamText.invitation((if (it.inviterId == it.playerId) TeamText.application else TeamText.invited)(), value(it.requestedKind), it.playerId.toString()))
+				}
+				actions.addAll(listOf("accept", "decline"))
+				if (invite) actions.add("invite")
+				if (leader) actions.addAll(listOf("transfer", "remove", "ban", "unban"))
+			}
+			"tree" -> {
+				if (member == null) return null
+				fun children(parent: UUID?, depth: Int) {
+					for (dept in departments.values.filter { it.teamId == id && it.parentId.orElse(null) == parent }) {
+						row(dept.id, "  ".repeat(depth.coerceAtMost(10)) + "└ " + dept.name)
+						children(dept.id, depth + 1)
+					}
+				}
+				children(null, 0)
+				positions.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.position(it.name)) }
+				assignments.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.assignment(it.playerId.toString(), it.positionId.orElse(null)?.toString().orEmpty())) }
+				projects.filterValues { it == id }.keys.forEach { row(it, TeamText.project(projectNames[it].orEmpty())) }
+				if (manager) actions.addAll(organizationActions - "organization")
+			}
+			"roles" -> {
+				if (member == null) return null
+				MachineAction.entries.forEach { row(it, TeamText.access(value(it), (if (canPerformMachineAction(actor, OwnerRef.Team(id), it)) TeamText.allow else TeamText.deny)())) }
+				if (leader) {
+					roles.values.filter { it.key.path.startsWith("role/${id.value}/") }.forEach { row(it.key, "${it.key.path.substringAfterLast('/')} ${it.permissions}") }
+					roleBindings.values.filter { it.teamId == id }.forEach { row(it.id, "${it.playerId} ${it.role} ${it.scope}") }
+					grants.values.filter { it.teamId == id }.forEach { row(it.id, "${it.permission} ${it.scope} ${it.playerId}") }
+					actions.addAll(accessActions - "grants")
+				}
+			}
+			"assets", "archive" -> {
+				if (!viewAssets) return null
+				assets.values.filter { it.owner == OwnerRef.Team(id) }.forEach {
+					val state = (if (it.key in loaded) TeamText.online else TeamText.offline)()
+					row(it.instanceId, TeamText.asset(value(it.status), state, Component.translatable(it.displayName).append(" " + categories[it.key].orEmpty()).append(" ").append(assetPlans[it.key]?.let(TeamText::value) ?: Component.empty()).append(" " + locations[it.key].orEmpty())))
+				}
+				actions.add("dispose")
+				if (leader && !archived) actions.addAll(if (tab == "archive") listOf("plan", "archive") else listOf("classify", "port", "offer"))
+				if (leader && archived) actions.add("recover")
+			}
+			"approval" -> {
+				if (member == null && !archived) return null
+				approvals.values.filter { it.teamId == id && (reviewer || it.requesterId == actor) }.forEach {
+					row(it.id, TeamText.detail(it.requestType.toString(), value(it.status), TeamText.item(execution[it.id]?.let(TeamText::value) ?: Component.empty(), it.payload)))
+				}
+				if (reviewer) actions.addAll(listOf("approve", "reject"))
+				if (leader) actions.addAll(listOf("reviewer", "quorum", "cancel"))
+			}
+			"relations" -> {
+				if (member == null) return null
+				groupLinks.values.filter { it.child == id || it.parent == id }.forEach {
+					val other = if (it.child == id) it.parent else it.child
+					row(other.value, TeamText.item((if (it.active) TeamText.group else TeamText.application)(), teams[other]?.name.orEmpty()))
+				}
+				allianceMembers.values.filter { it.teamId == id || alliances[it.alliance] == id }.forEach { row(it.alliance, "${it.alliance} ${it.teamId.value} ${it.active}") }
+				if (leader) actions.addAll(relationActions - "relations")
+			}
+			"external" -> {
+				if (member == null) return null
+				bindings.current(id)?.let { link ->
+					row(link.key, TeamText.detail(link.provider.toString(), value(link.status), externalNames[link.key].orEmpty()))
+					if (leader) externalFacts[link.key]?.forEach { (uuid, rank) -> row(uuid, TeamText.item(value(rank.substringAfter('/')), uuid.toString())) }
+				}
+				if (leader) actions.addAll(bindingActions - "refuse") else actions.addAll(listOf("refuse", "allow"))
+			}
+			"audit" -> {
+				if (!can(actor, team, "audit/view") && !(archived && leader)) return null
+				audits.asReversed().filter { it.subject == id.asString() }.forEach { row(it.id, "${it.action} ${it.result} ${it.reason} ${it.actorId} ${it.at}") }
+			}
+			"research" -> {
+				if (member == null) return null
+				benefits.filterKeys { it.startsWith("${id.asString()}|") }.forEach { (key, value) -> row(key, "${key.substringAfterLast('|')} $value") }
+				if (leader) actions.add("benefit")
+			}
+			else -> return null
+		}
+	}
+	Page(rows, actions)
+}
