@@ -94,10 +94,10 @@ public final class ExampleUI {
 
 - `style_texture` 使用 `UIStyle.Sprite` 的小写名称。背景与槽位按角色保留九宫格边距。切换风格或配色时，同一份 XML 会使用当前组合的贴图。
 - 在 `gtpm-button` 或 `gtpm-toggle-button` 上指定完整的 `configurator_button` 双帧图，控件会绘制固定外框和居中按钮。普通按钮按住时显示下半帧，开关由绑定的状态决定。XML 只设置外观，开关仍需在机器代码中绑定状态和操作。
-- `recipe_texture` 使用相对于 `gtpm:textures/gui/` 的纹理名。`overlay/hammer_overlay` 会搜索 `gtpm:textures/gui/overlay/hammer_overlay.png`，`progress_bar/progress_bar_hammer` 会搜索对应的进度条贴图。风格可以在 `UIStyle.recipeTextures(UIPalette)` 返回的映射中为完整资源 ID 提供替代贴图和叠色。未覆盖的图层保留原图。映射在客户端初始化时按配色建立一次。
-- Java 可以使用 `GuiTextures.recipe("overlay/hammer_overlay")` 创建同一类可替换贴图。`RecipeUIXmlTemplate` 和机器 XML 模板生成器会通过 `GuiTextureMetadata.encodeImageTexture` 输出相对纹理名。
+- `recipe_texture` 使用相对于 `textures/gui/` 的纹理名。`overlay/hammer_overlay` 会搜索 `gtpm:textures/gui/overlay/hammer_overlay.png`，`progress_bar/progress_bar_hammer` 会搜索对应的进度条贴图。带命名空间的 `addon:overlay/custom_overlay` 会搜索 `addon:textures/gui/overlay/custom_overlay.png`，因此附属 Mod 可以把自己的配方贴图放在自己的资源目录下。风格可以在 `UIStyle.recipeTextures(UIPalette)` 返回的映射中为完整资源 ID 提供替代贴图和叠色。未覆盖的图层保留原图。映射在客户端初始化时按配色建立一次。
+- Java 可以使用 `GuiTextures.recipe("overlay/hammer_overlay")` 或 `GuiTextures.recipe("addon:overlay/custom_overlay")` 创建同一类可替换贴图，也可以直接传入 `ResourceLocation`。`RecipeUIXmlTemplate` 和机器 XML 模板生成器会通过 `GuiTextureMetadata.encodeImageTexture` 输出带命名空间的纹理名。
 - 在引用末尾追加 `@u,v,宽,高` 可截取贴图，各值按整张图的宽高比例计算。例如 `style_texture:configurator_button@0,0.5,1,0.5` 仅取按下帧。
-- XML 贴图值只使用 `style_texture` 和 `recipe_texture` 两个前缀。`recipe_texture` 后面填写相对于 `gtpm:textures/gui/` 的名称，直接写完整资源路径会被视为非法。
+- XML 贴图值只使用 `style_texture` 和 `recipe_texture` 两个前缀。`recipe_texture` 后面填写相对于 `textures/gui/` 的名称，不带命名空间时默认使用 `gtpm`，也可以写成 `recipe_texture:addon:overlay/custom_overlay` 指定附属 Mod。直接写完整资源路径会被视为非法。
 
 
 ## 控件样式优先级

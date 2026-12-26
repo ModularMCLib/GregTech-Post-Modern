@@ -28,20 +28,29 @@ public final class GuiTextureMetadata {
         return STYLE_TEXTURE_PREFIX + sprite.name().toLowerCase(Locale.ROOT);
     }
 
-    /** Returns metadata for a GTM recipe texture relative to the GUI texture root. */
+    /** Returns metadata for a recipe texture relative to the GUI texture root. */
     public static String recipeTexture(String name) {
-        return RECIPE_TEXTURE_PREFIX + normalizeRecipeName(name);
+        return RECIPE_TEXTURE_PREFIX + recipeName(recipeLocation(name));
     }
 
-    /** Returns metadata for a GTM recipe texture resource. */
+    /** Returns metadata for a recipe texture resource. */
     public static String recipeTexture(ResourceLocation source) {
         return RECIPE_TEXTURE_PREFIX + recipeName(source);
     }
 
-    /** Resolves a GTM recipe texture name relative to the GUI texture root. */
+    /** Resolves a recipe texture name relative to the GUI texture root. */
     public static ResourceLocation recipeLocation(String name) {
-        return ResourceLocation.fromNamespaceAndPath(
-                GTPM.MOD_ID, GUI_TEXTURE_PATH + normalizeRecipeName(name) + ".png");
+        try {
+            var normalized = name.trim().replace('\\', '/');
+            int separator = normalized.indexOf(':');
+            String namespace = separator < 0 ? GTPM.MOD_ID : normalized.substring(0, separator);
+            String relativeName = separator < 0 ? normalized : normalized.substring(separator + 1);
+            if (namespace.isEmpty()) throw new IllegalArgumentException("Recipe texture namespace is empty");
+            return ResourceLocation.fromNamespaceAndPath(
+                    namespace, GUI_TEXTURE_PATH + normalizeRecipeName(relativeName) + ".png");
+        } catch (RuntimeException e) {
+            throw invalid("Invalid GTM recipe texture name", name);
+        }
     }
 
     /** Encodes a GTM texture as metadata. Ordinary recipe layers opt into the style's recipe artwork. */
@@ -126,16 +135,17 @@ public final class GuiTextureMetadata {
 
     private static String recipeName(ResourceLocation source) {
         String path = source.getPath();
-        if (!source.getNamespace().equals(GTPM.MOD_ID) || !path.startsWith(GUI_TEXTURE_PATH)) {
-            throw invalid("Recipe texture is outside the GTM GUI texture root", source.toString());
+        if (!path.startsWith(GUI_TEXTURE_PATH)) {
+            throw invalid("Recipe texture is outside the GUI texture root", source.toString());
         }
-        return stripPng(path.substring(GUI_TEXTURE_PATH.length()));
+        String name = stripPng(path.substring(GUI_TEXTURE_PATH.length()));
+        return source.getNamespace().equals(GTPM.MOD_ID) ? name : source.getNamespace() + ":" + name;
     }
 
     private static String normalizeRecipeName(String name) {
         var normalized = name.trim().replace('\\', '/');
         if (normalized.isEmpty() || normalized.startsWith("/") || normalized.contains("../") ||
-                normalized.equals("..")) {
+                normalized.equals("..") || normalized.startsWith(GUI_TEXTURE_PATH)) {
             throw new IllegalArgumentException("Invalid GTM recipe texture name: " + name);
         }
         return stripPng(normalized);

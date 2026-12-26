@@ -58,7 +58,7 @@ public class ResourceTexture extends TransformTexture {
         recipeArtwork = isRecipeArtwork(imageLocation);
     }
 
-    /** Creates a recipe-layer texture from a GTM GUI resource location. */
+    /** Creates a recipe-layer texture from a GUI resource location. */
     public static ResourceTexture recipe(ResourceLocation imageLocation) {
         var texture = new ResourceTexture(imageLocation);
         texture.recipeArtwork = true;

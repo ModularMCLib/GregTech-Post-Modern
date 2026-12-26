@@ -28,9 +28,14 @@ public class GuiTextures {
         return new ResourceTexture(texture);
     }
 
-    /** Creates a style-replaceable texture relative to gtpm:textures/gui/. */
+    /** Creates a style-replaceable texture relative to gtpm:textures/gui/, or an add-on namespace. */
     public static ResourceTexture recipe(String textureName) {
         return ResourceTexture.recipe(GuiTextureMetadata.recipeLocation(textureName));
+    }
+
+    /** Creates a style-replaceable texture from a recipe resource location. */
+    public static ResourceTexture recipe(ResourceLocation texture) {
+        return ResourceTexture.recipe(texture);
     }
 
     public static IGuiTexture group(IGuiTexture... textures) {
