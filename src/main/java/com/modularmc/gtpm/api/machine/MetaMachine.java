@@ -56,7 +56,7 @@ import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 import com.modularmc.gtpm.common.machine.owner.PlayerOwner;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.common.network.packets.PacketRPCBlockEntity;
-import com.modularmc.gtpm.common.team.TeamService;
+import com.modularmc.gtpm.common.team.TeamDirectory;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTStringUtils;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -299,21 +299,21 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
         if (player instanceof ServerPlayer sPlayer) {
-            ownerRef = TeamService.get(sPlayer.getServer()).defaultOwner(sPlayer.getUUID());
+            ownerRef = TeamDirectory.get(sPlayer.getServer()).defaultOwner(sPlayer.getUUID());
             registerTeamAsset();
         }
     }
 
     public void onMachineDestroyed() {
         if (getLevel() instanceof ServerLevel serverLevel) {
-            TeamService.get(serverLevel.getServer()).unregisterAsset(GTPM.id("machines"), assetInstanceId());
+            TeamDirectory.get(serverLevel.getServer()).unregisterAsset(GTPM.id("machines"), assetInstanceId());
         }
         getAllTraits().forEach(MachineTrait::onMachineDestroyed);
     }
 
     private void registerTeamAsset() {
         if (!(getLevel() instanceof ServerLevel serverLevel) || ownerRef == null) return;
-        TeamService.get(serverLevel.getServer()).registerAsset(new AssetSummary(
+        TeamDirectory.get(serverLevel.getServer()).registerAsset(new AssetSummary(
                 GTPM.id("machines"),
                 assetInstanceId(),
                 ownerRef,

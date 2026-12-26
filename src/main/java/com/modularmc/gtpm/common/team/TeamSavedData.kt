@@ -18,9 +18,11 @@ import com.modularmc.gtpm.api.team.RoleBinding
 import com.modularmc.gtpm.api.team.RoleDefinition
 import com.modularmc.gtpm.api.team.TeamRecord
 import com.modularmc.gtpm.api.team.TeamId
+import com.modularmc.gtpm.api.team.OwnerRef
 import net.minecraft.resources.ResourceLocation
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import java.util.UUID
 import com.modularmc.gtpm.api.team.TeamGrant
 import com.modularmc.gtpm.api.team.WorkContextRecord
@@ -111,12 +113,54 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val assets = Object2ObjectOpenHashMap<String, AssetSummary>()
 	@SaveField internal val audits = ObjectArrayList<AuditRecord>()
 
+	@SaveField internal val bans = ObjectOpenHashSet<String>()
+	@SaveField internal val exclusions = ObjectOpenHashSet<String>()
+	@SaveField internal val archiveViewers = ObjectOpenHashSet<String>()
+	@SaveField internal var sequence = 0L
+
+	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }
+
 	// Read the original combined field once. New saves keep independent domains.
 	@SaveField(nbtKey = "team_state")
-	internal var legacy: TeamPersistentState? = null
+	private var legacy: TeamPersistentState? = null
 
 	private constructor(tag: CompoundTag, registries: HolderLookup.Provider) : this() {
 		loadFields(tag, registries)
+		legacy?.let(::importLegacy)
+		legacy = null
+	}
+
+	private fun importLegacy(state: TeamPersistentState) {
+		for (team in state.teams) {
+			check(teams.put(team.id, team) == null) { "Duplicate team id " + team.id }
+		}
+		for (membership in state.memberships) {
+			check(memberships.put(membership.id, membership) == null) {
+				"Duplicate membership id " + membership.id
+			}
+		}
+		for (context in state.workContexts) {
+			if (context.owner is OwnerRef.Team && !teams.containsKey(context.owner.teamId)) continue
+			workContexts[context.playerId] = context
+		}
+		for (invitation in state.invitations) invitations[invitation.id] = invitation
+		for (binding in state.externalBindings) {
+			externalBindings["${binding.provider}|${binding.externalId}"] = binding
+		}
+		for (grant in state.grants) grants[grant.id] = grant
+		for (link in state.groupLinks) groupLinks[link.id] = link
+		for (member in state.allianceMembers) {
+			allianceMembers["${member.alliance}|${member.teamId.asString()}"] = member
+		}
+		for (role in state.roles) roles[role.key] = role
+		for (binding in state.roleBindings) roleBindings[binding.id] = binding
+		for (department in state.departments) departments[department.id] = department
+		for (position in state.positions) positions[position.id] = position
+		for (assignment in state.assignments) assignments[assignment.id] = assignment
+		for (approval in state.approvals) approvals[approval.id] = approval
+		for (asset in state.assets) assets["${asset.provider}|${asset.instanceId}"] = asset
+		audits.addAll(state.audits)
+		while (audits.size > 4096) audits.removeAt(0)
 	}
 
 	companion object {

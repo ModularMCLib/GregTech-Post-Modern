@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.team.OwnerRef;
-import com.modularmc.gtpm.common.team.TeamService;
+import com.modularmc.gtpm.common.team.TeamDirectory;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -115,26 +115,26 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
         return null;
     }
 
-    public static boolean canOpenOwnerMachine(Player player, MetaMachine machine) {
+    public static boolean canPlace(Player player) {
+        if (!(player.level() instanceof ServerLevel level)) return player.level().isClientSide();
+        var directory = TeamDirectory.get(level.getServer());
+        return directory.canPerformMachineAction(player.getUUID(), directory.defaultOwner(player.getUUID()), MachineAction.PLACE);
+    }
+
+    public static boolean canPerform(Player player, MetaMachine machine, MachineAction action) {
+        if (player.level().isClientSide()) return true;
         if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
         var owner = machine.getOwnerRef();
-        if (owner == null) return false;
-        if (player.level().isClientSide()) return true;
-        if (player.level() instanceof ServerLevel level) {
-            return TeamService.get(level.getServer()).canPerformMachineAction(player.getUUID(), owner, MachineAction.VIEW);
-        }
-        return false;
+        return owner != null && player.level() instanceof ServerLevel level &&
+                TeamDirectory.get(level.getServer()).canPerformMachineAction(player.getUUID(), owner, action);
+    }
+
+    public static boolean canOpenOwnerMachine(Player player, MetaMachine machine) {
+        return canPerform(player, machine, MachineAction.VIEW);
     }
 
     public static boolean canBreakOwnerMachine(Player player, MetaMachine machine) {
-        if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
-        var owner = machine.getOwnerRef();
-        if (owner == null) return false;
-        if (player.level().isClientSide()) return true;
-        if (player.level() instanceof ServerLevel level) {
-            return TeamService.get(level.getServer()).canPerformMachineAction(player.getUUID(), owner, MachineAction.BREAK);
-        }
-        return false;
+        return canPerform(player, machine, MachineAction.BREAK);
     }
 
     public static void displayPlayerInfo(List<Component> compList, UUID playerUUID) {

@@ -2,7 +2,7 @@ package com.modularmc.gtpm.common.machine.owner;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.team.TeamId;
-import com.modularmc.gtpm.common.team.TeamService;
+import com.modularmc.gtpm.common.team.TeamDirectory;
 
 import net.minecraft.network.chat.Component;
 
@@ -39,13 +39,13 @@ public final class TeamOwner extends MachineOwner {
     @Override
     public ObjectSet<UUID> getMembers() {
         var server = GTPM.getMinecraftServer();
-        return server == null ? ObjectSets.emptySet() : TeamService.get(server).teamMembers(teamId);
+        return server == null ? ObjectSets.emptySet() : TeamDirectory.get(server).teamMembers(teamId);
     }
 
     @Override
     public boolean isPlayerInTeam(UUID playerUUID) {
         var server = GTPM.getMinecraftServer();
-        return server != null && TeamService.get(server).memberships(playerUUID).stream()
+        return server != null && TeamDirectory.get(server).memberships(playerUUID).stream()
                 .anyMatch(membership -> membership.getTeamId().equals(teamId));
     }
 

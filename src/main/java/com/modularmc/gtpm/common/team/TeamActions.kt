@@ -1,0 +1,68 @@
+package com.modularmc.gtpm.common.team
+
+import com.modularmc.gtpm.api.team.*
+import com.modularmc.gtpm.api.team.TeamErrorCode.*
+import java.util.UUID
+
+internal fun String.uuidOrNull(): UUID? = try {
+	UUID.fromString(this).takeIf { it.toString().equals(this, true) }
+} catch (_: IllegalArgumentException) {
+	null
+}
+
+internal inline fun <reified E : Enum<E>> String.enumOrNull() = enumValues<E>().firstOrNull { it.name.equals(this, true) }
+
+internal val teamActions = setOf(
+	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
+	"profile", "admission", "members", "assets", "inbox", "audit",
+)
+
+/** Both menu and command requests resolve the actor on the server. */
+internal fun TeamDirectory.act(actor: UUID, id: TeamId, revision: Long, action: String, input: String): TeamResult<*> {
+	val team = data.teams[id]?.takeIf { visible(actor, it) } ?: return failure(TEAM_NOT_FOUND)
+	if (input.length > 1024 || input.any(Char::isISOControl)) return failure(INVALID_ARGUMENT)
+	if (revision != team.revision) return failure(STALE_REVISION)
+	val args = input.trim().split(' ')
+	val target = args.first().uuidOrNull()
+	val leader = team.leader.orElse(null) == actor
+	val member = roster.active(actor, id) != null
+	fun show(value: Any) = TeamResult.Success(value, revision)
+	if (action == "info") return show("${team.name} ${team.id.value} ${team.status} ${team.joinPolicy} ${team.description} #$revision")
+	if (team.status != TeamStatus.ACTIVE) return failure(TEAM_ARCHIVED)
+	return when (action) {
+		"join", "primary" -> applyOrInvite(actor, team, actor, if (action == "join") MembershipKind.PART_TIME else MembershipKind.PRIMARY)
+		"invite" -> applyOrInvite(actor, team, target ?: return failure(INVALID_ARGUMENT),
+			(args.getOrNull(1) ?: "primary").enumOrNull<MembershipKind>() ?: return failure(INVALID_ARGUMENT))
+		"leave" -> leave(actor, team, actor, false)
+		"transfer" -> transferLeader(actor, team, target ?: return failure(INVALID_ARGUMENT))
+		"remove", "ban" -> leave(actor, team, target ?: return failure(INVALID_ARGUMENT), action == "ban")
+		"unban", "allow" -> {
+			if (target == null) return failure(INVALID_ARGUMENT)
+			if (action == "unban" && leader) data.bans.remove(team.memberKey(target))
+			else if (action == "allow" && target == actor) data.exclusions.remove(team.memberKey(actor))
+			else return failure(ACCESS_DENIED)
+			changed(actor, team, "member/$action", input)
+		}
+		"profile" -> {
+			if (!leader) return failure(LEADER_REQUIRED)
+			val parts = input.split('|', limit = 3).map(String::trim)
+			if (!validName(parts[0]) || parts.getOrNull(1).orEmpty().length > 12 || parts.getOrNull(2).orEmpty().length > 512) return failure(INVALID_NAME)
+			if (nameInUse(parts[0], id)) return failure(NAME_ALREADY_USED)
+			changed(actor, team.copy(name = parts[0], shortName = parts.getOrElse(1) { team.shortName },
+				description = parts.getOrElse(2) { team.description }), "team/profile", input)
+		}
+		"admission" -> {
+			if (!leader) return failure(LEADER_REQUIRED)
+			val policy = args.first().enumOrNull<JoinPolicy>() ?: return failure(INVALID_ARGUMENT)
+			val visibility = args.getOrNull(1)?.enumOrNull<TeamVisibility>() ?: return failure(INVALID_ARGUMENT)
+			changed(actor, team.copy(joinPolicy = policy, visibility = visibility), "team/admission", input)
+		}
+		"members" -> if (member) show(roster.rows(id).map { "${it.playerId} ${it.kind} ${it.status}" }) else failure(ACCESS_DENIED)
+		"inbox" -> if (can(actor, team, "members/invite")) show(data.invitations.values.filter {
+			it.teamId == id && it.status == InvitationStatus.PENDING && it.expiresAt > now()
+		}) else failure(ACCESS_DENIED)
+		"assets" -> if (can(actor, team, "asset/view")) show(data.assets.values.filter { it.owner == OwnerRef.Team(id) }.take(32)) else failure(ACCESS_DENIED)
+		"audit" -> if (can(actor, team, "audit/view")) show(data.audits.asReversed().filter { it.subject == id.asString() }.take(20)) else failure(ACCESS_DENIED)
+		else -> failure(UNKNOWN_OPERATION)
+	}
+}
