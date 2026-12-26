@@ -56,7 +56,6 @@ import appeng.core.AEConfig;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BiConsumer;
 
 import static com.modularmc.gtpm.api.GTValues.*;
@@ -407,8 +406,7 @@ public class GTMultiMachines {
                             NumberUtils.formatGrouped(
                                     FusionReactorMachine.calculateEnergyStorageFactor(tier, 16) / 1000000L))
                             .withStyle(ChatFormatting.WHITE))
-                    .tip(TipRole.FEATURE, "gtpm.multiblock.%s_fusion_reactor.description"
-                            .formatted(VN[tier].toLowerCase(Locale.ROOT)))
+                    .tips(GTTooltips.fusionReactor(tier))
                     .appearanceBlock(() -> FusionReactorMachine.getCasingState(tier))
                     .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder
                             .start(definition)
@@ -432,9 +430,6 @@ public class GTMultiMachines {
                            @Variant(id = "depletion",
                                     source = "§bDepletion Rate: §f%s%%",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
-                           @Variant(id = "description",
-                                    source = "§7Drills fluids from veins under bedrock.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻取基岩之下的漫漫流体。")),
                            @Variant(id = "production",
                                     source = "§eProduction Multiplier: §f%sx, %sx overclocked",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -462,7 +457,7 @@ public class GTMultiMachines {
                         default -> throw new IllegalArgumentException("Unsupported fluid drilling rig tier: " + tier);
                     })
                     .recipeType(DUMMY_RECIPES)
-                    .tip(TipRole.FEATURE, "gtpm.machine.fluid_drilling_rig.description")
+                    .tips(GTTooltips.FLUID_DRILLING_RIG)
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.depletion",
                             NumberUtils.formatGrouped(100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
                     .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY, GTValues.VNF[tier],
@@ -486,17 +481,6 @@ public class GTMultiMachines {
                                     source = "Uses §f%s mB/t §7of §f%s§7, doubled per overclock.",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                                 text = "消耗%smB/t的%s，每超频一档用量翻倍。")),
-                           @Variant(id = "multi.description",
-                                    source = "A multiblock mining machine that covers a large area and produces huge quantity of ore.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "一种占地面积大、产矿量大的多方块采矿机。")),
-                           @Variant(id = "multi.modes",
-                                    source = "Has Silk Touch and Chunk Aligned Modes.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "具有精准采集和区块对齐模式。")),
-                           @Variant(id = "multi.production",
-                                    source = "Produces §f3x§7 more crushed ore than a §fMacerator§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "它能产出§f三倍§7于§f研磨机§7的粉碎矿石。")),
                    })
     public static final MultiblockMachineDefinition[] LARGE_MINER = registerTieredMultis("large_miner",
             LargeMinerMachine::new,
@@ -536,11 +520,7 @@ public class GTMultiMachines {
                                     return models;
                                 });
                             }))
-                    .tip(TipRole.LORE,
-                            "gtpm.machine.large_miner.%s.tooltip".formatted(VN[tier].toLowerCase(Locale.ROOT)))
-                    .tip(TipRole.FEATURE, "gtpm.machine.miner.multi.description")
-                    .tip(TipRole.FEATURE, "gtpm.machine.miner.multi.modes")
-                    .tip(TipRole.BONUS, "gtpm.machine.miner.multi.production")
+                    .tips(GTTooltips.largeMiner(tier))
                     .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.fluid_usage", 8 - (tier - 5),
                             DrillingFluid.getLocalizedName())
                     .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area_chunks", 2 * tier - 5, 2 * tier - 5)
@@ -805,9 +785,6 @@ public class GTMultiMachines {
                            @Variant(id = "depletion",
                                     source = "§bDepletion Rate: §f%s%%",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
-                           @Variant(id = "description",
-                                    source = "§7Drills ores from veins under bedrock.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻掘基岩之下的叠叠矿石。")),
                            @Variant(id = "production",
                                     source = "§eProduction Multiplier: §f%sx, %sx overclocked",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -826,7 +803,7 @@ public class GTMultiMachines {
                                         "Unsupported bedrock ore miner tier: " + tier);
                             }))
                     .recipeType(DUMMY_RECIPES)
-                    .tip(TipRole.FEATURE, "gtpm.machine.bedrock_ore_miner.description")
+                    .tips(GTTooltips.BEDROCK_ORE_MINER)
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.depletion",
                             NumberUtils.formatGrouped(
                                     100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))

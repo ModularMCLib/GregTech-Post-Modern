@@ -720,10 +720,6 @@ public class GTMachines {
 
     @TransVariants(keyPrefix = "gtpm.machine.world_accelerator",
                    value = {
-                           @Variant(id = "description",
-                                    source = "Tick accelerates nearby blocks in one of 2 modes: §fTile Entity§7 or §fRandom Tick§7. Use Screwdriver to change mode.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "以两种模式之一加速周围方块的更新刻：§f方块实体§r或§f随机刻§7。使用螺丝刀切换模式。")),
                            @Variant(id = "working_area",
                                     source = "§bWorking Area:",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b作用范围：")),
@@ -747,7 +743,7 @@ public class GTMachines {
                     .modelProperty(GTMachineModelProperties.IS_ACTIVE, false)
                     .model(createWorldAcceleratorModel(GTPM.id("block/machines/world_accelerator_te"),
                             GTPM.id("block/machines/world_accelerator")))
-                    .tip(TipRole.FEATURE, "gtpm.machine.world_accelerator.description")
+                    .tips(GTTooltips.WORLD_ACCELERATOR)
                     .tips(auxiliaryPower(tier))
                     .tip(TipRole.STAT, "gtpm.machine.world_accelerator.working_area")
                     .tip(TipRole.STAT, "gtpm.machine.world_accelerator.working_area_tile")

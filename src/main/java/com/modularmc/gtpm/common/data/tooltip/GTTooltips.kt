@@ -458,6 +458,16 @@ object GTTooltips {
 		}
 		.build()
 
+	@field:Trans(
+		key = "gtpm.machine.world_accelerator.description",
+		source = "Tick accelerates nearby blocks in one of 2 modes: §fTile Entity§7 or §fRandom Tick§7. Use Screwdriver to change mode.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "以两种模式之一加速周围方块的更新刻：§f方块实体§r或§f随机刻§7。使用螺丝刀切换模式。")],
+	)
+	@JvmField
+	val WORLD_ACCELERATOR: TipSpec = TipSpec.builder()
+		.line(TipRole.FEATURE, Component.translatable("gtpm.machine.world_accelerator.description"))
+		.build()
+
 	// Multiblock parts
 
 	private val SHARING: TipSpec.Template = REGISTRATE.tipText("part_sharing.shared") {
@@ -1037,6 +1047,122 @@ object GTTooltips {
 				TipRole.WARNING,
 				text.localized("Overheating can damage computation components.", "过热可能损坏计算组件。"),
 			)
+	}
+
+	@field:Trans(
+		key = "gtpm.machine.fluid_drilling_rig.description",
+		source = "§7Drills fluids from veins under bedrock.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻取基岩之下的漫漫流体。")],
+	)
+	@JvmField
+	val FLUID_DRILLING_RIG: TipSpec = TipSpec.builder()
+		.line(TipRole.FEATURE, Component.translatable("gtpm.machine.fluid_drilling_rig.description"))
+		.build()
+
+	@field:Trans(
+		key = "gtpm.machine.bedrock_ore_miner.description",
+		source = "§7Drills ores from veins under bedrock.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻掘基岩之下的叠叠矿石。")],
+	)
+	@JvmField
+	val BEDROCK_ORE_MINER: TipSpec = TipSpec.builder()
+		.line(TipRole.FEATURE, Component.translatable("gtpm.machine.bedrock_ore_miner.description"))
+		.build()
+
+	@field:Trans(
+		source = "The Fusion Reactor MK 1 is a large multiblock structure used for fusing elements into heavier ones. It can only use LuV, ZPM, and UV Energy Hatches. For every Hatch it has, its buffer increases by 10M EU, and has a maximum of 160M.",
+		translations = [
+			Translation(
+				locale = MinecraftLocale.ZH_CN,
+				text = "核聚变反应堆MK-I是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用LuV，ZPM或UV等级的能源仓。每个能源仓可增加10MEU的能量缓存，最大能量缓存为160MEU。",
+			),
+		],
+	)
+	private const val LUV_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.luv_fusion_reactor.description"
+
+	@field:Trans(
+		source = "The Fusion Reactor MK 2 is a large multiblock structure used for fusing elements into heavier ones. It can only use ZPM and UV Energy Hatches. For every Hatch it has, its buffer increases by 20M EU, and has a maximum of 320M.",
+		translations = [
+			Translation(
+				locale = MinecraftLocale.ZH_CN,
+				text = "核聚变反应堆MK-II是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用ZPM或UV等级的能源仓。每个能源仓可增加20MEU的能量缓存，最大能量缓存为320MEU。",
+			),
+		],
+	)
+	private const val ZPM_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.zpm_fusion_reactor.description"
+
+	@field:Trans(
+		source = "The Fusion Reactor MK 3 is a large multiblock structure used for fusing elements into heavier ones. It can only use UV Energy Hatches. For every Hatch it has, its buffer increases by 40M EU, and has a maximum of 640M.",
+		translations = [
+			Translation(
+				locale = MinecraftLocale.ZH_CN,
+				text = "核聚变反应堆MK-III是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用UV等级的能源仓。每个能源仓可增加40MEU的能量缓存，最大能量缓存为640MEU。",
+			),
+		],
+	)
+	private const val UV_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.uv_fusion_reactor.description"
+
+	@JvmStatic
+	fun fusionReactor(tier: Int): TipSpec {
+		val description = when (tier) {
+			GTValues.LuV -> LUV_FUSION_REACTOR_DESCRIPTION
+			GTValues.ZPM -> ZPM_FUSION_REACTOR_DESCRIPTION
+			GTValues.UV -> UV_FUSION_REACTOR_DESCRIPTION
+			else -> error("Unsupported fusion reactor tier: $tier")
+		}
+		return TipSpec.builder().line(TipRole.FEATURE, Component.translatable(description)).build()
+	}
+
+	@field:Trans(
+		source = "Digging Ore instead of You",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替你挖矿")],
+	)
+	private const val LARGE_MINER_EV: String = "gtpm.machine.large_miner.ev.tooltip"
+
+	@field:Trans(
+		source = "Biome Excavator",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "挖掉整个生物群系")],
+	)
+	private const val LARGE_MINER_IV: String = "gtpm.machine.large_miner.iv.tooltip"
+
+	@field:Trans(
+		source = "Terrestrial Harvester",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "掀翻整片大陆")],
+	)
+	private const val LARGE_MINER_LUV: String = "gtpm.machine.large_miner.luv.tooltip"
+
+	@field:Trans(
+		source = "A multiblock mining machine that covers a large area and produces huge quantity of ore.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "一种占地面积大、产矿量大的多方块采矿机。")],
+	)
+	private const val LARGE_MINER_DESCRIPTION = "gtpm.machine.miner.multi.description"
+
+	@field:Trans(
+		source = "Has Silk Touch and Chunk Aligned Modes.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "具有精准采集和区块对齐模式。")],
+	)
+	private const val LARGE_MINER_MODES = "gtpm.machine.miner.multi.modes"
+
+	@field:Trans(
+		source = "Produces §f3x§7 more crushed ore than a §fMacerator§7.",
+		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "它能产出§f三倍§7于§f研磨机§7的粉碎矿石。")],
+	)
+	private const val LARGE_MINER_PRODUCTION = "gtpm.machine.miner.multi.production"
+
+	@JvmStatic
+	fun largeMiner(tier: Int): TipSpec {
+		val lore = when (tier) {
+			GTValues.EV -> LARGE_MINER_EV
+			GTValues.IV -> LARGE_MINER_IV
+			GTValues.LuV -> LARGE_MINER_LUV
+			else -> error("Unsupported large miner tier: $tier")
+		}
+		return TipSpec.builder()
+			.line(TipSlot.FEATURES, TipRole.LORE, Component.translatable(lore))
+			.line(TipRole.FEATURE, Component.translatable(LARGE_MINER_DESCRIPTION))
+			.line(TipRole.FEATURE, Component.translatable(LARGE_MINER_MODES))
+			.line(TipSlot.FEATURES, TipRole.BONUS, Component.translatable(LARGE_MINER_PRODUCTION))
+			.build()
 	}
 
 	// HPCA components
@@ -1862,39 +1988,6 @@ object GTTooltips {
 	private const val ASSEMBLY_LINE_DESCRIPTION: String = "gtpm.multiblock.assembly_line.description"
 
 	@field:Trans(
-		source = "The Fusion Reactor MK 1 is a large multiblock structure used for fusing elements into heavier ones. It can only use LuV, ZPM, and UV Energy Hatches. For every Hatch it has, its buffer increases by 10M EU, and has a maximum of 160M.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "核聚变反应堆MK-I是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用LuV，ZPM或UV等级的能源仓。每个能源仓可增加10MEU的能量缓存，最大能量缓存为160MEU。",
-			),
-		],
-	)
-	private const val LUV_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.luv_fusion_reactor.description"
-
-	@field:Trans(
-		source = "The Fusion Reactor MK 2 is a large multiblock structure used for fusing elements into heavier ones. It can only use ZPM and UV Energy Hatches. For every Hatch it has, its buffer increases by 20M EU, and has a maximum of 320M.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "核聚变反应堆MK-II是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用ZPM或UV等级的能源仓。每个能源仓可增加20MEU的能量缓存，最大能量缓存为320MEU。",
-			),
-		],
-	)
-	private const val ZPM_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.zpm_fusion_reactor.description"
-
-	@field:Trans(
-		source = "The Fusion Reactor MK 3 is a large multiblock structure used for fusing elements into heavier ones. It can only use UV Energy Hatches. For every Hatch it has, its buffer increases by 40M EU, and has a maximum of 640M.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "核聚变反应堆MK-III是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用UV等级的能源仓。每个能源仓可增加40MEU的能量缓存，最大能量缓存为640MEU。",
-			),
-		],
-	)
-	private const val UV_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.uv_fusion_reactor.description"
-
-	@field:Trans(
 		source = "The Large Chemical Reactor performs chemical reactions at 100%% energy efficiency. Overclocks multiply both speed and energy by 4. The multiblock requires exactly 1 Cupronickel Coil Block, which must be placed adjacent to the PTFE Pipe casing located in the center.",
 		translations = [
 			Translation(
@@ -2151,24 +2244,6 @@ object GTTooltips {
 		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "多方块研磨机，但是没有副产物")],
 	)
 	private const val STEAM_GRINDER: String = "gtpm.machine.steam_grinder.tooltip"
-
-	@field:Trans(
-		source = "Digging Ore instead of You",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替你挖矿")],
-	)
-	private const val LARGE_MINER_EV: String = "gtpm.machine.large_miner.ev.tooltip"
-
-	@field:Trans(
-		source = "Biome Excavator",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "挖掉整个生物群系")],
-	)
-	private const val LARGE_MINER_IV: String = "gtpm.machine.large_miner.iv.tooltip"
-
-	@field:Trans(
-		source = "Terrestrial Harvester",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "掀翻整片大陆")],
-	)
-	private const val LARGE_MINER_LUV: String = "gtpm.machine.large_miner.luv.tooltip"
 
 	@field:Trans(
 		source = "But can it run Doom?",
