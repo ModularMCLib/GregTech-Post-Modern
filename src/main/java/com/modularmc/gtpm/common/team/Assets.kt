@@ -31,6 +31,7 @@ object MachineAssets {
 			// Early development worlds keyed machine summaries by position. Only explicit owners can replace them.
 			val oldKey = "$machines|$location"
 			if (data.assets[oldKey]?.owner == original) data.assets.remove(oldKey)
+			data.number("EQ", key)
 			data.assets[key] = AssetSummary(machines, id, original, machine.definition.descriptionId, "ACTIVE", 1)
 			directory.touchOwner(original, "asset/register", id)
 		}
@@ -46,6 +47,7 @@ object MachineAssets {
 		directory.loaded.remove(key, machine)
 		if (!destroyed || directory.data.locations[key] != machine.location()) return
 		val asset = directory.data.assets.remove(key) ?: return
+		directory.data.codes.remove("EQ|$key")
 		directory.data.locations.remove(key)
 		directory.clearPolicy(key)
 		directory.touchOwner(asset.owner, "asset/remove", asset.instanceId)
@@ -58,6 +60,7 @@ object MachineAssets {
 		val key = "$machines|${machine.assetInstanceId}"
 		val asset = directory.data.assets[key] ?: return false
 		if (asset.owner != machine.ownerRef || directory.data.locations[key] != machine.location()) return false
+		if ((asset.owner as? OwnerRef.Team)?.teamId in directory.isolated) return false
 		if (asset.status == "PUBLIC" && action in publicActions) return true
 		if (asset.status == "FROZEN") return false
 		val id = (asset.owner as? OwnerRef.Team)?.teamId

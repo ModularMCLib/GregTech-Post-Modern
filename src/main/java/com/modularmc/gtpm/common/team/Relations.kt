@@ -70,6 +70,7 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 		}
 		"alliance" -> {
 			if (alliances.putIfAbsent(key, id) != null) return failure(CONFLICT)
+			number("ALN", key)
 			allianceMembers[memberKey] = AllianceMember(key, id, true, 1)
 		}
 		"sign" -> {
@@ -92,6 +93,7 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 				val successor = allianceMembers.values.firstOrNull { it.alliance == key && it.teamId != id && it.active }
 				if (successor == null) {
 					alliances.remove(key)
+					codes.remove("ALN|$key")
 					allianceMembers.values.removeIf { it.alliance == key }
 				} else alliances[key] = successor.teamId
 			}

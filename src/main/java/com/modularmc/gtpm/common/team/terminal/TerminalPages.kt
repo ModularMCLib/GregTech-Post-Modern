@@ -16,7 +16,7 @@ internal data class Page(val rows: List<Row>, val actions: List<String>)
 internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Page? = with(data) {
 	if (tab == "teams" || team == null && tab == "overview") {
 		val rows = teams.values.filter { visible(actor, it) }.sortedBy { it.name }.map {
-			Row(it.id.value.toString(), TeamText.item(it.name, value(roster.active(actor, it.id)?.kind ?: it.status)), it.id)
+			Row(it.id.value.toString(), TeamText.detail(number("ORG", it.id.asString()), it.name, value(roster.active(actor, it.id)?.kind ?: it.status)), it.id)
 		}
 		val offered = offers.mapNotNull { (key, receiver) ->
 			val asset = assets[key] ?: return@mapNotNull null
@@ -59,7 +59,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 			}
 			"people" -> {
 				if (member != null) roster.rows(id).forEach {
-					row(it.playerId, TeamText.detail(value(it.kind), value(it.status), it.playerId.toString()))
+					row(it.playerId, TeamText.detail(number("MEM", it.id), value(it.kind), TeamText.item(value(it.status), it.playerId.toString())))
 				}
 				val invite = can(actor, team, "members/invite")
 				invitations.values.filter { it.teamId == id && (it.playerId == actor || invite) &&
@@ -74,12 +74,12 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 				if (member == null) return null
 				fun children(parent: UUID?, depth: Int) {
 					for (dept in departments.values.filter { it.teamId == id && it.parentId.orElse(null) == parent }) {
-						row(dept.id, "  ".repeat(depth.coerceAtMost(10)) + "└ " + dept.name)
+						row(dept.id, "  ".repeat(depth.coerceAtMost(10)) + "└ " + number("DEP", dept.id) + " " + dept.name)
 						children(dept.id, depth + 1)
 					}
 				}
 				children(null, 0)
-				positions.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.position(it.name)) }
+				positions.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.position("${number("POS", it.id)} ${it.name}")) }
 				assignments.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.assignment(it.playerId.toString(), it.positionId.orElse(null)?.toString().orEmpty())) }
 				projects.filterValues { it == id }.keys.forEach { row(it, TeamText.project(projectNames[it].orEmpty())) }
 				if (manager) actions.addAll(organizationActions - "organization")
@@ -90,7 +90,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 				if (leader) {
 					roles.values.filter { it.key.path.startsWith("role/${id.value}/") }.forEach { row(it.key, "${it.key.path.substringAfterLast('/')} ${it.permissions}") }
 					roleBindings.values.filter { it.teamId == id }.forEach { row(it.id, "${it.playerId} ${it.role} ${it.scope}") }
-					grants.values.filter { it.teamId == id }.forEach { row(it.id, "${it.permission} ${it.scope} ${it.playerId}") }
+					grants.values.filter { it.teamId == id }.forEach { row(it.id, "${number("GR", it.id)} ${it.permission} ${it.scope} ${it.playerId}") }
 					actions.addAll(accessActions - "grants")
 				}
 			}
@@ -98,7 +98,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 				if (!viewAssets) return null
 				assets.values.filter { it.owner == OwnerRef.Team(id) }.forEach {
 					val state = (if (it.key in loaded) TeamText.online else TeamText.offline)()
-					row(it.instanceId, TeamText.asset(value(it.status), state, Component.translatable(it.displayName).append(" " + categories[it.key].orEmpty()).append(" ").append(assetPlans[it.key]?.let(TeamText::value) ?: Component.empty()).append(" " + locations[it.key].orEmpty())))
+					row(it.instanceId, TeamText.asset(TeamText.item(number("EQ", it.key), value(it.status)), state, Component.translatable(it.displayName).append(" " + categories[it.key].orEmpty()).append(" ").append(assetPlans[it.key]?.let(TeamText::value) ?: Component.empty()).append(" " + locations[it.key].orEmpty())))
 				}
 				for ((key, provider) in TeamExtensions.assets) {
 					if (!permitted(actor, team, provider.permission)) continue
@@ -120,7 +120,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 			"approval" -> {
 				if (member == null && !archived) return null
 				approvals.values.filter { it.teamId == id && (reviewer || it.requesterId == actor) }.forEach {
-					row(it.id, TeamText.detail(it.requestType.toString(), value(it.status), TeamText.item(execution[it.id]?.let(TeamText::value) ?: Component.empty(), it.payload)))
+					row(it.id, TeamText.detail(TeamText.item(number("REQ", it.id), it.requestType.toString()), value(it.status), TeamText.item(execution[it.id]?.let(TeamText::value) ?: Component.empty(), it.payload)))
 				}
 				if (reviewer) actions.addAll(listOf("approve", "reject"))
 				if (leader) actions.addAll(listOf("reviewer", "quorum", "cancel"))
@@ -131,7 +131,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 					val other = if (it.child == id) it.parent else it.child
 					row(other.value, TeamText.item((if (it.active) TeamText.group else TeamText.application)(), teams[other]?.name.orEmpty()))
 				}
-				allianceMembers.values.filter { it.teamId == id || alliances[it.alliance] == id }.forEach { row(it.alliance, TeamText.detail(it.alliance.toString(), it.teamId.value.toString(), value(if (it.active) "active" else "pending"))) }
+				allianceMembers.values.filter { it.teamId == id || alliances[it.alliance] == id }.forEach { row(it.alliance, TeamText.detail(TeamText.item(number("ALN", it.alliance), it.alliance.toString()), it.teamId.value.toString(), value(if (it.active) "active" else "pending"))) }
 				if (leader) actions.addAll(relationActions - "relations")
 			}
 			"external" -> {
@@ -145,7 +145,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 			}
 			"audit" -> {
 				if (!can(actor, team, "audit/view") && !(archived && leader)) return null
-				audits.asReversed().filter { it.subject == id.asString() }.forEach { row(it.id, "${it.action} ${it.result} ${it.reason} ${it.actorId} ${it.at}") }
+				audits.asReversed().filter { it.subject == id.asString() }.forEach { row(it.id, "${number("AUD", it.id)} ${it.action} ${it.result} ${it.reason} ${it.actorId} ${it.at}") }
 			}
 			"research" -> {
 				if (member == null) return null

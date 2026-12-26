@@ -8,12 +8,12 @@ import java.util.Optional
 import java.util.UUID
 
 /** One live relation per player and team. Historical rows never participate in access checks. */
-internal class Roster(private val data: TeamSavedData) {
+internal class Roster(private val data: TeamSavedData, isolated: Set<TeamId>) {
 	private val players = Object2ObjectOpenHashMap<UUID, Object2ObjectOpenHashMap<TeamId, UUID>>()
 	private val teams = Object2ObjectOpenHashMap<TeamId, ObjectOpenHashSet<UUID>>()
 
 	init {
-		data.memberships.values.filter { it.status != MembershipStatus.ENDED }.forEach(::index)
+		data.memberships.values.filter { (val teamId, val status) -> status != MembershipStatus.ENDED && teamId !in isolated && data.teams[teamId]?.status == TeamStatus.ACTIVE }.forEach(::index)
 	}
 
 	private fun index(row: MembershipRecord) {
@@ -27,8 +27,8 @@ internal class Roster(private val data: TeamSavedData) {
 	fun relation(player: UUID, team: TeamId) = players[player]?.get(team)?.let(data.memberships::get)
 	fun rows(team: TeamId) = teams[team].orEmpty().map(data.memberships::getValue)
 	fun primary(player: UUID) = players[player]?.values?.firstNotNullOfOrNull {
-		val row = data.memberships.getValue(it)
-		if (row.kind == MembershipKind.PRIMARY) row.teamId else null
+		(val teamId, val kind) = data.memberships.getValue(it)
+		if (kind == MembershipKind.PRIMARY) teamId else null
 	}
 
 	fun active(player: UUID, team: TeamId) = relation(player, team)?.takeIf {
@@ -40,6 +40,7 @@ internal class Roster(private val data: TeamSavedData) {
 	fun add(row: MembershipRecord) {
 		index(row)
 		data.memberships[row.id] = row
+		data.number("MEM", row.id)
 		if (row.kind == MembershipKind.PRIMARY) select(row.playerId, OwnerRef.Team(row.teamId))
 	}
 
@@ -61,14 +62,14 @@ internal class Roster(private val data: TeamSavedData) {
 		this@Roster.teams[row.teamId]?.remove(row.id)
 		clearSelection(row)
 		reviewers.remove("${row.teamId.asString()}|${row.playerId}")
-		projects.forEach { (project, owner) -> if (owner == row.teamId) participants[project]?.remove(row.playerId) }
-		votes.forEach { (id, voters) ->
+		projects.forEach { [project, owner] -> if (owner == row.teamId) participants[project]?.remove(row.playerId) }
+		votes.forEach { [id, voters] ->
 			val request = approvals[id]
 			if (request?.teamId == row.teamId && request.status == ApprovalStatus.PENDING) voters.remove(row.playerId)
 		}
-		roleBindings.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
-		assignments.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
-		grants.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
+		roleBindings.values.removeIf { (val teamId, val playerId) -> teamId == row.teamId && playerId == row.playerId }
+		assignments.values.removeIf { (val teamId, val playerId) -> teamId == row.teamId && playerId == row.playerId }
+		grants.values.removeIf { (val teamId, val playerId) -> teamId == row.teamId && playerId == row.playerId }
 	}
 }
 
@@ -78,6 +79,7 @@ internal fun TeamDirectory.create(actor: UUID, name: String): TeamResult<TeamRec
 	if (roster.primary(actor) != null) return failure(PRIMARY_ALREADY_ASSIGNED)
 	val team = TeamRecord.create(TeamId.nativeTeam(UUID.randomUUID()), name, actor, now())
 	data.teams[team.id] = team
+	data.number("ORG", team.id.asString())
 	roster.add(MembershipRecord.active(actor, team.id, MembershipKind.PRIMARY, now()))
 	return changed(actor, team, "team/create", name)
 }
@@ -92,9 +94,9 @@ internal fun TeamDirectory.applyOrInvite(
 	if (blocked(team.id, player)) return failure(ACCESS_DENIED)
 	if (applying && kind == MembershipKind.PRIMARY && roster.primary(player) != null) return failure(PRIMARY_ALREADY_ASSIGNED)
 	if (applying && team.joinPolicy == JoinPolicy.OPEN) return admit(actor, team, player, kind)
-	val previous = data.invitations.values.firstOrNull {
-		it.teamId == team.id && it.playerId == player && (it.playerId == it.inviterId) == applying &&
-			it.status == InvitationStatus.PENDING && it.expiresAt > now()
+	val previous = data.invitations.values.firstOrNull { (val teamId, val playerId, val inviterId, val expiresAt, val status) ->
+        teamId == team.id && playerId == player && (playerId == inviterId) == applying &&
+			status == InvitationStatus.PENDING && expiresAt > now()
 	}
 	if (previous != null) return if (previous.requestedKind == kind) TeamResult.Success(previous.id, team.revision) else failure(ALREADY_MEMBER)
 	val invite = InvitationRecord(UUID.randomUUID(), team.id, player, kind, actor, now(), now() + 7 * 86400000L)

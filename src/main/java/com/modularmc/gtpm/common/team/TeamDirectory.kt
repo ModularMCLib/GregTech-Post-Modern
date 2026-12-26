@@ -17,8 +17,21 @@ internal fun validName(value: String) = value.isNotBlank() && value.length <= 32
 
 /** Server-thread directory. Its lifetime follows the overworld's saved data. */
 class TeamDirectory internal constructor(internal val data: TeamSavedData) {
-	internal val roster = Roster(data)
+	internal val isolated = data.quarantine()
+	internal val roster = Roster(data, isolated)
 	internal val bindings = TeamBindings(this)
+
+	init {
+		data.indexNumbers()
+		for ((actor, context) in data.workContexts) {
+			val valid = when (val target = context.owner) {
+				is OwnerRef.Player -> target.playerId == actor
+				is OwnerRef.Team -> roster.active(actor, target.teamId) != null
+				is OwnerRef.System -> false
+			}
+			if (!valid) roster.select(actor, OwnerRef.Player(actor))
+		}
+	}
 
 	fun memberships(player: UUID) = roster.memberships(player)
 
@@ -36,7 +49,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 		)
 	}
 
-	internal fun visible(actor: UUID, team: TeamRecord) = when (team.status) {
+	internal fun visible(actor: UUID, team: TeamRecord) = team.id !in isolated && when (team.status) {
 		TeamStatus.ARCHIVED -> actor == team.leader.orElse(null) || team.memberKey(actor) in data.archiveViewers
 		TeamStatus.ACTIVE -> team.visibility != TeamVisibility.PRIVATE || roster.relation(actor, team.id) != null ||
 			data.invitations.values.any { it.teamId == team.id && it.playerId == actor && it.status == InvitationStatus.PENDING && it.expiresAt > now() }
@@ -77,6 +90,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	internal fun audit(actor: UUID, subject: String, action: String, reason: String, revision: Long, result: String = "APPLIED") {
 		data.sequence++
 		val event = AuditRecord(UUID.randomUUID(), actor, subject, GTPM.id(action), result, reason.take(512), now(), revision)
+		data.number("AUD", event.id)
 		data.audits.add(event)
 		for ((key, listener) in TeamExtensions.listeners) {
 			try {
@@ -85,7 +99,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 				GTPM.LOGGER.error("Team observer {} failed on event {}", key, event.id, error)
 			}
 		}
-		if (data.audits.size > 4096) data.audits.removeElements(0, data.audits.size - 4096)
+		while (data.audits.size > 4096) data.codes.remove("AUD|${data.audits.removeAt(0).id}")
 	}
 
 	internal val loaded = Object2ObjectOpenHashMap<String, MetaMachine>()
@@ -100,7 +114,7 @@ internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String
 	permitted(actor, team, GTPM.id(permission), scope)
 
 internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = ""): Boolean {
-	if (team.status != TeamStatus.ACTIVE) return false
+	if (team.status != TeamStatus.ACTIVE || team.id in isolated) return false
 	val member = roster.active(actor, team.id)
 	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return false
 	when (rule(team.id, key)) {

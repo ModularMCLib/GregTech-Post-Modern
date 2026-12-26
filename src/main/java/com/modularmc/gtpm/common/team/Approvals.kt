@@ -83,6 +83,7 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 	}
 	val time = now()
 	val request = ApprovalRequestRecord(key, team.id, actor, type, payload, team.revision, ApprovalStatus.PENDING, Optional.empty(), time, time)
+	data.number("REQ", key)
 	data.approvals[key] = request
 	data.execution[key] = Execution.WAITING
 	data.policyAtRequest[key] = ancestry(team.id).joinToString { "${it.value}@${data.teams[it]?.revision}" }
@@ -109,6 +110,7 @@ private fun TeamDirectory.executeDecision(row: ApprovalRequestRecord): TeamResul
 
 internal fun TeamDirectory.recoverRequests() {
 	for (row in data.approvals.values.toList()) {
+		if (row.teamId in isolated) continue
 		if (row.status == ApprovalStatus.APPROVED && data.execution[row.id] == Execution.WAITING) executeDecision(row)
 		if (row.status == ApprovalStatus.PENDING && row.createdAt + 7 * 86400000L <= now()) {
 			data.approvals[row.id] = row.copy(status = ApprovalStatus.EXPIRED, updatedAt = now())

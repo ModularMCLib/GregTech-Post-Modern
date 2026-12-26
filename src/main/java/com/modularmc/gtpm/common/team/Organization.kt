@@ -38,11 +38,13 @@ internal fun TeamDirectory.organization(actor: UUID, team: TeamRecord, action: S
 				cursor = node.parentId.orElse(null)
 			}
 			val node = DepartmentRecord(old?.id ?: ref, id, name, Optional.ofNullable(parent), (old?.revision ?: 0) + 1)
+			number("DEP", node.id)
 			departments[node.id] = node
 		}
 		"position" -> {
 			if (args[0] != "-" && (first == null || departments[first]?.teamId != id)) return failure(INVALID_ARGUMENT)
 			val name = second?.takeIf(::validName) ?: return failure(INVALID_NAME)
+			number("POS", ref)
 			positions[ref] = PositionRecord(ref, id, Optional.ofNullable(first), name, emptyList(), 1)
 		}
 		"assign", "participate" -> {
@@ -135,6 +137,7 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 			if (action == "grant") {
 				val key = ResourceLocation.tryParse(second) ?: return failure(INVALID_ARGUMENT)
 				if (roster.active(player, id) == null && (scope == "*" || !key.path.startsWith("machine/"))) return failure(NOT_MEMBER)
+				number("GR", request)
 				grants[request] = TeamGrant(request, id, player, key, expiry, true, scope)
 			} else {
 				if (roster.active(player, id) == null) return failure(NOT_MEMBER)

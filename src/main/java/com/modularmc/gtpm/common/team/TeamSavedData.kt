@@ -153,6 +153,8 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val jobResults = Object2ObjectOpenHashMap<UUID, String>()
 	@SaveField internal val extensionFields = Object2ObjectOpenHashMap<String, ByteArray>()
 	@SaveField internal val completed = Object2ObjectOpenHashMap<UUID, String>()
+	@SaveField internal val counters = Object2ObjectOpenHashMap<String, Long>()
+	@SaveField internal val codes = Object2ObjectOpenHashMap<String, String>()
 	@SaveField internal var sequence = 0L
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }

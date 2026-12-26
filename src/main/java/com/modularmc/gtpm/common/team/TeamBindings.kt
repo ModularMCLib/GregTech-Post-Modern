@@ -43,7 +43,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			}
 		}
 		for (binding in data.externalBindings.values) {
-			if (binding.status == ExternalBindingStatus.ACTIVE) {
+			if (binding.teamId !in directory.isolated && binding.status == ExternalBindingStatus.ACTIVE) {
 				refresh(serverInstance, binding)
 			}
 		}
@@ -56,7 +56,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		pending.clear()
 		for (key in batch) {
 			val binding = data.externalBindings[key] ?: continue
-			if (binding.status != ExternalBindingStatus.ACTIVE) continue
+			if (binding.teamId in directory.isolated || binding.status != ExternalBindingStatus.ACTIVE) continue
 			refresh(server, binding)
 		}
 	}

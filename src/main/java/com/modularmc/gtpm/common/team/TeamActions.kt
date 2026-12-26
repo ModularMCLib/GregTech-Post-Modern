@@ -21,6 +21,7 @@ internal val teamActions = setOf(
 
 /** Both menu and command requests resolve the actor on the server. */
 internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String, requestId: UUID = UUID.randomUUID()): TeamResult<*> {
+	if (id in isolated) return failure(TEAM_NOT_FOUND)
 	val team = data.teams[id]?.takeIf { visible(actor, it) || action == "allow" && it.memberKey(actor) in data.exclusions || action == "acceptasset" && data.offers["$machines|$input"]?.let { recipient ->
 		when (recipient) {
 			is OwnerRef.Player -> recipient.playerId == actor
