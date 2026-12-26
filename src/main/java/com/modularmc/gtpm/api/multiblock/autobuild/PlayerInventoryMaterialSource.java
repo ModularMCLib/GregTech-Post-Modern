@@ -28,10 +28,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * Supplies automatic-build materials from the player's ordered inventory and supported nested item handlers.
  */
-@Trans(key = "gtpm.multiblock.autobuild.material_changed",
-       source = "Materials in the player inventory changed before extraction.",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "提取前玩家物品栏中的材料已变化。"))
 public final class PlayerInventoryMaterialSource implements MaterialSource {
+
+    @Trans(source = "Materials in the player inventory changed before extraction.",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "提取前玩家物品栏中的材料已变化。"))
+    private static final String MATERIAL_CHANGED_KEY = "gtpm.multiblock.autobuild.material_changed";
 
     private final @Nullable IItemHandler root;
     private final ItemStack excludedContainer;
@@ -305,7 +306,7 @@ public final class PlayerInventoryMaterialSource implements MaterialSource {
             for (SlotAllocation allocation : allocations) {
                 ItemStack current = allocation.slot().stack();
                 if (!key.matches(current) || current.getCount() < allocation.amount()) {
-                    commitProblem = problem("gtpm.multiblock.autobuild.material_changed");
+                    commitProblem = problem(MATERIAL_CHANGED_KEY);
                     session.release(allocations);
                     return commitResult();
                 }
@@ -320,7 +321,7 @@ public final class PlayerInventoryMaterialSource implements MaterialSource {
                 for (long index = 0; index < allocation.amount(); index++) {
                     ItemStack current = allocation.slot().stack();
                     if (!key.matches(current)) {
-                        commitProblem = problem("gtpm.multiblock.autobuild.material_changed");
+                        commitProblem = problem(MATERIAL_CHANGED_KEY);
                         break extraction;
                     }
                     ItemStack extracted = allocation.slot().handler().extractItem(allocation.slot().slot(), 1,
@@ -332,7 +333,7 @@ public final class PlayerInventoryMaterialSource implements MaterialSource {
                                 rejectedStacks.add(rejected.copy());
                                 commitProblem = problem("gtpm.multiblock.autobuild.refund_failed");
                             } else {
-                                commitProblem = problem("gtpm.multiblock.autobuild.material_changed");
+                                commitProblem = problem(MATERIAL_CHANGED_KEY);
                             }
                         }
                         break extraction;
@@ -362,7 +363,7 @@ public final class PlayerInventoryMaterialSource implements MaterialSource {
         private CommitResult commitResult() {
             BuildProblem problem = commitProblem;
             if (problem == null && committed != reservedAmount) {
-                problem = problem("gtpm.multiblock.autobuild.material_changed");
+                problem = problem(MATERIAL_CHANGED_KEY);
             }
             return new CommitResult(reservedAmount, committed, problem);
         }

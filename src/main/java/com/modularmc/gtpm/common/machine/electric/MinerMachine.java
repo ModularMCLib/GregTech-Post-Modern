@@ -19,6 +19,7 @@ import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.common.machine.trait.miner.MinerLogic;
@@ -271,7 +272,7 @@ public class MinerMachine extends WorkableTieredMachine
                 .append(Component.translatable("gtpm.machine.miner.miney", getRecipeLogic().getMineY())));
         textList.add(Component.translatable("gtpm.machine.miner.startz", getRecipeLogic().getZ()).append(" ")
                 .append(Component.translatable("gtpm.machine.miner.minez", getRecipeLogic().getMineZ())));
-        textList.add(Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+        textList.add(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         if (getRecipeLogic().isDone())
             textList.add(Component.translatable("gtpm.multiblock.large_miner.done")
                     .setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN)));
@@ -318,8 +319,7 @@ public class MinerMachine extends WorkableTieredMachine
             getRecipeLogic().resetArea(true);
 
             int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
-            context.getPlayer().sendSystemMessage(
-                    Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+            context.getPlayer().sendSystemMessage(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         } else {
             context.getPlayer().sendSystemMessage(Component.translatable("gtpm.multiblock.large_miner.errorradius"));
         }
@@ -332,8 +332,7 @@ public class MinerMachine extends WorkableTieredMachine
         if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||
                 mode == PortableScannerBehavior.DisplayMode.SHOW_MACHINE_INFO) {
             int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
-            return Collections.singletonList(
-                    Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+            return Collections.singletonList(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         }
         return new ArrayList<>();
     }

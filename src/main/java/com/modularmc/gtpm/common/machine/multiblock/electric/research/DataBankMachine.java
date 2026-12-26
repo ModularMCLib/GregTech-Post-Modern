@@ -20,10 +20,6 @@ import com.modularmc.gtpm.common.pipelike.optical.LevelOpticalPipeNet;
 import com.modularmc.gtpm.common.pipelike.optical.ResearchNetwork;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
-
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -37,9 +33,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@Trans(key = "gtpm.multiblock.data_bank.providing",
-       source = "Providing data.",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "提供数据。"))
 public class DataBankMachine extends WorkableElectricMultiblockMachine
                              implements IDataAccessMachine {
 
@@ -221,7 +214,7 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
                 .setWorkingStatusKeys(
                         "gtpm.multiblock.idling",
                         "gtpm.multiblock.idling",
-                        "gtpm.multiblock.data_bank.providing")
+                        MultiblockDisplayText.PROVIDING_DATA_KEY)
                 .addEnergyUsageExactLine(getEnergyUsage())
                 .addWorkingStatusLine()
                 .addLowPowerLine(workingEnabled && getWorkLogic().isWaiting());

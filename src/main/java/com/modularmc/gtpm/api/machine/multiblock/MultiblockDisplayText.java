@@ -12,6 +12,7 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.MutableComponent;
 import java.util.List;
 import java.util.function.Consumer;
 
+// Preserve the translation keys for earlier multiblock screens.
 @TransVariants(keyPrefix = "gtpm",
                value = {
                        @Variant(id = "multiblock.validation_failed",
@@ -42,51 +44,9 @@ import java.util.function.Consumer;
                        @Variant(id = "multiblock.multiple_recipemaps.switch_message",
                                 source = "The machine must be off to switch modes!",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器必须关闭才能切换模式！")),
-                       @Variant(id = "multiblock.batch_enabled",
-                                source = "- %dx from Batching",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- %dx 来自批处理")),
-                       @Variant(id = "multiblock.energy_consumption",
-                                source = "Energy Usage: %s EU/t (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量消耗：%s EU/t（%s）")),
                        @Variant(id = "multiblock.generation_eu",
                                 source = "Outputting: §a%s EU/t",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出功率：§a%s EU/t")),
-                       @Variant(id = "multiblock.idling",
-                                source = "§6Idling.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6待机。")),
-                       @Variant(id = "multiblock.max_energy_per_tick",
-                                source = "Max EU/t: §a%s (%s§r)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "最大功率：§a%s EU/t（%s§r）")),
-                       @Variant(id = "multiblock.output_line.0",
-                                source = "%s x §e%s§r (%ss/ea)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s x §e%s§r（%ss/ea）")),
-                       @Variant(id = "multiblock.output_line.1",
-                                source = "%s x §e%s§r (%s/s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s x §e%s§r（%s/s）")),
-                       @Variant(id = "multiblock.output_line.2",
-                                source = "%s ≈ §e%s§r (%ss/ea)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s ≈ §e%s§r（%ss/ea）")),
-                       @Variant(id = "multiblock.output_line.3",
-                                source = "%s ≈ §e%s§r (%s/s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s ≈ §e%s§r （%s/s）")),
-                       @Variant(id = "multiblock.progress",
-                                source = "Progress: %ss / %ss (%s%%)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "进度：%ss / %ss（%s%%）")),
-                       @Variant(id = "multiblock.running",
-                                source = "Running perfectly.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "运行正常。")),
-                       @Variant(id = "multiblock.subtick_parallels",
-                                source = "- %dx from Overclocking",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- %dx 来自超频")),
-                       @Variant(id = "multiblock.total_runs",
-                                source = "Performing %d Recipes at once",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "同时处理%d个配方")),
                        @Variant(id = "multiblock.universal.distinct.info",
                                 source = "If enabled, each Item Input Bus will be treated as fully distinct from each other for recipe lookup. Useful for things like Programmed Circuits, Extruder Shapes, etc.",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -94,94 +54,24 @@ import java.util.function.Consumer;
                        @Variant(id = "multiblock.universal.no_problems",
                                 source = "No Maintenance Problems!",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无故障！")),
-                       @Variant(id = "multiblock.universal.problem.crowbar",
-                                source = "§7That doesn't belong there. (§aCrowbar§7)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7这东西不属于这儿。（§a撬棍§7）")),
-                       @Variant(id = "multiblock.universal.problem.hard_hammer",
-                                source = "§7Plating is dented. (§aHard Hammer§7)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7外壳有些凹痕。（§a锻造锤§7）")),
-                       @Variant(id = "multiblock.universal.problem.screwdriver",
-                                source = "§7Screws are loose. (§aScrewdriver§7)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7螺丝没拧紧。（§a螺丝刀§7）")),
-                       @Variant(id = "multiblock.universal.problem.soft_mallet",
-                                source = "§7Something is stuck. (§aSoft Mallet§7)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7有什么东西卡住了。（§a软锤§7）")),
-                       @Variant(id = "multiblock.universal.problem.wire_cutter",
-                                source = "§7Wires burned out. (§aWire Cutter§7)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7有几根线烧焦了（§a剪线钳§7）")),
-                       @Variant(id = "multiblock.universal.problem.wrench",
-                                source = "§7Pipe is loose. (§aWrench§7)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7管道松动了。（§a扳手§7）")),
-                       @Variant(id = "multiblock.waiting",
-                                source = "WARNING: Machine is waiting.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "警告：机器待机")),
-                       @Variant(id = "multiblock.work_paused",
-                                source = "Work Paused.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "暂停。")),
-                       @Variant(id = "gui.machinemode",
-                                source = "Active Machine Mode: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "当前机器模式：%s")),
-                       @Variant(id = "multiblock.computation.max",
-                                source = "Max CWU/t: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大算力：%s")),
-                       @Variant(id = "multiblock.computation.not_enough_computation",
-                                source = "Machine needs more computation!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器需要更多算力！")),
-                       @Variant(id = "multiblock.computation.usage",
-                                source = "Using: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "使用：%s")),
-                       @Variant(id = "multiblock.invalid_structure",
-                                source = "Invalid structure.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构无效。")),
-                       @Variant(id = "multiblock.invalid_structure.tooltip",
-                                source = "This block is a controller of the multiblock structure. For building help, see structure template in JEI.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "该方块是多方块结构的控制器，请查看该方块的JEI界面以获取搭建图示。")),
-                       @Variant(id = "multiblock.max_energy_per_tick_amps",
-                                source = "Max EU/t: %s (%sA %s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大功率：%s（%sA %s）")),
-                       @Variant(id = "multiblock.max_energy_per_tick_hover",
-                                source = "The maximum EU/t available for running recipes or overclocking",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "可用于运行配方或超频的最大EU/t")),
-                       @Variant(id = "multiblock.max_recipe_tier",
-                                source = "Max Recipe Tier: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大配方等级：%s")),
-                       @Variant(id = "multiblock.max_recipe_tier_hover",
-                                source = "The maximum tier of recipes that can be run",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可运行配方的最大等级")),
-                       @Variant(id = "multiblock.not_enough_energy",
-                                source = "WARNING: Machine needs more energy.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "警告：能量不足。")),
-                       @Variant(id = "multiblock.not_enough_energy_output",
-                                source = "WARNING: Energy Dynamo Tier Too Low!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "警告：能源/动力仓等级过低！")),
-                       @Variant(id = "multiblock.progress_percent",
-                                source = "Progress: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "进度：%s%%")),
-                       @Variant(id = "multiblock.turbine.energy_per_tick_maxed",
-                                source = "Energy Output: %s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量输出：%s EU/t")),
-                       @Variant(id = "multiblock.turbine.fuel_needed",
-                                source = "Consumes %s per %s ticks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "消耗量：%s / %s ticks")),
-                       @Variant(id = "multiblock.universal.has_problems",
-                                source = "Has Maintenance Problems!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存在故障！")),
-                       @Variant(id = "multiblock.universal.muffler_obstructed",
-                                source = "Muffler Hatch is Obstructed!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消声仓受阻！")),
-                       @Variant(id = "multiblock.universal.muffler_obstructed.tooltip",
-                                source = "Muffler Hatch must have a block of airspace in front of it.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消音仓口前方必须有一格空气。")),
                })
 public class MultiblockDisplayText {
+
+    @Trans(source = "Providing data.",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "提供数据。"))
+    public static final String PROVIDING_DATA_KEY = "gtpm.multiblock.data_bank.providing";
+
+    @Trans(source = "Performing up to %d Recipes in Parallel",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "同时处理至多%d个配方"))
+    public static final String PARALLEL_LIMIT_KEY = "gtpm.multiblock.parallel";
+
+    @Trans(source = "- %dx from Parallels",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- %dx 来自并行"))
+    public static final String EXACT_PARALLEL_KEY = "gtpm.multiblock.parallel.exact";
+
+    @Trans(source = "WARNING: Machine is waiting.",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "警告：机器待机"))
+    public static final String WAITING_KEY = "gtpm.multiblock.waiting";
 
     private static final Component EMPTY_COMPONENT = Component.empty();
 
@@ -207,10 +97,31 @@ public class MultiblockDisplayText {
 
         private boolean isWorkingEnabled, isActive;
 
+        @Trans(source = "§6Idling.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6待机。"))
+        private static final String IDLING_KEY = "gtpm.multiblock.idling";
+
+        @Trans(source = "Work Paused.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "暂停。"))
+        private static final String WORK_PAUSED_KEY = "gtpm.multiblock.work_paused";
+
+        @Trans(source = "Running perfectly.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "运行正常。"))
+        private static final String RUNNING_KEY = "gtpm.multiblock.running";
+
         // Keys for the three-state working system, can be set custom by multiblocks.
-        private String idlingKey = "gtpm.multiblock.idling";
-        private String pausedKey = "gtpm.multiblock.work_paused";
-        private String runningKey = "gtpm.multiblock.running";
+        private String idlingKey = IDLING_KEY;
+        private String pausedKey = WORK_PAUSED_KEY;
+        private String runningKey = RUNNING_KEY;
+
+        @Trans(source = "Invalid structure.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构无效。"))
+        private static final String INVALID_STRUCTURE_KEY = "gtpm.multiblock.invalid_structure";
+
+        @Trans(source = "This block is a controller of the multiblock structure. For building help, see structure template in JEI.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                           text = "该方块是多方块结构的控制器，请查看该方块的JEI界面以获取搭建图示。"))
+        private static final String INVALID_STRUCTURE_TOOLTIP_KEY = "gtpm.multiblock.invalid_structure.tooltip";
 
         private Builder(List<Component> textList, boolean isStructureFormed,
                         boolean showIncompleteStructureWarning) {
@@ -218,9 +129,9 @@ public class MultiblockDisplayText {
             this.isStructureFormed = isStructureFormed;
 
             if (!isStructureFormed && showIncompleteStructureWarning) {
-                MutableComponent base = Component.translatable("gtpm.multiblock.invalid_structure")
+                MutableComponent base = Component.translatable(INVALID_STRUCTURE_KEY)
                         .withStyle(ChatFormatting.RED);
-                Component hover = Component.translatable("gtpm.multiblock.invalid_structure.tooltip")
+                Component hover = Component.translatable(INVALID_STRUCTURE_TOOLTIP_KEY)
                         .withStyle(ChatFormatting.GRAY);
                 textList.add(base
                         .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))));
@@ -256,6 +167,16 @@ public class MultiblockDisplayText {
             return this;
         }
 
+        @Trans(source = "Max EU/t: §a%s (%s§r)",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                           text = "最大功率：§a%s EU/t（%s§r）"))
+        private static final String MAX_ENERGY_PER_TICK_KEY = "gtpm.multiblock.max_energy_per_tick";
+
+        @Trans(source = "The maximum EU/t available for running recipes or overclocking",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                           text = "可用于运行配方或超频的最大EU/t"))
+        private static final String MAX_ENERGY_PER_TICK_HOVER_KEY = "gtpm.multiblock.max_energy_per_tick_hover";
+
         /**
          * Adds the max EU/t that this multiblock can use.
          * <br>
@@ -273,15 +194,23 @@ public class MultiblockDisplayText {
                 Component voltageName = Component.literal(
                         GTValues.VNF[voltageTier]);
 
-                MutableComponent bodyText = Component.translatable("gtpm.multiblock.max_energy_per_tick",
+                MutableComponent bodyText = Component.translatable(MAX_ENERGY_PER_TICK_KEY,
                         energyFormatted, voltageName).withStyle(ChatFormatting.GRAY);
-                Component hoverText = Component.translatable("gtpm.multiblock.max_energy_per_tick_hover")
+                Component hoverText = Component.translatable(MAX_ENERGY_PER_TICK_HOVER_KEY)
                         .withStyle(ChatFormatting.GRAY);
                 textList.add(bodyText.withStyle(
                         style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText))));
             }
             return this;
         }
+
+        @Trans(source = "Max Recipe Tier: %s",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大配方等级：%s"))
+        private static final String MAX_RECIPE_TIER_KEY = "gtpm.multiblock.max_recipe_tier";
+
+        @Trans(source = "The maximum tier of recipes that can be run",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可运行配方的最大等级"))
+        private static final String MAX_RECIPE_TIER_HOVER_KEY = "gtpm.multiblock.max_recipe_tier_hover";
 
         /**
          * Adds the max Recipe Tier that this multiblock can use for recipe lookup.
@@ -297,14 +226,18 @@ public class MultiblockDisplayText {
 
             Component voltageName = Component.literal(GTValues.VNF[tier]);
             MutableComponent bodyText = Component.translatable(
-                    "gtpm.multiblock.max_recipe_tier",
+                    MAX_RECIPE_TIER_KEY,
                     voltageName).withStyle(ChatFormatting.GRAY);
-            Component hoverText = Component.translatable("gtpm.multiblock.max_recipe_tier_hover")
+            Component hoverText = Component.translatable(MAX_RECIPE_TIER_HOVER_KEY)
                     .withStyle(ChatFormatting.GRAY);
             textList.add(bodyText
                     .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText))));
             return this;
         }
+
+        @Trans(source = "Energy Usage: %s EU/t (%s)",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量消耗：%s EU/t（%s）"))
+        private static final String ENERGY_CONSUMPTION_KEY = "gtpm.multiblock.energy_consumption";
 
         /**
          * Adds the exact EU/t that this multiblock needs to run.
@@ -320,7 +253,7 @@ public class MultiblockDisplayText {
                 Component voltageName = Component.literal(
                         GTValues.VNF[GTUtil.getTierByVoltage(energyUsage)]);
 
-                textList.add(Component.translatable("gtpm.multiblock.energy_consumption",
+                textList.add(Component.translatable(ENERGY_CONSUMPTION_KEY,
                         energyFormatted, voltageName).withStyle(ChatFormatting.GRAY));
             }
             return this;
@@ -340,11 +273,15 @@ public class MultiblockDisplayText {
                 Component voltageName = Component.literal(
                         GTValues.VNF[GTUtil.getFloorTierByVoltage(maxVoltage)]);
 
-                textList.add(Component.translatable("gtpm.multiblock.max_energy_per_tick",
+                textList.add(Component.translatable(MAX_ENERGY_PER_TICK_KEY,
                         energyFormatted, voltageName).withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
+
+        @Trans(source = "Max EU/t: %s (%sA %s)",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大功率：%s（%sA %s）"))
+        private static final String MAX_ENERGY_PER_TICK_AMPS_KEY = "gtpm.multiblock.max_energy_per_tick_amps";
 
         /**
          * Adds the max EU/t that this multiblock can produce, including how many amps. Recommended for multi-amp
@@ -362,11 +299,15 @@ public class MultiblockDisplayText {
                 Component voltageName = Component.literal(
                         GTValues.VNF[GTUtil.getFloorTierByVoltage(maxVoltage)]);
 
-                textList.add(Component.translatable("gtpm.multiblock.max_energy_per_tick_amps",
+                textList.add(Component.translatable(MAX_ENERGY_PER_TICK_AMPS_KEY,
                         energyFormatted, amperage, voltageName).withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
+
+        @Trans(source = "Max CWU/t: %s",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大算力：%s"))
+        private static final String MAX_COMPUTATION_KEY = "gtpm.multiblock.computation.max";
 
         /**
          * Adds the max CWU/t that this multiblock can use.
@@ -379,11 +320,15 @@ public class MultiblockDisplayText {
             if (maxCWUt > 0) {
                 Component computation = Component.literal(NumberUtils.formatGrouped(maxCWUt))
                         .withStyle(ChatFormatting.AQUA);
-                textList.add(Component.translatable("gtpm.multiblock.computation.max",
+                textList.add(Component.translatable(MAX_COMPUTATION_KEY,
                         computation).withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
+
+        @Trans(source = "Using: %s",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "使用：%s"))
+        private static final String COMPUTATION_USAGE_KEY = "gtpm.multiblock.computation.usage";
 
         /**
          * Adds a currently used CWU/t line.
@@ -397,7 +342,7 @@ public class MultiblockDisplayText {
                 Component computation = Component.literal(NumberUtils.formatGrouped(currentCWUt) + " CWU/t")
                         .withStyle(ChatFormatting.AQUA);
                 textList.add(Component.translatable(
-                        "gtpm.multiblock.computation.usage",
+                        COMPUTATION_USAGE_KEY,
                         computation).withStyle(ChatFormatting.GRAY));
             }
             return this;
@@ -466,11 +411,15 @@ public class MultiblockDisplayText {
             return this;
         }
 
+        @Trans(source = "Progress: %s%%",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "进度：%s%%"))
+        private static final String PROGRESS_PERCENT_KEY = "gtpm.multiblock.progress_percent";
+
         public Builder addProgressLineOnlyPercent(double progressPercent) {
             if (!isStructureFormed || !isActive)
                 return this;
             int currentProgress = (int) (progressPercent * 100);
-            textList.add(Component.translatable("gtpm.multiblock.progress_percent", currentProgress));
+            textList.add(Component.translatable(PROGRESS_PERCENT_KEY, currentProgress));
             return this;
         }
 
@@ -491,6 +440,11 @@ public class MultiblockDisplayText {
             }
         }
 
+        @Trans(source = "Progress: %ss / %ss (%s%%)",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                           text = "进度：%ss / %ss（%s%%）"))
+        private static final String PROGRESS_KEY = "gtpm.multiblock.progress";
+
         /**
          * Adds a simple progress line that displays the current time of a recipe and its progress as a percentage.
          * <br>
@@ -506,7 +460,7 @@ public class MultiblockDisplayText {
             int currentProgress = (int) (progressPercent * 100);
             double currentInSec = currentDuration / 20.0;
             double maxInSec = maxDuration / 20.0;
-            textList.add(Component.translatable("gtpm.multiblock.progress",
+            textList.add(Component.translatable(PROGRESS_KEY,
                     String.format("%.2f", (float) currentInSec),
                     String.format("%.2f", (float) maxInSec), currentProgress));
             return this;
@@ -543,33 +497,45 @@ public class MultiblockDisplayText {
             return this;
         }
 
+        @Trans(source = "- %dx from Batching",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- %dx 来自批处理"))
+        private static final String BATCH_ENABLED_KEY = "gtpm.multiblock.batch_enabled";
+
         public Builder addBatchModeLine(boolean batchEnabled, long batchAmount) {
             if (batchEnabled && batchAmount > 0) {
                 Component runs = Component.literal(NumberUtils.formatGrouped(batchAmount))
                         .withStyle(ChatFormatting.DARK_PURPLE);
-                String key = "gtpm.multiblock.batch_enabled";
+                String key = BATCH_ENABLED_KEY;
                 textList.add(Component.translatable(key, runs)
                         .withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
+
+        @Trans(source = "- %dx from Overclocking",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- %dx 来自超频"))
+        private static final String SUBTICK_PARALLELS_KEY = "gtpm.multiblock.subtick_parallels";
 
         public Builder addSubtickParallelsLine(long subtickParallels) {
             if (subtickParallels > 1) {
                 Component runs = Component.literal(NumberUtils.formatGrouped(subtickParallels))
                         .withStyle(ChatFormatting.DARK_PURPLE);
-                String key = "gtpm.multiblock.subtick_parallels";
+                String key = SUBTICK_PARALLELS_KEY;
                 textList.add(Component.translatable(key, runs)
                         .withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
 
+        @Trans(source = "Performing %d Recipes at once",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "同时处理%d个配方"))
+        private static final String TOTAL_RUNS_KEY = "gtpm.multiblock.total_runs";
+
         public Builder addTotalRunsLine(long totalRuns) {
             if (totalRuns > 1) {
                 Component runs = Component.literal(NumberUtils.formatGrouped(totalRuns))
                         .withStyle(ChatFormatting.DARK_PURPLE);
-                String key = "gtpm.multiblock.total_runs";
+                String key = TOTAL_RUNS_KEY;
                 textList.add(Component.translatable(key, runs)
                         .withStyle(ChatFormatting.GRAY));
             }
@@ -630,6 +596,27 @@ public class MultiblockDisplayText {
             products.forEachFluid((stack, output) -> addOutputLine(stack.getHoverName(), output, seconds));
         }
 
+        @TransVariants(keyPrefix = "gtpm.multiblock.output_line",
+                       value = {
+                               @Variant(id = "0",
+                                        source = "%s x §e%s§r (%ss/ea)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "%s x §e%s§r（%ss/ea）")),
+                               @Variant(id = "1",
+                                        source = "%s x §e%s§r (%s/s)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "%s x §e%s§r（%s/s）")),
+                               @Variant(id = "2",
+                                        source = "%s ≈ §e%s§r (%ss/ea)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "%s ≈ §e%s§r（%ss/ea）")),
+                               @Variant(id = "3",
+                                        source = "%s ≈ §e%s§r (%s/s)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "%s ≈ §e%s§r （%s/s）")),
+                       })
+        private static final String OUTPUT_LINE_PREFIX = "gtpm.multiblock.output_line.";
+
         private void addOutputLine(Component name, OutputEstimate output, double seconds) {
             double average = output.expected();
             if (average <= 0 || seconds <= 0) return;
@@ -638,10 +625,14 @@ public class MultiblockDisplayText {
                             Component.literal(Long.toString(output.maximum())) :
                             Component.translatable("gtpm.gui.content.range", output.minimum(), output.maximum());
             boolean perSecond = average >= seconds;
-            String key = "gtpm.multiblock.output_line." + ((output.approximate() ? 2 : 0) + (perSecond ? 1 : 0));
+            String key = OUTPUT_LINE_PREFIX + ((output.approximate() ? 2 : 0) + (perSecond ? 1 : 0));
             String rate = FormattingUtil.formatNumber2Places(perSecond ? average / seconds : seconds / average);
             textList.add(Component.translatable(key, name, count, rate));
         }
+
+        @Trans(source = "Active Machine Mode: %s",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "当前机器模式：%s"))
+        private static final String MACHINE_MODE_KEY = "gtpm.gui.machinemode";
 
         /**
          * Adds a line indicating the current mode of the multi
@@ -650,7 +641,7 @@ public class MultiblockDisplayText {
             if (!isStructureFormed || !hasMultipleModes)
                 return this;
             textList.add(Component
-                    .translatable("gtpm.gui.machinemode", recipeType.getName())
+                    .translatable(MACHINE_MODE_KEY, recipeType.getName())
                     .withStyle(ChatFormatting.AQUA));
             return this;
         }
@@ -670,13 +661,16 @@ public class MultiblockDisplayText {
             if (numParallels > 1) {
                 Component parallels = Component.literal(NumberUtils.formatGrouped(numParallels))
                         .withStyle(ChatFormatting.DARK_PURPLE);
-                String key = "gtpm.multiblock.parallel";
-                if (exact) key += ".exact";
+                String key = exact ? EXACT_PARALLEL_KEY : PARALLEL_LIMIT_KEY;
                 textList.add(Component.translatable(key, parallels)
                         .withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
+
+        @Trans(source = "WARNING: Machine needs more energy.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "警告：能量不足。"))
+        private static final String NOT_ENOUGH_ENERGY_KEY = "gtpm.multiblock.not_enough_energy";
 
         /**
          * Adds a warning line when the machine is low on power.
@@ -688,10 +682,14 @@ public class MultiblockDisplayText {
                 return this;
             if (isLowPower) {
                 textList.add(
-                        Component.translatable("gtpm.multiblock.not_enough_energy").withStyle(ChatFormatting.YELLOW));
+                        Component.translatable(NOT_ENOUGH_ENERGY_KEY).withStyle(ChatFormatting.YELLOW));
             }
             return this;
         }
+
+        @Trans(source = "Machine needs more computation!",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器需要更多算力！"))
+        private static final String NOT_ENOUGH_COMPUTATION_KEY = "gtpm.multiblock.computation.not_enough_computation";
 
         /**
          * Adds a warning line when the machine is low on computation.
@@ -702,11 +700,15 @@ public class MultiblockDisplayText {
             if (!isStructureFormed)
                 return this;
             if (isLowComputation) {
-                textList.add(Component.translatable("gtpm.multiblock.computation.not_enough_computation")
+                textList.add(Component.translatable(NOT_ENOUGH_COMPUTATION_KEY)
                         .withStyle(ChatFormatting.YELLOW));
             }
             return this;
         }
+
+        @Trans(source = "WARNING: Energy Dynamo Tier Too Low!",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "警告：能源/动力仓等级过低！"))
+        private static final String LOW_DYNAMO_TIER_KEY = "gtpm.multiblock.not_enough_energy_output";
 
         /**
          * Adds a warning line when the machine's dynamo tier is too low for current conditions.
@@ -717,11 +719,40 @@ public class MultiblockDisplayText {
             if (!isStructureFormed)
                 return this;
             if (isTooLow) {
-                textList.add(Component.translatable("gtpm.multiblock.not_enough_energy_output")
+                textList.add(Component.translatable(LOW_DYNAMO_TIER_KEY)
                         .withStyle(ChatFormatting.YELLOW));
             }
             return this;
         }
+
+        @TransVariants(keyPrefix = "gtpm.multiblock.universal.problem",
+                       value = {
+                               @Variant(id = "crowbar",
+                                        source = "§7That doesn't belong there. (§aCrowbar§7)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7这东西不属于这儿。（§a撬棍§7）")),
+                               @Variant(id = "hard_hammer",
+                                        source = "§7Plating is dented. (§aHard Hammer§7)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7外壳有些凹痕。（§a锻造锤§7）")),
+                               @Variant(id = "screwdriver",
+                                        source = "§7Screws are loose. (§aScrewdriver§7)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7螺丝没拧紧。（§a螺丝刀§7）")),
+                               @Variant(id = "soft_mallet",
+                                        source = "§7Something is stuck. (§aSoft Mallet§7)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7有什么东西卡住了。（§a软锤§7）")),
+                               @Variant(id = "wire_cutter",
+                                        source = "§7Wires burned out. (§aWire Cutter§7)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7有几根线烧焦了（§a剪线钳§7）")),
+                               @Variant(id = "wrench",
+                                        source = "§7Pipe is loose. (§aWrench§7)",
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7管道松动了。（§a扳手§7）")),
+                       })
+        private static final String MAINTENANCE_PROBLEM_PREFIX = "gtpm.multiblock.universal.problem.";
 
         /**
          * Adds warning line(s) when the machine has maintenance problems.
@@ -737,47 +768,59 @@ public class MultiblockDisplayText {
 
                 // Wrench
                 if ((maintenanceProblems & 1) == 0) {
-                    textList.add(Component.translatable("gtpm.multiblock.universal.problem.wrench")
+                    textList.add(Component.translatable(MAINTENANCE_PROBLEM_PREFIX + "wrench")
                             .withStyle(ChatFormatting.GRAY));
                 }
 
                 // Screwdriver
                 if (((maintenanceProblems >> 1) & 1) == 0) {
-                    textList.add(Component.translatable("gtpm.multiblock.universal.problem.screwdriver")
+                    textList.add(Component.translatable(MAINTENANCE_PROBLEM_PREFIX + "screwdriver")
                             .withStyle(ChatFormatting.GRAY));
                 }
 
                 // Soft Mallet
                 if (((maintenanceProblems >> 2) & 1) == 0) {
-                    textList.add(Component.translatable("gtpm.multiblock.universal.problem.soft_mallet")
+                    textList.add(Component.translatable(MAINTENANCE_PROBLEM_PREFIX + "soft_mallet")
                             .withStyle(ChatFormatting.GRAY));
                 }
 
                 // Hammer
                 if (((maintenanceProblems >> 3) & 1) == 0) {
-                    textList.add(Component.translatable("gtpm.multiblock.universal.problem.hard_hammer")
+                    textList.add(Component.translatable(MAINTENANCE_PROBLEM_PREFIX + "hard_hammer")
                             .withStyle(ChatFormatting.GRAY));
                 }
 
                 // Wire Cutters
                 if (((maintenanceProblems >> 4) & 1) == 0) {
-                    textList.add(Component.translatable("gtpm.multiblock.universal.problem.wire_cutter")
+                    textList.add(Component.translatable(MAINTENANCE_PROBLEM_PREFIX + "wire_cutter")
                             .withStyle(ChatFormatting.GRAY));
                 }
 
                 // Crowbar
                 if (((maintenanceProblems >> 5) & 1) == 0) {
-                    textList.add(Component.translatable("gtpm.multiblock.universal.problem.crowbar")
+                    textList.add(Component.translatable(MAINTENANCE_PROBLEM_PREFIX + "crowbar")
                             .withStyle(ChatFormatting.GRAY));
                 }
             }
             return this;
         }
 
+        @Trans(source = "Has Maintenance Problems!",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存在故障！"))
+        private static final String HAS_MAINTENANCE_PROBLEMS_KEY = "gtpm.multiblock.universal.has_problems";
+
         private void addMaintenanceProblemHeader() {
             textList.add(
-                    Component.translatable("gtpm.multiblock.universal.has_problems").withStyle(ChatFormatting.YELLOW));
+                    Component.translatable(HAS_MAINTENANCE_PROBLEMS_KEY).withStyle(ChatFormatting.YELLOW));
         }
+
+        @Trans(source = "Muffler Hatch is Obstructed!",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消声仓受阻！"))
+        private static final String MUFFLER_OBSTRUCTED_KEY = "gtpm.multiblock.universal.muffler_obstructed";
+
+        @Trans(source = "Muffler Hatch must have a block of airspace in front of it.",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消音仓口前方必须有一格空气。"))
+        private static final String MUFFLER_OBSTRUCTED_TOOLTIP_KEY = "gtpm.multiblock.universal.muffler_obstructed.tooltip";
 
         /**
          * Adds two error lines when the machine's muffler hatch is obstructed.
@@ -788,13 +831,18 @@ public class MultiblockDisplayText {
             if (!isStructureFormed)
                 return this;
             if (isObstructed) {
-                textList.add(Component.translatable("gtpm.multiblock.universal.muffler_obstructed")
+                textList.add(Component.translatable(MUFFLER_OBSTRUCTED_KEY)
                         .withStyle(ChatFormatting.RED));
-                textList.add(Component.translatable("gtpm.multiblock.universal.muffler_obstructed.tooltip")
+                textList.add(Component.translatable(MUFFLER_OBSTRUCTED_TOOLTIP_KEY)
                         .withStyle(ChatFormatting.GRAY));
             }
             return this;
         }
+
+        @Trans(source = "Consumes %s per %s ticks",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                           text = "消耗量：%s / %s ticks"))
+        private static final String FUEL_NEEDED_KEY = "gtpm.multiblock.turbine.fuel_needed";
 
         /**
          * Adds a fuel consumption line showing the fuel name and the number of ticks per recipe run.
@@ -808,7 +856,7 @@ public class MultiblockDisplayText {
             Component numTicks = Component.literal(NumberUtils.formatGrouped(previousRecipeDuration))
                     .withStyle(ChatFormatting.AQUA);
             textList.add(Component.translatable(
-                    "gtpm.multiblock.turbine.fuel_needed",
+                    FUEL_NEEDED_KEY,
                     fuelNeeded, numTicks).withStyle(ChatFormatting.GRAY));
             return this;
         }
@@ -820,6 +868,10 @@ public class MultiblockDisplayText {
             textList.add(EMPTY_COMPONENT);
             return this;
         }
+
+        @Trans(source = "Energy Output: %s EU/t",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量输出：%s EU/t"))
+        private static final String CURRENT_ENERGY_PRODUCTION_KEY = "gtpm.multiblock.turbine.energy_per_tick_maxed";
 
         /**
          * Add custom text dynamically, allowing for custom application logic.
@@ -833,7 +885,7 @@ public class MultiblockDisplayText {
          * Add a line specifying the current EU/t
          */
         public Builder addCurrentEnergyProductionLine(long euOutput) {
-            textList.add(Component.translatable("gtpm.multiblock.turbine.energy_per_tick_maxed",
+            textList.add(Component.translatable(CURRENT_ENERGY_PRODUCTION_KEY,
                     NumberUtils.formatGrouped(euOutput)).withStyle(ChatFormatting.GRAY));
             return this;
         }

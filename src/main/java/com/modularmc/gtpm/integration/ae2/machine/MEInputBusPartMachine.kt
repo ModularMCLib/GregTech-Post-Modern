@@ -2,13 +2,4 @@ package com.modularmc.gtpm.integration.ae2.machine
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
-
-@Trans(
-	key = "gtpm.machine.me.item_import.data_stick.name",
-	source = "§oME Input Bus Configuration Data",
-	translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§oME输入总线配置数据")],
-)
 class MEInputBusPartMachine @JvmOverloads constructor(info: BlockEntityCreationInfo, requestCrafting: Boolean = false) : MENormalInputPartMachine(info, false, false, MENormalInputPartMachine.Companion.CONFIG_SIZE, requestCrafting)

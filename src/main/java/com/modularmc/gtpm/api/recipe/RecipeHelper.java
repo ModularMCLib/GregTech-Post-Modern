@@ -37,10 +37,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.stream.Collectors;
 
-@Trans(key = "gtpm.recipe_logic.condition_fails",
-       source = "Condition Fails",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "条件不足"))
 public class RecipeHelper {
+
+    @Trans(source = "Condition Fails",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "条件不足"))
+    private static final String CONDITION_FAILS_KEY = "gtpm.recipe_logic.condition_fails";
 
     public static long getRealEUt(@NotNull GTRecipe recipe) {
         long stack = recipe.getInputEUt();
@@ -295,7 +296,7 @@ public class RecipeHelper {
                 if (alternatives == null) alternatives = new Reference2ObjectArrayMap<>();
                 alternatives.computeIfAbsent(condition.getType(), type -> new ObjectArrayList<>(2)).add(condition);
             } else if (!condition.check(recipe, recipeLogic)) {
-                return ActionResult.fail(Component.translatable("gtpm.recipe_logic.condition_fails")
+                return ActionResult.fail(Component.translatable(CONDITION_FAILS_KEY)
                         .append(": ").append(condition.getTooltips()), null, null);
             }
         }
@@ -306,7 +307,7 @@ public class RecipeHelper {
             for (var condition : group) {
                 if (condition.check(recipe, recipeLogic)) continue groups;
             }
-            var reason = Component.translatable("gtpm.recipe_logic.condition_fails").append(": ");
+            var reason = Component.translatable(CONDITION_FAILS_KEY).append(": ");
             for (var condition : group) reason.append(condition.getTooltips());
             return ActionResult.fail(reason, null, null);
         }

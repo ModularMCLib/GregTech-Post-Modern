@@ -12,6 +12,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.machine.feature.IMufflableMachine;
 import com.modularmc.gtpm.api.machine.feature.IWorkLogicMachine;
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
@@ -218,10 +219,11 @@ import java.util.List;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "预计产能：%s EU/t，%s A")),
                })
-@Trans(key = "behavior.prospector.not_enough_energy",
-       source = "Not Enough Energy!",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量不足！"))
 public class PortableScannerBehavior implements IInteractionItem, IAddInformation {
+
+    @Trans(source = "Not Enough Energy!",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量不足！"))
+    static final String NOT_ENOUGH_ENERGY_KEY = "behavior.prospector.not_enough_energy";
 
     private int debugLevel = 0;
 
@@ -264,7 +266,7 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
             }
 
             if (energyCost > 0 && !drainEnergy(stack, energyCost, true)) {
-                player.sendSystemMessage(Component.translatable("behavior.prospector.not_enough_energy"));
+                player.sendSystemMessage(Component.translatable(NOT_ENOUGH_ENERGY_KEY));
                 return InteractionResult.CONSUME;
             }
 
@@ -482,7 +484,7 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
                     var workLogic = workLogicMachine.getWorkLogic();
                     if (workLogic.isWaiting()) {
                         list.add(Component.translatable("behavior.portable_scanner.divider"));
-                        list.add(Component.translatable("gtpm.multiblock.waiting"));
+                        list.add(Component.translatable(MultiblockDisplayText.WAITING_KEY));
                         list.addAll(workLogic.getFancyTooltip());
                         waitingDisplayed = true;
                     }

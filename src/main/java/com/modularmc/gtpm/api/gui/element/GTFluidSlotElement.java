@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.fluids.GTFluid;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
@@ -424,7 +425,7 @@ public class GTFluidSlotElement extends FluidSlot {
                     () -> () -> TooltipsHandler.appendFluidTooltips(fluid, tooltips::add,
                             TooltipFlag.NORMAL, Item.TooltipContext.of(GTRegistries.builtinRegistry())));
         } else {
-            tooltips.add(Component.translatable("gtpm.fluid.empty"));
+            tooltips.add(Component.translatable(GTFluid.EMPTY_CONTAINER_KEY));
             if (showAmount) {
                 tooltips.add(Component.translatable("gtpm.fluid.amount", 0,
                         NumberUtils.formatGrouped(tooltipCapacity)));

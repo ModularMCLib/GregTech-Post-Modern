@@ -18,11 +18,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-@Trans(key = "gtpm.ownership.name.ftb",
-       source = "FTB Teams",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "FTB团队"))
 public non-sealed class FTBOwner extends MachineOwner {
 
+    @Trans(source = "FTB Teams",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "FTB团队"))
     private static final Component displayName = Component.translatable("gtpm.ownership.name.ftb");
 
     public FTBOwner(UUID playerUUID) {

@@ -23,9 +23,6 @@ import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
 @NoArgsConstructor
-@Trans(key = "mataarmor.hud.supply_mode",
-       source = "Supply Mode: %s",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "供能模式：%s"))
 @TransVariants(keyPrefix = "metaarmor",
                value = {
                        @Variant(id = "hud.engine_enabled",
@@ -45,6 +42,10 @@ import org.jetbrains.annotations.NotNull;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a开")),
                })
 public class HudGuiOverlay implements LayeredDraw.Layer {
+
+    @Trans(source = "Supply Mode: %s",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "供能模式：%s"))
+    public static final String SUPPLY_MODE_KEY = "mataarmor.hud.supply_mode";
 
     @Override
     public void render(GuiGraphics guiGraphics, DeltaTracker tracker) {
