@@ -16,6 +16,7 @@ internal fun validName(value: String) = value.isNotBlank() && value.length <= 32
 /** Server-thread directory. Its lifetime follows the overworld's saved data. */
 class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	internal val roster = Roster(data)
+	internal val bindings = TeamBindings(this)
 
 	fun memberships(player: UUID) = roster.memberships(player)
 

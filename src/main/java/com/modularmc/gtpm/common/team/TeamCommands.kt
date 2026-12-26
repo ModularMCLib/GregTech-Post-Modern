@@ -63,7 +63,7 @@ object TeamCommands {
 		val first = input.substringBefore(' ')
 		val player = if (action in listOf("invite", "transfer", "remove", "ban")) source.server.playerList.getPlayerByName(first) else null
 		val args = if (player == null) input else player.uuid.toString() + input.removePrefix(first)
-		act(actor, id, data.teams[id]?.revision ?: 0, action, args)
+		act(source.server, actor, id, data.teams[id]?.revision ?: 0, action, args)
 	}
 
 	private fun Context.respond(block: TeamDirectory.(UUID) -> TeamResult<*>): Int {

@@ -116,6 +116,13 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val bans = ObjectOpenHashSet<String>()
 	@SaveField internal val exclusions = ObjectOpenHashSet<String>()
 	@SaveField internal val archiveViewers = ObjectOpenHashSet<String>()
+	@SaveField internal val externalFacts = Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, String>>()
+	@SaveField internal val externalNames = Object2ObjectOpenHashMap<String, String>()
+	@SaveField internal val externalRevisions = Object2ObjectOpenHashMap<String, Long>()
+	@SaveField internal val externalLeaders = Object2ObjectOpenHashMap<String, UUID>()
+	@SaveField internal val rejectedLeaders = Object2ObjectOpenHashMap<String, UUID>()
+	@SaveField internal val archiveBindings = Object2ObjectOpenHashMap<TeamId, ArchiveBinding>()
+	internal val verified = ObjectOpenHashSet<String>()
 	@SaveField internal var sequence = 0L
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }

@@ -2,6 +2,7 @@ package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
+import net.minecraft.server.MinecraftServer
 import java.util.UUID
 
 internal fun String.uuidOrNull(): UUID? = try {
@@ -15,10 +16,10 @@ internal inline fun <reified E : Enum<E>> String.enumOrNull() = enumValues<E>().
 internal val teamActions = setOf(
 	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
 	"profile", "admission", "members", "assets", "inbox", "audit",
-)
+) + bindingActions
 
 /** Both menu and command requests resolve the actor on the server. */
-internal fun TeamDirectory.act(actor: UUID, id: TeamId, revision: Long, action: String, input: String): TeamResult<*> {
+internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String): TeamResult<*> {
 	val team = data.teams[id]?.takeIf { visible(actor, it) } ?: return failure(TEAM_NOT_FOUND)
 	if (input.length > 1024 || input.any(Char::isISOControl)) return failure(INVALID_ARGUMENT)
 	if (revision != team.revision) return failure(STALE_REVISION)
@@ -63,6 +64,7 @@ internal fun TeamDirectory.act(actor: UUID, id: TeamId, revision: Long, action: 
 		}) else failure(ACCESS_DENIED)
 		"assets" -> if (can(actor, team, "asset/view")) show(data.assets.values.filter { it.owner == OwnerRef.Team(id) }.take(32)) else failure(ACCESS_DENIED)
 		"audit" -> if (can(actor, team, "audit/view")) show(data.audits.asReversed().filter { it.subject == id.asString() }.take(20)) else failure(ACCESS_DENIED)
+		in bindingActions -> bindings.act(server, actor, team, action, args)
 		else -> failure(UNKNOWN_OPERATION)
 	}
 }
