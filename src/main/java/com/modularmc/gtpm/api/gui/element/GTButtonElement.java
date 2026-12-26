@@ -5,8 +5,10 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
+import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
+import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.Style;
@@ -28,6 +30,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.w3c.dom.Element;
 
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -48,6 +51,8 @@ public class GTButtonElement extends Button {
     private static final IGuiTexture SELECTED_HOVER = new ResourceBorderTexture(Sprite.SELECTED_HOVER, 16, 5);
     private static final IGuiTexture SELECTED_DOWN = new ResourceBorderTexture(Sprite.SELECTED_DOWN, 16, 5);
     private IGuiTexture icon = IGuiTexture.EMPTY;
+    @Nullable
+    private FramedButton framedButton;
     private boolean standardButton;
     private boolean selected;
 
@@ -71,10 +76,52 @@ public class GTButtonElement extends Button {
     }
 
     public GTButtonElement setButtonTexture(IGuiTexture texture) {
+        framedButton = null;
         if (texture == GuiTextures.BUTTON || texture == GuiTextures.VANILLA_BUTTON) {
             return setButtonIcon(IGuiTexture.EMPTY, false);
         }
         return setButtonTextures(texture, texture, texture);
+    }
+
+    @Override
+    public void loadXml(Element element) {
+        super.loadXml(element);
+        framedButton = null;
+        if (!element.hasAttribute("legacy-background") && !element.hasAttribute("legacy-overlay")) return;
+        var background = GuiTextureMetadata.parseImageTexture(element.getAttribute("legacy-background"));
+        var overlay = GuiTextureMetadata.parseImageTexture(element.getAttribute("legacy-overlay"));
+        var sprite = background instanceof ResourceTexture image && image.imageWidth == 1 && image.imageHeight == 1 ?
+                image.sprite() : null;
+        if (sprite == Sprite.CONFIGURATOR_BUTTON) {
+            framedButton = new FramedButton(overlay);
+            setButtonIcon(IGuiTexture.EMPTY, selected);
+        } else if (!element.hasAttribute("legacy-background") || sprite == Sprite.BUTTON) {
+            setButtonIcon(overlay, selected);
+        } else {
+            setButtonTexture(background);
+            setIcon(overlay);
+        }
+    }
+
+    // XML buttons have no surrounding ConfiguratorPanel.Tab to draw the fixed 24px frame.
+    private record FramedButton(IGuiTexture inactive, IGuiTexture active) {
+
+        private static final IGuiTexture UP = GuiTextures.group(GuiTextures.BACKGROUND, GuiTextures.CONFIGURATOR_UP);
+        private static final IGuiTexture DOWN = GuiTextures.group(GuiTextures.BACKGROUND,
+                GuiTextures.CONFIGURATOR_DOWN);
+
+        private FramedButton(IGuiTexture overlay) {
+            this(icon(overlay, false), icon(overlay, true));
+        }
+
+        private static IGuiTexture icon(IGuiTexture image, boolean selected) {
+            if (!(image instanceof ResourceTexture resource) || resource.imageHeight != 1) return image;
+            return switch (resource.sprite()) {
+                case POWER, BLACKLIST, BATCH, DISTINCT_BUSES, FILTER_NBT, STRUCTURE_CHECK, AUTO_PULL -> GuiTextures
+                        .buttonState(resource, selected);
+                case null, default -> image;
+            };
+        }
     }
 
     /** Applies an icon to a button with custom state textures. */
@@ -84,6 +131,13 @@ public class GTButtonElement extends Button {
 
     /** Changes the artwork without moving the button or its pointer target. */
     public GTButtonElement setButtonIcon(IGuiTexture icon, boolean selected) {
+        if (framedButton != null) {
+            var face = selected ? FramedButton.DOWN : FramedButton.UP;
+            applyButtonTextures(face, face, FramedButton.DOWN);
+            this.selected = selected;
+            this.icon = icon != IGuiTexture.EMPTY ? icon : selected ? framedButton.active : framedButton.inactive;
+            return this;
+        }
         this.icon = icon;
         if (standardButton && this.selected == selected) return this;
         standardButton = true;
@@ -149,6 +203,12 @@ public class GTButtonElement extends Button {
 
     public GTButtonElement setButtonTextures(IGuiTexture baseTexture, IGuiTexture hoverTexture,
                                              IGuiTexture pressedTexture) {
+        framedButton = null;
+        return applyButtonTextures(baseTexture, hoverTexture, pressedTexture);
+    }
+
+    private GTButtonElement applyButtonTextures(IGuiTexture baseTexture, IGuiTexture hoverTexture,
+                                                IGuiTexture pressedTexture) {
         standardButton = false;
         selected = false;
         icon = IGuiTexture.EMPTY;

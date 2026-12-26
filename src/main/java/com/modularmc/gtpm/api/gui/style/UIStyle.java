@@ -11,6 +11,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -50,13 +51,16 @@ public interface UIStyle {
         UNLOCK(shared("ore/icon/unlock")),
         VOIDING(shared("ore/icon/void_multiblock")),
         STRUCTURE_CHECK(shared("ore/icon/structure_check")),
-        ITEM_OUTPUT(shared("widget/button_item_output_overlay")),
-        FLUID_OUTPUT(shared("widget/button_fluid_output_overlay")),
-        ITEM_MODES(shared("icon/io_config/output_config_item_modes")),
-        FLUID_MODES(shared("icon/io_config/output_config_fluid_modes")),
+        ITEM_OUTPUT(shared("ore/icon/item_output")),
+        FLUID_OUTPUT(shared("ore/icon/fluid_output")),
+        ITEM_MODES(shared("ore/icon/item_modes")),
+        FLUID_MODES(shared("ore/icon/fluid_modes")),
         COVER_SLOT(shared("icon/io_config/cover_slot_overlay")),
         COVER_SETTINGS(shared("icon/io_config/cover_settings")),
-        SETTINGS(ResourceLocation.parse("gtpm:textures/item/material_sets/dull/gear.png"));
+        SETTINGS(ResourceLocation.parse("gtpm:textures/item/material_sets/dull/gear.png")),
+        CONFIGURATOR_BUTTON("configurator_button"),
+        AUTO_PULL(shared("ore/icon/auto_pull")),
+        REFUND(shared("ore/icon/refund"));
 
         private final ResourceLocation light;
         private final @Nullable ResourceLocation dark;
@@ -109,6 +113,15 @@ public interface UIStyle {
         if (sprite == Sprite.SETTINGS) return new Texture(sprite.light, palette.gearTint());
         if (sprite.dark == null) return new Texture(sprite.light);
         return new Texture(palette.dark() ? sprite.dark : sprite.light, palette.surfaceTint());
+    }
+
+    /**
+     * Supplies XML progress layers and slot overlays keyed by their original resource IDs.
+     * Called once per registered palette at client setup. Unlisted images retain their original artwork.
+     * Replacements must preserve the source dimensions and frame order for cropped textures.
+     */
+    default Map<ResourceLocation, Texture> recipeTextures(UIPalette palette) {
+        return Map.of();
     }
 
     /** Vertical offset in GUI pixels for an icon on the resting or depressed face, within the original hit box. */

@@ -19,11 +19,10 @@ import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
 
-@Trans(key = "gtpm.ownership.name.argonauts",
-       source = "Odyssey Allies Guild",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Odyssey Allies 公会"))
 public non-sealed class ArgonautsOwner extends MachineOwner {
 
+    @Trans(source = "Odyssey Allies Guild",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Odyssey Allies 公会"))
     private static final Component displayName = Component.translatable("gtpm.ownership.name.argonauts");
 
     public ArgonautsOwner(UUID playerUUID) {

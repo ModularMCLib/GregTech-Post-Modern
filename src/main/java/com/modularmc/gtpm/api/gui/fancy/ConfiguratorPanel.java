@@ -185,14 +185,28 @@ public class ConfiguratorPanel extends UIElement {
         private Tab(IFancyConfigurator configurator, int index) {
             this.configurator = configurator;
             UITemplate.setBounds(this, 0, index * (TAB_SIZE + TAB_GAP), TAB_SIZE, TAB_SIZE);
+            UITemplate.setBackgroundTexture(this, texture);
             setOverflowVisible(false);
             addEventListener(UIEvents.MOUSE_DOWN, this::onPanelPress);
             addEventListener(UIEvents.DRAG_SOURCE_UPDATE, this::onPanelDrag);
             addEventListener(UIEvents.MOUSE_UP, event -> event.hasHandler = true);
             addEventListener(UIEvents.MOUSE_WHEEL, event -> event.hasHandler = true);
 
-            this.button = new GTButtonElement(0, 0, TAB_SIZE, TAB_SIZE, GuiTextures.BUTTON,
+            this.button = new GTButtonElement(0, 0, TAB_SIZE, TAB_SIZE, IGuiTexture.EMPTY,
                     this::onClick) {
+
+                private IGuiTexture face = IGuiTexture.EMPTY;
+
+                @Override
+                public GTButtonElement setButtonIcon(IGuiTexture icon, boolean selected) {
+                    IGuiTexture next = selected ? GuiTextures.CONFIGURATOR_DOWN : GuiTextures.CONFIGURATOR_UP;
+                    if (face != next) {
+                        face = next;
+                        setButtonTextures(face, face, GuiTextures.CONFIGURATOR_DOWN);
+                    }
+                    setIcon(icon);
+                    return this;
+                }
 
                 @Override
                 protected void setButtonState(State state) {
@@ -268,7 +282,6 @@ public class ConfiguratorPanel extends UIElement {
             int width = Math.max(TAB_SIZE, bodyWidth + border * 2);
             int height = bodyHeight + TAB_SIZE + border;
             UIElement panel = UITemplate.setBounds(new UIElement(), 0, 0, width, height);
-            UITemplate.setBackgroundTexture(panel, texture);
             panel.style(style -> style.overflowVisible(true));
             panel.setAllowHitTest(false);
 

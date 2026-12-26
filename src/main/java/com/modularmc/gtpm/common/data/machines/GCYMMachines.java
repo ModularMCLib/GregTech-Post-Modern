@@ -15,8 +15,7 @@ import com.modularmc.gtpm.api.recipe.modifier.ParallelLogic;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
-import com.modularmc.gtpm.common.data.machines.tooltip.MachineTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.DistillationTowerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.ElectricBlastFurnaceMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.gcym.*;
@@ -73,7 +72,7 @@ public class GCYMMachines {
             (tier, builder) -> controlHatch(builder, PartAbility.PARALLEL_HATCH, "parallel_hatch_mk" + (tier - EV))
                     .localization(text -> text.source(VNF[tier] + "§r Parallel Control Hatch")
                             .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r并行控制仓"))
-                    .tips(PartTooltips.parallelHatch(ParallelHatchPartMachine.parallelCapacity(tier)))
+                    .tips(GTTooltips.parallelHatch(ParallelHatchPartMachine.parallelCapacity(tier)))
                     .register(),
             tiersBetween(IV, MAX));
 
@@ -82,7 +81,7 @@ public class GCYMMachines {
             PartAbility.PARALLEL_HATCH, "parallel_hatch")
             .localization(text -> text.source("Infinite Parallel Control Hatch")
                     .translation(MinecraftLocale.ZH_CN, "无限并行控制仓"))
-            .tips(PartTooltips.parallelHatch(ParallelLogic.MAX_PARALLEL))
+            .tips(GTTooltips.parallelHatch(ParallelLogic.MAX_PARALLEL))
             .register();
 
     public static final MachineDefinition[] HYPERTHREAD_HATCH = registerTieredMachines("hyperthread_hatch",
@@ -91,7 +90,7 @@ public class GCYMMachines {
                     "thread_hatch/thread_hatch_mk" + (tier - ZPM))
                     .localization(text -> text.source(VNF[tier] + "§r Hyperthread Hatch")
                             .translation(MinecraftLocale.ZH_CN, VNF[tier] + "§r超线程仓"))
-                    .tips(PartTooltips.hyperthreadHatch(tier))
+                    .tips(GTTooltips.hyperthreadHatch(tier))
                     .register(),
             tiersBetween(UV, MAX));
 
@@ -220,7 +219,7 @@ public class GCYMMachines {
             .localization(text -> text
                     .source("Large Assembling Factory")
                     .translation(MinecraftLocale.ZH_CN, "大型组装厂"))
-            .tips(MachineTooltips.SINGLE_ENERGY_HATCH)
+            .tips(GTTooltips.SINGLE_ENERGY_HATCH)
             .conditionalTooltip(GTMachineUtils.defaultEnvironmentRequirement(),
                     GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards)
             .rotationState(RotationState.ALL)
@@ -239,7 +238,7 @@ public class GCYMMachines {
             .localization(text -> text
                     .source("Large Circuit Assembling Facility")
                     .translation(MinecraftLocale.ZH_CN, "大型电路组装设施"))
-            .tips(MachineTooltips.SINGLE_ENERGY_HATCH)
+            .tips(GTTooltips.SINGLE_ENERGY_HATCH)
             .conditionalTooltip(GTMachineUtils.defaultEnvironmentRequirement(),
                     GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards)
             .rotationState(RotationState.ALL)

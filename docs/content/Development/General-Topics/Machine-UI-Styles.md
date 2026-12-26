@@ -69,8 +69,35 @@ public final class ExampleUI {
 
 - `UIPalette` 的第一个参数选择深色或亮色基础贴图和文字对比度。后三个参数依次是表面叠色、选中强调色、正文颜色，均采用 ARGB。白色叠色保留原图颜色。
 - `UIStyle.texture` 在客户端初始化时仅为已绑定的配色求值，每个贴图角色一次。请返回稳定的资源位置和叠色，不要读取世界、玩家或当前界面状态。
-- 窗口、按钮和槽位使用九宫格拉伸。替换贴图需要保留原图尺寸、边角宽度和多状态图标的分帧顺序。按钮贴图为 16 × 16，边角宽 5 像素。槽位贴图为 18 × 18，边角宽 1 像素。
-- 覆盖 `buttonOffset` 可调整按压时图标的纵向偏移。覆盖 `fieldBackground` 和 `fieldFocus` 可替换数字输入框的背景与焦点效果。控件的坐标和点击范围由机器界面负责。
+- 窗口、普通按钮和槽位使用九宫格拉伸。替换贴图需要保留原图尺寸、边角宽度和多状态图标的分帧顺序。普通按钮贴图为 16 × 16，边角宽 5 像素。槽位贴图为 18 × 18，边角宽 1 像素。
+- 配置栏沿用面板外框。`CONFIGURATOR_BUTTON` 使用 18 × 36 的双帧贴图，上半帧弹起，下半帧按下。16 × 16 的透明图标固定居中。`AUTO_PULL` 从上到下为关闭、开启，`ITEM_MODES` 和 `FLUID_MODES` 依次为关闭、输出、自动输出。
+- 覆盖 `buttonOffset` 可调整普通按钮按压时图标的纵向偏移。覆盖 `fieldBackground` 和 `fieldFocus` 可替换数字输入框的背景与焦点效果。控件的坐标和点击范围由机器界面负责。
+
+
+## XML 贴图
+
+内置配方和编辑器生成的机器模板共用一套贴图写法。`legacy-background`、`legacy-overlay`、`legacy-empty-bar` 和 `legacy-filled-bar` 保留原属性名，值可以引用风格角色或配方图层。
+
+```xml
+<gtpm-item-slot id="item_in_0" style="width: 18; height: 18;"
+                legacy-background="style_texture:slot"
+                legacy-overlay="recipe_texture:overlay/hammer_overlay"/>
+<gtpm-fluid-slot id="fluid_in_0" style="width: 18; height: 18;"
+                 legacy-background="style_texture:fluid_slot"/>
+<gtpm-progress-bar id="progress" style="width: 20; height: 20;" fill-direction="UP_TO_DOWN"
+                   legacy-empty-bar="recipe_texture:progress_bar/progress_bar_hammer@0,0,1,0.5"
+                   legacy-filled-bar="recipe_texture:progress_bar/progress_bar_hammer@0,0.5,1,0.5"/>
+<gtpm-toggle-button id="power" style="width: 24; height: 24;"
+                    legacy-background="style_texture:configurator_button"
+                    legacy-overlay="style_texture:power"/>
+```
+
+- `style_texture` 使用 `UIStyle.Sprite` 的小写名称。背景与槽位按角色保留九宫格边距。切换风格或配色时，同一份 XML 会使用当前组合的贴图。
+- 在 `gtpm-button` 或 `gtpm-toggle-button` 上指定完整的 `configurator_button` 双帧图，控件会绘制固定外框和居中按钮。普通按钮按住时显示下半帧，开关由绑定的状态决定。XML 只设置外观，开关仍需在机器代码中绑定状态和操作。
+- `recipe_texture` 使用相对于 `textures/gui/` 的纹理名。`overlay/hammer_overlay` 会搜索 `gtpm:textures/gui/overlay/hammer_overlay.png`，`progress_bar/progress_bar_hammer` 会搜索对应的进度条贴图。带命名空间的 `addon:overlay/custom_overlay` 会搜索 `addon:textures/gui/overlay/custom_overlay.png`，因此附属 Mod 可以把自己的配方贴图放在自己的资源目录下。风格可以在 `UIStyle.recipeTextures(UIPalette)` 返回的映射中为完整资源 ID 提供替代贴图和叠色。未覆盖的图层保留原图。映射在客户端初始化时按配色建立一次。
+- Java 可以使用 `GuiTextures.recipe("overlay/hammer_overlay")` 或 `GuiTextures.recipe("addon:overlay/custom_overlay")` 创建同一类可替换贴图，也可以直接传入 `ResourceLocation`。`RecipeUIXmlTemplate` 和机器 XML 模板生成器会通过 `GuiTextureMetadata.encodeImageTexture` 输出带命名空间的纹理名。
+- 在引用末尾追加 `@u,v,宽,高` 可截取贴图，各值按整张图的宽高比例计算。例如 `style_texture:configurator_button@0,0.5,1,0.5` 仅取按下帧。
+- XML 贴图值只使用 `style_texture` 和 `recipe_texture` 两个前缀。`recipe_texture` 后面填写相对于 `textures/gui/` 的名称，不带命名空间时默认使用 `gtpm`，也可以写成 `recipe_texture:addon:overlay/custom_overlay` 指定附属 Mod。直接写完整资源路径会被视为非法。
 
 
 ## 控件样式优先级

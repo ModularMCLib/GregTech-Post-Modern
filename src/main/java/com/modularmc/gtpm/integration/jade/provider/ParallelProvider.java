@@ -3,13 +3,11 @@ package com.modularmc.gtpm.integration.jade.provider;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -21,9 +19,6 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-@Trans(key = "gtpm.multiblock.parallel.exact",
-       source = "- %dx from Parallels",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- %dx 来自并行"))
 public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundTag> {
 
     public ParallelProvider() {
@@ -63,7 +58,7 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
                 if (parallel <= 1) return;
                 Component parallels = Component.literal(NumberUtils.formatGrouped(parallel))
                         .withStyle(ChatFormatting.DARK_PURPLE);
-                tooltip.add(Component.translatable("gtpm.multiblock.parallel", parallels));
+                tooltip.add(Component.translatable(MultiblockDisplayText.PARALLEL_LIMIT_KEY, parallels));
             } else {
                 long batch = data.getLong("batch");
                 long subtickParallel = data.getLong("subtickParallel");
@@ -77,7 +72,7 @@ public class ParallelProvider extends MachineInfoProvider<MetaMachine, CompoundT
                 if (parallel > 1) {
                     Component parallels = Component.literal(NumberUtils.formatGrouped(parallel))
                             .withStyle(ChatFormatting.DARK_PURPLE);
-                    tooltip.add(Component.translatable("gtpm.multiblock.parallel.exact", parallels));
+                    tooltip.add(Component.translatable(MultiblockDisplayText.EXACT_PARALLEL_KEY, parallels));
                 }
                 if (batch > 1) {
                     Component batches = Component.literal(NumberUtils.formatGrouped(batch))
