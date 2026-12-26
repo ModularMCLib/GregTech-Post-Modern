@@ -593,6 +593,10 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 		persist()
 	}
 
+	fun unregisterAsset(provider: ResourceLocation, instanceId: String) {
+		if (assets.remove("$provider|$instanceId") != null) persist()
+	}
+
 	fun assetsFor(owner: OwnerRef): ObjectList<AssetSummary> {
 		val result = ObjectArrayList<AssetSummary>()
 		for (asset in assets.values) if (asset.owner == owner) result.add(asset)

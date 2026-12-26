@@ -39,6 +39,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
+import com.modularmc.gtpm.api.team.AssetSummary;
 import com.modularmc.gtpm.api.team.OwnerRef;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
@@ -299,11 +300,31 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
         if (player instanceof ServerPlayer sPlayer) {
             ownerRef = TeamService.get(sPlayer.getServer()).defaultOwner(sPlayer.getUUID());
+            registerTeamAsset();
         }
     }
 
     public void onMachineDestroyed() {
+        if (getLevel() instanceof ServerLevel serverLevel) {
+            TeamService.get(serverLevel.getServer()).unregisterAsset(GTPM.id("machines"), assetInstanceId());
+        }
         getAllTraits().forEach(MachineTrait::onMachineDestroyed);
+    }
+
+    private void registerTeamAsset() {
+        if (!(getLevel() instanceof ServerLevel serverLevel) || ownerRef == null) return;
+        TeamService.get(serverLevel.getServer()).registerAsset(new AssetSummary(
+                GTPM.id("machines"),
+                assetInstanceId(),
+                ownerRef,
+                getDefinition().getDescriptionId(),
+                "ACTIVE",
+                0
+        ));
+    }
+
+    private String assetInstanceId() {
+        return getLevel().dimension().location() + "|" + getBlockPos().asLong();
     }
 
     public void modifyDrops(List<ItemStack> drops) {}
