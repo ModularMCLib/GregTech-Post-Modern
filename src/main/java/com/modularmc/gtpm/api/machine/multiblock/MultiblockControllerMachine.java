@@ -29,7 +29,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
-import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
 import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachine;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
@@ -492,7 +492,7 @@ public class MultiblockControllerMachine extends MetaMachine {
     public InteractionResult onUse(ExtendedUseOnContext context) {
         if (!isFormed() && context.getPlayer().isShiftKeyDown()) {
             if (isRemote()) {
-                MultiblockInWorldPreviewRenderer.showPreview(getBlockPos(), this,
+                MultiblockInWorldRenderer.showPreview(getBlockPos(), this,
                         GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20);
             }
             return InteractionResult.SUCCESS;

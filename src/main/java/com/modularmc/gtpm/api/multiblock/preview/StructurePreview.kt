@@ -18,6 +18,7 @@ import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.state.BlockState
 
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList
@@ -74,6 +75,12 @@ data class StructurePreview(val definitionId: ResourceLocation, val fingerprint:
 		fun itemStack(): ItemStack = stack.copy()
 
 		fun createBlockInfo(): MultiblockBlockInfo = local?.createBlockInfo() ?: MultiblockBlockInfo(blockState, hasBlockEntity, stack.copy(), null)
+
+		fun createBlockInfo(rotation: Rotation): MultiblockBlockInfo = if (rotation == Rotation.NONE) {
+			createBlockInfo()
+		} else {
+			MultiblockBlockInfo(blockState.rotate(rotation), hasBlockEntity, stack.copy(), null)
+		}
 
 		override fun equals(other: Any?): Boolean = this === other || (
 			other is RenderInfo && blockState == other.blockState &&

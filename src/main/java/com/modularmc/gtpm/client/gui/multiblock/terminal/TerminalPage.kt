@@ -30,7 +30,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
-import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 import com.modularmc.gtpm.config.GTPMConfigHolder
 
@@ -160,7 +160,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun project() {
 		if (!ready) return
-		MultiblockInWorldPreviewRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
+		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
 		updateProjection()
 	}
 
@@ -169,7 +169,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		val client = Minecraft.getInstance()
 		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine
 		state.rpcToServer("preparePlacement", state.settingsRevision)
-		MultiblockInWorldPreviewRenderer.beginPlacement(
+		MultiblockInWorldRenderer.beginPlacement(
 			checkNotNull(review).plan,
 			controller?.blockPos ?: state.position,
 			controller?.frontFacing ?: state.placementFront,
@@ -183,7 +183,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private var showingProjection = false
 
 	private fun updateProjection() {
-		val visible = MultiblockInWorldPreviewRenderer.isPreviewVisible(state.position, name)
+		val visible = MultiblockInWorldRenderer.isPreviewVisible(state.position, name)
 		if (visible == showingProjection) return
 		showingProjection = visible
 		selected(project, visible)
@@ -428,7 +428,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				confirm = 0
 				review = TerminalReview(plan, state)
 				view.setPreview(plan)
-				MultiblockInWorldPreviewRenderer.updatePreview(state.position, plan, duration)
+				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
 			}
 			rebuild()
 		}

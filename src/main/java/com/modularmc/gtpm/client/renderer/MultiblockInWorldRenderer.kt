@@ -19,12 +19,15 @@ import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.renderer.LevelRenderer
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraft.network.chat.Component
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
@@ -46,7 +49,7 @@ import org.joml.Matrix4f
 
 /** Owns one world overlay on the render thread. The terminal supplies an already resolved server snapshot. */
 @OnlyIn(Dist.CLIENT)
-object MultiblockInWorldPreviewRenderer {
+object MultiblockInWorldRenderer {
 	private const val MAX_PATTERN_PUBLICATION_ATTEMPTS = 8
 	private val modelView = Matrix4f()
 	private val visible = ObjectOpenHashSet<String>()
@@ -60,9 +63,24 @@ object MultiblockInWorldPreviewRenderer {
 	private var previewDuration = 0
 	private var terminalFingerprint: String? = null
 	private var placement: PlacementState? = null
+	private var placementMenuOpen = false
 
-	private data class PlacementState(val preview: StructurePreview, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val front: Direction, val up: Direction) {
+	private data class PlacementState(val preview: StructurePreview, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val up: Direction, var turns: Int = 0) {
 		val anchor get() = baseAnchor.offset(offset)
+		val front get() = rotateDirection(baseFront, turns)
+		val rotation get() = when (turns and 3) {
+			1 -> Rotation.CLOCKWISE_90
+			2 -> Rotation.CLOCKWISE_180
+			3 -> Rotation.COUNTERCLOCKWISE_90
+			else -> Rotation.NONE
+		}
+
+		fun relative(pos: BlockPos): BlockPos = when (turns and 3) {
+			1 -> BlockPos(-pos.z, pos.y, pos.x)
+			2 -> BlockPos(-pos.x, pos.y, -pos.z)
+			3 -> BlockPos(pos.z, pos.y, -pos.x)
+			else -> pos
+		}
 	}
 
 	private object Projection : ISceneBlockRenderHook {
@@ -92,6 +110,7 @@ object MultiblockInWorldPreviewRenderer {
 		visible.clear()
 		terminalFingerprint = null
 		placement = null
+		placementMenuOpen = false
 	}
 
 	@JvmStatic
@@ -119,11 +138,21 @@ object MultiblockInWorldPreviewRenderer {
 	fun beginPlacement(preview: StructurePreview, anchor: BlockPos, front: Direction, up: Direction) {
 		if (preview.cells.isEmpty() || front.axis == up.axis) return
 		cleanPreview()
-		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, front = front, up = up)
+		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, baseFront = front, up = up)
 		rebuildPlacement()
 	}
 
 	fun placementActive() = placement != null
+
+	fun placementMenuOpen() = placementMenuOpen
+
+	fun togglePlacementMenu() {
+		if (placement != null) placementMenuOpen = !placementMenuOpen
+	}
+
+	fun closePlacementMenu() {
+		placementMenuOpen = false
+	}
 
 	fun cancelPlacement() = cleanPreview()
 
@@ -138,6 +167,25 @@ object MultiblockInWorldPreviewRenderer {
 		val direction = if (depth) current.front else Direction.UP
 		current.offset = current.offset.relative(direction, delta)
 		rebuildPlacement()
+	}
+
+	fun rotatePlacement(clockwise: Boolean) {
+		val current = placement ?: return
+		current.turns = (current.turns + if (clockwise) 1 else 3) and 3
+		rebuildPlacement()
+	}
+
+	fun handlePlacementMenuClick(x: Int, y: Int): Boolean {
+		if (!placementMenuOpen) return false
+		if (x !in MENU_X..MENU_RIGHT) return true
+		when (y) {
+			in MENU_TOP + 22..MENU_TOP + 39 -> rotatePlacement(false)
+			in MENU_TOP + 42..MENU_TOP + 59 -> rotatePlacement(true)
+			in MENU_TOP + 62..MENU_TOP + 79 -> confirmPlacement()
+			in MENU_TOP + 82..MENU_TOP + 99 -> cancelPlacement()
+			else -> return true
+		}
+		return true
 	}
 
 	private fun showTerminalPreview(pos: BlockPos, preview: StructurePreview, duration: Int) {
@@ -166,8 +214,8 @@ object MultiblockInWorldPreviewRenderer {
 		for (cell in current.preview.cells) {
 			val part = cell.representative()
 			if (part.action == CellAction.IGNORE_ANY || part.targetState.isAir) continue
-			val at = current.anchor.offset(cell.relativePos)
-			world.addBlock(at, part.renderInfo.createBlockInfo())
+			val at = current.anchor.offset(current.relative(cell.relativePos))
+			world.addBlock(at, part.renderInfo.createBlockInfo(current.rotation))
 			world.copyMachineAppearance(source, at, at)
 			positions.add(at.asLong())
 		}
@@ -317,7 +365,7 @@ object MultiblockInWorldPreviewRenderer {
 		for (cell in current.preview.cells) {
 			val part = cell.representative()
 			if (part.action == CellAction.IGNORE_ANY) continue
-			val at = current.anchor.offset(cell.relativePos)
+			val at = current.anchor.offset(current.relative(cell.relativePos))
 			minX = minOf(minX, at.x)
 			minY = minOf(minY, at.y)
 			minZ = minOf(minZ, at.z)
@@ -326,7 +374,7 @@ object MultiblockInWorldPreviewRenderer {
 			maxZ = maxOf(maxZ, at.z)
 			if (!part.targetState.isAir) {
 				val installed = source.getBlockState(at)
-				if (!installed.isAir && installed != part.targetState) blocked = true
+				if (!installed.isAir && installed != part.targetState.rotate(current.rotation)) blocked = true
 			}
 		}
 		if (minX == Int.MAX_VALUE) return
@@ -349,6 +397,39 @@ object MultiblockInWorldPreviewRenderer {
 		}
 		buffer.endBatch(RenderType.lines())
 	}
+
+	@JvmStatic
+	fun renderPlacementHud(graphics: GuiGraphics) {
+		if (placement == null) return
+		val font = Minecraft.getInstance().font
+		graphics.fill(8, 8, 360, 30, 0xd91b2633.toInt())
+		graphics.fill(8, 8, 10, 30, 0xff54f79d.toInt())
+		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_status"), 16, 11, 0xffffffff.toInt(), true)
+		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_help"), 16, 21, 0xffd7e1e8.toInt(), false)
+		if (!placementMenuOpen) return
+		graphics.fill(MENU_X - 2, MENU_TOP - 2, MENU_RIGHT + 2, MENU_TOP + 102, 0xe61b2633.toInt())
+		graphics.fill(MENU_X - 2, MENU_TOP - 2, MENU_RIGHT + 2, MENU_TOP, 0xffd9a441.toInt())
+		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_menu"), MENU_X + 6, MENU_TOP + 5, 0xffffffff.toInt(), true)
+		menuButton(graphics, font, MENU_TOP + 22, "rotate_left")
+		menuButton(graphics, font, MENU_TOP + 42, "rotate_right")
+		menuButton(graphics, font, MENU_TOP + 62, "place")
+		menuButton(graphics, font, MENU_TOP + 82, "cancel")
+	}
+
+	private fun menuButton(graphics: GuiGraphics, font: net.minecraft.client.gui.Font, y: Int, key: String) {
+		graphics.fill(MENU_X + 2, y, MENU_RIGHT - 2, y + 17, 0xff354451.toInt())
+		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_$key"), MENU_X + 8, y + 5, 0xffffffff.toInt(), false)
+	}
+
+	private fun rotateDirection(direction: Direction, turns: Int): Direction {
+		var result = direction
+		repeat(turns and 3) { result = result.getClockWise(Direction.Axis.Y) }
+		return result
+	}
+
+	private const val MENU_X = 16
+	private const val MENU_TOP = 38
+	private const val MENU_RIGHT = 196
 
 	private fun releasePreviewLevel() {
 		mesh?.close()
