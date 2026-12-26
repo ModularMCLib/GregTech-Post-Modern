@@ -14,10 +14,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
-import com.modularmc.gtpm.common.data.machines.tooltip.HPCAComponentTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.ResearchPartTooltips;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.HPCAMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.NetworkSwitchMachine;
@@ -61,7 +58,7 @@ public class GTResearchMachines {
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.RESEARCH_STATION_RECIPES)
             .appearanceBlock(ADVANCED_COMPUTER_CASING)
-            .tips(MultiblockTooltips.RESEARCH_STATION)
+            .tips(GTTooltips.RESEARCH_STATION)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
@@ -77,7 +74,7 @@ public class GTResearchMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.OBJECT_HOLDER)
             .modelProperty(IS_FORMED, false)
-            .tips(ResearchPartTooltips.OBJECT_HOLDER)
+            .tips(GTTooltips.OBJECT_HOLDER)
             .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
             .model(createWorkableTieredHullMachineModel(GTPM.id("block/machines/object_holder"))
                     .andThen((ctx, prov, model) -> {
@@ -173,7 +170,7 @@ public class GTResearchMachines {
             // good API addition for packdevs
             .appearanceBlock(COMPUTER_CASING)
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
-            .tips(MultiblockTooltips.HIGH_PERFORMANCE_COMPUTATION_ARRAY)
+            .tips(GTTooltips.HIGH_PERFORMANCE_COMPUTATION_ARRAY)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
@@ -191,7 +188,7 @@ public class GTResearchMachines {
             "computation_data_hatch", PartAbility.COMPUTATION_DATA_TRANSMISSION)
             .localization(text -> text.source("Computation Data Transmission Hatch")
                     .translation(MinecraftLocale.ZH_CN, "算力数据源仓"))
-            .tips(ResearchPartTooltips.COMPUTATION_OUTPUT)
+            .tips(GTTooltips.COMPUTATION_OUTPUT)
             .register();
 
     public static final MachineDefinition COMPUTATION_HATCH_RECEIVER = registerDataHatch(
@@ -200,7 +197,7 @@ public class GTResearchMachines {
             "computation_data_hatch", PartAbility.COMPUTATION_DATA_RECEPTION)
             .localization(text -> text.source("Computation Data Reception Hatch")
                     .translation(MinecraftLocale.ZH_CN, "算力数据靶仓"))
-            .tips(ResearchPartTooltips.COMPUTATION_INPUT)
+            .tips(GTTooltips.COMPUTATION_INPUT)
             .register();
 
     public static final MachineDefinition DATA_HATCH_TRANSMITTER = registerDataHatch(
@@ -209,7 +206,7 @@ public class GTResearchMachines {
             "optical_data_hatch", PartAbility.OPTICAL_DATA_TRANSMISSION)
             .localization(text -> text.source("Optical Data Transmission Hatch")
                     .translation(MinecraftLocale.ZH_CN, "光学数据源仓"))
-            .tips(ResearchPartTooltips.DATA_OUTPUT)
+            .tips(GTTooltips.DATA_OUTPUT)
             .register();
 
     public static final MachineDefinition DATA_HATCH_RECEIVER = registerDataHatch(
@@ -218,7 +215,7 @@ public class GTResearchMachines {
             "optical_data_hatch", PartAbility.OPTICAL_DATA_RECEPTION)
             .localization(text -> text.source("Optical Data Reception Hatch")
                     .translation(MinecraftLocale.ZH_CN, "光学数据靶仓"))
-            .tips(ResearchPartTooltips.DATA_INPUT)
+            .tips(GTTooltips.DATA_INPUT)
             .register();
 
     public static final MachineDefinition BASIC_DATA_ACCESS_HATCH = REGISTRATE
@@ -229,7 +226,7 @@ public class GTResearchMachines {
             .tier(HV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
-            .tips(ResearchPartTooltips.dataAccessHatch(HV))
+            .tips(GTTooltips.dataAccessHatch(HV))
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
@@ -241,7 +238,7 @@ public class GTResearchMachines {
             .tier(EV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
-            .tips(ResearchPartTooltips.dataAccessHatch(EV))
+            .tips(GTTooltips.dataAccessHatch(EV))
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
@@ -253,7 +250,7 @@ public class GTResearchMachines {
             .tier(LuV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
-            .tips(ResearchPartTooltips.dataAccessHatch(LuV))
+            .tips(GTTooltips.dataAccessHatch(LuV))
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
@@ -266,7 +263,7 @@ public class GTResearchMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
             .modelProperty(IS_FORMED, false)
-            .tips(ResearchPartTooltips.CREATIVE_DATA_ACCESS)
+            .tips(GTTooltips.CREATIVE_DATA_ACCESS)
             .overlayTieredHullModel("data_access_hatch_creative")
             .register();
 
@@ -278,41 +275,41 @@ public class GTResearchMachines {
             "hpca_empty_component", HPCAEmptyPartMachine::new, "empty", false)
             .localization(text -> text.source("Empty HPCA Component")
                     .translation(MinecraftLocale.ZH_CN, "空HPCA组件"))
-            .tips(PartTooltips.EXCLUSIVE)
+            .tips(GTTooltips.EXCLUSIVE)
             .register();
     public static final MachineDefinition HPCA_COMPUTATION_COMPONENT = registerHPCAPart(
             "hpca_computation_component",
             holder -> new HPCAComputationPartMachine(holder, false), "computation", false)
             .localization(text -> text.source("HPCA Computation Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA计算组件"))
-            .tips(HPCAComponentTooltips.component(HPCAComputationPartMachine.createHPCATrait(false)))
+            .tips(GTTooltips.hpcaComponent(HPCAComputationPartMachine.createHPCATrait(false)))
             .register();
     public static final MachineDefinition HPCA_ADVANCED_COMPUTATION_COMPONENT = registerHPCAPart(
             "hpca_advanced_computation_component",
             holder -> new HPCAComputationPartMachine(holder, true), "advanced_computation", true)
             .localization(text -> text.source("HPCA Advanced Computation Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA高级计算组件"))
-            .tips(HPCAComponentTooltips.component(HPCAComputationPartMachine.createHPCATrait(true)))
+            .tips(GTTooltips.hpcaComponent(HPCAComputationPartMachine.createHPCATrait(true)))
             .register();
     public static final MachineDefinition HPCA_HEAT_SINK_COMPONENT = registerHPCAPart(
             "hpca_heat_sink_component",
             holder -> new HPCACoolerPartMachine(holder, false), "heat_sink", false)
             .localization(text -> text.source("HPCA Heat Sink Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA散热组件"))
-            .tips(HPCAComponentTooltips.component(HPCACoolerPartMachine.createHPCATrait(false)))
+            .tips(GTTooltips.hpcaComponent(HPCACoolerPartMachine.createHPCATrait(false)))
             .register();
     public static final MachineDefinition HPCA_ACTIVE_COOLER_COMPONENT = registerHPCAPart(
             "hpca_active_cooler_component",
             holder -> new HPCACoolerPartMachine(holder, true), "active_cooler", true)
             .localization(text -> text.source("HPCA Active Cooling Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA主动冷却组件"))
-            .tips(HPCAComponentTooltips.component(HPCACoolerPartMachine.createHPCATrait(true)))
+            .tips(GTTooltips.hpcaComponent(HPCACoolerPartMachine.createHPCATrait(true)))
             .register();
     public static final MachineDefinition HPCA_BRIDGE_COMPONENT = registerHPCAPart(
             "hpca_bridge_component", HPCABridgePartMachine::new, "bridge", false)
             .localization(text -> text.source("HPCA Bridge Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA桥接组件"))
-            .tips(HPCAComponentTooltips.component(HPCABridgePartMachine.createHPCATrait()))
+            .tips(GTTooltips.hpcaComponent(HPCABridgePartMachine.createHPCATrait()))
             .register();
 
     @NotNull

@@ -26,7 +26,7 @@ import com.modularmc.gtpm.common.block.BoilerFireboxType;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
-import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.*;
 import com.modularmc.gtpm.common.machine.multiblock.electric.BedrockOreMinerMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMonitorProgram;
@@ -156,7 +156,7 @@ public class GTMultiMachines {
                             GTMaterialItems.MATERIAL_ITEMS.get(TagPrefix.dustTiny, GTMaterials.Ash).get() })
             .workableCasingModel(GTPM.id("block/casings/solid/machine_casing_heatproof"),
                     GTPM.id("block/multiblock/electric_blast_furnace"))
-            .tips(MultiblockTooltips.ELECTRIC_BLAST_FURNACE)
+            .tips(GTTooltips.ELECTRIC_BLAST_FURNACE)
             .register();
 
     public static final MultiblockMachineDefinition LARGE_CHEMICAL_REACTOR = REGISTRATE
@@ -278,7 +278,7 @@ public class GTMultiMachines {
                     .translation(MinecraftLocale.ZH_CN, "蒸馏塔"))
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.DISTILLATION_RECIPES)
-            .tips(MultiblockTooltips.DISTILLATION_TOWER)
+            .tips(GTTooltips.DISTILLATION_TOWER_REQUIREMENT)
             .recipeModifier(BATCH_PROCESSING)
             .appearanceBlock(CASING_STAINLESS_CLEAN)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder

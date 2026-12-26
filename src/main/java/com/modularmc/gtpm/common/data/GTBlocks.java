@@ -19,8 +19,8 @@ import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.block.*;
 import com.modularmc.gtpm.common.block.explosive.IndustrialTNTBlock;
 import com.modularmc.gtpm.common.block.explosive.PowderbarrelBlock;
-import com.modularmc.gtpm.common.data.blocks.tooltip.BlockTooltips;
 import com.modularmc.gtpm.common.data.models.GTModels;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.LampBlockItem;
 import com.modularmc.gtpm.common.item.LaserPipeBlockItem;
 import com.modularmc.gtpm.common.pipelike.duct.DuctPipeType;
@@ -144,7 +144,7 @@ public class GTBlocks {
         var type = LaserPipeType.values()[index];
         var entry = REGISTRATE
                 .block("%s_laser_pipe".formatted(type.getSerializedName()), (p) -> new LaserPipeBlock(p, type))
-                .tips(BlockTooltips.LASER_PIPE)
+                .tips(GTTooltips.LASER_PIPE)
                 .localization(text -> text.source("Normal Laser Pipe")
                         .translation(MinecraftLocale.ZH_CN, "标准激光管道"))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
@@ -176,7 +176,7 @@ public class GTBlocks {
         var type = OpticalPipeType.values()[index];
         var entry = REGISTRATE
                 .block("%s_optical_pipe".formatted(type.getSerializedName()), (p) -> new OpticalPipeBlock(p, type))
-                .tips(BlockTooltips.OPTICAL_PIPE)
+                .tips(GTTooltips.OPTICAL_PIPE)
                 .localization(text -> text.source("Optical Fiber Cable")
                         .translation(MinecraftLocale.ZH_CN, "光缆"))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
@@ -484,19 +484,19 @@ public class GTBlocks {
     public static final BlockEntry<Block> HERMETIC_CASING_UHV = createHermeticCasing(UHV);
 
     public static final BlockEntry<Block> BRONZE_HULL = createSteamCasing("bronze_machine_casing", "bronze",
-            BlockTooltips.BRONZE_CASING,
+            GTTooltips.BRONZE_CASING,
             text -> text.source("Bronze Machine Casing")
                     .translation(MinecraftLocale.ZH_CN, "青铜机器外壳"));
     public static final BlockEntry<Block> BRONZE_BRICKS_HULL = createSteamCasing("bronze_brick_casing", "bricked_bronze",
-            BlockTooltips.BRONZE_CASING,
+            GTTooltips.BRONZE_CASING,
             text -> text.source("Bricked Bronze Casing")
                     .translation(MinecraftLocale.ZH_CN, "砖砌青铜外壳"));
     public static final BlockEntry<Block> STEEL_HULL = createSteamCasing("steel_machine_casing", "steel",
-            BlockTooltips.STEEL_CASING,
+            GTTooltips.STEEL_CASING,
             text -> text.source("Solid Steel Machine Casing")
                     .translation(MinecraftLocale.ZH_CN, "牢固机械方块"));
     public static final BlockEntry<Block> STEEL_BRICKS_HULL = createSteamCasing("steel_brick_casing", "bricked_steel",
-            BlockTooltips.STEEL_CASING,
+            GTTooltips.STEEL_CASING,
             text -> text.source("Bricked Wrought Iron Casing")
                     .translation(MinecraftLocale.ZH_CN, "砖砌锻铁外壳"));
 
@@ -590,11 +590,11 @@ public class GTBlocks {
             text -> text.source("Plascrete")
                     .translation(MinecraftLocale.ZH_CN, "塑料混凝土"));
     public static final BlockEntry<Block> FILTER_CASING = createCleanroomFilter(CleanroomFilterType.FILTER_CASING,
-            BlockTooltips.FILTER_CASING,
+            GTTooltips.FILTER_CASING,
             text -> text.source("Filter Casing")
                     .translation(MinecraftLocale.ZH_CN, "过滤器机械方块"));
     public static final BlockEntry<Block> FILTER_CASING_STERILE = createCleanroomFilter(CleanroomFilterType.FILTER_CASING_STERILE,
-            BlockTooltips.STERILIZING_FILTER_CASING,
+            GTTooltips.STERILIZING_FILTER_CASING,
             text -> text.source("Sterilizing Filter Casing")
                     .translation(MinecraftLocale.ZH_CN, "除菌过滤器机械方块"));
     public static final BlockEntry<TransparentBlock> CLEANROOM_GLASS = createGlassCasingBlock("cleanroom_glass", GTPM.id("block/casings/transparent/cleanroom_glass"), () -> RenderType::cutoutMipped,
@@ -1581,7 +1581,7 @@ public class GTBlocks {
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "脆木炭块"))
     public static BlockEntry<Block> BRITTLE_CHARCOAL = REGISTRATE
             .block("brittle_charcoal", Block::new)
-            .tips(BlockTooltips.BRITTLE_CHARCOAL)
+            .tips(GTTooltips.BRITTLE_CHARCOAL)
             .properties(p -> p.strength(0.5f).explosionResistance(8.0f).sound(SoundType.STONE))
             .loot((table, block) -> table.add(block,
                     table.createSingleItemTable(Items.CHARCOAL, UniformGenerator.between(1.0F, 3.0F))))

@@ -38,10 +38,8 @@ import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.GTMedicalConditions;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
-import com.modularmc.gtpm.common.data.machines.tooltip.EnergyHatchTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.StorageTooltips;
 import com.modularmc.gtpm.common.data.models.GTMachineModels;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.DrumMachineItem;
 import com.modularmc.gtpm.common.item.QuantumTankMachineItem;
 import com.modularmc.gtpm.common.machine.electric.BatteryBufferMachine;
@@ -312,7 +310,7 @@ public class GTMachineUtils {
                         .colorOverlayTieredHullModel(ioOverlay, pipeOverlay, emissiveOverlay)
                         .abilities(abilities)
                         .modelProperty(IS_FORMED, false)
-                        .tips(PartTooltips.fluidHatch(description, tier, initialCapacity, slots))
+                        .tips(GTTooltips.fluidHatch(description, tier, initialCapacity, slots))
                         .allowCoverOnFront(true)
                         .register(),
                 tiers);
@@ -591,7 +589,7 @@ public class GTMachineUtils {
                                 .translation(MinecraftLocale.ZH_CN, "%d§e安§r%s§r激光%s仓".formatted(amperage, VNF[tier],
                                         io == IN ? "靶" : "源")))
                         .rotationState(RotationState.ALL)
-                        .tips(EnergyHatchTooltips.laserHatch(tier, io, amperage))
+                        .tips(GTTooltips.laserHatch(tier, io, amperage))
                         .abilities(ability)
                         .modelProperty(IS_FORMED, false)
                         .overlayTieredHullModel("laser_" + name + "_hatch")
@@ -646,7 +644,7 @@ public class GTMachineUtils {
                         info -> new DrumMachine(info, material, capacity))
                 .rotationState(RotationState.NONE)
                 .simpleModel(GTPM.id("block/machine/template/drum/" + (wooden ? "wooden" : "metal") + "_drum"))
-                .tips(StorageTooltips.tank(capacity))
+                .tips(GTTooltips.tank(capacity))
                 .paintingColor(wooden ? 0xFFFFFF : material.getMaterialRGB())
                 .itemColor((s, i) -> wooden ? 0xFFFFFF : material.getMaterialRGB());
         if (material.hasProperty(PropertyKey.FLUID_PIPE)) {
@@ -694,7 +692,7 @@ public class GTMachineUtils {
                     .model(createTieredHullMachineModel(GTPM.id("block/machine/template/quantum/quantum_tank"))
                             .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::createQuantumTankRender)))
                     .hasBER(true)
-                    .tips(StorageTooltips.tank(maxAmount))
+                    .tips(GTTooltips.tank(maxAmount))
                     .tier(tier)
                     .register();
             QuantumTankMachine.TANK_CAPACITY.put(register, maxAmount);
@@ -731,7 +729,7 @@ public class GTMachineUtils {
                                 .andThen(
                                         b -> b.addDynamicRenderer(DynamicRenderHelper::createQuantumChestRender)))
                         .hasBER(true)
-                        .tips(StorageTooltips.chest(tier == MAX ? Long.MAX_VALUE :
+                        .tips(GTTooltips.chest(tier == MAX ? Long.MAX_VALUE :
                                 4_000_000 * (long) Math.pow(2, tier - 1)))
                         .register(),
                 tiers);
@@ -808,7 +806,7 @@ public class GTMachineUtils {
     static MachineBuilder<MachineDefinition, ?> tankValve(GTRegistrate registrate, String name, boolean isMetal) {
         return registrate
                 .machine(name, holder -> new TankValvePartMachine(holder, isMetal))
-                .tips(PartTooltips.TANK_VALVE)
+                .tips(GTTooltips.TANK_VALVE)
                 .rotationState(RotationState.ALL);
     }
 

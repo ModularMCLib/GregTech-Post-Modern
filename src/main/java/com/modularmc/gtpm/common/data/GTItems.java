@@ -20,8 +20,8 @@ import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.TagPrefixItem;
 import com.modularmc.gtpm.api.item.armor.ArmorComponentItem;
 import com.modularmc.gtpm.api.item.component.*;
-import com.modularmc.gtpm.common.data.items.tooltip.ItemTooltips;
 import com.modularmc.gtpm.common.data.materials.GTFoods;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.armor.*;
 import com.modularmc.gtpm.common.item.armor.GTArmorMaterials;
 import com.modularmc.gtpm.common.item.behavior.*;
@@ -602,7 +602,7 @@ public class GTItems {
             .onRegister(attach(new ColorSprayBehaviour(SPRAY_EMPTY::asStack, 1024, null))).register();
 
     public static ItemEntry<ComponentItem> PORTABLE_SCANNER = REGISTRATE.item("portable_scanner", ComponentItem::new)
-            .tips(ItemTooltips.PORTABLE_SCANNER)
+            .tips(GTTooltips.PORTABLE_SCANNER)
             .localization(text -> text
                     .source("Portable Scanner")
                     .translation(MinecraftLocale.ZH_CN, "便携式扫描仪"))
@@ -1239,7 +1239,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_LV = REGISTRATE.item("lv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.LV))
+            .tips(GTTooltips.pump(GTValues.LV))
             .localization(text -> text
                     .source("LV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§7LV§r电动泵"))
@@ -1248,7 +1248,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_MV = REGISTRATE.item("mv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.MV))
+            .tips(GTTooltips.pump(GTValues.MV))
             .localization(text -> text
                     .source("MV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§bMV§r电动泵"))
@@ -1256,7 +1256,7 @@ public class GTItems {
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_HV = REGISTRATE.item("hv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.HV))
+            .tips(GTTooltips.pump(GTValues.HV))
             .localization(text -> text
                     .source("HV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§6HV§r电动泵"))
@@ -1264,7 +1264,7 @@ public class GTItems {
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_EV = REGISTRATE.item("ev_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.EV))
+            .tips(GTTooltips.pump(GTValues.EV))
             .localization(text -> text
                     .source("EV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§5EV§r电动泵"))
@@ -1272,7 +1272,7 @@ public class GTItems {
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_IV = REGISTRATE.item("iv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.IV))
+            .tips(GTTooltips.pump(GTValues.IV))
             .localization(text -> text
                     .source("IV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§9IV§r电动泵"))
@@ -1281,7 +1281,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_LuV = REGISTRATE
             .item("luv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.LuV))
+            .tips(GTTooltips.pump(GTValues.LuV))
             .localization(text -> text
                     .source("LuV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§dLuV§r电动泵"))
@@ -1290,7 +1290,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_ZPM = REGISTRATE
             .item("zpm_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.ZPM))
+            .tips(GTTooltips.pump(GTValues.ZPM))
             .localization(text -> text
                     .source("ZPM Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§cZPM§r电动泵"))
@@ -1298,7 +1298,7 @@ public class GTItems {
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UV = REGISTRATE.item("uv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.UV))
+            .tips(GTTooltips.pump(GTValues.UV))
             .localization(text -> text
                     .source("UV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r电动泵"))
@@ -1307,7 +1307,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UHV = REGISTRATE.item("uhv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.UHV))
+            .tips(GTTooltips.pump(GTValues.UHV))
             .localization(text -> text
                     .source("UHV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§4UHV§r电动泵"))
@@ -1316,7 +1316,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UEV = REGISTRATE.item("uev_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.UEV))
+            .tips(GTTooltips.pump(GTValues.UEV))
             .localization(text -> text
                     .source("UEV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§aUEV§r电动泵"))
@@ -1325,7 +1325,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UIV = REGISTRATE.item("uiv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.UIV))
+            .tips(GTTooltips.pump(GTValues.UIV))
             .localization(text -> text
                     .source("UIV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§2UIV§r电动泵"))
@@ -1334,7 +1334,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_UXV = REGISTRATE.item("uxv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.UXV))
+            .tips(GTTooltips.pump(GTValues.UXV))
             .localization(text -> text
                     .source("UXV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§eUXV§r§r电动泵"))
@@ -1343,7 +1343,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_OpV = REGISTRATE.item("opv_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.OpV))
+            .tips(GTTooltips.pump(GTValues.OpV))
             .localization(text -> text
                     .source("OpV Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r电动泵"))
@@ -1351,7 +1351,7 @@ public class GTItems {
             .tag(CustomTags.ELECTRIC_PUMPS)
             .register();
     public static ItemEntry<ComponentItem> ELECTRIC_PUMP_MAX = REGISTRATE.item("max_electric_pump", ComponentItem::new)
-            .tips(ItemTooltips.pump(GTValues.MAX))
+            .tips(GTTooltips.pump(GTValues.MAX))
             .localization(text -> text
                     .source("§4§lMAX§r Electric Pump")
                     .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r电动泵"))
@@ -1361,7 +1361,7 @@ public class GTItems {
 
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_LV = REGISTRATE
             .item("lv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.LV))
+            .tips(GTTooltips.regulator(GTValues.LV))
             .localization(text -> text
                     .source("LV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§7LV§r流体校准器"))
@@ -1370,7 +1370,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_MV = REGISTRATE
             .item("mv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.MV))
+            .tips(GTTooltips.regulator(GTValues.MV))
             .localization(text -> text
                     .source("MV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§bMV§r流体校准器"))
@@ -1379,7 +1379,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_HV = REGISTRATE
             .item("hv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.HV))
+            .tips(GTTooltips.regulator(GTValues.HV))
             .localization(text -> text
                     .source("HV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§6HV§r流体校准器"))
@@ -1388,7 +1388,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_EV = REGISTRATE
             .item("ev_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.EV))
+            .tips(GTTooltips.regulator(GTValues.EV))
             .localization(text -> text
                     .source("EV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§5EV§r流体校准器"))
@@ -1397,7 +1397,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_IV = REGISTRATE
             .item("iv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.IV))
+            .tips(GTTooltips.regulator(GTValues.IV))
             .localization(text -> text
                     .source("IV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§9IV§r流体校准器"))
@@ -1406,7 +1406,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_LuV = REGISTRATE
             .item("luv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.LuV))
+            .tips(GTTooltips.regulator(GTValues.LuV))
             .localization(text -> text
                     .source("LuV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§dLuV§r流体校准器"))
@@ -1415,7 +1415,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_ZPM = REGISTRATE
             .item("zpm_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.ZPM))
+            .tips(GTTooltips.regulator(GTValues.ZPM))
             .localization(text -> text
                     .source("ZPM Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§cZPM§r流体校准器"))
@@ -1424,7 +1424,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_UV = REGISTRATE
             .item("uv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.UV))
+            .tips(GTTooltips.regulator(GTValues.UV))
             .localization(text -> text
                     .source("UV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r流体校准器"))
@@ -1433,7 +1433,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_UHV = REGISTRATE
             .item("uhv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.UHV))
+            .tips(GTTooltips.regulator(GTValues.UHV))
             .localization(text -> text
                     .source("UHV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§4UHV§r流体校准器"))
@@ -1442,7 +1442,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_UEV = REGISTRATE
             .item("uev_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.UEV))
+            .tips(GTTooltips.regulator(GTValues.UEV))
             .localization(text -> text
                     .source("UEV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§aUEV§r流体校准器"))
@@ -1451,7 +1451,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_UIV = REGISTRATE
             .item("uiv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.UIV))
+            .tips(GTTooltips.regulator(GTValues.UIV))
             .localization(text -> text
                     .source("UIV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§2UIV§r流体校准器"))
@@ -1460,7 +1460,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_UXV = REGISTRATE
             .item("uxv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.UXV))
+            .tips(GTTooltips.regulator(GTValues.UXV))
             .localization(text -> text
                     .source("UXV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§eUXV§r流体校准器"))
@@ -1469,7 +1469,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> FLUID_REGULATOR_OpV = REGISTRATE
             .item("opv_fluid_regulator", ComponentItem::new)
-            .tips(ItemTooltips.regulator(GTValues.OpV))
+            .tips(GTTooltips.regulator(GTValues.OpV))
             .localization(text -> text
                     .source("OpV Fluid Regulator")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r流体校准器"))
@@ -1487,7 +1487,7 @@ public class GTItems {
 
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_LV = REGISTRATE
             .item("lv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.LV))
+            .tips(GTTooltips.conveyor(GTValues.LV))
             .localization(text -> text
                     .source("LV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§7LV§r传送带"))
@@ -1496,7 +1496,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_MV = REGISTRATE
             .item("mv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.MV))
+            .tips(GTTooltips.conveyor(GTValues.MV))
             .localization(text -> text
                     .source("MV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§bMV§r传送带"))
@@ -1505,7 +1505,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_HV = REGISTRATE
             .item("hv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.HV))
+            .tips(GTTooltips.conveyor(GTValues.HV))
             .localization(text -> text
                     .source("HV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§6HV§r传送带"))
@@ -1514,7 +1514,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_EV = REGISTRATE
             .item("ev_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.EV))
+            .tips(GTTooltips.conveyor(GTValues.EV))
             .localization(text -> text
                     .source("EV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§5EV§r传送带"))
@@ -1523,7 +1523,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_IV = REGISTRATE
             .item("iv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.IV))
+            .tips(GTTooltips.conveyor(GTValues.IV))
             .localization(text -> text
                     .source("IV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§9IV§r传送带"))
@@ -1532,7 +1532,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_LuV = REGISTRATE
             .item("luv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.LuV))
+            .tips(GTTooltips.conveyor(GTValues.LuV))
             .localization(text -> text
                     .source("LuV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§dLuV§r传送带"))
@@ -1541,7 +1541,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_ZPM = REGISTRATE
             .item("zpm_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.ZPM))
+            .tips(GTTooltips.conveyor(GTValues.ZPM))
             .localization(text -> text
                     .source("ZPM Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§cZPM§r传送带"))
@@ -1550,7 +1550,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UV = REGISTRATE
             .item("uv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.UV))
+            .tips(GTTooltips.conveyor(GTValues.UV))
             .localization(text -> text
                     .source("UV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r传送带"))
@@ -1559,7 +1559,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UHV = REGISTRATE
             .item("uhv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.UHV))
+            .tips(GTTooltips.conveyor(GTValues.UHV))
             .localization(text -> text
                     .source("UHV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§4UHV§r传送带"))
@@ -1568,7 +1568,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UEV = REGISTRATE
             .item("uev_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.UEV))
+            .tips(GTTooltips.conveyor(GTValues.UEV))
             .localization(text -> text
                     .source("UEV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§aUEV§r传送带"))
@@ -1577,7 +1577,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UIV = REGISTRATE
             .item("uiv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.UIV))
+            .tips(GTTooltips.conveyor(GTValues.UIV))
             .localization(text -> text
                     .source("UIV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§2UIV§r传送带"))
@@ -1586,7 +1586,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_UXV = REGISTRATE
             .item("uxv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.UXV))
+            .tips(GTTooltips.conveyor(GTValues.UXV))
             .localization(text -> text
                     .source("UXV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§eUXV§r传送带"))
@@ -1595,7 +1595,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_OpV = REGISTRATE
             .item("opv_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.OpV))
+            .tips(GTTooltips.conveyor(GTValues.OpV))
             .localization(text -> text
                     .source("OpV Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r传送带"))
@@ -1604,7 +1604,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> CONVEYOR_MODULE_MAX = REGISTRATE
             .item("max_conveyor_module", ComponentItem::new)
-            .tips(ItemTooltips.conveyor(GTValues.MAX))
+            .tips(GTTooltips.conveyor(GTValues.MAX))
             .localization(text -> text
                     .source("§4§lMAX§r Conveyor Module")
                     .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r传送带"))
@@ -1698,7 +1698,7 @@ public class GTItems {
             .register();
 
     public static ItemEntry<ComponentItem> ROBOT_ARM_LV = REGISTRATE.item("lv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.LV))
+            .tips(GTTooltips.robotArm(GTValues.LV))
             .localization(text -> text
                     .source("LV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§7LV§r机械臂"))
@@ -1706,7 +1706,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_MV = REGISTRATE.item("mv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.MV))
+            .tips(GTTooltips.robotArm(GTValues.MV))
             .localization(text -> text
                     .source("MV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§bMV§r机械臂"))
@@ -1714,7 +1714,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_HV = REGISTRATE.item("hv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.HV))
+            .tips(GTTooltips.robotArm(GTValues.HV))
             .localization(text -> text
                     .source("HV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§6HV§r机械臂"))
@@ -1722,7 +1722,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_EV = REGISTRATE.item("ev_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.EV))
+            .tips(GTTooltips.robotArm(GTValues.EV))
             .localization(text -> text
                     .source("EV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§5EV§r机械臂"))
@@ -1730,7 +1730,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_IV = REGISTRATE.item("iv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.IV))
+            .tips(GTTooltips.robotArm(GTValues.IV))
             .localization(text -> text
                     .source("IV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§9IV§r机械臂"))
@@ -1738,7 +1738,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_LuV = REGISTRATE.item("luv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.LuV))
+            .tips(GTTooltips.robotArm(GTValues.LuV))
             .localization(text -> text
                     .source("LuV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§dLuV§r机械臂"))
@@ -1746,7 +1746,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_ZPM = REGISTRATE.item("zpm_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.ZPM))
+            .tips(GTTooltips.robotArm(GTValues.ZPM))
             .localization(text -> text
                     .source("ZPM Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§cZPM§r机械臂"))
@@ -1754,7 +1754,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_UV = REGISTRATE.item("uv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.UV))
+            .tips(GTTooltips.robotArm(GTValues.UV))
             .localization(text -> text
                     .source("UV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§3UV§r机械臂"))
@@ -1762,7 +1762,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_UHV = REGISTRATE.item("uhv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.UHV))
+            .tips(GTTooltips.robotArm(GTValues.UHV))
             .localization(text -> text
                     .source("UHV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§4UHV§r机械臂"))
@@ -1770,7 +1770,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_UEV = REGISTRATE.item("uev_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.UEV))
+            .tips(GTTooltips.robotArm(GTValues.UEV))
             .localization(text -> text
                     .source("UEV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§aUEV§r机械臂"))
@@ -1778,7 +1778,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_UIV = REGISTRATE.item("uiv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.UIV))
+            .tips(GTTooltips.robotArm(GTValues.UIV))
             .localization(text -> text
                     .source("UIV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§2UIV§r机械臂"))
@@ -1786,7 +1786,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_UXV = REGISTRATE.item("uxv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.UXV))
+            .tips(GTTooltips.robotArm(GTValues.UXV))
             .localization(text -> text
                     .source("UXV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§eUXV§r机械臂"))
@@ -1794,7 +1794,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_OpV = REGISTRATE.item("opv_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.OpV))
+            .tips(GTTooltips.robotArm(GTValues.OpV))
             .localization(text -> text
                     .source("OpV Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§9§lOpV§r机械臂"))
@@ -1802,7 +1802,7 @@ public class GTItems {
             .tag(CustomTags.ROBOT_ARMS)
             .register();
     public static ItemEntry<ComponentItem> ROBOT_ARM_MAX = REGISTRATE.item("max_robot_arm", ComponentItem::new)
-            .tips(ItemTooltips.robotArm(GTValues.MAX))
+            .tips(GTTooltips.robotArm(GTValues.MAX))
             .localization(text -> text
                     .source("§4§lMAX§r Robot Arm")
                     .translation(MinecraftLocale.ZH_CN, "§4§lMAX§r机械臂"))
@@ -3475,7 +3475,7 @@ public class GTItems {
 
     public static ItemEntry<ComponentItem> COVER_INFINITE_WATER = REGISTRATE
             .item("infinite_water_cover", ComponentItem::new)
-            .tips(ItemTooltips.INFINITE_WATER)
+            .tips(GTTooltips.INFINITE_WATER)
             .localization(text -> text
                     .source("Infinite Water Cover")
                     .translation(MinecraftLocale.ZH_CN, "无限水覆盖板"))
@@ -3601,7 +3601,7 @@ public class GTItems {
 
     // Solar Panels: ID 331-346
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL = REGISTRATE.item("solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.BASIC_SOLAR_PANEL)
+            .tips(GTTooltips.BASIC_SOLAR_PANEL)
             .localization(text -> text
                     .source("Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "太阳能板"))
@@ -3609,7 +3609,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_ULV = REGISTRATE
             .item("ulv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.ULV))
+            .tips(GTTooltips.solarPanel(GTValues.ULV))
             .localization(text -> text
                     .source("Ultra Low Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "超低压太阳能板（§8ULV§r）"))
@@ -3617,7 +3617,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_LV = REGISTRATE
             .item("lv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.LV))
+            .tips(GTTooltips.solarPanel(GTValues.LV))
             .localization(text -> text
                     .source("Low Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "低压太阳能板（§7LV§r）"))
@@ -3625,7 +3625,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_MV = REGISTRATE
             .item("mv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.MV))
+            .tips(GTTooltips.solarPanel(GTValues.MV))
             .localization(text -> text
                     .source("Medium Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "中压太阳能板（§bMV§r）"))
@@ -3633,7 +3633,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_HV = REGISTRATE
             .item("hv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.HV))
+            .tips(GTTooltips.solarPanel(GTValues.HV))
             .localization(text -> text
                     .source("High Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "高压太阳能板（§6HV§r）"))
@@ -3641,7 +3641,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_EV = REGISTRATE
             .item("ev_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.EV))
+            .tips(GTTooltips.solarPanel(GTValues.EV))
             .localization(text -> text
                     .source("Extreme Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "超高压太阳能板（§5EV§r）"))
@@ -3649,7 +3649,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_IV = REGISTRATE
             .item("iv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.IV))
+            .tips(GTTooltips.solarPanel(GTValues.IV))
             .localization(text -> text
                     .source("Insane Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "强导压太阳能板（§9IV§r）"))
@@ -3657,7 +3657,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_LuV = REGISTRATE
             .item("luv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.LuV))
+            .tips(GTTooltips.solarPanel(GTValues.LuV))
             .localization(text -> text
                     .source("Ludicrous Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "剧差压太阳能板（§dLuV§r）"))
@@ -3665,7 +3665,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_ZPM = REGISTRATE
             .item("zpm_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.ZPM))
+            .tips(GTTooltips.solarPanel(GTValues.ZPM))
             .localization(text -> text
                     .source("Zero Point Module Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "零点压太阳能板（§cZPM§r）"))
@@ -3673,7 +3673,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ComponentItem> COVER_SOLAR_PANEL_UV = REGISTRATE
             .item("uv_solar_panel", ComponentItem::new)
-            .tips(ItemTooltips.solarPanel(GTValues.UV))
+            .tips(GTTooltips.solarPanel(GTValues.UV))
             .localization(text -> text
                     .source("Ultimate Voltage Solar Panel")
                     .translation(MinecraftLocale.ZH_CN, "极限压太阳能板（§3UV§r）"))
@@ -4188,7 +4188,7 @@ public class GTItems {
             .item("face_mask",
                     (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
                             .setArmorLogic(new HazmatSuit(ArmorItem.Type.HELMET, "bad_hazmat")))
-            .tips(ItemTooltips.FACE_MASK)
+            .tips(GTTooltips.FACE_MASK)
             .localization(text -> text
                     .source("Face Mask")
                     .translation(MinecraftLocale.ZH_CN, "面罩"))
@@ -4200,7 +4200,7 @@ public class GTItems {
             .item("rubber_gloves",
                     (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
                             .setArmorLogic(new HazmatSuit(ArmorItem.Type.CHESTPLATE, "bad_hazmat")))
-            .tips(ItemTooltips.RUBBER_GLOVES)
+            .tips(GTTooltips.RUBBER_GLOVES)
             .localization(text -> text
                     .source("Rubber Gloves")
                     .translation(MinecraftLocale.ZH_CN, "橡胶手套"))

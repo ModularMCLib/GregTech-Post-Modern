@@ -21,13 +21,9 @@ import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
-import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.data.machines.*;
-import com.modularmc.gtpm.common.data.machines.tooltip.EnergyHatchTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.MachineTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.MaintenanceTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
 import com.modularmc.gtpm.common.data.models.GTModels;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.electric.*;
 import com.modularmc.gtpm.common.machine.multiblock.part.*;
 import com.modularmc.gtpm.common.machine.multiblock.part.monitor.AdvancedMonitorPartMachine;
@@ -590,7 +586,7 @@ public class GTMachines {
             .tier(LV)
             .modelProperty(IS_FORMED, false)
             .overlayTieredHullModel("long_distance_item_pipeline_endpoint")
-            .tips(MachineTooltips.ITEM_PIPELINE)
+            .tips(GTTooltips.ITEM_PIPELINE)
             .register();
 
     public static final MachineDefinition LONG_DIST_FLUID_ENDPOINT = REGISTRATE
@@ -602,7 +598,7 @@ public class GTMachines {
             .tier(LV)
             .modelProperty(IS_FORMED, false)
             .overlayTieredHullModel("long_distance_fluid_pipeline_endpoint")
-            .tips(MachineTooltips.FLUID_PIPELINE)
+            .tips(GTTooltips.FLUID_PIPELINE)
             .register();
 
     public static final MachineDefinition[] BATTERY_BUFFER_4 = registerBatteryBuffer(4);
@@ -810,25 +806,7 @@ public class GTMachines {
                     .register(),
             LV, MV, HV);
 
-    @TransVariants(keyPrefix = "gtpm.creative_tooltip",
-                   value = {
-                           @Variant(id = "1",
-                                    source = "§7You just need",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7你需要")),
-                           @Variant(id = "2",
-                                    source = " Creative Mode",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "创造模式")),
-                           @Variant(id = "3",
-                                    source = "§7 to use this",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7来使用它")),
-                   })
-    public static final TipSpec CREATIVE_TOOLTIPS = TipSpec.builder()
-            .dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT,
-                    context -> Component.translatable("gtpm.creative_tooltip.1")
-                            .append(Component.translatable("gtpm.creative_tooltip.2")
-                                    .withStyle(TooltipHelper.RAINBOW_HSL_SLOW))
-                            .append(Component.translatable("gtpm.creative_tooltip.3")))
-            .build();
+    public static final TipSpec CREATIVE_TOOLTIPS = GTTooltips.CREATIVE_MODE;
 
     public static final MachineDefinition CREATIVE_ENERGY = REGISTRATE
             .machine("creative_energy", CreativeEnergyContainerMachine::new)
@@ -971,7 +949,7 @@ public class GTMachines {
                     .abilities(PartAbility.IMPORT_ITEMS)
                     .modelProperty(IS_FORMED, false)
                     .colorOverlayTieredHullModel(OVERLAY_ITEM_HATCH_INPUT, "overlay_pipe", "overlay_pipe_in_emissive")
-                    .tips(PartTooltips.itemBus(tier, IN))
+                    .tips(GTTooltips.itemBus(tier, IN))
                     .allowCoverOnFront(true)
                     .register(),
             ALL_TIERS);
@@ -986,43 +964,43 @@ public class GTMachines {
                     .abilities(PartAbility.EXPORT_ITEMS)
                     .modelProperty(IS_FORMED, false)
                     .colorOverlayTieredHullModel(OVERLAY_ITEM_HATCH_OUTPUT, "overlay_pipe", "overlay_pipe_out_emissive")
-                    .tips(PartTooltips.itemBus(tier, OUT))
+                    .tips(GTTooltips.itemBus(tier, OUT))
                     .allowCoverOnFront(true)
                     .register(),
             ALL_TIERS);
 
     public final static MachineDefinition[] FLUID_IMPORT_HATCH = registerFluidHatches(
-            "input_hatch", "Input Hatch", PartTooltips.FLUID_INPUT,
+            "input_hatch", "Input Hatch", GTTooltips.FLUID_INPUT,
             IN, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, 1,
             ALL_TIERS, PartAbility.IMPORT_FLUIDS,
             PartAbility.IMPORT_FLUIDS_1X);
 
     public final static MachineDefinition[] FLUID_IMPORT_HATCH_4X = registerFluidHatches(
-            "input_hatch_4x", "Quadruple Input Hatch", PartTooltips.FLUID_INPUT,
+            "input_hatch_4x", "Quadruple Input Hatch", GTTooltips.FLUID_INPUT,
             IN, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_4X, 4,
             MULTI_HATCH_TIERS, PartAbility.IMPORT_FLUIDS,
             PartAbility.IMPORT_FLUIDS_4X);
 
     public final static MachineDefinition[] FLUID_IMPORT_HATCH_9X = registerFluidHatches(
-            "input_hatch_9x", "Nonuple Input Hatch", PartTooltips.FLUID_INPUT,
+            "input_hatch_9x", "Nonuple Input Hatch", GTTooltips.FLUID_INPUT,
             IN, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_9X, 9,
             MULTI_HATCH_TIERS, PartAbility.IMPORT_FLUIDS,
             PartAbility.IMPORT_FLUIDS_9X);
 
     public final static MachineDefinition[] FLUID_EXPORT_HATCH = registerFluidHatches(
-            "output_hatch", "Output Hatch", PartTooltips.FLUID_OUTPUT,
+            "output_hatch", "Output Hatch", GTTooltips.FLUID_OUTPUT,
             OUT, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, 1,
             ALL_TIERS, PartAbility.EXPORT_FLUIDS,
             PartAbility.EXPORT_FLUIDS_1X);
 
     public final static MachineDefinition[] FLUID_EXPORT_HATCH_4X = registerFluidHatches(
-            "output_hatch_4x", "Quadruple Output Hatch", PartTooltips.FLUID_OUTPUT,
+            "output_hatch_4x", "Quadruple Output Hatch", GTTooltips.FLUID_OUTPUT,
             OUT, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_4X, 4,
             MULTI_HATCH_TIERS, PartAbility.EXPORT_FLUIDS,
             PartAbility.EXPORT_FLUIDS_4X);
 
     public final static MachineDefinition[] FLUID_EXPORT_HATCH_9X = registerFluidHatches(
-            "output_hatch_9x", "Nonuple Output Hatch", PartTooltips.FLUID_OUTPUT,
+            "output_hatch_9x", "Nonuple Output Hatch", GTTooltips.FLUID_OUTPUT,
             OUT, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_9X, 9,
             MULTI_HATCH_TIERS, PartAbility.EXPORT_FLUIDS,
             PartAbility.EXPORT_FLUIDS_9X);
@@ -1036,7 +1014,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.INPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.energyHatch(tier, IN, 2))
+                    .tips(GTTooltips.energyHatch(tier, IN, 2))
                     .overlayTieredHullModel("energy_input_hatch")
                     .register(),
             ALL_TIERS);
@@ -1050,7 +1028,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.OUTPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 2))
+                    .tips(GTTooltips.energyHatch(tier, OUT, 2))
                     .overlayTieredHullModel("energy_output_hatch")
                     .register(),
             ALL_TIERS);
@@ -1064,7 +1042,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.INPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.energyHatch(tier, IN, 4))
+                    .tips(GTTooltips.energyHatch(tier, IN, 4))
                     .overlayTieredHullModel("energy_input_hatch_4a")
                     .register(),
             GTValues.tiersBetween(EV, MAX));
@@ -1078,7 +1056,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.OUTPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 4))
+                    .tips(GTTooltips.energyHatch(tier, OUT, 4))
                     .overlayTieredHullModel("energy_output_hatch_4a")
                     .register(),
             GTValues.tiersBetween(EV, MAX));
@@ -1092,7 +1070,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.INPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.energyHatch(tier, IN, 16))
+                    .tips(GTTooltips.energyHatch(tier, IN, 16))
                     .overlayTieredHullModel("energy_input_hatch_16a")
                     .register(),
             GTValues.tiersBetween(EV, MAX));
@@ -1106,7 +1084,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.OUTPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.energyHatch(tier, OUT, 16))
+                    .tips(GTTooltips.energyHatch(tier, OUT, 16))
                     .overlayTieredHullModel("energy_output_hatch_16a")
                     .register(),
             GTValues.tiersBetween(EV, MAX));
@@ -1121,7 +1099,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.SUBSTATION_INPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.substationHatch(tier, IN, 64))
+                    .tips(GTTooltips.substationHatch(tier, IN, 64))
                     .overlayTieredHullModel("energy_input_hatch_64a")
                     .register(),
             GTValues.tiersBetween(EV, MAX));
@@ -1136,7 +1114,7 @@ public class GTMachines {
                     .rotationState(RotationState.ALL)
                     .abilities(PartAbility.SUBSTATION_OUTPUT_ENERGY)
                     .modelProperty(IS_FORMED, false)
-                    .tips(EnergyHatchTooltips.substationHatch(tier, OUT, 64))
+                    .tips(GTTooltips.substationHatch(tier, OUT, 64))
                     .overlayTieredHullModel("energy_output_hatch_64a")
                     .register(),
             GTValues.tiersBetween(EV, MAX));
@@ -1151,7 +1129,7 @@ public class GTMachines {
                     .abilities(PartAbility.MUFFLER)
                     .modelProperty(IS_FORMED, false)
                     .overlayTieredHullModel("muffler_hatch")
-                    .tips(PartTooltips.muffler(tier))
+                    .tips(GTTooltips.muffler(tier))
                     .register(),
             ELECTRIC_TIERS);
 
@@ -1165,7 +1143,7 @@ public class GTMachines {
             .localization(text -> text
                     .source("Steam Input Bus")
                     .translation(MinecraftLocale.ZH_CN, "蒸汽输入总线"))
-            .tips(PartTooltips.steamBus(IN))
+            .tips(GTTooltips.steamBus(IN))
             .allowCoverOnFront(true)
             .register();
 
@@ -1179,7 +1157,7 @@ public class GTMachines {
             .localization(text -> text
                     .source("Steam Output Bus")
                     .translation(MinecraftLocale.ZH_CN, "蒸汽输出总线"))
-            .tips(PartTooltips.steamBus(OUT))
+            .tips(GTTooltips.steamBus(OUT))
             .allowCoverOnFront(true)
             .register();
 
@@ -1192,7 +1170,7 @@ public class GTMachines {
             .abilities(PartAbility.STEAM)
             .modelProperty(IS_FORMED, false)
             .overlaySteamHullModel("steam_hatch")
-            .tips(PartTooltips.STEAM_HATCH)
+            .tips(GTTooltips.STEAM_HATCH)
             .allowCoverOnFront(true)
             .register();
 
@@ -1203,7 +1181,7 @@ public class GTMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.COKE_OVEN_HATCH)
             .modelProperty(IS_FORMED, false)
-            .tips(PartTooltips.COKE_OVEN)
+            .tips(GTTooltips.COKE_OVEN_HATCH)
             .simpleModel(GTPM.id("block/machine/part/coke_oven_hatch"))
             .register();
 
@@ -1214,7 +1192,7 @@ public class GTMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.PUMP_FLUID_HATCH)
             .modelProperty(IS_FORMED, false)
-            .tips(PartTooltips.PUMP)
+            .tips(GTTooltips.PUMP_HATCH)
             .model(createBasicReplaceableTextureMachineModel(GTPM.id("block/machine/part/pump_hatch")))
             .register();
 
@@ -1226,7 +1204,7 @@ public class GTMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.MAINTENANCE)
             .modelProperty(IS_FORMED, false)
-            .tips(MaintenanceTooltips.MANUAL)
+            .tips(GTTooltips.MANUAL)
             .modelProperty(GTMachineModelProperties.IS_TAPED, false)
             .model(createMaintenanceModel(GTPM.id("block/machine/part/maintenance_hatch")))
             .tier(LV)
@@ -1256,7 +1234,7 @@ public class GTMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.MAINTENANCE)
             .modelProperty(IS_FORMED, false)
-            .tips(MaintenanceTooltips.cleaning(CleanroomType.CLEANROOM))
+            .tips(GTTooltips.cleaning(CleanroomType.CLEANROOM))
             .overlayTieredHullModel(GTPM.id("block/machine/part/cleaning_maintenance_hatch"))
             .tier(HV)
             .register();
@@ -1269,7 +1247,7 @@ public class GTMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.MAINTENANCE)
             .modelProperty(IS_FORMED, false)
-            .tips(MaintenanceTooltips.AUTOMATIC)
+            .tips(GTTooltips.AUTOMATIC)
             .overlayTieredHullModel(GTPM.id("block/machine/part/auto_maintenance_hatch"))
             .tier(HV)
             .register();
@@ -1284,7 +1262,7 @@ public class GTMachines {
                     .abilities(PartAbility.PASSTHROUGH_HATCH)
                     .modelProperty(IS_FORMED, false)
                     .overlayTieredHullModel("item_passthrough_hatch")
-                    .tips(PartTooltips.itemPassthrough(tier))
+                    .tips(GTTooltips.itemPassthrough(tier))
                     .register(),
             ELECTRIC_TIERS);
 
@@ -1299,7 +1277,7 @@ public class GTMachines {
                     .abilities(PartAbility.PASSTHROUGH_HATCH)
                     .modelProperty(IS_FORMED, false)
                     .overlayTieredHullModel("fluid_passthrough_hatch")
-                    .tips(PartTooltips.fluidPassthrough(tier))
+                    .tips(GTTooltips.fluidPassthrough(tier))
                     .register(),
             ELECTRIC_TIERS);
 
@@ -1312,7 +1290,7 @@ public class GTMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.IMPORT_FLUIDS)
             .modelProperty(IS_FORMED, false)
-            .tips(PartTooltips.RESERVOIR)
+            .tips(GTTooltips.RESERVOIR)
             .overlayTieredHullModel("reservoir_hatch")
             .register();
 
@@ -1327,7 +1305,7 @@ public class GTMachines {
                     .abilities(DUAL_INPUT_HATCH_ABILITIES)
                     .modelProperty(IS_FORMED, false)
                     .overlayTieredHullModel("dual_input_hatch")
-                    .tips(PartTooltips.dualHatch(tier, IN))
+                    .tips(GTTooltips.dualHatch(tier, IN))
                     .register(),
             DUAL_HATCH_TIERS);
 
@@ -1342,7 +1320,7 @@ public class GTMachines {
                     .abilities(DUAL_OUTPUT_HATCH_ABILITIES)
                     .modelProperty(IS_FORMED, false)
                     .overlayTieredHullModel("dual_output_hatch")
-                    .tips(PartTooltips.dualHatch(tier, OUT))
+                    .tips(GTTooltips.dualHatch(tier, OUT))
                     .register(),
             DUAL_HATCH_TIERS);
 
@@ -1357,7 +1335,7 @@ public class GTMachines {
                     .modelProperty(IS_FORMED, false)
                     .modelProperty(GTMachineModelProperties.DIODE_AMP_MODE, DiodePartMachine.AmpMode.MODE_1A)
                     .model(createDiodeModel())
-                    .tips(EnergyHatchTooltips.diode(tier))
+                    .tips(GTTooltips.diode(tier))
                     .register(),
             ELECTRIC_TIERS);
 
@@ -1374,7 +1352,7 @@ public class GTMachines {
                     .modelProperty(IS_ROTOR_SPINNING, false)
                     .modelProperty(IS_EMISSIVE_ROTOR, false)
                     .model(createRotorHolderModel())
-                    .tips(PartTooltips.ROTOR_HOLDER)
+                    .tips(GTTooltips.ROTOR_HOLDER)
                     .register(),
             GTValues.tiersBetween(HV, OpV));
 
