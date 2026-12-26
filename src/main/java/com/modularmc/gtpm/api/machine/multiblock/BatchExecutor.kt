@@ -14,6 +14,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.p
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -38,89 +39,14 @@ import net.neoforged.neoforge.common.CommonHooks
 import it.unimi.dsi.fastutil.objects.*
 
 /** Executes an already resolved batch without selecting new candidates. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.autobuild",
-	value = [
-		Variant(
-			id = "blocked",
-			source = "Target position is blocked: %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标位置被阻挡：%s。")],
-		), Variant(
-			id = "break_event_denied",
-			source = "A block-break event denied automatic building at %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块破坏事件拒绝了对 %s 的自动搭建操作。")],
-		), Variant(
-			id = "controller_changed",
-			source = "The bound multiblock controller changed before execution.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "绑定的多方块主机在执行前已发生变化。")],
-		), Variant(
-			id = "controller_protected",
-			source = "The controller cannot be removed.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不能移除多方块主机。")],
-		), Variant(
-			id = "controller_unloaded",
-			source = "The bound multiblock controller is not loaded.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "绑定的多方块主机未加载。")],
-		), Variant(
-			id = "demolition_failed",
-			source = "Could not demolish block at %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法拆除位置 %s 的方块。")],
-		), Variant(
-			id = "direction_update_failed",
-			source = "Could not apply the required block direction at %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法在 %s 应用所需的方块朝向。")],
-		), Variant(
-			id = "extraction_changed",
-			source = "Reserved material became unavailable during extraction for %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "提取 %s 所需材料时，预留材料已不可用。")],
-		), Variant(
-			id = "not_placeable",
-			source = "%s cannot be placed.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s 无法放置。")],
-		), Variant(
-			id = "permission_denied",
-			source = "No permission at %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "没有权限操作 %s。")],
-		), Variant(
-			id = "place_failed",
-			source = "Could not place block at %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法在 %s 放置方块。")],
-		), Variant(
-			id = "rejected_stacks",
-			source = "A material source returned unexpected stacks during its transaction.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "材料来源在事务中返回了意外物品。")],
-		), Variant(
-			id = "server_only",
-			source = "Auto-build can only run on the server.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建只能在服务端执行。")],
-		), Variant(
-			id = "spectator_denied",
-			source = "Spectators cannot execute automatic building.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "旁观者不能执行自动搭建。")],
-		), Variant(
-			id = "stale_plan",
-			source = "The automatic-build preview changed before execution.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建预览在执行前已发生变化。")],
-		), Variant(
-			id = "structure_check_failed",
-			source = "Auto-built structure failed final pattern check: %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建后的结构检查失败：%s。")],
-		), Variant(
-			id = "too_far",
-			source = "The player is too far from the bound multiblock controller.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家距离绑定的多方块主机过远。")],
-		), Variant(
-			id = "unbreakable",
-			source = "Target block is unbreakable: %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标方块不可破坏：%s。")],
-		),
-	],
-)
 internal object BatchExecutor {
+	@field:Trans(source = "The automatic-build preview changed before execution.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建预览在执行前已发生变化。")])
+	private const val STALE_PLAN = "gtpm.multiblock.autobuild.stale_plan"
+
 	@JvmStatic
 	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long): BatchResult {
 		validateTarget(controller, player)?.let { return failAll(plan, it) }
-		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, "gtpm.multiblock.autobuild.stale_plan"))
+		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, STALE_PLAN))
 		if (plan.sharedProblems.isNotEmpty()) return failAll(plan, plan.sharedProblems)
 		val optionsByName = Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
 		for (options in request.structures) optionsByName[options.structureName] = options
@@ -130,25 +56,46 @@ internal object BatchExecutor {
 		return BatchResult.of(results)
 	}
 
+	@field:Trans(source = "Spectators cannot execute automatic building.", translations = [Translation(MinecraftLocale.ZH_CN, "旁观者不能执行自动搭建。")])
+	private const val SPECTATOR_DENIED = "gtpm.multiblock.autobuild.spectator_denied"
+
+	@field:Trans(source = "The player and multiblock controller are not in the same server level.", translations = [Translation(MinecraftLocale.ZH_CN, "玩家与多方块主机不在同一个服务端维度。")])
+	private const val INVALID_TARGET_LEVEL = "gtpm.multiblock.autobuild.invalid_target_level"
+
+	@field:Trans(source = "Auto-build can only run on the server.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建只能在服务端执行。")])
+	private const val SERVER_ONLY = "gtpm.multiblock.autobuild.server_only"
+
+	@field:Trans(source = "The bound multiblock controller is not loaded.", translations = [Translation(MinecraftLocale.ZH_CN, "绑定的多方块主机未加载。")])
+	private const val CONTROLLER_UNLOADED = "gtpm.multiblock.autobuild.controller_unloaded"
+
+	@field:Trans(source = "The bound multiblock controller changed before execution.", translations = [Translation(MinecraftLocale.ZH_CN, "绑定的多方块主机在执行前已发生变化。")])
+	private const val CONTROLLER_CHANGED = "gtpm.multiblock.autobuild.controller_changed"
+
+	@field:Trans(source = "The player is too far from the bound multiblock controller.", translations = [Translation(MinecraftLocale.ZH_CN, "玩家距离绑定的多方块主机过远。")])
+	private const val TOO_FAR = "gtpm.multiblock.autobuild.too_far"
+
+	@field:Trans(source = "No permission at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "没有权限操作 %s。")])
+	private const val PERMISSION_DENIED = "gtpm.multiblock.autobuild.permission_denied"
+
 	@JvmStatic
 	fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer): BuildProblem? {
 		val pos = controller.blockPos
 		val level = player.level()
 		return when {
-			player.isSpectator -> problem(pos, "gtpm.multiblock.autobuild.spectator_denied")
+			player.isSpectator -> problem(pos, SPECTATOR_DENIED)
 
-			level !is ServerLevel || controller.level !== level -> problem(pos, "gtpm.multiblock.autobuild.invalid_target_level")
+			level !is ServerLevel || controller.level !== level -> problem(pos, INVALID_TARGET_LEVEL)
 
-			!level.server.isSameThread -> problem(pos, "gtpm.multiblock.autobuild.server_only")
+			!level.server.isSameThread -> problem(pos, SERVER_ONLY)
 
-			!level.isLoaded(pos) -> problem(pos, "gtpm.multiblock.autobuild.controller_unloaded")
+			!level.isLoaded(pos) -> problem(pos, CONTROLLER_UNLOADED)
 
-			MetaMachine.getMachine(level, pos) !== controller -> problem(pos, "gtpm.multiblock.autobuild.controller_changed")
+			MetaMachine.getMachine(level, pos) !== controller -> problem(pos, CONTROLLER_CHANGED)
 
-			player.distanceToSqr(Vec3.atCenterOf(pos)) > 64 -> problem(pos, "gtpm.multiblock.autobuild.too_far")
+			player.distanceToSqr(Vec3.atCenterOf(pos)) > 64 -> problem(pos, TOO_FAR)
 
 			!level.mayInteract(player, pos) || !MachineOwner.canBreakOwnerMachine(player, controller) ->
-				problem(pos, "gtpm.multiblock.autobuild.permission_denied", position(pos))
+				problem(pos, PERMISSION_DENIED, position(pos))
 
 			else -> null
 		}
@@ -280,6 +227,15 @@ internal object BatchExecutor {
 		}
 	}
 
+	@field:Trans(source = "Target position is not loaded: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "目标位置未加载：%s。")])
+	private const val UNLOADED = "gtpm.multiblock.autobuild.unloaded"
+
+	@field:Trans(source = "Target position is blocked: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "目标位置被阻挡：%s。")])
+	private const val BLOCKED = "gtpm.multiblock.autobuild.blocked"
+
+	@field:Trans(source = "No placeable candidate for %s.", translations = [Translation(MinecraftLocale.ZH_CN, "位置 %s 没有可放置候选。")])
+	private const val NO_CANDIDATE = "gtpm.multiblock.autobuild.no_candidate"
+
 	private fun assess(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, request: BatchRequest, structure: StructurePlan, sessions: ObjectList<MaterialSource.Session>): StructureWork {
 		val work = StructureWork(player, sessions)
 		for (cell in structure.cells) {
@@ -288,7 +244,7 @@ internal object BatchExecutor {
 				work.problems.add(
 					problem(
 						pos,
-						"gtpm.multiblock.autobuild.unloaded",
+						UNLOADED,
 						position(pos),
 					),
 				)
@@ -299,7 +255,7 @@ internal object BatchExecutor {
 			}
 			val current = level.getBlockState(pos)
 			if (current !== cell.observedState) {
-				work.problems.add(problem(pos, "gtpm.multiblock.autobuild.stale_plan"))
+				work.problems.add(problem(pos, STALE_PLAN))
 				return work
 			}
 			if (structure.mode == StructureOperation.DEMOLISH) {
@@ -319,7 +275,7 @@ internal object BatchExecutor {
 						work.problems.add(
 							problem(
 								pos,
-								"gtpm.multiblock.autobuild.blocked",
+								BLOCKED,
 								position(pos),
 							),
 						)
@@ -351,7 +307,7 @@ internal object BatchExecutor {
 				work.problems.add(
 					problem(
 						pos,
-						"gtpm.multiblock.autobuild.blocked",
+						BLOCKED,
 						position(pos),
 					),
 				)
@@ -370,7 +326,7 @@ internal object BatchExecutor {
 				work.problems.add(
 					problem(
 						pos,
-						"gtpm.multiblock.autobuild.no_candidate",
+						NO_CANDIDATE,
 						position(pos),
 					),
 				)
@@ -385,6 +341,9 @@ internal object BatchExecutor {
 		}
 		return work
 	}
+
+	@field:Trans(source = "Missing material for %s.", translations = [Translation(MinecraftLocale.ZH_CN, "位置 %s 缺少材料。")])
+	private const val MISSING_MATERIAL = "gtpm.multiblock.autobuild.missing_material"
 
 	private fun reserveMaterials(player: ServerPlayer, bindings: ObjectList<MaterialRequest.Result>, work: StructureWork): Boolean {
 		val demands: ObjectList<MaterialRequest.Demand> =
@@ -407,7 +366,7 @@ internal object BatchExecutor {
 			work.problems.add(
 				problem(
 					pos,
-					"gtpm.multiblock.autobuild.missing_material",
+					MISSING_MATERIAL,
 					position(pos),
 				),
 			)
@@ -416,12 +375,15 @@ internal object BatchExecutor {
 		return true
 	}
 
+	@field:Trans(source = "A block-break event denied automatic building at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "方块破坏事件拒绝了对 %s 的自动搭建操作。")])
+	private const val BREAK_EVENT_DENIED = "gtpm.multiblock.autobuild.break_event_denied"
+
 	private fun approveClears(player: ServerPlayer, level: ServerLevel, work: StructureWork): Boolean {
 		for (cell in work.clears) {
 			val pos = checkNotNull(cell.worldPos)
 			val state = level.getBlockState(pos)
 			if (state != cell.observedState) {
-				work.problems.add(problem(pos, "gtpm.multiblock.autobuild.stale_plan"))
+				work.problems.add(problem(pos, STALE_PLAN))
 				return false
 			}
 			if (!state.isAir() && CommonHooks.fireBlockBreak(
@@ -435,7 +397,7 @@ internal object BatchExecutor {
 				work.problems.add(
 					problem(
 						pos,
-						"gtpm.multiblock.autobuild.break_event_denied",
+						BREAK_EVENT_DENIED,
 						position(pos),
 					),
 				)
@@ -444,6 +406,9 @@ internal object BatchExecutor {
 		}
 		return true
 	}
+
+	@field:Trans(source = "Reserved material became unavailable during extraction for %s.", translations = [Translation(MinecraftLocale.ZH_CN, "提取 %s 所需材料时，预留材料已不可用。")])
+	private const val EXTRACTION_CHANGED = "gtpm.multiblock.autobuild.extraction_changed"
 
 	private fun commitMaterials(fallbackPos: BlockPos, work: StructureWork): Boolean {
 		for (placement in work.placements) {
@@ -460,7 +425,7 @@ internal object BatchExecutor {
 					work.problems.add(
 						problem(
 							placement.cell.worldPos,
-							"gtpm.multiblock.autobuild.extraction_changed",
+							EXTRACTION_CHANGED,
 							position(placement.cell.worldPos),
 						),
 					)
@@ -470,6 +435,9 @@ internal object BatchExecutor {
 		}
 		return true
 	}
+
+	@field:Trans(source = "Could not demolish block at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "无法拆除位置 %s 的方块。")])
+	private const val DEMOLITION_FAILED = "gtpm.multiblock.autobuild.demolition_failed"
 
 	private fun clearBlocks(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, structure: StructurePlan, work: StructureWork): Int {
 		if (work.clears.isEmpty()) return 0
@@ -490,7 +458,7 @@ internal object BatchExecutor {
 				if (state.isAir()) continue
 				// Break callbacks and earlier removals can change a later position after preflight.
 				if (state != cell.observedState || (matcher != null && !matcher.matches(pos, cell.predicate))) {
-					work.problems.add(problem(pos, "gtpm.multiblock.autobuild.stale_plan"))
+					work.problems.add(problem(pos, STALE_PLAN))
 					return removed
 				}
 				val drops = Block.getDrops(
@@ -505,7 +473,7 @@ internal object BatchExecutor {
 					work.problems.add(
 						problem(
 							pos,
-							"gtpm.multiblock.autobuild.demolition_failed",
+							DEMOLITION_FAILED,
 							position(pos),
 						),
 					)
@@ -518,6 +486,9 @@ internal object BatchExecutor {
 		return removed
 	}
 
+	@field:Trans(source = "Could not apply the required block direction at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "无法在 %s 应用所需的方块朝向。")])
+	private const val DIRECTION_UPDATE_FAILED = "gtpm.multiblock.autobuild.direction_update_failed"
+
 	private fun applyStateCorrections(level: ServerLevel, work: StructureWork): Boolean {
 		for (correction in work.stateCorrections) {
 			if (!level.setBlock(
@@ -529,7 +500,7 @@ internal object BatchExecutor {
 				work.problems.add(
 					problem(
 						correction.pos,
-						"gtpm.multiblock.autobuild.direction_update_failed",
+						DIRECTION_UPDATE_FAILED,
 						position(correction.pos),
 					),
 				)
@@ -539,6 +510,12 @@ internal object BatchExecutor {
 		return true
 	}
 
+	@field:Trans(source = "%s cannot be placed.", translations = [Translation(MinecraftLocale.ZH_CN, "%s 无法放置。")])
+	private const val NOT_PLACEABLE = "gtpm.multiblock.autobuild.not_placeable"
+
+	@field:Trans(source = "Could not place block at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "无法在 %s 放置方块。")])
+	private const val PLACE_FAILED = "gtpm.multiblock.autobuild.place_failed"
+
 	private fun placeBlocks(player: ServerPlayer, level: ServerLevel, work: StructureWork): Int {
 		var placed = 0
 		for (placement in work.placements) {
@@ -547,11 +524,11 @@ internal object BatchExecutor {
 			val stack = checkNotNull(cell.materialKey).prototype()
 			val item = stack.item
 			if (item !is BlockItem) {
-				work.problems.add(problem(pos, "gtpm.multiblock.autobuild.not_placeable", position(pos)))
+				work.problems.add(problem(pos, NOT_PLACEABLE, position(pos)))
 				return placed
 			}
 			fun failure(): Int {
-				work.problems.add(problem(pos, "gtpm.multiblock.autobuild.place_failed", position(pos)))
+				work.problems.add(problem(pos, PLACE_FAILED, position(pos)))
 				return placed
 			}
 
@@ -582,6 +559,9 @@ internal object BatchExecutor {
 		return placed
 	}
 
+	@field:Trans(source = "Committed automatic-build material could not be returned to its source.", translations = [Translation(MinecraftLocale.ZH_CN, "已提交的自动搭建材料无法返还原来源。")])
+	private const val REFUND_FAILED = "gtpm.multiblock.autobuild.refund_failed"
+
 	private fun refundCommitted(fallbackPos: BlockPos, work: StructureWork, consumedPlacements: Int) {
 		if (work.refundStarted) return
 		work.refundStarted = true
@@ -604,7 +584,7 @@ internal object BatchExecutor {
 				}
 				drainRejectedStacks(fallbackPos, work, sourced)
 				if (rollback.problem != null || restored < rollback.requested) {
-					val rollbackProblem = rollback.problem ?: problem(fallbackPos, "gtpm.multiblock.autobuild.refund_failed")
+					val rollbackProblem = rollback.problem ?: problem(fallbackPos, REFUND_FAILED)
 					GTPM.LOGGER.error(
 						"Failed to return automatic-build material at {}: {}",
 						fallbackPos,
@@ -615,6 +595,9 @@ internal object BatchExecutor {
 			}
 		}
 	}
+
+	@field:Trans(source = "A material source returned unexpected stacks during its transaction.", translations = [Translation(MinecraftLocale.ZH_CN, "材料来源在事务中返回了意外物品。")])
+	private const val REJECTED_STACKS = "gtpm.multiblock.autobuild.rejected_stacks"
 
 	private fun drainRejectedStacks(fallbackPos: BlockPos, work: StructureWork, sourced: SourcedReservation) {
 		val rejected = sourced.reservation.rejectedStacks()
@@ -628,7 +611,7 @@ internal object BatchExecutor {
 		sourced.rejectedStacksDrained = rejected.size
 		val problem = problem(
 			fallbackPos,
-			"gtpm.multiblock.autobuild.rejected_stacks",
+			REJECTED_STACKS,
 		)
 		GTPM.LOGGER.error(
 			"Material source returned {} rejected stack(s) during automatic building at {}",
@@ -663,17 +646,23 @@ internal object BatchExecutor {
 		}
 	}
 
+	@field:Trans(source = "The controller cannot be removed.", translations = [Translation(MinecraftLocale.ZH_CN, "不能移除多方块主机。")])
+	private const val CONTROLLER_PROTECTED = "gtpm.multiblock.autobuild.controller_protected"
+
+	@field:Trans(source = "Target block is unbreakable: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "目标方块不可破坏：%s。")])
+	private const val UNBREAKABLE = "gtpm.multiblock.autobuild.unbreakable"
+
 	private fun validateClear(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, pos: BlockPos, state: BlockState): BuildProblem? {
 		if (pos == controller.blockPos) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.controller_protected",
+				CONTROLLER_PROTECTED,
 			)
 		}
 		if (!level.isLoaded(pos)) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.unloaded",
+				UNLOADED,
 				position(pos),
 			)
 		}
@@ -682,7 +671,7 @@ internal object BatchExecutor {
 		) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.permission_denied",
+				PERMISSION_DENIED,
 				position(pos),
 			)
 		}
@@ -690,14 +679,14 @@ internal object BatchExecutor {
 		if (machine is MetaMachine && !MachineOwner.canBreakOwnerMachine(player, machine)) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.permission_denied",
+				PERMISSION_DENIED,
 				position(pos),
 			)
 		}
 		if (state.getDestroySpeed(level, pos) < 0) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.unbreakable",
+				UNBREAKABLE,
 				position(pos),
 			)
 		}
@@ -711,7 +700,7 @@ internal object BatchExecutor {
 		) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.permission_denied",
+				PERMISSION_DENIED,
 				position(pos),
 			)
 		}
@@ -719,7 +708,7 @@ internal object BatchExecutor {
 		if (machine is MetaMachine && !MachineOwner.canBreakOwnerMachine(player, machine)) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.permission_denied",
+				PERMISSION_DENIED,
 				position(pos),
 			)
 		}
@@ -728,7 +717,7 @@ internal object BatchExecutor {
 		) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.not_placeable",
+				NOT_PLACEABLE,
 				position(pos),
 			)
 		}
@@ -741,7 +730,7 @@ internal object BatchExecutor {
 		if (blockItem !is BlockItem || !blockItem.block.isEnabled(level.enabledFeatures()) || blockItem.block !== cell.blockState.block) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.not_placeable",
+				NOT_PLACEABLE,
 				position(pos),
 			)
 		}
@@ -750,7 +739,7 @@ internal object BatchExecutor {
 		) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.permission_denied",
+				PERMISSION_DENIED,
 				position(pos),
 			)
 		}
@@ -758,7 +747,7 @@ internal object BatchExecutor {
 		if (!willClear && !context.canPlace()) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.not_placeable",
+				NOT_PLACEABLE,
 				position(pos),
 			)
 		}
@@ -766,7 +755,7 @@ internal object BatchExecutor {
 		if (updated == null) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.not_placeable",
+				NOT_PLACEABLE,
 				position(pos),
 			)
 		}
@@ -779,7 +768,7 @@ internal object BatchExecutor {
 		) {
 			return problem(
 				pos,
-				"gtpm.multiblock.autobuild.not_placeable",
+				NOT_PLACEABLE,
 				position(pos),
 			)
 		}
@@ -803,6 +792,9 @@ internal object BatchExecutor {
 		}
 	}
 
+	@field:Trans(source = "Auto-built structure failed final pattern check: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建后的结构检查失败：%s。")])
+	private const val STRUCTURE_CHECK_FAILED = "gtpm.multiblock.autobuild.structure_check_failed"
+
 	private fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, optionsByName: Object2ObjectMap<String, StructureRequest>, plans: ObjectList<StructurePlan>) {
 		for (index in results.indices) {
 			val result = results.get(index)
@@ -815,7 +807,7 @@ internal object BatchExecutor {
 				problems.add(
 					problem(
 						controller.blockPos,
-						"gtpm.multiblock.autobuild.structure_check_failed",
+						STRUCTURE_CHECK_FAILED,
 						result.structureName,
 					),
 				)
@@ -840,6 +832,13 @@ internal object BatchExecutor {
 
 	private fun failed(structure: StructurePlan, problems: ObjectList<BuildProblem>) = StructureResult(structure.structureName, structure.mode, false, 0, 0, problems)
 
+	@TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild",
+		value = [
+			Variant("commit_material_failed", "Could not commit material for %s.", [Translation(MinecraftLocale.ZH_CN, "无法提交位置 %s 的材料。")]),
+			Variant("invalid_reservation", "The material source returned an invalid reservation.", [Translation(MinecraftLocale.ZH_CN, "材料来源返回了无效预留。")]),
+		],
+	)
 	private class StructureWork(val player: ServerPlayer, val sessions: ObjectList<MaterialSource.Session>) {
 		val clears = ObjectArrayList<PlannedCell>()
 		val stateCorrections = ObjectArrayList<StateCorrection>()

@@ -32,15 +32,12 @@ import it.unimi.dsi.fastutil.objects.*
 import kotlin.math.max
 import kotlin.math.min
 
-@Trans(
-	key = "gtpm.multiblock.autobuild.constraint_unsatisfied",
-	source = "The selected pattern constraints cannot be satisfied.",
-	translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选样式约束无法全部满足。")],
-)
 internal class CandidateSearch(private val noHatchMode: Boolean, private val materials: MaterialAllocation, private val consumeMaterials: Boolean, private val canonical: Boolean, private val scope: BuildScope) {
 	private val properties = PropertyBindings()
 	private val globalCounts = Reference2IntOpenHashMap<Any>()
 	private val layerCounts = Int2ObjectOpenHashMap<Reference2IntOpenHashMap<Any>>()
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.constraint_unsatisfied", source = "The selected pattern constraints cannot be satisfied.", translations = [Translation(MinecraftLocale.ZH_CN, "所选样式约束无法全部满足。")])
 	private val limits = Reference2ObjectOpenHashMap<Any, ConstraintLimit>()
 	private val layerLimits = Int2ObjectOpenHashMap<Reference2ObjectOpenHashMap<Any, ConstraintLimit>>()
 	private val visitedStates = Object2ObjectOpenHashMap<SearchState, SelectionScore>()

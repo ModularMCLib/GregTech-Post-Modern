@@ -17,6 +17,11 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
@@ -63,7 +68,26 @@ object MultiblockInWorldRenderer {
 	private var remainingTicks = -1
 	private var previewDuration = 0
 	private var terminalFingerprint: String? = null
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("placement_status", "Building", [Translation(MinecraftLocale.ZH_CN, "搭建中")]),
+			Variant("placement_help", "R rotate · Shift+R reverse · Scroll height · Shift+scroll depth · Right-click menu", [Translation(MinecraftLocale.ZH_CN, "R 旋转 · Shift+R 反向 · 滚轮高度 · Shift+滚轮深度 · 右键菜单")]),
+		],
+	)
 	private var placement: PlacementState? = null
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("placement_menu", "Placement", [Translation(MinecraftLocale.ZH_CN, "搭建")]),
+			Variant("placement_rotate_left", "Rotate counter-clockwise", [Translation(MinecraftLocale.ZH_CN, "逆时针旋转")]),
+			Variant("placement_rotate_right", "Rotate clockwise", [Translation(MinecraftLocale.ZH_CN, "顺时针旋转")]),
+			Variant("placement_place", "Place structure", [Translation(MinecraftLocale.ZH_CN, "放置结构")]),
+			Variant("placement_cancel", "Cancel", [Translation(MinecraftLocale.ZH_CN, "取消")]),
+		],
+	)
 	private var placementMenuOpen = false
 
 	private data class PlacementState(val preview: ResolvedStructure, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val up: Direction, var turns: Int = 0) {

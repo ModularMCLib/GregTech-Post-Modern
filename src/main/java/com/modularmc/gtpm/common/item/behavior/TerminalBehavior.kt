@@ -30,6 +30,8 @@ import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -57,78 +59,36 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.objects.*
 
+@TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
 class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryAccess = RegistryAccess.EMPTY) :
 	ItemSyncHolder(stack, registries),
 	IItemUIFactory,
 	SyncItem {
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant(
-				id = "terminal.access_denied",
-				source = "You do not have permission to use this controller.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "你没有权限操作这台主机。")],
-			),
-			Variant(
-				id = "terminal.controller_missing",
-				source = "The bound controller is missing or has been replaced.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机不存在或已被替换。")],
-			),
-			Variant(
-				id = "terminal.controller_item_missing",
-				source = "Keep one controller item in your inventory before placing the whole structure.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整体放置前，请在物品栏中准备一个主机方块。")],
-			),
-			Variant(
-				id = "terminal.open",
-				source = "Use in the air to choose a structure. Right-click a controller to bind. Sneak-use applies a saved fill plan.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "对空使用选择结构，右键主机绑定，潜行使用复用已保存的补齐方案。")],
-			),
-			Variant(
-				id = "terminal.open_failed",
-				source = "Could not open the terminal interface.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法打开终端界面。")],
-			),
-			Variant(
-				id = "terminal.out_of_range",
-				source = "The bound controller is out of reach.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机超出操作范围。")],
-			),
-			Variant(
-				id = "terminal.unbound",
-				source = "Bind the terminal to a multiblock controller first.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先将终端绑定至多方块主机。")],
-			),
-			Variant(
-				id = "terminal.unloaded",
-				source = "The bound controller's chunk is not loaded.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定主机所在的区块尚未加载。")],
-			),
-			Variant(
-				id = "terminal.wrong_dimension",
-				source = "The bound controller is in another dimension.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机位于其他维度。")],
-			),
-			Variant(
-				id = "terminal.bound",
-				source = "Bound to %s at %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定至 %s，坐标：%s。")],
-			),
-		],
-	)
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.bound", source = "Bound to %s at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "已绑定至 %s，坐标：%s。")])
 	@SaveField
 	var position: BlockPos = BlockPos.ZERO
-
 		private set
 
 	@SaveField var dimension: ResourceLocation = Level.OVERWORLD.location()
 		private set
 
-	@SaveField private var definitionId: ResourceLocation? = null
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.controller_item_missing", source = "Keep one controller item in your inventory before placing the whole structure.", translations = [Translation(MinecraftLocale.ZH_CN, "整体放置前，请在物品栏中准备一个主机方块。")])
+	@SaveField
+	private var definitionId: ResourceLocation? = null
 
-	@SaveField private var planOwner: ResourceLocation? = null
+	@field:Trans(key = "gtpm.multiblock.autobuild.invalid_legacy_options", source = "The legacy auto-build options are invalid.", translations = [Translation(MinecraftLocale.ZH_CN, "旧版自动搭建选项无效。")])
+	@SaveField
+	private var planOwner: ResourceLocation? = null
 
-	@SaveField private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("preset", "Save plan", [Translation(MinecraftLocale.ZH_CN, "保存方案")]),
+			Variant("saved", "Sneak-use a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存，潜行右键同种主机即可补齐。")]),
+		],
+	)
+	@SaveField
+	private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
 
 	@SaveField private val savedHatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
@@ -140,61 +100,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SaveField private var savedWireless = false
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant(
-				id = "terminal.choose_definition",
-				source = "Choose a multiblock definition before placing it.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择要搭建的多方块结构。")],
-			),
-			Variant(
-				id = "terminal.choose_definition_hint",
-				source = "Select a registered structure. The terminal will preview it from your inventory.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择已注册结构，终端会根据你的库存生成预览。")],
-			),
-			Variant(
-				id = "terminal.no_definitions",
-				source = "No multiblock definitions are available.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "没有可用的多方块结构定义。")],
-			),
-			Variant(
-				id = "terminal.placement_status",
-				source = "Building",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "搭建中")],
-			),
-			Variant(
-				id = "terminal.placement_help",
-				source = "R rotate · Shift+R reverse · Scroll height · Shift+scroll depth · Right-click menu",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "R 旋转 · Shift+R 反向 · 滚轮高度 · Shift+滚轮深度 · 右键菜单")],
-			),
-			Variant(
-				id = "terminal.placement_menu",
-				source = "Placement",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "搭建")],
-			),
-			Variant(
-				id = "terminal.placement_rotate_left",
-				source = "Rotate counter-clockwise",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "逆时针旋转")],
-			),
-			Variant(
-				id = "terminal.placement_rotate_right",
-				source = "Rotate clockwise",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "顺时针旋转")],
-			),
-			Variant(
-				id = "terminal.placement_place",
-				source = "Place structure",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放置结构")],
-			),
-			Variant(
-				id = "terminal.placement_cancel",
-				source = "Cancel",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "取消")],
-			),
-		],
-	)
 	@SaveField
 	@SyncBoth
 	internal var placementFront = Direction.NORTH
@@ -202,99 +107,17 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var placementUp = Direction.UP
 
-	@SaveField @SyncBoth
-	internal var replaceMode = false
-
 	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
 		value = [
-			Variant(
-				id = "terminal.build_now",
-				source = "Build now",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "开始搭建")],
-			),
-			Variant(
-				id = "terminal.replace_now",
-				source = "Replace",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换搭建")],
-			),
-			Variant(
-				id = "terminal.replace_hint",
-				source = "Fill gaps and replace mismatches. Keep matching blocks and hatches.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。",
-					),
-				],
-			),
-			Variant(
-				id = "terminal.dismantle",
-				source = "Dismantle",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "执行拆除")],
-			),
-			Variant(
-				id = "terminal.confirm",
-				source = "Confirm",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "确认拆除")],
-			),
-			Variant(
-				id = "terminal.confirm_hint",
-				source = "Click again within three seconds to dismantle the selected structures.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在三秒内再次点击，确认拆除所选结构。")],
-			),
-			Variant(
-				id = "terminal.materials",
-				source = "Need %s · Short %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "需 %s · 缺 %s")],
-			),
-			Variant(
-				id = "terminal.targets",
-				source = "Remove %s blocks",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "待拆 %s 个方块")],
-			),
-			Variant(
-				id = "terminal.build_hint",
-				source = "Fill empty positions and leave installed blocks in place.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "仅补齐空位。已占用的位置会跳过。",
-					),
-				],
-			),
-			Variant(
-				id = "terminal.demolish_hint",
-				source = "Only remove matching blocks. Skip the controller, air and wildcard positions.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。",
-					),
-				],
-			),
-			Variant(
-				id = "terminal.result",
-				source = "%s · P:%s R:%s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s · 放置:%s 拆除:%s")],
-			),
-			Variant(
-				id = "terminal.added",
-				source = "Fill %s · Replace %s · Skip %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "补 %s · 换 %s · 跳过 %s")],
-			),
-			Variant(
-				id = "terminal.demand",
-				source = "%s needed · %s available · %s missing",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "需要 %s · 可用 %s · 缺 %s")],
-			),
-			Variant(
-				id = "terminal.no_changes",
-				source = "No changes",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无需更改")],
-			),
+			Variant("swap", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")]),
+			Variant("keep", "Keep", [Translation(MinecraftLocale.ZH_CN, "保留")]),
 		],
 	)
+	@SaveField
+	@SyncBoth
+	internal var replaceMode = false
+
 	@SaveField
 	@SyncBoth
 	internal var mode = StructureOperation.BUILD
@@ -311,260 +134,102 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var flipMode = false
 
-	@SaveField @SyncBoth
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.me", source = "ME supply", translations = [Translation(MinecraftLocale.ZH_CN, "ME 取料")])
+	@SaveField
+	@SyncBoth
 	internal var wireless = false
 
-	@SaveField @SyncBoth
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("favorite", "Default next time", [Translation(MinecraftLocale.ZH_CN, "收藏为下次默认")]),
+			Variant("unfavorite", "Clear default", [Translation(MinecraftLocale.ZH_CN, "取消收藏")]),
+		],
+	)
+	@SaveField
+	@SyncBoth
 	internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SyncBoth internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("hatch_pick", "Assign hatches · %s", [Translation(MinecraftLocale.ZH_CN, "指定仓室 · %s 格")]),
+			Variant("hatch_reset", "Auto-select · %s", [Translation(MinecraftLocale.ZH_CN, "恢复自动选仓 · %s 格")]),
+			Variant("ports", "Hatch selection", [Translation(MinecraftLocale.ZH_CN, "仓室选材")]),
+		],
+	)
+	@SyncBoth
+	internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SyncBoth internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild",
+		value = [
+			Variant("invalid_tier", "Invalid tier %2\$d for category %1\$s.", [Translation(MinecraftLocale.ZH_CN, "类别 %1\$s 的等级 %2\$d 无效。")]),
+			Variant("unknown_tier_category", "Unknown tier block category: %s.", [Translation(MinecraftLocale.ZH_CN, "未知等级方块类别：%s。")]),
+		],
+	)
+	@SyncBoth
+	internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SaveField @SyncBoth
+	@field:Trans(key = "gtpm.multiblock.autobuild.invalid_repeat", source = "Invalid repeat count: %d.", translations = [Translation(MinecraftLocale.ZH_CN, "无效重复次数：%d。")])
+	@SaveField
+	@SyncBoth
 	internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
 
 	@SaveField @SyncBoth
 	internal val choices: Object2ObjectMap<String, String> = Object2ObjectLinkedOpenHashMap()
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant(
-				id = "terminal.me",
-				source = "ME supply",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME 取料")],
-			),
-			Variant(
-				id = "terminal.stock",
-				source = "Materials",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "用料")],
-			),
-			Variant(
-				id = "terminal.scope",
-				source = "Selection (%s)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仅选区 %s 格")],
-			),
-			Variant(
-				id = "terminal.whole",
-				source = "Entire structure",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整个结构")],
-			),
-			Variant(
-				id = "terminal.review",
-				source = "Review changes",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "核对差异")],
-			),
-			Variant(
-				id = "terminal.keep",
-				source = "Keep",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保留")],
-			),
-			Variant(
-				id = "terminal.swap",
-				source = "Replace",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换")],
-			),
-			Variant(
-				id = "terminal.protect",
-				source = "Protected",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保护")],
-			),
-			Variant(
-				id = "terminal.favorite",
-				source = "Default next time",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "收藏为下次默认")],
-			),
-			Variant(
-				id = "terminal.unfavorite",
-				source = "Clear default",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "取消收藏")],
-			),
-			Variant(
-				id = "terminal.invalid_hatch",
-				source = "This position does not accept %s. Reset hatch choices.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该位置不接受 %s，请重置仓室选型")],
-			),
-			Variant(
-				id = "terminal.hatch_pick",
-				source = "Assign hatches · %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "指定仓室 · %s 格")],
-			),
-			Variant(
-				id = "terminal.hatch_reset",
-				source = "Auto-select · %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复自动选仓 · %s 格")],
-			),
-			Variant(
-				id = "terminal.preset",
-				source = "Save plan",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保存方案")],
-			),
-			Variant(
-				id = "terminal.saved",
-				source = "Sneak-use a matching controller to fill gaps.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方案已保存，潜行右键同种主机即可补齐。")],
-			),
-			Variant(
-				id = "terminal.items",
-				source = "%s × %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s × %s")],
-			),
-			Variant(
-				id = "terminal.choose",
-				source = "Choose blocks",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选材")],
-			),
-			Variant(
-				id = "terminal.ports",
-				source = "Hatch selection",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仓室选材")],
-			),
-			Variant(
-				id = "terminal.more",
-				source = "More options",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "更多设置")],
-			),
-			Variant(
-				id = "terminal.projection",
-				source = "Project",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "投影")],
-			),
-		],
-	)
 	@SaveField
 	@SyncBoth
 	internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
 
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.choose", source = "Choose blocks", translations = [Translation(MinecraftLocale.ZH_CN, "选材")])
 	internal val gradeOptions = Object2ObjectLinkedOpenHashMap<String, Object2ObjectMap<String, ObjectList<ResourceLocation>>>()
 
 	@SyncToClient internal val structures: Object2ObjectMap<String, StructureRequest> = Object2ObjectLinkedOpenHashMap()
 
 	@SyncToClient internal val included: ObjectSet<String> = ObjectLinkedOpenHashSet()
 
-	@SyncToClient internal var preview: ResolvedStructure? = null
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild",
+		value = [
+			Variant("pattern_unavailable", "Multiblock structure pattern is not available: %s.", [Translation(MinecraftLocale.ZH_CN, "多方块结构样式不可用：%s。")]),
+			Variant("pattern_reloaded_incompatible", "The multiblock pattern changed incompatibly. Reopen the terminal.", [Translation(MinecraftLocale.ZH_CN, "多方块结构样式发生了不兼容变更，请重新打开终端。")]),
+		],
+	)
+	@SyncToClient
+	internal var preview: ResolvedStructure? = null
 
-	@SyncToClient internal var status: BatchStatus? = null
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.status",
+		value = [
+			Variant("failed", "Failed", [Translation(MinecraftLocale.ZH_CN, "失败")]),
+			Variant("partial_success", "Partially successful", [Translation(MinecraftLocale.ZH_CN, "部分成功")]),
+			Variant("success", "Successful", [Translation(MinecraftLocale.ZH_CN, "成功")]),
+		],
+	)
+	@SyncToClient
+	internal var status: BatchStatus? = null
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild",
 		value = [
-			Variant(
-				id = "commit_material_failed",
-				source = "Could not commit material for %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无法提交位置 %s 的材料。")],
-			),
-			Variant(
-				id = "count_overflow",
-				source = "Automatic-build material counts exceeded the supported range.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建材料数量超出支持范围。")],
-			),
-			Variant(
-				id = "failed",
-				source = "Auto-build failed.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建失败。")],
-			),
-			Variant(
-				id = "invalid_repeat",
-				source = "Invalid repeat count: %d.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无效重复次数：%d。")],
-			),
-			Variant(
-				id = "invalid_target_level",
-				source = "The player and multiblock controller are not in the same server level.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家与多方块主机不在同一个服务端维度。")],
-			),
-			Variant(
-				id = "invalid_tier",
-				source = "Invalid tier %2\$d for category %1\$s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "类别 %1\$s 的等级 %2\$d 无效。")],
-			),
-			Variant(
-				id = "missing_material",
-				source = "Missing material for %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "位置 %s 缺少材料。")],
-			),
-			Variant(
-				id = "no_candidate",
-				source = "No placeable candidate for %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "位置 %s 没有可放置候选。")],
-			),
-			Variant(
-				id = "pattern_unavailable",
-				source = "Multiblock structure pattern is not available: %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "多方块结构样式不可用：%s。")],
-			),
-			Variant(
-				id = "player_inventory_unavailable",
-				source = "The player's inventory is unavailable.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "玩家物品栏不可用。")],
-			),
-			Variant(
-				id = "refund_failed",
-				source = "Committed automatic-build material could not be returned to its source.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已提交的自动搭建材料无法返还原来源。")],
-			),
-			Variant(
-				id = "status.failed",
-				source = "Failed",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "失败")],
-			),
-			Variant(
-				id = "status.partial_success",
-				source = "Partially successful",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "部分成功")],
-			),
-			Variant(
-				id = "status.success",
-				source = "Successful",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "成功")],
-			),
-			Variant(
-				id = "success",
-				source = "Auto-build completed: placed %d, removed %d, stages %d.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建完成：放置 %d，拆除 %d，阶段 %d。")],
-			),
-			Variant(
-				id = "unknown_tier_category",
-				source = "Unknown tier block category: %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未知等级方块类别：%s。")],
-			),
-			Variant(
-				id = "unloaded",
-				source = "Target position is not loaded: %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "目标位置未加载：%s。")],
-			),
-			Variant(
-				id = "unsupported_liquid_candidate",
-				source = "Liquid candidate is not supported: %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "暂不支持流体候选：%s。")],
-			),
-			Variant(
-				id = "pattern_reloaded_incompatible",
-				source = "The multiblock pattern changed incompatibly. Reopen the terminal.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "多方块结构样式发生了不兼容变更，请重新打开终端。",
-					),
-				],
-			),
-			Variant(
-				id = "execution_failed",
-				source = "Automatic building failed; the bound terminal session was closed.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建失败，已关闭绑定的终端会话。")],
-			),
-			Variant(
-				id = "execution_result",
-				source = "Auto-build %s: %s placed, %s removed",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建%s：放置%s，拆除%s")],
-			),
+			Variant("execution_failed", "Automatic building failed; the bound terminal session was closed.", [Translation(MinecraftLocale.ZH_CN, "自动搭建失败，已关闭绑定的终端会话。")]),
+			Variant("failed", "Auto-build failed.", [Translation(MinecraftLocale.ZH_CN, "自动搭建失败。")]),
 		],
 	)
 	@SyncToClient
 	internal var firstProblem: Component? = null
 
-	@SyncToClient internal var placed = 0
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild",
+		value = [
+			Variant("execution_result", "Auto-build %s: %s placed, %s removed", [Translation(MinecraftLocale.ZH_CN, "自动搭建%s：放置%s，拆除%s")]),
+			Variant("success", "Auto-build completed: placed %d, removed %d, stages %d.", [Translation(MinecraftLocale.ZH_CN, "自动搭建完成：放置 %d，拆除 %d，阶段 %d。")]),
+		],
+	)
+	@SyncToClient
+	internal var placed = 0
 
 	@SyncToClient internal var removed = 0
 
@@ -572,8 +237,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SyncToClient internal var acceptedRevision = 0
 	internal var refreshUI = false
+
 	private var openedController: MultiblockControllerMachine? = null
 	private var openedPlayer: ServerPlayer? = null
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.player_inventory_unavailable", source = "The player's inventory is unavailable.", translations = [Translation(MinecraftLocale.ZH_CN, "玩家物品栏不可用。")])
 	private var boundSources: ObjectList<MaterialRequest.Result> = ObjectList.of()
 	private var patternGeneration = 0L
 
@@ -647,7 +315,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		placementUp = Direction.UP
 		saveToStack()
 		player.closeContainer()
-		if (!openConfigured(player, hand)) reject(player, "open_failed")
+		if (!openConfigured(player, hand)) reject(player, OPEN_FAILED)
 	}
 
 	@RPCMethod
@@ -679,11 +347,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			else -> return
 		}
 		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty() || front.axis == up.axis) return
-		if (dimension != player.level().dimension().location()) return reject(player, "wrong_dimension").let { }
+		if (dimension != player.level().dimension().location()) return reject(player, WRONG_DIMENSION).let { }
 		val bound = boundController(player)
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
-			?: return reject(player, "unbound").let { }
-		if (bound != null && !canAccess(bound, player, hand)) return reject(player, "access_denied").let { }
+			?: return reject(player, UNBOUND).let { }
+		if (bound != null && !canAccess(bound, player, hand)) return reject(player, ACCESS_DENIED).let { }
 		if (player.isSpectator || player.distanceToSqr(Vec3.atCenterOf(anchor)) > 4096.0 || !player.level().isLoaded(anchor)) return
 
 		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
@@ -900,7 +568,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	private fun bind(controller: MultiblockControllerMachine, player: ServerPlayer, hand: InteractionHand): Boolean {
-		if (!canAccess(controller, player, hand)) return reject(player, "access_denied")
+		if (!canAccess(controller, player, hand)) return reject(player, ACCESS_DENIED)
 		position = controller.blockPos.immutable()
 		dimension = player.level().dimension().location()
 		placementFront = controller.frontFacing
@@ -919,7 +587,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 				if (reuse(controller, player)) return true
 			} catch (failure: RuntimeException) {
 				GTPM.LOGGER.error("Cannot apply saved terminal plan for {} at {}", definitionId, position, failure)
-				return reject(player, "open_failed")
+				return reject(player, OPEN_FAILED)
 			}
 		}
 		return openBound(player, hand)
@@ -1002,35 +670,35 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		placementUp = Direction.UP
 		saveToStack()
 		return try {
-			HeldItemUIHelper.open(player, hand) || reject(player, "open_failed")
+			HeldItemUIHelper.open(player, hand) || reject(player, OPEN_FAILED)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Failed to open unbound terminal for {}", player.gameProfile.name, exception)
-			reject(player, "open_failed")
+			reject(player, OPEN_FAILED)
 		}
 	}
 
 	private fun openConfigured(player: ServerPlayer, hand: InteractionHand): Boolean {
 		if (definitionId == null || player.isSpectator || player.getItemInHand(hand) !== stack) return false
 		return try {
-			HeldItemUIHelper.open(player, hand) || reject(player, "open_failed")
+			HeldItemUIHelper.open(player, hand) || reject(player, OPEN_FAILED)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Failed to open terminal builder for {}", player.gameProfile.name, exception)
-			reject(player, "open_failed")
+			reject(player, OPEN_FAILED)
 		}
 	}
 
 	private fun openBound(player: ServerPlayer, hand: InteractionHand): Boolean {
-		if (definitionId == null) return reject(player, "unbound")
-		if (dimension != player.level().dimension().location()) return reject(player, "wrong_dimension")
-		if (!player.level().isLoaded(position)) return reject(player, "unloaded")
-		val controller = boundController(player) ?: return reject(player, "controller_missing")
-		if (player.distanceToSqr(Vec3.atCenterOf(position)) > 64) return reject(player, "out_of_range")
-		if (!canAccess(controller, player, hand)) return reject(player, "access_denied")
+		if (definitionId == null) return reject(player, UNBOUND)
+		if (dimension != player.level().dimension().location()) return reject(player, WRONG_DIMENSION)
+		if (!player.level().isLoaded(position)) return reject(player, UNLOADED)
+		val controller = boundController(player) ?: return reject(player, CONTROLLER_MISSING)
+		if (player.distanceToSqr(Vec3.atCenterOf(position)) > 64) return reject(player, OUT_OF_RANGE)
+		if (!canAccess(controller, player, hand)) return reject(player, ACCESS_DENIED)
 		return try {
 			openConfigured(player, hand)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Failed to open terminal bound to {} at {} for {}", definitionId, position, player.gameProfile.name, exception)
-			reject(player, "open_failed")
+			reject(player, OPEN_FAILED)
 		}
 	}
 
@@ -1044,6 +712,27 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	companion object {
+
+		@field:Trans(source = "You do not have permission to use this controller.", translations = [Translation(MinecraftLocale.ZH_CN, "你没有权限操作这台主机。")])
+		private const val ACCESS_DENIED = "access_denied"
+
+		@field:Trans(source = "The bound controller is missing or has been replaced.", translations = [Translation(MinecraftLocale.ZH_CN, "已绑定的主机不存在或已被替换。")])
+		private const val CONTROLLER_MISSING = "controller_missing"
+
+		@field:Trans(source = "Could not open the terminal interface.", translations = [Translation(MinecraftLocale.ZH_CN, "无法打开终端界面。")])
+		private const val OPEN_FAILED = "open_failed"
+
+		@field:Trans(source = "The bound controller is out of reach.", translations = [Translation(MinecraftLocale.ZH_CN, "已绑定的主机超出操作范围。")])
+		private const val OUT_OF_RANGE = "out_of_range"
+
+		@field:Trans(source = "Bind the terminal to a multiblock controller first.", translations = [Translation(MinecraftLocale.ZH_CN, "请先将终端绑定至多方块主机。")])
+		private const val UNBOUND = "unbound"
+
+		@field:Trans(source = "The bound controller's chunk is not loaded.", translations = [Translation(MinecraftLocale.ZH_CN, "已绑定主机所在的区块尚未加载。")])
+		private const val UNLOADED = "unloaded"
+
+		@field:Trans(source = "The bound controller is in another dimension.", translations = [Translation(MinecraftLocale.ZH_CN, "已绑定的主机位于其他维度。")])
+		private const val WRONG_DIMENSION = "wrong_dimension"
 
 		private val WIRELESS = ResourceLocation.parse("gtpm:ae2_wireless")
 	}

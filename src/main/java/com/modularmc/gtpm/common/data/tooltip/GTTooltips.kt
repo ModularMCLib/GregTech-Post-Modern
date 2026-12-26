@@ -45,6 +45,8 @@ import com.modularmc.gtpm.utils.FormattingUtil
 import com.modularmc.mmclutils.utils.NumberUtils
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.TranslationKey
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.Translation
 
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -206,6 +208,11 @@ object GTTooltips {
 		tips.line(TipRole.FEATURE, text.localized("Scans blocks and machines for information.", "扫描方块和机器以获取信息。"))
 	}
 
+	@field:Trans(
+		key = "gtpm.multiblock.autobuild.terminal.open",
+		source = "Use in the air to choose a structure. Right-click a controller to bind. Sneak-use applies a saved fill plan.",
+		translations = [Translation(MinecraftLocale.ZH_CN, "对空使用选择结构，右键主机绑定，潜行使用复用已保存的补齐方案。")],
+	)
 	@JvmField
 	val TERMINAL: TipSpec = TipSpec.builder()
 		.lines(TipRole.RIGHT_CLICK, Component.translatable("item.gtpm.terminal.tooltip"), Component.translatable("gtpm.multiblock.autobuild.terminal.open"))

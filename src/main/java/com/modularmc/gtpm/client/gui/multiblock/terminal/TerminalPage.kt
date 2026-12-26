@@ -35,6 +35,11 @@ import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 import com.modularmc.gtpm.config.GTPMConfigHolder
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.client.Minecraft
 import net.minecraft.core.registries.BuiltInRegistries
@@ -54,17 +59,53 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val options = MultiblockOptions()
 	private val title = label(24, 7, 120, definition.block.name)
 	private val machine = GTImageElement(GAP, GAP, ROW, ROW, ItemStackTexture(definition.block.asItem().defaultInstance))
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.more", source = "More options", translations = [Translation(MinecraftLocale.ZH_CN, "更多设置")])
 	private val panel = action(0, 0, 44, text("parameters")) { togglePanel() }
 	private val expand = action(0, 0, 40, text("fullscreen")) { expand() }
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.stock", source = "Materials", translations = [Translation(MinecraftLocale.ZH_CN, "用料")])
 	private val stock = action(0, 0, 44, terminal("stock")) { toggleStock() }
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("build_now", "Build now", [Translation(MinecraftLocale.ZH_CN, "开始搭建")]),
+			Variant("build_hint", "Fill empty positions and leave installed blocks in place.", [Translation(MinecraftLocale.ZH_CN, "仅补齐空位。已占用的位置会跳过。")]),
+		],
+	)
 	private val fill = action(0, 0, 40, text("mode.build")) { mode(false, false) }
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("replace_now", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换搭建")]),
+			Variant("replace_hint", "Fill gaps and replace mismatches. Keep matching blocks and hatches.", [Translation(MinecraftLocale.ZH_CN, "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。")]),
+		],
+	)
 	private val replace = action(0, 0, 40, text("replace")) { mode(false, true) }
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("dismantle", "Dismantle", [Translation(MinecraftLocale.ZH_CN, "执行拆除")]),
+			Variant("demolish_hint", "Only remove matching blocks. Skip the controller, air and wildcard positions.", [Translation(MinecraftLocale.ZH_CN, "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。")]),
+		],
+	)
 	private val remove = action(0, 0, 40, text("mode.demolish")) { mode(true, false) }
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.projection", source = "Project", translations = [Translation(MinecraftLocale.ZH_CN, "投影")])
 	private val project = action(0, 0, 40, terminal("projection")) { project() }
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.whole", source = "Entire structure", translations = [Translation(MinecraftLocale.ZH_CN, "整个结构")])
 	private val whole = action(0, 0, 52, terminal("whole")) { placeWhole() }
 	private val run = action(0, 0, 64, Component.empty()) { execute() }
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.result", source = "%s · P:%s R:%s", translations = [Translation(MinecraftLocale.ZH_CN, "%s · 放置:%s 拆除:%s")])
 	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
 	private val pending = Enum2IntMap<PatternAxis>(PatternAxis::class.java)
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.scope", source = "Selection (%s)", translations = [Translation(MinecraftLocale.ZH_CN, "仅选区 %s 格")])
 	private val order = definition.structureOrder
 	private val demolish get() = state.mode == StructureOperation.DEMOLISH
 	private val duration get() = GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20
@@ -73,8 +114,18 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private var expanded = false
 	private var panelOpen = false
 	private var showStock = false
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("confirm", "Confirm", [Translation(MinecraftLocale.ZH_CN, "确认拆除")]),
+			Variant("confirm_hint", "Click again within three seconds to dismantle the selected structures.", [Translation(MinecraftLocale.ZH_CN, "请在三秒内再次点击，确认拆除所选结构。")]),
+		],
+	)
 	private var confirm = 0
 	private var editTicks = 0
+
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.review", source = "Review changes", translations = [Translation(MinecraftLocale.ZH_CN, "核对差异")])
 	private var review: TerminalReview? = null
 	private var frame = MultiblockLayout.COMPACT
 	private val ready get() = review != null && review?.plan?.fingerprint == state.preview?.fingerprint && editTicks == 0 && state.acceptedRevision == state.settingsRevision
@@ -451,6 +502,14 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 }
 
 /** Selects a registered structure before the terminal is attached to a world controller. */
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.autobuild.terminal",
+	value = [
+		Variant("choose_definition", "Choose a multiblock definition before placing it.", [Translation(MinecraftLocale.ZH_CN, "选择要搭建的多方块结构。")]),
+		Variant("choose_definition_hint", "Select a registered structure. The terminal will preview it from your inventory.", [Translation(MinecraftLocale.ZH_CN, "选择已注册结构，终端会根据你的库存生成预览。")]),
+		Variant("no_definitions", "No multiblock definitions are available.", [Translation(MinecraftLocale.ZH_CN, "没有可用的多方块结构定义。")]),
+	],
+)
 internal class TerminalDefinitionPage private constructor(private val state: TerminalBehavior) : UIElement() {
 	private val options = MultiblockOptions()
 

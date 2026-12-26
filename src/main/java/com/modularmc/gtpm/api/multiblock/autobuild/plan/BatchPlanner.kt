@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -44,48 +45,6 @@ import it.unimi.dsi.fastutil.objects.ObjectSet
 import java.util.concurrent.ConcurrentHashMap
 
 /** Resolves one deterministic session plan shared by the preview and executor. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.autobuild",
-	value = [
-		Variant(
-			id = "invalid_legacy_options",
-			source = "The legacy auto-build options are invalid.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "旧版自动搭建选项无效。")],
-		), Variant(
-			id = "invalid_reservation",
-			source = "The material source returned an invalid reservation.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "材料来源返回了无效预留。")],
-		), Variant(
-			id = "repetition_count_mismatch",
-			source = "Structure %1\$s requires %2\$d repetition counts, but received %3\$d.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "结构 %1\$s 需要 %2\$d 个重复段数值，但收到了 %3\$d 个。")],
-		), Variant(
-			id = "repetition_out_of_range",
-			source = "Repetition count %2\$d for section %1\$d is outside [%3\$d, %4\$d].",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重复段 %1\$d 的数值 %2\$d 超出范围 [%3\$d, %4\$d]。")],
-		), Variant(
-			id = "tier_selection_conflict",
-			source = "Tier group %s has conflicting selections.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "等级组 %s 存在冲突选择。")],
-		), Variant(
-			id = "dependency_mode_conflict",
-			source = "Required structure %s cannot be built and demolished in the same batch.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "必需结构 %s 不能在同一批次中同时搭建和拆除。")],
-		), Variant(
-			id = "flip_not_allowed",
-			source = "This multiblock does not support flipped auto-build.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该多方块不支持翻转自动搭建。")],
-		), Variant(
-			id = "missing_dependency",
-			source = "Structure %1\$s requires selected build structure %2\$s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "结构 %1\$s 需要同时选择搭建结构 %2\$s。")],
-		), Variant(
-			id = "unknown_structure",
-			source = "Unknown multiblock structure: %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未知多方块结构：%s。")],
-		),
-	],
-)
 class BatchPlanner {
 	/** Only empty-world plans without a player's material assignments are cached. */
 	fun resolveCanonical(definition: MultiblockMachineDefinition, request: BatchRequest): BatchPlan {
@@ -142,7 +101,7 @@ class BatchPlanner {
 		resolveChecked(definition, request, context)
 	} catch (exception: ArithmeticException) {
 		GTPM.LOGGER.error("Automatic-build material count overflow for {}", definition.id, exception)
-		sharedFailure(request, problem(context.worldPos(), "gtpm.multiblock.autobuild.count_overflow"))
+		sharedFailure(request, problem(context.worldPos(), COUNT_OVERFLOW))
 	}
 
 	private fun resolveChecked(definition: MultiblockMachineDefinition, request: BatchRequest, context: ResolutionContext): BatchResolution {
@@ -162,7 +121,7 @@ class BatchPlanner {
 				if (previous != null && previous != id) {
 					return sharedFailure(
 						request,
-						problem(context.worldPos(), "gtpm.multiblock.autobuild.tier_selection_conflict", group),
+						problem(context.worldPos(), TIER_SELECTION_CONFLICT, group),
 					)
 				}
 			}
@@ -178,10 +137,10 @@ class BatchPlanner {
 			var cells = ObjectList.of<UnresolvedCell>()
 			val known = order.containsKey(name)
 			if (!known) {
-				problems.add(problem(context.worldPos(), "gtpm.multiblock.autobuild.unknown_structure", name))
+				problems.add(problem(context.worldPos(), UNKNOWN_STRUCTURE, name))
 			} else {
 				if (options.flipMode && !definition.isAllowFlip) {
-					problems.add(problem(context.worldPos(), "gtpm.multiblock.autobuild.flip_not_allowed"))
+					problems.add(problem(context.worldPos(), FLIP_NOT_ALLOWED))
 				}
 				if (options.mode == StructureOperation.BUILD) {
 					validateDependencies(definition, name, builds, removals, problems, context.worldPos())
@@ -241,8 +200,8 @@ class BatchPlanner {
 
 	private fun validateDependencies(definition: MultiblockMachineDefinition, name: String, builds: ObjectSet<String>, removals: ObjectSet<String>, problems: ObjectList<BuildProblem>, pos: BlockPos?) {
 		for (dependency in definition.getRequiredStructures(name)) {
-			if (dependency !in builds) problems.add(problem(pos, "gtpm.multiblock.autobuild.missing_dependency", name, dependency))
-			if (dependency in removals) problems.add(problem(pos, "gtpm.multiblock.autobuild.dependency_mode_conflict", dependency))
+			if (dependency !in builds) problems.add(problem(pos, MISSING_DEPENDENCY, name, dependency))
+			if (dependency in removals) problems.add(problem(pos, DEPENDENCY_MODE_CONFLICT, dependency))
 		}
 	}
 
@@ -264,10 +223,35 @@ class BatchPlanner {
 
 	private data class CanonicalKey(val definition: MultiblockMachineDefinition, val structures: ObjectList<StructureRequest>, val noHatchMode: Boolean, val generation: Long)
 
+	@TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild",
+		value = [
+			Variant("repetition_count_mismatch", "Structure %1\$s requires %2\$d repetition counts, but received %3\$d.", [Translation(MinecraftLocale.ZH_CN, "结构 %1\$s 需要 %2\$d 个重复段数值，但收到了 %3\$d 个。")]),
+			Variant("repetition_out_of_range", "Repetition count %2\$d for section %1\$d is outside [%3\$d, %4\$d].", [Translation(MinecraftLocale.ZH_CN, "重复段 %1\$d 的数值 %2\$d 超出范围 [%3\$d, %4\$d]。")]),
+		],
+	)
 	@JvmRecord
 	data class PendingStructure(val options: StructureRequest, val repetitions: IntList, val cells: ObjectList<UnresolvedCell>, val requirements: ObjectList<ConstraintLimit>, val problems: ObjectList<BuildProblem>)
 
 	companion object {
+		@field:Trans(source = "Automatic-build material counts exceeded the supported range.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建材料数量超出支持范围。")])
+		private const val COUNT_OVERFLOW = "gtpm.multiblock.autobuild.count_overflow"
+
+		@field:Trans(source = "Tier group %s has conflicting selections.", translations = [Translation(MinecraftLocale.ZH_CN, "等级组 %s 存在冲突选择。")])
+		private const val TIER_SELECTION_CONFLICT = "gtpm.multiblock.autobuild.tier_selection_conflict"
+
+		@field:Trans(source = "Unknown multiblock structure: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "未知多方块结构：%s。")])
+		private const val UNKNOWN_STRUCTURE = "gtpm.multiblock.autobuild.unknown_structure"
+
+		@field:Trans(source = "This multiblock does not support flipped auto-build.", translations = [Translation(MinecraftLocale.ZH_CN, "该多方块不支持翻转自动搭建。")])
+		private const val FLIP_NOT_ALLOWED = "gtpm.multiblock.autobuild.flip_not_allowed"
+
+		@field:Trans(source = "Structure %1\$s requires selected build structure %2\$s.", translations = [Translation(MinecraftLocale.ZH_CN, "结构 %1\$s 需要同时选择搭建结构 %2\$s。")])
+		private const val MISSING_DEPENDENCY = "gtpm.multiblock.autobuild.missing_dependency"
+
+		@field:Trans(source = "Required structure %s cannot be built and demolished in the same batch.", translations = [Translation(MinecraftLocale.ZH_CN, "必需结构 %s 不能在同一批次中同时搭建和拆除。")])
+		private const val DEPENDENCY_MODE_CONFLICT = "gtpm.multiblock.autobuild.dependency_mode_conflict"
+
 		@JvmField val CANONICAL_FRONT = Direction.NORTH
 
 		@JvmField val CANONICAL_UP = Direction.NORTH
