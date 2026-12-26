@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.capability.IEnergyContainer
 import com.modularmc.gtpm.api.capability.ILaserContainer
 import com.modularmc.gtpm.api.machine.MetaMachine
@@ -30,22 +31,37 @@ internal fun TeamDirectory.configurePorts(actor: UUID, team: TeamRecord, selecte
 }
 
 /** Wrappers retain the instance and owner they were issued for. Recheck both simulation and execution. */
-class MachinePort(private val machine: MetaMachine, side: Direction?, private val medium: String) {
+class MachinePort(private val machine: MetaMachine, side: Direction?, medium: String) {
 	private val instance = machine.assetInstanceId
 	private val owner = machine.ownerRef
 	private val key = "$machines|$instance"
 	private val port = side?.serializedName ?: "unsided"
+	private val incoming = GTPM.id("port/$port/$medium/in")
+	private val outgoing = GTPM.id("port/$port/$medium/out")
 	private val input = "$port|$medium|in"
 	private val output = "$port|$medium|out"
+	private val anyInput = "any|$medium|in"
+	private val anyOutput = "any|$medium|out"
 
 	private fun permits(insert: Boolean): Boolean {
-		if (machine.isRemoved || machine.assetInstanceId != instance || owner != machine.ownerRef || owner == null) return false
+		if (machine.isRemoved || machine.assetInstanceId != instance || owner != machine.ownerRef) return false
 		val level = machine.level as? ServerLevel ?: return true
-		val data = TeamDirectory.get(level.server).data
+		// An anonymous pipe has no player privileges, even when the machine itself has no player owner.
+		if (owner == null) return GTPMConfigHolder.INSTANCE.machines.allowUnidentifiedAutomation
+		val directory = TeamDirectory.get(level.server)
+		val data = directory.data
 		val asset = data.assets[key] ?: return false
 		if (asset.owner != owner || asset.status != "ACTIVE") return false
+		if (owner is OwnerRef.Team) {
+			if (data.teams[owner.teamId]?.status != TeamStatus.ACTIVE) return false
+			when (directory.rule(owner.teamId, if (insert) incoming else outgoing)) {
+				Rule.DENY, Rule.REVIEW -> return false
+				Rule.ALLOW -> return true
+				Rule.INHERIT -> Unit
+			}
+		}
 		val rules = data.portRules[key]
-		return rules?.get(if (insert) input else output) ?: rules?.get(if (insert) "any|$medium|in" else "any|$medium|out")
+		return rules?.get(if (insert) input else output) ?: rules?.get(if (insert) anyInput else anyOutput)
 			?: GTPMConfigHolder.INSTANCE.machines.allowUnidentifiedAutomation
 	}
 
