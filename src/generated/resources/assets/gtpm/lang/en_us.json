@@ -3264,6 +3264,7 @@
     "gtpm.multiblock.autobuild.terminal.choose": "Choose blocks",
     "gtpm.multiblock.autobuild.terminal.confirm": "Confirm",
     "gtpm.multiblock.autobuild.terminal.confirm_hint": "Click again within three seconds to dismantle the selected structures.",
+    "gtpm.multiblock.autobuild.terminal.controller_item_missing": "Keep one controller item in your inventory before placing the whole structure.",
     "gtpm.multiblock.autobuild.terminal.controller_missing": "The bound controller is missing or has been replaced.",
     "gtpm.multiblock.autobuild.terminal.demand": "%s needed · %s available · %s missing",
     "gtpm.multiblock.autobuild.terminal.demolish_hint": "Only remove matching blocks. Skip the controller, air and wildcard positions.",

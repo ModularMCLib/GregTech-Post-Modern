@@ -3264,6 +3264,7 @@
     "gtpm.multiblock.autobuild.terminal.choose": "选材",
     "gtpm.multiblock.autobuild.terminal.confirm": "确认拆除",
     "gtpm.multiblock.autobuild.terminal.confirm_hint": "请在三秒内再次点击，确认拆除所选结构。",
+    "gtpm.multiblock.autobuild.terminal.controller_item_missing": "整体放置前，请在物品栏中准备一个主机方块。",
     "gtpm.multiblock.autobuild.terminal.controller_missing": "已绑定的主机不存在或已被替换。",
     "gtpm.multiblock.autobuild.terminal.demand": "需要 %s · 可用 %s · 缺 %s",
     "gtpm.multiblock.autobuild.terminal.demolish_hint": "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。",

@@ -3264,6 +3264,7 @@
     "gtpm.multiblock.autobuild.terminal.choose": "選材",
     "gtpm.multiblock.autobuild.terminal.confirm": "確認拆除",
     "gtpm.multiblock.autobuild.terminal.confirm_hint": "請在三秒內再次點擊，確認拆除所選結構。",
+    "gtpm.multiblock.autobuild.terminal.controller_item_missing": "整體放置前，請在物品欄中準備一個主機方塊。",
     "gtpm.multiblock.autobuild.terminal.controller_missing": "已綁定的主機不存在或已被替換。",
     "gtpm.multiblock.autobuild.terminal.demand": "需要 %s · 可用 %s · 缺 %s",
     "gtpm.multiblock.autobuild.terminal.demolish_hint": "只拆除符合原結構規則的方塊。跳過主機及標為“空氣”或“任意”的位置。",
