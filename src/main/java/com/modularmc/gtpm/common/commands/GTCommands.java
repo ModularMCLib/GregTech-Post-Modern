@@ -10,11 +10,11 @@ import com.modularmc.gtpm.api.gui.factory.GTUIEditorMenu;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.common.team.TeamCommands;
 import com.modularmc.gtpm.core.mixins.ResourceKeyArgumentAccessor;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
-import com.modularmc.gtpm.common.team.TeamCommands;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;

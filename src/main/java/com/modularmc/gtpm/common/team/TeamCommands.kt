@@ -1,139 +1,245 @@
 package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.MembershipKind
-import com.modularmc.gtpm.api.team.TeamId
 import com.modularmc.gtpm.api.team.OwnerRef
+import com.modularmc.gtpm.api.team.TeamErrorCode
+import com.modularmc.gtpm.api.team.TeamId
+import com.modularmc.gtpm.api.team.TeamRecord
+import com.modularmc.gtpm.api.team.TeamResult
 
 import net.minecraft.commands.CommandSourceStack
-import net.minecraft.network.chat.Component
-
-import com.mojang.brigadier.arguments.StringArgumentType
-import com.mojang.brigadier.builder.LiteralArgumentBuilder
-
-import java.util.UUID
-
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
+import net.minecraft.commands.arguments.EntityArgument.getPlayer
+import net.minecraft.commands.arguments.EntityArgument.player
+import net.minecraft.commands.arguments.UuidArgument.getUuid
 import net.minecraft.commands.arguments.UuidArgument.uuid
+import net.minecraft.network.chat.Component
+
+import com.mojang.brigadier.arguments.BoolArgumentType.bool
+import com.mojang.brigadier.arguments.StringArgumentType.greedyString
+import com.mojang.brigadier.builder.LiteralArgumentBuilder
+import com.mojang.brigadier.context.CommandContext
 
 object TeamCommands {
-    @JvmStatic
-    fun attach(root: LiteralArgumentBuilder<CommandSourceStack>) {
-        root.then(
-            literal("team")
-                        .then(
-                            literal("create")
-                                .then(
-                                    argument("name", StringArgumentType.greedyString()).executes { context ->
-                                        val player = context.source.playerOrException
-                                        val team = TeamService.get(context.source.server)
-                                            .createTeam(player.uuid, context.getArgument<String>("name", String::class.java))
-                                        context.source.sendSuccess(
-                                            { Component.literal("Created team " + team.name + " (" + team.id.asString() + ")") },
-                                            true,
-                                        )
-                                        1
-                                    },
-                                ),
-                        )
-                        .then(
-                            literal("join")
-                                .then(
-                                    argument("team", uuid()).executes { context ->
-                                        val player = context.source.playerOrException
-                                        val teamId = TeamId.nativeTeam(context.getArgument("team", UUID::class.java))
-                                        TeamService.get(context.source.server)
-                                            .join(player.uuid, teamId, MembershipKind.PART_TIME)
-                                        context.source.sendSuccess(
-                                            { Component.literal("Joined " + teamId.asString() + " as part-time") },
-                                            true,
-                                        )
-                                        1
-                                    },
-                                ),
-                        )
-                        .then(
-                            literal("primary")
-                                .then(
-                                    argument("team", uuid()).executes { context ->
-                                        val player = context.source.playerOrException
-                                        val teamId = TeamId.nativeTeam(context.getArgument("team", UUID::class.java))
-                                        TeamService.get(context.source.server)
-                                            .join(player.uuid, teamId, MembershipKind.PRIMARY)
-                                        context.source.sendSuccess(
-                                            { Component.literal("Joined " + teamId.asString() + " as primary") },
-                                            true,
-                                        )
-                                        1
-                                    },
-                                ),
-                        )
-                        .then(
-                            literal("leave")
-                                .then(
-                                    argument("team", uuid()).executes { context ->
-                                        val player = context.source.playerOrException
-                                        val teamId = TeamId.nativeTeam(context.getArgument("team", UUID::class.java))
-                                        TeamService.get(context.source.server).leave(player.uuid, teamId)
-                                        context.source.sendSuccess(
-                                            { Component.literal("Left " + teamId.asString()) },
-                                            true,
-                                        )
-                                        1
-                                    },
-                                ),
-                        )
-                        .then(
-                            literal("context")
-                                .then(
-                                    literal("personal").executes { context ->
-                                        val player = context.source.playerOrException
-                                        val service = TeamService.get(context.source.server)
-                                        val current = service.workContext(player.uuid)
-                                        service.setWorkContext(
-                                            player.uuid,
-                                            OwnerRef.Player(player.uuid),
-                                            current.revision,
-                                        )
-                                        context.source.sendSuccess(
-                                            { Component.literal("Work context set to personal") },
-                                            false,
-                                        )
-                                        1
-                                    },
-                                )
-                                .then(
-                                    argument("team", uuid()).executes { context ->
-                                        val player = context.source.playerOrException
-                                        val teamId = TeamId.nativeTeam(context.getArgument("team", UUID::class.java))
-                                        val service = TeamService.get(context.source.server)
-                                        val current = service.workContext(player.uuid)
-                                        service.setWorkContext(player.uuid, OwnerRef.Team(teamId), current.revision)
-                                        context.source.sendSuccess(
-                                            { Component.literal("Work context set to " + teamId.asString()) },
-                                            false,
-                                        )
-                                        1
-                                    },
-                                ),
-                        )
-                        .then(
-                            literal("list").executes { context ->
-                                val player = context.source.playerOrException
-                                val service = TeamService.get(context.source.server)
-                                val primary = service.primaryTeam(player.uuid).orElse(null)
-                                val partTime = service.partTimeTeams(player.uuid)
-                                context.source.sendSuccess(
-                                    {
-                                        Component.literal(
-                                            "Primary=" + primary + ", part-time=" + partTime.joinToString(),
-                                        )
-                                    },
-                                    false,
-                                )
-                                1
-                            },
-                        ),
-            )
-    }
+	@JvmStatic
+	fun attach(root: LiteralArgumentBuilder<CommandSourceStack>) {
+		root.then(
+			literal("team")
+				.then(literal("create").then(argument("name", greedyString()).executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					run(source, {
+						TeamService.get(source.server).createTeamCommand(player.uuid, context.getArgument("name", String::class.java))
+					}) { team ->
+						Component.literal("Created team ${team.name} (${team.id.asString()})")
+					}
+				}) )
+				.then(literal("list").executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					val service = TeamService.get(source.server)
+					val snapshot = service.snapshot(player.uuid)
+					source.sendSuccess(
+						{ Component.literal("Primary=${snapshot.primary.orElse(null)}, part-time=${snapshot.partTime.joinToString()}") },
+						false,
+					)
+					1
+				})
+				.then(literal("info").then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val teamId = nativeTeam(context)
+					val team = TeamService.get(source.server).findTeam(teamId).orElse(null)
+					if (team == null) {
+						source.sendFailure(Component.literal("Team not found"))
+						0
+					} else {
+						source.sendSuccess({ describe(team) }, false)
+						1
+					}
+				}))
+				.then(literal("join").then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					run(source, {
+						TeamService.get(source.server).joinCommand(player.uuid, nativeTeam(context), MembershipKind.PART_TIME)
+					}) { membership ->
+						Component.literal("Joined ${membership.teamId.asString()} as part-time")
+					}
+				}))
+				.then(literal("primary").then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					run(source, {
+						TeamService.get(source.server).joinCommand(player.uuid, nativeTeam(context), MembershipKind.PRIMARY)
+					}) { membership ->
+						Component.literal("Joined ${membership.teamId.asString()} as primary")
+					}
+				}))
+				.then(literal("invite").then(argument("player", player()).then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val actor = source.playerOrException
+					val target = getPlayer(context, "player")
+					val service = TeamService.get(source.server)
+					run(source, {
+						val teamId = nativeTeam(context)
+						val team = service.findTeam(teamId).orElse(null)
+						if (team == null) {
+							TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+						} else {
+							service.invite(actor.uuid, teamId, target.uuid, MembershipKind.PRIMARY, Long.MAX_VALUE, team.revision)
+						}
+					}) { invitation ->
+						Component.literal("Invitation ${invitation.id} sent to ${target.name.string}")
+					}
+				})))
+				.then(literal("invitations").executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					val invitations = TeamService.get(source.server).invitations(player.uuid)
+					source.sendSuccess({ Component.literal(invitations.joinToString { "${it.id} -> ${it.teamId.asString()}" }) }, false)
+					1
+				})
+				.then(literal("accept").then(argument("invitation", uuid()).executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					run(source, { TeamService.get(source.server).acceptInvite(player.uuid, getUuid(context, "invitation")) }) { membership ->
+						Component.literal("Joined ${membership.teamId.asString()} as ${membership.kind.name.lowercase()}")
+					}
+				}))
+				.then(literal("decline").then(argument("invitation", uuid()).executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					run(source, { TeamService.get(source.server).declineInvite(player.uuid, getUuid(context, "invitation")) }) {
+						Component.literal("Invitation declined")
+					}
+				}))
+				.then(literal("leave").then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					val service = TeamService.get(source.server)
+					val membership = service.memberships(player.uuid).firstOrNull { it.teamId == nativeTeam(context) }
+					if (membership == null) {
+						source.sendFailure(Component.literal("You are not a member of this team"))
+						0
+					} else {
+						service.leave(player.uuid, membership.teamId)
+						source.sendSuccess({ Component.literal("Left ${membership.teamId.asString()}") }, true)
+						1
+					}
+				}))
+				.then(literal("transfer").then(argument("team", uuid()).then(argument("player", player()).executes { context ->
+					val source = context.source
+					val actor = source.playerOrException
+					val teamId = nativeTeam(context)
+					val team = TeamService.get(source.server).findTeam(teamId).orElse(null)
+					if (team == null) {
+						source.sendFailure(Component.literal("Team not found"))
+						0
+					} else {
+						run(source, {
+							TeamService.get(source.server).transferLeadership(teamId, actor.uuid, getPlayer(context, "player").uuid, team.revision)
+						}) { updated -> Component.literal("Leadership transferred to ${updated.leader.orElse(null)}") }
+					}
+				})))
+				.then(literal("archive").then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val actor = source.playerOrException
+					val teamId = nativeTeam(context)
+					val team = TeamService.get(source.server).findTeam(teamId).orElse(null)
+					if (team == null) {
+						source.sendFailure(Component.literal("Team not found"))
+						0
+					} else {
+						run(source, { TeamService.get(source.server).archiveCommand(teamId, actor.uuid, team.revision) }) {
+							Component.literal("Archived ${it.id.asString()}")
+						}
+					}
+				}))
+				.then(literal("recover").then(argument("team", uuid()).executes { context ->
+					val source = context.source
+					val actor = source.playerOrException
+					run(source, { TeamService.get(source.server).recover(nativeTeam(context), actor.uuid) }) {
+						Component.literal("Recovered ${it.id.asString()}")
+					}
+				}))
+				.then(literal("context")
+					.then(literal("personal").executes { context ->
+						val source = context.source
+						val player = source.playerOrException
+						val service = TeamService.get(source.server)
+						val current = service.workContext(player.uuid)
+						service.setWorkContext(player.uuid, OwnerRef.Player(player.uuid), current.revision)
+						source.sendSuccess({ Component.literal("Work context set to personal") }, false)
+						1
+					})
+					.then(argument("team", uuid()).executes { context ->
+						val source = context.source
+						val player = source.playerOrException
+						val service = TeamService.get(source.server)
+						val current = service.workContext(player.uuid)
+						service.setWorkContext(player.uuid, OwnerRef.Team(nativeTeam(context)), current.revision)
+						source.sendSuccess({ Component.literal("Work context set to ${nativeTeam(context).asString()}") }, false)
+						1
+					}))
+				.then(policyCommand())
+		)
+	}
+
+	private fun policyCommand(): LiteralArgumentBuilder<CommandSourceStack> {
+		val policy = literal("policy")
+		val team = argument("team", uuid())
+		val canUse = argument("can_use", bool())
+		val canBreak = argument("can_break", bool()).executes { context ->
+			val source = context.source
+			val actor = source.playerOrException
+			val teamId = nativeTeam(context)
+			val service = TeamService.get(source.server)
+			val record = service.findTeam(teamId).orElse(null)
+			if (record == null) {
+				source.sendFailure(Component.literal("Team not found"))
+				0
+			} else {
+				run(source, {
+					service.setPartTimeMachinePolicyCommand(
+						actor.uuid,
+						teamId,
+						context.getArgument("can_use", Boolean::class.java),
+						context.getArgument("can_break", Boolean::class.java),
+						record.revision,
+					)
+				}) { updated -> Component.literal("Updated policy at revision ${updated.revision}") }
+			}
+		}
+	canUse.then(canBreak)
+	team.then(canUse)
+	policy.then(team)
+	return policy
+	}
+
+	private fun nativeTeam(context: CommandContext<CommandSourceStack>): TeamId =
+		TeamId.nativeTeam(getUuid(context, "team"))
+
+	private fun describe(team: TeamRecord): Component = Component.literal(
+		"${team.name} ${team.id.asString()} status=${team.status} leader=${team.leader.orElse(null)} " +
+			"join=${team.joinPolicy} visibility=${team.visibility} revision=${team.revision}",
+	)
+
+	private fun <T> run(
+		source: CommandSourceStack,
+		operation: () -> TeamResult<T>,
+		successText: (T) -> Component,
+	): Int {
+		return when (val result = operation()) {
+			is TeamResult.Success -> {
+				source.sendSuccess({ successText(result.value) }, true)
+				1
+			}
+
+			is TeamResult.Failure -> {
+				source.sendFailure(Component.literal("Team command failed: ${result.code.name}"))
+				0
+			}
+		}
+	}
 }
