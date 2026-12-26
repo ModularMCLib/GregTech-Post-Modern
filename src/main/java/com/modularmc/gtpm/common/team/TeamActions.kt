@@ -55,7 +55,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 			),
 		)
 	}
-	if (action == "assets" && (can(actor, team, "asset/view") || team.memberKey(actor) in data.archiveViewers)) {
+	if (action == "assets" && (can(actor, team, "asset/view") || data.archiveViewer(team, actor))) {
 		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
 		return show(
 			data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)

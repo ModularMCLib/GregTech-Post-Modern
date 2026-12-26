@@ -59,7 +59,7 @@ class MachinePort(private val machine: MetaMachine, side: Direction?, medium: St
 		val asset = data.assets[key] ?: return false
 		if (asset.owner != owner || asset.status != "ACTIVE") return false
 		if (owner is OwnerRef.Team) {
-			if (data.teams[owner.teamId]?.status != TeamStatus.ACTIVE) return false
+			if (owner.teamId in directory.isolated || data.teams[owner.teamId]?.status != TeamStatus.ACTIVE) return false
 			when (directory.rule(owner.teamId, if (insert) incoming else outgoing)) {
 				Rule.DENY, Rule.REVIEW -> return false
 				Rule.ALLOW -> return true

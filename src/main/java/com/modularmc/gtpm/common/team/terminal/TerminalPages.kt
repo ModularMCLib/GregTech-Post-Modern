@@ -41,7 +41,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 	val archived = team.status == TeamStatus.ARCHIVED
 	val manager = can(actor, team, "organization/manage")
 	val reviewer = canReview(actor, team)
-	val viewAssets = can(actor, team, "asset/view") || team.memberKey(actor) in archiveViewers
+	val viewAssets = can(actor, team, "asset/view") || archiveViewer(team, actor)
 	val actions = mutableListOf<String>()
 	val rows = buildList {
 		fun row(key: Any, label: Component) {

@@ -55,7 +55,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	}
 
 	internal fun visible(actor: UUID, team: TeamRecord) = team.id !in isolated && when (team.status) {
-		TeamStatus.ARCHIVED -> actor == team.leader.orElse(null) || team.memberKey(actor) in data.archiveViewers
+		TeamStatus.ARCHIVED -> actor == team.leader.orElse(null) || data.archiveViewer(team, actor)
 
 		TeamStatus.ACTIVE -> team.visibility != TeamVisibility.PRIVATE || roster.relation(actor, team.id) != null ||
 			data.invitations.values.any { (val teamId, val playerId, val status, val expiresAt) ->
@@ -118,7 +118,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 
 internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String, scope: String = "") = permitted(actor, team, GTPM.id(permission), scope)
 
-internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = ""): Boolean {
+internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = "", at: Long = now()): Boolean {
 	if (team.status != TeamStatus.ACTIVE || team.id in isolated) return false
 	val member = roster.active(actor, team.id)
 	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return false
@@ -131,7 +131,7 @@ internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: Resourc
 	if (member == null && (blocked(team.id, actor) || roster.relation(actor, team.id) != null)) return false
 	if (data.grants.values.any { grant ->
 			(val teamId, val playerId, val permission) = grant
-			teamId == team.id && playerId == actor && permission == key && grant.isEffective(now()) &&
+			teamId == team.id && playerId == actor && permission == key && grant.isEffective(at) &&
 				(grant.scope == scope || (grant.scope == "*" && member != null))
 		}
 	) {
@@ -143,7 +143,7 @@ internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: Resourc
 	if (data.roleBindings.values.any { binding ->
 			(val teamId, val playerId, val role) = binding
 			teamId == team.id && playerId == actor && (binding.scope == "*" || binding.scope == scope) &&
-				binding.isEffective(now()) && key in data.roles[role]?.permissions.orEmpty()
+				binding.isEffective(at) && key in data.roles[role]?.permissions.orEmpty()
 		}
 	) {
 		return true

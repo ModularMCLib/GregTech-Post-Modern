@@ -62,13 +62,16 @@ object MachineAssets {
 		val key = "$machines|${machine.assetInstanceId}"
 		val asset = directory.data.assets[key] ?: return false
 		if (asset.owner != machine.ownerRef || directory.data.locations[key] != machine.location()) return false
-		if ((asset.owner as? OwnerRef.Team)?.teamId in directory.isolated) return false
+		val id = (asset.owner as? OwnerRef.Team)?.teamId ?: return directory.canPerformMachineAction(actor, asset.owner, action, asset.instanceId)
+		val team = directory.data.teams[id] ?: return false
+		if (id in directory.isolated) return false
 		if (asset.status == "PUBLIC" && action in publicActions) return true
 		if (asset.status == "FROZEN") return false
-		val id = (asset.owner as? OwnerRef.Team)?.teamId
-		if (id != null && directory.data.teams[id]?.status == TeamStatus.ARCHIVED) {
-			if (asset.status == "HELD" && action == MachineAction.VIEW) return "${id.asString()}|$actor" in directory.data.archiveViewers
-			return action in resourceActions && "${id.asString()}|$actor|${action.name}" in directory.data.archiveResources
+		if (team.status == TeamStatus.ARCHIVED) {
+			if (asset.status == "HELD" && action == MachineAction.VIEW) return directory.data.archiveViewer(team, actor)
+			if (action !in resourceActions) return false
+			val access = "${team.memberKey(actor)}|${action.name}"
+			return directory.data.archiveAllows(access) || directory.data.archiveAllows("$access|${asset.instanceId}")
 		}
 		return directory.canPerformMachineAction(actor, asset.owner, action, asset.instanceId)
 	}
@@ -76,17 +79,49 @@ object MachineAssets {
 	@JvmStatic
 	fun canStart(machine: MetaMachine): Boolean {
 		val level = machine.level as? ServerLevel ?: return true
-		if (machine.ownerRef !is OwnerRef.Team) return true
+		val owner = machine.ownerRef as? OwnerRef.Team ?: return true
 		val directory = TeamDirectory.get(level.server)
 		val row = directory.data.assets["$machines|${machine.assetInstanceId}"] ?: return false
-		return row.status == "PUBLIC" || (
-			row.status == "ACTIVE" &&
-				directory.data.teams[(row.owner as? OwnerRef.Team)?.teamId]?.status == TeamStatus.ACTIVE
-			)
+		if (row.owner != owner || owner.teamId in directory.isolated || directory.data.locations[row.key] != machine.location()) return false
+		val team = directory.data.teams[owner.teamId] ?: return false
+		return row.status == "PUBLIC" || (row.status == "ACTIVE" && team.status == TeamStatus.ACTIVE)
 	}
 
 	private val publicActions = setOf(MachineAction.VIEW, MachineAction.RUN, MachineAction.CONFIGURE, MachineAction.BREAK)
 	internal val resourceActions = setOf(MachineAction.INSERT, MachineAction.EXTRACT)
+}
+
+internal fun TeamSavedData.archiveViewer(team: TeamRecord, actor: UUID) = archiveAllows(team.memberKey(actor))
+
+private fun TeamSavedData.archiveAllows(key: String) = (archiveAccess[key] ?: 0L) > now()
+
+/** Preserve the union of the actual grants, including expirations and instance scopes, before ending membership. */
+private fun TeamDirectory.retainAccess(team: TeamRecord, actor: UUID) = with(data) {
+	val member = team.memberKey(actor)
+	val time = now()
+	fun snapshot(permission: String, action: MachineAction? = null) {
+		val id = GTPM.id(permission)
+		val key = if (action == null) member else "$member|${action.name}"
+		if (permitted(actor, team, id, "", Long.MAX_VALUE)) {
+			archiveAccess[key] = Long.MAX_VALUE
+			return
+		}
+		fun scope(name: String, expiresAt: Long) {
+			if (name != "*" && action == null) return
+			val instance = if (name == "*") "" else name
+			if (!permitted(actor, team, id, instance, time)) return
+			val access = if (instance.isEmpty()) key else "$key|$instance"
+			archiveAccess.merge(access, if (expiresAt == 0L) Long.MAX_VALUE else expiresAt, ::maxOf)
+		}
+		for (grant in grants.values) {
+			if (grant.playerId == actor && grant.teamId == team.id && grant.permission == id && grant.isEffective(time)) scope(grant.scope, grant.expiresAt)
+		}
+		for (link in roleBindings.values) {
+			if (link.playerId == actor && link.teamId == team.id && link.isEffective(time) && id in roles[link.role]?.permissions.orEmpty()) scope(link.scope, link.expiresAt)
+		}
+	}
+	snapshot("asset/view")
+	for (action in MachineAssets.resourceActions) snapshot("machine/${action.name.lowercase()}", action)
 }
 
 private fun TeamDirectory.touchOwner(owner: OwnerRef, action: String, reason: String) {
@@ -131,8 +166,9 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 	if (action == "acceptasset") {
 		val row = data.assets["$machines|${args[0]}"] ?: return failure(INVALID_ARGUMENT)
 		val receiver = data.offers[row.key] ?: return failure(CONFLICT)
+		if (row.status !in setOf("ACTIVE", "HELD") || rule(id, GTPM.id("offer")) == Rule.DENY) return failure(ACCESS_DENIED)
 		val accepts = when (receiver) {
-			is OwnerRef.Team -> data.teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
+			is OwnerRef.Team -> receiver.teamId !in isolated && data.teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
 			is OwnerRef.Player -> receiver.playerId == actor
 			else -> false
 		}
@@ -146,12 +182,11 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 		if (nameInUse(team.name, id)) return failure(NAME_ALREADY_USED)
 		roster.add(MembershipRecord.active(actor, id, MembershipKind.PRIMARY, now()))
 		bindings.queue(id)
-		data.archiveViewers.removeIf { it.startsWith("${id.asString()}|") }
-		data.archiveResources.removeIf { it.startsWith("${id.asString()}|") }
+		data.archiveAccess.keys.removeIf { it.startsWith("${id.asString()}|") }
 		return changed(actor, team.copy(status = TeamStatus.ACTIVE), "team/recover", team.name)
 	}
 	if (archived) {
-		if (team.memberKey(actor) !in data.archiveViewers || action != "dispose") return failure(ACCESS_DENIED)
+		if (!data.archiveViewer(team, actor) || action != "dispose") return failure(ACCESS_DENIED)
 	} else if (!leader && !(action == "dispose" && can(actor, team, "asset/view"))) {
 		return failure(ACCESS_DENIED)
 	}
@@ -193,7 +228,10 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 				"freeze" -> "FROZEN"
 				else -> return failure(INVALID_ARGUMENT)
 			}
-			selected.forEach { changeAsset(it, status) }
+			selected.forEach {
+				data.offers.remove(it.key)
+				changeAsset(it, status)
+			}
 		}
 
 		else -> return failure(UNKNOWN_OPERATION)
@@ -207,11 +245,9 @@ private fun TeamDirectory.archive(actor: UUID, team: TeamRecord): TeamResult<*> 
 	if (groupLinks.values.any { (val parent, val active) -> parent == id && active }) return failure(CONFLICT)
 	if (current.any { assetPlans[it.key] == "BEFORE" || (assetPlans[it.key] == "TRANSFER" && it.key !in offers) }) return failure(CONFLICT)
 	val rows = roster.rows(id)
-	for (row in rows) {
-		if (can(row.playerId, team, "asset/view")) archiveViewers.add(team.memberKey(row.playerId))
-		for (action in MachineAssets.resourceActions) {
-			if (canPerformMachineAction(row.playerId, OwnerRef.Team(id), action)) archiveResources.add("${team.memberKey(row.playerId)}|${action.name}")
-		}
+	for (row in rows) retainAccess(team, row.playerId)
+	for (grant in grants.values) {
+		if (grant.teamId == id && roster.relation(grant.playerId, id) == null) retainAccess(team, grant.playerId)
 	}
 	for (asset in current) {
 		val plan = assetPlans[asset.key]

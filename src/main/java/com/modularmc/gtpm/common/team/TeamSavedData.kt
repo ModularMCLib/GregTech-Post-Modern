@@ -134,7 +134,7 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	@SaveField internal val exclusions = ObjectOpenHashSet<String>()
 
-	@SaveField internal val archiveViewers = ObjectOpenHashSet<String>()
+	@SaveField internal val archiveAccess = Object2ObjectOpenHashMap<String, Long>()
 
 	@SaveField internal val externalFacts = Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, String>>()
 
@@ -180,8 +180,6 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val offers = Object2ObjectOpenHashMap<String, OwnerRef>()
 
 	@SaveField internal val categories = Object2ObjectOpenHashMap<String, String>()
-
-	@SaveField internal val archiveResources = ObjectOpenHashSet<String>()
 
 	@SaveField internal val portRules = Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<String, Boolean>>()
 
