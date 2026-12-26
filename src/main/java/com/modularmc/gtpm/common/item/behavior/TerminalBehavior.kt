@@ -140,7 +140,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SaveField private var savedWireless = false
 
-	@SaveField @SyncBoth
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild",
 		value = [
@@ -196,6 +195,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			),
 		],
 	)
+	@SaveField
+	@SyncBoth
 	internal var placementFront = Direction.NORTH
 
 	@SaveField @SyncBoth
@@ -204,7 +205,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var replaceMode = false
 
-	@SaveField @SyncBoth
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild",
 		value = [
@@ -295,6 +295,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			),
 		],
 	)
+	@SaveField
+	@SyncBoth
 	internal var mode = StructureOperation.BUILD
 
 	@SaveField @SyncBoth
@@ -325,7 +327,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal val choices: Object2ObjectMap<String, String> = Object2ObjectLinkedOpenHashMap()
 
-	@SaveField @SyncBoth
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild",
 		value = [
@@ -431,6 +432,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			),
 		],
 	)
+	@SaveField
+	@SyncBoth
 	internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
 
 	internal val gradeOptions = Object2ObjectLinkedOpenHashMap<String, Object2ObjectMap<String, ObjectList<ResourceLocation>>>()
