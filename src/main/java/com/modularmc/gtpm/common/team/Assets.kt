@@ -28,6 +28,9 @@ object MachineAssets {
 		if (previous != null && previous != location) return null
 		val asset = data.assets[key]
 		if (asset == null) {
+			// Early development worlds keyed machine summaries by position. Only explicit owners can replace them.
+			val oldKey = "$machines|$location"
+			if (data.assets[oldKey]?.owner == original) data.assets.remove(oldKey)
 			data.assets[key] = AssetSummary(machines, id, original, machine.definition.descriptionId, "ACTIVE", 1)
 			directory.touchOwner(original, "asset/register", id)
 		}
@@ -59,6 +62,7 @@ object MachineAssets {
 		if (asset.status == "FROZEN") return false
 		val id = (asset.owner as? OwnerRef.Team)?.teamId
 		if (id != null && directory.data.teams[id]?.status == TeamStatus.ARCHIVED) {
+			if (asset.status == "HELD" && action == MachineAction.VIEW) return "${id.asString()}|$actor" in directory.data.archiveViewers
 			return action in resourceActions && "${id.asString()}|$actor|${action.name}" in directory.data.archiveResources
 		}
 		return directory.canPerformMachineAction(actor, asset.owner, action, asset.instanceId)
@@ -134,6 +138,7 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 		if (roster.primary(actor) != null) return failure(PRIMARY_ALREADY_ASSIGNED)
 		if (nameInUse(team.name, id)) return failure(NAME_ALREADY_USED)
 		roster.add(MembershipRecord.active(actor, id, MembershipKind.PRIMARY, now()))
+		bindings.queue(id)
 		data.archiveViewers.removeIf { it.startsWith("${id.asString()}|") }
 		data.archiveResources.removeIf { it.startsWith("${id.asString()}|") }
 		return changed(actor, team.copy(status = TeamStatus.ACTIVE), "team/recover", team.name)
@@ -197,11 +202,13 @@ private fun TeamDirectory.archive(actor: UUID, team: TeamRecord): TeamResult<*> 
 	for (asset in current) {
 		val plan = assetPlans[asset.key]
 		if (plan != "TRANSFER") offers.remove(asset.key)
-		changeAsset(asset, when {
+		val disposition = when {
 			plan == "PUBLIC" || asset.status == "PUBLIC" -> "PUBLIC"
 			plan == "TRANSFER" -> "HELD"
 			else -> "FROZEN"
-		})
+		}
+		changeAsset(asset, disposition)
+		audit(actor, id.asString(), "archive/asset", "${asset.key} $disposition ${offers[asset.key]?.asString().orEmpty()}", team.revision)
 	}
 	bindings.current(id)?.let(bindings::archive)
 	for (row in rows) if (roster.relation(row.playerId, id) != null) roster.end(row)
