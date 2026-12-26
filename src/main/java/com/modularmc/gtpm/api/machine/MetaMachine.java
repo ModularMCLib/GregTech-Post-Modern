@@ -39,6 +39,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
+import com.modularmc.gtpm.api.team.OwnerRef;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.client.model.IBlockEntityRendererBakedModel;
@@ -54,6 +55,7 @@ import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 import com.modularmc.gtpm.common.machine.owner.PlayerOwner;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.common.network.packets.PacketRPCBlockEntity;
+import com.modularmc.gtpm.common.team.TeamService;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTStringUtils;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -168,7 +170,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     @SaveField
     @SyncToClient
     @Nullable
-    private UUID ownerUUID;
+    private OwnerRef ownerRef;
 
     @Getter
     @SyncToClient
@@ -296,7 +298,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
         if (player instanceof ServerPlayer sPlayer) {
-            ownerUUID = sPlayer.getUUID();
+            ownerRef = TeamService.get(sPlayer.getServer()).defaultOwner(sPlayer.getUUID());
         }
     }
 
@@ -671,9 +673,8 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
         return super.getLevel();
     }
 
-    public void setOwnerUUID(UUID uuid) {
-        ownerUUID = uuid;
-        syncDataHolder.markClientSyncFieldDirty("ownerUUID");
+    public void setOwnerRef(OwnerRef ownerRef) {
+        this.ownerRef = ownerRef;
     }
 
     @Override
@@ -952,11 +953,11 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     //////////////////////////////////////
 
     public @Nullable MachineOwner getOwner() {
-        return MachineOwner.getOwner(ownerUUID);
+        return MachineOwner.fromOwnerRef(ownerRef);
     }
 
     public @Nullable PlayerOwner getPlayerOwner() {
-        return MachineOwner.getPlayerOwner(ownerUUID);
+        return ownerRef instanceof OwnerRef.Player player ? new PlayerOwner(player.getPlayerId()) : null;
     }
 
     //////////////////////////////////////

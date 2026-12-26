@@ -262,10 +262,6 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         ItemStack itemStack = player.getItemInHand(hand);
         boolean shouldOpenUi = true;
 
-        if (machine.getOwnerUUID() == null && player instanceof ServerPlayer sPlayer) {
-            machine.setOwnerUUID(sPlayer.getUUID());
-        }
-
         InteractionResult machineInteractResult;
         if (itemStack.isEmpty()) {
             machineInteractResult = machine.onUse(new ExtendedUseOnContext(player, hand, hit));

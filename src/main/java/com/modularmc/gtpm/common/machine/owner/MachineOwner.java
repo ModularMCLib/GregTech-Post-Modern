@@ -2,6 +2,9 @@ package com.modularmc.gtpm.common.machine.owner;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.api.team.OwnerRef;
+import com.modularmc.gtpm.common.team.TeamService;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -11,6 +14,7 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.common.UsernameCache;
@@ -35,7 +39,7 @@ import java.util.function.Function;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "§2玩家姓名：%s§r，§7玩家在线：%s§r")),
                })
-public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, ArgonautsOwner {
+public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, ArgonautsOwner, TeamOwner {
 
     private static Function<UUID, MachineOwner> machineOwnerGenerator;
     public static final UUID EMPTY = new UUID(0, 0);
@@ -101,20 +105,36 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
         return PLAYER_OWNERS.computeIfAbsent(playerUUID, PlayerOwner::new);
     }
 
+    public static @Nullable MachineOwner fromOwnerRef(@Nullable OwnerRef ownerRef) {
+        if (ownerRef instanceof OwnerRef.Player player) {
+            return new PlayerOwner(player.getPlayerId());
+        }
+        if (ownerRef instanceof OwnerRef.Team team) {
+            return new TeamOwner(team.getTeamId());
+        }
+        return null;
+    }
+
     public static boolean canOpenOwnerMachine(Player player, MetaMachine machine) {
-        if (!GTPMConfigHolder.INSTANCE.machines.onlyOwnerGUI) return true;
         if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
-        var owner = machine.getOwner();
-        if (owner == null) return true;
-        return owner.isPlayerInTeam(player) || owner.isPlayerFriendly(player);
+        var owner = machine.getOwnerRef();
+        if (owner == null) return false;
+        if (player.level().isClientSide()) return true;
+        if (player.level() instanceof ServerLevel level) {
+            return TeamService.get(level.getServer()).canPerformMachineAction(player.getUUID(), owner, MachineAction.VIEW);
+        }
+        return false;
     }
 
     public static boolean canBreakOwnerMachine(Player player, MetaMachine machine) {
-        if (!GTPMConfigHolder.INSTANCE.machines.onlyOwnerBreak) return true;
         if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
-        var owner = machine.getOwner();
-        if (owner == null) return true;
-        return owner.isPlayerInTeam(player);
+        var owner = machine.getOwnerRef();
+        if (owner == null) return false;
+        if (player.level().isClientSide()) return true;
+        if (player.level() instanceof ServerLevel level) {
+            return TeamService.get(level.getServer()).canPerformMachineAction(player.getUUID(), owner, MachineAction.BREAK);
+        }
+        return false;
     }
 
     public static void displayPlayerInfo(List<Component> compList, UUID playerUUID) {
