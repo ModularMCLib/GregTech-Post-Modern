@@ -11,6 +11,9 @@ import com.modularmc.gtpm.common.machine.storage.QuantumChestMachine;
 import com.modularmc.gtpm.common.machine.storage.QuantumTankMachine;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -21,9 +24,13 @@ public final class StorageTooltips {
 
     private StorageTooltips() {}
 
+    @Trans(source = "§7Compact place to store all your fluids",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7小小身体，大大肚量"))
+    private static final String QUANTUM_TANK_TOOLTIP_KEY = "gtpm.machine.quantum_tank.tooltip";
+
     public static TipSpec tank(long capacity) {
         return TipSpec.builder()
-                .line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable("gtpm.machine.quantum_tank.tooltip"))
+                .line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable(QUANTUM_TANK_TOOLTIP_KEY))
                 .line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.fluid_storage_capacity",
                         NumberUtils.formatGrouped(capacity)))
                 .dynamic((context, lines) -> {
@@ -57,9 +64,17 @@ public final class StorageTooltips {
                 .build();
     }
 
+    @Trans(source = "§7Better than Storage Drawers",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7比储物抽屉好"))
+    private static final String QUANTUM_CHEST_TOOLTIP_KEY = "gtpm.machine.quantum_chest.tooltip";
+
+    @Trans(source = "§6Item Capacity: §f%s items",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6物品容量：§f%s物品"))
+    private static final String TOTAL_ITEM_STORAGE_KEY = "gtpm.universal.tooltip.item_storage_total";
+
     public static TipSpec chest(long capacity) {
         return TipSpec.builder()
-                .line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable("gtpm.machine.quantum_chest.tooltip"))
+                .line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable(QUANTUM_CHEST_TOOLTIP_KEY))
                 .dynamic((context, lines) -> {
                     ItemStack item;
                     long amount;
@@ -71,7 +86,7 @@ public final class StorageTooltips {
                         item = storage == null ? ItemStack.EMPTY : storage.stored();
                         amount = storage == null ? 0 : storage.amount();
                     }
-                    Component capacityText = Component.translatable("gtpm.universal.tooltip.item_storage_total",
+                    Component capacityText = Component.translatable(TOTAL_ITEM_STORAGE_KEY,
                             NumberUtils.formatGrouped(capacity));
                     Component meterText = capacityText;
                     if (!item.isEmpty()) {

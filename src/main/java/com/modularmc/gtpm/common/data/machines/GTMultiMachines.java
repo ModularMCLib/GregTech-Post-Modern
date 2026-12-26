@@ -40,6 +40,7 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -70,153 +71,6 @@ import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 import static com.modularmc.mmclutils.utils.StringUtils.romanNumeral;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "machine.active_transformer.tooltip.0",
-                                source = "§7Transformers: Lasers in Disguise",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7变形金刚：伪装的激光")),
-                       @Variant(id = "machine.active_transformer.tooltip.1",
-                                source = "§7Can combine any number of Energy §fInputs§7 into any number of Energy §fOutputs§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7可以将任意数量的能量§f输入§7整合为任意数量的能量§f输出§7。")),
-                       @Variant(id = "machine.active_transformer.tooltip.2",
-                                source = "§7Can transmit power at incredible distance with",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7当你使用§d激光§7进行能量传输时，拥有惊人的传输距离。")),
-                       @Variant(id = "machine.active_transformer.tooltip.3",
-                                source = " Lasers§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " ")),
-                       @Variant(id = "machine.bedrock_ore_miner.depletion",
-                                source = "§bDepletion Rate: §f%s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
-                       @Variant(id = "machine.bedrock_ore_miner.description",
-                                source = "§7Drills ores from veins under bedrock.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻掘基岩之下的叠叠矿石。")),
-                       @Variant(id = "machine.bedrock_ore_miner.production",
-                                source = "§eProduction Multiplier: §f%sx, %sx overclocked",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§e产量乘数：§f%sx，超频后%sx")),
-                       @Variant(id = "machine.charcoal_pile.tooltip.0",
-                                source = "Turns Logs into §aCharcoal§7 when §cignited§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§c点火后§7将原木烧制成§a木炭§7。")),
-                       @Variant(id = "machine.charcoal_pile.tooltip.1",
-                                source = "Right Click with fire-starting items to start.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "使用可点火的物品右击即可启动。")),
-                       @Variant(id = "machine.charcoal_pile.tooltip.2",
-                                source = "Pyrolysis occurs in up to a §b9x4x9§7 space beneath.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "热解发生在下方至多§b9x4x9§7的空间内。")),
-                       @Variant(id = "machine.charcoal_pile.tooltip.3",
-                                source = "Logs must be not be exposed to §eAir§7!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "原木不可暴露在§e空气§7中！")),
-                       @Variant(id = "machine.cleanroom.tooltip.0",
-                                source = "Place machines inside to run cleanroom recipes.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "将机器放在内部运行超净间配方。")),
-                       @Variant(id = "machine.cleanroom.tooltip.1",
-                                source = "Uses §f30 EU/t§7 when dirty, §f4 EU/t§7 when clean.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "清理污染时耗能为§f30EU/t§7，洁净状态耗能为§f4EU/t§7。")),
-                       @Variant(id = "machine.cleanroom.tooltip.2",
-                                source = "Overclocking increases cleaning per cycle.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频可提升每个周期的清洁度。")),
-                       @Variant(id = "machine.cleanroom.tooltip.3",
-                                source = "§bSize: §f5x5x5 to 15x15x15",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§b大小：§f5x5x5到15x15x15")),
-                       @Variant(id = "machine.cleanroom.tooltip.4",
-                                source = "Requires §fFilter Casings §7in the ceiling, excluding the edges.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "天花板需要§f过滤器机械方块§7，不包含天花板的边缘。")),
-                       @Variant(id = "machine.cleanroom.tooltip.5",
-                                source = "Accepts up to §f4 Doors§7! Remains clean when the door is open.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "接受最多§f四扇门§7！门处于打开状态时不会影响洁净度。")),
-                       @Variant(id = "machine.cleanroom.tooltip.6",
-                                source = "Generators, Mufflers, Drills, and Primitive Machines are too dirty for the cleanroom!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "发电机、消声仓、采矿机和原始机器对于超净间来说太脏了！")),
-                       @Variant(id = "machine.cleanroom.tooltip.7",
-                                source = "Send power through §fHulls §7or §fDiodes §7in the walls.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "通过墙壁上的§f机器外壳§7或§f二极管§7向内部输入能量。")),
-                       @Variant(id = "machine.cleanroom.tooltip.ae2.channels",
-                                source = "Send up to §f8 AE2 Channels §7through §fHulls§7 in the walls.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "通过墙壁上的§f机器外壳§7发送最多§f8个AE2频道§7。")),
-                       @Variant(id = "machine.cleanroom.tooltip.ae2.no_channels",
-                                source = "Send §aAE2 Networks§7 through §fHulls§7 in the walls.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "通过墙壁上的§f机器外壳§7连通§aAE2网络§7。")),
-                       @Variant(id = "machine.cleanroom.tooltip.hold_ctrl",
-                                source = "Hold CTRL to show additional Structure Information",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住CTRL以显示完整的结构信息")),
-                       @Variant(id = "machine.fluid_drilling_rig.depletion",
-                                source = "§bDepletion Rate: §f%s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
-                       @Variant(id = "machine.fluid_drilling_rig.description",
-                                source = "§7Drills fluids from veins under bedrock.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻取基岩之下的漫漫流体。")),
-                       @Variant(id = "machine.fluid_drilling_rig.production",
-                                source = "§eProduction Multiplier: §f%sx, %sx overclocked",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§e产量乘数：§f%sx，超频后%sx")),
-                       @Variant(id = "machine.fusion_reactor.capacity",
-                                source = "§cMaximum Energy Storage: %sM EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c储能上限：%sM EU")),
-                       @Variant(id = "machine.miner.fluid_usage",
-                                source = "Uses §f%s mB/t §7of §f%s§7, doubled per overclock.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "消耗%smB/t的%s，每超频一档用量翻倍。")),
-                       @Variant(id = "machine.miner.multi.description",
-                                source = "A multiblock mining machine that covers a large area and produces huge quantity of ore.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "一种占地面积大、产矿量大的多方块采矿机。")),
-                       @Variant(id = "machine.miner.multi.modes",
-                                source = "Has Silk Touch and Chunk Aligned Modes.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "具有精准采集和区块对齐模式。")),
-                       @Variant(id = "machine.miner.multi.production",
-                                source = "Produces §f3x§7 more crushed ore than a §fMacerator§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "它能产出§f三倍§7于§f研磨机§7的粉碎矿石。")),
-                       @Variant(id = "machine.power_substation.tooltip.0",
-                                source = "The heart of a centralized power grid",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "集中电网的核心")),
-                       @Variant(id = "machine.power_substation.tooltip.1",
-                                source = "§fCapacitors§7 do not need to be all the same tier.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "所有§f电容§r不需要保持同一电压等级。")),
-                       @Variant(id = "machine.power_substation.tooltip.2",
-                                source = "Allows up to §f%s Capacitor Layers§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最多容许§f%s层电容§r。")),
-                       @Variant(id = "machine.power_substation.tooltip.3",
-                                source = "Loses energy equal to §f1%%§7 of total capacity every §f24 hours§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "每§f24小时§7损失总容量的§f1%%§7。")),
-                       @Variant(id = "machine.power_substation.tooltip.4",
-                                source = "Capped at §f%s kEU/t§7 passive loss per Capacitor Block.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "每个电容的损失上限为§f%s kEU/t§r。")),
-                       @Variant(id = "multiblock.cracking_unit.energy",
-                                source = "Energy Usage: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "耗能：%s%%")),
-                       @Variant(id = "multiblock.multi_furnace.heating_coil_discount",
-                                source = "Heating Coil EU Boost: %sx",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈增幅：%sx")),
-                       @Variant(id = "multiblock.multi_furnace.heating_coil_level",
-                                source = "Heating Coil Level: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈等级：%s")),
-                       @Variant(id = "multiblock.pyrolyse_oven.speed",
-                                source = "Processing Speed: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "处理速度：%s%%")),
-                       @Variant(id = "universal.tooltip.energy_tier_range",
-                                source = "§aAllowed Voltage Tiers: §f%s §f- %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§a适配电压等级：§f%s§f-%s")),
-                       @Variant(id = "multiblock.blast_furnace.max_temperature",
-                                source = "Heat Capacity: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "热容：%s")),
-               })
 public class GTMultiMachines {
 
     //////////////////////////////////////
@@ -339,6 +193,9 @@ public class GTMultiMachines {
                     GTPM.id("block/multiblock/implosion_compressor"))
             .register();
 
+    @Trans(key = "gtpm.multiblock.pyrolyse_oven.speed",
+           source = "Processing Speed: %s%%",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "处理速度：%s%%"))
     public static final MultiblockMachineDefinition PYROLYSE_OVEN = REGISTRATE
             .multiblock("pyrolyse_oven", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
@@ -356,6 +213,15 @@ public class GTMultiMachines {
             .additionalDisplay(coilStat(COIL.pyrolysis, "gtpm.multiblock.pyrolyse_oven.speed"))
             .register();
 
+    @TransVariants(keyPrefix = "gtpm.multiblock.multi_furnace",
+                   value = {
+                           @Variant(id = "heating_coil_discount",
+                                    source = "Heating Coil EU Boost: %sx",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈增幅：%sx")),
+                           @Variant(id = "heating_coil_level",
+                                    source = "Heating Coil Level: %s",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈等级：%s")),
+                   })
     public static final MultiblockMachineDefinition MULTI_SMELTER = REGISTRATE
             .multiblock("multi_smelter", MultiSmelterMachine.FACTORY)
             .localization(text -> text
@@ -384,6 +250,9 @@ public class GTMultiMachines {
             })
             .register();
 
+    @Trans(key = "gtpm.multiblock.cracking_unit.energy",
+           source = "Energy Usage: %s%%",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "耗能：%s%%"))
     public static final MultiblockMachineDefinition CRACKER = REGISTRATE
             .multiblock("cracker", ProcessingMultiblockMachine.FACTORY)
             .localization(text -> text
@@ -521,6 +390,9 @@ public class GTMultiMachines {
                                     BoilerFireboxType.BRONZE_FIREBOX, CASING_BRONZE_BRICKS))))
             .register();
 
+    @Trans(key = "gtpm.machine.fusion_reactor.capacity",
+           source = "§cMaximum Energy Storage: %sM EU",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c储能上限：%sM EU"))
     public static final MultiblockMachineDefinition[] FUSION_REACTOR = registerTieredMultis("fusion_reactor",
             FusionReactorMachine::new, (tier, builder) -> builder
                     .rotationState(RotationState.ALL)
@@ -550,6 +422,24 @@ public class GTMultiMachines {
                     .register(),
             LuV, ZPM, UV);
 
+    @Trans(source = "§aAllowed Voltage Tiers: §f%s §f- %s",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                       text = "§a适配电压等级：§f%s§f-%s"))
+    private static final String ENERGY_TIER_RANGE_KEY = "gtpm.universal.tooltip.energy_tier_range";
+
+    @TransVariants(keyPrefix = "gtpm.machine.fluid_drilling_rig",
+                   value = {
+                           @Variant(id = "depletion",
+                                    source = "§bDepletion Rate: §f%s%%",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
+                           @Variant(id = "description",
+                                    source = "§7Drills fluids from veins under bedrock.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻取基岩之下的漫漫流体。")),
+                           @Variant(id = "production",
+                                    source = "§eProduction Multiplier: §f%sx, %sx overclocked",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§e产量乘数：§f%sx，超频后%sx")),
+                   })
     public static final MultiblockMachineDefinition[] FLUID_DRILLING_RIG = registerTieredMultis(
             "fluid_drilling_rig", FluidDrillMachine::new, (tier, builder) -> builder
                     .rotationState(RotationState.ALL)
@@ -575,7 +465,7 @@ public class GTMultiMachines {
                     .tip(TipRole.FEATURE, "gtpm.machine.fluid_drilling_rig.description")
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.depletion",
                             NumberUtils.formatGrouped(100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range", GTValues.VNF[tier],
+                    .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY, GTValues.VNF[tier],
                             GTValues.VNF[tier + 1])
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.production",
                             FluidDrillMachine.getRigMultiplier(tier),
@@ -590,6 +480,24 @@ public class GTMultiMachines {
                     .register(),
             MV, HV, EV);
 
+    @TransVariants(keyPrefix = "gtpm.machine.miner",
+                   value = {
+                           @Variant(id = "fluid_usage",
+                                    source = "Uses §f%s mB/t §7of §f%s§7, doubled per overclock.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "消耗%smB/t的%s，每超频一档用量翻倍。")),
+                           @Variant(id = "multi.description",
+                                    source = "A multiblock mining machine that covers a large area and produces huge quantity of ore.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "一种占地面积大、产矿量大的多方块采矿机。")),
+                           @Variant(id = "multi.modes",
+                                    source = "Has Silk Touch and Chunk Aligned Modes.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "具有精准采集和区块对齐模式。")),
+                           @Variant(id = "multi.production",
+                                    source = "Produces §f3x§7 more crushed ore than a §fMacerator§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "它能产出§f三倍§7于§f研磨机§7的粉碎矿石。")),
+                   })
     public static final MultiblockMachineDefinition[] LARGE_MINER = registerTieredMultis("large_miner",
             LargeMinerMachine::new,
             (tier, builder) -> builder
@@ -636,11 +544,55 @@ public class GTMultiMachines {
                     .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.fluid_usage", 8 - (tier - 5),
                             DrillingFluid.getLocalizedName())
                     .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area_chunks", 2 * tier - 5, 2 * tier - 5)
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range", GTValues.VNF[tier],
+                    .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY, GTValues.VNF[tier],
                             GTValues.VNF[tier + 1])
                     .register(),
             EV, IV, LuV);
 
+    @TransVariants(keyPrefix = "gtpm.machine.cleanroom.tooltip",
+                   value = {
+                           @Variant(id = "0",
+                                    source = "Place machines inside to run cleanroom recipes.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "将机器放在内部运行超净间配方。")),
+                           @Variant(id = "1",
+                                    source = "Uses §f30 EU/t§7 when dirty, §f4 EU/t§7 when clean.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "清理污染时耗能为§f30EU/t§7，洁净状态耗能为§f4EU/t§7。")),
+                           @Variant(id = "2",
+                                    source = "Overclocking increases cleaning per cycle.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频可提升每个周期的清洁度。")),
+                           @Variant(id = "3",
+                                    source = "§bSize: §f5x5x5 to 15x15x15",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§b大小：§f5x5x5到15x15x15")),
+                           @Variant(id = "4",
+                                    source = "Requires §fFilter Casings §7in the ceiling, excluding the edges.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "天花板需要§f过滤器机械方块§7，不包含天花板的边缘。")),
+                           @Variant(id = "5",
+                                    source = "Accepts up to §f4 Doors§7! Remains clean when the door is open.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "接受最多§f四扇门§7！门处于打开状态时不会影响洁净度。")),
+                           @Variant(id = "6",
+                                    source = "Generators, Mufflers, Drills, and Primitive Machines are too dirty for the cleanroom!",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "发电机、消声仓、采矿机和原始机器对于超净间来说太脏了！")),
+                           @Variant(id = "7",
+                                    source = "Send power through §fHulls §7or §fDiodes §7in the walls.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "通过墙壁上的§f机器外壳§7或§f二极管§7向内部输入能量。")),
+                           @Variant(id = "ae2.channels",
+                                    source = "Send up to §f8 AE2 Channels §7through §fHulls§7 in the walls.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "通过墙壁上的§f机器外壳§7发送最多§f8个AE2频道§7。")),
+                           @Variant(id = "ae2.no_channels",
+                                    source = "Send §aAE2 Networks§7 through §fHulls§7 in the walls.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "通过墙壁上的§f机器外壳§7连通§aAE2网络§7。")),
+                           @Variant(id = "hold_ctrl",
+                                    source = "Hold CTRL to show additional Structure Information",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住CTRL以显示完整的结构信息")),
+                   })
     public static final MultiblockMachineDefinition CLEANROOM = REGISTRATE
             .multiblock("cleanroom", CleanroomMachine::new)
             .localization(text -> text
@@ -726,6 +678,23 @@ public class GTMultiMachines {
             false,
             text -> text.source("Large Plasma Turbine").translation(MinecraftLocale.ZH_CN, "大型等离子涡轮"));
 
+    @TransVariants(keyPrefix = "gtpm.machine.active_transformer.tooltip",
+                   value = {
+                           @Variant(id = "0",
+                                    source = "§7Transformers: Lasers in Disguise",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7变形金刚：伪装的激光")),
+                           @Variant(id = "1",
+                                    source = "§7Can combine any number of Energy §fInputs§7 into any number of Energy §fOutputs§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§7可以将任意数量的能量§f输入§7整合为任意数量的能量§f输出§7。")),
+                           @Variant(id = "2",
+                                    source = "§7Can transmit power at incredible distance with",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§7当你使用§d激光§7进行能量传输时，拥有惊人的传输距离。")),
+                           @Variant(id = "3",
+                                    source = " Lasers§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " ")),
+                   })
     public static final MultiblockMachineDefinition ACTIVE_TRANSFORMER = REGISTRATE
             .multiblock("active_transformer", ActiveTransformerMachine::new)
             .localization(text -> text
@@ -749,6 +718,27 @@ public class GTMultiMachines {
                     GTPM.id("block/multiblock/data_bank"))
             .register();
 
+    @TransVariants(keyPrefix = "gtpm.machine.power_substation.tooltip",
+                   value = {
+                           @Variant(id = "0",
+                                    source = "The heart of a centralized power grid",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "集中电网的核心")),
+                           @Variant(id = "1",
+                                    source = "§fCapacitors§7 do not need to be all the same tier.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "所有§f电容§r不需要保持同一电压等级。")),
+                           @Variant(id = "2",
+                                    source = "Allows up to §f%s Capacitor Layers§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最多容许§f%s层电容§r。")),
+                           @Variant(id = "3",
+                                    source = "Loses energy equal to §f1%%§7 of total capacity every §f24 hours§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "每§f24小时§7损失总容量的§f1%%§7。")),
+                           @Variant(id = "4",
+                                    source = "Capped at §f%s kEU/t§7 passive loss per Capacitor Block.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "每个电容的损失上限为§f%s kEU/t§r。")),
+                   })
     public static final MultiblockMachineDefinition POWER_SUBSTATION = REGISTRATE
             .multiblock("power_substation", PowerSubstationMachine::new)
             .localization(text -> text
@@ -772,6 +762,23 @@ public class GTMultiMachines {
                     GTPM.id("block/multiblock/power_substation"))
             .register();
 
+    @TransVariants(keyPrefix = "gtpm.machine.charcoal_pile.tooltip",
+                   value = {
+                           @Variant(id = "0",
+                                    source = "Turns Logs into §aCharcoal§7 when §cignited§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§c点火后§7将原木烧制成§a木炭§7。")),
+                           @Variant(id = "1",
+                                    source = "Right Click with fire-starting items to start.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "使用可点火的物品右击即可启动。")),
+                           @Variant(id = "2",
+                                    source = "Pyrolysis occurs in up to a §b9x4x9§7 space beneath.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "热解发生在下方至多§b9x4x9§7的空间内。")),
+                           @Variant(id = "3",
+                                    source = "Logs must be not be exposed to §eAir§7!",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "原木不可暴露在§e空气§7中！")),
+                   })
     public static final MultiblockMachineDefinition CHARCOAL_PILE_IGNITER = REGISTRATE
             .multiblock("charcoal_pile_igniter", CharcoalPileIgniterMachine::new)
             .localization(text -> text
@@ -793,6 +800,19 @@ public class GTMultiMachines {
                     GTPM.id("block/multiblock/charcoal_pile_igniter"))
             .register();
 
+    @TransVariants(keyPrefix = "gtpm.machine.bedrock_ore_miner",
+                   value = {
+                           @Variant(id = "depletion",
+                                    source = "§bDepletion Rate: §f%s%%",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b损耗率：§f%s%%")),
+                           @Variant(id = "description",
+                                    source = "§7Drills ores from veins under bedrock.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻掘基岩之下的叠叠矿石。")),
+                           @Variant(id = "production",
+                                    source = "§eProduction Multiplier: §f%sx, %sx overclocked",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§e产量乘数：§f%sx，超频后%sx")),
+                   })
     public static MultiblockMachineDefinition[] BEDROCK_ORE_MINER = registerTieredMultis(
             "bedrock_ore_miner", BedrockOreMinerMachine::new, (tier, builder) -> builder
                     .rotationState(RotationState.NON_Y_AXIS)
@@ -810,7 +830,7 @@ public class GTMultiMachines {
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.depletion",
                             NumberUtils.formatGrouped(
                                     100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.energy_tier_range",
+                    .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY,
                             GTValues.VNF[tier], GTValues.VNF[tier + 1])
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.production",
                             BedrockOreMinerMachine.getRigMultiplier(tier),

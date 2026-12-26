@@ -94,7 +94,7 @@ public class ProspectorScannerBehavior implements IItemUIFactory, IInteractionIt
             return InteractionResultHolder.success(item);
         }
         if (!player.isCreative() && !drainEnergy(item, true)) {
-            player.sendSystemMessage(Component.translatable("behavior.prospector.not_enough_energy"));
+            player.sendSystemMessage(Component.translatable(PortableScannerBehavior.NOT_ENOUGH_ENERGY_KEY));
             return InteractionResultHolder.success(item);
         }
         return IItemUIFactory.super.use(item, level, player, usedHand);

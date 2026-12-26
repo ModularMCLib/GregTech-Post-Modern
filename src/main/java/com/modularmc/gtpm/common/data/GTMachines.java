@@ -44,6 +44,7 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -72,83 +73,13 @@ import static com.modularmc.gtpm.common.data.machines.GTMachineUtils.ALL_TIERS;
 import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "gtpm",
+// Preserve the keys for the legacy machine hatch.
+@TransVariants(keyPrefix = "gtpm.machine.machine_hatch",
                value = {
-                       @Variant(id = "creative_tooltip.1",
-                                source = "§7You just need",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7你需要")),
-                       @Variant(id = "creative_tooltip.2",
-                                source = " Creative Mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "创造模式")),
-                       @Variant(id = "creative_tooltip.3",
-                                source = "§7 to use this",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7来使用它")),
-                       @Variant(id = "machine.block_breaker.speed_bonus",
-                                source = "§eSpeed Bonus: §f%s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e速度奖励：§f%s%%")),
-                       @Variant(id = "machine.block_breaker.tooltip",
-                                source = "§7Mines block on front face and collects its drops",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7挖掘正面的方块并收集掉落物")),
-                       @Variant(id = "machine.buffer.tooltip",
-                                source = "A Small Buffer to store Items and Fluids",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储物品和流体的小小缓冲器")),
-                       @Variant(id = "machine.fisher.requirement",
-                                source = "Requires a %sx%s centered square of water directly below.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "需要以机器正下方为中心的%sx%s正方形水源。")),
-                       @Variant(id = "machine.fisher.speed",
-                                source = "Catches something every %s ticks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每%s刻抓到一些东西")),
-                       @Variant(id = "machine.fisher.tooltip",
-                                source = "Costs string to fish. Consumes one string each time.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次消耗一根线捕鱼")),
-                       @Variant(id = "machine.hull.tooltip",
-                                source = "§7You just need §5I§dm§4a§cg§ei§an§ba§3t§7i§1o§5n§7 to use this",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7你需要§5绝§d对§4天§c马§e行§a空§b的§3想§9象§1能§5力§7来使用它")),
-                       @Variant(id = "machine.item_collector.gui.collect_range",
-                                source = "Collect within an area of %sx%s blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "作用区域：%sx%s格")),
-                       @Variant(id = "machine.item_collector.tooltip",
-                                source = "Collects Items around itself",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸取它周围的掉落物")),
-                       @Variant(id = "machine.miner.per_block",
-                                source = "§7takes §f%ss §7per Block",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7每个方块需要§f%s§7秒。")),
-                       @Variant(id = "machine.miner.tooltip",
-                                source = "§7Mines ores below the Miner! Starts as §f%sx%s §7area",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7只挖掘机器下方的矿石！工作范围默认为§f%sx%s§7。")),
-                       @Variant(id = "machine.pump.tooltip",
-                                source = "§7The best way to empty Oceans!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7抽干大海的最佳手段！")),
-                       @Variant(id = "machine.world_accelerator.description",
-                                source = "Tick accelerates nearby blocks in one of 2 modes: §fTile Entity§7 or §fRandom Tick§7. Use Screwdriver to change mode.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "以两种模式之一加速周围方块的更新刻：§f方块实体§r或§f随机刻§7。使用螺丝刀切换模式。")),
-                       @Variant(id = "machine.world_accelerator.working_area",
-                                source = "§bWorking Area:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b作用范围：")),
-                       @Variant(id = "machine.world_accelerator.working_area_random",
-                                source = "  Random Tick Mode:§f %sx%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  随机刻模式：§f%sx%s")),
-                       @Variant(id = "machine.world_accelerator.working_area_tile",
-                                source = "  Block Entity Mode:§f Adjacent Blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  方块实体模式：§f相邻方块")),
-                       @Variant(id = "universal.tooltip.uses_per_tick",
-                                source = "Uses §f%s EU/t §7while working",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "工作时消耗§f%s EU/t§7")),
-                       @Variant(id = "universal.tooltip.uses_per_tick_steam",
-                                source = "Uses §f%s mB/t §7of §fSteam §7while working",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "工作时消耗§f%s mB/t§7§f蒸汽§7")),
-                       @Variant(id = "universal.tooltip.working_area_max",
-                                source = "§bMax Working Area: §f%sx%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b最大工作范围：§f%sx%s")),
-                       @Variant(id = "machine.machine_hatch.locked",
+                       @Variant(id = "locked",
                                 source = "Machine Interface Locked",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器接口已锁定")),
-                       @Variant(id = "machine.machine_hatch.processing_array",
+                       @Variant(id = "processing_array",
                                 source = "When in the §eProcessing Array§7, only holds machines that work in the §eProcessing Array",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                             text = "当在§e处理阵列§7中时，仅可搭载适用于§e处理阵列§7的机器")),
@@ -222,6 +153,15 @@ public class GTMachines {
             "alloy_smelter", GTRecipeTypes.ALLOY_SMELTER_RECIPES);
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_ROCK_CRUSHER = registerSimpleSteamMachines(
             "rock_crusher", GTRecipeTypes.ROCK_BREAKER_RECIPES);
+    @Trans(source = "§7takes §f%ss §7per Block",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7每个方块需要§f%s§7秒。"))
+    private static final String MINER_PER_BLOCK_KEY = "gtpm.machine.miner.per_block";
+
+    @Trans(source = "Uses §f%s mB/t §7of §fSteam §7while working",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                       text = "工作时消耗§f%s mB/t§7§f蒸汽§7"))
+    private static final String STEAM_USES_PER_TICK_KEY = "gtpm.universal.tooltip.uses_per_tick_steam";
+
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_MINER = registerSteamMachines(
             "steam_miner",
             (holder, isHP) -> isHP ? new SteamMinerMachine(holder, true, 240, 6, 0, 32) :
@@ -230,9 +170,9 @@ public class GTMachines {
                     .rotationState(RotationState.NON_Y_AXIS)
                     .recipeType(DUMMY_RECIPES)
                     .tip(TipRole.REQUIREMENT,
-                            Component.translatable("gtpm.universal.tooltip.uses_per_tick_steam", isHP ? 32 : 16)
+                            Component.translatable(STEAM_USES_PER_TICK_KEY, isHP ? 32 : 16)
                                     .append(", ")
-                                    .append(Component.translatable("gtpm.machine.miner.per_block", isHP ? 12 : 14)))
+                                    .append(Component.translatable(MINER_PER_BLOCK_KEY, isHP ? 12 : 14)))
                     .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area",
                             IMiner.getWorkingArea(isHP ? 6 : 4), IMiner.getWorkingArea(isHP ? 6 : 4))
                     .modelProperty(GTMachineModelProperties.VENT_DIRECTION, RelativeDirection.UP)
@@ -244,6 +184,10 @@ public class GTMachines {
     //////////////////////////////////////
     // *** SimpleTieredMachine ***//
     //////////////////////////////////////
+    @Trans(key = "gtpm.machine.hull.tooltip",
+           source = "§7You just need §5I§dm§4a§cg§ei§an§ba§3t§7i§1o§5n§7 to use this",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                       text = "§7你需要§5绝§d对§4天§c马§e行§a空§b的§3想§9象§1能§5力§7来使用它"))
     public static final MachineDefinition[] HULL = GTMachineUtils.registerTieredMachines("machine_hull",
             HullMachine::new,
             (tier, builder) -> builder
@@ -669,6 +613,9 @@ public class GTMachines {
 
     public static final MachineDefinition[] CHARGER_4 = registerCharger(4);
 
+    @Trans(key = "gtpm.machine.pump.tooltip",
+           source = "§7The best way to empty Oceans!",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7抽干大海的最佳手段！"))
     public static final MachineDefinition[] PUMP = registerTieredMachines("pump", PumpMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.ALL)
@@ -685,6 +632,19 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV);
 
+    @TransVariants(keyPrefix = "gtpm.machine.fisher",
+                   value = {
+                           @Variant(id = "requirement",
+                                    source = "Requires a %sx%s centered square of water directly below.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "需要以机器正下方为中心的%sx%s正方形水源。")),
+                           @Variant(id = "speed",
+                                    source = "Catches something every %s ticks",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每%s刻抓到一些东西")),
+                           @Variant(id = "tooltip",
+                                    source = "Costs string to fish. Consumes one string each time.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次消耗一根线捕鱼")),
+                   })
     public static final MachineDefinition[] FISHER = registerTieredMachines("fisher", FisherMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.ALL)
@@ -700,6 +660,15 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV, IV, LuV);
 
+    @TransVariants(keyPrefix = "gtpm.machine.block_breaker",
+                   value = {
+                           @Variant(id = "speed_bonus",
+                                    source = "§eSpeed Bonus: §f%s%%",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e速度奖励：§f%s%%")),
+                           @Variant(id = "tooltip",
+                                    source = "§7Mines block on front face and collects its drops",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7挖掘正面的方块并收集掉落物")),
+                   })
     public static final MachineDefinition[] BLOCK_BREAKER = registerTieredMachines("block_breaker",
             BlockBreakerMachine::new,
             (tier, builder) -> builder
@@ -716,6 +685,19 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV);
 
+    @TransVariants(keyPrefix = "gtpm",
+                   value = {
+                           @Variant(id = "machine.miner.tooltip",
+                                    source = "§7Mines ores below the Miner! Starts as §f%sx%s §7area",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "§7只挖掘机器下方的矿石！工作范围默认为§f%sx%s§7。")),
+                           @Variant(id = "universal.tooltip.uses_per_tick",
+                                    source = "Uses §f%s EU/t §7while working",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "工作时消耗§f%s EU/t§7")),
+                           @Variant(id = "universal.tooltip.working_area_max",
+                                    source = "§bMax Working Area: §f%sx%s",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b最大工作范围：§f%sx%s")),
+                   })
     public static final MachineDefinition[] MINER = registerTieredMachines("miner",
             MinerMachine::new,
             (tier, builder) -> builder
@@ -731,7 +713,7 @@ public class GTMachines {
                             .dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT,
                                     context -> Component
                                             .translatable("gtpm.universal.tooltip.uses_per_tick", GTValues.V[tier - 1])
-                                            .append(", ").append(Component.translatable("gtpm.machine.miner.per_block",
+                                            .append(", ").append(Component.translatable(MINER_PER_BLOCK_KEY,
                                                     GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2) / 20)))
                             .build())
                     .tips(auxiliaryPower(tier))
@@ -740,6 +722,22 @@ public class GTMachines {
                     .register(),
             LV, MV, HV);
 
+    @TransVariants(keyPrefix = "gtpm.machine.world_accelerator",
+                   value = {
+                           @Variant(id = "description",
+                                    source = "Tick accelerates nearby blocks in one of 2 modes: §fTile Entity§7 or §fRandom Tick§7. Use Screwdriver to change mode.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "以两种模式之一加速周围方块的更新刻：§f方块实体§r或§f随机刻§7。使用螺丝刀切换模式。")),
+                           @Variant(id = "working_area",
+                                    source = "§bWorking Area:",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b作用范围：")),
+                           @Variant(id = "working_area_random",
+                                    source = "  Random Tick Mode:§f %sx%s",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  随机刻模式：§f%sx%s")),
+                           @Variant(id = "working_area_tile",
+                                    source = "  Block Entity Mode:§f Adjacent Blocks",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "  方块实体模式：§f相邻方块")),
+                   })
     public static final MachineDefinition[] WORLD_ACCELERATOR = registerTieredMachines("world_accelerator",
             WorldAcceleratorMachine::new,
             (tier, builder) -> builder
@@ -761,6 +759,15 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV, IV, LuV, ZPM, UV);
 
+    @TransVariants(keyPrefix = "gtpm.machine.item_collector",
+                   value = {
+                           @Variant(id = "gui.collect_range",
+                                    source = "Collect within an area of %sx%s blocks",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "作用区域：%sx%s格")),
+                           @Variant(id = "tooltip",
+                                    source = "Collects Items around itself",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸取它周围的掉落物")),
+                   })
     public static final MachineDefinition[] ITEM_COLLECTOR = registerTieredMachines("item_collector",
             ItemCollectorMachine::new,
             (tier, builder) -> builder
@@ -783,6 +790,9 @@ public class GTMachines {
     // ********* Storage *********//
     //////////////////////////////////////
 
+    @Trans(key = "gtpm.machine.buffer.tooltip",
+           source = "A Small Buffer to store Items and Fluids",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储物品和流体的小小缓冲器"))
     public static final MachineDefinition[] BUFFER = registerTieredMachines("buffer",
             BufferMachine::new,
             (tier, builder) -> builder
@@ -800,6 +810,18 @@ public class GTMachines {
                     .register(),
             LV, MV, HV);
 
+    @TransVariants(keyPrefix = "gtpm.creative_tooltip",
+                   value = {
+                           @Variant(id = "1",
+                                    source = "§7You just need",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7你需要")),
+                           @Variant(id = "2",
+                                    source = " Creative Mode",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "创造模式")),
+                           @Variant(id = "3",
+                                    source = "§7 to use this",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7来使用它")),
+                   })
     public static final TipSpec CREATIVE_TOOLTIPS = TipSpec.builder()
             .dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT,
                     context -> Component.translatable("gtpm.creative_tooltip.1")

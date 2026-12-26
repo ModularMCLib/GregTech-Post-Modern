@@ -20,20 +20,20 @@ import static com.modularmc.gtpm.api.gui.texture.ProgressTexture.FillDirection.L
 import static com.modularmc.gtpm.common.data.GTRecipeTypes.MULTIBLOCK;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "gtpm.recipe",
-               value = {
-                       @Variant(id = "coil.tier",
-                                source = "Coil: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "线圈：%s")),
-                       @Variant(id = "temperature",
-                                source = "Temp: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "温度：%s")),
-               })
 public class GCYMRecipeTypes {
 
     //////////////////////////////////////
     // ******* Multiblock *******//
     //////////////////////////////////////
+    @TransVariants(keyPrefix = "gtpm.recipe",
+                   value = {
+                           @Variant(id = "coil.tier",
+                                    source = "Coil: %s",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "线圈：%s")),
+                           @Variant(id = "temperature",
+                                    source = "Temp: %s",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "温度：%s")),
+                   })
     public final static GTRecipeType ALLOY_BLAST_RECIPES = REGISTRATE.recipeType("alloy_blast_smelter")
             .group(MULTIBLOCK)
             .localization(text -> text

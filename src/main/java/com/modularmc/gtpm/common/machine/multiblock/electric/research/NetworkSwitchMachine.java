@@ -204,7 +204,7 @@ public class NetworkSwitchMachine extends WorkableElectricMultiblockMachine {
                 .setWorkingStatusKeys(
                         "gtpm.multiblock.idling",
                         "gtpm.multiblock.idling",
-                        "gtpm.multiblock.data_bank.providing")
+                        MultiblockDisplayText.PROVIDING_DATA_KEY)
                 .addEnergyUsageExactLine(getEnergyUsage())
                 .addComputationUsageLine(computationAvailable ? getMaxCWUt() : 0)
                 .addComputationUsageExactLine(computationAvailable ? getUsedCWUt() : 0)

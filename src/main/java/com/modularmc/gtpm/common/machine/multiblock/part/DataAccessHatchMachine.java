@@ -168,7 +168,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
                 return Collections.emptyList();
             List<Component> list = new ArrayList<>();
 
-            list.add(Component.translatable("behavior.data_item.title"));
+            list.add(Component.translatable(ResearchManager.CONSTRUCTION_DATA_TITLE_KEY));
             list.add(Component.empty());
             ResearchManager.addResearchOutputNames(recipeDefinitions, list::add);
             return list;

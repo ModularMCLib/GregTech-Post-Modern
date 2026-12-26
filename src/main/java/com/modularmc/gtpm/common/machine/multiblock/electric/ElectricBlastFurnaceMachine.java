@@ -7,6 +7,9 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -32,12 +35,16 @@ public class ElectricBlastFurnaceMachine extends ProcessingMultiblockMachine {
         return COIL.blastOverclock(this, recipe);
     }
 
+    @Trans(source = "Heat Capacity: %s",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "热容：%s"))
+    private static final String MAX_TEMPERATURE_KEY = "gtpm.multiblock.blast_furnace.max_temperature";
+
     @Override
     public void addDisplayText(List<Component> textList) {
         super.addDisplayText(textList);
         if (isFormed()) {
             int heat = COIL.blastTemperature(this);
-            textList.add(Component.translatable("gtpm.multiblock.blast_furnace.max_temperature",
+            textList.add(Component.translatable(MAX_TEMPERATURE_KEY,
                     Component.literal(NumberUtils.formatGrouped(heat) + " K").withStyle(ChatFormatting.RED)));
         }
     }
