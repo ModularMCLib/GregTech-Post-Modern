@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.data.chemical.material.stack.ItemMaterialInfo;
 import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialEntry;
 import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialStack;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
+import com.modularmc.gtpm.api.fluids.GTFluid;
 import com.modularmc.gtpm.api.gui.misc.ProspectorMode;
 import com.modularmc.gtpm.api.item.ComponentItem;
 import com.modularmc.gtpm.api.item.IComponentItem;
@@ -88,27 +89,9 @@ import static com.modularmc.gtpm.common.data.models.GTModels.overrideModel;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
 
+// Preserve the tooltip keys for foam sprayers and extended-tier coils.
 @TransVariants(keyPrefix = "item.gtpm",
                value = {
-                       @Variant(id = "axe_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Axes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作斧的模头")),
-                       @Variant(id = "bottle.purple.drink.tooltip",
-                                source = "§7How about Lemonade. Or some Ice Tea? I got Purple Drink!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7来点柠檬汽水，还是冰红茶？我手里这瓶可是紫色饮料！")),
-                       @Variant(id = "casing_casting_mold.tooltip",
-                                source = "§7Mold for making Item Casings",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作外壳的模具")),
-                       @Variant(id = "casing_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Item Casings",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作外壳的模头")),
-                       @Variant(id = "circuit.integrated.gui",
-                                source = "§7Programmed Circuit Configuration",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7编程电路配置")),
-                       @Variant(id = "file_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Files",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锉的模头")),
                        @Variant(id = "foam_sprayer.tooltip.0",
                                 source = "§7Sprays Construction Foam",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7喷射建筑泡沫")),
@@ -118,37 +101,12 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
                        @Variant(id = "foam_sprayer.tooltip.2",
                                 source = "Foam can be colored",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泡沫可以染色")),
-                       @Variant(id = "hammer_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Hammers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锤的模头")),
-                       @Variant(id = "hoe_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Hoes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锄的模头")),
-                       @Variant(id = "long_rod_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Long Rods",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作长杆的模头")),
-                       @Variant(id = "machine_controller.tooltip",
-                                source = "§7Turns Machines §fON/OFF§7 as §fCover§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7作§f覆盖板§7时可以§f开/关§7机器。")),
                        @Variant(id = "max_voltage_coil.tooltip",
                                 source = "Maximum Coil",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "至高线圈")),
                        @Variant(id = "opv_voltage_coil.tooltip",
                                 source = "Legendary Coil",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "传奇线圈")),
-                       @Variant(id = "pickaxe_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Pickaxes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作镐的模头")),
-                       @Variant(id = "saw_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Saws",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锯的模头")),
-                       @Variant(id = "shovel_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Shovels",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锹的模头")),
-                       @Variant(id = "sword_extruder_mold.tooltip",
-                                source = "§7Extruder Shape for making Swords",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作剑刃的模头")),
                        @Variant(id = "uev_voltage_coil.tooltip",
                                 source = "Unreal Coil",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超凡线圈")),
@@ -158,16 +116,10 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
                        @Variant(id = "uiv_voltage_coil.tooltip",
                                 source = "Insane Coil",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "疯狂线圈")),
-                       @Variant(id = "ulv_tantalum_battery.tooltip",
-                                source = "§7Reusable Battery",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池")),
                        @Variant(id = "uxv_voltage_coil.tooltip",
                                 source = "Epic Coil",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "史诗线圈")),
                })
-@Trans(key = "gtpm.fluid.empty",
-       source = "Empty",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空"))
 public class GTItems {
 
     //////////////////////////////////////
@@ -229,6 +181,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Steel, GTValues.M * 4))))
             .register();
 
+    @Trans(key = "item.gtpm.casing_casting_mold.tooltip",
+           source = "§7Mold for making Item Casings",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作外壳的模具"))
     @SuppressWarnings("unchecked")
     public static final ItemEntry<Item>[] SHAPE_MOLDS = new ItemEntry[18];
     @Trans(key = "item.gtpm.plate_casting_mold.tooltip",
@@ -412,6 +367,39 @@ public class GTItems {
                 .register();
     }
 
+    @TransVariants(keyPrefix = "item.gtpm",
+                   value = {
+                           @Variant(id = "axe_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Axes",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作斧的模头")),
+                           @Variant(id = "casing_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Item Casings",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作外壳的模头")),
+                           @Variant(id = "file_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Files",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锉的模头")),
+                           @Variant(id = "hammer_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Hammers",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锤的模头")),
+                           @Variant(id = "hoe_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Hoes",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锄的模头")),
+                           @Variant(id = "long_rod_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Long Rods",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作长杆的模头")),
+                           @Variant(id = "pickaxe_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Pickaxes",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作镐的模头")),
+                           @Variant(id = "saw_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Saws",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锯的模头")),
+                           @Variant(id = "shovel_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Shovels",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锹的模头")),
+                           @Variant(id = "sword_extruder_mold.tooltip",
+                                    source = "§7Extruder Shape for making Swords",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作剑刃的模头")),
+                   })
     @SuppressWarnings("unchecked")
     public static final ItemEntry<Item>[] SHAPE_EXTRUDERS = new ItemEntry[27];
     @Trans(key = "item.gtpm.plate_extruder_mold.tooltip",
@@ -650,7 +638,7 @@ public class GTItems {
             @Override
             public Component getItemName(ItemStack stack) {
                 Component prefix = FluidUtil.getFluidContained(stack).map(FluidStack::getHoverName)
-                        .orElse(Component.translatable("gtpm.fluid.empty"));
+                        .orElse(Component.translatable(GTFluid.EMPTY_CONTAINER_KEY));
                 return Component.translatable(stack.getDescriptionId(), prefix);
             }
         };
@@ -890,6 +878,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Americium, GTValues.M * 18))))
             .register();
 
+    @Trans(key = "item.gtpm.ulv_tantalum_battery.tooltip",
+           source = "§7Reusable Battery",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
     public static ItemEntry<ComponentItem> BATTERY_ULV_TANTALUM = REGISTRATE
             .item("tantalum_capacitor", ComponentItem::new)
             .localization(text -> text
@@ -3351,6 +3342,10 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.WIRELESS_TRANSMITTER)))
             .register();
 
+    @Trans(key = "item.gtpm.machine_controller.tooltip",
+           source = "§7Turns Machines §fON/OFF§7 as §fCover§7.",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                       text = "§7作§f覆盖板§7时可以§f开/关§7机器。"))
     public static ItemEntry<ComponentItem> COVER_MACHINE_CONTROLLER = REGISTRATE
             .item("machine_controller_cover", ComponentItem::new)
             .localization(text -> text
@@ -3691,6 +3686,9 @@ public class GTItems {
     public static ItemEntry<Item> PLUGIN_FAKE_GUI;
     public static ItemEntry<Item> PLUGIN_ADVANCED_MONITOR;
 
+    @Trans(key = "item.gtpm.circuit.integrated.gui",
+           source = "§7Programmed Circuit Configuration",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7编程电路配置"))
     @TransVariants(keyPrefix = "item.gtpm.programmed_circuit",
                    value = {
                            @Variant(id = "tooltip.0",
@@ -3729,6 +3727,10 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "胶凝甲苯"))
             .register();
 
+    @Trans(key = "item.gtpm.bottle.purple.drink.tooltip",
+           source = "§7How about Lemonade. Or some Ice Tea? I got Purple Drink!",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                       text = "§7来点柠檬汽水，还是冰红茶？我手里这瓶可是紫色饮料！"))
     public static ItemEntry<ComponentItem> BOTTLE_PURPLE_DRINK = REGISTRATE.item("purple_drink", ComponentItem::new)
             .localization(text -> text
                     .source("Purple Drink")
@@ -4592,18 +4594,4 @@ public class GTItems {
 
         float apply(ItemStack stack);
     }
-
-    @TransVariants(keyPrefix = "gtpm.hazard_trigger",
-                   value = {
-                           @Variant(id = "inhalation",
-                                    source = "Inhalation",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸入")),
-                           @Variant(id = "protection.description",
-                                    source = "Protects from:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "免受：")),
-                           @Variant(id = "skin_contact",
-                                    source = "Skin contact",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "皮肤接触")),
-                   })
-    private static final class GtpmTranslations {}
 }

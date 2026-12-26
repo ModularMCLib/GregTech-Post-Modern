@@ -37,6 +37,7 @@ import com.modularmc.gtpm.utils.memoization.MemoizedBlockSupplier;
 import com.modularmc.registrate.builders.BlockBuilder;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -100,23 +101,9 @@ import static com.modularmc.gtpm.api.GTValues.*;
 import static com.modularmc.gtpm.common.data.GCYMBlocks.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
+// Preserve the legacy sealed-block name.
 @TransVariants(keyPrefix = "tile.gtpm",
                value = {
-                       @Variant(id = "brittle_charcoal.name",
-                                source = "Brittle Charcoal",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "脆木炭块")),
-                       @Variant(id = "foam.name",
-                                source = "Foam",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "建筑泡沫")),
-                       @Variant(id = "petrified_foam.name",
-                                source = "Petrified Foam",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "石化建筑泡沫")),
-                       @Variant(id = "reinforced_foam.name",
-                                source = "Reinforced Foam",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "强化建筑泡沫")),
-                       @Variant(id = "reinforced_stone.name",
-                                source = "Reinforced Stone",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防爆石")),
                        @Variant(id = "seal.name",
                                 source = "Sealed Block",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "密封方块")),
@@ -1589,6 +1576,9 @@ public class GTBlocks {
     public static BlockEntry<Block> LIGHT_CONCRETE;
     public static BlockEntry<Block> DARK_CONCRETE;
 
+    @Trans(key = "tile.gtpm.brittle_charcoal.name",
+           source = "Brittle Charcoal",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "脆木炭块"))
     public static BlockEntry<Block> BRITTLE_CHARCOAL = REGISTRATE
             .block("brittle_charcoal", Block::new)
             .tips(BlockTooltips.BRITTLE_CHARCOAL)
@@ -1681,6 +1671,9 @@ public class GTBlocks {
         DARK_CONCRETE = STONE_BLOCKS.get(StoneBlockType.STONE, StoneTypes.CONCRETE_DARK);
     }
 
+    @Trans(key = "tile.gtpm.foam.name",
+           source = "Foam",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "建筑泡沫"))
     public static final BlockEntry<FoamBlock> FOAM = REGISTRATE
             .block("foam", p -> new FoamBlock(p, false))
             .localization(text -> text
@@ -1694,6 +1687,9 @@ public class GTBlocks {
             .simpleItem()
             .register();
 
+    @Trans(key = "tile.gtpm.reinforced_foam.name",
+           source = "Reinforced Foam",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "强化建筑泡沫"))
     public static final BlockEntry<FoamBlock> REINFORCED_FOAM = REGISTRATE
             .block("reinforced_foam", p -> new FoamBlock(p, true))
             .localization(text -> text
@@ -1703,6 +1699,9 @@ public class GTBlocks {
             .simpleItem()
             .register();
 
+    @Trans(key = "tile.gtpm.petrified_foam.name",
+           source = "Petrified Foam",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "石化建筑泡沫"))
     public static final BlockEntry<Block> PETRIFIED_FOAM = REGISTRATE
             .block("petrified_foam", Block::new)
             .localization(text -> text
@@ -1713,6 +1712,9 @@ public class GTBlocks {
             .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_STONE_TOOL)
             .simpleItem()
             .register();
+    @Trans(key = "tile.gtpm.reinforced_stone.name",
+           source = "Reinforced Stone",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防爆石"))
     public static final BlockEntry<Block> REINFORCED_STONE = REGISTRATE
             .block("reinforced_stone", Block::new)
             .localization(text -> text

@@ -7,6 +7,8 @@ import com.modularmc.gtpm.client.util.TooltipHelper;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.network.chat.Component;
 
@@ -58,8 +60,17 @@ public final class ItemTooltips {
                     .translation(MinecraftLocale.ZH_CN, "§7作§f覆盖板§7时为所附着的容器供§9水§7。")))
             .line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.produces_fluid", 16_000 / 20)));
 
-    public static final TipSpec FACE_MASK = protection("gtpm.hazard_trigger.inhalation");
-    public static final TipSpec RUBBER_GLOVES = protection("gtpm.hazard_trigger.skin_contact");
+    @Trans(source = "Inhalation",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸入"))
+    private static final String INHALATION_KEY = "gtpm.hazard_trigger.inhalation";
+
+    public static final TipSpec FACE_MASK = protection(INHALATION_KEY);
+
+    @Trans(source = "Skin contact",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "皮肤接触"))
+    private static final String SKIN_CONTACT_KEY = "gtpm.hazard_trigger.skin_contact";
+
+    public static final TipSpec RUBBER_GLOVES = protection(SKIN_CONTACT_KEY);
 
     private ItemTooltips() {}
 
@@ -102,9 +113,13 @@ public final class ItemTooltips {
         return Component.translatable("gtpm.universal.tooltip.voltage_out", voltage, GTValues.VNF[tier]);
     }
 
+    @Trans(source = "Protects from:",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "免受："))
+    private static final String PROTECTION_DESCRIPTION_KEY = "gtpm.hazard_trigger.protection.description";
+
     private static TipSpec protection(String effect) {
         return TipSpec.builder()
-                .group(Component.translatable("gtpm.hazard_trigger.protection.description"),
+                .group(Component.translatable(PROTECTION_DESCRIPTION_KEY),
                         TipSpec.builder().line(TipRole.SUPPORTED, Component.translatable(effect)).build())
                 .build();
     }
