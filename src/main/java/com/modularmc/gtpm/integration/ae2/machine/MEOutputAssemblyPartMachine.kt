@@ -20,11 +20,12 @@ import net.minecraft.network.chat.Component
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
 
-@Trans(
-	key = "gtpm.gui.me_pattern.output_priority",
+@field:Trans(
 	source = "Output priority",
 	translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "输出优先级")],
 )
+private const val OUTPUT_PRIORITY_KEY = "gtpm.gui.me_pattern.output_priority"
+
 class MEOutputAssemblyPartMachine(info: BlockEntityCreationInfo) : MEOutputPartMachine(info, true, true) {
 	@SaveField
 	@SyncBoth
@@ -36,7 +37,7 @@ class MEOutputAssemblyPartMachine(info: BlockEntityCreationInfo) : MEOutputPartM
 		shell.attachCornerConfigurator(
 			this,
 			object : IFancyConfigurator {
-				override fun getTitle(): Component = Component.translatable("gtpm.gui.me_pattern.output_priority")
+				override fun getTitle(): Component = Component.translatable(OUTPUT_PRIORITY_KEY)
 
 				override fun getIcon(state: Button.State): IGuiTexture = GuiTextures.itemStack(GTItems.TOOL_DATA_STICK.asStack())
 

@@ -23,10 +23,11 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-@Trans(key = "gtpm.top.machine_mode",
-       source = "Machine Mode: ",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器模式："))
 public class MachineModeProvider extends MachineInfoProvider<MetaMachine, CompoundTag> {
+
+    @Trans(source = "Machine Mode: ",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器模式："))
+    private static final String MACHINE_MODE_KEY = "gtpm.top.machine_mode";
 
     public MachineModeProvider() {
         super(GTPM.id("machine_mode"), MetaMachine.class);
@@ -59,7 +60,7 @@ public class MachineModeProvider extends MachineInfoProvider<MetaMachine, Compou
             int currentRecipeTypeIndex = data.getInt("CurrentRecipeType");
             ListTag recipeTypesTagList = data.getList("RecipeTypes", StringTag.TAG_STRING);
             if (block.showDetails()) {
-                tooltip.add(Component.translatable("gtpm.top.machine_mode"));
+                tooltip.add(Component.translatable(MACHINE_MODE_KEY));
                 for (int i = 0; i < recipeTypesTagList.size(); i++) {
                     ResourceLocation recipeType = ResourceLocation.parse(recipeTypesTagList.getString(i));
                     MutableComponent text;
@@ -75,7 +76,7 @@ public class MachineModeProvider extends MachineInfoProvider<MetaMachine, Compou
             } else {
                 ResourceLocation recipeType = ResourceLocation.parse(
                         recipeTypesTagList.getString(currentRecipeTypeIndex));
-                tooltip.add(Component.translatable("gtpm.top.machine_mode").append(
+                tooltip.add(Component.translatable(MACHINE_MODE_KEY).append(
                         Component.translatable("%s.%s".formatted(recipeType.getNamespace(), recipeType.getPath()))));
             }
         }

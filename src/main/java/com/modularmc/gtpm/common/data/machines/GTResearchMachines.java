@@ -14,10 +14,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
-import com.modularmc.gtpm.common.data.machines.tooltip.HPCAComponentTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.MultiblockTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.PartTooltips;
-import com.modularmc.gtpm.common.data.machines.tooltip.ResearchPartTooltips;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.HPCAMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.NetworkSwitchMachine;
@@ -48,40 +45,6 @@ import static com.modularmc.gtpm.common.data.GTBlocks.*;
 import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "gtpm.machine",
-               value = {
-                       @Variant(id = "data_bank.tooltip.0",
-                                source = "Your Personal NAS",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "你的个人网络存储器")),
-                       @Variant(id = "data_bank.tooltip.1",
-                                source = "Bulk Data Storage. Transfer with Optical Cables.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "大容量数据存储，使用光缆传输。")),
-                       @Variant(id = "data_bank.tooltip.2",
-                                source = "Data Banks can be chained together.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "数据库间可以相互连接。")),
-                       @Variant(id = "data_bank.tooltip.3",
-                                source = "Uses §f%s EU/t§7 per Data/Optical Hatch normally.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "每个数据/光学仓耗能 %s EU/t。")),
-                       @Variant(id = "data_bank.tooltip.4",
-                                source = "Uses §f%s EU/t§7 per Data/Optical Hatch when chained.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "装有靶仓时，每仓耗能 %s EU/t。")),
-                       @Variant(id = "network_switch.tooltip.0",
-                                source = "Ethernet Hub",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "以太网集线器")),
-                       @Variant(id = "network_switch.tooltip.1",
-                                source = "Used to route and distribute §fComputation§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "用于路由与分发§f算力§7。")),
-                       @Variant(id = "network_switch.tooltip.2",
-                                source = "Can combine any number of Computation §fReceivers§7 into any number of Computation §fTransmitters§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "可以将任意数量的算力§f输入§7整合为任意数量的算力§f输出§7。")),
-                       @Variant(id = "network_switch.tooltip.3",
-                                source = "Uses §f%s EU/t§7 per Computation Data Hatch.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "每个算力数据仓使用§f%s EU/t§7。")),
-               })
 @SuppressWarnings("unused")
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
@@ -95,7 +58,7 @@ public class GTResearchMachines {
             .rotationState(RotationState.NON_Y_AXIS)
             .recipeType(GTRecipeTypes.RESEARCH_STATION_RECIPES)
             .appearanceBlock(ADVANCED_COMPUTER_CASING)
-            .tips(MultiblockTooltips.RESEARCH_STATION)
+            .tips(GTTooltips.RESEARCH_STATION)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
@@ -111,7 +74,7 @@ public class GTResearchMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.OBJECT_HOLDER)
             .modelProperty(IS_FORMED, false)
-            .tips(ResearchPartTooltips.OBJECT_HOLDER)
+            .tips(GTTooltips.OBJECT_HOLDER)
             .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE)
             .model(createWorkableTieredHullMachineModel(GTPM.id("block/machines/object_holder"))
                     .andThen((ctx, prov, model) -> {
@@ -119,6 +82,27 @@ public class GTResearchMachines {
                     }))
             .register();
 
+    @TransVariants(keyPrefix = "gtpm.machine.data_bank.tooltip",
+                   value = {
+                           @Variant(id = "0",
+                                    source = "Your Personal NAS",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "你的个人网络存储器")),
+                           @Variant(id = "1",
+                                    source = "Bulk Data Storage. Transfer with Optical Cables.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "大容量数据存储，使用光缆传输。")),
+                           @Variant(id = "2",
+                                    source = "Data Banks can be chained together.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "数据库间可以相互连接。")),
+                           @Variant(id = "3",
+                                    source = "Uses §f%s EU/t§7 per Data/Optical Hatch normally.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "每个数据/光学仓耗能 %s EU/t。")),
+                           @Variant(id = "4",
+                                    source = "Uses §f%s EU/t§7 per Data/Optical Hatch when chained.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "装有靶仓时，每仓耗能 %s EU/t。")),
+                   })
     public static final MachineDefinition DATA_BANK = REGISTRATE.multiblock("data_bank", DataBankMachine::new)
             .localization(text -> text
                     .source("Data Bank")
@@ -140,6 +124,24 @@ public class GTResearchMachines {
                     GTPM.id("block/multiblock/data_bank"))
             .register();
 
+    @TransVariants(keyPrefix = "gtpm.machine.network_switch.tooltip",
+                   value = {
+                           @Variant(id = "0",
+                                    source = "Ethernet Hub",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "以太网集线器")),
+                           @Variant(id = "1",
+                                    source = "Used to route and distribute §fComputation§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "用于路由与分发§f算力§7。")),
+                           @Variant(id = "2",
+                                    source = "Can combine any number of Computation §fReceivers§7 into any number of Computation §fTransmitters§7.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "可以将任意数量的算力§f输入§7整合为任意数量的算力§f输出§7。")),
+                           @Variant(id = "3",
+                                    source = "Uses §f%s EU/t§7 per Computation Data Hatch.",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "每个算力数据仓使用§f%s EU/t§7。")),
+                   })
     public static final MachineDefinition NETWORK_SWITCH = REGISTRATE
             .multiblock("network_switch", NetworkSwitchMachine::new)
             .localization(text -> text
@@ -170,7 +172,7 @@ public class GTResearchMachines {
             // good API addition for packdevs
             .appearanceBlock(COMPUTER_CASING)
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
-            .tips(MultiblockTooltips.HIGH_PERFORMANCE_COMPUTATION_ARRAY)
+            .tips(GTTooltips.HIGH_PERFORMANCE_COMPUTATION_ARRAY)
             .pattern(MultiblockControllerMachine.DEFAULT_STRUCTURE, definition -> PatternBuilder.start(definition)
                     .appendDefinition()
                     .build())
@@ -188,7 +190,7 @@ public class GTResearchMachines {
             "computation_data_hatch", PartAbility.COMPUTATION_DATA_TRANSMISSION)
             .localization(text -> text.source("Computation Data Transmission Hatch")
                     .translation(MinecraftLocale.ZH_CN, "算力数据源仓"))
-            .tips(ResearchPartTooltips.COMPUTATION_OUTPUT)
+            .tips(GTTooltips.COMPUTATION_OUTPUT)
             .register();
 
     public static final MachineDefinition COMPUTATION_HATCH_RECEIVER = registerDataHatch(
@@ -197,7 +199,7 @@ public class GTResearchMachines {
             "computation_data_hatch", PartAbility.COMPUTATION_DATA_RECEPTION)
             .localization(text -> text.source("Computation Data Reception Hatch")
                     .translation(MinecraftLocale.ZH_CN, "算力数据靶仓"))
-            .tips(ResearchPartTooltips.COMPUTATION_INPUT)
+            .tips(GTTooltips.COMPUTATION_INPUT)
             .register();
 
     public static final MachineDefinition DATA_HATCH_TRANSMITTER = registerDataHatch(
@@ -206,7 +208,7 @@ public class GTResearchMachines {
             "optical_data_hatch", PartAbility.OPTICAL_DATA_TRANSMISSION)
             .localization(text -> text.source("Optical Data Transmission Hatch")
                     .translation(MinecraftLocale.ZH_CN, "光学数据源仓"))
-            .tips(ResearchPartTooltips.DATA_OUTPUT)
+            .tips(GTTooltips.DATA_OUTPUT)
             .register();
 
     public static final MachineDefinition DATA_HATCH_RECEIVER = registerDataHatch(
@@ -215,7 +217,7 @@ public class GTResearchMachines {
             "optical_data_hatch", PartAbility.OPTICAL_DATA_RECEPTION)
             .localization(text -> text.source("Optical Data Reception Hatch")
                     .translation(MinecraftLocale.ZH_CN, "光学数据靶仓"))
-            .tips(ResearchPartTooltips.DATA_INPUT)
+            .tips(GTTooltips.DATA_INPUT)
             .register();
 
     public static final MachineDefinition BASIC_DATA_ACCESS_HATCH = REGISTRATE
@@ -226,7 +228,7 @@ public class GTResearchMachines {
             .tier(HV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
-            .tips(ResearchPartTooltips.dataAccessHatch(HV))
+            .tips(GTTooltips.dataAccessHatch(HV))
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
@@ -238,7 +240,7 @@ public class GTResearchMachines {
             .tier(EV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
-            .tips(ResearchPartTooltips.dataAccessHatch(EV))
+            .tips(GTTooltips.dataAccessHatch(EV))
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
@@ -250,7 +252,7 @@ public class GTResearchMachines {
             .tier(LuV)
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
-            .tips(ResearchPartTooltips.dataAccessHatch(LuV))
+            .tips(GTTooltips.dataAccessHatch(LuV))
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
@@ -263,7 +265,7 @@ public class GTResearchMachines {
             .rotationState(RotationState.ALL)
             .abilities(PartAbility.DATA_ACCESS)
             .modelProperty(IS_FORMED, false)
-            .tips(ResearchPartTooltips.CREATIVE_DATA_ACCESS)
+            .tips(GTTooltips.CREATIVE_DATA_ACCESS)
             .overlayTieredHullModel("data_access_hatch_creative")
             .register();
 
@@ -275,41 +277,41 @@ public class GTResearchMachines {
             "hpca_empty_component", HPCAEmptyPartMachine::new, "empty", false)
             .localization(text -> text.source("Empty HPCA Component")
                     .translation(MinecraftLocale.ZH_CN, "空HPCA组件"))
-            .tips(PartTooltips.EXCLUSIVE)
+            .tips(GTTooltips.EXCLUSIVE)
             .register();
     public static final MachineDefinition HPCA_COMPUTATION_COMPONENT = registerHPCAPart(
             "hpca_computation_component",
             holder -> new HPCAComputationPartMachine(holder, false), "computation", false)
             .localization(text -> text.source("HPCA Computation Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA计算组件"))
-            .tips(HPCAComponentTooltips.component(HPCAComputationPartMachine.createHPCATrait(false)))
+            .tips(GTTooltips.hpcaComponent(HPCAComputationPartMachine.createHPCATrait(false)))
             .register();
     public static final MachineDefinition HPCA_ADVANCED_COMPUTATION_COMPONENT = registerHPCAPart(
             "hpca_advanced_computation_component",
             holder -> new HPCAComputationPartMachine(holder, true), "advanced_computation", true)
             .localization(text -> text.source("HPCA Advanced Computation Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA高级计算组件"))
-            .tips(HPCAComponentTooltips.component(HPCAComputationPartMachine.createHPCATrait(true)))
+            .tips(GTTooltips.hpcaComponent(HPCAComputationPartMachine.createHPCATrait(true)))
             .register();
     public static final MachineDefinition HPCA_HEAT_SINK_COMPONENT = registerHPCAPart(
             "hpca_heat_sink_component",
             holder -> new HPCACoolerPartMachine(holder, false), "heat_sink", false)
             .localization(text -> text.source("HPCA Heat Sink Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA散热组件"))
-            .tips(HPCAComponentTooltips.component(HPCACoolerPartMachine.createHPCATrait(false)))
+            .tips(GTTooltips.hpcaComponent(HPCACoolerPartMachine.createHPCATrait(false)))
             .register();
     public static final MachineDefinition HPCA_ACTIVE_COOLER_COMPONENT = registerHPCAPart(
             "hpca_active_cooler_component",
             holder -> new HPCACoolerPartMachine(holder, true), "active_cooler", true)
             .localization(text -> text.source("HPCA Active Cooling Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA主动冷却组件"))
-            .tips(HPCAComponentTooltips.component(HPCACoolerPartMachine.createHPCATrait(true)))
+            .tips(GTTooltips.hpcaComponent(HPCACoolerPartMachine.createHPCATrait(true)))
             .register();
     public static final MachineDefinition HPCA_BRIDGE_COMPONENT = registerHPCAPart(
             "hpca_bridge_component", HPCABridgePartMachine::new, "bridge", false)
             .localization(text -> text.source("HPCA Bridge Component")
                     .translation(MinecraftLocale.ZH_CN, "HPCA桥接组件"))
-            .tips(HPCAComponentTooltips.component(HPCABridgePartMachine.createHPCATrait()))
+            .tips(GTTooltips.hpcaComponent(HPCABridgePartMachine.createHPCATrait()))
             .register();
 
     @NotNull

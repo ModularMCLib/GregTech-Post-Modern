@@ -15,6 +15,7 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.MachineTooltip;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.ParallelConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.machine.steam.SteamEnergyRecipeHandler;
@@ -33,7 +34,6 @@ import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -66,9 +66,6 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                                 source = "Steam: %s / %s mb",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "蒸汽：%s / %s mB")),
                })
-@Trans(key = "gtpm.multiblock.parallel",
-       source = "Performing up to %d Recipes in Parallel",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "同时处理至多%d个配方"))
 public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine implements IUIMachine {
 
     private static final double DURATION_MULTIPLIER = 1.5;
@@ -181,7 +178,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
                 textList.add(Component.translatable("gtpm.multiblock.running"));
                 var current = recipeLogic.getLastRecipe();
                 if (current != null && current.parallels > 1) {
-                    textList.add(Component.translatable("gtpm.multiblock.parallel.exact", current.parallels));
+                    textList.add(Component.translatable(MultiblockDisplayText.EXACT_PARALLEL_KEY, current.parallels));
                 }
                 int currentProgress = (int) (recipeLogic.getProgressPercent() * 100);
                 double maxInSec = (float) recipeLogic.getDuration() / 20.0f;
@@ -192,7 +189,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
             } else {
                 textList.add(Component.translatable("gtpm.multiblock.idling"));
                 long limit = getConfiguredParallelLimit();
-                if (limit > 0) textList.add(Component.translatable("gtpm.multiblock.parallel", limit));
+                if (limit > 0) textList.add(Component.translatable(MultiblockDisplayText.PARALLEL_LIMIT_KEY, limit));
             }
 
             if (workLogic.isWaiting()) {

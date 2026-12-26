@@ -53,6 +53,10 @@ import java.util.List;
                })
 public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehavior> {
 
+    @Trans(source = "§aConfiguration Mode:§r %s",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a配置模式：§r%s"))
+    private static final String CONFIGURATION_MODE_KEY = "metaitem.machine_configuration.mode";
+
     public static final ToolModeSwitchBehavior INSTANCE = new ToolModeSwitchBehavior();
 
     public static final Codec<ToolModeSwitchBehavior> CODEC = Codec.unit(INSTANCE);
@@ -99,7 +103,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
                 itemStack.set(GTDataComponents.TOOL_MODE, newMode);
 
                 player.displayClientMessage(
-                        Component.translatable("metaitem.machine_configuration.mode", newMode.getName()),
+                        Component.translatable(CONFIGURATION_MODE_KEY, newMode.getName()),
                         true);
             }
             return InteractionResultHolder.success(itemStack);
@@ -116,7 +120,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
     public void addInformation(@NotNull ItemStack stack, Item.TooltipContext context, @NotNull List<Component> tooltip,
                                @NotNull TooltipFlag flag) {
         ModeType behavior = stack.getOrDefault(GTDataComponents.TOOL_MODE, ModeType.BOTH);
-        tooltip.add(Component.translatable("metaitem.machine_configuration.mode", behavior.getName()));
+        tooltip.add(Component.translatable(CONFIGURATION_MODE_KEY, behavior.getName()));
     }
 
     public enum ModeType implements StringRepresentable {
@@ -152,9 +156,6 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
         }
     }
 
-    @Trans(key = "metaitem.machine_configuration.mode",
-           source = "§aConfiguration Mode:§r %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a配置模式：§r%s"))
     @TransVariants(keyPrefix = "metaitem.behavior.mode_switch",
                    value = {
                            @Variant(id = "mode_switched",

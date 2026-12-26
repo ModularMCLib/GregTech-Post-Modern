@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -81,9 +82,13 @@ public record OverclockingLogic(int power, int speed, boolean subtick) {
     }
 
     /** Plan against the already parallelized recipe and this thread's remaining power budget. */
+    @Trans(source = "Voltage Tier Too Low",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压等级不足"))
+    private static final String INSUFFICIENT_VOLTAGE_KEY = "gtpm.recipe_modifier.insufficient_voltage";
+
     public ModifierFunction getModifier(IOverclockMachine machine, GTRecipe recipe, long voltage, int perfectSteps) {
         if (recipe.tier > machine.getTier()) {
-            return ModifierFunction.cancel(Component.translatable("gtpm.recipe_modifier.insufficient_voltage"));
+            return ModifierFunction.cancel(Component.translatable(INSUFFICIENT_VOLTAGE_KEY));
         }
         long eut = RecipeHelper.getRealEUt(recipe);
         int steps = GTUtil.getOCTierByVoltage(voltage) - Math.max(GTValues.LV, recipe.tier);

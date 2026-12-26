@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.fluids.attribute.FluidAttribute;
 import com.modularmc.gtpm.api.fluids.attribute.IAttributedFluid;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
 import com.modularmc.registrate.localization.annotation.TransVariants;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
@@ -35,6 +36,10 @@ import java.util.Collection;
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "水")),
                })
 public abstract class GTFluid extends BaseFlowingFluid implements IAttributedFluid {
+
+    @Trans(source = "Empty",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空"))
+    public static final String EMPTY_CONTAINER_KEY = "gtpm.fluid.empty";
 
     @Getter
     private final Collection<FluidAttribute> attributes = new ObjectLinkedOpenHashSet<>();

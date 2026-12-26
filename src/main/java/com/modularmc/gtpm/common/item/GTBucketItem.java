@@ -16,10 +16,11 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 
 import org.jetbrains.annotations.Nullable;
 
-@Trans(key = "item.gtpm.bucket",
-       source = "%s Bucket",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s桶"))
 public class GTBucketItem extends BucketItem {
+
+    @Trans(source = "%s Bucket",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s桶"))
+    private static final String DESCRIPTION_KEY = "item.gtpm.bucket";
 
     final Material material;
     final String langKey;
@@ -41,13 +42,13 @@ public class GTBucketItem extends BucketItem {
 
     @Override
     public String getDescriptionId() {
-        return "item.gtpm.bucket";
+        return DESCRIPTION_KEY;
     }
 
     @Override
     public Component getDescription() {
         Component materialName = material.getLocalizedName();
-        return Component.translatable("item.gtpm.bucket", Component.translatable(this.langKey, materialName));
+        return Component.translatable(DESCRIPTION_KEY, Component.translatable(this.langKey, materialName));
     }
 
     @Override

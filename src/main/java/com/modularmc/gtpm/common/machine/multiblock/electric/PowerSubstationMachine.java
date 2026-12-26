@@ -310,7 +310,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
             Style styleRed = Style.EMPTY.withColor(ChatFormatting.RED);
 
             if (getWorkLogic().isWaiting()) {
-                textList.add(Component.translatable("gtpm.multiblock.waiting").setStyle(styleRed));
+                textList.add(Component.translatable(MultiblockDisplayText.WAITING_KEY).setStyle(styleRed));
             }
 
             BigInteger stored = energyBank.getStored();

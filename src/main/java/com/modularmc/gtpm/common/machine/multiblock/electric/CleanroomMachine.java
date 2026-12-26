@@ -234,7 +234,7 @@ public class CleanroomMachine extends WorkableElectricMultiblockMachine
                     String.format(Locale.ROOT, "%.2f", maxInSec), (int) (recipeLogic.getProgressPercent() * 100)));
         }
         if (workLogic.isWaiting()) {
-            textList.add(Component.translatable("gtpm.multiblock.waiting").withStyle(ChatFormatting.RED));
+            textList.add(Component.translatable(MultiblockDisplayText.WAITING_KEY).withStyle(ChatFormatting.RED));
         }
         textList.add(Component.translatable(cleanroomProviderTrait.isActive() ?
                 "gtpm.multiblock.cleanroom.clean_state" : "gtpm.multiblock.cleanroom.dirty_state"));

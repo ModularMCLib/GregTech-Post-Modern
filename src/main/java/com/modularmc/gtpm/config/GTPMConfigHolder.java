@@ -5,7 +5,7 @@ import com.modularmc.gtpm.client.bloom.BloomType;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.commands.Commands;
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.ApiStatus;
 @Trans(key = "config.screen." + GTPM.MOD_ID,
        source = "GregTech",
        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "格雷科技"))
-@TransVariants(keyPrefix = GTPMConfigHolder.OPTION_KEY_PREFIX)
+@TransPrefix(namePrefix = GTPMConfigHolder.OPTION_KEY_PREFIX)
 public class GTPMConfigHolder {
 
     static final String OPTION_KEY_PREFIX = "config." + GTPM.MOD_ID + ".option";
@@ -68,7 +68,7 @@ public class GTPMConfigHolder {
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开发"))
     public DeveloperConfigs dev = new DeveloperConfigs();
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class RecipeConfigs {
 
         @Configurable
@@ -237,7 +237,7 @@ public class GTPMConfigHolder {
         public float extractorRecyclingYield = 1.0f;
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class CompatibilityConfigs {
 
         @Configurable
@@ -294,7 +294,7 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示维度等级"))
         public boolean showDimensionTier = false;
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class EnergyCompatConfig {
 
             @Configurable
@@ -327,7 +327,7 @@ public class GTPMConfigHolder {
             public int euToFeRatio = 4;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class AE2CompatConfig {
 
             @Configurable
@@ -346,7 +346,7 @@ public class GTPMConfigHolder {
             public double meHatchEnergyUsage = 4.0;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class MinimapCompatConfig {
 
             @Configurable
@@ -423,7 +423,7 @@ public class GTPMConfigHolder {
                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "y偏移"))
             public int yOffset = 0;
 
-            @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+            @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
             public static class Toggle {
 
                 @Configurable
@@ -492,7 +492,7 @@ public class GTPMConfigHolder {
         }
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class WorldGenConfigs {
 
         @Configurable
@@ -528,7 +528,7 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿脉"))
         public OreVeinConfigs oreVeins = new OreVeinConfigs();
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class OreVeinConfigs {
 
             @Configurable
@@ -597,7 +597,7 @@ public class GTPMConfigHolder {
         }
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class MachineConfigs {
 
         @Configurable
@@ -814,7 +814,7 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "大型锅炉"))
         public LargeBoilers largeBoilers = new LargeBoilers();
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class SmallBoilers {
 
             @Configurable
@@ -858,7 +858,7 @@ public class GTPMConfigHolder {
             public int hpSolarBoilerBaseOutput = 360;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class LargeBoilers {
 
             @Configurable
@@ -909,7 +909,7 @@ public class GTPMConfigHolder {
         }
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class ToolConfigs {
 
         @Configurable
@@ -978,7 +978,7 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "进阶喷气背包电压等级"))
         public int voltageTierAdvImpeller = 3;
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class NanoSaber {
 
             @Configurable
@@ -1008,7 +1008,7 @@ public class GTPMConfigHolder {
         }
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class GameplayConfigs {
 
         @Configurable
@@ -1042,7 +1042,7 @@ public class GTPMConfigHolder {
                 "raw.githubusercontent.com" };
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class ClientConfigs {
 
         @Configurable
@@ -1143,7 +1143,7 @@ public class GTPMConfigHolder {
             return Long.decode(defaultPaintingColor).intValue() | 0xff000000;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class ArmorHud {
 
             @Configurable
@@ -1167,7 +1167,7 @@ public class GTPMConfigHolder {
             public int hudOffsetY = 0;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class BloomOptions {
 
             @Configurable
@@ -1237,7 +1237,7 @@ public class GTPMConfigHolder {
             public float step = 1.0f;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class RendererOptions {
 
             @Configurable
@@ -1275,7 +1275,7 @@ public class GTPMConfigHolder {
             public boolean coloredWireOutline = true;
         }
 
-        @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class TankItemFluidPreview {
 
             @Configurable
@@ -1291,7 +1291,7 @@ public class GTPMConfigHolder {
         }
     }
 
-    @TransVariants(keyPrefix = OPTION_KEY_PREFIX)
+    @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
     public static class DeveloperConfigs {
 
         @Configurable
