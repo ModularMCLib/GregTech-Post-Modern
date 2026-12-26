@@ -55,6 +55,14 @@ public class ResourceTexture extends TransformTexture {
         this.offsetY = offsetY;
         this.imageWidth = width;
         this.imageHeight = height;
+        recipeArtwork = isRecipeArtwork(imageLocation);
+    }
+
+    /** Creates a recipe-layer texture from a GTM GUI resource location. */
+    public static ResourceTexture recipe(ResourceLocation imageLocation) {
+        var texture = new ResourceTexture(imageLocation);
+        texture.recipeArtwork = true;
+        return texture;
     }
 
     /** Returns the style role retained by copies and UV crops, or null for a resource image. */
@@ -156,5 +164,11 @@ public class ResourceTexture extends TransformTexture {
             target.imageWidth = sprite.getU1() - sprite.getU0();
             target.imageHeight = sprite.getV1() - sprite.getV0();
         }
+    }
+
+    private static boolean isRecipeArtwork(ResourceLocation source) {
+        if (!source.getNamespace().equals(GTPM.MOD_ID)) return false;
+        String path = source.getPath();
+        return path.startsWith("textures/gui/progress_bar/") || path.startsWith("textures/gui/overlay/");
     }
 }

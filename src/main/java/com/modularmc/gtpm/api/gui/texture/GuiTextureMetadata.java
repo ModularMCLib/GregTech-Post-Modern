@@ -22,12 +22,29 @@ public final class GuiTextureMetadata {
     private static final String BORDER_TEXTURE_PREFIX = "border_texture:";
     private static final String STYLE_TEXTURE_PREFIX = "style_texture:";
     private static final String RECIPE_TEXTURE_PREFIX = "recipe_texture:";
+    private static final String GUI_TEXTURE_PATH = "textures/gui/";
 
     private GuiTextureMetadata() {}
 
     /** Returns metadata for a style sprite, using the sprite's default slicing rules. */
     public static String styleTexture(Sprite sprite) {
         return STYLE_TEXTURE_PREFIX + sprite.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** Returns metadata for a GTM recipe texture relative to the GUI texture root. */
+    public static String recipeTexture(String name) {
+        return RECIPE_TEXTURE_PREFIX + normalizeRecipeName(name);
+    }
+
+    /** Returns metadata for a recipe texture while shortening GTM GUI resource locations. */
+    public static String recipeTexture(ResourceLocation source) {
+        return RECIPE_TEXTURE_PREFIX + recipeName(source);
+    }
+
+    /** Resolves a GTM recipe texture name relative to the GUI texture root. */
+    public static ResourceLocation recipeLocation(String name) {
+        return ResourceLocation.fromNamespaceAndPath(
+                GTPM.MOD_ID, GUI_TEXTURE_PATH + normalizeRecipeName(name) + ".png");
     }
 
     /** Encodes a GTM texture as metadata. Ordinary recipe layers opt into the style's recipe artwork. */
@@ -41,7 +58,7 @@ public final class GuiTextureMetadata {
             } else if (resource instanceof ResourceBorderTexture && !resource.recipeArtwork) {
                 return BORDER_TEXTURE_PREFIX + resource.imageLocation;
             } else if (resource.recipeArtwork || isRecipeArtwork(resource.imageLocation)) {
-                metadata = RECIPE_TEXTURE_PREFIX + resource.imageLocation;
+                metadata = recipeTexture(resource.imageLocation);
             } else {
                 metadata = RESOURCE_TEXTURE_PREFIX + resource.imageLocation;
             }
@@ -73,7 +90,7 @@ public final class GuiTextureMetadata {
             }
             texture = createSprite(sprite);
         } else if (reference.startsWith(RECIPE_TEXTURE_PREFIX)) {
-            var source = parseResourceLocation(reference.substring(RECIPE_TEXTURE_PREFIX.length()), metadata);
+            var source = parseRecipeLocation(reference.substring(RECIPE_TEXTURE_PREFIX.length()), metadata);
             texture = recipeArtwork(source);
         } else if (reference.startsWith(RESOURCE_TEXTURE_PREFIX)) {
             var source = parseResourceLocation(reference.substring(RESOURCE_TEXTURE_PREFIX.length()), metadata);
@@ -105,9 +122,39 @@ public final class GuiTextureMetadata {
     private static ResourceTexture recipeArtwork(ResourceLocation source) {
         // The generator stretches the steel frame to 18 x 60. Keep its one-pixel edges intact.
         var texture = source.equals(GuiTextures.ENERGY_BAR_BACKGROUND.imageLocation) ?
-                GuiTextures.ENERGY_BAR_BACKGROUND.copy() : new ResourceTexture(source);
+                GuiTextures.ENERGY_BAR_BACKGROUND.copy() : ResourceTexture.recipe(source);
         texture.recipeArtwork = true;
         return texture;
+    }
+
+    private static ResourceLocation parseRecipeLocation(String value, String metadata) {
+        if (value.indexOf(':') > 0) return parseResourceLocation(value, metadata);
+        try {
+            return recipeLocation(value);
+        } catch (RuntimeException e) {
+            throw invalid("Invalid GTM recipe texture name", metadata);
+        }
+    }
+
+    private static String recipeName(ResourceLocation source) {
+        String path = source.getPath();
+        if (source.getNamespace().equals(GTPM.MOD_ID) && path.startsWith(GUI_TEXTURE_PATH)) {
+            return stripPng(path.substring(GUI_TEXTURE_PATH.length()));
+        }
+        return source.toString();
+    }
+
+    private static String normalizeRecipeName(String name) {
+        var normalized = name.trim().replace('\\', '/');
+        if (normalized.isEmpty() || normalized.startsWith("/") || normalized.contains("../") ||
+                normalized.equals("..")) {
+            throw new IllegalArgumentException("Invalid GTM recipe texture name: " + name);
+        }
+        return stripPng(normalized);
+    }
+
+    private static String stripPng(String name) {
+        return name.endsWith(".png") ? name.substring(0, name.length() - 4) : name;
     }
 
     private static ResourceTexture resolveLegacyTexture(ResourceLocation source, boolean border) {

@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.gui;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureGroup;
+import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
@@ -25,6 +26,11 @@ public class GuiTextures {
 
     public static ResourceTexture resource(ResourceLocation texture) {
         return new ResourceTexture(texture);
+    }
+
+    /** Creates a style-replaceable texture relative to gtpm:textures/gui/. */
+    public static ResourceTexture recipe(String textureName) {
+        return ResourceTexture.recipe(GuiTextureMetadata.recipeLocation(textureName));
     }
 
     public static IGuiTexture group(IGuiTexture... textures) {

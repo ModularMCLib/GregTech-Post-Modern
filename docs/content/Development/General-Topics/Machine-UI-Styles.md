@@ -81,12 +81,12 @@ public final class ExampleUI {
 ```xml
 <gtpm-item-slot id="item_in_0" style="width: 18; height: 18;"
                 legacy-background="style_texture:slot"
-                legacy-overlay="recipe_texture:gtpm:textures/gui/overlay/hammer_overlay.png"/>
+                legacy-overlay="recipe_texture:overlay/hammer_overlay"/>
 <gtpm-fluid-slot id="fluid_in_0" style="width: 18; height: 18;"
                  legacy-background="style_texture:fluid_slot"/>
 <gtpm-progress-bar id="progress" style="width: 20; height: 20;" fill-direction="UP_TO_DOWN"
-                   legacy-empty-bar="recipe_texture:gtpm:textures/gui/progress_bar/progress_bar_hammer.png@0,0,1,0.5"
-                   legacy-filled-bar="recipe_texture:gtpm:textures/gui/progress_bar/progress_bar_hammer.png@0,0.5,1,0.5"/>
+                   legacy-empty-bar="recipe_texture:progress_bar/progress_bar_hammer@0,0,1,0.5"
+                   legacy-filled-bar="recipe_texture:progress_bar/progress_bar_hammer@0,0.5,1,0.5"/>
 <gtpm-toggle-button id="power" style="width: 24; height: 24;"
                     legacy-background="style_texture:configurator_button"
                     legacy-overlay="style_texture:power"/>
@@ -94,9 +94,10 @@ public final class ExampleUI {
 
 - `style_texture` 使用 `UIStyle.Sprite` 的小写名称。背景与槽位按角色保留九宫格边距。切换风格或配色时，同一份 XML 会使用当前组合的贴图。
 - 在 `gtpm-button` 或 `gtpm-toggle-button` 上指定完整的 `configurator_button` 双帧图，控件会绘制固定外框和居中按钮。普通按钮按住时显示下半帧，开关由绑定的状态决定。XML 只设置外观，开关仍需在机器代码中绑定状态和操作。
-- `recipe_texture` 用原资源 ID 标识图层。风格可以在 `UIStyle.recipeTextures(UIPalette)` 返回的映射中为该 ID 提供替代贴图和叠色。未覆盖的图层保留原图。映射在客户端初始化时按配色建立一次。
+- `recipe_texture` 使用相对于 `gtpm:textures/gui/` 的纹理名。`overlay/hammer_overlay` 会搜索 `gtpm:textures/gui/overlay/hammer_overlay.png`，`progress_bar/progress_bar_hammer` 会搜索对应的进度条贴图。风格可以在 `UIStyle.recipeTextures(UIPalette)` 返回的映射中为完整资源 ID 提供替代贴图和叠色。未覆盖的图层保留原图。映射在客户端初始化时按配色建立一次。
+- Java 可以使用 `GuiTextures.recipe("overlay/hammer_overlay")` 创建同一类可替换贴图。`RecipeUIXmlTemplate` 和机器 XML 模板生成器会通过 `GuiTextureMetadata.encodeImageTexture` 输出相对纹理名。
 - 在引用末尾追加 `@u,v,宽,高` 可截取贴图，各值按整张图的宽高比例计算。例如 `style_texture:configurator_button@0,0.5,1,0.5` 仅取按下帧。
-- 旧模板仍可使用 `resource_texture` 和 `border_texture`。GTPM 的旧槽位、窗口和对应按钮路径会映射到风格角色，进度条和覆盖层按原 ID 查找替代图。直接写在 LDLib2 内联样式中的 `sprite(...)` 仍然使用指定路径。
+- 旧模板仍可使用 `resource_texture`、`border_texture` 和完整的 `recipe_texture:gtpm:textures/gui/...png`。GTPM 的旧槽位、窗口和对应按钮路径会映射到风格角色，进度条和覆盖层按原 ID 查找替代图。直接写在 LDLib2 内联样式中的 `sprite(...)` 仍然使用指定路径。
 
 
 ## 控件样式优先级
