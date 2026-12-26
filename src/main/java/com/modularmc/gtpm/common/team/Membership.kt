@@ -62,6 +62,10 @@ internal class Roster(private val data: TeamSavedData) {
 		clearSelection(row)
 		reviewers.remove("${row.teamId.asString()}|${row.playerId}")
 		projects.forEach { (project, owner) -> if (owner == row.teamId) participants[project]?.remove(row.playerId) }
+		votes.forEach { (id, voters) ->
+			val request = approvals[id]
+			if (request?.teamId == row.teamId && request.status == ApprovalStatus.PENDING) voters.remove(row.playerId)
+		}
 		roleBindings.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
 		assignments.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
 		grants.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
@@ -141,6 +145,7 @@ internal fun TeamDirectory.leave(actor: UUID, team: TeamRecord, player: UUID, ba
 	if (team.leader.orElse(null) == player) return failure(LEADER_CANNOT_LEAVE)
 	val member = roster.relation(player, team.id)
 	if (member == null && !ban) return failure(NOT_MEMBER)
+	if (actor != team.leader.orElse(null) && player != actor && (can(player, team, "members/remove") || can(player, team, "approval/review"))) return failure(ACCESS_DENIED)
 	if (member != null) roster.end(member)
 	val key = team.memberKey(player)
 	if (ban) data.bans.add(key)

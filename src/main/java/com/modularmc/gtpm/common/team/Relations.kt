@@ -15,11 +15,14 @@ internal fun TeamDirectory.ancestry(team: TeamId): List<TeamId> {
 		.takeWhile(seen::add).toList().asReversed()
 }
 
-internal fun TeamDirectory.rule(team: TeamId, action: ResourceLocation) =
-	ancestry(team).firstNotNullOfOrNull { data.rules["${it.asString()}|$action"] } ?: Rule.INHERIT
+internal fun TeamDirectory.rule(team: TeamId, action: ResourceLocation): Rule {
+	if (data.rules.isEmpty()) return Rule.INHERIT
+	if (data.groupLinks.isEmpty()) return data.rules["${team.asString()}|$action"] ?: Rule.INHERIT
+	return ancestry(team).firstNotNullOfOrNull { data.rules["${it.asString()}|$action"] } ?: Rule.INHERIT
+}
 
 internal fun TeamDirectory.shares(team: TeamId, actor: UUID, permission: ResourceLocation, scope: String): Boolean {
-	if (scope.isBlank()) return false
+	if (scope.isBlank() || data.shares.isEmpty()) return false
 	return data.allianceMembers.values.any { link ->
 		link.teamId == team && link.active && "${link.alliance}|${team.asString()}|$permission|$scope" in data.shares &&
 			roster.memberships(actor).any { data.allianceMembers["${link.alliance}|${it.teamId.asString()}"]?.active == true }
@@ -41,7 +44,7 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 	val memberKey = "$key|${id.asString()}"
 	when (action) {
 		"parent" -> {
-			if (other == null || teams[other]?.status != TeamStatus.ACTIVE || id in ancestry(other)) return failure(CONFLICT)
+			if (other == null || teams[other]?.let { it.status == TeamStatus.ACTIVE && visible(actor, it) } != true || id in ancestry(other)) return failure(CONFLICT)
 			groupLinks.values.removeIf { it.child == id && !it.active }
 			val link = GroupLink(UUID.randomUUID(), other, id, false, team.revision + 1)
 			groupLinks[link.id] = link

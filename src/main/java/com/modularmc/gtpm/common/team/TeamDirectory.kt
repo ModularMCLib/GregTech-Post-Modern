@@ -37,7 +37,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	}
 
 	internal fun visible(actor: UUID, team: TeamRecord) = when (team.status) {
-		TeamStatus.ARCHIVED -> team.memberKey(actor) in data.archiveViewers
+		TeamStatus.ARCHIVED -> actor == team.leader.orElse(null) || team.memberKey(actor) in data.archiveViewers
 		TeamStatus.ACTIVE -> team.visibility != TeamVisibility.PRIVATE || roster.relation(actor, team.id) != null ||
 			data.invitations.values.any { it.teamId == team.id && it.playerId == actor && it.status == InvitationStatus.PENDING && it.expiresAt > now() }
 	}
@@ -85,7 +85,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 				GTPM.LOGGER.error("Team observer {} failed on event {}", key, event.id, error)
 			}
 		}
-		if (data.audits.size > 4096) data.audits.removeElements(0, 256)
+		if (data.audits.size > 4096) data.audits.removeElements(0, data.audits.size - 4096)
 	}
 
 	internal val loaded = Object2ObjectOpenHashMap<String, MetaMachine>()
@@ -109,12 +109,14 @@ internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: Resourc
 		else -> Unit
 	}
 	if (member != null && team.leader.orElse(null) == actor) return true
+	if (member == null && (blocked(team.id, actor) || roster.relation(actor, team.id) != null)) return false
 	if (data.grants.values.any {
 			it.teamId == team.id && it.playerId == actor && it.permission == key && it.isEffective(now()) &&
 				(it.scope == scope || it.scope == "*" && member != null)
 		}) return true
 	if (shares(team.id, actor, key, scope)) return true
 	if (member == null) return false
+	if (key == GTPM.id("members/invite") && bindings.officer(team, actor)) return true
 	if (data.roleBindings.values.any {
 			it.teamId == team.id && it.playerId == actor && (it.scope == "*" || it.scope == scope) &&
 				it.isEffective(now()) && key in data.roles[it.role]?.permissions.orEmpty()

@@ -24,6 +24,13 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 
 	fun current(id: TeamId) = data.externalBindings.values.firstOrNull { it.teamId == id && it.status != ExternalBindingStatus.UNBOUND }
 
+	/** A verified officer may invite. Titles never imply ownership or delegation. */
+	fun officer(team: TeamRecord, actor: UUID): Boolean {
+		val link = current(team.id) ?: return false
+		if (link.key !in data.verified || team.memberKey(actor) in data.exclusions) return false
+		return data.externalFacts[link.key]?.get(actor) == "member/officer"
+	}
+
 	fun queue(id: TeamId) {
 		current(id)?.let { pending.add(it.key) }
 	}
@@ -172,6 +179,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		val binding = current(team.id)
 		if (action == "refuse") {
 			if (binding == null || actor !in data.externalFacts[binding.key].orEmpty()) return failure(TEAM_NOT_FOUND)
+			if (team.memberKey(actor) in data.exclusions) return TeamResult.Success(binding.key, team.revision)
 			data.exclusions.add(team.memberKey(actor))
 			roster.relation(actor, team.id)?.takeIf { it.source == binding.provider }?.let(roster::end)
 			return directory.changed(actor, team, "binding/refuse", binding.key)
@@ -181,7 +189,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			val provider = ResourceLocation.tryParse(args[0]) ?: return failure(INVALID_ARGUMENT)
 			val external = args.getOrNull(1) ?: return failure(INVALID_ARGUMENT)
 			if (external.isBlank() || provider == TeamId.NATIVE_PROVIDER) return failure(INVALID_ARGUMENT)
-			if (binding?.key == "$provider|$external") return TeamResult.Success(binding, team.revision)
+			if (binding?.key == "$provider|$external") return TeamResult.Success(binding.key, team.revision)
 			if (binding != null || "$provider|$external" in data.externalBindings) return failure(EXTERNAL_BINDING_CONFLICT)
 			val snapshot = read(server, provider, external) ?: return failure(PROVIDER_UNAVAILABLE)
 			if (snapshot.preferredLeader.orElse(null) != actor || snapshot.members.none { it.formal && it.playerId == actor }) return failure(ACCESS_DENIED)

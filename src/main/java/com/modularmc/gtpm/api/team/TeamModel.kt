@@ -242,33 +242,6 @@ data class TeamRecord(
 		)
 	}
 
-	fun withRevision(newRevision: Long): TeamRecord = copy(revision = newRevision)
-
-	fun withStatus(newStatus: TeamStatus, newRevision: Long): TeamRecord = copy(status = newStatus, revision = newRevision)
-
-	fun withLeader(newLeader: UUID, newRevision: Long): TeamRecord = copy(
-		leader = Optional.of(newLeader),
-		revision = newRevision,
-	)
-
-	fun withPolicy(canUse: Boolean, canBreak: Boolean, newRevision: Long): TeamRecord = copy(
-		partTimeCanUseMachines = canUse,
-		partTimeCanBreakMachines = canBreak,
-		revision = newRevision,
-	)
-
-	fun withProfile(newName: String, newShortName: String, newDescription: String, newRevision: Long): TeamRecord = copy(
-		name = newName,
-		shortName = newShortName,
-		description = newDescription,
-		revision = newRevision,
-	)
-
-	fun withJoinPolicy(newPolicy: JoinPolicy, newVisibility: TeamVisibility, newRevision: Long): TeamRecord = copy(
-		joinPolicy = newPolicy,
-		visibility = newVisibility,
-		revision = newRevision,
-	)
 }
 
 data class MembershipRecord(
