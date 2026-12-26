@@ -363,7 +363,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		confirm = 0
 		state.initialize(definition)
 		state.settingsRevision++
-		rebuild()
+		if (options.editing()) {
+			state.refreshUI = true
+			updateAction()
+		} else {
+			rebuild()
+		}
 	}
 
 	private fun savePlan() {
@@ -422,14 +427,17 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			layoutChanged()
 		}
 		val plan = state.preview ?: return
-		if (editTicks == 0 && !options.editing() && (state.refreshUI || plan.fingerprint != review?.plan?.fingerprint)) {
+		if (editTicks != 0) return
+		if (plan.fingerprint != review?.plan?.fingerprint) {
+			confirm = 0
+			review = TerminalReview(plan, state)
+			view.setPreview(plan)
+			MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
+			state.refreshUI = true
+			updateAction()
+		}
+		if (state.refreshUI && !options.editing()) {
 			state.refreshUI = false
-			if (plan.fingerprint != review?.plan?.fingerprint) {
-				confirm = 0
-				review = TerminalReview(plan, state)
-				view.setPreview(plan)
-				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
-			}
 			rebuild()
 		}
 	}

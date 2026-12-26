@@ -643,11 +643,12 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		)
 	}
 
-	private fun updatePreview(options: StructureRequest) {
+	private fun updatePreview(options: StructureRequest, keepEditing: Boolean = false) {
 		try {
 			if (scanning) {
 				draft = draft!!.withOptions(scan!!, options)
 				RecentScanDraft.remember(checkNotNull(scan), checkNotNull(draft))
+				if (keepEditing) showPreview(checkNotNull(draft))
 			} else {
 				info!!.setStructure(
 					BatchPlanner.normalizeChoices(
@@ -655,13 +656,14 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 						options,
 					),
 				)
+				if (keepEditing) spaces.show(checkNotNull(info).resolvePreview().value, false, TemplateLinks.EMPTY)
 			}
 		} catch (failure: RuntimeException) {
 			reload()
 			bar.feedback(tr("unavailable", failure.message ?: failure.toString()), danger())
 			return
 		}
-		reload()
+		if (!keepEditing) reload()
 	}
 
 	private fun source(name: String): PatternDefinition? {
@@ -702,10 +704,10 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			reload()
 		} else if (confirmTicks > 0 && --confirmTicks == 0) {
 			reload()
-		} else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0 && pendingSize != null) {
-			updatePreview(
-				pendingSize!!,
-			)
+		} else if (inputTicks > 0 && !options.hasError() && --inputTicks == 0) {
+			pendingSize?.let { updatePreview(it, keepEditing = options.editing()) }
+		} else if (inputTicks == 0 && pendingSize != null && !options.editing()) {
+			reload()
 		}
 	}
 
