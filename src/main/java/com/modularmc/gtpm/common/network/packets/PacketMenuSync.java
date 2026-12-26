@@ -3,6 +3,8 @@ package com.modularmc.gtpm.common.network.packets;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -32,8 +34,11 @@ public record PacketMenuSync(int containerId, boolean fullSync, SyncFieldData fi
             var managed = synced.getSyncManaged();
             if (managed == null) return;
             var storage = managed.getSyncDataHolder();
-            if (player instanceof ServerPlayer) {
-                if (menu.stillValid(player)) storage.applyServerNetworkUpdate(player.registryAccess(), fields);
+            if (player instanceof ServerPlayer sender) {
+                if (!fullSync && menu.stillValid(player) &&
+                        MachineInteractions.canUseMenu(sender, MachineAction.CONFIGURE)) {
+                    storage.applyServerNetworkUpdate(player.registryAccess(), fields);
+                }
             } else {
                 storage.applyClientNetworkUpdate(player.registryAccess(), fields, fullSync);
             }

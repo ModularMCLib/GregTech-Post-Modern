@@ -16,12 +16,14 @@ import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.blockentity.FluidPipeBlockEntity;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
 import com.modularmc.gtpm.common.capability.LocalizedHazardSavedData;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTSoundEntries;
 import com.modularmc.gtpm.common.network.packets.prospecting.SPacketProspectBedrockFluid;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
@@ -255,6 +257,7 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
         var stack = context.getItemInHand();
 
         if (!level.isClientSide() && !level.isEmptyBlock(pos) && player != null) {
+            if (!MachineInteractions.canUseItem(context, MachineAction.VIEW)) return InteractionResult.FAIL;
 
             List<Component> list = new ArrayList<>();
             int energyCost = addScannerInfo(player, level, pos, getMode(stack), list);

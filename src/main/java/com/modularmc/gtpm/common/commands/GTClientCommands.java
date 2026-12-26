@@ -19,7 +19,7 @@ import static net.minecraft.commands.Commands.*;
 public class GTClientCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
-        dispatcher.register(literal("gtceu")
+        dispatcher.register(literal("gtpm")
                 .then(literal("share_prospection_data")
                         .then(argument("player", EntityArgument.player())
                                 .executes(ctx -> {

@@ -4,6 +4,8 @@ import com.modularmc.gtpm.api.cover.CoverBehavior;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.slot.DirectionalCoverSlot;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
@@ -79,7 +81,16 @@ public class GTMachineUIContainerMenu extends ModularUIContainerMenu {
     }
 
     @Override
+    public ItemStack quickMoveStack(Player player, int slotId) {
+        if (!MachineInteractions.canExchangeSlots(player)) return ItemStack.EMPTY;
+        return super.quickMoveStack(player, slotId);
+    }
+
+    @Override
     public void broadcastChanges() {
+        if (inventory.player instanceof ServerPlayer viewer &&
+                !MachineInteractions.canUseMenu(viewer, MachineAction.VIEW))
+            return;
         if (directionalCover != null && inventory.player instanceof ServerPlayer player) {
             directionalCover.tickServer(player);
         }
@@ -88,6 +99,10 @@ public class GTMachineUIContainerMenu extends ModularUIContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (!MachineInteractions.canExchangeSlots(player)) {
+            resetQuickCraft();
+            return;
+        }
         if (directionalCover != null && player instanceof ServerPlayer serverPlayer) {
             directionalCover.validate(serverPlayer);
         }

@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.item.datacomponents.BindingData;
-import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -39,33 +39,20 @@ public class DataItemBehavior implements IInteractionItem {
 
     @Override
     public InteractionResult onItemUseFirst(ItemStack itemStack, UseOnContext context) {
+        var player = context.getPlayer();
+        if (player == null) return InteractionResult.FAIL;
         ICoverable coverable = GTCapabilityHelper.getCoverable(context.getLevel(), context.getClickedPos(),
                 context.getClickedFace());
-        if (coverable != null &&
-                coverable.getCoverAtSide(context.getClickedFace()) instanceof IDataStickInteractable interactable) {
-            if (context.isSecondaryUseActive()) {
-                if (!itemStack.has(GTDataComponents.RESEARCH_ITEM)) {
-                    return interactable.onDataStickShiftUse(context.getPlayer(), itemStack);
-                }
-            } else {
-                return interactable.onDataStickUse(context.getPlayer(), itemStack);
-            }
+        Object receiver = coverable == null ? null : coverable.getCoverAtSide(context.getClickedFace());
+        if (!(receiver instanceof IDataStickInteractable)) {
+            receiver = MetaMachine.getMachine(context.getLevel(), context.getClickedPos());
+            if (receiver != null && !(receiver instanceof IDataStickInteractable)) return InteractionResult.PASS;
         }
-        if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof MetaMachine machine) {
-            if (!MachineOwner.canOpenOwnerMachine(context.getPlayer(), machine)) {
-                return InteractionResult.FAIL;
-            }
-            if (machine instanceof IDataStickInteractable interactable) {
-                if (context.isSecondaryUseActive()) {
-                    if (!itemStack.has(GTDataComponents.RESEARCH_ITEM)) {
-                        return interactable.onDataStickShiftUse(context.getPlayer(), itemStack);
-                    }
-                } else {
-                    return interactable.onDataStickUse(context.getPlayer(), itemStack);
-                }
-            } else {
-                return InteractionResult.PASS;
-            }
+        if (receiver instanceof IDataStickInteractable interactable &&
+                !(context.isSecondaryUseActive() && itemStack.has(GTDataComponents.RESEARCH_ITEM))) {
+            if (!MachineInteractions.canUseDataStick(context, interactable)) return InteractionResult.FAIL;
+            return context.isSecondaryUseActive() ? interactable.onDataStickShiftUse(player, itemStack) :
+                    interactable.onDataStickUse(player, itemStack);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }

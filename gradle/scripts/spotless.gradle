@@ -25,28 +25,6 @@ spotless {
         endWithNewline()
         eclipse('4.31').configFile(formatFile)
     }
-    kotlin {
-        target 'src/main/java/**/*.kt', 'src/test/java/**/*.kt'
-
-        def orderFile = file("$rootDir/gradle/spotless/spotless.ktlint")
-        ktlint()
-            .setEditorConfigPath(orderFile)
-            .editorConfigOverride([
-                'max_line_length': '300',
-                'ktlint_standard_no-unused-imports': 'enabled',
-                'ktlint_standard_package-name': 'disabled',
-            ])
-
-        toggleOffOn()
-        replaceRegex(
-            'empty Kotlin function bodies',
-            /(?m)(fun[^\n{=]*\([^)]*\)(?:\s*:\s*[^\n{=]+)?\s*)\{\r?\n[ \t]*\}/,
-            '$1{}'
-        )
-        trimTrailingWhitespace()
-        leadingSpacesToTabs()
-        endWithNewline()
-    }
     json {
         target('src/*/resources/**/*.json', 'src/*/resources/**/*.mcmeta')
         targetExclude 'src/generated/resources/**'
@@ -56,3 +34,7 @@ spotless {
         endWithNewline()
     }
 }
+
+// Keep the existing formatting entry points for CI and IDE actions.
+tasks.named('spotlessCheck') { dependsOn 'ktlintCheck' }
+tasks.named('spotlessApply') { dependsOn 'ktlintFormat' }

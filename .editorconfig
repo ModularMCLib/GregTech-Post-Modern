@@ -1,11 +1,15 @@
 [*.{kt,kts}]
 ktlint_code_style = intellij_idea
+indent_style = tab
+indent_size = 4
+tab_width = 4
 insert_final_newline = true
 max_line_length = 300
 
-ij_kotlin_imports_layout = com.modularmc.gtpm.**,|,com.modularmc.**,|com.lowdragmc.**,|,net.**,|,*,|,java.**,javax.**,kotlin.**,|,^
+ij_kotlin_imports_layout = com.modularmc.gtpm.**,|,com.modularmc.**,|,net.**,|,*,|,java.**,javax.**,kotlin.**,|,^
 ij_kotlin_packages_to_use_import_on_demand = java.util.*,com.modularmc.gtpm.**
 ktlint_standard_class-naming = disabled
 ktlint_standard_function-naming = disabled
 ktlint_standard_package-name = disabled
 ktlint_standard_no-wildcard-imports = disabled
+ktlint_standard_no-unused-imports = enabled

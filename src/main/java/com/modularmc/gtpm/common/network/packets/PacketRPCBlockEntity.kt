@@ -1,9 +1,11 @@
 package com.modularmc.gtpm.common.network.packets
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
+import com.modularmc.gtpm.common.team.machine.canSendToBlock
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -34,6 +36,7 @@ class PacketRPCBlockEntity(private val pos: BlockPos, private val blockEntityTyp
 		if (!level.isLoaded(pos)) return
 		val block = level.getBlockEntity(pos) ?: return
 		if (BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(block.type) != blockEntityType || block !is ISyncManaged) return
+		if (player is ServerPlayer && block is MetaMachine && !canSendToBlock(player, pos, data)) return
 		block.handleRPCPacket(if (player is ServerPlayer) RPCSender.ofRemote(player) else RPCSender.ofServer(), data)
 	}
 

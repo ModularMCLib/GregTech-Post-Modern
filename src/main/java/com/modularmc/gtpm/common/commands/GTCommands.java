@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.gui.factory.GTUIEditorMenu;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition;
 import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.common.team.TeamCommands;
 import com.modularmc.gtpm.core.mixins.ResourceKeyArgumentAccessor;
 import com.modularmc.gtpm.data.pattern.StructureCache;
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType;
@@ -136,7 +137,7 @@ public class GTCommands {
 
     // spotless:off
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
-        dispatcher.register(literal("gtceu")
+        var root = literal("gtpm")
                 .then(literal("ui_editor")
                         .requires(ctx -> ctx.hasPermission(LEVEL_ADMINS))
                         .executes(context -> {
@@ -232,7 +233,9 @@ public class GTCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             return setActiveCape(ctx.getSource(), player, null);
-                                        })))));
+                                        }))));
+        TeamCommands.attach(root);
+        dispatcher.register(root);
     }
     // spotless:on
 

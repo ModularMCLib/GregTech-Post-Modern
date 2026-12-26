@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,6 +28,7 @@ public record PacketRPCMenu(int containerId, ManagedRPC data) implements CustomP
         var player = context.player();
         var menu = player.containerMenu;
         if (menu.containerId != containerId || !(menu instanceof SyncMenu synced) || !menu.stillValid(player)) return;
+        if (player instanceof ServerPlayer sender && !MachineInteractions.canInvokeMenu(sender, data.getName())) return;
         var managed = synced.getSyncManaged();
         if (managed != null) {
             managed.handleRPCPacket(player instanceof ServerPlayer serverPlayer ?

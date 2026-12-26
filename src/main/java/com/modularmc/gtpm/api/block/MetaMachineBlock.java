@@ -18,9 +18,11 @@ import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.misc.EnergyInfoProviderList;
 import com.modularmc.gtpm.api.misc.LaserContainerList;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncEntityBlock;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.data.GTItems;
-import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.common.team.MachinePort;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTUtil;
 
@@ -258,22 +260,18 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         var machine = MetaMachine.getMachine(level, pos);
-        if (machine == null) return ItemInteractionResult.FAIL;
-        ItemStack itemStack = player.getItemInHand(hand);
+        if (machine == null || !MachineInteractions.allowed(player, machine, MachineAction.VIEW)) {
+            return ItemInteractionResult.FAIL;
+        }
+        var context = new ExtendedUseOnContext(player, hand, hit);
         boolean shouldOpenUi = true;
 
-        if (machine.getOwnerUUID() == null && player instanceof ServerPlayer sPlayer) {
-            machine.setOwnerUUID(sPlayer.getUUID());
+        if (MachineInteractions.canUseMachine(player, machine, context)) {
+            var result = stack.isEmpty() ? machine.onUse(context) : machine.onUseWithItem(context);
+            if (result != InteractionResult.PASS) return getFromInteractionResult(result);
+        } else if (!context.getToolType().isEmpty() || context.isSecondaryUseActive()) {
+            return ItemInteractionResult.FAIL;
         }
-
-        InteractionResult machineInteractResult;
-        if (itemStack.isEmpty()) {
-            machineInteractResult = machine.onUse(new ExtendedUseOnContext(player, hand, hit));
-        } else {
-            machineInteractResult = machine.onUseWithItem(new ExtendedUseOnContext(player, hand, hit));
-        }
-
-        if (machineInteractResult != InteractionResult.PASS) return getFromInteractionResult(machineInteractResult);
 
         if (stack.is(GTItems.PORTABLE_SCANNER.get())) {
             return getFromInteractionResult(stack.getItem().use(level, player, hand).getResult());
@@ -283,13 +281,11 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             shouldOpenUi = gtToolItem.definition$shouldOpenUIAfterUse(new UseOnContext(player, hand, hit));
         }
 
-        if (shouldOpenUi && MachineOwner.canOpenOwnerMachine(player, machine)) {
-            if (machine instanceof IUIMachine) {
-                if (player instanceof ServerPlayer serverPlayer) {
-                    MachineUIHelper.open(machine, serverPlayer);
-                }
-                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        if (shouldOpenUi && machine instanceof IUIMachine) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                MachineUIHelper.open(machine, serverPlayer);
             }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return shouldOpenUi ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.CONSUME;
     }
@@ -299,14 +295,13 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
                                                Player player, BlockHitResult hit) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return InteractionResult.PASS;
-        if (MachineOwner.canOpenOwnerMachine(player, machine)) {
-            if (machine instanceof IUIMachine) {
-                if (player instanceof ServerPlayer serverPlayer) {
-                    MachineUIHelper.open(machine, serverPlayer);
-                }
-            }
+        if (!MachineInteractions.allowed(player, machine, MachineAction.VIEW)) return InteractionResult.FAIL;
+        var context = new ExtendedUseOnContext(player, InteractionHand.MAIN_HAND, hit);
+        if (machine instanceof IUIMachine && player instanceof ServerPlayer serverPlayer) {
+            MachineUIHelper.open(machine, serverPlayer);
         }
-        return machine.onUse(new ExtendedUseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        return MachineInteractions.canUseMachine(player, machine, context) ? machine.onUse(context) :
+                InteractionResult.PASS;
     }
 
     //////////////////////////////////////
@@ -438,11 +433,11 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         event.registerBlock(GTCapability.CAPABILITY_ENERGY_CONTAINER, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof IEnergyContainer energyContainer) {
-                    return energyContainer;
+                    return new MachinePort(machine, side, "energy").energy(energyContainer);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
                         IEnergyContainer.class);
-                if (!list.isEmpty()) return list.getFirst();
+                if (!list.isEmpty()) return new MachinePort(machine, side, "energy").energy(list.getFirst());
             }
             return null;
         }, this);
@@ -467,25 +462,26 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         }, this);
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
-                return machine.getItemHandlerCap(side, true);
+                return new MachinePort(machine, side, "item").items(machine.getItemHandlerCap(side, true));
             }
             return null;
         }, this);
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
-                return machine.getFluidHandlerCap(side, true);
+                return new MachinePort(machine, side, "fluid").fluids(machine.getFluidHandlerCap(side, true));
             }
             return null;
         }, this);
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof IEnergyStorage energyStorage) {
-                    return energyStorage;
+                    return new MachinePort(machine, side, "energy").forge(energyStorage);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
                         IEnergyStorage.class);
                 if (!list.isEmpty()) {
-                    return list.size() == 1 ? list.getFirst() : new EnergyStorageList(list);
+                    return new MachinePort(machine, side, "energy").forge(
+                            list.size() == 1 ? list.getFirst() : new EnergyStorageList(list));
                 }
             }
             return null;
@@ -493,12 +489,13 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         event.registerBlock(GTCapability.CAPABILITY_LASER, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof ILaserContainer laserContainer) {
-                    return laserContainer;
+                    return new MachinePort(machine, side, "laser").laser(laserContainer);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
                         ILaserContainer.class);
                 if (!list.isEmpty()) {
-                    return list.size() == 1 ? list.getFirst() : new LaserContainerList(list);
+                    return new MachinePort(machine, side, "laser").laser(
+                            list.size() == 1 ? list.getFirst() : new LaserContainerList(list));
                 }
             }
             return null;

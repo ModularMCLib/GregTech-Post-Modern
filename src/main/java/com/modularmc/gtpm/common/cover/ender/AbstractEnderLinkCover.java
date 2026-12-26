@@ -24,6 +24,7 @@ import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.misc.virtualregistry.EntryTypes;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEnderRegistry;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEntry;
+import com.modularmc.gtpm.api.misc.virtualregistry.VirtualRegistryMap;
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
@@ -33,6 +34,7 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
+import com.modularmc.gtpm.common.team.MachineAssets;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -67,8 +69,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
-import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -158,8 +158,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         super.onRemoved();
         subscriptionHandler.unsubscribe();
         if (!coverHolder.isRemote()) {
-            VirtualEnderRegistry.getInstance()
-                    .deleteEntryIf(getOwner(), getEntryType(), getChannelName(), VirtualEntry::canRemove);
+            releaseEmpty(channels(), getChannelName());
         }
     }
 
@@ -168,8 +167,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         super.onUnload();
         subscriptionHandler.unsubscribe();
         if (!coverHolder.isRemote()) {
-            VirtualEnderRegistry.getInstance()
-                    .deleteEntryIf(getOwner(), getEntryType(), getChannelName(), VirtualEntry::canRemove);
+            releaseEmpty(channels(), getChannelName());
         }
     }
 
@@ -199,12 +197,23 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         }
     }
 
-    public UUID getOwner() {
-        if (permission == Permissions.PRIVATE && coverHolder instanceof MachineCoverContainer mcc) {
-            var owner = mcc.getMachine().getOwner();
-            return owner != null ? owner.getPlayerUUID() : null;
+    private @Nullable VirtualRegistryMap channels() {
+        if (coverHolder instanceof MachineCoverContainer holder) {
+            if (!MachineAssets.canStart(holder.getMachine())) return null;
+            return VirtualEnderRegistry.getInstance().channels(permission == Permissions.PUBLIC,
+                    holder.getMachine().getOwnerRef());
         }
-        return null;
+        return VirtualEnderRegistry.getInstance().channels(permission == Permissions.PUBLIC, null);
+    }
+
+    private void releaseEmpty(@Nullable VirtualRegistryMap channels, String name) {
+        if (channels == null) return;
+        var entry = channels.getEntry(getEntryType(), name);
+        if (entry != null && entry.canRemove()) channels.deleteEntry(getEntryType(), name);
+    }
+
+    public final void refreshPartition() {
+        if (!coverHolder.isRemote()) setVirtualEntry();
     }
 
     protected boolean isSubscriptionActive() {
@@ -237,22 +246,29 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         if (coverHolder.isRemote()) return;
         String normalized = normalizeColorInput(name);
         if (colorStr.equals(normalized) && this.permission == permission) return;
-        UUID previousOwner = getOwner();
+        var previousOwner = channels();
         String previousChannel = getChannelName();
         this.colorStr = normalized;
         this.permission = permission;
         setVirtualEntry();
-        var currentOwner = getOwner();
-        if (!previousChannel.equals(getChannelName()) || !Objects.equals(previousOwner, currentOwner)) {
-            VirtualEnderRegistry.getInstance().deleteEntryIf(previousOwner, getEntryType(), previousChannel,
-                    VirtualEntry::canRemove);
+        if (!previousChannel.equals(getChannelName()) || previousOwner != channels()) {
+            releaseEmpty(previousOwner, previousChannel);
         }
         markAsChanged();
         subscriptionHandler.updateSubscription();
     }
 
     protected void setVirtualEntry() {
-        var entry = VirtualEnderRegistry.getInstance().getOrCreateEntry(getOwner(), getEntryType(), getChannelName());
+        var channels = channels();
+        if (channels == null) {
+            setEntry(getEntryType().createInstance());
+            return;
+        }
+        var entry = channels.getEntry(getEntryType(), getChannelName());
+        if (entry == null) {
+            entry = getEntryType().createInstance();
+            channels.addEntry(getChannelName(), entry);
+        }
         if (!entry.getColorStr().equals(colorStr)) entry.setColor(colorStr);
         if (getEntry() != entry) setEntry(entry);
     }
@@ -263,7 +279,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         long timer = coverHolder.getOffsetTimer();
         if (timer % 5 != 0) return;
 
-        if (isWorkingEnabled() && !coverHolder.isRemote()) {
+        if (isWorkingEnabled() && !coverHolder.isRemote() && channels() != null) {
             setVirtualEntry();
             transfer();
         }
@@ -441,12 +457,14 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     }
 
     public @NotNull List<String> getEnderLinkActionChannelNames() {
-        return List.copyOf(VirtualEnderRegistry.getInstance().getEntryNames(getOwner(), getEntryType()));
+        var channels = channels();
+        return channels == null ? List.of() : List.copyOf(channels.getEntryNames(getEntryType()));
     }
 
     @Nullable
     public VirtualEntry findEnderLinkActionChannel(@NotNull String channelName) {
-        return VirtualEnderRegistry.getInstance().getEntry(getOwner(), getEntryType(), channelName);
+        var channels = channels();
+        return channels == null ? null : channels.getEntry(getEntryType(), channelName);
     }
 
     public void setEnderLinkActionChannelDescription(@NotNull VirtualEntry entry, @NotNull String description) {
