@@ -32,56 +32,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A floating menu owned by the UI root, so the 3D viewport and scrolling panels cannot clip it.  */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.menu",
-	value = [
-		Variant(
-			id = "actions",
-			source = "Actions",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "操作")],
-		), Variant(
-			id = "select",
-			source = "Selection",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区操作")],
-		), Variant(
-			id = "inspect",
-			source = "Inspect alternatives",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "查看候选方块")],
-		), Variant(
-			id = "edit",
-			source = "Edit selected blocks",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑所选方块")],
-		), Variant(
-			id = "same",
-			source = "Select same block",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择同种方块")],
-		), Variant(
-			id = "all",
-			source = "Select all visible",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全选当前视图")],
-		), Variant(
-			id = "invert",
-			source = "Invert selection",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "反选")],
-		), Variant(
-			id = "clear",
-			source = "Clear selection",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "清空选区")],
-		), Variant(
-			id = "only_layer",
-			source = "Show this layer",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "只看所在层")],
-		), Variant(
-			id = "focus",
-			source = "Focus this structure",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "聚焦所属结构")],
-		), Variant(
-			id = "help",
-			source = "Drag to select. Right-click for actions.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键框选，右键打开操作菜单。")],
-		),
-	],
-)
 class PreviewMenu : UIElement() {
 	@JvmRecord
 	private data class Page(val title: Component, val fill: Consumer<PreviewMenu>, val parentPage: Int)
@@ -90,6 +40,56 @@ class PreviewMenu : UIElement() {
 
 	private class Command(val text: Component, val block: ResourceLocation?, val current: Boolean, val submenu: Boolean, val run: Runnable, val favorite: Favorite? = null)
 
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.menu",
+		value = [
+			Variant(
+				id = "actions",
+				source = "Actions",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "操作")],
+			), Variant(
+				id = "select",
+				source = "Selection",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区操作")],
+			), Variant(
+				id = "inspect",
+				source = "Inspect alternatives",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "查看候选方块")],
+			), Variant(
+				id = "edit",
+				source = "Edit selected blocks",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑所选方块")],
+			), Variant(
+				id = "same",
+				source = "Select same block",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择同种方块")],
+			), Variant(
+				id = "all",
+				source = "Select all visible",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全选当前视图")],
+			), Variant(
+				id = "invert",
+				source = "Invert selection",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "反选")],
+			), Variant(
+				id = "clear",
+				source = "Clear selection",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "清空选区")],
+			), Variant(
+				id = "only_layer",
+				source = "Show this layer",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "只看所在层")],
+			), Variant(
+				id = "focus",
+				source = "Focus this structure",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "聚焦所属结构")],
+			), Variant(
+				id = "help",
+				source = "Drag to select. Right-click for actions.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键框选，右键打开操作菜单。")],
+			),
+		],
+	)
 	private val history = ObjectArrayList<Page>()
 	private val commands = ObjectArrayList<Command>()
 	private val panel = UIElement()

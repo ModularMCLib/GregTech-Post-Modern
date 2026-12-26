@@ -70,135 +70,136 @@ import java.util.function.Supplier
 import kotlin.math.min
 
 /** A client-only workspace. Changing the preview never bakes the selected size into an exported definition. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.export",
-	value = [
-		Variant(
-			id = "scan",
-			source = "Scan area",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区扫描")],
-		), Variant(
-			id = "rescan",
-			source = "Scan again",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重新扫描")],
-		), Variant(
-			id = "anchor",
-			source = "Controller  %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机  %s")],
-		), Variant(
-			id = "blocks",
-			source = "%s blocks · %s states",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")],
-		), Variant(
-			id = "snapshot",
-			source = "Saves block states, without inventories. Empty cells accept anything by default.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。",
-				),
-			],
-		), Variant(
-			id = "ready",
-			source = "Select the source above to begin.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")],
-		), Variant(
-			id = "markers",
-			source = "A  %s   /   B  %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "A  %s   /   B  %s")],
-		), Variant(
-			id = "select_help",
-			source = "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。",
-				),
-			],
-		), Variant(
-			id = "definition",
-			source = "Definition",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机定义")],
-		), Variant(
-			id = "format",
-			source = "File format",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出格式")],
-		), Variant(
-			id = "binary",
-			source = "Binary",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "二进制")],
-		), Variant(
-			id = "write",
-			source = "Export",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出")],
-		), Variant(
-			id = "folder",
-			source = "Folder",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "打开目录")],
-		), Variant(
-			id = "saving",
-			source = "Saving…",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "正在写入…")],
-		), Variant(
-			id = "saved",
-			source = "Saved %s file(s)",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保存 %s 个文件")],
-		), Variant(
-			id = "all",
-			source = "All structures",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全部结构")],
-		), Variant(
-			id = "preview",
-			source = "Preview only",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览参数")],
-		), Variant(
-			id = "rules",
-			source = "Exports all branches and dynamic rules.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出完整定义，保留所有分支和动态规则。")],
-		), Variant(
-			id = "runtime",
-			source = "Runtime-only predicates cannot be exported. Scan the built structure instead.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "运行时谓词无法导出，可改用选区扫描。")],
-		), Variant(
-			id = "failed",
-			source = "Export failed. %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出失败。%s")],
-		), Variant(
-			id = "unavailable",
-			source = "Preview unavailable. %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览不可用。%s")],
-		), Variant(
-			id = "path",
-			source = "Path inside the export folder",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出目录下的相对路径")],
-		), Variant(
-			id = "restore",
-			source = "Restore last draft",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复上次草稿")],
-		), Variant(
-			id = "restore_tip",
-			source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "恢复本次进入世界后为同一选区应用的规则和预览参数。",
-				),
-			],
-		), Variant(
-			id = "preview_size",
-			source = "Preview  %s × %s × %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当前预览  %s × %s × %s")],
-		), Variant(
-			id = "size_hint",
-			source = "Width × height × depth. Original scan below.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宽 × 高 × 深。下方为原始选区统计。")],
-		),
-	],
-)
 class StructureExportPage private constructor(machine: ResourceLocation?, private val selection: StructureExporterBehavior.Selection) : UIElement() {
 	private val options = MultiblockOptions()
 	private val title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"))
 	private val bar = ExportBar(Runnable { this.write() })
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant(
+				id = "scan",
+				source = "Scan area",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区扫描")],
+			), Variant(
+				id = "rescan",
+				source = "Scan again",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重新扫描")],
+			), Variant(
+				id = "anchor",
+				source = "Controller  %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机  %s")],
+			), Variant(
+				id = "blocks",
+				source = "%s blocks · %s states",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")],
+			), Variant(
+				id = "snapshot",
+				source = "Saves block states, without inventories. Empty cells accept anything by default.",
+				translations = [
+					Translation(
+						locale = MinecraftLocale.ZH_CN,
+						text = "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。",
+					),
+				],
+			), Variant(
+				id = "ready",
+				source = "Select the source above to begin.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")],
+			), Variant(
+				id = "markers",
+				source = "A  %s   /   B  %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "A  %s   /   B  %s")],
+			), Variant(
+				id = "select_help",
+				source = "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.",
+				translations = [
+					Translation(
+						locale = MinecraftLocale.ZH_CN,
+						text = "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。",
+					),
+				],
+			), Variant(
+				id = "definition",
+				source = "Definition",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机定义")],
+			), Variant(
+				id = "format",
+				source = "File format",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出格式")],
+			), Variant(
+				id = "binary",
+				source = "Binary",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "二进制")],
+			), Variant(
+				id = "write",
+				source = "Export",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出")],
+			), Variant(
+				id = "folder",
+				source = "Folder",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "打开目录")],
+			), Variant(
+				id = "saving",
+				source = "Saving…",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "正在写入…")],
+			), Variant(
+				id = "saved",
+				source = "Saved %s file(s)",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保存 %s 个文件")],
+			), Variant(
+				id = "all",
+				source = "All structures",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全部结构")],
+			), Variant(
+				id = "preview",
+				source = "Preview only",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览参数")],
+			), Variant(
+				id = "rules",
+				source = "Exports all branches and dynamic rules.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出完整定义，保留所有分支和动态规则。")],
+			), Variant(
+				id = "runtime",
+				source = "Runtime-only predicates cannot be exported. Scan the built structure instead.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "运行时谓词无法导出，可改用选区扫描。")],
+			), Variant(
+				id = "failed",
+				source = "Export failed. %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出失败。%s")],
+			), Variant(
+				id = "unavailable",
+				source = "Preview unavailable. %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览不可用。%s")],
+			), Variant(
+				id = "path",
+				source = "Path inside the export folder",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出目录下的相对路径")],
+			), Variant(
+				id = "restore",
+				source = "Restore last draft",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复上次草稿")],
+			), Variant(
+				id = "restore_tip",
+				source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
+				translations = [
+					Translation(
+						locale = MinecraftLocale.ZH_CN,
+						text = "恢复本次进入世界后为同一选区应用的规则和预览参数。",
+					),
+				],
+			), Variant(
+				id = "preview_size",
+				source = "Preview  %s × %s × %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当前预览  %s × %s × %s")],
+			), Variant(
+				id = "size_hint",
+				source = "Width × height × depth. Original scan below.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宽 × 高 × 深。下方为原始选区统计。")],
+			),
+		],
+	)
 	private val parameters = action(0, 0, 44, text("parameters"), Runnable { this.toggleOptions() })
 	private val scanAction = action(0, 0, 64, Component.empty(), Runnable { this.openScan() })
 	private var optionsOpen = false

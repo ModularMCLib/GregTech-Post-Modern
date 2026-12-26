@@ -39,89 +39,89 @@ import java.util.function.IntConsumer
 import java.util.function.Supplier
 import java.util.regex.Pattern
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "new",
-			source = "+ New rule",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")],
-		), Variant(
-			id = "rule",
-			source = "Rule",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则")],
-		), Variant(
-			id = "remove",
-			source = "Remove rule",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")],
-		), Variant(
-			id = "name",
-			source = "Rule ID",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")],
-		), Variant(
-			id = "invalid_name",
-			source = "Use letters, numbers, dots, underscores or hyphens.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请用字母、数字、点、下划线或短横线填写 ID。")],
-		), Variant(
-			id = "duplicate",
-			source = "Duplicate rule ID %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")],
-		), Variant(
-			id = "range",
-			source = "Enter two integers between %s and %s, in ascending order.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。",
-				),
-			],
-		), Variant(
-			id = "min",
-			source = "Minimum",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")],
-		), Variant(
-			id = "max",
-			source = "Maximum",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")],
-		), Variant(
-			id = "dir",
-			source = "Direction",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方向")],
-		), Variant(
-			id = "front",
-			source = "Front",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前")],
-		), Variant(
-			id = "back_dir",
-			source = "Back",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后")],
-		), Variant(
-			id = "up",
-			source = "Up",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上")],
-		), Variant(
-			id = "down",
-			source = "Down",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下")],
-		), Variant(
-			id = "left",
-			source = "Left",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左")],
-		), Variant(
-			id = "right",
-			source = "Right",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右")],
-		), Variant(
-			id = "integer",
-			source = "Enter an integer between %s and %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请输入 %s 到 %s 之间的整数。")],
-		),
-	],
-)
 internal class RuleForm(private val panel: MultiblockOptions, private val changed: Runnable, private val focus: IntConsumer, private val remove: Consumer<Supplier<PatternDefinition>>, private val layout: Supplier<MultiblockLayout>) {
 	@JvmRecord
 	private data class Line(val caption: GTLabelElement?, val fields: Array<out UIElement>, val visible: BooleanSupplier)
 
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.editor",
+		value = [
+			Variant(
+				id = "new",
+				source = "+ New rule",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")],
+			), Variant(
+				id = "rule",
+				source = "Rule",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则")],
+			), Variant(
+				id = "remove",
+				source = "Remove rule",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")],
+			), Variant(
+				id = "name",
+				source = "Rule ID",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")],
+			), Variant(
+				id = "invalid_name",
+				source = "Use letters, numbers, dots, underscores or hyphens.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请用字母、数字、点、下划线或短横线填写 ID。")],
+			), Variant(
+				id = "duplicate",
+				source = "Duplicate rule ID %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")],
+			), Variant(
+				id = "range",
+				source = "Enter two integers between %s and %s, in ascending order.",
+				translations = [
+					Translation(
+						locale = MinecraftLocale.ZH_CN,
+						text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。",
+					),
+				],
+			), Variant(
+				id = "min",
+				source = "Minimum",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")],
+			), Variant(
+				id = "max",
+				source = "Maximum",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")],
+			), Variant(
+				id = "dir",
+				source = "Direction",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方向")],
+			), Variant(
+				id = "front",
+				source = "Front",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前")],
+			), Variant(
+				id = "back_dir",
+				source = "Back",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后")],
+			), Variant(
+				id = "up",
+				source = "Up",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上")],
+			), Variant(
+				id = "down",
+				source = "Down",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下")],
+			), Variant(
+				id = "left",
+				source = "Left",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左")],
+			), Variant(
+				id = "right",
+				source = "Right",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右")],
+			), Variant(
+				id = "integer",
+				source = "Enter an integer between %s and %s.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请输入 %s 到 %s 之间的整数。")],
+			),
+		],
+	)
 	private val lines: ObjectList<Line> = ObjectArrayList<Line>()
 
 	fun notice(caption: Component) {

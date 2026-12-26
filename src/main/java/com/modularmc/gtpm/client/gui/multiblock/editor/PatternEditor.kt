@@ -36,73 +36,74 @@ import java.util.function.IntConsumer
 import java.util.function.Supplier
 
 /** Edits only the local source. Every history transition must produce a valid preview before it takes effect. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "predicate",
-			source = "Predicates",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "谓词")],
-		), Variant(
-			id = "edit",
-			source = "Edit rules",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑规则")],
-		), Variant(
-			id = "undo",
-			source = "Undo",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "撤销")],
-		), Variant(
-			id = "redo",
-			source = "Redo",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重做")],
-		), Variant(
-			id = "back",
-			source = "Back to export",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回导出")],
-		), Variant(
-			id = "apply",
-			source = "Apply",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "应用")],
-		), Variant(
-			id = "discard",
-			source = "Discard input",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃输入")],
-		), Variant(
-			id = "dirty",
-			source = "Apply or discard the current input first.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先应用或放弃当前输入。")],
-		), Variant(
-			id = "applied",
-			source = "Updated the preview.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已更新预览。")],
-		), Variant(
-			id = "pick",
-			source = "Select blocks and right-click to edit.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键选择方块，右键编辑。")],
-		), Variant(
-			id = "locked",
-			source = "The controller is the fixed origin.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机是结构原点，不能替换。")],
-		), Variant(
-			id = "confirm_scan",
-			source = "Discard edits and rescan?",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃编辑并重新扫描？")],
-		), Variant(
-			id = "require_air",
-			source = "Require air here",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选设为必须空气")],
-		), Variant(
-			id = "allow_any",
-			source = "Allow anything here",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选改为任意")],
-		),
-	],
-)
 class PatternEditor(private val source: PatternDefinition, private var draft: PatternDefinition, private val preview: ClientMultiblockPreviewElement, private val selection: Supplier<ObjectList<PatternLayoutCell>>, validate: Consumer<PatternDefinition>, close: Runnable) : UIElement() {
 	private val validate: Consumer<PatternDefinition>
 	private val close: Runnable
 	private val undo = ObjectArrayList<PatternDefinition>()
 	private val redo = ObjectArrayList<PatternDefinition>()
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.editor",
+		value = [
+			Variant(
+				id = "predicate",
+				source = "Predicates",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "谓词")],
+			), Variant(
+				id = "edit",
+				source = "Edit rules",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑规则")],
+			), Variant(
+				id = "undo",
+				source = "Undo",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "撤销")],
+			), Variant(
+				id = "redo",
+				source = "Redo",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重做")],
+			), Variant(
+				id = "back",
+				source = "Back to export",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回导出")],
+			), Variant(
+				id = "apply",
+				source = "Apply",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "应用")],
+			), Variant(
+				id = "discard",
+				source = "Discard input",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃输入")],
+			), Variant(
+				id = "dirty",
+				source = "Apply or discard the current input first.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先应用或放弃当前输入。")],
+			), Variant(
+				id = "applied",
+				source = "Updated the preview.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已更新预览。")],
+			), Variant(
+				id = "pick",
+				source = "Select blocks and right-click to edit.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键选择方块，右键编辑。")],
+			), Variant(
+				id = "locked",
+				source = "The controller is the fixed origin.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机是结构原点，不能替换。")],
+			), Variant(
+				id = "confirm_scan",
+				source = "Discard edits and rescan?",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放弃编辑并重新扫描？")],
+			), Variant(
+				id = "require_air",
+				source = "Require air here",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选设为必须空气")],
+			), Variant(
+				id = "allow_any",
+				source = "Allow anything here",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所选改为任意")],
+			),
+		],
+	)
 	private val options = MultiblockOptions()
 	private val previous = action(0, 0, 36, RuleForm.tr("undo"), Runnable { move(undo, redo) })
 	private val next = action(0, 0, 36, RuleForm.tr("redo"), Runnable { move(redo, undo) })

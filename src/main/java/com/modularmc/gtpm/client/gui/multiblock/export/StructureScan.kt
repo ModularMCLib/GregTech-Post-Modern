@@ -34,38 +34,45 @@ import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.*
 
 /** A client-thread snapshot of loaded block states. Inventories and block entity data never enter the pattern. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.scan",
-	value = [
-		Variant(
-			id = "dimension",
-			source = "Select both corners in the current dimension.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在当前维度选择两个角点。")],
-		), Variant(
-			id = "unloaded",
-			source = "Move closer. Some chunks in the selection are not loaded.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "部分选区尚未加载，请靠近后重试。")],
-		), Variant(
-			id = "limit",
-			source = "Select at most %s cells, up to %s along each axis.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最多选取 %s 格，单边不超过 %s 格。")],
-		), Variant(
-			id = "missing",
-			source = "Include a multiblock controller in the selection.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区内需要一台多方块主机。")],
-		), Variant(
-			id = "multiple",
-			source = "Several controllers found. Right-click the intended controller, then select Scan.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "找到多台主机。右键目标主机后切换到选区扫描。")],
-		), Variant(
-			id = "states",
-			source = "Too many different block states. Select a smaller area.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块状态种类过多，请缩小选区。")],
-		),
-	],
-)
 @JvmRecord
-internal data class StructureScan(val owner: MultiblockMachineDefinition, val origin: BlockPos, val definition: PatternDefinition, val front: Direction, val up: Direction, val blocks: Int) {
+internal data class StructureScan(
+	val owner: MultiblockMachineDefinition,
+	val origin: BlockPos,
+	val definition: PatternDefinition,
+	val front: Direction,
+	val up: Direction,
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.scan",
+		value = [
+			Variant(
+				id = "dimension",
+				source = "Select both corners in the current dimension.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在当前维度选择两个角点。")],
+			), Variant(
+				id = "unloaded",
+				source = "Move closer. Some chunks in the selection are not loaded.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "部分选区尚未加载，请靠近后重试。")],
+			), Variant(
+				id = "limit",
+				source = "Select at most %s cells, up to %s along each axis.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最多选取 %s 格，单边不超过 %s 格。")],
+			), Variant(
+				id = "missing",
+				source = "Include a multiblock controller in the selection.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区内需要一台多方块主机。")],
+			), Variant(
+				id = "multiple",
+				source = "Several controllers found. Right-click the intended controller, then select Scan.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "找到多台主机。右键目标主机后切换到选区扫描。")],
+			), Variant(
+				id = "states",
+				source = "Too many different block states. Select a smaller area.",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块状态种类过多，请缩小选区。")],
+			),
+		],
+	)
+	val blocks: Int,
+) {
 	companion object {
 		const val MAX_CELLS: Int = 65536
 		private const val MAX_SIDE = 128

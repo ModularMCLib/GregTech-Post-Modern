@@ -23,29 +23,29 @@ import java.util.function.Consumer
 import java.util.function.Function
 
 /** Only expose values from the selected block's state definition. An empty selection leaves the property free. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "block_state",
-			source = "Block state",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块状态")],
-		), Variant(
-			id = "any_value",
-			source = "Any value",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不限")],
-		), Variant(
-			id = "missing_block",
-			source = "Unknown block ID",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未找到该方块 ID")],
-		), Variant(
-			id = "no_properties",
-			source = "No state properties",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该方块没有可选状态")],
-		),
-	],
-)
 internal class BlockStateFields(form: RuleForm, current: PatternPredicateDefinition, mode: Selector<String>, id: GTTextFieldElement) {
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.editor",
+		value = [
+			Variant(
+				id = "block_state",
+				source = "Block state",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块状态")],
+			), Variant(
+				id = "any_value",
+				source = "Any value",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不限")],
+			), Variant(
+				id = "missing_block",
+				source = "Unknown block ID",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未找到该方块 ID")],
+			), Variant(
+				id = "no_properties",
+				source = "No state properties",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该方块没有可选状态")],
+			),
+		],
+	)
 	private val fields: Object2ObjectMap<String, Selector<String>> =
 		Object2ObjectLinkedOpenHashMap<String, Selector<String>>()
 	private var block: ResourceLocation? = null

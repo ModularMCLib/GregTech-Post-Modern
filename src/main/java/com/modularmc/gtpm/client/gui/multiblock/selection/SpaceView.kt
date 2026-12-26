@@ -21,46 +21,46 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Isolate a scan's voids for picking. The glass markers only exist in the client preview level.  */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.spaces",
-	value = [
-		Variant(
-			id = "show",
-			source = "Voids",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "空位")],
-		), Variant(
-			id = "hide",
-			source = "Solid",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "实体")],
-		), Variant(
-			id = "hint",
-			source = "Isolate empty cells for selection. White accepts anything. Blue requires air.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "单独显示空位，可分层框选。白色为任意，蓝色为必须空气。",
-				),
-			],
-		), Variant(
-			id = "legend",
-			source = "White · Any %s     Blue · Air %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "白 · 任意 %s    蓝 · 必须空气 %s")],
-		), Variant(
-			id = "open",
-			source = "Show empty cells",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "显示空位")],
-		), Variant(
-			id = "close",
-			source = "Show blocks",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回实体视图")],
-		), Variant(
-			id = "same",
-			source = "Select same void rule",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择相同空位规则")],
-		),
-	],
-)
 class SpaceView(private val preview: ClientMultiblockPreviewElement, private var source: StructurePreview) {
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.spaces",
+		value = [
+			Variant(
+				id = "show",
+				source = "Voids",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "空位")],
+			), Variant(
+				id = "hide",
+				source = "Solid",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "实体")],
+			), Variant(
+				id = "hint",
+				source = "Isolate empty cells for selection. White accepts anything. Blue requires air.",
+				translations = [
+					Translation(
+						locale = MinecraftLocale.ZH_CN,
+						text = "单独显示空位，可分层框选。白色为任意，蓝色为必须空气。",
+					),
+				],
+			), Variant(
+				id = "legend",
+				source = "White · Any %s     Blue · Air %s",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "白 · 任意 %s    蓝 · 必须空气 %s")],
+			), Variant(
+				id = "open",
+				source = "Show empty cells",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "显示空位")],
+			), Variant(
+				id = "close",
+				source = "Show blocks",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回实体视图")],
+			), Variant(
+				id = "same",
+				source = "Select same void rule",
+				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择相同空位规则")],
+			),
+		],
+	)
 	private val toggle = MultiblockWidgets.action(82, 4, 28, textFor("show"), Runnable { this.toggle() })
 	private val legend = MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f)
 	private var spaces: StructurePreview? = null
