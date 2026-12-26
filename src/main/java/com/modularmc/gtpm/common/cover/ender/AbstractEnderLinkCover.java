@@ -23,9 +23,8 @@ import com.modularmc.gtpm.api.machine.ConditionalSubscriptionHandler;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.misc.virtualregistry.EntryTypes;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEnderRegistry;
-import com.modularmc.gtpm.api.misc.virtualregistry.VirtualRegistryMap;
-import com.modularmc.gtpm.common.team.MachineAssets;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEntry;
+import com.modularmc.gtpm.api.misc.virtualregistry.VirtualRegistryMap;
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
@@ -35,6 +34,7 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
+import com.modularmc.gtpm.common.team.MachineAssets;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;

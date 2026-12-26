@@ -1,8 +1,8 @@
 package com.modularmc.gtpm.api.gui.factory;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.common.team.terminal.TeamTerminal;
 import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
+import com.modularmc.gtpm.common.team.terminal.TeamTerminal;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;

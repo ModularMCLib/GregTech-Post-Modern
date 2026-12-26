@@ -26,7 +26,8 @@ public interface SyncMenu {
     /** Saves item fields and sends detected changes to the menu owner on the server game thread. */
     default void syncToPlayer(ServerPlayer player, int containerId) {
         if (player.containerMenu != this || player.containerMenu.containerId != containerId ||
-                !MachineInteractions.canUseMenu(player, MachineAction.VIEW)) return;
+                !MachineInteractions.canUseMenu(player, MachineAction.VIEW))
+            return;
         var managed = getSyncManaged();
         if (managed == null) return;
         if (managed instanceof ItemSyncHolder item) item.saveToStack();

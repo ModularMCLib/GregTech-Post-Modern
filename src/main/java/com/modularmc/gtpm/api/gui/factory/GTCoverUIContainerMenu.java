@@ -2,6 +2,8 @@ package com.modularmc.gtpm.api.gui.factory;
 
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
@@ -12,14 +14,12 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import com.modularmc.gtpm.common.team.machine.MachineInteractions;
-import com.modularmc.gtpm.api.team.MachineAction;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -64,7 +64,9 @@ public final class GTCoverUIContainerMenu extends ModularUIContainerMenu impleme
 
     @Override
     public void broadcastChanges() {
-        if (inventory.player instanceof ServerPlayer viewer && !MachineInteractions.canUseMenu(viewer, MachineAction.VIEW)) return;
+        if (inventory.player instanceof ServerPlayer viewer &&
+                !MachineInteractions.canUseMenu(viewer, MachineAction.VIEW))
+            return;
         super.broadcastChanges();
         if (inventory.player instanceof ServerPlayer player) syncToPlayer(player, containerId);
     }

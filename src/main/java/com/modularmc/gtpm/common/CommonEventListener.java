@@ -20,6 +20,7 @@ import com.modularmc.gtpm.api.multiblock.scheduling.FormationExecutors;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.sync_system.SyncChanges;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.client.TooltipsHandler;
 import com.modularmc.gtpm.common.capability.EnvironmentalHazardSavedData;
 import com.modularmc.gtpm.common.capability.LocalizedHazardSavedData;
@@ -37,14 +38,13 @@ import com.modularmc.gtpm.common.item.armor.IStepAssist;
 import com.modularmc.gtpm.common.item.armor.QuarkTechSuite;
 import com.modularmc.gtpm.common.item.behavior.ToggleEnergyConsumerBehavior;
 import com.modularmc.gtpm.common.item.datacomponents.FormatStringList;
-import com.modularmc.gtpm.api.team.MachineAction;
-import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.common.network.MachineObservers;
 import com.modularmc.gtpm.common.network.MachineSyncBatch;
 import com.modularmc.gtpm.common.network.packets.SPacketSendWorldID;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketAddHazardZone;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketRemoveHazardZone;
 import com.modularmc.gtpm.common.network.packets.hazard.SPacketSyncLevelHazards;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.loader.PostRegistryListener;
 import com.modularmc.gtpm.data.recipe.CustomTags;
@@ -582,7 +582,8 @@ public class CommonEventListener {
     public static void playerTickEvent(PlayerTickEvent.Pre event) {
         Player player = event.getEntity();
         if (!player.level().isClientSide) {
-            if (player instanceof ServerPlayer serverPlayer && !MachineInteractions.canUseMenu(serverPlayer, MachineAction.VIEW)) {
+            if (player instanceof ServerPlayer serverPlayer &&
+                    !MachineInteractions.canUseMenu(serverPlayer, MachineAction.VIEW)) {
                 serverPlayer.closeContainer();
             }
             var speedAttrib = player.getAttribute(Attributes.MOVEMENT_SPEED);

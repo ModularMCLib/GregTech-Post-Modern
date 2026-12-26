@@ -1,11 +1,11 @@
 package com.modularmc.gtpm.api.misc.virtualregistry;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.team.OwnerRef;
-import com.modularmc.gtpm.api.team.TeamId;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
+import com.modularmc.gtpm.api.team.OwnerRef;
+import com.modularmc.gtpm.api.team.TeamId;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

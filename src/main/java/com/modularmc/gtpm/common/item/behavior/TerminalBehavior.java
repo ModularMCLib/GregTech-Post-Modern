@@ -37,9 +37,9 @@ import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder;
 import com.modularmc.gtpm.api.sync_system.managed.SyncItem;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
-import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
@@ -322,7 +322,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     public void execute(RPCSender sender, long fingerprint) {
         var player = sender.asPlayer();
         if (player == null || player != openedPlayer || openedController == null || preview == null ||
-                !player.containerMenu.stillValid(player)) return;
+                !player.containerMenu.stillValid(player))
+            return;
         if (fingerprint != Long.parseUnsignedLong(preview.fingerprint(), 16)) return;
         try {
             var result = openedController.autoBuildBatch(player, createRequest(boundSources), fingerprint);
@@ -334,7 +335,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                             .translatable("gtpm.multiblock.autobuild.status." + status.name().toLowerCase(Locale.ROOT)),
                     placed, removed), true);
             for (var structure : result.structures()) {
-                if (!structure.problems().isEmpty()) player.sendSystemMessage(structure.problems().getFirst().message());
+                if (!structure.problems().isEmpty())
+                    player.sendSystemMessage(structure.problems().getFirst().message());
             }
             refresh();
         } catch (RuntimeException exception) {

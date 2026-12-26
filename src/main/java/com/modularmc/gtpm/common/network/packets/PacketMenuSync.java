@@ -35,7 +35,8 @@ public record PacketMenuSync(int containerId, boolean fullSync, SyncFieldData fi
             if (managed == null) return;
             var storage = managed.getSyncDataHolder();
             if (player instanceof ServerPlayer sender) {
-                if (!fullSync && menu.stillValid(player) && MachineInteractions.canUseMenu(sender, MachineAction.CONFIGURE)) {
+                if (!fullSync && menu.stillValid(player) &&
+                        MachineInteractions.canUseMenu(sender, MachineAction.CONFIGURE)) {
                     storage.applyServerNetworkUpdate(player.registryAccess(), fields);
                 }
             } else {

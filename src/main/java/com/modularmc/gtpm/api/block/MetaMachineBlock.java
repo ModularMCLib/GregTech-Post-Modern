@@ -21,8 +21,8 @@ import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncEntityBlock;
 import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.data.GTItems;
-import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.common.team.MachinePort;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTUtil;
 
@@ -300,7 +300,8 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         if (machine instanceof IUIMachine && player instanceof ServerPlayer serverPlayer) {
             MachineUIHelper.open(machine, serverPlayer);
         }
-        return MachineInteractions.canUseMachine(player, machine, context) ? machine.onUse(context) : InteractionResult.PASS;
+        return MachineInteractions.canUseMachine(player, machine, context) ? machine.onUse(context) :
+                InteractionResult.PASS;
     }
 
     //////////////////////////////////////

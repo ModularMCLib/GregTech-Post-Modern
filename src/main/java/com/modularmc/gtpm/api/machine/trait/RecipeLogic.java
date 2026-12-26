@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.common.team.MachineAssets;
 import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
@@ -25,6 +24,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.cover.MachineControllerCover;
+import com.modularmc.gtpm.common.team.MachineAssets;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

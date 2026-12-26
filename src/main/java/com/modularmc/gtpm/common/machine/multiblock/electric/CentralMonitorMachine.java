@@ -177,7 +177,8 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                 }
                 module.tick(stack, this, group);
                 var packet = new SCPacketMonitorGroupDataChange(stack, group, this);
-                for (var player : serverLevel.getChunkSource().chunkMap.getPlayers(new ChunkPos(getBlockPos()), false)) {
+                for (var player : serverLevel.getChunkSource().chunkMap.getPlayers(new ChunkPos(getBlockPos()),
+                        false)) {
                     if (MachineInteractions.allowed(player, this, MachineAction.VIEW) &&
                             MachineInteractions.canViewGroup(player, this, group)) {
                         PacketDistributor.sendToPlayer(player, packet);
@@ -610,7 +611,8 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     }
 
     @RPCMethod
-    public void createCentralMonitorGroup(RPCSender sender, UUID holderIncarnation, long expectedRevision, UUID groupIdentity,
+    public void createCentralMonitorGroup(RPCSender sender, UUID holderIncarnation, long expectedRevision,
+                                          UUID groupIdentity,
                                           List<BlockPos> positions) {
         if (centralMonitorActionIncarnation.equals(holderIncarnation) &&
                 MachineInteractions.canEditGroup(sender, this, positions, null)) {
@@ -619,7 +621,8 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     }
 
     @RPCMethod
-    public void removeCentralMonitorGroupMembers(RPCSender sender, UUID holderIncarnation, long expectedRevision, UUID groupIdentity,
+    public void removeCentralMonitorGroupMembers(RPCSender sender, UUID holderIncarnation, long expectedRevision,
+                                                 UUID groupIdentity,
                                                  List<BlockPos> positions) {
         if (centralMonitorActionIncarnation.equals(holderIncarnation) &&
                 MachineInteractions.canEditGroup(sender, this, positions, resolveCentralMonitorGroup(groupIdentity))) {
@@ -756,7 +759,8 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     public boolean canCreateUI(Player player, MachineUIHolder holder) {
         return holder instanceof DynamicItemSlotMachineUIHolder && holder.getMachine() == this &&
                 holder.getMachineDefinitionId().equals(getDefinition().getId()) && isFormed() &&
-                MachineInteractions.allowed(player, this, MachineAction.VIEW) && MachineInteractions.canViewTargets(player, this);
+                MachineInteractions.allowed(player, this, MachineAction.VIEW) &&
+                MachineInteractions.canViewTargets(player, this);
     }
 
     @Override

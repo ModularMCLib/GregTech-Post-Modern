@@ -4,8 +4,8 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.team.OwnerRef;
-import com.modularmc.gtpm.common.team.TeamDirectory;
 import com.modularmc.gtpm.common.team.MachineAssets;
+import com.modularmc.gtpm.common.team.TeamDirectory;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -119,7 +119,8 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
     public static boolean canPlace(Player player) {
         if (!(player.level() instanceof ServerLevel level)) return player.level().isClientSide();
         var directory = TeamDirectory.get(level.getServer());
-        return directory.canPerformMachineAction(player.getUUID(), directory.defaultOwner(player.getUUID()), MachineAction.PLACE);
+        return directory.canPerformMachineAction(player.getUUID(), directory.defaultOwner(player.getUUID()),
+                MachineAction.PLACE);
     }
 
     public static boolean canPerform(Player player, MetaMachine machine, MachineAction action) {

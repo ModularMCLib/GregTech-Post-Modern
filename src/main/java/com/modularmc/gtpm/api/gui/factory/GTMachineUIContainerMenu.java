@@ -4,12 +4,12 @@ import com.modularmc.gtpm.api.cover.CoverBehavior;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.slot.DirectionalCoverSlot;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
-import com.modularmc.gtpm.common.team.machine.MachineInteractions;
-import com.modularmc.gtpm.api.team.MachineAction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -88,7 +88,9 @@ public class GTMachineUIContainerMenu extends ModularUIContainerMenu {
 
     @Override
     public void broadcastChanges() {
-        if (inventory.player instanceof ServerPlayer viewer && !MachineInteractions.canUseMenu(viewer, MachineAction.VIEW)) return;
+        if (inventory.player instanceof ServerPlayer viewer &&
+                !MachineInteractions.canUseMenu(viewer, MachineAction.VIEW))
+            return;
         if (directionalCover != null && inventory.player instanceof ServerPlayer player) {
             directionalCover.tickServer(player);
         }
