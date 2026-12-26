@@ -29,11 +29,6 @@ import snownee.jade.api.config.IPluginConfig
 import snownee.jade.api.fluid.JadeFluidObject
 import snownee.jade.api.ui.IElementHelper
 
-@Trans(
-	key = "gtpm.top.proxies_bound",
-	source = "Buffer Proxies Bound: %s",
-	translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "样板总成镜像绑定数量：%s")],
-)
 open class MEPatternBufferProvider :
 	MachineInfoProvider<MEPatternBufferPartMachine, CompoundTag>(
 		GTPM.id("me_pattern_buffer"),
@@ -55,13 +50,19 @@ open class MEPatternBufferProvider :
 		if (!data.getBoolean("formed")) return
 
 		tooltip.add(
-			Component.translatable("gtpm.top.proxies_bound", data.getInt("proxies"))
+			Component.translatable(PROXIES_BOUND_KEY, data.getInt("proxies"))
 				.withStyle(TooltipHelper.RAINBOW_HSL_SLOW),
 		)
 		readBufferTag(tooltip, data)
 	}
 
 	companion object {
+		@field:Trans(
+			source = "Buffer Proxies Bound: %s",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "样板总成镜像绑定数量：%s")],
+		)
+		private const val PROXIES_BOUND_KEY = "gtpm.top.proxies_bound"
+
 		@JvmStatic
 		fun writeBufferTag(compoundTag: CompoundTag, buffer: MEPatternBufferPartMachine) {
 			val merged = buffer.mergeInternalSlots()

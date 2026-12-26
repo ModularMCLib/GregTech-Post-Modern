@@ -430,7 +430,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
                 .setWorkingStatusKeys(
                         "gtpm.multiblock.idling",
                         "gtpm.multiblock.idling",
-                        "gtpm.multiblock.data_bank.providing")
+                        MultiblockDisplayText.PROVIDING_DATA_KEY)
                 .addCustom(tl -> {
                     if (formed) {
                         // Energy Usage

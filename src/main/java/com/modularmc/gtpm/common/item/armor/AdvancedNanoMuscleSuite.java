@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.capability.IElectricItem;
 import com.modularmc.gtpm.api.item.armor.ArmorComponentItem;
 import com.modularmc.gtpm.api.item.armor.ArmorUtils;
 import com.modularmc.gtpm.api.item.datacomponents.GTArmor;
+import com.modularmc.gtpm.client.HudGuiOverlay;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.utils.input.SyncedKeyMappings;
 
@@ -235,7 +236,7 @@ public class AdvancedNanoMuscleSuite extends NanoMuscleSuite implements IJetpack
             status = data.canShare() ?
                     Component.translatable("metaarmor.hud.status.enabled") :
                     Component.translatable("metaarmor.hud.status.disabled");
-            this.HUD.newString(Component.translatable("mataarmor.hud.supply_mode", status));
+            this.HUD.newString(Component.translatable(HudGuiOverlay.SUPPLY_MODE_KEY, status));
 
             status = data.hover() ?
                     Component.translatable("metaarmor.hud.status.enabled") :

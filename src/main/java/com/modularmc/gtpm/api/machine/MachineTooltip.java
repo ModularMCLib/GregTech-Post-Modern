@@ -14,7 +14,7 @@ import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.mmclutils.utils.ComponentUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.ChatFormatting;
@@ -30,7 +30,7 @@ import org.jspecify.annotations.NullMarked;
 
 /** Builds common tooltip rows from the same recipe and structure definitions that machines use. */
 @NullMarked
-@TransVariants(keyPrefix = "gtpm.tooltip.machine", useFieldValues = true)
+@TransPrefix(valuePrefix = "gtpm.tooltip.machine")
 public final class MachineTooltip {
 
     private static final Component LIST_SEPARATOR = Component.literal(", ");

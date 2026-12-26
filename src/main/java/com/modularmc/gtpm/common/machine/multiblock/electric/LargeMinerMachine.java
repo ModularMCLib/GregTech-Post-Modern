@@ -19,15 +19,11 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTMaterials;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.trait.miner.LargeMinerLogic;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTTransferUtils;
-
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 
@@ -54,15 +50,6 @@ import java.util.function.Consumer;
 
 import static com.modularmc.gtpm.common.data.GTMaterials.DrillingFluid;
 
-@TransVariants(keyPrefix = "gtpm.universal.tooltip",
-               value = {
-                       @Variant(id = "chunk_mode",
-                                source = "Chunk Mode: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区块模式：")),
-                       @Variant(id = "silk_touch",
-                                source = "Silk Touch: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精准采集：")),
-               })
 public class LargeMinerMachine extends MiningMultiblockMachine
                                implements IMiner, IDataInfoProvider {
 
@@ -196,17 +183,14 @@ public class LargeMinerMachine extends MiningMultiblockMachine
         textList.add(Component.translatable("gtpm.machine.miner.startx", displayCoordinate(logic.getX())));
         textList.add(Component.translatable("gtpm.machine.miner.starty", displayCoordinate(logic.getY())));
         textList.add(Component.translatable("gtpm.machine.miner.startz", displayCoordinate(logic.getZ())));
-        textList.add(Component.translatable("gtpm.universal.tooltip.silk_touch")
-                .append(modeButton(logic.isSilkTouchMode(), "silk_touch")));
-        textList.add(Component.translatable("gtpm.universal.tooltip.chunk_mode")
-                .append(modeButton(chunkMode, "chunk_mode")));
+        textList.add(GTTooltips.SILK_TOUCH.component().append(modeButton(logic.isSilkTouchMode(), "silk_touch")));
+        textList.add(GTTooltips.CHUNK_MODE.component().append(modeButton(chunkMode, "chunk_mode")));
         if (chunkMode) {
             int workingAreaChunks = logic.getCurrentRadius() * 2 / CHUNK_LENGTH;
-            textList.add(Component.translatable("gtpm.universal.tooltip.working_area_chunks", workingAreaChunks,
-                    workingAreaChunks));
+            textList.add(GTTooltips.WORKING_AREA_CHUNKS.component(workingAreaChunks, workingAreaChunks));
         } else {
             int workingArea = IMiner.getWorkingArea(logic.getCurrentRadius());
-            textList.add(Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+            textList.add(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         }
         if (logic.isDone()) {
             textList.add(Component.translatable("gtpm.multiblock.large_miner.done")
@@ -279,8 +263,8 @@ public class LargeMinerMachine extends MiningMultiblockMachine
                 }
                 int workingAreaChunks = getRecipeLogic().getCurrentRadius() * 2 / CHUNK_LENGTH;
                 context.getPlayer()
-                        .sendSystemMessage(Component.translatable("gtpm.universal.tooltip.working_area_chunks",
-                                workingAreaChunks, workingAreaChunks));
+                        .sendSystemMessage(
+                                GTTooltips.WORKING_AREA_CHUNKS.component(workingAreaChunks, workingAreaChunks));
             } else {
                 if (currentRadius - CHUNK_LENGTH / 2 <= 0) {
                     getRecipeLogic().setCurrentRadius(getRecipeLogic().getMaximumRadius());
@@ -288,8 +272,7 @@ public class LargeMinerMachine extends MiningMultiblockMachine
                     getRecipeLogic().setCurrentRadius(currentRadius - CHUNK_LENGTH / 2);
                 }
                 int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
-                context.getPlayer().sendSystemMessage(
-                        Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+                context.getPlayer().sendSystemMessage(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
             }
             getRecipeLogic().resetArea(true);
         } else {
@@ -303,8 +286,7 @@ public class LargeMinerMachine extends MiningMultiblockMachine
         if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||
                 mode == PortableScannerBehavior.DisplayMode.SHOW_MACHINE_INFO) {
             int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
-            return Collections.singletonList(
-                    Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+            return Collections.singletonList(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         }
         return new ArrayList<>();
     }

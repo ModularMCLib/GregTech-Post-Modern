@@ -55,10 +55,11 @@ import java.util.function.Consumer;
                                 source = "§oCopy of Stick",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o闪存（已复制）")),
                })
-@Trans(key = "behavior.data_item.title",
-       source = "§n%s Construction Data:",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§n%s结构数据："))
 public final class ResearchManager {
+
+    @Trans(source = "§n%s Construction Data:",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§n%s结构数据："))
+    public static final String CONSTRUCTION_DATA_TITLE_KEY = "behavior.data_item.title";
 
     public static ItemStack getDefaultScannerItem() {
         return GTItems.TOOL_DATA_STICK.asStack();
@@ -186,7 +187,7 @@ public final class ResearchManager {
             if (recipes == null || recipes.isEmpty()) {
                 return;
             }
-            tooltipAdder.accept(Component.translatable("behavior.data_item.title", recipeType().getName()));
+            tooltipAdder.accept(Component.translatable(CONSTRUCTION_DATA_TITLE_KEY, recipeType().getName()));
 
             addResearchOutputNames(recipes, tooltipAdder);
         }

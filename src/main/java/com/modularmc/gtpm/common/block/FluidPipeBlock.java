@@ -15,6 +15,7 @@ import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.common.blockentity.FluidPipeBlockEntity;
 import com.modularmc.gtpm.common.data.GTBlockEntities;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.pipelike.fluidpipe.FluidPipeType;
 import com.modularmc.gtpm.common.pipelike.fluidpipe.LevelFluidPipeNet;
 import com.modularmc.gtpm.utils.EntityDamageUtil;
@@ -140,7 +141,7 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
         super.appendHoverText(stack, context, tooltip, flag);
         FluidPipeProperties properties = createProperties(defaultBlockState(), stack);
 
-        tooltip.add(Component.translatable("gtpm.universal.tooltip.fluid_transfer_rate", properties.getThroughput()));
+        tooltip.add(GTTooltips.FLUID_TRANSFER_RATE.component(properties.getThroughput()));
         tooltip.add(Component.translatable("gtpm.fluid_pipe.max_temperature",
                 FormattingUtil.formatTemperature(properties.getMaxFluidTemperature())));
 

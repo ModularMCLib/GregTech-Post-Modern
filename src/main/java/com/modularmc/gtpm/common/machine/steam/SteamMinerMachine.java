@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.machine.steam.SteamWorkableMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.trait.ExhaustVentMachineTrait;
 import com.modularmc.gtpm.common.machine.trait.miner.SteamMinerLogic;
@@ -240,7 +241,7 @@ public class SteamMinerMachine extends SteamWorkableMachine implements IControll
         textList.add(Component.translatable("gtpm.machine.miner.startx", this.getRecipeLogic().getX()));
         textList.add(Component.translatable("gtpm.machine.miner.starty", this.getRecipeLogic().getY()));
         textList.add(Component.translatable("gtpm.machine.miner.startz", this.getRecipeLogic().getZ()));
-        textList.add(Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+        textList.add(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         if (this.getRecipeLogic().isDone())
             textList.add(Component.translatable("gtpm.multiblock.large_miner.done")
                     .withStyle(ChatFormatting.GREEN));
@@ -283,8 +284,7 @@ public class SteamMinerMachine extends SteamWorkableMachine implements IControll
         if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||
                 mode == PortableScannerBehavior.DisplayMode.SHOW_MACHINE_INFO) {
             int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
-            return Collections.singletonList(
-                    Component.translatable("gtpm.universal.tooltip.working_area", workingArea, workingArea));
+            return Collections.singletonList(GTTooltips.WORKING_AREA.component(workingArea, workingArea));
         }
         return new ArrayList<>();
     }

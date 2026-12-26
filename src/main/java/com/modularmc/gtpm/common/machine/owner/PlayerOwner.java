@@ -14,11 +14,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-@Trans(key = "gtpm.ownership.name.player",
-       source = "Player",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玩家"))
 public non-sealed class PlayerOwner extends MachineOwner {
 
+    @Trans(source = "Player",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玩家"))
     private static final Component displayName = Component.translatable("gtpm.ownership.name.player");
 
     public PlayerOwner(UUID playerUUID) {

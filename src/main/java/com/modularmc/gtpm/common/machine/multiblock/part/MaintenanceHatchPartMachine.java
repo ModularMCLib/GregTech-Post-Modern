@@ -26,7 +26,7 @@ import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.common.data.GTItems;
-import com.modularmc.gtpm.common.data.machines.tooltip.MaintenanceTooltips;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
@@ -358,7 +358,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
     }
 
     public static TipSpec configurableTips() {
-        return MaintenanceTooltips.maintenance(REGISTRATE.tips("configurable_maintenance_hatch", (tips, text) -> {
+        return GTTooltips.maintenance(REGISTRATE.tips("configurable_maintenance_hatch", (tips, text) -> {
             var example = text.template(lang -> lang.source("Duration ×%s, maintenance check rate ×%s")
                     .translation(MinecraftLocale.ZH_CN, "配方耗时 ×%s，维护检查频率 ×%s"));
             var current = text.template(lang -> lang.source("Current setting: §f%s×§7 duration, §f%s×§7 check rate")
