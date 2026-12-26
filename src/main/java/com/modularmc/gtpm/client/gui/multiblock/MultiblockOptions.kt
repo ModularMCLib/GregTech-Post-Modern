@@ -3,9 +3,9 @@ package com.modularmc.gtpm.client.gui.multiblock
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.element.GTIntInputElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis.Companion.of
@@ -20,7 +20,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Scroller
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
 import com.lowdragmc.lowdraglib2.gui.ui.style.BasicStyle
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -29,6 +28,7 @@ import it.unimi.dsi.fastutil.objects.Reference2IntMap
 
 import java.util.function.BiConsumer
 import java.util.function.Consumer
+import java.util.function.IntBinaryOperator
 import java.util.function.IntConsumer
 import java.util.function.IntUnaryOperator
 import java.util.function.ObjIntConsumer
@@ -37,7 +37,7 @@ import kotlin.math.max
 /** A scrollable column. All rows use the same insets, independent of the scrollbar's visibility.  */
 class MultiblockOptions : GTScrollerViewElement() {
 	private val controls: ObjectList<UIElement> = ObjectArrayList<UIElement>()
-	private val inputs: ObjectList<GTTextFieldElement> = ObjectArrayList<GTTextFieldElement>()
+	private val inputs = ObjectArrayList<GTIntInputElement>()
 	private var width = 0
 	private var y = 0
 
@@ -117,9 +117,9 @@ class MultiblockOptions : GTScrollerViewElement() {
 		controls.forEach(Consumer { element: UIElement -> element.setActive(ready) })
 	}
 
-	fun hasError(): Boolean = inputs.stream().anyMatch { obj: GTTextFieldElement -> obj.isError() }
+	fun hasError(): Boolean = inputs.any { it.hasInvalidInput() }
 
-	fun editing(): Boolean = inputs.stream().anyMatch { obj: GTTextFieldElement -> obj.isFocused() }
+	fun editing(): Boolean = inputs.any { it.isEditing() }
 
 	fun rowWidth(): Int = width
 
@@ -200,56 +200,17 @@ class MultiblockOptions : GTScrollerViewElement() {
 		controls.add(button)
 	}
 
-	private fun number(name: Component, value: Int, min: Int, max: Int, decrement: IntUnaryOperator, increment: IntUnaryOperator, inputChanged: IntConsumer, editing: Runnable) {
+	private fun number(name: Component, value: Int, min: Int, max: Int, step: IntBinaryOperator, inputChanged: IntConsumer) {
 		val range = MultiblockWidgets.text("repeat_range", min, max)
-		caption(name).getStyle().tooltips(name, range)
-		val top = nextRow(MultiblockLayout.ROW)
-
-		class NumberInput :
-			GTTextFieldElement(
-				MultiblockLayout.ROW + 2,
-				top,
-				width - 2 * (MultiblockLayout.ROW + 2),
-				MultiblockLayout.ROW,
-			) {
-			override fun onRawTextUpdate() {
-				super.onRawTextUpdate()
-				editing.run()
-			}
-
-			fun move(step: IntUnaryOperator) {
-				if (!isActive() || isError()) return
-				val current = getText().toInt()
-				val result = step.applyAsInt(current)
-				if (current != result) setRawText(result.toString())
-			}
-
-			override fun onMouseWheel(event: UIEvent) {
-				if (isFocused() && isEditable() && event.deltaY != 0f) {
-					move(if (event.deltaY > 0) increment else decrement)
-					event.stopPropagation()
-				}
-			}
-		}
-
-		val input = NumberInput()
-		input.setNumbersOnlyInt(min, max)
-		input.setText(value.toString(), false)
-		input.setTextResponder(Consumer { raw: String -> inputChanged.accept(raw.toInt()) })
-		MultiblockWidgets.styleInput(input)
-		input.getStyle().tooltips(name, range)
+		caption(name).style.tooltips(name, range)
+		var current = value
+		val input = GTIntInputElement(0, nextRow(MultiblockLayout.ROW), width, MultiblockLayout.ROW, { current }) {
+			current = it
+			inputChanged.accept(it)
+		}.setMin(min).setMax(max).setStepValue(step).useMachineInset().setFieldTooltip(range)
 		inputs.add(input)
 		controls.add(input)
 		addScrollViewChild(input)
-		stepButton(0, top, GuiTextures.BUTTON_INT_CIRCUIT_MINUS, Runnable { input.move(decrement) }, true, range)
-		stepButton(
-			width - MultiblockLayout.ROW,
-			top,
-			GuiTextures.BUTTON_INT_CIRCUIT_PLUS,
-			Runnable { input.move(increment) },
-			true,
-			range,
-		)
 	}
 
 	@JvmRecord
@@ -286,18 +247,13 @@ class MultiblockOptions : GTScrollerViewElement() {
 				pending.getOrDefault(axis, sizes[ordinal]),
 				min,
 				max,
-				IntUnaryOperator { value: Int -> sizeAt.applyAsInt(max(repeat.minimum, count.applyAsInt(value) - 1)) },
-				IntUnaryOperator { value: Int ->
-					sizeAt.applyAsInt(
-						Math.clamp(
-							count.applyAsInt(value).toLong() + 1,
-							repeat.minimum,
-							repeat.maximum,
-						),
-					)
+				IntBinaryOperator { value, step ->
+					sizeAt.applyAsInt(Math.clamp(count.applyAsInt(value).toLong() + step, repeat.minimum, repeat.maximum))
 				},
-				IntConsumer { value: Int -> resize.accept(dimension, value) },
-				editing,
+				IntConsumer { value ->
+					resize.accept(dimension, value)
+					editing.run()
+				},
 			)
 		}
 		val measurements = pattern.getMeasurementValues(choices)
