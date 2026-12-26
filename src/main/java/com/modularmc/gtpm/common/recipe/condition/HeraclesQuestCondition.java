@@ -1,20 +1,17 @@
 package com.modularmc.gtpm.common.recipe.condition;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.common.data.GTRecipeConditions;
-import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.integration.team.TeamQuests;
 
 import net.minecraft.network.chat.Component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import earth.terrarium.heracles.common.handlers.progress.QuestProgressHandler;
-import earth.terrarium.heracles.common.handlers.progress.QuestsProgress;
 import earth.terrarium.heracles.common.handlers.quests.QuestHandler;
 import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
@@ -57,17 +54,9 @@ public class HeraclesQuestCondition extends RecipeCondition<HeraclesQuestConditi
 
     @Override
     public boolean testCondition(@NotNull GTRecipe recipe, @NotNull RecipeLogic recipeLogic) {
-        MachineOwner owner = recipeLogic.getMachine().getOwner();
-        if (owner == null) return false;
-        for (var player : owner.getMembers()) {
-            QuestsProgress questsProgress = QuestProgressHandler
-                    .getProgress(GTPM.getMinecraftServer(), player);
-            var progress = questsProgress.getProgress(questId);
-            if (progress != null && (progress.isComplete() || QuestHandler.get(questId).tasks().isEmpty())) {
-                return true;
-            }
-        }
-        return false;
+        var completed = TeamQuests.heracles(recipeLogic.getMachine(), questId);
+        // RecipeCondition.check compares this result with isReverse.
+        return completed == null ? isReverse : completed;
     }
 
     @Override
