@@ -1,0 +1,474 @@
+package com.modularmc.gtpm.client.gui.multiblock.terminal
+
+import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.gui.GuiTextures
+import com.modularmc.gtpm.api.gui.UITemplate.setBounds
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.element.GTImageElement
+import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
+import com.modularmc.gtpm.api.machine.MetaMachine
+import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
+import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
+import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
+import com.modularmc.gtpm.api.registry.GTRegistries
+import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.GAP
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.ROW
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.STEP
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.displayName
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.parameterButton
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
+import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer
+import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
+import com.modularmc.gtpm.config.GTPMConfigHolder
+
+import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
+
+import net.minecraft.client.Minecraft
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
+
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
+import com.lowdragmc.lowdraglib2.gui.ui.UI
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.math.Size
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectList
+
+internal class TerminalPage private constructor(private val state: TerminalBehavior, private val definition: MultiblockMachineDefinition) : UIElement() {
+	private val empty = ResolvedStructure(definition.id, "pending", false, ObjectList.of(), ObjectList.of(), ObjectList.of())
+	private val view = ClientMultiblockPreviewElement(184, 172, PreviewVisibility(empty), true)
+	private val options = MultiblockOptions()
+	private val title = label(24, 7, 120, definition.block.name)
+	private val machine = GTImageElement(GAP, GAP, ROW, ROW, ItemStackTexture(definition.block.asItem().defaultInstance))
+	private val panel = action(0, 0, 44, text("parameters")) { togglePanel() }
+	private val expand = action(0, 0, 40, text("fullscreen")) { expand() }
+	private val stock = action(0, 0, 44, terminal("stock")) { toggleStock() }
+	private val fill = action(0, 0, 40, text("mode.build")) { mode(false, false) }
+	private val replace = action(0, 0, 40, text("replace")) { mode(false, true) }
+	private val remove = action(0, 0, 40, text("mode.demolish")) { mode(true, false) }
+	private val project = action(0, 0, 40, terminal("projection")) { project() }
+	private val whole = action(0, 0, 52, terminal("whole")) { placeWhole() }
+	private val run = action(0, 0, 64, Component.empty()) { execute() }
+	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
+	private val pending = Enum2IntMap<PatternAxis>(PatternAxis::class.java)
+	private val order = definition.structureOrder
+	private val demolish get() = state.mode == StructureOperation.DEMOLISH
+	private val duration get() = GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20
+	private var index = 0
+	private val name get() = order[index]
+	private var expanded = false
+	private var panelOpen = false
+	private var showStock = false
+	private var confirm = 0
+	private var editTicks = 0
+	private var review: TerminalReview? = null
+	private var frame = MultiblockLayout.COMPACT
+	private val ready get() = review != null && review?.plan?.fingerprint == state.preview?.fingerprint && editTicks == 0 && state.acceptedRevision == state.settingsRevision
+
+	init {
+		style.backgroundTexture(GuiTextures.BACKGROUND)
+		setOverflowVisible(true)
+		title.style.tooltips(definition.block.name, Component.literal("${state.dimension} @ ${state.position.toShortString()}"))
+		project.setDisplay(definition.isRenderWorldPreview)
+		project.style.tooltips(text("world_preview"))
+		view.setActions(::actions)
+		addChildren(machine, title, stock, panel, expand, view, options, fill, replace, remove, feedback, project, whole, run)
+	}
+
+	private fun resize(screen: Size): Size {
+		val width = if (expanded) screen.width else minOf(548, screen.width - 8)
+		val height = if (expanded) screen.height else minOf(326, screen.height - 8)
+		val side = (width * 35 / 100).coerceIn(120, minOf(190, width - 188).coerceAtLeast(120))
+		frame = MultiblockLayout(width, height, false, side)
+		arrange()
+		return Size.of(width, height)
+	}
+
+	private fun arrange() {
+		val right = frame.right()
+		val bottom = frame.height - STEP
+		val split = if (panelOpen) frame.sideX() else right
+		val start = if (panelOpen) split else right - 156
+		setBounds(title, 24, 7, right - 164, 10)
+		setBounds(stock, right - 136, GAP, 44, ROW)
+		setBounds(panel, right - 88, GAP, 44, ROW)
+		setBounds(expand, right - 40, GAP, 40, ROW)
+		parameterButton(panel, panelOpen)
+		selected(stock, showStock && panelOpen)
+		val modeWidth = (right - start - 2 * GAP) / 3
+		val y = if (panelOpen) frame.top() else bottom
+		setBounds(fill, start, y, modeWidth, ROW)
+		setBounds(replace, start + modeWidth + GAP, y, modeWidth, ROW)
+		setBounds(remove, start + 2 * (modeWidth + GAP), y, right - start - 2 * (modeWidth + GAP), ROW)
+		options.setDisplay(panelOpen)
+		val footerEnd = if (panelOpen) right else start - GAP
+		val runWidth = if (definition.isRenderWorldPreview) minOf(92, footerEnd - (if (panelOpen) split else GAP) - 46) else 84
+		setBounds(run, footerEnd - runWidth, bottom, runWidth, ROW)
+		setBounds(project, footerEnd - runWidth - 46, bottom, 42, ROW)
+		setBounds(whole, footerEnd - runWidth - 46 - 58, bottom, 54, ROW)
+		val statusX = if (panelOpen) split else GAP
+		setBounds(feedback, statusX, bottom - STEP + 3, right - statusX, 10)
+		frame.placePreview(view, panelOpen, if (panelOpen) 0 else 2 * STEP)
+		view.setFullscreen(expanded)
+		rebuild()
+	}
+
+	private fun togglePanel() {
+		panelOpen = !panelOpen
+		showStock = false
+		arrange()
+	}
+
+	private fun toggleStock() {
+		showStock = !showStock
+		panelOpen = true
+		arrange()
+	}
+
+	private fun expand() {
+		val ui = modularUI ?: return
+		expanded = !expanded
+		val caption = text(if (expanded) "compact" else "fullscreen")
+		expand.setText(caption)
+		expand.style.tooltips(caption)
+		ui.init(ui.screenWidth, ui.screenHeight)
+		(ui.screen as ModularUIContainerScreen).init()
+	}
+
+	private fun mode(dismantle: Boolean, overwrite: Boolean) {
+		if (!worldBound && (dismantle || overwrite)) return
+		state.mode = if (dismantle) StructureOperation.DEMOLISH else StructureOperation.BUILD
+		state.replaceMode = overwrite
+		state.retained.clear()
+		showStock = false
+		changed()
+	}
+
+	private fun project() {
+		if (!ready) return
+		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
+		updateProjection()
+	}
+
+	private fun placeWhole() {
+		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
+		val client = Minecraft.getInstance()
+		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine
+		state.rpcToServer("preparePlacement", state.settingsRevision)
+		MultiblockInWorldRenderer.beginPlacement(
+			checkNotNull(review).plan,
+			controller?.blockPos ?: state.position,
+			controller?.frontFacing ?: state.placementFront,
+			controller?.upwardsFacing ?: state.placementUp,
+		)
+		client.screen?.onClose()
+		client.player?.closeContainer()
+		client.setScreen(null)
+	}
+
+	private var showingProjection = false
+
+	private fun updateProjection() {
+		val visible = MultiblockInWorldRenderer.isPreviewVisible(state.position, name)
+		if (visible == showingProjection) return
+		showingProjection = visible
+		selected(project, visible)
+		project.setText(if (visible) text("visible") else terminal("projection"))
+		project.style.tooltips(text("world_preview"))
+	}
+
+	private fun actions(menu: PreviewMenu) {
+		if (!ready) return
+		val cells = view.selectedCells()
+		if (cells.isNotEmpty()) {
+			if (!demolish) HatchMenu(definition, state, ::changed).add(menu, cells)
+			menu.item(terminal("scope", cells.size)) {
+				state.area.clear()
+				for (cell in cells) state.area.add(cell.relativePos)
+				changed()
+			}
+		}
+		if (state.area.isNotEmpty()) {
+			menu.item(terminal("whole")) {
+				state.area.clear()
+				changed()
+			}
+		}
+		if (!demolish && state.area.isEmpty()) menu.item(terminal("preset"), ::savePlan)
+		menu.item(terminal("stock"), ::toggleStock)
+		if (definition.isRenderWorldPreview) menu.item(terminal("projection"), ::project)
+		menu.more(terminal("more")) {
+			it.item(text(if (panelOpen) "collapse" else "parameters"), ::togglePanel)
+			if (definition.isAllowFlip) it.toggle(text("flip_name"), state.flipMode, ::flip)
+			if (!demolish) it.toggle(text("casings"), state.noHatchMode, ::casings)
+		}
+	}
+
+	private fun flip() {
+		state.flipMode = !state.flipMode
+		state.area.clear()
+		changed()
+	}
+
+	private fun casings() {
+		state.noHatchMode = !state.noHatchMode
+		if (state.noHatchMode) state.hatches.clear()
+		changed()
+	}
+
+	private fun rebuild() {
+		replace.setActive(worldBound)
+		remove.setActive(worldBound)
+		val structure = state.structures.getValue(name)
+		val pattern = definition.getPattern(name)
+		val sizes = pattern.getDimensions(structure.repetitions.toIntArray(), structure.choices)
+		title.setValue(definition.block.name.copy().append("   " + sizes.reversedArray().joinToString(" × ")))
+		view.setSelectionColor(
+			when {
+				demolish -> 0xff564b
+				state.replaceMode -> 0xffa047
+				else -> 0x54f79d
+			},
+		)
+		selected(fill, !demolish && !state.replaceMode)
+		selected(replace, state.replaceMode)
+		selected(remove, demolish)
+		selected(stock, showStock && panelOpen)
+		val panelHeight = frame.contentHeight() - 3 * STEP
+		options.begin(frame.sidebar)
+		if (showStock) {
+			review?.stock(options)
+		} else {
+			if (state.area.isNotEmpty()) {
+				options.row(terminal("scope", state.area.size)) {
+					state.area.clear()
+					changed()
+				}.style.tooltips(terminal("whole"))
+			}
+			if (order.size > 1) {
+				options.step(displayName(name), { switch(-1) }, { switch(1) }, true, true)
+				val required = !demolish && state.included.any { name in definition.getRequiredStructures(it) }
+				val locked = name in state.included && (state.included.size == 1 || required)
+				if (locked) {
+					options.caption(text("required"))
+				} else {
+					options.toggle(text("selected"), name in state.included) {
+						if (!state.selectedStructures.remove(name)) state.selectedStructures.add(name)
+						changed()
+					}
+				}
+			}
+			if (!demolish) {
+				if (state.hatches.isNotEmpty()) {
+					options.row(terminal("hatch_reset", state.hatches.size)) {
+						state.hatches.clear()
+						changed()
+					}
+				}
+				for ((key, values) in state.gradeOptions.getValue(name)) {
+					val chosen = structure.tierChoices.getValue(key)
+					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
+					val block = BuiltInRegistries.BLOCK.get(chosen)
+					val count = review?.count(block) ?: 0
+					val heading = if (count > 0) category.copy().append(" × $count") else category
+					options.caption(heading)
+					lateinit var button: GTButtonElement
+					button = options.row(block.name) {
+						view.openActions(button, heading) { menu -> choices(menu, key, values, chosen) }
+					}
+					button.layout.paddingLeft(STEP.toFloat())
+					val icon = GTImageElement(1, 1, ROW - 2, ROW - 2, ItemStackTexture(block.asItem().defaultInstance))
+					icon.setAllowHitTest(false)
+					button.addChild(icon)
+					button.style.tooltips(heading, block.name)
+				}
+			}
+			if (demolish || state.replaceMode) review?.showGroups(options, state, ::changed)
+			options.parameters(
+				pattern,
+				structure.repetitions.toIntArray(),
+				structure.choices,
+				pending,
+				{ dimension, value -> pending.put(dimension.axis, value) },
+				{ key, value ->
+					state.choices[key] = value
+					layoutChanged()
+				},
+				{
+					confirm = 0
+					editTicks = 5
+					updateAction()
+				},
+			)
+			if (definition.isAllowFlip) options.toggle(text("flip_name"), state.flipMode, ::flip)
+			if (GTPM.MODS.AE2.isLoaded) {
+				options.toggle(terminal("me"), state.wireless) {
+					state.wireless = !state.wireless
+					changed()
+				}
+			}
+			if (!demolish) {
+				options.casings(state.noHatchMode, ::casings)
+				if (state.area.isEmpty()) options.row(terminal("preset"), ::savePlan).style.tooltips(terminal("saved"))
+				review?.stock(options, panelHeight)
+			}
+		}
+		options.finish(frame.sideX(), frame.top() + STEP, panelHeight)
+		options.interactive(state.preview != null)
+		updateAction()
+	}
+
+	private fun choices(menu: PreviewMenu, key: String, values: ObjectList<ResourceLocation>, current: ResourceLocation) {
+		for (id in values) {
+			val name = BuiltInRegistries.BLOCK.get(id).name
+			val favorite = state.favorites[key] == id
+			menu.choice(name, id, id == current, favorite, terminal(if (favorite) "unfavorite" else "favorite"), {
+				if (favorite) state.favorites.remove(key) else state.favorites[key] = id
+			}) {
+				state.tierChoices[key] = id
+				changed()
+			}
+		}
+	}
+
+	private fun switch(delta: Int) {
+		index = Math.floorMod(index + delta, order.size)
+		options.verticalScroller.setNormalizedValue(0f)
+		confirm = 0
+		rebuild()
+	}
+
+	private fun layoutChanged() {
+		state.area.clear()
+		state.hatches.clear()
+		state.retained.clear()
+		changed()
+	}
+
+	private fun changed() {
+		confirm = 0
+		state.initialize(definition)
+		state.settingsRevision++
+		rebuild()
+	}
+
+	private fun savePlan() {
+		if (ready) state.rpcToServer("savePlan", state.settingsRevision)
+	}
+
+	private fun execute() {
+		if (!ready || !worldBound) return
+		if (demolish && confirm == 0) {
+			confirm = 60
+		} else {
+			confirm = 0
+			state.rpcToServer("execute", checkNotNull(review).plan.fingerprint.toULong(16).toLong())
+		}
+		updateAction()
+	}
+
+	private fun updateAction() {
+		val report = review
+		val caption = when {
+			confirm > 0 -> "confirm"
+			demolish -> "dismantle"
+			state.replaceMode -> "replace_now"
+			else -> "build_now"
+		}
+		val hint = when {
+			confirm > 0 -> "confirm_hint"
+			demolish -> "demolish_hint"
+			state.replaceMode -> "replace_hint"
+			else -> "build_hint"
+		}
+		run.setText(terminal(caption))
+		run.style.tooltips(terminal(hint))
+		val enabled = ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
+		primary(run, demolish, enabled)
+		project.setActive(ready && name in state.included)
+		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
+		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
+			?: state.firstProblem?.takeIf { report?.missing == 0L }
+			?: report?.summary(demolish) ?: Component.literal("…")
+		feedback.setValue(message)
+		feedback.setTextColor(if (state.firstProblem != null || (report != null && report.missing > 0)) danger() else ink())
+		feedback.style.tooltips(message, state.firstProblem ?: terminal(hint))
+	}
+
+	private val worldBound: Boolean
+		get() = Minecraft.getInstance().level?.let { MetaMachine.getMachine(it, state.position) } is MultiblockControllerMachine
+
+	override fun screenTick() {
+		super.screenTick()
+		if (definition.isRenderWorldPreview) updateProjection()
+		if (confirm > 0 && --confirm == 0) updateAction()
+		if (editTicks > 0 && !options.hasError() && --editTicks == 0) {
+			state.dimensions.putAll(pending)
+			pending.clear()
+			layoutChanged()
+		}
+		val plan = state.preview ?: return
+		if (editTicks == 0 && !options.editing() && (state.refreshUI || plan.fingerprint != review?.plan?.fingerprint)) {
+			state.refreshUI = false
+			if (plan.fingerprint != review?.plan?.fingerprint) {
+				confirm = 0
+				review = TerminalReview(plan, state)
+				view.setPreview(plan)
+				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
+			}
+			rebuild()
+		}
+	}
+
+	companion object {
+		fun create(state: TerminalBehavior, definition: MultiblockMachineDefinition): UI {
+			val root = TerminalPage(state, definition)
+			return UI.of(root, root::resize)
+		}
+	}
+}
+
+/** Selects a registered structure before the terminal is attached to a world controller. */
+internal class TerminalDefinitionPage private constructor(private val state: TerminalBehavior) : UIElement() {
+	private val options = MultiblockOptions()
+
+	init {
+		style.backgroundTexture(GuiTextures.BACKGROUND)
+		val title = label(8, 7, 284, terminal("choose_definition"))
+		val hint = label(8, 20, 284, terminal("choose_definition_hint")).setFontSize(8f)
+		options.begin(292)
+		val definitions = ObjectArrayList<MultiblockMachineDefinition>().apply {
+			GTRegistries.MACHINES.stream().forEach { machine ->
+				(machine as? MultiblockMachineDefinition)?.let(::add)
+			}
+			sortBy { it.id.toString() }
+		}
+		if (definitions.isEmpty()) {
+			options.caption(terminal("no_definitions"))
+		} else {
+			definitions.forEach { definition ->
+				options.row(definition.block.name) { state.rpcToServer("selectDefinition", definition.id) }
+			}
+		}
+		options.finish(4, 34, 160)
+		addChildren(title, hint, options)
+	}
+
+	companion object {
+		fun create(state: TerminalBehavior): UI = UI.of(TerminalDefinitionPage(state))
+	}
+}

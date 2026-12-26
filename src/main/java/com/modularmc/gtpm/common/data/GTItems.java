@@ -3913,14 +3913,24 @@ public class GTItems {
     public static ItemEntry<Item> WIRELESS;
     public static ItemEntry<Item> CAMERA;
     @Trans(key = "item.gtpm.terminal.tooltip",
-           source = "Shift + R-Click on a controller to automatically build the multiblock",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "潜行右击多方块控制器以自动搭建此多方块结构"))
+           source = "Right-click a controller to link the terminal.",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右键多方块主机绑定终端。"))
     public static ItemEntry<ComponentItem> TERMINAL = REGISTRATE.item("terminal", ComponentItem::new)
+            .tips(ItemTooltips.TERMINAL)
             .localization(text -> text
                     .source("Terminal")
                     .translation(MinecraftLocale.ZH_CN, "终端"))
             .properties(p -> p.stacksTo(1))
             .onRegister(attach(new TerminalBehavior()))
+            .register();
+    public static final ItemEntry<ComponentItem> STRUCTURE_EXPORTER = REGISTRATE
+            .item("structure_exporter", ComponentItem::new)
+            .tips(ItemTooltips.STRUCTURE_EXPORTER)
+            .localization(text -> text.source("Structure Exporter")
+                    .translation(MinecraftLocale.ZH_CN, "结构导出器"))
+            .properties(p -> p.stacksTo(1))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/terminal")))
+            .onRegister(attach(new StructureExporterBehavior()))
             .register();
     public static ItemEntry<ComponentItem> MACHINE_MEMORY_CARD = REGISTRATE
             .item("machine_memory_card", ComponentItem::new)

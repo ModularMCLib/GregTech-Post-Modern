@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.item.ComponentItem;
 import com.modularmc.gtpm.api.item.armor.ArmorComponentItem;
 import com.modularmc.gtpm.api.item.component.IItemComponent;
 import com.modularmc.gtpm.api.item.component.IItemHUDProvider;
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
@@ -58,6 +59,7 @@ public class HudGuiOverlay implements LayeredDraw.Layer {
             renderHUDMetaArmor(mc.player.getItemBySlot(EquipmentSlot.FEET), guiGraphics);
             renderHUDMetaItem(mc.player.getItemInHand(InteractionHand.MAIN_HAND), guiGraphics);
             renderHUDMetaItem(mc.player.getItemInHand(InteractionHand.OFF_HAND), guiGraphics);
+            MultiblockInWorldRenderer.renderPlacementHud(guiGraphics);
         }
     }
 

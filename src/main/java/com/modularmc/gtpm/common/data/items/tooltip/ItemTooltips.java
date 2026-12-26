@@ -20,6 +20,18 @@ public final class ItemTooltips {
             .line(TipRole.FEATURE, text.line(lang -> lang.source("Scans blocks and machines for information.")
                     .translation(MinecraftLocale.ZH_CN, "扫描方块和机器以获取信息。"))));
 
+    public static final TipSpec TERMINAL = TipSpec.builder()
+            .lines(TipRole.RIGHT_CLICK, Component.translatable("item.gtpm.terminal.tooltip"),
+                    Component.translatable("gtpm.multiblock.autobuild.terminal.open"))
+            .build();
+
+    public static final TipSpec STRUCTURE_EXPORTER = TipSpec.builder()
+            .lines(TipRole.RIGHT_CLICK, Component.translatable("gtpm.multiblock.export.bind"),
+                    Component.translatable("gtpm.multiblock.export.open"))
+            .lines(TipRole.KEY, Component.translatable("gtpm.multiblock.export.corners"),
+                    Component.translatable("gtpm.multiblock.export.clear"))
+            .build();
+
     private static final TipSpec SOLAR_PANEL = REGISTRATE.tips("solar_panel", (tips, text) -> {
         var lore = text.template(lang -> lang.source("May the Sun be with you.")
                 .translation(MinecraftLocale.ZH_CN, "愿太阳与你同在。"));

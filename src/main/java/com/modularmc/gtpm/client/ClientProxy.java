@@ -16,7 +16,7 @@ import com.modularmc.gtpm.client.model.pipe.PipeModelLoader;
 import com.modularmc.gtpm.client.particle.GTParticleManager;
 import com.modularmc.gtpm.client.particle.HazardParticle;
 import com.modularmc.gtpm.client.particle.MufflerParticle;
-import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
 import com.modularmc.gtpm.client.renderer.block.LampItemRendererHelper;
 import com.modularmc.gtpm.client.renderer.block.MaterialBlockRenderer;
 import com.modularmc.gtpm.client.renderer.block.OreBlockRenderer;
@@ -87,7 +87,7 @@ public class ClientProxy {
             CommonEventListener.registerCapes(new RegisterGTCapesEvent());
         }
         initializeDynamicRenders();
-        StructurePatternRegistry.addReloadListener(MultiblockInWorldPreviewRenderer::cleanPreview);
+        StructurePatternRegistry.addReloadListener(MultiblockInWorldRenderer::cleanPreview);
         ModelEventHelper.initInternalAssetReloadListeners();
 
         NeoForge.EVENT_BUS.register(GTParticleManager.INSTANCE);
