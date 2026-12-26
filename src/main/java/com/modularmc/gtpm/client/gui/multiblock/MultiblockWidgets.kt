@@ -115,15 +115,22 @@ object MultiblockWidgets {
 		val control = action(x, y, width, name, click)
 		control.setButtonTexture(IGuiTexture.EMPTY)
 		control.textStyle(Consumer { style: TextElement.TextStyle -> style.textAlignHorizontal(Horizontal.LEFT) })
-		control.getLayout().paddingRight(26f)
+		val trackWidth = 24
+		val trackHeight = 14
+		val transparentTop = 4
+		val height = trackHeight - transparentTop
+		val inset = 1
+		val thumbSize = height - 2 * inset
+		control.getLayout().paddingRight((trackWidth + MultiblockLayout.GAP).toFloat())
 		control.getStyle().tooltips(text("toggle", name, text(if (enabled) "on" else "off")))
 		val track = UIElement()
-		UITemplate.setBounds(track, width - 24, 1, 24, 14)
+		// Center the visible track in the row. The atlas includes transparent rows above it.
+		UITemplate.setBounds(track, width - trackWidth, (MultiblockLayout.ROW - height) / 2 - transparentTop, trackWidth, trackHeight)
 		track.style.backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
 		track.setAllowHitTest(false)
 		val thumb = UIElement()
-		UITemplate.setBounds(thumb, if (enabled) 12 else 0, 0, 12, 14)
-		thumb.style.backgroundTexture(OreSprites.BTN_DEFAULT)
+		UITemplate.setBounds(thumb, if (enabled) trackWidth - thumbSize - inset else inset, transparentTop + inset, thumbSize, thumbSize)
+		thumb.style.backgroundTexture(if (enabled) OreSprites.BTN_PRESSED_SMALL else OreSprites.BTN_DEFAULT_SMALL)
 		thumb.setAllowHitTest(false)
 		track.addChild(thumb)
 		control.addChild(track)
