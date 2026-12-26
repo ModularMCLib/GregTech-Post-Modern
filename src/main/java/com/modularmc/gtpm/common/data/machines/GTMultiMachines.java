@@ -533,14 +533,16 @@ public class GTMultiMachines {
                    value = {
                            @Variant(id = "0",
                                     source = "Place machines inside to run cleanroom recipes.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "将机器放在内部运行超净间配方。")),
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "将机器放在内部运行超净间配方。")),
                            @Variant(id = "1",
                                     source = "Uses §f30 EU/t§7 when dirty, §f4 EU/t§7 when clean.",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                                 text = "清理污染时耗能为§f30EU/t§7，洁净状态耗能为§f4EU/t§7。")),
                            @Variant(id = "2",
                                     source = "Overclocking increases cleaning per cycle.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频可提升每个周期的清洁度。")),
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "超频可提升每个周期的清洁度。")),
                            @Variant(id = "3",
                                     source = "§bSize: §f5x5x5 to 15x15x15",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -571,7 +573,8 @@ public class GTMultiMachines {
                                                                 text = "通过墙壁上的§f机器外壳§7连通§aAE2网络§7。")),
                            @Variant(id = "hold_ctrl",
                                     source = "Hold CTRL to show additional Structure Information",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "按住CTRL以显示完整的结构信息")),
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "按住CTRL以显示完整的结构信息")),
                    })
     public static final MultiblockMachineDefinition CLEANROOM = REGISTRATE
             .multiblock("cleanroom", CleanroomMachine::new)
@@ -709,7 +712,8 @@ public class GTMultiMachines {
                                                                 text = "所有§f电容§r不需要保持同一电压等级。")),
                            @Variant(id = "2",
                                     source = "Allows up to §f%s Capacitor Layers§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最多容许§f%s层电容§r。")),
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "最多容许§f%s层电容§r。")),
                            @Variant(id = "3",
                                     source = "Loses energy equal to §f1%%§7 of total capacity every §f24 hours§7.",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
@@ -750,14 +754,16 @@ public class GTMultiMachines {
                                                                 text = "§c点火后§7将原木烧制成§a木炭§7。")),
                            @Variant(id = "1",
                                     source = "Right Click with fire-starting items to start.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "使用可点火的物品右击即可启动。")),
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "使用可点火的物品右击即可启动。")),
                            @Variant(id = "2",
                                     source = "Pyrolysis occurs in up to a §b9x4x9§7 space beneath.",
                                     translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                                                 text = "热解发生在下方至多§b9x4x9§7的空间内。")),
                            @Variant(id = "3",
                                     source = "Logs must be not be exposed to §eAir§7!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "原木不可暴露在§e空气§7中！")),
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                text = "原木不可暴露在§e空气§7中！")),
                    })
     public static final MultiblockMachineDefinition CHARCOAL_PILE_IGNITER = REGISTRATE
             .multiblock("charcoal_pile_igniter", CharcoalPileIgniterMachine::new)

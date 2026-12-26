@@ -749,7 +749,8 @@ public class MultiblockDisplayText {
                                                                     text = "§7有几根线烧焦了（§a剪线钳§7）")),
                                @Variant(id = "wrench",
                                         source = "§7Pipe is loose. (§aWrench§7)",
-                                        translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7管道松动了。（§a扳手§7）")),
+                                        translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                                                    text = "§7管道松动了。（§a扳手§7）")),
                        })
         private static final String MAINTENANCE_PROBLEM_PREFIX = "gtpm.multiblock.universal.problem.";
 
