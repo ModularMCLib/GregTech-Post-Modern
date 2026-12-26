@@ -2,6 +2,8 @@ package com.modularmc.gtpm.api.capability.recipe;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
+import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
+import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
@@ -195,7 +197,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
         element.setAttribute("legacy-allow-click-filled", "true");
         element.setAttribute("legacy-allow-click-drained", "true");
         element.setAttribute("fill-direction", "DOWN_TO_UP");
-        element.setAttribute("legacy-background", "border_texture:gtpm:textures/gui/base/fluid_slot.png");
+        element.setAttribute("legacy-background", GuiTextureMetadata.styleTexture(Sprite.FLUID_SLOT));
         return element;
     }
 

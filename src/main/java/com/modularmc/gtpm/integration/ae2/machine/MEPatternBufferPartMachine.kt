@@ -789,7 +789,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		val player = configuratorPanel.player
 
 		configuratorPanel.attachConfigurators(
-			ButtonConfigurator(GuiTextures.group(GuiTextures.BUTTON, GuiTextures.REFUND_OVERLAY)) {
+			ButtonConfigurator(GuiTextures.REFUND_OVERLAY) {
 				if (player.level().isClientSide()) {
 					rpcToServer("refundMEPatternBufferContents")
 				}

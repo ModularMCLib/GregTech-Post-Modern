@@ -89,6 +89,11 @@ public final class MachineUIStyles {
         return registry.current().appearance.textures[sprite.ordinal()];
     }
 
+    /** Returns the current client override for an XML recipe layer, or null to draw its source. */
+    public static @Nullable Texture recipeTexture(ResourceLocation source) {
+        return registry.current().appearance.recipeTextures.get(source);
+    }
+
     private Selection current() {
         var client = GTPMConfigHolder.INSTANCE.client;
         String style = client.uiStyle;
@@ -125,10 +130,12 @@ public final class MachineUIStyles {
         private final UIStyle style;
         private final UIPalette palette;
         private final Texture[] textures = new Texture[Sprite.values().length];
+        private final Map<ResourceLocation, Texture> recipeTextures;
 
         private Appearance(UIStyle style, UIPalette palette) {
             this.style = style;
             this.palette = palette;
+            recipeTextures = Map.copyOf(style.recipeTextures(palette));
             for (Sprite sprite : Sprite.values()) {
                 textures[sprite.ordinal()] = Objects.requireNonNull(style.texture(sprite, palette));
             }

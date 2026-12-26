@@ -4,10 +4,9 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
+import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
-import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
-import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 
 import it.unimi.dsi.fastutil.objects.Object2IntAVLTreeMap;
@@ -114,7 +113,8 @@ final class RecipeUIXmlTemplate {
     }
 
     private static DocumentBuilderFactory secureDocumentBuilderFactory() throws ParserConfigurationException {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        // Machine templates copy qualified attributes such as xsi:noNamespaceSchemaLocation with setAttributeNS.
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newNSInstance();
         factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
@@ -167,7 +167,7 @@ final class RecipeUIXmlTemplate {
                 IGuiTexture overlay = recipeUI.getSlotOverlays().get(slotOverlayKey(
                         output, capability == FluidRecipeCapability.CAP, slotIndex == capabilityCount - 1));
                 if (overlay != null) {
-                    slot.setAttribute("legacy-overlay", textureMetadata(overlay));
+                    slot.setAttribute("legacy-overlay", GuiTextureMetadata.encodeImageTexture(overlay));
                 }
                 group.appendChild(slot);
                 layoutIndex++;
@@ -188,33 +188,15 @@ final class RecipeUIXmlTemplate {
             case DOWN_TO_UP -> "DOWN_TO_UP";
             case LEFT_TO_RIGHT, ALWAYS_FULL -> "LEFT_TO_RIGHT";
         });
-        progress.setAttribute("legacy-empty-bar", textureMetadata(progressTexture.getEmptyBarArea()));
-        progress.setAttribute("legacy-filled-bar", textureMetadata(progressTexture.getFilledBarArea()));
+        progress.setAttribute("legacy-empty-bar",
+                GuiTextureMetadata.encodeImageTexture(progressTexture.getEmptyBarArea()));
+        progress.setAttribute("legacy-filled-bar",
+                GuiTextureMetadata.encodeImageTexture(progressTexture.getFilledBarArea()));
         return progress;
     }
 
     private static byte slotOverlayKey(boolean output, boolean fluid, boolean last) {
         return (byte) ((output ? 2 : 0) + (fluid ? 1 : 0) + (last ? 4 : 0));
-    }
-
-    private static String textureMetadata(IGuiTexture texture) {
-        if (texture == IGuiTexture.EMPTY) {
-            return "empty";
-        }
-        if (texture instanceof ResourceBorderTexture borderTexture) {
-            return "border_texture:" + borderTexture.imageLocation;
-        }
-        if (texture instanceof ResourceTexture resourceTexture) {
-            String metadata = "resource_texture:" + resourceTexture.imageLocation;
-            if (resourceTexture.offsetX == 0 && resourceTexture.offsetY == 0 &&
-                    resourceTexture.imageWidth == 1 && resourceTexture.imageHeight == 1) {
-                return metadata;
-            }
-            return metadata + "@" + resourceTexture.offsetX + "," + resourceTexture.offsetY + "," +
-                    resourceTexture.imageWidth + "," + resourceTexture.imageHeight;
-        }
-        GTPM.LOGGER.error("Unsupported recipe XML texture type {}", texture.getClass().getName());
-        throw new IllegalArgumentException("Unsupported recipe XML texture type: " + texture.getClass().getName());
     }
 
     private static String relativeStyle(int width, int height) {

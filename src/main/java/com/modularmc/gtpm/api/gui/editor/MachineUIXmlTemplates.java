@@ -1,6 +1,8 @@
 package com.modularmc.gtpm.api.gui.editor;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.GuiTextures;
+import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -66,10 +68,9 @@ public final class MachineUIXmlTemplates {
             batterySlot.setAttribute("draw-hover-tips", "true");
             batterySlot.setAttribute("can-put-items", "true");
             batterySlot.setAttribute("can-take-items", "true");
-            batterySlot.setAttribute("legacy-background",
-                    "border_texture:gtpm:textures/gui/base/slot.png");
+            batterySlot.setAttribute("legacy-background", GuiTextureMetadata.encodeImageTexture(GuiTextures.SLOT));
             batterySlot.setAttribute("legacy-overlay",
-                    "resource_texture:gtpm:textures/gui/overlay/charger_slot_overlay.png");
+                    GuiTextureMetadata.encodeImageTexture(GuiTextures.CHARGER_OVERLAY));
             root.appendChild(batterySlot);
             return serialize(machineDocument);
         } catch (RuntimeException e) {
@@ -103,23 +104,12 @@ public final class MachineUIXmlTemplates {
             energyBar.setAttribute("id", ENERGY_BAR_ID);
             energyBar.setAttribute("style", absoluteBounds(GENERATOR_ENERGY_BAR_X,
                     (height - GENERATOR_ENERGY_BAR_HEIGHT) / 2,
-                    GENERATOR_ENERGY_BAR_WIDTH, GENERATOR_ENERGY_BAR_HEIGHT) +
-                    " background: sprite(gtpm:textures/gui/progress_bar/progress_bar_boiler_empty_steel.png, " +
-                    "0, 0, 10, 54, 1, 1, 1, 1);");
+                    GENERATOR_ENERGY_BAR_WIDTH, GENERATOR_ENERGY_BAR_HEIGHT));
             energyBar.setAttribute("fill-direction", "DOWN_TO_UP");
-            energyBar.setAttribute("legacy-empty-bar", "empty");
+            energyBar.setAttribute("legacy-empty-bar",
+                    GuiTextureMetadata.encodeImageTexture(GuiTextures.PROGRESS_BAR_BOILER_EMPTY.get(true)));
             energyBar.setAttribute("legacy-filled-bar",
-                    "resource_texture:gtpm:textures/gui/progress_bar/progress_bar_boiler_heat.png");
-            Element localStyle = machineDocument.createElement("style");
-            // spotless:off
-            localStyle.setTextContent("""
-                    .__progress-bar_bar__ {
-                        background: sprite(gtpm:textures/gui/progress_bar/progress_bar_boiler_heat.png,
-                            0, 0, 10, 54, 1, 1, 1, 1);
-                    }
-                    """);
-            // spotless:on
-            energyBar.appendChild(localStyle);
+                    GuiTextureMetadata.encodeImageTexture(GuiTextures.PROGRESS_BAR_BOILER_HEAT));
             root.appendChild(energyBar);
             return serialize(machineDocument);
         } catch (RuntimeException e) {
