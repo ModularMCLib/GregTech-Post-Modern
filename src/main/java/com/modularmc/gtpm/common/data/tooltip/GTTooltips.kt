@@ -55,6 +55,72 @@ import net.neoforged.neoforge.fluids.SimpleFluidContent
 
 /** Tooltip definitions shared by item, block, and machine registrations. */
 object GTTooltips {
+	// Shared tooltip templates
+
+	@JvmField
+	val INPUT_VOLTAGE = universal("§aVoltage IN: §f%s EU/t (%s§f)", "§a输入电压：§f%s EU/t（%s§f）")
+
+	@JvmField
+	val OUTPUT_VOLTAGE = universal("§aVoltage OUT: §f%s EU/t (%s§f)", "§a输出电压：§f%s EU/t（%s§f）")
+
+	@JvmField
+	val INPUT_OUTPUT_VOLTAGE = universal("§aVoltage IN/OUT: §f%s EU/t (%s§f)", "§a输入/输出电压：§f%s EU/t（%s§f）")
+
+	@JvmField
+	val ENERGY_STORAGE_CAPACITY = universal("§cEnergy Capacity: §r%s EU", "§c能量缓存：§r%s EU")
+
+	@JvmField
+	val FLUID_STORAGE_CAPACITY = universal("§9Fluid Capacity: §f%s mB", "§9流体容量：§f%s mB")
+
+	@JvmField
+	val MULTI_TANK_CAPACITY = universal("§9Fluid Capacity: §f%s §7Tanks, §f%s mB §7each", "§9流体容量：§r共§f%s§7个流体槽，每个§f%s mB§7")
+
+	@JvmField
+	val FLUID_STORED = universal("§2Fluid Stored: §f%s, %s mB", "§2内部流体：%2\$s mB§f%1\$s")
+
+	@JvmField
+	val FLUID_TRANSFER_RATE = universal("§bTransfer Rate: §f%s mB/t", "§b传输速率：§f%s mB/t")
+
+	@JvmField
+	val PRODUCES_FLUID = universal("§eProduces: §f%s mB/t", "§e产出速率：§f%s mB/t")
+
+	@JvmField
+	val ITEM_STORAGE_CAPACITY = universal("§6Item Slots: §f%s", "§6物品槽位数量：§f%s")
+
+	private val TOTAL_ITEM_STORAGE = universal("§6Item Capacity: §f%s items", "§6物品容量：§f%s物品")
+
+	@JvmField
+	val ITEM_STORED = universal("§dItem Stored: §f%s, %s items", "§d内部物品：§f%2\$s个%1\$s")
+
+	@JvmField
+	val ITEM_TRANSFER_RATE = universal("§bTransfer Rate: §f%s items/s", "§b传输速率：§f%s物品/s")
+
+	@JvmField
+	val STACK_TRANSFER_RATE = universal("§bTransfer Rate: §f%s stacks/s", "§b传输速率：§f%s组/s")
+
+	@JvmField
+	val WORKING_AREA = universal("§bWorking Area: §f%sx%s", "§b工作范围：§f%sx%s")
+
+	@JvmField
+	val WORKING_AREA_CHUNKS = universal("§bWorking Area: §f%sx%s Chunks", "§b工作范围：§f%sx%s 区块")
+
+	init {
+		if (GTPM.isDataGen()) {
+			universal("§eAmperage IN: §f%sA", "§e输入电流：§f%sA")
+			universal("§eAmperage IN/OUT: §f%sA", "§e输入/输出电流：§f%sA")
+			universal("§eBase Production: §f%s mB/t", "§e基础产出速率：§f%s mB/t")
+			universal("§4§lWARNING:§r§4 DEPRECATED. WILL BE REMOVED IN A FUTURE VERSION.§r", "§4§l警告：§r§4已弃用。将在未来版本中移除。§r")
+			universal("§aMax Voltage IN: §f%s (%s§f)", "§a最大输入电压：§f%s（%s§f）")
+			universal("§aMax Voltage IN/OUT: §f%s EU/t (%s§f)", "§a最大输入/输出电压：§f%s EU/t（%s§f）")
+			universal("§aMax Voltage OUT: §f%s (%s§f)", "§a最大输出电压：§f%s（%s§f）")
+			universal("§dMax Parallel: §f%s", "§d最大并行：§f%s")
+			universal("§4Requires Redstone power", "§4需要红石信号")
+			universal("Uses §f%s EU/operation", "每次工作时消耗§f%s EU§7")
+			universal("Uses §f%s EU/s §7while working", "工作时消耗§f%s EU/s§7")
+			universal("§bMax Working Area: §f%sx%s Chunks", "§b最大工作范围：§f%sx%s 区块")
+		}
+	}
+
 	// Blocks
 
 	@JvmField
@@ -135,7 +201,7 @@ object GTTooltips {
 	val INFINITE_WATER: TipSpec = REGISTRATE.tips("infinite_water_cover") { tips, text ->
 		tips
 			.line(TipRole.FEATURE, text.localized("§7Fills attached containers with §9Water§7 as §fCover§7.", "§7作§f覆盖板§7时为所附着的容器供§9水§7。"))
-			.line(TipRole.STAT, Component.translatable("$UNIVERSAL_TOOLTIP_PREFIX.produces_fluid", 16000 / 20))
+			.line(TipRole.STAT, PRODUCES_FLUID.component(16000 / 20))
 	}
 
 	private val PROTECTION_DESCRIPTION_KEY = localizedKey("gtpm.hazard_trigger.protection.description", "Protects from:", "免受：")
@@ -166,29 +232,20 @@ object GTTooltips {
 	fun robotArm(tier: Int): TipSpec = itemTransfer(ROBOT_ARM, tier)
 
 	private fun fluidTransfer(feature: TipSpec, tier: Int): TipSpec = TipSpec.builder().include(feature)
-		.line(
-			TipRole.STAT,
-			Component.translatable(
-				"$UNIVERSAL_TOOLTIP_PREFIX.fluid_transfer_rate",
-				NumberUtils.formatGrouped(PumpCover.PUMP_SCALING.applyAsInt(tier).toLong()),
-			),
-		)
+		.line(TipRole.STAT, FLUID_TRANSFER_RATE.component(NumberUtils.formatGrouped(PumpCover.PUMP_SCALING.applyAsInt(tier).toLong())))
 		.build()
 
 	private fun itemTransfer(feature: TipSpec, tier: Int): TipSpec {
 		val items = ConveyorCover.CONVEYOR_SCALING.applyAsInt(tier)
 		val transfer = if (items >= 64 && items % 64 == 0) {
-			Component.translatable(
-				"$UNIVERSAL_TOOLTIP_PREFIX.item_transfer_rate_stacks",
-				items / 64,
-			)
+			STACK_TRANSFER_RATE.component(items / 64)
 		} else {
-			Component.translatable("$UNIVERSAL_TOOLTIP_PREFIX.item_transfer_rate", items)
+			ITEM_TRANSFER_RATE.component(items)
 		}
 		return TipSpec.builder().include(feature).line(TipRole.STAT, transfer).build()
 	}
 
-	private fun voltageOut(voltage: Long, tier: Int): Component = Component.translatable("$UNIVERSAL_TOOLTIP_PREFIX.voltage_out", voltage, GTValues.VNF[tier])
+	private fun voltageOut(voltage: Long, tier: Int): Component = OUTPUT_VOLTAGE.component(voltage, GTValues.VNF[tier])
 
 	private fun protection(effect: String): TipSpec = TipSpec.builder()
 		.group(
@@ -198,46 +255,6 @@ object GTTooltips {
 		.build()
 
 	// Machines
-
-	private const val UNIVERSAL_TOOLTIP_PREFIX = "gtpm.universal.tooltip"
-
-	init {
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.amperage_in", "§eAmperage IN: §f%sA", "§e输入电流：§f%sA")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.amperage_in_out", "§eAmperage IN/OUT: §f%sA", "§e输入/输出电流：§f%sA")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.base_production_fluid", "§eBase Production: §f%s mB/t", "§e基础产出速率：§f%s mB/t")
-		localizedKey(
-			"$UNIVERSAL_TOOLTIP_PREFIX.deprecated",
-			"§4§lWARNING:§r§4 DEPRECATED. WILL BE REMOVED IN A FUTURE VERSION.§r",
-			"§4§l警告：§r§4已弃用。将在未来版本中移除。§r",
-		)
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.energy_storage_capacity", "§cEnergy Capacity: §r%s EU", "§c能量缓存：§r%s EU")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.fluid_storage_capacity", "§9Fluid Capacity: §f%s mB", "§9流体容量：§f%s mB")
-		localizedKey(
-			"$UNIVERSAL_TOOLTIP_PREFIX.fluid_storage_capacity_mult",
-			"§9Fluid Capacity: §f%s §7Tanks, §f%s mB §7each",
-			"§9流体容量：§r共§f%s§7个流体槽，每个§f%s mB§7",
-		)
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.fluid_stored", "§2Fluid Stored: §f%s, %s mB", "§2内部流体：%2\$s mB§f%1\$s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.fluid_transfer_rate", "§bTransfer Rate: §f%s mB/t", "§b传输速率：§f%s mB/t")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_storage_capacity", "§6Item Slots: §f%s", "§6物品槽位数量：§f%s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_stored", "§dItem Stored: §f%s, %s items", "§d内部物品：§f%2\$s个%1\$s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_transfer_rate", "§bTransfer Rate: §f%s items/s", "§b传输速率：§f%s物品/s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_transfer_rate_stacks", "§bTransfer Rate: §f%s stacks/s", "§b传输速率：§f%s组/s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.max_voltage_in", "§aMax Voltage IN: §f%s (%s§f)", "§a最大输入电压：§f%s（%s§f）")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.max_voltage_in_out", "§aMax Voltage IN/OUT: §f%s EU/t (%s§f)", "§a最大输入/输出电压：§f%s EU/t（%s§f）")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.max_voltage_out", "§aMax Voltage OUT: §f%s (%s§f)", "§a最大输出电压：§f%s（%s§f）")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.parallel", "§dMax Parallel: §f%s", "§d最大并行：§f%s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.produces_fluid", "§eProduces: §f%s mB/t", "§e产出速率：§f%s mB/t")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.requires_redstone", "§4Requires Redstone power", "§4需要红石信号")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.uses_per_op", "Uses §f%s EU/operation", "每次工作时消耗§f%s EU§7")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.uses_per_second", "Uses §f%s EU/s §7while working", "工作时消耗§f%s EU/s§7")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.voltage_in", "§aVoltage IN: §f%s EU/t (%s§f)", "§a输入电压：§f%s EU/t（%s§f）")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.voltage_in_out", "§aVoltage IN/OUT: §f%s EU/t (%s§f)", "§a输入/输出电压：§f%s EU/t（%s§f）")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.voltage_out", "§aVoltage OUT: §f%s EU/t (%s§f)", "§a输出电压：§f%s EU/t（%s§f）")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.working_area", "§bWorking Area: §f%sx%s", "§b工作范围：§f%sx%s")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.working_area_chunks", "§bWorking Area: §f%sx%s Chunks", "§b工作范围：§f%sx%s 区块")
-		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.working_area_chunks_max", "§bMax Working Area: §f%sx%s Chunks", "§b最大工作范围：§f%sx%s 区块")
-	}
 
 	private val EXACTLY_ONE_ENERGY_HATCH = localizedKey(
 		"gtpm.multiblock.exact_hatch_1.tooltip",
@@ -757,13 +774,7 @@ object GTTooltips {
 	fun tank(capacity: Long): TipSpec {
 		return TipSpec.builder()
 			.line(TipSlot.SUMMARY, TipRole.LORE, Component.translatable(QUANTUM_TANK_TOOLTIP_KEY))
-			.line(
-				TipRole.STAT,
-				Component.translatable(
-					"$UNIVERSAL_TOOLTIP_PREFIX.fluid_storage_capacity",
-					NumberUtils.formatGrouped(capacity),
-				),
-			)
+			.line(TipRole.STAT, FLUID_STORAGE_CAPACITY.component(NumberUtils.formatGrouped(capacity)))
 			.dynamic { context, lines ->
 				val fluid: FluidStack
 				var amount: Long
@@ -791,11 +802,7 @@ object GTTooltips {
 				}
 				if (fluid.isEmpty) return@dynamic
 				if (amount == 0L) amount = fluid.amount.toLong()
-				val text: Component = Component.translatable(
-					"$UNIVERSAL_TOOLTIP_PREFIX.fluid_stored",
-					fluid.hoverName,
-					NumberUtils.formatGrouped(amount),
-				)
+				val text = FLUID_STORED.component(fluid.hoverName, NumberUtils.formatGrouped(amount))
 				lines.add(
 					TipLine(
 						text,
@@ -808,8 +815,6 @@ object GTTooltips {
 	}
 
 	private val QUANTUM_CHEST_TOOLTIP_KEY = localizedKey("gtpm.machine.quantum_chest.tooltip", "§7Better than Storage Drawers", "§7比储物抽屉好")
-
-	private val TOTAL_ITEM_STORAGE_KEY = localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_storage_total", "§6Item Capacity: §f%s items", "§6物品容量：§f%s物品")
 
 	@JvmStatic
 	fun chest(capacity: Long): TipSpec = TipSpec.builder()
@@ -826,18 +831,11 @@ object GTTooltips {
 				item = if (storage == null) ItemStack.EMPTY else storage.stored
 				amount = if (storage == null) 0 else storage.amount
 			}
-			val capacityText: Component = Component.translatable(
-				TOTAL_ITEM_STORAGE_KEY,
-				NumberUtils.formatGrouped(capacity),
-			)
+			val capacityText = TOTAL_ITEM_STORAGE.component(NumberUtils.formatGrouped(capacity))
 			var meterText = capacityText
 			if (!item.isEmpty) {
 				lines.add(TipLine(capacityText, TipRole.STAT))
-				meterText = Component.translatable(
-					"$UNIVERSAL_TOOLTIP_PREFIX.item_stored",
-					item.hoverName,
-					NumberUtils.formatGrouped(amount),
-				)
+				meterText = ITEM_STORED.component(item.hoverName, NumberUtils.formatGrouped(amount))
 			}
 			lines.add(
 				TipLine(
@@ -1585,6 +1583,11 @@ object GTTooltips {
 		localizedKey("gtpm.machine.workbench.tab.container", "Container", "存储")
 		localizedKey("gtpm.machine.workbench.storage_note.0", "(Available items from connected", "（相邻的物品容器中")
 		localizedKey("gtpm.machine.workbench.storage_note.1", "inventories usable for crafting)", "可参与合成的物品）")
+	}
+
+	private fun universal(source: String, chinese: String): TipSpec.Template {
+		val key = "${REGISTRATE.modid}.universal.tooltip.${source.hashCode()}"
+		return TipSpec.Template(localizedKey(key, source, chinese))
 	}
 
 	private fun localizedKey(key: String, source: String, chinese: String): String {

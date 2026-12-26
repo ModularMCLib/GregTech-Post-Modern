@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
 import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.common.blockentity.ItemPipeBlockEntity;
 import com.modularmc.gtpm.common.data.GTBlockEntities;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.pipelike.item.ItemPipeType;
 import com.modularmc.gtpm.common.pipelike.item.LevelItemPipeNet;
 
@@ -93,11 +94,9 @@ public class ItemPipeBlock extends MaterialPipeBlock<ItemPipeType, ItemPipePrope
         ItemPipeProperties properties = createProperties(defaultBlockState(), stack);
 
         if (properties.getTransferRate() % 1 != 0) {
-            tooltip.add(Component.translatable("gtpm.universal.tooltip.item_transfer_rate",
-                    (int) ((properties.getTransferRate() * 64) + 0.5)));
+            tooltip.add(GTTooltips.ITEM_TRANSFER_RATE.component((int) ((properties.getTransferRate() * 64) + 0.5)));
         } else {
-            tooltip.add(Component.translatable("gtpm.universal.tooltip.item_transfer_rate_stacks",
-                    (int) properties.getTransferRate()));
+            tooltip.add(GTTooltips.STACK_TRANSFER_RATE.component((int) properties.getTransferRate()));
         }
 
         tooltip.add(Component.translatable("gtpm.item_pipe.priority", properties.getPriority()));

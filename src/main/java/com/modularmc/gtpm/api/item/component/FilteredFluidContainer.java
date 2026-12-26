@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.item.component;
 
 import com.modularmc.gtpm.api.misc.forge.FilteredFluidHandlerItemStack;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 
@@ -33,8 +34,8 @@ public class FilteredFluidContainer implements IItemComponent, IComponentCapabil
                                 TooltipFlag isAdvanced) {
         FluidStack tank = FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
         if (!tank.isEmpty()) {
-            tooltipComponents.add(Component.translatable("gtpm.universal.tooltip.fluid_stored",
-                    tank.getHoverName(), NumberUtils.formatGrouped(tank.getAmount())));
+            tooltipComponents.add(GTTooltips.FLUID_STORED.component(tank.getHoverName(),
+                    NumberUtils.formatGrouped(tank.getAmount())));
         }
     }
 

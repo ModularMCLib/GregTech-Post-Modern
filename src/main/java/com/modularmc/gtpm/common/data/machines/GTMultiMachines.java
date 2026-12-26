@@ -523,7 +523,7 @@ public class GTMultiMachines {
                     .tips(GTTooltips.largeMiner(tier))
                     .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.fluid_usage", 8 - (tier - 5),
                             DrillingFluid.getLocalizedName())
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area_chunks", 2 * tier - 5, 2 * tier - 5)
+                    .tip(TipRole.STAT, GTTooltips.WORKING_AREA_CHUNKS.component(2 * tier - 5, 2 * tier - 5))
                     .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY, GTValues.VNF[tier],
                             GTValues.VNF[tier + 1])
                     .register(),

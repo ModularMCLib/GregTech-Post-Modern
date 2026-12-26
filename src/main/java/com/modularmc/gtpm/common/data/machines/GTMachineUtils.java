@@ -471,11 +471,9 @@ public class GTMachineUtils {
                                 .translation(MinecraftLocale.ZH_CN,
                                         "%sx%s电池箱（%s§r）".formatted(batterySlotSize, VOLTAGE_NAMES_ZH[tier],
                                                 VNF[tier])))
-                        .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity",
-                                batterySlotSize)
-                        .tip(TipRole.STAT, "gtpm.universal.tooltip.voltage_in_out",
-                                NumberUtils.formatGrouped(GTValues.V[tier]),
-                                GTValues.VNF[tier])
+                        .tip(TipRole.STAT, GTTooltips.ITEM_STORAGE_CAPACITY.component(batterySlotSize))
+                        .tip(TipRole.STAT, GTTooltips.INPUT_OUTPUT_VOLTAGE.component(
+                                NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier]))
                         .tip(TipRole.STAT, AMPERAGE_INPUT_LIMIT_KEY,
                                 batterySlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_NORMAL)
                         .tip(TipRole.STAT, AMPERAGE_OUTPUT_LIMIT_KEY, batterySlotSize)
@@ -502,10 +500,9 @@ public class GTMachineUtils {
                                 .translation(MinecraftLocale.ZH_CN,
                                         "%sx%s闪聚充电箱（%s§r）".formatted(itemSlotSize, VOLTAGE_NAMES_ZH[tier],
                                                 VNF[tier])))
-                        .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity", itemSlotSize)
-                        .tip(TipRole.STAT, "gtpm.universal.tooltip.voltage_in_out",
-                                NumberUtils.formatGrouped(GTValues.V[tier]),
-                                GTValues.VNF[tier])
+                        .tip(TipRole.STAT, GTTooltips.ITEM_STORAGE_CAPACITY.component(itemSlotSize))
+                        .tip(TipRole.STAT, GTTooltips.INPUT_OUTPUT_VOLTAGE.component(
+                                NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier]))
                         .tip(TipRole.STAT, AMPERAGE_INPUT_LIMIT_KEY,
                                 itemSlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER)
                         .register(),
@@ -611,7 +608,7 @@ public class GTMachineUtils {
 
         return registrate.machine(material.getName() + "_crate", holder -> new CrateMachine(holder, material, capacity))
                 .rotationState(RotationState.NONE)
-                .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity", capacity)
+                .tip(TipRole.STAT, GTTooltips.ITEM_STORAGE_CAPACITY.component(capacity))
                 .modelProperty(GTMachineModelProperties.IS_TAPED, false)
                 .model(GTMachineModels.createCrateModel(wooden))
                 .paintingColor(wooden ? 0xFFFFFF : material.getMaterialRGB())
@@ -774,8 +771,7 @@ public class GTMachineUtils {
                                                          Supplier<Block> casing, @Nullable PropertyFluidFilter filter) {
         var builder = registrate.multiblock(name, holder -> new MultiblockTankMachine(holder, capacity, filter))
                 .tip(TipRole.FEATURE, MULTIBLOCK_TANK_TOOLTIP_KEY)
-                .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity",
-                        NumberUtils.formatGrouped(capacity));
+                .tip(TipRole.STAT, GTTooltips.FLUID_STORAGE_CAPACITY.component(NumberUtils.formatGrouped(capacity)));
         if (filter != null) {
             builder.tip(TipRole.STAT, FLUID_MAX_TEMPERATURE_KEY,
                     FormattingUtil.formatTemperature(filter.getMaxFluidTemperature()));
@@ -1049,10 +1045,10 @@ public class GTMachineUtils {
 
     public static TipSpec auxiliaryPower(int tier) {
         return TipSpec.builder()
-                .line(TipSlot.FEATURES, TipRole.STAT, Component.translatable("gtpm.universal.tooltip.voltage_in",
+                .line(TipSlot.FEATURES, TipRole.STAT, GTTooltips.INPUT_VOLTAGE.component(
                         NumberUtils.formatGrouped(V[tier]), VNF[tier]))
                 .line(TipSlot.FEATURES, TipRole.STAT,
-                        Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
+                        GTTooltips.ENERGY_STORAGE_CAPACITY.component(
                                 NumberUtils.formatGrouped(V[tier] * 64L)).withStyle(ChatFormatting.WHITE))
                 .build();
     }
@@ -1087,14 +1083,14 @@ public class GTMachineUtils {
     public static TipSpec workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,
                                          long tankCapacity, boolean input) {
         var tips = TipSpec.builder()
-                .line(TipRole.STAT, Component.translatable(input ? "gtpm.universal.tooltip.voltage_in" :
-                        "gtpm.universal.tooltip.voltage_out", NumberUtils.formatGrouped(voltage), GTValues.VNF[tier])
+                .line(TipRole.STAT, (input ? GTTooltips.INPUT_VOLTAGE : GTTooltips.OUTPUT_VOLTAGE)
+                        .component(NumberUtils.formatGrouped(voltage), GTValues.VNF[tier])
                         .withStyle(ChatFormatting.WHITE));
         if (!input) {
             tips.line(TipRole.STAT, Component.translatable(GENERATOR_OUTPUT_CURRENT_KEY,
                     TipSpec.value(TieredEnergyMachine.DEFAULT_AMPERAGE + " A")));
         }
-        tips.line(TipRole.STAT, Component.translatable("gtpm.universal.tooltip.energy_storage_capacity",
+        tips.line(TipRole.STAT, GTTooltips.ENERGY_STORAGE_CAPACITY.component(
                 NumberUtils.formatGrouped(energyCapacity)).withStyle(ChatFormatting.WHITE));
         if (recipeType.getMaxInputs(FluidRecipeCapability.CAP) > 0 ||
                 recipeType.getMaxOutputs(FluidRecipeCapability.CAP) > 0) {

@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.tooltip.TipLine;
 import com.modularmc.gtpm.api.tooltip.TipMeter;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.client.TooltipsHandler;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
@@ -74,12 +75,11 @@ public class ThermalFluidStats implements IItemComponent, IComponentCapability, 
                                 TooltipFlag isAdvanced) {
         FluidUtil.getFluidContained(stack).ifPresentOrElse(tank -> {
             tooltipComponents.add(new TipLine(
-                    Component.translatable("gtpm.universal.tooltip.fluid_stored", tank.getHoverName(),
-                            tank.getAmount()),
+                    GTTooltips.FLUID_STORED.component(tank.getHoverName(), tank.getAmount()),
                     TipRole.STAT, TipMeter.of(tank.getAmount(), capacity, TipMeter.FLUID_START, TipMeter.FLUID_END)));
             TooltipsHandler.appendFluidTooltips(tank, tooltipComponents::add, isAdvanced, context);
         }, () -> {
-            tooltipComponents.add(new TipLine(Component.translatable("gtpm.universal.tooltip.fluid_storage_capacity",
+            tooltipComponents.add(new TipLine(GTTooltips.FLUID_STORAGE_CAPACITY.component(
                     NumberUtils.formatGrouped(capacity)), TipRole.STAT,
                     TipMeter.of(0, capacity, TipMeter.FLUID_START, TipMeter.FLUID_END)));
         });

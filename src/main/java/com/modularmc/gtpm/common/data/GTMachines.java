@@ -96,10 +96,10 @@ public class GTMachines {
                     .recipeType(STEAM_BOILER_RECIPES)
                     .recipeModifier(SteamBoilerMachine::recipeModifier)
                     .workableSteamHullModel(pressure, GTPM.id("block/generators/boiler/coal"))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.produces_fluid",
+                    .tip(TipRole.STAT, GTTooltips.PRODUCES_FLUID.component(
                             (pressure ? GTPMConfigHolder.INSTANCE.machines.smallBoilers.hpSolidBoilerBaseOutput :
                                     GTPMConfigHolder.INSTANCE.machines.smallBoilers.solidBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000)
+                                    FluidType.BUCKET_VOLUME / 20000))
                     .register());
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_LIQUID_BOILER = registerSteamMachines(
@@ -109,10 +109,10 @@ public class GTMachines {
                     .recipeType(STEAM_BOILER_RECIPES)
                     .recipeModifier(SteamBoilerMachine::recipeModifier)
                     .workableSteamHullModel(pressure, GTPM.id("block/generators/boiler/lava"))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.produces_fluid",
+                    .tip(TipRole.STAT, GTTooltips.PRODUCES_FLUID.component(
                             (pressure ? GTPMConfigHolder.INSTANCE.machines.smallBoilers.hpLiquidBoilerBaseOutput :
                                     GTPMConfigHolder.INSTANCE.machines.smallBoilers.liquidBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000)
+                                    FluidType.BUCKET_VOLUME / 20000))
                     .register());
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_SOLAR_BOILER = registerSteamMachines(
@@ -122,10 +122,10 @@ public class GTMachines {
                     .recipeType(STEAM_BOILER_RECIPES)
                     .recipeModifier(SteamBoilerMachine::recipeModifier)
                     .workableSteamHullModel(pressure, GTPM.id("block/generators/boiler/solar"))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.produces_fluid",
+                    .tip(TipRole.STAT, GTTooltips.PRODUCES_FLUID.component(
                             (pressure ? GTPMConfigHolder.INSTANCE.machines.smallBoilers.hpSolarBoilerBaseOutput :
                                     GTPMConfigHolder.INSTANCE.machines.smallBoilers.solarBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000)
+                                    FluidType.BUCKET_VOLUME / 20000))
                     .register());
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_EXTRACTOR = registerSimpleSteamMachines(
@@ -169,8 +169,8 @@ public class GTMachines {
                             Component.translatable(STEAM_USES_PER_TICK_KEY, isHP ? 32 : 16)
                                     .append(", ")
                                     .append(Component.translatable(MINER_PER_BLOCK_KEY, isHP ? 12 : 14)))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area",
-                            IMiner.getWorkingArea(isHP ? 6 : 4), IMiner.getWorkingArea(isHP ? 6 : 4))
+                    .tip(TipRole.STAT, GTTooltips.WORKING_AREA.component(
+                            IMiner.getWorkingArea(isHP ? 6 : 4), IMiner.getWorkingArea(isHP ? 6 : 4)))
                     .modelProperty(GTMachineModelProperties.VENT_DIRECTION, RelativeDirection.UP)
                     .workableSteamHullModel(isHP, isHP ?
                             GTPM.id("block/machines/high_pressure_steam_miner") :
@@ -621,10 +621,10 @@ public class GTMachines {
                             .translation(MinecraftLocale.ZH_CN, VLVH_ZH[tier] + "泵" + VLVT_ZH[tier]))
                     .tip(TipRole.LORE, "gtpm.machine.pump.tooltip")
                     .tips(auxiliaryPower(tier))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity",
-                            NumberUtils.formatGrouped(16 * FluidType.BUCKET_VOLUME * Math.max(1, tier)))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area", PumpMachine.getMaxPumpRadius(tier) * 2,
-                            PumpMachine.getMaxPumpRadius(tier) * 2)
+                    .tip(TipRole.STAT, GTTooltips.FLUID_STORAGE_CAPACITY.component(
+                            NumberUtils.formatGrouped(16 * FluidType.BUCKET_VOLUME * Math.max(1, tier))))
+                    .tip(TipRole.STAT, GTTooltips.WORKING_AREA.component(
+                            PumpMachine.getMaxPumpRadius(tier) * 2, PumpMachine.getMaxPumpRadius(tier) * 2))
                     .register(),
             LV, MV, HV, EV);
 
@@ -801,10 +801,9 @@ public class GTMachines {
                     .model(createSingleOverlayTieredHullMachineModel(GTPM.id("block/overlay/machine/overlay_buffer"),
                             GTPM.id("block/overlay/machine/overlay_buffer_emissive")))
                     .tip(TipRole.FEATURE, "gtpm.machine.buffer.tooltip")
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.item_storage_capacity",
-                            BufferMachine.getInventorySize(tier))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.fluid_storage_capacity_mult",
-                            BufferMachine.getTankSize(tier), NumberUtils.formatGrouped(BufferMachine.TANK_SIZE))
+                    .tip(TipRole.STAT, GTTooltips.ITEM_STORAGE_CAPACITY.component(BufferMachine.getInventorySize(tier)))
+                    .tip(TipRole.STAT, GTTooltips.MULTI_TANK_CAPACITY.component(
+                            BufferMachine.getTankSize(tier), NumberUtils.formatGrouped(BufferMachine.TANK_SIZE)))
                     .register(),
             LV, MV, HV);
 
@@ -849,7 +848,7 @@ public class GTMachines {
                 var storage = stack.get(GTDataComponents.LARGE_FLUID_CONTENT);
                 if (storage == null) return null;
                 var info = stack.get(GTDataComponents.CREATIVE_MACHINE_INFO);
-                return Component.translatable("gtpm.universal.tooltip.fluid_stored", storage.stored().getHoverName(),
+                return GTTooltips.FLUID_STORED.component(storage.stored().getHoverName(),
                         NumberUtils.formatGrouped(info != null ? info.outputPerCycle() : 1));
             }).build())
             .model(createBasicMachineModel(GTPM.id("block/machine/template/quantum/creative_container"))
@@ -871,7 +870,7 @@ public class GTMachines {
                 var storage = stack.get(GTDataComponents.LARGE_ITEM_CONTENT);
                 if (storage == null) return null;
                 var info = stack.get(GTDataComponents.CREATIVE_MACHINE_INFO);
-                return Component.translatable("gtpm.universal.tooltip.item_stored", storage.stored().getHoverName(),
+                return GTTooltips.ITEM_STORED.component(storage.stored().getHoverName(),
                         NumberUtils.formatGrouped(info != null ? info.outputPerCycle() : 1));
             }).build())
             .model(createBasicMachineModel(GTPM.id("block/machine/template/quantum/creative_container"))
