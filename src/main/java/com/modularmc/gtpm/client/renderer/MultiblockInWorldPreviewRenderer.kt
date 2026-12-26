@@ -13,8 +13,8 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedBlockInfo
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedCell
 import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
-import com.modularmc.gtpm.common.network.packets.CPacketPlaceMultiblock
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import net.minecraft.client.Camera
@@ -31,7 +31,6 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
-import net.neoforged.neoforge.network.PacketDistributor
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
 import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
@@ -130,7 +129,7 @@ object MultiblockInWorldPreviewRenderer {
 
 	fun confirmPlacement() {
 		val current = placement ?: return
-		PacketDistributor.sendToServer(CPacketPlaceMultiblock(current.anchor, current.front, current.up, current.fingerprint))
+		RPCPacketDistributor.rpcToServer("place_multiblock", current.anchor, current.front, current.up, current.fingerprint)
 		cleanPreview()
 	}
 
