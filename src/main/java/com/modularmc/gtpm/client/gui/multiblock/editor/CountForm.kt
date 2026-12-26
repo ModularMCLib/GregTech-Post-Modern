@@ -7,9 +7,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Assembly
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.nodes
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.network.chat.Component
 
@@ -21,53 +21,20 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import java.util.function.Function
 import java.util.function.Supplier
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "count",
-			source = "Count",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "数量约束")],
-		), Variant(
-			id = "fact",
-			source = "Symbol or fact",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "符号或事实标签")],
-		), Variant(
-			id = "scope",
-			source = "Count within",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "统计范围")],
-		), Variant(
-			id = "scope_all",
-			source = "Entire structure",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整个结构")],
-		), Variant(
-			id = "scope_repeat",
-			source = "Repeat group · %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整组重复段 · %s")],
-		), Variant(
-			id = "scope_node",
-			source = "Each instance · %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "每个实例 · %s")],
-		), Variant(
-			id = "scope_fragment",
-			source = "Fragment · %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "片段 · %s")],
-		), Variant(
-			id = "amount",
-			source = "Min / max matches",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最少 / 最多匹配数")],
-		), Variant(
-			id = "message",
-			source = "Failure message (optional)",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不满足时的提示（可选）")],
-		), Variant(
-			id = "used_scope",
-			source = "Remove the constraint on %s first.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请先移除 %s 的数量约束。")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object CountForm {
+	@field:Trans(source = "Symbol or fact", translations = [Translation(MinecraftLocale.ZH_CN, "符号或事实标签")])
+	private const val FACT = "fact"
+
+	@field:Trans(source = "Count within", translations = [Translation(MinecraftLocale.ZH_CN, "统计范围")])
+	private const val SCOPE = "scope"
+
+	@field:Trans(source = "Min / max matches", translations = [Translation(MinecraftLocale.ZH_CN, "最少 / 最多匹配数")])
+	private const val AMOUNT = "amount"
+
+	@field:Trans(source = "Failure message (optional)", translations = [Translation(MinecraftLocale.ZH_CN, "不满足时的提示（可选）")])
+	private const val MESSAGE = "message"
+
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
 		val labels = ObjectArrayList<String>()
 		for (item in draft.constraints) {
@@ -79,7 +46,7 @@ internal object CountForm {
 		val rule = if (selected < 0) null else draft.constraints.get(selected) as PatternConstraint.Count
 		val choices = facts(draft)
 		val fact: Selector<String> = form.choice<String>(
-			RuleForm.tr("fact"),
+			RuleForm.tr(FACT),
 			choices,
 			if (rule == null) choices.first() else rule.fact,
 			Function { key: String ->
@@ -93,19 +60,19 @@ internal object CountForm {
 			},
 		)
 		val scope: Selector<PatternConstraint.Scope> = form.choice<PatternConstraint.Scope>(
-			RuleForm.tr("scope"),
+			RuleForm.tr(SCOPE),
 			scopes(draft),
 			if (rule == null) PatternConstraint.Scope.All else rule.scope,
 			Function { obj: PatternConstraint.Scope -> CountForm.label(obj) },
 		)
 		val amount = form.bounds(
-			RuleForm.tr("amount"),
+			RuleForm.tr(AMOUNT),
 			if (rule == null) 1 else rule.minimum,
 			if (rule == null) 65536 else rule.maximum,
 			0,
 			65536,
 		)
-		val message = form.field(RuleForm.tr("message"), if (rule == null) "" else rule.message)
+		val message = form.field(RuleForm.tr(MESSAGE), if (rule == null) "" else rule.message)
 		if (rule != null) form.removeRule(Supplier { change(draft, selected, null) })
 		return Supplier {
 			val bounds = amount.read(0, 65536)
@@ -156,12 +123,27 @@ internal object CountForm {
 		return result
 	}
 
+	@field:Trans(source = "Entire structure", translations = [Translation(MinecraftLocale.ZH_CN, "整个结构")])
+	private const val SCOPE_ALL = "scope_all"
+
+	@field:Trans(source = "Repeat group · %s", translations = [Translation(MinecraftLocale.ZH_CN, "整组重复段 · %s")])
+	private const val SCOPE_REPEAT = "scope_repeat"
+
+	@field:Trans(source = "Each instance · %s", translations = [Translation(MinecraftLocale.ZH_CN, "每个实例 · %s")])
+	private const val SCOPE_NODE = "scope_node"
+
+	@field:Trans(source = "Fragment · %s", translations = [Translation(MinecraftLocale.ZH_CN, "片段 · %s")])
+	private const val SCOPE_FRAGMENT = "scope_fragment"
+
 	private fun label(scope: PatternConstraint.Scope): Component = when (scope) {
-		PatternConstraint.Scope.All -> RuleForm.tr("scope_all")
-		is PatternConstraint.Scope.Node -> RuleForm.tr("scope_node", scope.id)
-		is PatternConstraint.Scope.Repeat -> RuleForm.tr("scope_repeat", scope.id)
-		is PatternConstraint.Scope.Fragment -> RuleForm.tr("scope_fragment", scope.id)
+		PatternConstraint.Scope.All -> RuleForm.tr(SCOPE_ALL)
+		is PatternConstraint.Scope.Node -> RuleForm.tr(SCOPE_NODE, scope.id)
+		is PatternConstraint.Scope.Repeat -> RuleForm.tr(SCOPE_REPEAT, scope.id)
+		is PatternConstraint.Scope.Fragment -> RuleForm.tr(SCOPE_FRAGMENT, scope.id)
 	}
+
+	@field:Trans(source = "Remove the constraint on %s first.", translations = [Translation(MinecraftLocale.ZH_CN, "请先移除 %s 的数量约束。")])
+	private const val USED_SCOPE = "used_scope"
 
 	fun validate(draft: PatternDefinition) {
 		if (draft.constraints.isEmpty()) return
@@ -170,9 +152,9 @@ internal object CountForm {
 		for (constraint in draft.constraints) {
 			val count = constraint as PatternConstraint.Count
 			require(scopes.contains(count.scope)) {
-				RuleForm.tr("used_scope", label(count.scope)).string
+				RuleForm.tr(USED_SCOPE, label(count.scope)).string
 			}
-			require(facts.contains(count.fact)) { RuleForm.tr("used_scope", count.fact).string }
+			require(facts.contains(count.fact)) { RuleForm.tr(USED_SCOPE, count.fact).string }
 		}
 	}
 

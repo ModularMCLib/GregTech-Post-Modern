@@ -7,9 +7,9 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.nodes
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.replace
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.network.chat.Component
 
@@ -21,85 +21,50 @@ import java.util.function.BooleanSupplier
 import java.util.function.Function
 import java.util.function.Supplier
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "branch",
-			source = "Branch",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "分支")],
-		), Variant(
-			id = "variant",
-			source = "Variant ID",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "变体 ID")],
-		), Variant(
-			id = "from",
-			source = "Replace symbol",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "将此符号")],
-		), Variant(
-			id = "to",
-			source = "With",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换为")],
-		), Variant(
-			id = "order",
-			source = "Matching order",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "匹配顺序")],
-		), Variant(
-			id = "auto_order",
-			source = "Try all variants",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "尝试所有变体")],
-		), Variant(
-			id = "original_first",
-			source = "Original first",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "原始变体优先")],
-		), Variant(
-			id = "new_first",
-			source = "New variant first",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "新增变体优先")],
-		), Variant(
-			id = "op",
-			source = "Action",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "操作")],
-		), Variant(
-			id = "append",
-			source = "Add variant",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "新增变体")],
-		), Variant(
-			id = "modify",
-			source = "Replace symbols",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "修改符号")],
-		), Variant(
-			id = "prefer",
-			source = "Match this first",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "优先匹配此变体")],
-		), Variant(
-			id = "drop",
-			source = "Delete variant",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "删除此变体")],
-		), Variant(
-			id = "branch_source",
-			source = "Source variant",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "源变体")],
-		), Variant(
-			id = "unchanged",
-			source = "No symbols changed. Check the section and both symbols.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "符号没有变化，请检查区段和替换目标。")],
-		), Variant(
-			id = "nested",
-			source = "This variant has nested rules. Edit its sections directly.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "此变体含嵌套规则，请直接编辑对应区段。")],
-		), Variant(
-			id = "duplicate_variant",
-			source = "This variant already exists.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该变体已存在。")],
-		), Variant(
-			id = "keep_variant",
-			source = "Keep this variant only",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "只保留选中变体")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object ChoiceForm {
+	@field:Trans(source = "Variant ID", translations = [Translation(MinecraftLocale.ZH_CN, "变体 ID")])
+	private const val VARIANT = "variant"
+
+	@field:Trans(source = "Replace symbol", translations = [Translation(MinecraftLocale.ZH_CN, "将此符号")])
+	private const val FROM = "from"
+
+	@field:Trans(source = "With", translations = [Translation(MinecraftLocale.ZH_CN, "替换为")])
+	private const val TO = "to"
+
+	@field:Trans(source = "Matching order", translations = [Translation(MinecraftLocale.ZH_CN, "匹配顺序")])
+	private const val ORDER = "order"
+
+	@field:Trans(source = "Try all variants", translations = [Translation(MinecraftLocale.ZH_CN, "尝试所有变体")])
+	private const val AUTO_ORDER = "auto_order"
+
+	@field:Trans(source = "Original first", translations = [Translation(MinecraftLocale.ZH_CN, "原始变体优先")])
+	private const val ORIGINAL_FIRST = "original_first"
+
+	@field:Trans(source = "New variant first", translations = [Translation(MinecraftLocale.ZH_CN, "新增变体优先")])
+	private const val NEW_FIRST = "new_first"
+
+	@field:Trans(source = "Action", translations = [Translation(MinecraftLocale.ZH_CN, "操作")])
+	private const val OP = "op"
+
+	@field:Trans(source = "Add variant", translations = [Translation(MinecraftLocale.ZH_CN, "新增变体")])
+	private const val APPEND = "append"
+
+	@field:Trans(source = "Replace symbols", translations = [Translation(MinecraftLocale.ZH_CN, "修改符号")])
+	private const val MODIFY = "modify"
+
+	@field:Trans(source = "Match this first", translations = [Translation(MinecraftLocale.ZH_CN, "优先匹配此变体")])
+	private const val PREFER = "prefer"
+
+	@field:Trans(source = "Delete variant", translations = [Translation(MinecraftLocale.ZH_CN, "删除此变体")])
+	private const val DROP = "drop"
+
+	@field:Trans(source = "Source variant", translations = [Translation(MinecraftLocale.ZH_CN, "源变体")])
+	private const val BRANCH_SOURCE = "branch_source"
+
+	@field:Trans(source = "Keep this variant only", translations = [Translation(MinecraftLocale.ZH_CN, "只保留选中变体")])
+	private const val KEEP_VARIANT = "keep_variant"
+
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
 		val choices = ObjectArrayList<PatternNode.Choice>()
 		val sections = ObjectArrayList<Fixed>()
@@ -121,9 +86,9 @@ internal object ChoiceForm {
 			null
 		} else {
 			form.choice<String>(
-				RuleForm.tr("op"),
-				ObjectList.of<String>("append", "modify", "prefer", "auto_order", "drop", "keep_variant"),
-				"append",
+				RuleForm.tr(OP),
+				ObjectList.of<String>(APPEND, MODIFY, PREFER, AUTO_ORDER, DROP, KEEP_VARIANT),
+				APPEND,
 				Function { key: String -> RuleForm.tr(key) },
 			)
 		}
@@ -131,28 +96,28 @@ internal object ChoiceForm {
 			null
 		} else {
 			form.choice<PatternNode.Choice.Alternative>(
-				RuleForm.tr("branch_source"),
+				RuleForm.tr(BRANCH_SOURCE),
 				current.alternatives,
 				current.alternatives.first(),
 				Function { item: PatternNode.Choice.Alternative -> Component.literal(item.id) },
 			)
 		}
 		val id = form.field(
-			RuleForm.tr("variant"),
+			RuleForm.tr(VARIANT),
 			"variant_" + (if (current == null) 1 else current.alternatives.size),
 		)
-		form.visibleWhen(BooleanSupplier { action == null || action.getValue() == "append" })
-		val from: Supplier<Char> = PredicateForm.symbol(form, RuleForm.tr("from"), draft, 'A', true)
-		form.visibleWhen(BooleanSupplier { action == null || action.getValue() == "append" || action.getValue() == "modify" })
-		val to: Supplier<Char> = PredicateForm.symbol(form, RuleForm.tr("to"), draft, '#', true)
-		form.visibleWhen(BooleanSupplier { action == null || action.getValue() == "append" || action.getValue() == "modify" })
+		form.visibleWhen(BooleanSupplier { action == null || action.getValue() == APPEND })
+		val from: Supplier<Char> = PredicateForm.symbol(form, RuleForm.tr(FROM), draft, 'A', true)
+		form.visibleWhen(BooleanSupplier { action == null || action.getValue() == APPEND || action.getValue() == MODIFY })
+		val to: Supplier<Char> = PredicateForm.symbol(form, RuleForm.tr(TO), draft, '#', true)
+		form.visibleWhen(BooleanSupplier { action == null || action.getValue() == APPEND || action.getValue() == MODIFY })
 		val order: Selector<String>? = if (current ==
 			null
 		) {
 			form.choice<String>(
-				RuleForm.tr("order"),
-				ObjectList.of<String>("auto_order", "original_first", "new_first"),
-				"auto_order",
+				RuleForm.tr(ORDER),
+				ObjectList.of<String>(AUTO_ORDER, ORIGINAL_FIRST, NEW_FIRST),
+				AUTO_ORDER,
 				Function { key: String -> RuleForm.tr(key) },
 			)
 		} else {
@@ -166,7 +131,7 @@ internal object ChoiceForm {
 					current,
 					source!!.getValue()!!,
 					op!!,
-					if (op == "append") RuleForm.identifier(id) else "",
+					if (op == APPEND) RuleForm.identifier(id) else "",
 					from.get(),
 					to.get(),
 				)
@@ -191,35 +156,38 @@ internal object ChoiceForm {
 			PatternNode.Choice.Alternative("base", section),
 			PatternNode.Choice.Alternative(variant, substitute(section, from, to)),
 		)
-		if ("new_first" == order) alternatives.addFirst(alternatives.removeLast())
-		return replace(draft, section, choice(id, alternatives, "auto_order" != order))
+		if (NEW_FIRST == order) alternatives.addFirst(alternatives.removeLast())
+		return replace(draft, section, choice(id, alternatives, AUTO_ORDER != order))
 	}
+
+	@field:Trans(source = "This variant already exists.", translations = [Translation(MinecraftLocale.ZH_CN, "该变体已存在。")])
+	private const val DUPLICATE_VARIANT = "duplicate_variant"
 
 	fun edit(draft: PatternDefinition, current: PatternNode.Choice, source: PatternNode.Choice.Alternative, operation: String, name: String, from: Char, to: Char): PatternDefinition {
 		val alternatives = ObjectArrayList<PatternNode.Choice.Alternative>(current.alternatives)
 		var ordered = !current.priority.isEmpty()
 		when (operation) {
-			"prefer" -> {
+			PREFER -> {
 				alternatives.remove(source)
 				alternatives.addFirst(source)
 				ordered = true
 			}
 
-			"drop" -> alternatives.remove(source)
+			DROP -> alternatives.remove(source)
 
-			"auto_order" -> ordered = false
+			AUTO_ORDER -> ordered = false
 
-			"keep_variant" -> {
+			KEEP_VARIANT -> {
 				return replace(draft, current, source.node)
 			}
 
-			"append", "modify" -> {
+			APPEND, MODIFY -> {
 				val replacement = substitute(source.node, from, to)
-				val add = operation == "append"
+				val add = operation == APPEND
 				for (alt in alternatives) {
 					require(!((add && alt.id == name) || alt.node == replacement)) {
 						RuleForm.tr(
-							"duplicate_variant",
+							DUPLICATE_VARIANT,
 						).string
 					}
 				}
@@ -252,15 +220,21 @@ internal object ChoiceForm {
 		return PatternNode.Choice(id, alternatives, priority)
 	}
 
+	@field:Trans(source = "No symbols changed. Check the section and both symbols.", translations = [Translation(MinecraftLocale.ZH_CN, "符号没有变化，请检查区段和替换目标。")])
+	private const val UNCHANGED = "unchanged"
+
+	@field:Trans(source = "This variant has nested rules. Edit its sections directly.", translations = [Translation(MinecraftLocale.ZH_CN, "此变体含嵌套规则，请直接编辑对应区段。")])
+	private const val NESTED = "nested"
+
 	private fun substitute(node: PatternNode, from: Char, to: Char): Fixed {
-		require(node is Fixed) { RuleForm.tr("nested").string }
+		require(node is Fixed) { RuleForm.tr(NESTED).string }
 		val layers = ObjectArrayList<ObjectList<String>>(node.depth())
 		for (layer in node.layers) {
 			val rows = ObjectArrayList<String>(node.height())
 			for (row in layer) rows.add(row.replace(from, to))
 			layers.add(rows)
 		}
-		require(node.layers != layers) { RuleForm.tr("unchanged").string }
+		require(node.layers != layers) { RuleForm.tr(UNCHANGED).string }
 		return Fixed(layers)
 	}
 }

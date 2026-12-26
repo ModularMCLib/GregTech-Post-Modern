@@ -27,27 +27,20 @@ internal class BlockStateFields(form: RuleForm, current: PatternPredicateDefinit
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.editor",
 		value = [
-			Variant(
-				id = "block_state",
-				source = "Block state",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块状态")],
-			), Variant(
-				id = "any_value",
-				source = "Any value",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不限")],
-			), Variant(
-				id = "missing_block",
-				source = "Unknown block ID",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未找到该方块 ID")],
-			), Variant(
-				id = "no_properties",
-				source = "No state properties",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该方块没有可选状态")],
-			),
+			Variant("block_state", "Block state", [Translation(MinecraftLocale.ZH_CN, "方块状态")]),
+			Variant("any_value", "Any value", [Translation(MinecraftLocale.ZH_CN, "不限")]),
 		],
 	)
 	private val fields: Object2ObjectMap<String, Selector<String>> =
 		Object2ObjectLinkedOpenHashMap<String, Selector<String>>()
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.editor",
+		value = [
+			Variant("missing_block", "Unknown block ID", [Translation(MinecraftLocale.ZH_CN, "未找到该方块 ID")]),
+			Variant("no_properties", "No state properties", [Translation(MinecraftLocale.ZH_CN, "该方块没有可选状态")]),
+		],
+	)
 	private var block: ResourceLocation? = null
 
 	init {

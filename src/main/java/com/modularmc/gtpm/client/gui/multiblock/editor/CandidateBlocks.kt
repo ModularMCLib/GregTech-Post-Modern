@@ -4,9 +4,9 @@ import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
@@ -22,29 +22,7 @@ import java.util.function.Consumer
 import java.util.function.Function
 
 /** Ordered block alternatives shared by a block predicate and the casing of a part predicate. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "toggle_candidate",
-			source = "Add or remove a scanned block",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "从选区添加或移除候选方块")],
-		), Variant(
-			id = "candidate_tip",
-			source = "Separate alternative block IDs with commas. Each state or tag takes one ID.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "多个候选方块 ID 用逗号分隔。方块状态和标签只填一个 ID。",
-				),
-			],
-		), Variant(
-			id = "unknown_candidate",
-			source = "Unknown candidate block %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "找不到候选方块 %s")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object CandidateBlocks {
 	fun read(encoded: Any?): ObjectList<String> {
 		if (encoded is String) return ObjectList.of<String>(encoded)
@@ -59,6 +37,9 @@ internal object CandidateBlocks {
 
 	fun encode(ids: ObjectList<String>): Any = if (ids.size == 1) ids.first() else ids
 
+	@field:Trans(source = "Unknown candidate block %s", translations = [Translation(MinecraftLocale.ZH_CN, "找不到候选方块 %s")])
+	private const val UNKNOWN_CANDIDATE = "unknown_candidate"
+
 	fun parse(input: String): ObjectList<String> {
 		val ids = ObjectLinkedOpenHashSet<String>()
 		for (raw in input.split("[,，]".toRegex()).toTypedArray()) {
@@ -67,7 +48,7 @@ internal object CandidateBlocks {
 			val key = ResourceLocation.tryParse(name)
 			require(!(key == null || !BuiltInRegistries.BLOCK.containsKey(key))) {
 				RuleForm.tr(
-					"unknown_candidate",
+					UNKNOWN_CANDIDATE,
 					name,
 				).string
 			}
@@ -76,8 +57,14 @@ internal object CandidateBlocks {
 		return ObjectImmutableList<String>(ids)
 	}
 
+	@field:Trans(source = "Add or remove a scanned block", translations = [Translation(MinecraftLocale.ZH_CN, "从选区添加或移除候选方块")])
+	private const val TOGGLE_CANDIDATE = "toggle_candidate"
+
+	@field:Trans(source = "Separate alternative block IDs with commas. Each state or tag takes one ID.", translations = [Translation(MinecraftLocale.ZH_CN, "多个候选方块 ID 用逗号分隔。方块状态和标签只填一个 ID。")])
+	private const val CANDIDATE_TIP = "candidate_tip"
+
 	fun show(form: RuleForm, scan: PatternDefinition, mode: Selector<String>, field: GTTextFieldElement) {
-		field.style.tooltips(RuleForm.tr("id"), RuleForm.tr("candidate_tip"))
+		field.style.tooltips(RuleForm.tr("id"), RuleForm.tr(CANDIDATE_TIP))
 		val scanned = ObjectLinkedOpenHashSet<String>()
 		for (predicate in scan.predicates.values) {
 			val properties = predicate.properties
@@ -92,7 +79,7 @@ internal object CandidateBlocks {
 			"",
 			Function { id: String ->
 				if (id.isEmpty()) {
-					RuleForm.tr("toggle_candidate")
+					RuleForm.tr(TOGGLE_CANDIDATE)
 				} else {
 					BuiltInRegistries.BLOCK.get(
 						ResourceLocation.parse(id),

@@ -7,9 +7,9 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.SizeExpression.Companion.
 import com.modularmc.gtpm.client.gui.multiblock.editor.SizeExpression.Companion.render
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.network.chat.Component
 
@@ -21,50 +21,17 @@ import java.util.function.Consumer
 import java.util.function.Function
 import java.util.function.Supplier
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "size",
-			source = "Size",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "尺寸约束")],
-		), Variant(
-			id = "lhs",
-			source = "Left side",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左侧表达式")],
-		), Variant(
-			id = "rhs",
-			source = "Right side",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右侧表达式")],
-		), Variant(
-			id = "comparison",
-			source = "Comparison",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "比较方式")],
-		), Variant(
-			id = "expression",
-			source = "Custom expression",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "自定义表达式")],
-		), Variant(
-			id = "expression_tip",
-			source = "Use width, height, depth, [parameter], integers and + - * / ( ). Division rounds down.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "可用 width、height、depth、[参数名]、整数和 + - * / ( )，除法向下取整。",
-				),
-			],
-		), Variant(
-			id = "expression_error",
-			source = "Invalid expression at character %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "表达式第 %s 个字符有误。")],
-		), Variant(
-			id = "parameter_missing",
-			source = "Unknown measurement [%s]. Check the size constraint.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "找不到测量参数 [%s]，请检查尺寸约束。")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object SizeForm {
+	@field:Trans(source = "Left side", translations = [Translation(MinecraftLocale.ZH_CN, "左侧表达式")])
+	private const val LHS = "lhs"
+
+	@field:Trans(source = "Right side", translations = [Translation(MinecraftLocale.ZH_CN, "右侧表达式")])
+	private const val RHS = "rhs"
+
+	@field:Trans(source = "Comparison", translations = [Translation(MinecraftLocale.ZH_CN, "比较方式")])
+	private const val COMPARISON = "comparison"
+
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
 		val labels = ObjectArrayList<String>()
 		for (rule in draft.sizeConstraints) {
@@ -80,19 +47,19 @@ internal object SizeForm {
 		for (measure in draft.measurements) values.add("[" + measure.parameter + "]")
 		val left = expression(
 			form,
-			RuleForm.tr("lhs"),
+			RuleForm.tr(LHS),
 			values,
 			if (current == null) "height" else render(current.left),
 		)
 		val comparison = form.choice<PatternSizeConstraint.Comparison>(
-			RuleForm.tr("comparison"),
+			RuleForm.tr(COMPARISON),
 			ObjectList.of<PatternSizeConstraint.Comparison>(*PatternSizeConstraint.Comparison.values()),
 			if (current == null) PatternSizeConstraint.Comparison.GREATER_OR_EQUAL else current.comparison,
 			Function { op: PatternSizeConstraint.Comparison -> Component.literal(op.symbol) },
 		)
 		val right = expression(
 			form,
-			RuleForm.tr("rhs"),
+			RuleForm.tr(RHS),
 			values,
 			if (current == null) "1" else render(current.right),
 		)
@@ -112,6 +79,9 @@ internal object SizeForm {
 		}
 	}
 
+	@field:Trans(source = "Custom expression", translations = [Translation(MinecraftLocale.ZH_CN, "自定义表达式")])
+	private const val EXPRESSION = "expression"
+
 	private fun expression(form: RuleForm, label: Component, values: ObjectList<String>, text: String): GTTextFieldElement {
 		val picker: Selector<String> = form.select<String>(
 			label,
@@ -119,7 +89,7 @@ internal object SizeForm {
 			if (values.contains(text)) text else "",
 			Function { name: String ->
 				if (name.isEmpty()) {
-					RuleForm.tr("expression")
+					RuleForm.tr(EXPRESSION)
 				} else if (name.startsWith(
 						"[",
 					)

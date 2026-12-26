@@ -24,6 +24,10 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks.Companio
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver.rebuildPattern
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.Translation
+
 import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.network.chat.Component
@@ -36,6 +40,7 @@ import it.unimi.dsi.fastutil.objects.*
 import java.util.function.IntFunction
 
 /** Resolves an isolated pattern with the real planner, without replacing the registered machine or its caches. */
+@Trans(key = "gtpm.multiblock.editor.overlap", source = "Module overlap at %s, %s, %s.", translations = [Translation(MinecraftLocale.ZH_CN, "模块在 %s, %s, %s 处与其他方块重叠。")])
 @JvmRecord
 internal data class ResolvedDraft(val definition: PatternDefinition, val pattern: MultiBlockPattern, val request: StructureRequest, val preview: ResolvedStructure, val expanded: PatternLayout, val links: TemplateLinks, val generation: Long) {
 	fun withOptions(scan: StructureScan, options: StructureRequest): ResolvedDraft = resolve(scan, definition, pattern, options)

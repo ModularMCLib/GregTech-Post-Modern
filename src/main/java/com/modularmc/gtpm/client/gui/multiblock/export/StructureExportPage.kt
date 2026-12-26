@@ -41,6 +41,7 @@ import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -75,157 +76,94 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private val title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"))
 	private val bar = ExportBar(Runnable { this.write() })
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.export",
-		value = [
-			Variant(
-				id = "scan",
-				source = "Scan area",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区扫描")],
-			), Variant(
-				id = "rescan",
-				source = "Scan again",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重新扫描")],
-			), Variant(
-				id = "anchor",
-				source = "Controller  %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机  %s")],
-			), Variant(
-				id = "blocks",
-				source = "%s blocks · %s states",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s 个方块 · %s 种状态")],
-			), Variant(
-				id = "snapshot",
-				source = "Saves block states, without inventories. Empty cells accept anything by default.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。",
-					),
-				],
-			), Variant(
-				id = "ready",
-				source = "Select the source above to begin.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "从上方选择要导出的来源。")],
-			), Variant(
-				id = "markers",
-				source = "A  %s   /   B  %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "A  %s   /   B  %s")],
-			), Variant(
-				id = "select_help",
-				source = "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。",
-					),
-				],
-			), Variant(
-				id = "definition",
-				source = "Definition",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主机定义")],
-			), Variant(
-				id = "format",
-				source = "File format",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出格式")],
-			), Variant(
-				id = "binary",
-				source = "Binary",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "二进制")],
-			), Variant(
-				id = "write",
-				source = "Export",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出")],
-			), Variant(
-				id = "folder",
-				source = "Folder",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "打开目录")],
-			), Variant(
-				id = "saving",
-				source = "Saving…",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "正在写入…")],
-			), Variant(
-				id = "saved",
-				source = "Saved %s file(s)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已保存 %s 个文件")],
-			), Variant(
-				id = "all",
-				source = "All structures",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全部结构")],
-			), Variant(
-				id = "preview",
-				source = "Preview only",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览参数")],
-			), Variant(
-				id = "rules",
-				source = "Exports all branches and dynamic rules.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出完整定义，保留所有分支和动态规则。")],
-			), Variant(
-				id = "runtime",
-				source = "Runtime-only predicates cannot be exported. Scan the built structure instead.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "运行时谓词无法导出，可改用选区扫描。")],
-			), Variant(
-				id = "failed",
-				source = "Export failed. %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出失败。%s")],
-			), Variant(
-				id = "unavailable",
-				source = "Preview unavailable. %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览不可用。%s")],
-			), Variant(
-				id = "path",
-				source = "Path inside the export folder",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "导出目录下的相对路径")],
-			), Variant(
-				id = "restore",
-				source = "Restore last draft",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "恢复上次草稿")],
-			), Variant(
-				id = "restore_tip",
-				source = "Restore the last applied rules and preview for this unchanged scan in the current world.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "恢复本次进入世界后为同一选区应用的规则和预览参数。",
-					),
-				],
-			), Variant(
-				id = "preview_size",
-				source = "Preview  %s × %s × %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当前预览  %s × %s × %s")],
-			), Variant(
-				id = "size_hint",
-				source = "Width × height × depth. Original scan below.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宽 × 高 × 深。下方为原始选区统计。")],
-			),
-		],
-	)
 	private val parameters = action(0, 0, 44, text("parameters"), Runnable { this.toggleOptions() })
+
+	@field:Trans(key = "gtpm.multiblock.export.rescan", source = "Scan again", translations = [Translation(MinecraftLocale.ZH_CN, "重新扫描")])
 	private val scanAction = action(0, 0, 64, Component.empty(), Runnable { this.openScan() })
 	private var optionsOpen = false
 	private var showingGuide = false
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("restore", "Restore last draft", [Translation(MinecraftLocale.ZH_CN, "恢复上次草稿")]),
+			Variant("restore_tip", "Restore the last applied rules and preview for this unchanged scan in the current world.", [Translation(MinecraftLocale.ZH_CN, "恢复本次进入世界后为同一选区应用的规则和预览参数。")]),
+		],
+	)
 	private var recent: RecentScanDraft? = null
 	private val bound: Boolean
+
+	@field:Trans(key = "gtpm.multiblock.export.scan", source = "Scan area", translations = [Translation(MinecraftLocale.ZH_CN, "选区扫描")])
 	private val scanTab = action(0, 0, 56, tr("scan"), Runnable { switchTab(true) })
+
+	@field:Trans(key = "gtpm.multiblock.export.definition", source = "Definition", translations = [Translation(MinecraftLocale.ZH_CN, "主机定义")])
 	private val definitionTab = action(0, 0, 56, tr("definition"), Runnable { switchTab(false) })
 	private val guide = UIElement()
 	private val exporter = GTImageElement(
 		ItemStackTexture(GTItems.STRUCTURE_EXPORTER.asStack()),
 	)
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("ready", "Select the source above to begin.", [Translation(MinecraftLocale.ZH_CN, "从上方选择要导出的来源。")]),
+			Variant("markers", "A  %s   /   B  %s", [Translation(MinecraftLocale.ZH_CN, "A  %s   /   B  %s")]),
+			Variant("select_help", "Sneak-right-click two opposite corners. Include the controller, then right-click in the air.", [Translation(MinecraftLocale.ZH_CN, "潜行右键两个对角方块，将主机包含在选区内，再对空右键打开。")]),
+		],
+	)
 	private val instructions: GTLabelElement = label(0, 0, 180, Component.empty()).setTextWrap(TextWrap.WRAP)
 		.setTextAlignHorizontal(Horizontal.CENTER).setTextColor(ink()).setTextShadow(false)
 	private var owner: MultiblockMachineDefinition?
+
+	@field:Trans(key = "gtpm.multiblock.export.unavailable", source = "Preview unavailable. %s", translations = [Translation(MinecraftLocale.ZH_CN, "预览不可用。%s")])
 	private var info: MultiblockInfo?
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("anchor", "Controller  %s", [Translation(MinecraftLocale.ZH_CN, "主机  %s")]),
+			Variant("blocks", "%s blocks · %s states", [Translation(MinecraftLocale.ZH_CN, "%s 个方块 · %s 种状态")]),
+		],
+	)
 	private var scan: StructureScan? = null
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("snapshot", "Saves block states, without inventories. Empty cells accept anything by default.", [Translation(MinecraftLocale.ZH_CN, "记录方块状态，不含容器内容。空位默认任意，可指定必须空气。")]),
+			Variant("rules", "Exports all branches and dynamic rules.", [Translation(MinecraftLocale.ZH_CN, "导出完整定义，保留所有分支和动态规则。")]),
+		],
+	)
 	private var draft: ResolvedDraft? = null
 	private var scanning: Boolean
 	private var editor: PatternEditor? = null
 	private var editing = false
+
+	@field:Trans(key = "gtpm.multiblock.editor.confirm_scan", source = "Discard edits and rescan?", translations = [Translation(MinecraftLocale.ZH_CN, "放弃编辑并重新扫描？")])
 	private var confirmTicks = 0
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("preview", "Preview only", [Translation(MinecraftLocale.ZH_CN, "预览参数")]),
+			Variant("preview_size", "Preview  %s × %s × %s", [Translation(MinecraftLocale.ZH_CN, "当前预览  %s × %s × %s")]),
+			Variant("size_hint", "Width × height × depth. Original scan below.", [Translation(MinecraftLocale.ZH_CN, "宽 × 高 × 深。下方为原始选区统计。")]),
+		],
+	)
 	private val preview: ClientMultiblockPreviewElement
 	private var layout = fit(Size.of(MultiblockLayout.WIDTH, MultiblockLayout.HEIGHT), false)
 	private var index = 0
+
+	@field:Trans(key = "gtpm.multiblock.export.all", source = "All structures", translations = [Translation(MinecraftLocale.ZH_CN, "全部结构")])
 	private var all = false
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("runtime", "Runtime-only predicates cannot be exported. Scan the built structure instead.", [Translation(MinecraftLocale.ZH_CN, "运行时谓词无法导出，可改用选区扫描。")]),
+			Variant("failed", "Export failed. %s", [Translation(MinecraftLocale.ZH_CN, "导出失败。%s")]),
+		],
+	)
 	private var saving = false
 	private var generation: Long = 0
 	private val spaces: EmptyCellOverlay

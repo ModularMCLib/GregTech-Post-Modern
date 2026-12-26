@@ -5,9 +5,9 @@ import com.modularmc.gtpm.api.machine.multiblock.PartAbility
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.network.chat.Component
 
@@ -18,28 +18,7 @@ import java.util.function.BooleanSupplier
 import java.util.function.Function
 import java.util.function.Supplier
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "casing_part",
-			source = "Block or part",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块或部件")],
-		), Variant(
-			id = "layer_amount",
-			source = "Min / max per layer",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "每层最少 / 最多")],
-		), Variant(
-			id = "part_preview",
-			source = "Preview count (0 for automatic)",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "预览数量（0 为自动）")],
-		), Variant(
-			id = "part_counts",
-			source = "Check the per-layer and total limits.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请检查每层数量和总数上限。")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 @JvmRecord
 internal data class PartRule(val ability: String, val casings: ObjectList<String>, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int, val preview: Int) {
 	fun predicate(): PatternPredicateDefinition {
@@ -67,6 +46,18 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 	}
 
 	companion object {
+		@field:Trans(source = "Block or part", translations = [Translation(MinecraftLocale.ZH_CN, "方块或部件")])
+		private const val CASING_PART = "casing_part"
+
+		@field:Trans(source = "Min / max per layer", translations = [Translation(MinecraftLocale.ZH_CN, "每层最少 / 最多")])
+		private const val LAYER_AMOUNT = "layer_amount"
+
+		@field:Trans(source = "Preview count (0 for automatic)", translations = [Translation(MinecraftLocale.ZH_CN, "预览数量（0 为自动）")])
+		private const val PART_PREVIEW = "part_preview"
+
+		@field:Trans(source = "Check the per-layer and total limits.", translations = [Translation(MinecraftLocale.ZH_CN, "请检查每层数量和总数上限。")])
+		private const val PART_COUNTS = "part_counts"
+
 		private const val LIMIT = 65536
 
 		fun read(rule: PatternPredicateDefinition): PartRule? {
@@ -116,7 +107,7 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 			} else {
 				current
 			}
-			val visible = BooleanSupplier { mode.getValue() == "part" || mode.getValue() == "casing_part" }
+			val visible = BooleanSupplier { mode.getValue() == "part" || mode.getValue() == CASING_PART }
 			val part: Selector<String> = form.choice<String>(
 				RuleForm.tr("part"),
 				abilities,
@@ -126,17 +117,17 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 			form.visibleWhen(visible)
 			val total = form.bounds(RuleForm.tr("amount"), initial.min, initial.max, 0, LIMIT)
 			form.visibleWhen(visible)
-			val layer = form.bounds(RuleForm.tr("layer_amount"), initial.layerMin, initial.layerMax, 0, LIMIT)
+			val layer = form.bounds(RuleForm.tr(LAYER_AMOUNT), initial.layerMin, initial.layerMax, 0, LIMIT)
 			form.visibleWhen(visible)
-			val preview = form.integerField(RuleForm.tr("part_preview"), initial.preview, 0, LIMIT)
+			val preview = form.integerField(RuleForm.tr(PART_PREVIEW), initial.preview, 0, LIMIT)
 			form.visibleWhen(visible)
 			return Supplier {
 				val ids =
-					if (mode.getValue() == "casing_part") CandidateBlocks.parse(block.getText()) else ObjectList.of<String>()
+					if (mode.getValue() == CASING_PART) CandidateBlocks.parse(block.getText()) else ObjectList.of<String>()
 				val counts = total.read(0, LIMIT)
 				val slice = layer.read(0, LIMIT)
 				require(!(slice[0] > counts[1] || (counts[0] > 0 && slice[1] == 0))) {
-					RuleForm.tr("part_counts").string
+					RuleForm.tr(PART_COUNTS).string
 				}
 				PartRule(
 					part.getValue()!!,

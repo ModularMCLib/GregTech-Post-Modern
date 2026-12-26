@@ -10,6 +10,11 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot.*
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.Translation
+
 import it.unimi.dsi.fastutil.chars.CharLinkedOpenHashSet
 import it.unimi.dsi.fastutil.chars.CharSet
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
@@ -17,6 +22,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** A section is one declaration. All instances of a repeat share its source cells. */
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object DraftGeometry {
 	private fun walk(node: PatternNode, visit: (PatternNode) -> Unit) {
 		visit(node)
@@ -66,6 +72,12 @@ internal object DraftGeometry {
 		return DraftModules.rebind(draft.copy(body = rewrite(draft.body), fragments = fragments))
 	}
 
+	@field:Trans(source = "Choose layers 1 to %s in this section.", translations = [Translation(MinecraftLocale.ZH_CN, "请选择本区段第 1 至 %s 层。")])
+	private const val SLICE_BOUNDS = "slice_bounds"
+
+	@field:Trans(source = "Choose layers that exclude the controller.", translations = [Translation(MinecraftLocale.ZH_CN, "重复段不能包含主机，请调整层范围。")])
+	private const val REPEAT_ORIGIN = "repeat_origin"
+
 	@JvmStatic
 	fun repeat(draft: PatternDefinition, section: Fixed, axis: PatternDirection, first: Int, last: Int, id: String, minimum: Int, maximum: Int, count: Count): PatternDefinition {
 		val extent = when {
@@ -73,9 +85,9 @@ internal object DraftGeometry {
 			axis.isHeight() -> section.height()
 			else -> section.width()
 		}
-		require(first in 1..last && last <= extent) { RuleForm.tr("slice_bounds", extent).string }
+		require(first in 1..last && last <= extent) { RuleForm.tr(SLICE_BOUNDS, extent).string }
 		val body = slice(section, axis, first - 1, last)
-		require(body.layers.none { rows -> rows.any { '~' in it || '@' in it } }) { RuleForm.tr("repeat_origin").string }
+		require(body.layers.none { rows -> rows.any { '~' in it || '@' in it } }) { RuleForm.tr(REPEAT_ORIGIN).string }
 		val parts = ObjectArrayList<PatternNode>(3)
 		if (first > 1) parts.add(slice(section, axis, 0, first - 1))
 		parts.add(Repeat(id, axis, PatternRepeatDirection.POSITIVE, minimum, maximum, body, count))
@@ -110,10 +122,22 @@ internal object DraftGeometry {
 		return Fixed(layers)
 	}
 
+	@field:Trans(source = "The largest layout exceeds %s cells.", translations = [Translation(MinecraftLocale.ZH_CN, "最大布局超过 %s 格，请缩小范围。")])
+	private const val CELLS_LIMIT = "cells_limit"
+
+	@field:Trans(source = "Too many nested rules.", translations = [Translation(MinecraftLocale.ZH_CN, "规则嵌套过深。")])
+	private const val DEPTH_LIMIT = "depth_limit"
+
+	@field:Trans(source = "%s is still used by %s.", translations = [Translation(MinecraftLocale.ZH_CN, "%s 仍被 %s 引用，先解除关联。")])
+	private const val IN_USE = "in_use"
+
+	@field:Trans(source = "Counts for %s must stay between %s and %s.", translations = [Translation(MinecraftLocale.ZH_CN, "%s 的计算次数应始终在 %s 到 %s 之间。")])
+	private const val COUNT_BOUNDS = "count_bounds"
+
 	@JvmStatic
 	fun validate(draft: PatternDefinition, limit: Int) {
 		fun cells(node: PatternNode, depth: Int): Long {
-			require(depth <= 24) { RuleForm.tr("depth_limit").string }
+			require(depth <= 24) { RuleForm.tr(DEPTH_LIMIT).string }
 			val count = when (node) {
 				is Fixed -> node.depth().toLong() * node.height() * node.width()
 
@@ -124,10 +148,10 @@ internal object DraftGeometry {
 					val rule = node.count
 					if (rule is Count.Dimension) {
 						val measurement = draft.measurements.firstOrNull { it.parameter == rule.parameter }
-						requireNotNull(measurement) { RuleForm.tr("in_use", rule.parameter, node.id).string }
+						requireNotNull(measurement) { RuleForm.tr(IN_USE, rule.parameter, node.id).string }
 						val min = (node.minimum as Argument.Constant).value
 						require(rule.resolve(measurement.minimum) >= min && rule.resolve(measurement.maximum) <= max) {
-							RuleForm.tr("count_bounds", node.id, min, max).string
+							RuleForm.tr(COUNT_BOUNDS, node.id, min, max).string
 						}
 					}
 					cells(node.body, depth + 1) * max
@@ -151,7 +175,7 @@ internal object DraftGeometry {
 					}
 				}
 			}
-			require(count <= limit) { RuleForm.tr("cells_limit", limit).string }
+			require(count <= limit) { RuleForm.tr(CELLS_LIMIT, limit).string }
 			return count
 		}
 		cells(draft.body, 0)

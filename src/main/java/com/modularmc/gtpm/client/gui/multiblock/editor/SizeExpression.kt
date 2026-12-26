@@ -5,7 +5,13 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression
 import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression.*
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.Translation
+
 /** Text notation for the existing bounded integer expression tree. Brackets disambiguate hyphens in parameter IDs. */
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal class SizeExpression private constructor(private val text: String) {
 	private var position = 0
 	private var operators = 0
@@ -15,7 +21,7 @@ internal class SizeExpression private constructor(private val text: String) {
 		return text.getOrNull(position) ?: '\u0000'
 	}
 
-	private fun invalid(): Nothing = throw IllegalArgumentException(RuleForm.tr("expression_error", position + 1).string)
+	private fun invalid(): Nothing = throw IllegalArgumentException(RuleForm.tr(EXPRESSION_ERROR, position + 1).string)
 
 	private fun expression(depth: Int, product: Boolean): PatternIntegerExpression {
 		if (depth > 24) invalid()
@@ -63,6 +69,12 @@ internal class SizeExpression private constructor(private val text: String) {
 	}
 
 	companion object {
+		@field:Trans(source = "Invalid expression at character %s.", translations = [Translation(MinecraftLocale.ZH_CN, "表达式第 %s 个字符有误。")])
+		private const val EXPRESSION_ERROR = "expression_error"
+
+		@field:Trans(source = "Unknown measurement [%s]. Check the size constraint.", translations = [Translation(MinecraftLocale.ZH_CN, "找不到测量参数 [%s]，请检查尺寸约束。")])
+		private const val PARAMETER_MISSING = "parameter_missing"
+
 		@JvmStatic
 		fun parse(text: String): PatternIntegerExpression = SizeExpression(text).run {
 			val result = expression(0, false)
@@ -90,7 +102,7 @@ internal class SizeExpression private constructor(private val text: String) {
 				when (expr) {
 					is Constant, is Span -> Unit
 
-					is Parameter -> require(draft.parameters.containsKey(expr.name)) { RuleForm.tr("parameter_missing", expr.name).string }
+					is Parameter -> require(draft.parameters.containsKey(expr.name)) { RuleForm.tr(PARAMETER_MISSING, expr.name).string }
 
 					is Add -> {
 						check(expr.left)

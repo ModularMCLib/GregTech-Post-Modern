@@ -12,6 +12,8 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.DraftModules.change
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftModules.entries
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -26,98 +28,55 @@ import java.util.function.BooleanSupplier
 import java.util.function.Function
 import java.util.function.Supplier
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant(
-			id = "module",
-			source = "Modules",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "模块")],
-		), Variant(
-			id = "kind",
-			source = "Attachment",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "连接方式")],
-		), Variant(
-			id = "one",
-			source = "Required",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "必选")],
-		), Variant(
-			id = "optional",
-			source = "Optional",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可选")],
-		), Variant(
-			id = "chain",
-			source = "Chain",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "链式")],
-		), Variant(
-			id = "ordered_choice",
-			source = "Ordered choice",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "顺序选择")],
-		), Variant(
-			id = "face",
-			source = "Host face",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主结构连接面")],
-		), Variant(
-			id = "port",
-			source = "Port offset · W / H / D",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "端口偏移 · 宽 / 高 / 深")],
-		), Variant(
-			id = "port_tip",
-			source = "Relative to the first cell of the selected face. The port follows the face when resized.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "以所选面第一格为原点。尺寸变化时，端口跟随该面移动。",
-				),
-			],
-		), Variant(
-			id = "unit",
-			source = "Module template",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "模块模板")],
-		), Variant(
-			id = "alternate",
-			source = "Alternative template",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "备选模板")],
-		), Variant(
-			id = "surface",
-			source = "Scanned face · %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "扫描面 · %s")],
-		), Variant(
-			id = "template",
-			source = "Current module",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当前模块")],
-		), Variant(
-			id = "section_template",
-			source = "Section %s · %s × %s × %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "区段 %s · %s × %s × %s")],
-		), Variant(
-			id = "length",
-			source = "Min / max chain length",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最短 / 最长链")],
-		), Variant(
-			id = "search",
-			source = "Chain matching",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "链匹配方式")],
-		), Variant(
-			id = "backtrack",
-			source = "Allow backtracking",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "允许回溯")],
-		), Variant(
-			id = "greedy",
-			source = "Longest first, no backtracking",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "优先最长，不回溯")],
-		), Variant(
-			id = "overlap",
-			source = "Module overlap at %s, %s, %s.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "模块在 %s, %s, %s 处与其他方块重叠。")],
-		), Variant(
-			id = "no_template",
-			source = "Scan at least one block besides the controller.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在主机之外至少扫描一个方块。")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object ModuleForm {
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.editor",
+		value = [
+			Variant("one", "Required", [Translation(MinecraftLocale.ZH_CN, "必选")]),
+			Variant("optional", "Optional", [Translation(MinecraftLocale.ZH_CN, "可选")]),
+			Variant("chain", "Chain", [Translation(MinecraftLocale.ZH_CN, "链式")]),
+			Variant("ordered_choice", "Ordered choice", [Translation(MinecraftLocale.ZH_CN, "顺序选择")]),
+		],
+	)
+	private val KINDS = ObjectList.of<PatternModuleDescriptor.Kind>(*PatternModuleDescriptor.Kind.values())
+
+	@field:Trans(source = "Attachment", translations = [Translation(MinecraftLocale.ZH_CN, "连接方式")])
+	private const val KIND = "kind"
+
+	@field:Trans(source = "Host face", translations = [Translation(MinecraftLocale.ZH_CN, "主结构连接面")])
+	private const val FACE = "face"
+
+	@field:Trans(source = "Port offset · W / H / D", translations = [Translation(MinecraftLocale.ZH_CN, "端口偏移 · 宽 / 高 / 深")])
+	private const val PORT = "port"
+
+	@field:Trans(source = "Relative to the first cell of the selected face. The port follows the face when resized.", translations = [Translation(MinecraftLocale.ZH_CN, "以所选面第一格为原点。尺寸变化时，端口跟随该面移动。")])
+	private const val PORT_TIP = "port_tip"
+
+	@field:Trans(source = "Module template", translations = [Translation(MinecraftLocale.ZH_CN, "模块模板")])
+	private const val UNIT = "unit"
+
+	@field:Trans(source = "Alternative template", translations = [Translation(MinecraftLocale.ZH_CN, "备选模板")])
+	private const val ALTERNATE = "alternate"
+
+	@field:Trans(source = "Current module", translations = [Translation(MinecraftLocale.ZH_CN, "当前模块")])
+	private const val TEMPLATE = "template"
+
+	@field:Trans(source = "Min / max chain length", translations = [Translation(MinecraftLocale.ZH_CN, "最短 / 最长链")])
+	private const val LENGTH = "length"
+
+	@field:Trans(source = "Chain matching", translations = [Translation(MinecraftLocale.ZH_CN, "链匹配方式")])
+	private const val SEARCH = "search"
+
+	@field:Trans(source = "Allow backtracking", translations = [Translation(MinecraftLocale.ZH_CN, "允许回溯")])
+	private const val BACKTRACK = "backtrack"
+
+	@field:Trans(source = "Longest first, no backtracking", translations = [Translation(MinecraftLocale.ZH_CN, "优先最长，不回溯")])
+	private const val GREEDY = "greedy"
+
+	@field:Trans(source = "Scan at least one block besides the controller.", translations = [Translation(MinecraftLocale.ZH_CN, "请在主机之外至少扫描一个方块。")])
+	private const val NO_TEMPLATE = "no_template"
+
 	fun show(form: RuleForm, source: PatternDefinition, draft: PatternDefinition, index: Int): Supplier<PatternDefinition>? {
 		val modules = entries(draft)
 		val selected = if (index < modules.size) index else -1
@@ -133,8 +92,8 @@ internal object ModuleForm {
 		)
 		id.setActive(current == null)
 		val kind = form.choice<PatternModuleDescriptor.Kind>(
-			RuleForm.tr("kind"),
-			ObjectList.of<PatternModuleDescriptor.Kind>(*PatternModuleDescriptor.Kind.values()),
+			RuleForm.tr(KIND),
+			KINDS,
 			if (current == null) PatternModuleDescriptor.Kind.OPTIONAL else current.kind,
 			Function { value: PatternModuleDescriptor.Kind ->
 				RuleForm.tr(
@@ -143,46 +102,46 @@ internal object ModuleForm {
 			},
 		)
 		val face: Selector<PatternDirection> = form.direction(
-			RuleForm.tr("face"),
+			RuleForm.tr(FACE),
 			if (current == null) PatternDirection.UP else current.mount.face,
 		)
-		face.style.tooltips(RuleForm.tr("port_tip"))
+		face.style.tooltips(RuleForm.tr(PORT_TIP))
 		val port: Supplier<PatternOrigin.Offset> = form.offset(
-			RuleForm.tr("port"),
+			RuleForm.tr(PORT),
 			if (current == null) PatternOrigin.Offset(0, 0, 0) else current.mount.offset,
 		)
 		val templates = templates(source, draft)
 		if (templates.isEmpty()) {
-			form.notice(RuleForm.tr("no_template"))
+			form.notice(RuleForm.tr(NO_TEMPLATE))
 			return null
 		}
-		if (current != null) templates.addFirst(Template(RuleForm.tr("template"), Supplier { current.body }))
+		if (current != null) templates.addFirst(Template(RuleForm.tr(TEMPLATE), Supplier { current.body }))
 		val unit: Selector<Template> =
-			form.choice<Template>(RuleForm.tr("unit"), templates, templates.first(), Function { it.title })
+			form.choice<Template>(RuleForm.tr(UNIT), templates, templates.first(), Function { it.title })
 		val variants = ObjectArrayList<Template>(templates)
 		if (current != null && current.alternate != null) {
 			variants.addFirst(
 				Template(
-					RuleForm.tr("alternate"),
+					RuleForm.tr(ALTERNATE),
 					Supplier { current.alternate },
 				),
 			)
 		}
 		val other: Selector<Template> = form.choice<Template>(
-			RuleForm.tr("alternate"),
+			RuleForm.tr(ALTERNATE),
 			variants,
 			if (variants.size > 1 && current == null) variants.get(1) else variants.first(),
 			Function { it.title },
 		)
 		form.visibleWhen(BooleanSupplier { kind.getValue() == PatternModuleDescriptor.Kind.ORDERED_CHOICE })
 		val length = current?.length ?: DraftModules.Length(1, 3, true)
-		val range = form.bounds(RuleForm.tr("length"), length.minimum, length.maximum, 0, 128)
+		val range = form.bounds(RuleForm.tr(LENGTH), length.minimum, length.maximum, 0, 128)
 		form.visibleWhen(BooleanSupplier { kind.getValue() == PatternModuleDescriptor.Kind.CHAIN })
 		val search: Selector<Boolean> = form.choice<Boolean>(
-			RuleForm.tr("search"),
+			RuleForm.tr(SEARCH),
 			ObjectList.of<Boolean>(true, false),
 			length.backtrack,
-			Function { enabled: Boolean -> RuleForm.tr(if (enabled) "backtrack" else "greedy") },
+			Function { enabled: Boolean -> RuleForm.tr(if (enabled) BACKTRACK else GREEDY) },
 		)
 		form.visibleWhen(BooleanSupplier { kind.getValue() == PatternModuleDescriptor.Kind.CHAIN })
 		if (current != null) form.removeRule(Supplier { change(draft, selected, null) })
@@ -200,6 +159,12 @@ internal object ModuleForm {
 			change(draft, selected, module)
 		}
 	}
+
+	@field:Trans(source = "Scanned face · %s", translations = [Translation(MinecraftLocale.ZH_CN, "扫描面 · %s")])
+	private const val SURFACE = "surface"
+
+	@field:Trans(source = "Section %s · %s × %s × %s", translations = [Translation(MinecraftLocale.ZH_CN, "区段 %s · %s × %s × %s")])
+	private const val SECTION_TEMPLATE = "section_template"
 
 	private fun templates(source: PatternDefinition, draft: PatternDefinition): ObjectList<Template> {
 		val values = ObjectArrayList<Template>()
@@ -221,7 +186,7 @@ internal object ModuleForm {
 				val label: Component = RuleForm.tr(
 					if (face == PatternDirection.BACK) "back_dir" else face.name.lowercase(),
 				)
-				values.add(Template(RuleForm.tr("surface", label), Supplier { Fixed(layer.layers) }))
+				values.add(Template(RuleForm.tr(SURFACE, label), Supplier { Fixed(layer.layers) }))
 			}
 		}
 		var i = 0
@@ -232,7 +197,7 @@ internal object ModuleForm {
 					values.add(
 						Template(
 							RuleForm.tr(
-								"section_template",
+								SECTION_TEMPLATE,
 								i,
 								node.width(),
 								node.height(),

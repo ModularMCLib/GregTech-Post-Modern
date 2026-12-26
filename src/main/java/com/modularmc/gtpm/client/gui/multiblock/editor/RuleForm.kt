@@ -16,6 +16,8 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -39,89 +41,11 @@ import java.util.function.IntConsumer
 import java.util.function.Supplier
 import java.util.regex.Pattern
 
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal class RuleForm(private val panel: MultiblockOptions, private val changed: Runnable, private val focus: IntConsumer, private val remove: Consumer<Supplier<PatternDefinition>>, private val layout: Supplier<MultiblockLayout>) {
 	@JvmRecord
 	private data class Line(val caption: GTLabelElement?, val fields: Array<out UIElement>, val visible: BooleanSupplier)
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.editor",
-		value = [
-			Variant(
-				id = "new",
-				source = "+ New rule",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "+ 新建规则")],
-			), Variant(
-				id = "rule",
-				source = "Rule",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则")],
-			), Variant(
-				id = "remove",
-				source = "Remove rule",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "移除规则")],
-			), Variant(
-				id = "name",
-				source = "Rule ID",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID")],
-			), Variant(
-				id = "invalid_name",
-				source = "Use letters, numbers, dots, underscores or hyphens.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请用字母、数字、点、下划线或短横线填写 ID。")],
-			), Variant(
-				id = "duplicate",
-				source = "Duplicate rule ID %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "规则 ID 重复，%s")],
-			), Variant(
-				id = "range",
-				source = "Enter two integers between %s and %s, in ascending order.",
-				translations = [
-					Translation(
-						locale = MinecraftLocale.ZH_CN,
-						text = "请输入 %s 到 %s 之间的整数，左值不能大于右值。",
-					),
-				],
-			), Variant(
-				id = "min",
-				source = "Minimum",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最小值")],
-			), Variant(
-				id = "max",
-				source = "Maximum",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")],
-			), Variant(
-				id = "dir",
-				source = "Direction",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方向")],
-			), Variant(
-				id = "front",
-				source = "Front",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前")],
-			), Variant(
-				id = "back_dir",
-				source = "Back",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后")],
-			), Variant(
-				id = "up",
-				source = "Up",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上")],
-			), Variant(
-				id = "down",
-				source = "Down",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下")],
-			), Variant(
-				id = "left",
-				source = "Left",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左")],
-			), Variant(
-				id = "right",
-				source = "Right",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右")],
-			), Variant(
-				id = "integer",
-				source = "Enter an integer between %s and %s.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请输入 %s 到 %s 之间的整数。")],
-			),
-		],
-	)
 	private val lines: ObjectList<Line> = ObjectArrayList<Line>()
 
 	fun notice(caption: Component) {
@@ -211,7 +135,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		val indices: ObjectArrayList<Int> = ObjectArrayList<Int>(sections.size)
 		for (i in sections.indices) indices.add(i)
 		val part: Selector<Int> = choice<Int>(
-			tr("section"),
+			tr(SECTION),
 			indices,
 			0,
 			Function { i: Int ->
@@ -230,10 +154,10 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		val entries: ObjectArrayList<Int> = ObjectArrayList<Int>(ids.size + 1)
 		for (i in -1..<ids.size) entries.add(i)
 		val picker: Selector<Int> = select<Int>(
-			tr("rule"),
+			tr(RULE),
 			entries,
 			index,
-			Function { i: Int -> if (i < 0) tr("new") else Component.literal(ids.get(i)) },
+			Function { i: Int -> if (i < 0) tr(NEW) else Component.literal(ids.get(i)) },
 		)
 		picker.setOnValueChanged(
 			Consumer { value: Int? ->
@@ -244,7 +168,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	}
 
 	fun removeRule(action: Supplier<PatternDefinition>) {
-		val button = action(0, 0, 60, tr("remove"), Runnable { remove.accept(action) })
+		val button = action(0, 0, 60, tr(REMOVE), Runnable { remove.accept(action) })
 		primary(button, true)
 		line(null, button)
 	}
@@ -262,7 +186,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 
 	fun direction(label: Component, value: PatternDirection): Selector<PatternDirection> = choice<PatternDirection>(
 		label,
-		ObjectList.of<PatternDirection>(*PatternDirection.values()),
+		DIRECTIONS,
 		value,
 		Function { direction: PatternDirection ->
 			tr(
@@ -272,9 +196,9 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	)
 
 	fun offset(label: Component, value: PatternOrigin.Offset): Supplier<PatternOrigin.Offset> {
-		val width = integerInput(tr("width"), value.width, -128, 128)
-		val height = integerInput(tr("height"), value.height, -128, 128)
-		val depth = integerInput(tr("depth"), value.depth, -128, 128)
+		val width = integerInput(tr(WIDTH), value.width, -128, 128)
+		val height = integerInput(tr(HEIGHT), value.height, -128, 128)
+		val depth = integerInput(tr(DEPTH), value.depth, -128, 128)
 		line(label, width, height, depth)
 		return Supplier {
 			PatternOrigin.Offset(
@@ -290,13 +214,13 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		fun read(min: Int, max: Int): IntArray {
 			val first: Int = integer(lower, min, max)
 			val last: Int = integer(upper, min, max)
-			require(last >= first) { tr("range", min, max).string }
+			require(last >= first) { tr(RANGE, min, max).string }
 			return intArrayOf(first, last)
 		}
 	}
 
 	fun bounds(caption: Component, first: Int, last: Int, min: Int, max: Int, upperMin: Int = min): Bounds {
-		val bounds = Bounds(integerInput(tr("min"), first, min, max), integerInput(tr("max"), last, upperMin, max))
+		val bounds = Bounds(integerInput(tr(MIN), first, min, max), integerInput(tr(MAX), last, upperMin, max))
 		line(caption, bounds.lower, bounds.upper)
 		return bounds
 	}
@@ -314,7 +238,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	}
 
 	fun field(caption: Component?, value: String): GTTextFieldElement {
-		val input = input(if (caption == null) tr("expression_tip") else caption, value)
+		val input = input(if (caption == null) tr(EXPRESSION_TIP) else caption, value)
 		line(caption, input)
 		return input
 	}
@@ -390,10 +314,64 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	}
 
 	companion object {
+		@field:Trans(source = "+ New rule", translations = [Translation(MinecraftLocale.ZH_CN, "+ 新建规则")])
+		private const val NEW = "new"
+
+		@field:Trans(source = "Rule", translations = [Translation(MinecraftLocale.ZH_CN, "规则")])
+		private const val RULE = "rule"
+
+		@field:Trans(source = "Remove rule", translations = [Translation(MinecraftLocale.ZH_CN, "移除规则")])
+		private const val REMOVE = "remove"
+
+		@field:Trans(source = "Enter two integers between %s and %s, in ascending order.", translations = [Translation(MinecraftLocale.ZH_CN, "请输入 %s 到 %s 之间的整数，左值不能大于右值。")])
+		private const val RANGE = "range"
+
+		@field:Trans(source = "Minimum", translations = [Translation(MinecraftLocale.ZH_CN, "最小值")])
+		private const val MIN = "min"
+
+		@field:Trans(source = "Maximum", translations = [Translation(MinecraftLocale.ZH_CN, "最大值")])
+		private const val MAX = "max"
+
+		@field:Trans(source = "Section · W × H × D", translations = [Translation(MinecraftLocale.ZH_CN, "区段 · 宽 × 高 × 深")])
+		private const val SECTION = "section"
+
+		@field:Trans(source = "Width · right to left", translations = [Translation(MinecraftLocale.ZH_CN, "宽度 · 从右向左")])
+		private const val WIDTH = "width"
+
+		@field:Trans(source = "Height · bottom to top", translations = [Translation(MinecraftLocale.ZH_CN, "高度 · 自下向上")])
+		private const val HEIGHT = "height"
+
+		@field:Trans(source = "Depth · back to front", translations = [Translation(MinecraftLocale.ZH_CN, "深度 · 从后向前")])
+		private const val DEPTH = "depth"
+
+		@field:Trans(source = "Use width, height, depth, [parameter], integers and + - * / ( ). Division rounds down.", translations = [Translation(MinecraftLocale.ZH_CN, "可用 width、height、depth、[参数名]、整数和 + - * / ( )，除法向下取整。")])
+		private const val EXPRESSION_TIP = "expression_tip"
+
 		private const val PAGE = 64
 		private const val VISIBLE_CHOICES = 5
 		private const val CHOICE_HEIGHT = MultiblockLayout.ROW - 2
 
+		@field:TransVariants(
+			keyPrefix = "gtpm.multiblock.editor",
+			value = [
+				Variant("front", "Front", [Translation(MinecraftLocale.ZH_CN, "前")]),
+				Variant("back_dir", "Back", [Translation(MinecraftLocale.ZH_CN, "后")]),
+				Variant("up", "Up", [Translation(MinecraftLocale.ZH_CN, "上")]),
+				Variant("down", "Down", [Translation(MinecraftLocale.ZH_CN, "下")]),
+				Variant("left", "Left", [Translation(MinecraftLocale.ZH_CN, "左")]),
+				Variant("right", "Right", [Translation(MinecraftLocale.ZH_CN, "右")]),
+			],
+		)
+		private val DIRECTIONS = ObjectList.of<PatternDirection>(*PatternDirection.values())
+
+		@field:TransVariants(
+			keyPrefix = "gtpm.multiblock.editor",
+			value = [
+				Variant("name", "Rule ID", [Translation(MinecraftLocale.ZH_CN, "规则 ID")]),
+				Variant("invalid_name", "Use letters, numbers, dots, underscores or hyphens.", [Translation(MinecraftLocale.ZH_CN, "请用字母、数字、点、下划线或短横线填写 ID。")]),
+				Variant("duplicate", "Duplicate rule ID %s", [Translation(MinecraftLocale.ZH_CN, "规则 ID 重复，%s")]),
+			],
+		)
 		private val IDENTIFIER: Pattern = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}")
 
 		fun identifier(input: GTTextFieldElement): String {
@@ -402,14 +380,17 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 			return id
 		}
 
+		@field:Trans(source = "Enter an integer between %s and %s.", translations = [Translation(MinecraftLocale.ZH_CN, "请输入 %s 到 %s 之间的整数。")])
+		private const val INTEGER = "integer"
+
 		fun integer(input: GTTextFieldElement, min: Int, max: Int): Int {
 			try {
 				val value = Integer.parseInt(input.getRawText().trim())
 				if (value >= min && value <= max) return value
 			} catch (failure: NumberFormatException) {
-				throw IllegalArgumentException(tr("integer", min, max).string, failure)
+				throw IllegalArgumentException(tr(INTEGER, min, max).string, failure)
 			}
-			throw IllegalArgumentException(tr("integer", min, max).string)
+			throw IllegalArgumentException(tr(INTEGER, min, max).string)
 		}
 
 		fun tr(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.editor." + key, *args)

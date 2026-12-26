@@ -13,6 +13,12 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.success
 import com.modularmc.gtpm.data.pattern.StructureDefinitionType
 import com.modularmc.gtpm.data.pattern.StructurePatternKey
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -30,6 +36,8 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		Component.literal("JSON"),
 		Runnable { choose(StructureDefinitionType.JSON) },
 	)
+
+	@field:Trans(key = "gtpm.multiblock.export.binary", source = "Binary", translations = [Translation(MinecraftLocale.ZH_CN, "二进制")])
 	private val binary = action(
 		0,
 		0,
@@ -37,9 +45,24 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		StructureExportPage.tr("binary"),
 		Runnable { choose(StructureDefinitionType.BINARY_ZSTD) },
 	)
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.export",
+		value = [
+			Variant("saving", "Saving…", [Translation(MinecraftLocale.ZH_CN, "正在写入…")]),
+			Variant("saved", "Saved %s file(s)", [Translation(MinecraftLocale.ZH_CN, "已保存 %s 个文件")]),
+			Variant("path", "Path inside the export folder", [Translation(MinecraftLocale.ZH_CN, "导出目录下的相对路径")]),
+		],
+	)
 	private val status: GTLabelElement = label(0, 0, 180, Component.empty()).setFontSize(8f)
+
+	@field:Trans(key = "gtpm.multiblock.export.folder", source = "Folder", translations = [Translation(MinecraftLocale.ZH_CN, "打开目录")])
 	private val folder = action(0, 0, 56, StructureExportPage.tr("folder"), Runnable { this.openFolder() })
+
+	@field:Trans(key = "gtpm.multiblock.export.write", source = "Export", translations = [Translation(MinecraftLocale.ZH_CN, "导出")])
 	private val export: GTButtonElement
+
+	@field:Trans(key = "gtpm.multiblock.export.format", source = "File format", translations = [Translation(MinecraftLocale.ZH_CN, "导出格式")])
 	private var format = StructureDefinitionType.BINARY_ZSTD
 	private var saved: Path? = null
 	private var key: StructurePatternKey? = null
