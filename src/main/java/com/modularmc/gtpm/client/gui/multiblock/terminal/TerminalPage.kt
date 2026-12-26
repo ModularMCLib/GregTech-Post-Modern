@@ -65,7 +65,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private var index = 0
 	private val name get() = order[index]
 	private var expanded = false
-	private var panelOpen = true
+	private var panelOpen = false
 	private var showStock = false
 	private var confirm = 0
 	private var editTicks = 0
