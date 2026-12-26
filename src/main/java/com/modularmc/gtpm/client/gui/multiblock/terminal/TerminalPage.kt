@@ -62,7 +62,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val whole = action(0, 0, 52, terminal("whole")) { placeWhole() }
 	private val run = action(0, 0, 64, Component.empty()) { execute() }
 	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
-	private val pending = Enum2IntMap(PatternAxis::class.java)
+	private val pending = Enum2IntMap<PatternAxis>(PatternAxis::class.java)
 	private val order = definition.structureOrder
 	private val demolish get() = state.mode == StructureOperation.DEMOLISH
 	private val duration get() = GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20
@@ -269,7 +269,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 						changed()
 					}
 				}
-				for ([key, values] in state.gradeOptions.getValue(name)) {
+				for ((key, values) in state.gradeOptions.getValue(name)) {
 					val chosen = structure.tierChoices.getValue(key)
 					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
 					val block = BuiltInRegistries.BLOCK.get(chosen)
@@ -337,7 +337,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun switch(delta: Int) {
 		index = Math.floorMod(index + delta, order.size)
-        options.verticalScroller.normalizedValue = 0f
+		options.verticalScroller.setNormalizedValue(0f)
 		confirm = 0
 		rebuild()
 	}
