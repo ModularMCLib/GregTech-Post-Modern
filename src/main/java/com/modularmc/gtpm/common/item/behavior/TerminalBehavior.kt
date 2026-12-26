@@ -15,7 +15,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.api.sync_system.annotations.*
 import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder
@@ -439,7 +439,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SyncToClient internal val included: ObjectSet<String> = ObjectLinkedOpenHashSet()
 
-	@SyncToClient internal var preview: StructurePreview? = null
+	@SyncToClient internal var preview: ResolvedStructure? = null
 
 	@SyncToClient internal var status: BatchStatus? = null
 
@@ -849,7 +849,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		firstProblem = problem
 		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
 			status = null
-			preview = StructurePreview.bound(definition.id, resolved)
+			preview = ResolvedStructure.bound(definition.id, resolved)
 		}
 	}
 

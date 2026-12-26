@@ -18,7 +18,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections.Compani
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections.Companion.of
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Assembly
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks
 import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks.Companion.of
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
@@ -37,11 +37,11 @@ import java.util.function.IntFunction
 
 /** Resolves an isolated pattern with the real planner, without replacing the registered machine or its caches. */
 @JvmRecord
-internal data class DraftPreview(val definition: PatternDefinition, val pattern: MultiBlockPattern, val request: StructureRequest, val preview: StructurePreview, val expanded: PatternLayout, val links: TemplateLinks, val generation: Long) {
-	fun withOptions(scan: StructureScan, options: StructureRequest): DraftPreview = resolve(scan, definition, pattern, options)
+internal data class ResolvedDraft(val definition: PatternDefinition, val pattern: MultiBlockPattern, val request: StructureRequest, val preview: ResolvedStructure, val expanded: PatternLayout, val links: TemplateLinks, val generation: Long) {
+	fun withOptions(scan: StructureScan, options: StructureRequest): ResolvedDraft = resolve(scan, definition, pattern, options)
 
 	/** Resolve every hit in one pass over the packed layout. Keep the primary selection first. */
-	fun locate(scan: StructureScan, selected: ObjectList<StructurePreview.Cell>): ObjectList<PatternLayoutCell> {
+	fun locate(scan: StructureScan, selected: ObjectList<ResolvedStructure.Cell>): ObjectList<PatternLayoutCell> {
 		if (selected.isEmpty()) return ObjectList.of<PatternLayoutCell>()
 		val width = pattern.getActualRelativeOffset(1, 0, 0, scan.front, scan.up, request.flipMode)
 		val height = pattern.getActualRelativeOffset(0, 1, 0, scan.front, scan.up, request.flipMode)
@@ -85,10 +85,10 @@ internal data class DraftPreview(val definition: PatternDefinition, val pattern:
 			)
 		}
 
-		fun restore(scan: StructureScan, saved: RecentScanDraft): DraftPreview = resolve(scan, saved.definition, rebuild(scan, saved.definition), saved.request)
+		fun restore(scan: StructureScan, saved: RecentScanDraft): ResolvedDraft = resolve(scan, saved.definition, rebuild(scan, saved.definition), saved.request)
 
 		@JvmOverloads
-		fun compile(scan: StructureScan, definition: PatternDefinition, previous: DraftPreview? = null): DraftPreview {
+		fun compile(scan: StructureScan, definition: PatternDefinition, previous: ResolvedDraft? = null): ResolvedDraft {
 			val pattern: MultiBlockPattern = rebuild(scan, definition)
 			val counts = Object2IntOpenHashMap<String>()
 			var choices = empty()
@@ -122,7 +122,7 @@ internal data class DraftPreview(val definition: PatternDefinition, val pattern:
 			return resolve(scan, definition, pattern, options)
 		}
 
-		private fun resolve(scan: StructureScan, definition: PatternDefinition, pattern: MultiBlockPattern, options: StructureRequest): DraftPreview {
+		private fun resolve(scan: StructureScan, definition: PatternDefinition, pattern: MultiBlockPattern, options: StructureRequest): ResolvedDraft {
 			var options = options
 			options = BatchPlanner.normalizeChoices(pattern, options)
 			val layout = pattern.expandLayout(options.repetitions.toIntArray(), options.choices)
@@ -205,11 +205,11 @@ internal data class DraftPreview(val definition: PatternDefinition, val pattern:
 					)
 				},
 			)
-			return DraftPreview(
+			return ResolvedDraft(
 				definition,
 				pattern,
 				options,
-				StructurePreview.canonical(scan.owner.id, plan),
+				ResolvedStructure.canonical(scan.owner.id, plan),
 				layout,
 				links,
 				generation(),

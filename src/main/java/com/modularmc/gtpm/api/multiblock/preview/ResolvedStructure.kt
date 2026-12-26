@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.state.BlockState
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
-/** One immutable preview snapshot. Only bound previews contain real stock and installed block states. */
+/** Immutable result of resolving a structure. Only bound results include actual stock and installed block states. */
 @JvmRecord
-data class StructurePreview(val definitionId: ResourceLocation, val fingerprint: String, val availabilityKnown: Boolean, val structures: ObjectList<Structure>, val cells: ObjectList<Cell>, val materials: ObjectList<Material>) {
+data class ResolvedStructure(val definitionId: ResourceLocation, val fingerprint: String, val availabilityKnown: Boolean, val structures: ObjectList<Structure>, val cells: ObjectList<Cell>, val materials: ObjectList<Material>) {
 	fun verticalBounds(): IntArray {
 		if (cells.isEmpty()) return intArrayOf(0, 0)
 		var low = Int.MAX_VALUE
@@ -104,17 +104,17 @@ data class StructurePreview(val definitionId: ResourceLocation, val fingerprint:
 		private val conflictMarker = RenderInfo(PlannedBlockInfo.from(Blocks.WHITE_STAINED_GLASS.defaultBlockState()))
 
 		@JvmField
-		val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, StructurePreview> = PreviewStreamCodec
+		val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ResolvedStructure> = PreviewStreamCodec
 
 		@JvmField
-		val CODEC: ContextualFieldCodec<StructurePreview> = object : ContextualFieldCodec<StructurePreview> {
-			override fun codec(context: ContextualFieldCodec.Context<StructurePreview>) = StreamFieldCodec.create(STREAM_CODEC, (context.holder as ItemSyncHolder).registries)
+		val CODEC: ContextualFieldCodec<ResolvedStructure> = object : ContextualFieldCodec<ResolvedStructure> {
+			override fun codec(context: ContextualFieldCodec.Context<ResolvedStructure>) = StreamFieldCodec.create(STREAM_CODEC, (context.holder as ItemSyncHolder).registries)
 
 			override fun isImmutable() = true
 		}
 
 		init {
-			FieldCodecs.registerContextual(StructurePreview::class.java, CODEC)
+			FieldCodecs.registerContextual(ResolvedStructure::class.java, CODEC)
 		}
 
 		fun canonical(definitionId: ResourceLocation, plan: BatchPlan) = PreviewProjection.create(definitionId, plan, null)

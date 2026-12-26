@@ -12,7 +12,7 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
@@ -49,7 +49,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 internal class TerminalPage private constructor(private val state: TerminalBehavior, private val definition: MultiblockMachineDefinition) : UIElement() {
-	private val empty = StructurePreview(definition.id, "pending", false, ObjectList.of(), ObjectList.of(), ObjectList.of())
+	private val empty = ResolvedStructure(definition.id, "pending", false, ObjectList.of(), ObjectList.of(), ObjectList.of())
 	private val view = ClientMultiblockPreviewElement(184, 172, PreviewVisibility(empty), true)
 	private val options = MultiblockOptions()
 	private val title = label(24, 7, 120, definition.block.name)

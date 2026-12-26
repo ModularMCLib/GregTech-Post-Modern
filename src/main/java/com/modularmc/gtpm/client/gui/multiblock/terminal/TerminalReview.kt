@@ -4,7 +4,7 @@ import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.GAP
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.ROW
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.STEP
@@ -30,7 +30,7 @@ internal class ActionCounts {
 	private var removals = 0
 	val hasWork get() = fills + changes + removals > 0
 
-	fun add(part: StructurePreview.Contribution) {
+	fun add(part: ResolvedStructure.Contribution) {
 		when (part.action) {
 			CellAction.PLACE -> if (part.installed == null) fills++ else changes++
 			CellAction.UPDATE_DIRECTION, CellAction.CLEAR_FOR_AIR -> changes++
@@ -48,7 +48,7 @@ internal class ActionCounts {
 }
 
 /** Summarize a single server snapshot once. Controls never read the potentially stale client world. */
-internal class TerminalReview(val plan: StructurePreview, state: TerminalBehavior) {
+internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavior) {
 	private class Group(val from: BlockState, val to: BlockState, var count: Int = 0)
 
 	private val groups = Object2ObjectLinkedOpenHashMap<String, Group>()

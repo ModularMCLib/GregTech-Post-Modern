@@ -6,13 +6,13 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchResolution
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.MergedPlanCell
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlan
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Contribution
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Material
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Mode
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.RenderInfo
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Structure
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.StructureAmount
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Cell
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Contribution
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Material
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Mode
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.RenderInfo
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Structure
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.StructureAmount
 
 import net.minecraft.resources.ResourceLocation
 
@@ -25,9 +25,9 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Strip execution-only predicates, sessions and callbacks from a batch before synchronizing it. */
 internal object PreviewProjection {
-	fun create(id: ResourceLocation, plan: BatchPlan, resolved: BatchResolution?): StructurePreview {
+	fun create(id: ResourceLocation, plan: BatchPlan, resolved: BatchResolution?): ResolvedStructure {
 		val order = plan.executionOrder()
-		return StructurePreview(
+		return ResolvedStructure(
 			id,
 			plan.fingerprint.toULong().toString(16),
 			resolved != null,

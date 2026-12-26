@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PatternCellKey
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
@@ -22,7 +22,7 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 
 /** Resolve only on opening the submenu. Each model lists how many selected positions accept it. */
 internal class HatchMenu(private val definition: MultiblockMachineDefinition, private val state: TerminalBehavior, private val changed: () -> Unit) {
-	fun add(menu: PreviewMenu, selection: ObjectList<StructurePreview.Cell>) {
+	fun add(menu: PreviewMenu, selection: ObjectList<ResolvedStructure.Cell>) {
 		val selected = Object2ObjectLinkedOpenHashMap<String, ObjectOpenHashSet<PatternCellKey>>()
 		val pinned = ObjectArrayList<String>()
 		var count = 0

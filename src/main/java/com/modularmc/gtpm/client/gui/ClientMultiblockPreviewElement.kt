@@ -17,8 +17,8 @@ import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Contribution
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Contribution
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
@@ -26,12 +26,12 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.selection.*
+import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Companion.labelFor
+import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Companion.marker
+import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Companion.textFor
+import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Companion.unrestricted
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu.Companion.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection.Companion.scenePosition
-import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.labelFor
-import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.marker
-import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.textFor
-import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView.Companion.unrestricted
 import com.modularmc.gtpm.client.gui.multiblock.terminal.ActionCounts
 import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient
@@ -309,7 +309,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private var actions: Consumer<PreviewMenu>? = null
 	private var onSelectionChanged: Runnable? = null
 	private var sceneAspect: Float
-	private val sceneCells: Long2ObjectMap<StructurePreview.Cell> = Long2ObjectOpenHashMap<StructurePreview.Cell>()
+	private val sceneCells: Long2ObjectMap<ResolvedStructure.Cell> = Long2ObjectOpenHashMap<ResolvedStructure.Cell>()
 	private val loadedPositions: LongList = LongArrayList()
 	private val selection = PreviewSelection()
 	private var links = TemplateLinks.EMPTY
@@ -546,11 +546,11 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		this.fullscreen = fullscreen
 	}
 
-	fun setPreview(preview: StructurePreview) {
+	fun setPreview(preview: ResolvedStructure) {
 		setPreview(preview, false, TemplateLinks.EMPTY)
 	}
 
-	fun setPreview(preview: StructurePreview, spacesOnly: Boolean, links: TemplateLinks) {
+	fun setPreview(preview: ResolvedStructure, spacesOnly: Boolean, links: TemplateLinks) {
 		menu.close()
 		val refit = state.preview.cells.size != preview.cells.size || this.spacesOnly != spacesOnly || !showAvailability
 		this.links = links
@@ -565,7 +565,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		rebuildPreview(refit)
 	}
 
-	fun reset(preview: StructurePreview) {
+	fun reset(preview: ResolvedStructure) {
 		menu.close()
 		clearCandidates()
 		selection.clear()
@@ -650,7 +650,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	}
 
 	/** Show the obstruction itself when replacement must clear a required air cell. */
-	private fun displayState(cell: StructurePreview.Cell): BlockState {
+	private fun displayState(cell: ResolvedStructure.Cell): BlockState {
 		val target = cell.renderState()
 		if (!showAvailability || !target.isAir) return target
 		val part = cell.representative()
@@ -658,7 +658,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	}
 
 	private fun rebuildRenderedCore(resetCamera: Boolean) {
-		val visible: ObjectList<StructurePreview.Cell> = state.visibleCells()
+		val visible: ObjectList<ResolvedStructure.Cell> = state.visibleCells()
 		outlines.clear()
 		val rendered = LongArrayList(visible.size)
 		for (cell in visible) {
@@ -745,7 +745,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		materialViewport.clearAllScrollViewChildren()
 		materialSlots.clear()
 		materialCandidates = state.preview.materials.stream()
-			.map<ObjectList<ItemStack>> { material: StructurePreview.Material ->
+			.map<ObjectList<ItemStack>> { material: ResolvedStructure.Material ->
 				material.candidates().stream()
 					.map<ItemStack> { candidate: ItemStack ->
 						candidate
@@ -807,7 +807,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		}
 	}
 
-	private fun addMaterialTooltips(material: StructurePreview.Material, tooltips: MutableList<Component>) {
+	private fun addMaterialTooltips(material: ResolvedStructure.Material, tooltips: MutableList<Component>) {
 		tooltips.add(Component.translatable("gtpm.multiblock.preview.material.required", material.required))
 		for (structure in material.structures) {
 			tooltips.add(
@@ -840,13 +840,13 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		this.actions = actions
 	}
 
-	fun primaryCell(): StructurePreview.Cell? = if (selection.positions().isEmpty()) null else sceneCells.get(selection.primary())
+	fun primaryCell(): ResolvedStructure.Cell? = if (selection.positions().isEmpty()) null else sceneCells.get(selection.primary())
 
 	/** Snapshot only on command, preserving the most recently picked block as the edit source. */
-	fun selectedCells(): ObjectList<StructurePreview.Cell> {
+	fun selectedCells(): ObjectList<ResolvedStructure.Cell> {
 		val first = primaryCell()
-		if (first == null) return ObjectList.of<StructurePreview.Cell>()
-		val cells = ObjectArrayList<StructurePreview.Cell>(selection.positions().size)
+		if (first == null) return ObjectList.of<ResolvedStructure.Cell>()
+		val cells = ObjectArrayList<ResolvedStructure.Cell>(selection.positions().size)
 		cells.add(first)
 		val positions = selection.positions().iterator()
 		while (positions.hasNext()) {
@@ -1067,7 +1067,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		}
 	}
 
-	private fun selectSame(cell: StructurePreview.Cell) {
+	private fun selectSame(cell: ResolvedStructure.Cell) {
 		val block = displayState(cell).block
 		val matches = LongArrayList()
 		for (i in renderedPositions.indices) {
@@ -1143,7 +1143,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private fun updateDiagnosticText() {
 		diagnosticLabel.setText(
 			if (state.preview.materials.stream()
-					.anyMatch { material: StructurePreview.Material -> material.missing > 0 }
+					.anyMatch { material: ResolvedStructure.Material -> material.missing > 0 }
 			) {
 				Component.translatable("gtpm.multiblock.preview.diagnostic.missing_material")
 			} else {

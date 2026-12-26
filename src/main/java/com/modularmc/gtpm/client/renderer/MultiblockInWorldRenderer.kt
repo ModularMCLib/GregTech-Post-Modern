@@ -12,13 +12,14 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.MergedPlanCell
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedBlockInfo
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedCell
 import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.renderer.LevelRenderer
 import net.minecraft.client.renderer.RenderType
@@ -65,7 +66,7 @@ object MultiblockInWorldRenderer {
 	private var placement: PlacementState? = null
 	private var placementMenuOpen = false
 
-	private data class PlacementState(val preview: StructurePreview, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val up: Direction, var turns: Int = 0) {
+	private data class PlacementState(val preview: ResolvedStructure, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val up: Direction, var turns: Int = 0) {
 		val anchor get() = baseAnchor.offset(offset)
 		val front get() = rotateDirection(baseFront, turns)
 		val rotation get() = when (turns and 3) {
@@ -122,20 +123,20 @@ object MultiblockInWorldRenderer {
 
 	fun isPreviewVisible(pos: BlockPos, structure: String) = sameController(pos) && structure in visible
 
-	fun togglePreview(pos: BlockPos, preview: StructurePreview, structure: String, duration: Int) {
+	fun togglePreview(pos: BlockPos, preview: ResolvedStructure, structure: String, duration: Int) {
 		if (!sameController(pos)) cleanPreview()
 		if (!visible.add(structure)) visible.remove(structure)
 		showTerminalPreview(pos, preview, duration)
 	}
 
-	fun updatePreview(pos: BlockPos, preview: StructurePreview, duration: Int) {
+	fun updatePreview(pos: BlockPos, preview: ResolvedStructure, duration: Int) {
 		if (!sameController(pos) || preview.fingerprint == terminalFingerprint) return
 		visible.removeIf { name -> preview.structures.none { it.name == name } }
 		showTerminalPreview(pos, preview, duration)
 	}
 
 	/** Start a movable, whole-structure projection. The anchor follows the crosshair until confirmed. */
-	fun beginPlacement(preview: StructurePreview, anchor: BlockPos, front: Direction, up: Direction) {
+	fun beginPlacement(preview: ResolvedStructure, anchor: BlockPos, front: Direction, up: Direction) {
 		if (preview.cells.isEmpty() || front.axis == up.axis) return
 		cleanPreview()
 		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, baseFront = front, up = up)
@@ -188,7 +189,7 @@ object MultiblockInWorldRenderer {
 		return true
 	}
 
-	private fun showTerminalPreview(pos: BlockPos, preview: StructurePreview, duration: Int) {
+	private fun showTerminalPreview(pos: BlockPos, preview: ResolvedStructure, duration: Int) {
 		if (visible.isEmpty()) return cleanPreview()
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
 		val world = MultiblockPreviewLevel(source)
@@ -417,7 +418,7 @@ object MultiblockInWorldRenderer {
 		menuButton(graphics, font, MENU_TOP + 82, "cancel")
 	}
 
-	private fun menuButton(graphics: GuiGraphics, font: net.minecraft.client.gui.Font, y: Int, key: String) {
+	private fun menuButton(graphics: GuiGraphics, font: Font, y: Int, key: String) {
 		graphics.fill(MENU_X + 2, y, MENU_RIGHT - 2, y + 17, 0xff354451.toInt())
 		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_$key"), MENU_X + 8, y + 5, 0xffffffff.toInt(), false)
 	}

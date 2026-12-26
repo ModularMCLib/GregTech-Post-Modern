@@ -2,13 +2,13 @@ package com.modularmc.gtpm.api.multiblock.preview
 
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PatternCellKey
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Cell
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Contribution
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Material
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Mode
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.RenderInfo
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.Structure
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview.StructureAmount
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Cell
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Contribution
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Material
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Mode
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.RenderInfo
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Structure
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.StructureAmount
 
 import net.minecraft.core.Direction
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -22,8 +22,8 @@ import it.unimi.dsi.fastutil.objects.ObjectImmutableList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Registry-aware menu payload. The render state and position of each contribution follow its owning cell. */
-internal object PreviewStreamCodec : StreamCodec<RegistryFriendlyByteBuf, StructurePreview> {
-	override fun decode(buffer: RegistryFriendlyByteBuf): StructurePreview = with(buffer) {
+internal object PreviewStreamCodec : StreamCodec<RegistryFriendlyByteBuf, ResolvedStructure> {
+	override fun decode(buffer: RegistryFriendlyByteBuf): ResolvedStructure = with(buffer) {
 		val id = readResourceLocation()
 		val fingerprint = readUtf()
 		val known = readBoolean()
@@ -55,10 +55,10 @@ internal object PreviewStreamCodec : StreamCodec<RegistryFriendlyByteBuf, Struct
 			val amounts = entries { StructureAmount(readUtf(), readVarLong()) }
 			Material(candidates, required, available, missing, unlimited, amounts)
 		}
-		StructurePreview(id, fingerprint, known, structures, cells, materials)
+		ResolvedStructure(id, fingerprint, known, structures, cells, materials)
 	}
 
-	override fun encode(buffer: RegistryFriendlyByteBuf, value: StructurePreview) {
+	override fun encode(buffer: RegistryFriendlyByteBuf, value: ResolvedStructure) {
 		with(buffer) {
 			writeResourceLocation(value.definitionId)
 			writeUtf(value.fingerprint)

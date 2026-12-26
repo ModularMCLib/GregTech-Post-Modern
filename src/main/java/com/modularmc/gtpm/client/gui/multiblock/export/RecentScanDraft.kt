@@ -23,7 +23,7 @@ internal data class RecentScanDraft(val level: WeakReference<ClientLevel>, val s
 			return if (current.scan == scan) last else null
 		}
 
-		fun remember(scan: StructureScan, draft: DraftPreview) {
+		fun remember(scan: StructureScan, draft: ResolvedDraft) {
 			if (draft.definition === scan.definition) {
 				discard(scan)
 			} else {

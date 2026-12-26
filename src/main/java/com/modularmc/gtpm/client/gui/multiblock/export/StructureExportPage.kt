@@ -14,7 +14,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
@@ -30,8 +30,8 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry
 import com.modularmc.gtpm.client.gui.multiblock.editor.PatternEditor
+import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
-import com.modularmc.gtpm.client.gui.multiblock.selection.SpaceView
 import com.modularmc.gtpm.client.gui.multiblock.selection.TemplateLinks
 import com.modularmc.gtpm.common.data.GTItems
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior
@@ -217,7 +217,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private var owner: MultiblockMachineDefinition?
 	private var info: MultiblockInfo?
 	private var scan: StructureScan? = null
-	private var draft: DraftPreview? = null
+	private var draft: ResolvedDraft? = null
 	private var scanning: Boolean
 	private var editor: PatternEditor? = null
 	private var editing = false
@@ -228,7 +228,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private var all = false
 	private var saving = false
 	private var generation: Long = 0
-	private val spaces: SpaceView
+	private val spaces: EmptyCellOverlay
 	private var inputTicks = 0
 	private var pendingSize: StructureRequest? = null
 
@@ -239,17 +239,17 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		bound = owner != null
 		info = owner?.let(::MultiblockInfo)
 		getStyle().backgroundTexture(GuiTextures.BACKGROUND)
-		val empty = StructurePreview(
+		val empty = ResolvedStructure(
 			GTPM.id("structure_exporter"),
 			"export",
 			false,
-			ObjectList.of<StructurePreview.Structure>(),
-			ObjectList.of<StructurePreview.Cell>(),
-			ObjectList.of<StructurePreview.Material>(),
+			ObjectList.of<ResolvedStructure.Structure>(),
+			ObjectList.of<ResolvedStructure.Cell>(),
+			ObjectList.of<ResolvedStructure.Material>(),
 		)
 		preview = ClientMultiblockPreviewElement(184, 172, PreviewVisibility(empty), false)
 		preview.setSelectionColor(0xffca4f)
-		spaces = SpaceView(preview, empty)
+		spaces = EmptyCellOverlay(preview, empty)
 		preview.setOnSelectionChanged(
 			Runnable {
 				if (editing) editor!!.followSelection()
@@ -382,7 +382,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			{ checkNotNull(draft).locate(captured, preview.selectedCells()) },
 			{ definition ->
 				DraftGeometry.validate(definition, StructureScan.MAX_CELLS)
-				val resolved = DraftPreview.compile(captured, definition, draft)
+				val resolved = ResolvedDraft.compile(captured, definition, draft)
 				showPreview(resolved)
 				draft = resolved
 				RecentScanDraft.remember(captured, resolved)
@@ -547,7 +547,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private fun restore(recent: RecentScanDraft) {
 		if (saving || scan == null || RecentScanDraft.find(checkNotNull(scan)) !== recent) return
 		try {
-			val restored: DraftPreview = DraftPreview.restore(checkNotNull(scan), recent)
+			val restored: ResolvedDraft = ResolvedDraft.restore(checkNotNull(scan), recent)
 			showPreview(restored)
 			editor?.let(::removeChild)
 			editor = null
@@ -560,11 +560,11 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		}
 	}
 
-	private fun refreshDraft(): DraftPreview {
+	private fun refreshDraft(): ResolvedDraft {
 		draft?.takeIf { it.generation == generation }?.let { return it }
 		val captured = checkNotNull(scan)
 		val source = editor?.definition() ?: captured.definition
-		return DraftPreview.compile(captured, source, draft).also { draft = it }
+		return ResolvedDraft.compile(captured, source, draft).also { draft = it }
 	}
 
 	private fun rescan() {
@@ -577,7 +577,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		}
 		try {
 			val captured: StructureScan = StructureScan.capture(checkNotNull(Minecraft.getInstance().level), selection)
-			val resolved: DraftPreview = DraftPreview.compile(captured, captured.definition)
+			val resolved: ResolvedDraft = ResolvedDraft.compile(captured, captured.definition)
 			if (scan != null && editor?.modified() == true) RecentScanDraft.discard(checkNotNull(scan))
 			preview.clearSelection()
 			scan = captured
@@ -591,7 +591,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		}
 	}
 
-	private fun showPreview(resolved: DraftPreview) {
+	private fun showPreview(resolved: ResolvedDraft) {
 		spaces.show(resolved.preview, true, resolved.links)
 	}
 

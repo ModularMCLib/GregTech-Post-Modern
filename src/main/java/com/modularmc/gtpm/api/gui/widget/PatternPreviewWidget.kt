@@ -11,7 +11,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PredicateRule
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
@@ -310,7 +310,7 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 
 	private fun structureName(): String = definition.getStructureOrder().get(selectedStructure)
 
-	private fun showCandidates(selected: StructurePreview.Cell) {
+	private fun showCandidates(selected: ResolvedStructure.Cell) {
 		preview.clearCandidates()
 		val seen = ReferenceOpenHashSet<PatternPredicate>()
 		for (contribution in selected.contributions) {
@@ -556,13 +556,13 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		observedGeneration = generation()
 		GTPM.LOGGER.error("Failed to resolve multiblock preview for {}", definition.getId(), exception)
 		preview.setPreview(
-			StructurePreview(
+			ResolvedStructure(
 				definition.getId(),
 				"reload-" + observedGeneration,
 				false,
-				ObjectList.of<StructurePreview.Structure>(),
-				ObjectList.of<StructurePreview.Cell>(),
-				ObjectList.of<StructurePreview.Material>(),
+				ObjectList.of<ResolvedStructure.Structure>(),
+				ObjectList.of<ResolvedStructure.Cell>(),
+				ObjectList.of<ResolvedStructure.Material>(),
 			),
 		)
 		edit.setActive(false)

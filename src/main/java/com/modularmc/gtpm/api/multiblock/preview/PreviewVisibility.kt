@@ -6,7 +6,7 @@ import it.unimi.dsi.fastutil.objects.ObjectImmutableList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Navigation belongs to a single preview window. Changing layers never changes the build request. */
-class PreviewVisibility(preview: StructurePreview) {
+class PreviewVisibility(preview: ResolvedStructure) {
 	private val layers = IntArrayList()
 	var preview = preview
 		private set
@@ -24,7 +24,7 @@ class PreviewVisibility(preview: StructurePreview) {
 		updateLayers()
 	}
 
-	fun replace(snapshot: StructurePreview) {
+	fun replace(snapshot: ResolvedStructure) {
 		preview = snapshot
 		updateLayers()
 		viewRevision++
@@ -77,11 +77,11 @@ class PreviewVisibility(preview: StructurePreview) {
 		replace(preview)
 	}
 
-	fun visibleCells(): ObjectList<StructurePreview.Cell> = if (isAllLayers) {
+	fun visibleCells(): ObjectList<ResolvedStructure.Cell> = if (isAllLayers) {
 		preview.cells
 	} else {
 		preview.cells.stream().filter { it.relativePos.y == visibleLayer }.collect(ObjectImmutableList.toList())
 	}
 
-	fun isFocused(cell: StructurePreview.Cell): Boolean = focusedStructure == null || cell.contributions.any { it.structureName == focusedStructure }
+	fun isFocused(cell: ResolvedStructure.Cell): Boolean = focusedStructure == null || cell.contributions.any { it.structureName == focusedStructure }
 }

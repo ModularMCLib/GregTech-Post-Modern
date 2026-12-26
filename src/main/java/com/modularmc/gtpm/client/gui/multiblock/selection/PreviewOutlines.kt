@@ -1,7 +1,7 @@
 package com.modularmc.gtpm.client.gui.multiblock.selection
 
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.LevelRenderer
@@ -43,7 +43,7 @@ class PreviewOutlines {
 		linked.add(pos)
 	}
 
-	fun add(pos: Long, cell: StructurePreview.Cell, showChanges: Boolean) {
+	fun add(pos: Long, cell: ResolvedStructure.Cell, showChanges: Boolean) {
 		if (cell.conflict) {
 			conflicts.add(pos)
 		} else if (cell.demolitionTarget()) {

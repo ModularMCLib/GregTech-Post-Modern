@@ -4,7 +4,7 @@ import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
@@ -21,7 +21,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Isolate a scan's voids for picking. The glass markers only exist in the client preview level.  */
-class SpaceView(private val preview: ClientMultiblockPreviewElement, private var source: StructurePreview) {
+class EmptyCellOverlay(private val preview: ClientMultiblockPreviewElement, private var source: ResolvedStructure) {
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.spaces",
 		value = [
@@ -63,7 +63,7 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
 	)
 	private val toggle = MultiblockWidgets.action(82, 4, 28, textFor("show"), Runnable { this.toggle() })
 	private val legend = MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f)
-	private var spaces: StructurePreview? = null
+	private var spaces: ResolvedStructure? = null
 	private var shortcut: GTButtonElement? = null
 	private var active = false
 	private val caption get() = textFor(if (active) "close" else "open")
@@ -81,27 +81,27 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
 		UITemplate.setBounds(toggle, 80, 4, (width - 150).coerceIn(22, 28), 16)
 	}
 
-	fun show(resolved: StructurePreview, scanning: Boolean, links: TemplateLinks) {
+	fun show(resolved: ResolvedStructure, scanning: Boolean, links: TemplateLinks) {
 		if (source === resolved && this.links == links) return
 		this.links = links
 		source = resolved
 		spaces = null
 		if (scanning) {
 			var any = 0
-			val cells = ObjectArrayList<StructurePreview.Cell>()
+			val cells = ObjectArrayList<ResolvedStructure.Cell>()
 			for (cell in resolved.cells) {
 				if (!cell.renderState().isAir()) continue
 				cells.add(cell)
 				if (unrestricted(cell)) any++
 			}
 			if (!cells.isEmpty()) {
-				spaces = StructurePreview(
+				spaces = ResolvedStructure(
 					resolved.definitionId,
 					resolved.fingerprint,
 					false,
 					resolved.structures,
 					cells,
-					ObjectList.of<StructurePreview.Material>(),
+					ObjectList.of<ResolvedStructure.Material>(),
 				)
 				val counts: Component = textFor("legend", any, cells.size - any)
 				legend.setValue(counts)
@@ -131,7 +131,7 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
 		display(if (active) null else spaces)
 	}
 
-	private fun display(markers: StructurePreview?) {
+	private fun display(markers: ResolvedStructure?) {
 		active = markers != null
 		toggle.setText(textFor(if (active) "hide" else "show"))
 		shortcut?.setText(caption)
@@ -145,13 +145,13 @@ class SpaceView(private val preview: ClientMultiblockPreviewElement, private var
 		private val AIR = MultiblockBlockInfo(Blocks.LIGHT_BLUE_STAINED_GLASS)
 
 		@JvmStatic
-		fun unrestricted(cell: StructurePreview.Cell): Boolean = cell.representative().action == CellAction.IGNORE_ANY
+		fun unrestricted(cell: ResolvedStructure.Cell): Boolean = cell.representative().action == CellAction.IGNORE_ANY
 
 		@JvmStatic
-		fun marker(cell: StructurePreview.Cell): MultiblockBlockInfo = if (unrestricted(cell)) ANY else AIR
+		fun marker(cell: ResolvedStructure.Cell): MultiblockBlockInfo = if (unrestricted(cell)) ANY else AIR
 
 		@JvmStatic
-		fun labelFor(cell: StructurePreview.Cell): Component = Component.translatable(if (unrestricted(cell)) "gtpm.multiblock.editor.any" else "gtpm.multiblock.editor.air")
+		fun labelFor(cell: ResolvedStructure.Cell): Component = Component.translatable(if (unrestricted(cell)) "gtpm.multiblock.editor.any" else "gtpm.multiblock.editor.air")
 
 		@JvmStatic
 		fun textFor(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.spaces." + key, *args)

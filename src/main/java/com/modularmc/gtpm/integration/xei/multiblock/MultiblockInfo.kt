@@ -8,7 +8,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard
-import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import com.modularmc.registrate.localization.MinecraftLocale
@@ -36,7 +36,7 @@ import kotlin.concurrent.Volatile
 class MultiblockInfo(val definition: MultiblockMachineDefinition) {
 	private val requests = Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
 	private val selectedNames = ObjectLinkedOpenHashSet<String>()
-	private var preview: PatternGenerationGuard.Resolution<StructurePreview>? = null
+	private var preview: PatternGenerationGuard.Resolution<ResolvedStructure>? = null
 
 	@Volatile
 	private var inputs: PatternGenerationGuard.Resolution<ObjectList<MaterialKey>>? = null
@@ -121,7 +121,7 @@ class MultiblockInfo(val definition: MultiblockMachineDefinition) {
 		preview = null
 	}
 
-	fun resolvePreview(): PatternGenerationGuard.Resolution<StructurePreview> {
+	fun resolvePreview(): PatternGenerationGuard.Resolution<ResolvedStructure> {
 		preview?.takeIf { it.generation == generation() }?.let { return it }
 		val resolved = PatternGenerationGuard.resolve(::generation) { attempt ->
 			if (attempt > 0) generation = -1
@@ -132,10 +132,10 @@ class MultiblockInfo(val definition: MultiblockMachineDefinition) {
 				definition,
 				BatchRequest(ObjectImmutableList(batch), BuildScope.FILL, isNoHatchMode, ObjectList.of()),
 			)
-			val result = StructurePreview.canonical(definition.id, plan)
+			val result = ResolvedStructure.canonical(definition.id, plan)
 			val materials = ObjectArrayList(result.materials)
-			materials.addFirst(StructurePreview.Material(ObjectList.of(definition.asStack()), 1, 0, 0, false, ObjectList.of()))
-			StructurePreview(
+			materials.addFirst(ResolvedStructure.Material(ObjectList.of(definition.asStack()), 1, 0, 0, false, ObjectList.of()))
+			ResolvedStructure(
 				result.definitionId,
 				result.fingerprint,
 				result.availabilityKnown,
@@ -149,7 +149,7 @@ class MultiblockInfo(val definition: MultiblockMachineDefinition) {
 		return resolved
 	}
 
-	val materials: ObjectList<StructurePreview.Material>
+	val materials: ObjectList<ResolvedStructure.Material>
 		get() = resolvePreview().value.materials
 
 	/** All possible item keys for the native coarse index. Exact usage is resolved only when queried. */
