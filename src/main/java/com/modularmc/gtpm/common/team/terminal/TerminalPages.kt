@@ -11,7 +11,7 @@ import java.util.UUID
 
 internal val pages = TeamText.pages.keys
 
-internal data class Row(val key: String, val label: Component, val team: TeamId? = null, val offer: TeamId? = null)
+internal data class Row(val key: String, val label: Component, val team: TeamId? = null, val offer: TeamId? = null, val revision: Long = 0L)
 internal data class Page(val rows: List<Row>, val actions: List<String>)
 
 /** Only visible rows leave the server. Selecting a directory entry never selects a work identity. */
@@ -23,13 +23,14 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 		val offered = offers.mapNotNull { [key, receiver] ->
 			val asset = assets[key] ?: return@mapNotNull null
 			val from = (asset.owner as? OwnerRef.Team)?.teamId ?: return@mapNotNull null
+			val source = teams[from]?.takeUnless { from in isolated } ?: return@mapNotNull null
 			val accepts = when (receiver) {
 				is OwnerRef.Player -> receiver.playerId == actor
-				is OwnerRef.Team -> teams[receiver.teamId]?.leader?.orElse(null) == actor
+				is OwnerRef.Team -> receiver.teamId !in isolated && teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
 				else -> false
 			}
 			if (!accepts) return@mapNotNull null
-			Row(asset.instanceId, TeamText.item(value("acceptasset"), Component.translatable(asset.displayName)), offer = from)
+			Row(asset.instanceId, TeamText.item(value("acceptasset"), Component.translatable(asset.displayName)), offer = from, revision = source.revision)
 		}
 		val buttons = if (offered.isEmpty()) listOf("create", "personal") else listOf("acceptasset", "create", "personal")
 		return Page(offered + rows, buttons)

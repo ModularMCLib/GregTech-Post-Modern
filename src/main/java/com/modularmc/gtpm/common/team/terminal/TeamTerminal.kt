@@ -44,6 +44,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	private var offset = 0
 	private var options = emptyList<Row>()
 	private var lastSequence = -1L
+	private var teamRevision = -1L
+	private var workRevision = -1L
 
 	@SyncToClient private var nonce = UUID.randomUUID()
 
@@ -95,7 +97,10 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		val heading = TeamText.heading(team?.name ?: TeamText.title(), TeamText.pages.getValue(tab)(), offset / SIZE + 1, (page.rows.size + SIZE - 1).coerceAtLeast(SIZE) / SIZE)
 		val next = page.rows.drop(offset).take(SIZE)
 		val actions = page.actions
-		if (force || next != options || choices != actions || title != heading || version == 0L) {
+		val revision = team?.revision ?: -1L
+		if (force || next != options || choices != actions || title != heading || teamRevision != revision || workRevision != context.revision) {
+			teamRevision = revision
+			workRevision = context.revision
 			title = heading
 			keys.clear()
 			next.mapTo(keys) { it.key }
@@ -144,22 +149,20 @@ class TeamTerminal private constructor(private val window: Int, private val view
 				val result = when (event) {
 					"create" -> directory.create(actor, argument.trim())
 
-					"personal" -> directory.select(actor, OwnerRef.Player(actor), directory.workContext(actor).revision)
+					"personal" -> directory.select(actor, OwnerRef.Player(actor), workRevision)
 
-					"represent" -> directory.select(actor, OwnerRef.Team(selected ?: return), directory.workContext(actor).revision)
+					"represent" -> directory.select(actor, OwnerRef.Team(selected ?: return), workRevision)
 
 					"accept", "decline" -> argument.uuidOrNull()?.let { directory.answer(actor, it, event == "accept") }
 						?: failure(TeamErrorCode.INVALID_ARGUMENT)
 
-					"acceptasset" -> options.firstOrNull { it.key == argument }?.offer?.let { source ->
-						val record = directory.data.teams[source] ?: return
-						directory.act(player.server, actor, source, record.revision, event, argument)
+					"acceptasset" -> options.firstOrNull { it.key == argument }?.let { row ->
+						directory.act(player.server, actor, row.offer ?: return, row.revision, event, argument)
 					} ?: failure(TeamErrorCode.INVALID_ARGUMENT)
 
 					else -> {
 						val id = selected ?: return
-						val team = directory.data.teams[id] ?: return
-						directory.act(player.server, actor, id, team.revision, event, argument)
+						directory.act(player.server, actor, id, teamRevision, event, argument)
 					}
 				}
 				status = when (result) {
@@ -176,8 +179,9 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		root.style { it.backgroundTexture(GuiTextures.BACKGROUND) }
 		var input = ""
 		var action = 0
+		var displayed = -1L
 		fun send(event: String, argument: String = "") {
-			if (player.level().isClientSide && version != 0L) rpcToServer("navigate", nonce, version, event, argument)
+			if (player.level().isClientSide && displayed > 0 && displayed == version) rpcToServer("navigate", nonce, displayed, event, argument)
 		}
 		fun button(x: Int, y: Int, width: Int, caption: Component, click: () -> Unit): GTButtonElement {
 			val element = GTButtonElement(x, y, width, 15).setText(caption).setOnClick { click() }
@@ -207,7 +211,6 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		button(220, 193, 20, Component.literal(">")) { action = (action + 1).mod(choices.size.coerceAtLeast(1)) }
 		button(243, 193, 67, TeamText.confirm()) { choices.getOrNull(action)?.let { send(it, input) } }
 		val feedback = label(8, 210, 301)
-		var displayed = -1L
 		var lastAction = -1
 		var previousChoices = emptyList<String>()
 		root.addEventListener(UIEvents.TICK) {
@@ -215,6 +218,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 				if (previousChoices != choices) {
 					action = 0
 					previousChoices = choices.toList()
+				}
+				if (displayed != version) {
 					input = ""
 					field.setText("", false)
 				}
