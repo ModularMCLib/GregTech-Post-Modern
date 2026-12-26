@@ -769,6 +769,13 @@ public class GTPMConfigHolder {
         @Trans(source = "onlyOwnerGUI",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "仅所有者可开启GUI"))
         public boolean onlyOwnerGUI = false;
+
+        @Configurable
+        @Configurable.Comment("Allow anonymous automation unless a machine port has an explicit rule")
+        @Trans(source = "allowUnidentifiedAutomation",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许未单独限制的端口接入无身份自动化"))
+        public boolean allowUnidentifiedAutomation = true;
+
         @Configurable
         @Configurable.Comment({ "Whether ONLY owners can break a machine", "Default: false" })
         @Trans(source = "onlyOwnerBreak",

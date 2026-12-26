@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import net.minecraft.server.level.ServerLevel
 import java.util.UUID
 
-internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offer", "acceptasset", "classify")
+internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offer", "acceptasset", "classify", "port")
 internal val machines = GTPM.id("machines")
 internal val AssetSummary.key get() = "$provider|$instanceId"
 
@@ -146,6 +146,7 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 	if (selected.isEmpty() || selected.any { it.provider != machines }) return failure(INVALID_ARGUMENT)
 	val option = args.getOrNull(1) ?: return failure(INVALID_ARGUMENT)
 	when (action) {
+		"port" -> return configurePorts(actor, team, selected, args)
 		"classify" -> {
 			if (!validName(option)) return failure(INVALID_NAME)
 			selected.forEach { data.categories[it.key] = option }

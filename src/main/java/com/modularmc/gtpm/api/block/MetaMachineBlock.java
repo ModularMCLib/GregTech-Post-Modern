@@ -22,6 +22,7 @@ import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
+import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTUtil;
 
@@ -431,11 +432,11 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         event.registerBlock(GTCapability.CAPABILITY_ENERGY_CONTAINER, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof IEnergyContainer energyContainer) {
-                    return energyContainer;
+                    return new MachinePort(machine, side, "energy").energy(energyContainer);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
                         IEnergyContainer.class);
-                if (!list.isEmpty()) return list.getFirst();
+                if (!list.isEmpty()) return new MachinePort(machine, side, "energy").energy(list.getFirst());
             }
             return null;
         }, this);
@@ -460,25 +461,26 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         }, this);
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
-                return machine.getItemHandlerCap(side, true);
+                return new MachinePort(machine, side, "item").items(machine.getItemHandlerCap(side, true));
             }
             return null;
         }, this);
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
-                return machine.getFluidHandlerCap(side, true);
+                return new MachinePort(machine, side, "fluid").fluids(machine.getFluidHandlerCap(side, true));
             }
             return null;
         }, this);
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof IEnergyStorage energyStorage) {
-                    return energyStorage;
+                    return new MachinePort(machine, side, "energy").forge(energyStorage);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
                         IEnergyStorage.class);
                 if (!list.isEmpty()) {
-                    return list.size() == 1 ? list.getFirst() : new EnergyStorageList(list);
+                    return new MachinePort(machine, side, "energy").forge(
+                            list.size() == 1 ? list.getFirst() : new EnergyStorageList(list));
                 }
             }
             return null;
@@ -486,12 +488,13 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         event.registerBlock(GTCapability.CAPABILITY_LASER, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 if (machine instanceof ILaserContainer laserContainer) {
-                    return laserContainer;
+                    return new MachinePort(machine, side, "laser").laser(laserContainer);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
                         ILaserContainer.class);
                 if (!list.isEmpty()) {
-                    return list.size() == 1 ? list.getFirst() : new LaserContainerList(list);
+                    return new MachinePort(machine, side, "laser").laser(
+                            list.size() == 1 ? list.getFirst() : new LaserContainerList(list));
                 }
             }
             return null;
