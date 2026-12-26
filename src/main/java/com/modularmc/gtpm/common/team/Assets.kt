@@ -5,12 +5,30 @@ import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.server.level.ServerLevel
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 
 import java.util.UUID
 
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("dispose", "Dispose", [Translation(ZH_CN, "处置资产")]),
+		Variant("plan", "Plan", [Translation(ZH_CN, "归档计划")]),
+		Variant("archive", "Archive", [Translation(ZH_CN, "归档")]),
+		Variant("classify", "Classify", [Translation(ZH_CN, "分类")]),
+		Variant("port", "Port", [Translation(ZH_CN, "自动化端口")]),
+		Variant("offer", "Offer", [Translation(ZH_CN, "提交移交")]),
+		Variant("acceptasset", "Accept asset", [Translation(ZH_CN, "接收资产")]),
+		Variant("recover", "Recover", [Translation(ZH_CN, "恢复团队")]),
+	],
+)
 internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offer", "acceptasset", "classify", "port")
 internal val machines = GTPM.id("machines")
 internal val AssetSummary.key get() = "$provider|$instanceId"

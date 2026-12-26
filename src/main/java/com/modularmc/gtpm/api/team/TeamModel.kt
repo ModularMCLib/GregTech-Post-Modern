@@ -3,6 +3,13 @@ package com.modularmc.gtpm.api.team
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.core.UUIDUtil
 import net.minecraft.resources.ResourceLocation
 
@@ -13,83 +20,189 @@ import com.mojang.serialization.codecs.RecordCodecBuilder
 import java.util.Optional
 import java.util.UUID
 
+// Shared states such as ACTIVE are translated once for enums, audit results and asset records.
+internal const val TEAM_VALUE = "gtpm.tooltip.team.value"
+
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class TeamStatus {
+	@Trans(source = "Active", translations = [Translation(ZH_CN, "有效")])
 	ACTIVE,
+
+	@Trans(source = "Archived", translations = [Translation(ZH_CN, "已归档")])
 	ARCHIVED,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class MembershipKind {
+	@Trans(source = "Primary", translations = [Translation(ZH_CN, "主职")])
 	PRIMARY,
+
+	@Trans(source = "Part-time", translations = [Translation(ZH_CN, "兼职")])
 	PART_TIME,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class MembershipStatus {
 	ACTIVE,
+
+	@Trans(source = "Suspended", translations = [Translation(ZH_CN, "暂停")])
 	SUSPENDED,
+
+	@Trans(source = "Ended", translations = [Translation(ZH_CN, "已结束")])
 	ENDED,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class JoinPolicy {
+	@Trans(source = "Open", translations = [Translation(ZH_CN, "开放加入")])
 	OPEN,
+
+	@Trans(source = "Approval required", translations = [Translation(ZH_CN, "需审批")])
 	APPROVAL,
+
+	@Trans(source = "Invite only", translations = [Translation(ZH_CN, "仅限邀请")])
 	INVITE_ONLY,
+
+	@Trans(source = "Closed", translations = [Translation(ZH_CN, "关闭加入")])
 	CLOSED,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class TeamVisibility {
+	@Trans(source = "Public", translations = [Translation(ZH_CN, "公开")])
 	PUBLIC,
+
+	@Trans(source = "Discoverable", translations = [Translation(ZH_CN, "可发现")])
 	DISCOVERABLE,
+
+	@Trans(source = "Private", translations = [Translation(ZH_CN, "私有")])
 	PRIVATE,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class InvitationStatus {
 	PENDING,
+
+	@Trans(source = "Accepted", translations = [Translation(ZH_CN, "已接受")])
 	ACCEPTED,
+
+	@Trans(source = "Declined", translations = [Translation(ZH_CN, "已拒绝")])
 	DECLINED,
+
 	EXPIRED,
+
+	@Trans(source = "Revoked", translations = [Translation(ZH_CN, "已撤销")])
 	REVOKED,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class ExternalBindingStatus {
 	ACTIVE,
+
+	@Trans(source = "Paused", translations = [Translation(ZH_CN, "已暂停")])
 	PAUSED,
+
 	ARCHIVED,
+
+	@Trans(source = "Unbound", translations = [Translation(ZH_CN, "已解绑")])
 	UNBOUND,
 }
 
+internal const val TEAM_ERROR = "gtpm.tooltip.team.error"
+
+@TransPrefix(namePrefix = TEAM_ERROR)
 enum class TeamErrorCode {
+	@Trans(source = "Data changed. Refresh and try again.", translations = [Translation(ZH_CN, "记录已更新，请刷新后重试")])
 	STALE_REVISION,
+
+	@Trans(source = "Team unavailable", translations = [Translation(ZH_CN, "团队不存在或不可见")])
 	TEAM_NOT_FOUND,
+
+	@Trans(source = "This team is archived", translations = [Translation(ZH_CN, "团队已归档")])
 	TEAM_ARCHIVED,
+
+	@Trans(source = "Enter a valid name", translations = [Translation(ZH_CN, "名称无效")])
 	INVALID_NAME,
+
+	@Trans(source = "This team name is taken", translations = [Translation(ZH_CN, "团队名称已被使用")])
 	NAME_ALREADY_USED,
+
+	@Trans(source = "Already a member or awaiting a decision", translations = [Translation(ZH_CN, "已经加入或正在等待处理")])
 	ALREADY_MEMBER,
+
+	@Trans(source = "No active membership", translations = [Translation(ZH_CN, "没有有效成员资格")])
 	NOT_MEMBER,
+
+	@Trans(source = "Leave your current primary team first", translations = [Translation(ZH_CN, "请先退出当前主职团队")])
 	PRIMARY_ALREADY_ASSIGNED,
+
+	@Trans(source = "Primary membership required", translations = [Translation(ZH_CN, "需要主职资格")])
 	PRIMARY_REQUIRED,
+
+	@Trans(source = "Only the team leader can do this", translations = [Translation(ZH_CN, "需要队长权限")])
 	LEADER_REQUIRED,
+
+	@Trans(source = "Transfer leadership before leaving", translations = [Translation(ZH_CN, "请先移交队长")])
 	LEADER_CANNOT_LEAVE,
+
+	@Trans(source = "The candidate cannot lead this team", translations = [Translation(ZH_CN, "候选人不符合交接条件")])
 	LEADERSHIP_TARGET_INVALID,
+
+	@Trans(source = "Invitation or application unavailable", translations = [Translation(ZH_CN, "邀请或申请不存在")])
 	INVITE_NOT_FOUND,
+
+	@Trans(source = "Invitation or application expired", translations = [Translation(ZH_CN, "邀请或申请已过期")])
 	INVITE_EXPIRED,
+
+	@Trans(source = "This request has already been handled", translations = [Translation(ZH_CN, "邀请或申请已处理")])
 	INVITE_REVOKED,
+
+	@Trans(source = "You cannot build for this owner", translations = [Translation(ZH_CN, "当前无权代表该主体建造")])
 	INVALID_WORK_CONTEXT,
+
+	@Trans(source = "Permission denied", translations = [Translation(ZH_CN, "无权执行该操作")])
 	ACCESS_DENIED,
+
+	@Trans(source = "One of these teams is already bound", translations = [Translation(ZH_CN, "其中一个团队已绑定")])
 	EXTERNAL_BINDING_CONFLICT,
+
+	@Trans(source = "Check the operation arguments", translations = [Translation(ZH_CN, "操作参数无效")])
 	INVALID_ARGUMENT,
+
+	@Trans(source = "Unknown operation", translations = [Translation(ZH_CN, "未知操作")])
 	UNKNOWN_OPERATION,
+
+	@Trans(source = "This operation conflicts with the current state", translations = [Translation(ZH_CN, "操作与当前状态冲突")])
 	CONFLICT,
+
+	@Trans(source = "The provider is unavailable", translations = [Translation(ZH_CN, "外部来源暂不可用")])
 	PROVIDER_UNAVAILABLE,
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class MachineAction {
+	@Trans(source = "Place", translations = [Translation(ZH_CN, "建造")])
 	PLACE,
+
+	@Trans(source = "View", translations = [Translation(ZH_CN, "查看")])
 	VIEW,
+
+	@Trans(source = "Run", translations = [Translation(ZH_CN, "启停")])
 	RUN,
+
+	@Trans(source = "Configure", translations = [Translation(ZH_CN, "配置")])
 	CONFIGURE,
+
+	@Trans(source = "Break", translations = [Translation(ZH_CN, "拆除")])
 	BREAK,
+
+	@Trans(source = "Insert", translations = [Translation(ZH_CN, "存入")])
 	INSERT,
+
+	@Trans(source = "Extract", translations = [Translation(ZH_CN, "取出")])
 	EXTRACT,
+
+	@Trans(source = "Transfer ownership", translations = [Translation(ZH_CN, "转让产权")])
 	TRANSFER,
 }
 
@@ -320,6 +433,18 @@ data class WorkContextRecord(val playerId: UUID, val owner: OwnerRef, val revisi
 	}
 }
 
+@TransVariants(
+	keyPrefix = TEAM_VALUE,
+	value = [
+		Variant("CANDIDATE_PENDING", "Proposed leader", [Translation(ZH_CN, "候选队长")]),
+		Variant("MEMBER", "Member", [Translation(ZH_CN, "成员")]),
+		Variant("OFFICER", "Officer", [Translation(ZH_CN, "管理员")]),
+		Variant("ALLY", "Ally", [Translation(ZH_CN, "盟友")]),
+		Variant("OWNER", "Owner", [Translation(ZH_CN, "队长")]),
+		Variant("INVITED", "Invited", [Translation(ZH_CN, "已邀请")]),
+		Variant("HANDOVER", "Transfer leadership", [Translation(ZH_CN, "移交队长")]),
+	],
+)
 data class ExternalBinding(val provider: ResourceLocation, val externalId: String, val teamId: TeamId, val status: ExternalBindingStatus, val revision: Long, val lastSuccess: Long) {
 	companion object {
 		@JvmField
@@ -484,13 +609,27 @@ data class AssignmentRecord(val id: UUID, val teamId: TeamId, val playerId: UUID
 	}
 }
 
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class ApprovalStatus {
+	@Trans(source = "Pending", translations = [Translation(ZH_CN, "待审批")])
 	PENDING,
+
+	@Trans(source = "Approved", translations = [Translation(ZH_CN, "已批准")])
 	APPROVED,
+
+	@Trans(source = "Withdrawn", translations = [Translation(ZH_CN, "已撤回")])
 	WITHDRAWN,
+
+	@Trans(source = "Rejected", translations = [Translation(ZH_CN, "已驳回")])
 	REJECTED,
+
+	@Trans(source = "Applied", translations = [Translation(ZH_CN, "已执行")])
 	APPLIED,
+
+	@Trans(source = "Failed", translations = [Translation(ZH_CN, "执行失败")])
 	FAILED,
+
+	@Trans(source = "Expired", translations = [Translation(ZH_CN, "已过期")])
 	EXPIRED,
 }
 
@@ -521,6 +660,15 @@ data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requester
 	)
 }
 
+@TransVariants(
+	keyPrefix = TEAM_VALUE,
+	value = [
+		Variant("FROZEN", "Frozen", [Translation(ZH_CN, "冻结")]),
+		Variant("HELD", "Held", [Translation(ZH_CN, "保留")]),
+		Variant("FREEZE", "Freeze", [Translation(ZH_CN, "冻结")]),
+		Variant("BEFORE", "Before", [Translation(ZH_CN, "先处置")]),
+	],
+)
 data class AssetSummary(val provider: ResourceLocation, val instanceId: String, val owner: OwnerRef, val displayName: String, val status: String, val revision: Long) {
 	companion object {
 		@JvmField

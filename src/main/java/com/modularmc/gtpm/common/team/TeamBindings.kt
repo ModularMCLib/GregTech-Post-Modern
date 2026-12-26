@@ -4,6 +4,11 @@ import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import com.modularmc.gtpm.integration.team.ExternalTeams
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.neoforged.neoforge.server.ServerLifecycleHooks
@@ -16,6 +21,18 @@ import java.util.UUID
 
 internal enum class ArchiveBinding { PAUSE, TRACK, UNBIND }
 
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("bind", "Bind", [Translation(ZH_CN, "绑定")]),
+		Variant("binding", "Binding", [Translation(ZH_CN, "绑定策略")]),
+		Variant("pause", "Pause", [Translation(ZH_CN, "暂停")]),
+		Variant("resume", "Resume", [Translation(ZH_CN, "恢复绑定")]),
+		Variant("unbind", "Unbind", [Translation(ZH_CN, "解绑")]),
+		Variant("candidate", "Candidate", [Translation(ZH_CN, "队长候选")]),
+		Variant("refuse", "Decline sync", [Translation(ZH_CN, "拒绝同步")]),
+	],
+)
 internal val bindingActions = setOf("bind", "binding", "pause", "resume", "unbind", "candidate", "refuse")
 
 internal val ExternalBinding.key get() = "$provider|$externalId"
@@ -218,7 +235,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			}
 
 			"binding" -> {
-				if (args[0].isEmpty()) return TeamResult.Success(TeamText.detail(binding.key, TeamText.value(binding.status), TeamText.item(data.externalNames[binding.key].orEmpty(), candidate(binding)?.toString().orEmpty())), team.revision)
+				if (args[0].isEmpty()) return TeamResult.Success(TeamText.DETAIL(binding.key, valueLabel(binding.status), TeamText.ITEM(data.externalNames[binding.key].orEmpty(), candidate(binding)?.toString().orEmpty())), team.revision)
 				data.archiveBindings[team.id] = args[0].enumOrNull<ArchiveBinding>() ?: return failure(INVALID_ARGUMENT)
 			}
 

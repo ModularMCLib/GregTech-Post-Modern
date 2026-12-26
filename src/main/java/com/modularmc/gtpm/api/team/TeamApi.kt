@@ -4,6 +4,11 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.common.team.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.Translation
+
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
@@ -14,8 +19,35 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import java.util.Optional
 import java.util.UUID
 
-enum class ResearchSharing { MEMBERS, PARTICIPANTS, POSITION, PROJECT }
-enum class ArchivePolicy { CONTINUE_CURRENT, CONTINUE_IN_FLIGHT, PAUSE, CANCEL_AND_SETTLE }
+@TransPrefix(namePrefix = TEAM_VALUE)
+enum class ResearchSharing {
+	@Trans(source = "Share with members", translations = [Translation(ZH_CN, "在队共享")])
+	MEMBERS,
+
+	@Trans(source = "Permanent for participants", translations = [Translation(ZH_CN, "参与者永久授予")])
+	PARTICIPANTS,
+
+	@Trans(source = "By position", translations = [Translation(ZH_CN, "按岗位授权")])
+	POSITION,
+
+	@Trans(source = "By project", translations = [Translation(ZH_CN, "按项目授权")])
+	PROJECT,
+}
+
+@TransPrefix(namePrefix = TEAM_VALUE)
+enum class ArchivePolicy {
+	@Trans(source = "Finish current step", translations = [Translation(ZH_CN, "完成本步骤")])
+	CONTINUE_CURRENT,
+
+	@Trans(source = "Finish work in progress", translations = [Translation(ZH_CN, "完成在途任务")])
+	CONTINUE_IN_FLIGHT,
+
+	@Trans(source = "Pause", translations = [Translation(ZH_CN, "暂停")])
+	PAUSE,
+
+	@Trans(source = "Cancel and settle", translations = [Translation(ZH_CN, "取消并结算")])
+	CANCEL_AND_SETTLE,
+}
 enum class DataScope { TEAM, PLAYER, MEMBER, RELATION }
 
 /** Typed fields belong to the registering mod. The factory must create a fresh, independent sync root. */

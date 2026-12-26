@@ -3,7 +3,11 @@ package com.modularmc.gtpm.common.machine.owner;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.team.TeamId;
 import com.modularmc.gtpm.common.team.TeamDirectory;
-import com.modularmc.gtpm.common.team.TeamText;
+
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.Translation;
 
 import net.minecraft.network.chat.Component;
 
@@ -13,7 +17,14 @@ import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.util.List;
 import java.util.UUID;
 
+@TransPrefix(valuePrefix = "gtpm.tooltip.team.owner")
 public final class TeamOwner extends MachineOwner {
+
+    @Trans(source = "GTPM team", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "GTPM 团队"))
+    private static final String TYPE = "type";
+
+    @Trans(source = "Team ID  %s", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "团队 ID  %s"))
+    private static final String ID = "id";
 
     private final TeamId teamId;
 
@@ -34,7 +45,7 @@ public final class TeamOwner extends MachineOwner {
 
     @Override
     public Component getTypeDisplayName() {
-        return TeamText.INSTANCE.getType().component();
+        return Component.translatable("gtpm.tooltip.team.owner." + TYPE);
     }
 
     @Override
@@ -58,7 +69,7 @@ public final class TeamOwner extends MachineOwner {
     @Override
     public void displayInfo(List<Component> compList) {
         super.displayInfo(compList);
-        compList.add(TeamText.INSTANCE.getOwner().component(teamId.asString()));
+        compList.add(Component.translatable("gtpm.tooltip.team.owner." + ID, teamId.asString()));
     }
 
     @Override

@@ -18,6 +18,11 @@ import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.common.network.packets.PacketRPCMenu
 import com.modularmc.gtpm.common.team.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.MenuProvider
@@ -40,7 +45,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	ISyncManaged {
 	private val storage by lazy(LazyThreadSafetyMode.NONE) { SyncDataHolder(this) }
 	private var selected: TeamId? = null
-	private var tab = "teams"
+	private var tab = TerminalTab.TEAMS
 	private var offset = 0
 	private var options = emptyList<Row>()
 	private var lastSequence = -1L
@@ -61,7 +66,18 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	@SyncToClient private val keys = ObjectArrayList<String>()
 
-	@SyncToClient private val choices = ObjectArrayList<String>()
+	@field:TransVariants(
+		keyPrefix = TEAM_ACTION,
+		value = [
+			Variant("create", "Create", [Translation(ZH_CN, "创建团队")]),
+			Variant("personal", "Personal", [Translation(ZH_CN, "切回个人")]),
+			Variant("represent", "Work for team", [Translation(ZH_CN, "切换工作身份")]),
+			Variant("accept", "Accept", [Translation(ZH_CN, "接受")]),
+			Variant("decline", "Decline", [Translation(ZH_CN, "拒绝")]),
+		],
+	)
+	@SyncToClient
+	private val choices = ObjectArrayList<String>()
 
 	override fun getSyncDataHolder() = storage
 	override fun getParentSyncObject(): ISyncManaged? = null
@@ -78,23 +94,23 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		val team = selected?.let { data.teams[it] }?.takeIf { directory.visible(actor, it) }
 		if (selected != null && team == null) {
 			selected = null
-			tab = "teams"
+			tab = TerminalTab.TEAMS
 			offset = 0
 			status = Component.empty()
 		}
 		val page = directory.page(actor, team, tab)
 		if (page == null) {
-			tab = "overview"
+			tab = TerminalTab.OVERVIEW
 			offset = 0
 			status = Component.empty()
 			refresh(true)
 			return
 		}
 		val context = directory.workContext(actor)
-		val current = (context.owner as? OwnerRef.Team)?.let { data.teams[it.teamId]?.name } ?: TeamText.personal()
-		work = TeamText.work(current)
+		val current = (context.owner as? OwnerRef.Team)?.let { data.teams[it.teamId]?.name } ?: TerminalText.PERSONAL()
+		work = TerminalText.WORK(current)
 		offset = offset.coerceIn(0, ((page.rows.size - 1).coerceAtLeast(0) / SIZE) * SIZE)
-		val heading = TeamText.heading(team?.name ?: TeamText.title(), TeamText.pages.getValue(tab)(), offset / SIZE + 1, (page.rows.size + SIZE - 1).coerceAtLeast(SIZE) / SIZE)
+		val heading = TerminalText.HEADING(team?.name ?: TerminalText.TITLE(), TerminalTab.label(tab), offset / SIZE + 1, (page.rows.size + SIZE - 1).coerceAtLeast(SIZE) / SIZE)
 		val next = page.rows.drop(offset).take(SIZE)
 		val actions = page.actions
 		val revision = team?.revision ?: -1L
@@ -119,15 +135,15 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		if (player !== viewer || opening != nonce || expected != version || argument.length > 1024) return
 		val directory = TeamDirectory.get(player.server)
 		if (lastSequence != directory.data.sequence) {
-			status = TeamText.updated()
+			status = TerminalText.UPDATED()
 			refresh(true)
 			return
 		}
 		when (event) {
 			"tab" -> {
-				if (argument !in pages) return
+				if (argument !in TerminalTab.order) return
 				tab = argument
-				if (tab == "teams") selected = null
+				if (tab == TerminalTab.TEAMS) selected = null
 				offset = 0
 				status = Component.empty()
 			}
@@ -139,7 +155,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			"row" -> {
 				val row = options.getOrNull(argument.toIntOrNull() ?: return) ?: return
 				selected = row.team ?: return
-				tab = "overview"
+				tab = TerminalTab.OVERVIEW
 				offset = 0
 			}
 
@@ -166,8 +182,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 					}
 				}
 				status = when (result) {
-					is TeamResult.Failure -> TeamText.error(result.code)
-					is TeamResult.Success -> if (result.value is UUID) TeamText.registered(result.value.toString()) else TeamText.success(result.revision)
+					is TeamResult.Failure -> TeamMessage.error(result.code)
+					is TeamResult.Success -> if (result.value is UUID) TeamMessage.REGISTERED(result.value.toString()) else TeamMessage.SUCCESS(result.revision)
 				}
 			}
 		}
@@ -191,7 +207,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		fun label(x: Int, y: Int, width: Int) = GTLabelElement(x, y, width, 12).also { root.addChild(it) }
 		val heading = label(8, 6, 199)
 		val identity = label(209, 6, 100)
-		pages.forEachIndexed { i, page -> button(7, 22 + 16 * i, 62, TeamText.pages.getValue(page)()) { send("tab", page) } }
+		TerminalTab.order.forEachIndexed { i, page -> button(7, 22 + 16 * i, 62, TerminalTab.label(page)) { send("tab", page) } }
 		val field = GTTextFieldElement(72, 175, 238, 15)
 		field.setAnyString()
 		field.setTextResponder { input = it }
@@ -209,7 +225,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		button(72, 193, 20, Component.literal("<")) { action = (action - 1).mod(choices.size.coerceAtLeast(1)) }
 		val operation = label(96, 195, 123)
 		button(220, 193, 20, Component.literal(">")) { action = (action + 1).mod(choices.size.coerceAtLeast(1)) }
-		button(243, 193, 67, TeamText.confirm()) { choices.getOrNull(action)?.let { send(it, input) } }
+		button(243, 193, 67, TerminalText.CONFIRM()) { choices.getOrNull(action)?.let { send(it, input) } }
 		val feedback = label(8, 210, 301)
 		var lastAction = -1
 		var previousChoices = emptyList<String>()
@@ -232,11 +248,11 @@ class TeamTerminal private constructor(private val window: Int, private val view
 					val value = lines.getOrNull(i)
 					row.setVisible(value != null)
 					row.setText(value?.string?.take(36).orEmpty(), false)
-					row.style { it.tooltips(TeamText.item(value ?: Component.empty(), keys.getOrNull(i).orEmpty())) }
+					row.style { it.tooltips(TeamText.ITEM(value ?: Component.empty(), keys.getOrNull(i).orEmpty())) }
 				}
 				val choice = choices.getOrNull(action)
-				operation.setText(choice?.let(TeamText::value) ?: TeamText.readonly())
-				hint.setText((TeamText.hints[choice] ?: TeamText.hints.getValue("default"))())
+				operation.setText(choice?.let(::actionLabel) ?: TerminalText.READONLY())
+				hint.setText(TerminalHint.forAction(choice))
 			}
 		}
 		return UIRegistry.createUI(UI.of(root), player)
@@ -258,7 +274,6 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	companion object {
 		private const val SIZE = 8
 		private val ID = GTPM.id("team")
-		private val menuTitle = TeamText.title
 
 		@JvmStatic fun register() = UIRegistry.register(ID) { window, inventory, _ ->
 			Menu(window, inventory, TeamTerminal(window, inventory.player))
@@ -268,7 +283,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			player,
 			ID,
 			object : MenuProvider {
-				override fun getDisplayName() = menuTitle()
+				override fun getDisplayName() = TerminalText.TITLE()
 				override fun createMenu(id: Int, inventory: Inventory, player: Player) = Menu(id, inventory, TeamTerminal(id, player))
 			},
 		)

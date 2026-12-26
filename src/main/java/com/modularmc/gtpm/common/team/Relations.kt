@@ -3,12 +3,31 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.resources.ResourceLocation
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.util.UUID
 
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("parent", "Request affiliation", [Translation(ZH_CN, "申请隶属")]),
+		Variant("attach", "Attach", [Translation(ZH_CN, "接纳下属")]),
+		Variant("detach", "Detach", [Translation(ZH_CN, "解除隶属")]),
+		Variant("rule", "Rule", [Translation(ZH_CN, "制度")]),
+		Variant("alliance", "Alliance", [Translation(ZH_CN, "新建联盟")]),
+		Variant("sign", "Sign", [Translation(ZH_CN, "申请参盟")]),
+		Variant("admit", "Admit team", [Translation(ZH_CN, "批准参盟")]),
+		Variant("exit", "Exit", [Translation(ZH_CN, "退出联盟")]),
+		Variant("share", "Share", [Translation(ZH_CN, "联盟共享")]),
+	],
+)
 internal val relationActions = setOf("parent", "attach", "detach", "rule", "alliance", "sign", "admit", "exit", "share", "relations")
 
 /** Parent rules are evaluated from the root. A local rule survives detaching a subtree. */

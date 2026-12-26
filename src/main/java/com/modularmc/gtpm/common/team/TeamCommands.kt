@@ -36,15 +36,15 @@ object TeamCommands {
 				literal(query).executes { ctx ->
 					ctx.respond { actor ->
 						val values = when (query) {
-							"list" -> memberships(actor).map { TeamText.detail(TeamText.value(it.kind), data.teams[it.teamId]?.name.orEmpty(), it.teamId.value.toString()) }
+							"list" -> memberships(actor).map { TeamText.DETAIL(valueLabel(it.kind), data.teams[it.teamId]?.name.orEmpty(), it.teamId.value.toString()) }
 
 							"invitations" -> data.invitations.values.filter { (val playerId, val status, val expiresAt) ->
 								playerId == actor && status == InvitationStatus.PENDING && expiresAt > now()
 							}.map { (val id, val teamId, val requestedKind) ->
-								TeamText.detail(id.toString(), teamId.value.toString(), TeamText.value(requestedKind))
+								TeamText.DETAIL(id.toString(), teamId.value.toString(), valueLabel(requestedKind))
 							}
 
-							else -> data.teams.values.filter { visible(actor, it) }.map { TeamText.item(it.name, it.id.value.toString()) }
+							else -> data.teams.values.filter { visible(actor, it) }.map { TeamText.ITEM(it.name, it.id.value.toString()) }
 						}
 						TeamResult.Success(values.take(50), data.sequence)
 					}
@@ -100,18 +100,18 @@ object TeamCommands {
 		return when (result) {
 			is TeamResult.Success -> {
 				val message = when (val value = result.value) {
-					is TeamRecord -> TeamText.team(value.name, value.id.value.toString(), result.revision)
+					is TeamRecord -> TeamText.TEAM(value.name, value.id.value.toString(), result.revision)
 
-					is MembershipRecord -> TeamText.member(TeamText.value(value.kind), value.teamId.value.toString())
+					is MembershipRecord -> TeamText.MEMBER(valueLabel(value.kind), value.teamId.value.toString())
 
-					is UUID -> TeamText.registered(value.toString())
+					is UUID -> TeamMessage.REGISTERED(value.toString())
 
 					is Component -> value
 
-					is Enum<*> -> TeamText.value(value)
+					is Enum<*> -> valueLabel(value)
 
 					is List<*> -> if (value.isEmpty()) {
-						TeamText.empty()
+						TeamMessage.EMPTY()
 					} else {
 						Component.empty().also { out ->
 							value.take(32).forEachIndexed { i, entry ->
@@ -123,14 +123,14 @@ object TeamCommands {
 
 					is String -> Component.literal(value.take(4096))
 
-					else -> TeamText.success(result.revision)
+					else -> TeamMessage.SUCCESS(result.revision)
 				}
 				source.sendSuccess({ message }, false)
 				1
 			}
 
 			is TeamResult.Failure -> {
-				source.sendFailure(TeamText.error(result.code))
+				source.sendFailure(TeamMessage.error(result.code))
 				0
 			}
 		}

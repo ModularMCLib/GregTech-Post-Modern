@@ -4,13 +4,42 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.util.Optional
 import java.util.UUID
 
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("approve", "Approve", [Translation(ZH_CN, "批准")]),
+		Variant("reject", "Reject", [Translation(ZH_CN, "驳回")]),
+		Variant("reviewer", "Reviewer", [Translation(ZH_CN, "设置审批人")]),
+		Variant("quorum", "Votes required", [Translation(ZH_CN, "审批人数")]),
+		Variant("cancel", "Cancel", [Translation(ZH_CN, "撤回")]),
+	],
+)
 internal val reviewActions = setOf("approve", "reject", "cancel", "requests", "reviewer", "quorum")
-internal enum class Execution { WAITING, APPLIED, FAILED, CANCELLED }
+
+@TransPrefix(namePrefix = TEAM_VALUE)
+internal enum class Execution {
+	@Trans(source = "Waiting", translations = [Translation(ZH_CN, "等待执行")])
+	WAITING,
+
+	APPLIED,
+
+	FAILED,
+
+	@Trans(source = "Cancelled", translations = [Translation(ZH_CN, "已取消")])
+	CANCELLED,
+}
 internal enum class Rule { ALLOW, DENY, REVIEW, INHERIT }
 
 internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String, args: List<String>): TeamResult<*> {
@@ -22,7 +51,7 @@ internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String,
 			data.approvals.values.filter { (val teamId, val requesterId) ->
 				teamId == id && (requesterId == actor || reviewer)
 			}.map { (val id, val requestType, val payload, val status) ->
-				TeamText.detail(id.toString(), TeamText.item(requestType.toString(), payload), TeamText.item(TeamText.value(status), data.execution[id]?.let(TeamText::value) ?: ""))
+				TeamText.DETAIL(id.toString(), TeamText.ITEM(requestType.toString(), payload), TeamText.ITEM(valueLabel(status), data.execution[id]?.let(::valueLabel) ?: ""))
 			},
 			team.revision,
 		)

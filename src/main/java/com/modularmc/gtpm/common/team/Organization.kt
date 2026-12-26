@@ -3,6 +3,11 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.resources.ResourceLocation
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
@@ -10,7 +15,31 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import java.util.Optional
 import java.util.UUID
 
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("department", "Department", [Translation(ZH_CN, "新建部门")]),
+		Variant("move", "Move", [Translation(ZH_CN, "移动部门")]),
+		Variant("position", "Position", [Translation(ZH_CN, "新建岗位")]),
+		Variant("assign", "Assign position", [Translation(ZH_CN, "任职")]),
+		Variant("project", "Project", [Translation(ZH_CN, "新建项目")]),
+		Variant("participate", "Participate", [Translation(ZH_CN, "加入项目")]),
+		Variant("retire", "Retire", [Translation(ZH_CN, "撤销组织项")]),
+	],
+)
 internal val organizationActions = setOf("department", "move", "position", "assign", "project", "participate", "retire", "organization")
+
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("grant", "Grant", [Translation(ZH_CN, "授权")]),
+		Variant("role", "Create role", [Translation(ZH_CN, "创建角色")]),
+		Variant("appoint", "Assign role", [Translation(ZH_CN, "分配角色")]),
+		Variant("policy", "Part-time rights", [Translation(ZH_CN, "兼职权限")]),
+		Variant("revoke", "Revoke", [Translation(ZH_CN, "撤销授权")]),
+		Variant("benefit", "Benefit", [Translation(ZH_CN, "兼职待遇")]),
+	],
+)
 internal val accessActions = setOf("grant", "role", "appoint", "policy", "revoke", "grants", "benefit")
 
 internal fun TeamDirectory.organization(actor: UUID, team: TeamRecord, action: String, input: String): TeamResult<*> = with(data) {
@@ -20,7 +49,7 @@ internal fun TeamDirectory.organization(actor: UUID, team: TeamRecord, action: S
 		return TeamResult.Success(
 			departments.values.filter { it.teamId == id } +
 				positions.values.filter { it.teamId == id } + assignments.values.filter { it.teamId == id } +
-				projects.filterValues { it == id }.keys.map { TeamText.item(it.toString(), TeamText.project(projectNames[it].orEmpty())) },
+				projects.filterValues { it == id }.keys.map { TeamText.ITEM(it.toString(), TeamText.PROJECT(projectNames[it].orEmpty())) },
 			team.revision,
 		)
 	}

@@ -3,6 +3,11 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
+import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 
@@ -16,6 +21,28 @@ internal fun String.uuidOrNull(): UUID? = try {
 
 internal inline fun <reified E : Enum<E>> String.enumOrNull() = enumValues<E>().firstOrNull { it.name.equals(this, true) }
 
+internal const val TEAM_ACTION = "gtpm.tooltip.team.action"
+
+internal fun actionLabel(action: String): Component = Component.translatable("$TEAM_ACTION.$action")
+
+@field:TransVariants(
+	keyPrefix = TEAM_ACTION,
+	value = [
+		Variant("research", "Research policy", [Translation(ZH_CN, "科研策略")]),
+		Variant("business", "Business request", [Translation(ZH_CN, "业务申请")]),
+		Variant("profile", "Edit profile", [Translation(ZH_CN, "编辑档案")]),
+		Variant("admission", "Admission", [Translation(ZH_CN, "加入策略")]),
+		Variant("leave", "Leave", [Translation(ZH_CN, "退出团队")]),
+		Variant("primary", "Apply for primary", [Translation(ZH_CN, "申请主职")]),
+		Variant("join", "Apply part-time", [Translation(ZH_CN, "申请兼职")]),
+		Variant("invite", "Invite", [Translation(ZH_CN, "邀请")]),
+		Variant("transfer", "Transfer", [Translation(ZH_CN, "移交队长")]),
+		Variant("remove", "Remove", [Translation(ZH_CN, "移除")]),
+		Variant("ban", "Ban", [Translation(ZH_CN, "封禁")]),
+		Variant("unban", "Unban", [Translation(ZH_CN, "解封")]),
+		Variant("allow", "Allow sync", [Translation(ZH_CN, "允许同步")]),
+	],
+)
 internal val teamActions = setOf(
 	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
 	"profile", "admission", "members", "assets", "inbox", "audit", "research", "business",
@@ -48,9 +75,9 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	fun show(value: Any) = TeamResult.Success(value, revision)
 	if (action == "info") {
 		return show(
-			TeamText.detail(
-				TeamText.team(team.name, team.id.value.toString(), revision),
-				TeamText.item(TeamText.value(team.status), TeamText.value(team.joinPolicy)),
+			TeamText.DETAIL(
+				TeamText.TEAM(team.name, team.id.value.toString(), revision),
+				TeamText.ITEM(valueLabel(team.status), valueLabel(team.joinPolicy)),
 				team.description,
 			),
 		)
@@ -59,7 +86,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
 		return show(
 			data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
-				.map { (val instanceId, val status, val displayName) -> TeamText.asset(instanceId, TeamText.value(status), Component.translatable(displayName)) }.toList(),
+				.map { (val instanceId, val status, val displayName) -> TeamText.ASSET(instanceId, valueLabel(status), Component.translatable(displayName)) }.toList(),
 		)
 	}
 	if (team.status == TeamStatus.ARCHIVED && action in setOf("requests", "approve", "reject", "cancel")) return review(actor, team, action, args)
@@ -125,13 +152,13 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 			changed(actor, team.copy(joinPolicy = policy, visibility = visibility), "team/admission", input)
 		}
 
-		"members" -> if (member) show(roster.rows(id).map { TeamText.detail(it.playerId.toString(), TeamText.value(it.kind), TeamText.value(it.status)) }) else failure(ACCESS_DENIED)
+		"members" -> if (member) show(roster.rows(id).map { TeamText.DETAIL(it.playerId.toString(), valueLabel(it.kind), valueLabel(it.status)) }) else failure(ACCESS_DENIED)
 
 		"inbox" -> if (can(actor, team, "members/invite")) {
 			show(
 				data.invitations.values.filter { (val teamId, val status, val expiresAt) ->
 					teamId == id && status == InvitationStatus.PENDING && expiresAt > now()
-				}.map { (val id, val playerId, val requestedKind) -> TeamText.invitation(id.toString(), playerId.toString(), TeamText.value(requestedKind)) },
+				}.map { (val id, val playerId, val requestedKind) -> TeamText.INVITATION(id.toString(), playerId.toString(), valueLabel(requestedKind)) },
 			)
 		} else {
 			failure(ACCESS_DENIED)
