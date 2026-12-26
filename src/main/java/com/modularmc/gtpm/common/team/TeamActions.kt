@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import net.minecraft.server.MinecraftServer
+import net.minecraft.network.chat.Component
 import java.util.UUID
 
 internal fun String.uuidOrNull(): UUID? = try {
@@ -20,7 +21,7 @@ internal val teamActions = setOf(
 
 /** Both menu and command requests resolve the actor on the server. */
 internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String, requestId: UUID = UUID.randomUUID()): TeamResult<*> {
-	val team = data.teams[id]?.takeIf { visible(actor, it) || action == "acceptasset" && data.offers["$machines|$input"]?.let { recipient ->
+	val team = data.teams[id]?.takeIf { visible(actor, it) || action == "allow" && it.memberKey(actor) in data.exclusions || action == "acceptasset" && data.offers["$machines|$input"]?.let { recipient ->
 		when (recipient) {
 			is OwnerRef.Player -> recipient.playerId == actor
 			is OwnerRef.Team -> data.teams[recipient.teamId]?.leader?.orElse(null) == actor
@@ -30,7 +31,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	if (input.length > 1024 || input.any(Char::isISOControl)) return failure(INVALID_ARGUMENT)
 	if (revision != team.revision) return failure(STALE_REVISION)
 	val args = input.trim().split(' ')
-	val target = args.first().uuidOrNull()
+	val target = if (action == "allow" && input.isBlank()) actor else args.first().uuidOrNull()
 	val leader = team.leader.orElse(null) == actor
 	val member = roster.active(actor, id) != null
 	fun show(value: Any) = TeamResult.Success(value, revision)
@@ -39,7 +40,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	if (action == "assets" && (can(actor, team, "asset/view") || team.memberKey(actor) in data.archiveViewers)) {
 		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
 		return show(data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
-			.map { "${it.instanceId} ${it.status} ${it.displayName} ${data.assetPlans[it.key].orEmpty()}" }.toList())
+			.map { TeamText.asset(it.instanceId, TeamText.value(it.status), Component.translatable(it.displayName)) }.toList())
 	}
 	if (action in assetActions) {
 		if (team.status == TeamStatus.ARCHIVED && action !in listOf("dispose", "recover", "acceptasset")) return failure(TEAM_ARCHIVED)
@@ -57,7 +58,10 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 		"unban", "allow" -> {
 			if (target == null) return failure(INVALID_ARGUMENT)
 			if (action == "unban" && leader) data.bans.remove(team.memberKey(target))
-			else if (action == "allow" && target == actor) data.exclusions.remove(team.memberKey(actor))
+			else if (action == "allow" && target == actor) {
+				data.exclusions.remove(team.memberKey(actor))
+				bindings.queue(id)
+			}
 			else return failure(ACCESS_DENIED)
 			changed(actor, team, "member/$action", input)
 		}

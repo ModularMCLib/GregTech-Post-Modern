@@ -118,11 +118,9 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			"previous" -> offset -= SIZE
 			"row" -> {
 				val row = options.getOrNull(argument.toIntOrNull() ?: return) ?: return
-				if (row.team != null) {
-					selected = row.team
-					tab = "overview"
-					offset = 0
-				}
+				selected = row.team ?: return
+				tab = "overview"
+				offset = 0
 			}
 			else -> {
 				if (event !in choices) return
@@ -131,7 +129,12 @@ class TeamTerminal private constructor(private val window: Int, private val view
 					"create" -> directory.create(actor, argument.trim())
 					"personal" -> directory.select(actor, OwnerRef.Player(actor), directory.workContext(actor).revision)
 					"represent" -> directory.select(actor, OwnerRef.Team(selected ?: return), directory.workContext(actor).revision)
-					"accept", "decline" -> directory.answer(actor, argument.uuidOrNull() ?: return, event == "accept")
+					"accept", "decline" -> argument.uuidOrNull()?.let { directory.answer(actor, it, event == "accept") }
+						?: failure(TeamErrorCode.INVALID_ARGUMENT)
+					"acceptasset" -> options.firstOrNull { it.key == argument }?.offer?.let { source ->
+						val record = directory.data.teams[source] ?: return
+						directory.act(player.server, actor, source, record.revision, event, argument)
+					} ?: failure(TeamErrorCode.INVALID_ARGUMENT)
 					else -> {
 						val id = selected ?: return
 						val team = directory.data.teams[id] ?: return
@@ -185,9 +188,15 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		val feedback = label(8, 210, 301)
 		var displayed = -1L
 		var lastAction = -1
+		var previousChoices = emptyList<String>()
 		root.addEventListener(UIEvents.TICK) {
 			if (displayed != version || lastAction != action) {
-				if (displayed != version) action = 0
+				if (previousChoices != choices) {
+					action = 0
+					previousChoices = choices.toList()
+					input = ""
+					field.setText("", false)
+				}
 				lastAction = action
 				displayed = version
 				heading.setText(title)

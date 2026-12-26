@@ -24,6 +24,10 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 
 	fun current(id: TeamId) = data.externalBindings.values.firstOrNull { it.teamId == id && it.status != ExternalBindingStatus.UNBOUND }
 
+	fun queue(id: TeamId) {
+		current(id)?.let { pending.add(it.key) }
+	}
+
 	fun start(serverInstance: MinecraftServer) {
 		ExternalTeams.register { provider, externalId ->
 			val server = ServerLifecycleHooks.getCurrentServer() ?: return@register
@@ -92,7 +96,10 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 
 	private fun reconcile(binding: ExternalBinding, snapshot: ExternalTeamSnapshot) {
 		val key = binding.key
-		if (snapshot.revision > 0 && snapshot.revision < (data.externalRevisions[key] ?: 0L)) return
+		if (snapshot.revision > 0 && snapshot.revision < (data.externalRevisions[key] ?: 0L)) {
+			if (key !in data.verified) suspendSource(binding)
+			return
+		}
 		val team = data.teams.getValue(binding.teamId)
 		val facts = Object2ObjectOpenHashMap<UUID, String>()
 		for (member in snapshot.members) facts[member.playerId] = (if (member.formal) "member/" else "relation/") + member.role
@@ -197,7 +204,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 				unlink(binding)
 			}
 			"binding" -> {
-				if (args[0].isEmpty()) return TeamResult.Success("${binding.key} ${binding.status} ${data.externalNames[binding.key]} candidate=${candidate(binding)}", team.revision)
+				if (args[0].isEmpty()) return TeamResult.Success(TeamText.detail(binding.key, TeamText.value(binding.status), TeamText.item(data.externalNames[binding.key].orEmpty(), candidate(binding)?.toString().orEmpty())), team.revision)
 				data.archiveBindings[team.id] = args[0].enumOrNull<ArchiveBinding>() ?: return failure(INVALID_ARGUMENT)
 			}
 			"candidate" -> {
@@ -216,7 +223,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		return directory.changed(actor, data.teams.getValue(team.id), "binding/$action", binding.key)
 	}
 
-	private fun candidate(binding: ExternalBinding) = data.externalLeaders[binding.key]?.takeIf {
+	fun candidate(binding: ExternalBinding) = data.externalLeaders[binding.key]?.takeIf {
 		binding.key in data.verified && data.rejectedLeaders[binding.key] != it &&
 			data.teams[binding.teamId]?.leader?.orElse(null) != it && roster.active(it, binding.teamId)?.kind == MembershipKind.PRIMARY
 	}
