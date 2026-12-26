@@ -12,12 +12,16 @@ object TeamEventListener {
 	@JvmStatic
 	@SubscribeEvent
 	fun serverStarted(event: ServerStartedEvent) {
-		TeamDirectory.get(event.server).bindings.start(event.server)
+		val teams = TeamDirectory.get(event.server)
+		teams.bindings.start(event.server)
+		teams.recoverRequests()
 	}
 
 	@JvmStatic
 	@SubscribeEvent
 	fun tick(event: ServerTickEvent.Post) {
-		TeamDirectory.get(event.server).bindings.tick(event.server)
+		val teams = TeamDirectory.get(event.server)
+		teams.bindings.tick(event.server)
+		if (event.server.tickCount % 1200 == 0) teams.recoverRequests()
 	}
 }

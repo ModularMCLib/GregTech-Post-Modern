@@ -16,10 +16,10 @@ internal inline fun <reified E : Enum<E>> String.enumOrNull() = enumValues<E>().
 internal val teamActions = setOf(
 	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
 	"profile", "admission", "members", "assets", "inbox", "audit",
-) + bindingActions
+) + bindingActions + organizationActions + accessActions + relationActions + reviewActions
 
 /** Both menu and command requests resolve the actor on the server. */
-internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String): TeamResult<*> {
+internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String, requestId: UUID = UUID.randomUUID()): TeamResult<*> {
 	val team = data.teams[id]?.takeIf { visible(actor, it) } ?: return failure(TEAM_NOT_FOUND)
 	if (input.length > 1024 || input.any(Char::isISOControl)) return failure(INVALID_ARGUMENT)
 	if (revision != team.revision) return failure(STALE_REVISION)
@@ -64,6 +64,12 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 		}) else failure(ACCESS_DENIED)
 		"assets" -> if (can(actor, team, "asset/view")) show(data.assets.values.filter { it.owner == OwnerRef.Team(id) }.take(32)) else failure(ACCESS_DENIED)
 		"audit" -> if (can(actor, team, "audit/view")) show(data.audits.asReversed().filter { it.subject == id.asString() }.take(20)) else failure(ACCESS_DENIED)
+		in organizationActions -> organization(actor, team, action, input)
+		in relationActions -> if (action == "rule" || action == "share") request(actor, team, action, input, requestId)
+			else relations(actor, team, action, input)
+		in reviewActions -> review(actor, team, action, args)
+		in accessActions -> if (action in listOf("revoke", "grants")) authorization(actor, team, action, input, requestId)
+			else request(actor, team, action, input, requestId)
 		in bindingActions -> bindings.act(server, actor, team, action, args)
 		else -> failure(UNKNOWN_OPERATION)
 	}

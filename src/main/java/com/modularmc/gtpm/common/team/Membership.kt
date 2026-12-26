@@ -60,6 +60,8 @@ internal class Roster(private val data: TeamSavedData) {
 		players[row.playerId]?.remove(row.teamId)
 		this@Roster.teams[row.teamId]?.remove(row.id)
 		clearSelection(row)
+		reviewers.remove("${row.teamId.asString()}|${row.playerId}")
+		projects.forEach { (project, owner) -> if (owner == row.teamId) participants[project]?.remove(row.playerId) }
 		roleBindings.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
 		assignments.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }
 		grants.values.removeIf { it.teamId == row.teamId && it.playerId == row.playerId }

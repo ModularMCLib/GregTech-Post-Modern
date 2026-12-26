@@ -398,6 +398,7 @@ data class TeamGrant(
 	val permission: ResourceLocation,
 	val expiresAt: Long,
 	val active: Boolean,
+	val scope: String = "*",
 ) {
 	companion object {
 		@JvmField
@@ -409,6 +410,7 @@ data class TeamGrant(
 				ResourceLocation.CODEC.fieldOf("permission").forGetter(TeamGrant::permission),
 				Codec.LONG.optionalFieldOf("expires_at", 0L).forGetter(TeamGrant::expiresAt),
 				Codec.BOOL.optionalFieldOf("active", true).forGetter(TeamGrant::active),
+				Codec.STRING.optionalFieldOf("scope", "*").forGetter(TeamGrant::scope),
 			).apply(instance, ::TeamGrant)
 		}
 	}
@@ -597,6 +599,7 @@ data class AssignmentRecord(
 enum class ApprovalStatus {
 	PENDING,
 	APPROVED,
+	WITHDRAWN,
 	REJECTED,
 	APPLIED,
 	FAILED,

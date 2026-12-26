@@ -94,10 +94,20 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 
 internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String, scope: String = ""): Boolean {
 	if (team.status != TeamStatus.ACTIVE) return false
-	val member = roster.active(actor, team.id) ?: return false
-	if (team.leader.orElse(null) == actor) return true
+	val member = roster.active(actor, team.id)
 	val key = GTPM.id(permission)
-	if (data.grants.values.any { it.teamId == team.id && it.playerId == actor && it.permission == key && it.isEffective(now()) }) return true
+	when (rule(team.id, key)) {
+		Rule.DENY, Rule.REVIEW -> return false
+		Rule.ALLOW -> if (member != null) return true
+		else -> Unit
+	}
+	if (member != null && team.leader.orElse(null) == actor) return true
+	if (data.grants.values.any {
+			it.teamId == team.id && it.playerId == actor && it.permission == key && it.isEffective(now()) &&
+				(it.scope == scope || it.scope == "*" && member != null)
+		}) return true
+	if (shares(team.id, actor, key, scope)) return true
+	if (member == null) return false
 	if (data.roleBindings.values.any {
 			it.teamId == team.id && it.playerId == actor && (it.scope == "*" || it.scope == scope) &&
 				it.isEffective(now()) && key in data.roles[it.role]?.permissions.orEmpty()

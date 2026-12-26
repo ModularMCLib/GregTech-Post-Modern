@@ -123,6 +123,18 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val rejectedLeaders = Object2ObjectOpenHashMap<String, UUID>()
 	@SaveField internal val archiveBindings = Object2ObjectOpenHashMap<TeamId, ArchiveBinding>()
 	internal val verified = ObjectOpenHashSet<String>()
+	@SaveField internal val projects = Object2ObjectOpenHashMap<UUID, TeamId>()
+	@SaveField internal val projectNames = Object2ObjectOpenHashMap<UUID, String>()
+	@SaveField internal val participants = Object2ObjectOpenHashMap<UUID, ObjectOpenHashSet<UUID>>()
+	@SaveField internal val benefits = Object2ObjectOpenHashMap<String, Boolean>()
+	@SaveField internal val reviewers = ObjectOpenHashSet<String>()
+	@SaveField internal val quorum = Object2ObjectOpenHashMap<TeamId, Int>()
+	@SaveField internal val execution = Object2ObjectOpenHashMap<UUID, Execution>()
+	@SaveField internal val votes = Object2ObjectOpenHashMap<UUID, ObjectOpenHashSet<UUID>>()
+	@SaveField internal val policyAtRequest = Object2ObjectOpenHashMap<UUID, String>()
+	@SaveField internal val rules = Object2ObjectOpenHashMap<String, Rule>()
+	@SaveField internal val alliances = Object2ObjectOpenHashMap<ResourceLocation, TeamId>()
+	@SaveField internal val shares = ObjectOpenHashSet<String>()
 	@SaveField internal var sequence = 0L
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }
