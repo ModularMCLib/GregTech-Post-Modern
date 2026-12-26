@@ -97,7 +97,7 @@ public final class ExampleUI {
 - `recipe_texture` 使用相对于 `gtpm:textures/gui/` 的纹理名。`overlay/hammer_overlay` 会搜索 `gtpm:textures/gui/overlay/hammer_overlay.png`，`progress_bar/progress_bar_hammer` 会搜索对应的进度条贴图。风格可以在 `UIStyle.recipeTextures(UIPalette)` 返回的映射中为完整资源 ID 提供替代贴图和叠色。未覆盖的图层保留原图。映射在客户端初始化时按配色建立一次。
 - Java 可以使用 `GuiTextures.recipe("overlay/hammer_overlay")` 创建同一类可替换贴图。`RecipeUIXmlTemplate` 和机器 XML 模板生成器会通过 `GuiTextureMetadata.encodeImageTexture` 输出相对纹理名。
 - 在引用末尾追加 `@u,v,宽,高` 可截取贴图，各值按整张图的宽高比例计算。例如 `style_texture:configurator_button@0,0.5,1,0.5` 仅取按下帧。
-- 旧模板仍可使用 `resource_texture`、`border_texture` 和完整的 `recipe_texture:gtpm:textures/gui/...png`。GTPM 的旧槽位、窗口和对应按钮路径会映射到风格角色，进度条和覆盖层按原 ID 查找替代图。直接写在 LDLib2 内联样式中的 `sprite(...)` 仍然使用指定路径。
+- XML 贴图值只使用 `style_texture` 和 `recipe_texture` 两个前缀。`recipe_texture` 后面填写相对于 `gtpm:textures/gui/` 的名称，直接写完整资源路径会被视为非法。
 
 
 ## 控件样式优先级

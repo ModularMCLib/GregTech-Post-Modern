@@ -7,7 +7,6 @@ import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import net.minecraft.resources.ResourceLocation;
 
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -18,8 +17,6 @@ import java.util.Locale;
 @NullMarked
 public final class GuiTextureMetadata {
 
-    private static final String RESOURCE_TEXTURE_PREFIX = "resource_texture:";
-    private static final String BORDER_TEXTURE_PREFIX = "border_texture:";
     private static final String STYLE_TEXTURE_PREFIX = "style_texture:";
     private static final String RECIPE_TEXTURE_PREFIX = "recipe_texture:";
     private static final String GUI_TEXTURE_PATH = "textures/gui/";
@@ -36,7 +33,7 @@ public final class GuiTextureMetadata {
         return RECIPE_TEXTURE_PREFIX + normalizeRecipeName(name);
     }
 
-    /** Returns metadata for a recipe texture while shortening GTM GUI resource locations. */
+    /** Returns metadata for a GTM recipe texture resource. */
     public static String recipeTexture(ResourceLocation source) {
         return RECIPE_TEXTURE_PREFIX + recipeName(source);
     }
@@ -55,12 +52,10 @@ public final class GuiTextureMetadata {
             String metadata;
             if (sprite != null) {
                 metadata = styleTexture(sprite);
-            } else if (resource instanceof ResourceBorderTexture && !resource.recipeArtwork) {
-                return BORDER_TEXTURE_PREFIX + resource.imageLocation;
             } else if (resource.recipeArtwork || isRecipeArtwork(resource.imageLocation)) {
                 metadata = recipeTexture(resource.imageLocation);
             } else {
-                metadata = RESOURCE_TEXTURE_PREFIX + resource.imageLocation;
+                throw invalid("Texture has no style or recipe name", resource.imageLocation.toString());
             }
             if (resource.offsetX != 0 || resource.offsetY != 0 || resource.imageWidth != 1 ||
                     resource.imageHeight != 1) {
@@ -72,7 +67,7 @@ public final class GuiTextureMetadata {
         throw invalid("Unsupported GTM image texture type", texture.getClass().getName());
     }
 
-    /** Parses explicit style and recipe references, along with the resource IDs in older templates. */
+    /** Parses style and recipe texture names. */
     public static IGuiTexture parseImageTexture(String metadata) {
         var value = metadata.trim();
         if (value.isEmpty() || value.equals("empty")) return IGuiTexture.EMPTY;
@@ -92,12 +87,6 @@ public final class GuiTextureMetadata {
         } else if (reference.startsWith(RECIPE_TEXTURE_PREFIX)) {
             var source = parseRecipeLocation(reference.substring(RECIPE_TEXTURE_PREFIX.length()), metadata);
             texture = recipeArtwork(source);
-        } else if (reference.startsWith(RESOURCE_TEXTURE_PREFIX)) {
-            var source = parseResourceLocation(reference.substring(RESOURCE_TEXTURE_PREFIX.length()), metadata);
-            texture = resolveLegacyTexture(source, false);
-        } else if (areaStart < 0 && reference.startsWith(BORDER_TEXTURE_PREFIX)) {
-            var source = parseResourceLocation(reference.substring(BORDER_TEXTURE_PREFIX.length()), metadata);
-            return resolveLegacyTexture(source, true);
         } else {
             throw invalid("Unsupported GTM image texture metadata", metadata);
         }
@@ -128,7 +117,6 @@ public final class GuiTextureMetadata {
     }
 
     private static ResourceLocation parseRecipeLocation(String value, String metadata) {
-        if (value.indexOf(':') > 0) return parseResourceLocation(value, metadata);
         try {
             return recipeLocation(value);
         } catch (RuntimeException e) {
@@ -138,10 +126,10 @@ public final class GuiTextureMetadata {
 
     private static String recipeName(ResourceLocation source) {
         String path = source.getPath();
-        if (source.getNamespace().equals(GTPM.MOD_ID) && path.startsWith(GUI_TEXTURE_PATH)) {
-            return stripPng(path.substring(GUI_TEXTURE_PATH.length()));
+        if (!source.getNamespace().equals(GTPM.MOD_ID) || !path.startsWith(GUI_TEXTURE_PATH)) {
+            throw invalid("Recipe texture is outside the GTM GUI texture root", source.toString());
         }
-        return source.toString();
+        return stripPng(path.substring(GUI_TEXTURE_PATH.length()));
     }
 
     private static String normalizeRecipeName(String name) {
@@ -157,63 +145,10 @@ public final class GuiTextureMetadata {
         return name.endsWith(".png") ? name.substring(0, name.length() - 4) : name;
     }
 
-    private static ResourceTexture resolveLegacyTexture(ResourceLocation source, boolean border) {
-        var sprite = legacySprite(source);
-        if (sprite != null) {
-            var texture = createSprite(sprite);
-            texture.imageLocation = source;
-            return texture;
-        }
-        if (!border) return isRecipeArtwork(source) ? recipeArtwork(source) : new ResourceTexture(source);
-        if (source.getPath().endsWith("slot.png")) {
-            return new ResourceBorderTexture(source.toString(), 18, 18, 1, 1);
-        }
-        return new ResourceBorderTexture(source.toString(), 16, 16, 4, 4);
-    }
-
-    private static @Nullable Sprite legacySprite(ResourceLocation source) {
-        if (source.getNamespace().equals("ldlib2") && source.getPath().equals("textures/gui/button_common.png")) {
-            return Sprite.BUTTON;
-        }
-        if (!source.getNamespace().equals(GTPM.MOD_ID)) return null;
-        return switch (source.getPath()) {
-            case "textures/gui/base/background.png" -> Sprite.BACKGROUND;
-            case "textures/gui/base/background_inverse.png" -> Sprite.INSET;
-            case "textures/gui/base/title_bar_background.png" -> Sprite.TITLE;
-            case "textures/gui/base/slot.png" -> Sprite.SLOT;
-            case "textures/gui/base/fluid_slot.png" -> Sprite.FLUID_SLOT;
-            case "textures/gui/base/display.png" -> Sprite.SCREEN;
-            case "textures/gui/base/display_frame.png" -> Sprite.SCREEN_FRAME;
-            case "textures/gui/widget/button.png", "textures/gui/widget/vanilla_button.png" -> Sprite.BUTTON;
-            case "textures/gui/widget/toggle_button_background.png" -> Sprite.CONFIGURATOR_BUTTON;
-            case "textures/gui/widget/button_power.png" -> Sprite.POWER;
-            case "textures/gui/widget/button_blacklist.png" -> Sprite.BLACKLIST;
-            case "textures/gui/widget/button_batch.png" -> Sprite.BATCH;
-            case "textures/gui/widget/button_distinct_buses.png" -> Sprite.DISTINCT_BUSES;
-            case "textures/gui/widget/button_filter_nbt.png" -> Sprite.FILTER_NBT;
-            case "textures/gui/widget/button_lock.png" -> Sprite.LOCK;
-            case "textures/gui/widget/button_void_multiblock.png" -> Sprite.VOIDING;
-            case "textures/gui/widget/structure_check.png" -> Sprite.STRUCTURE_CHECK;
-            case "textures/gui/widget/button_item_output_overlay.png" -> Sprite.ITEM_OUTPUT;
-            case "textures/gui/widget/button_fluid_output_overlay.png" -> Sprite.FLUID_OUTPUT;
-            case "textures/gui/icon/io_config/output_config_item_modes.png" -> Sprite.ITEM_MODES;
-            case "textures/gui/icon/io_config/output_config_fluid_modes.png" -> Sprite.FLUID_MODES;
-            case "textures/gui/widget/button_me_auto_pull.png" -> Sprite.AUTO_PULL;
-            case "textures/gui/widget/refund_overlay.png" -> Sprite.REFUND;
-            default -> null;
-        };
-    }
-
     private static boolean isRecipeArtwork(ResourceLocation source) {
         if (!source.getNamespace().equals(GTPM.MOD_ID)) return false;
         String path = source.getPath();
         return path.startsWith("textures/gui/progress_bar/") || path.startsWith("textures/gui/overlay/");
-    }
-
-    private static ResourceLocation parseResourceLocation(String value, String metadata) {
-        var location = ResourceLocation.tryParse(value);
-        if (location == null) throw invalid("Invalid GTM image texture location", metadata);
-        return location;
     }
 
     private static float[] parseArea(String value, String metadata) {
