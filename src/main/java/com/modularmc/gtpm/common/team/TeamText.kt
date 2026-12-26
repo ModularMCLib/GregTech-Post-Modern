@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.common.team
 
-import com.modularmc.gtpm.api.team.TeamErrorCode
+import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.tooltip.TipSpec
 import com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE
 
@@ -33,6 +33,11 @@ object TeamText {
 	val detail = line("detail", "%s   %s   %s", "%s   %s   %s")
 	val status = line("status", "%s   %s   #%s", "%s   %s   #%s")
 	val assignment = line("assignment", "Assignment  %s  %s", "任职  %s  %s")
+	val department = line("department", "Department  %s", "部门  %s")
+	val role = line("role", "Role  %s  %s", "角色  %s  %s")
+	val grant = line("grant", "%s · %s · scope %s · expires %s", "%s · %s · 范围 %s · 到期 %s")
+	val permanent = line("permanent", "Never", "永久")
+	val audit = line("audit", "%s · %s · %s · %s · %s", "%s · %s · %s · %s · %s")
 	val position = line("position", "Position  %s", "岗位  %s")
 	val project = line("project", "Project  %s", "项目  %s")
 	val application = line("application", "Application", "申请")
@@ -232,6 +237,23 @@ object TeamText {
 	)
 
 	fun error(code: TeamErrorCode) = errors.getValue(code.name.lowercase()).component()
+
+	internal fun record(row: Any): Component = when (row) {
+		is Component -> row
+		is DepartmentRecord -> item(row.id.toString(), department(row.name))
+		is PositionRecord -> item(row.id.toString(), position(row.name))
+		is AssignmentRecord -> item(row.id.toString(), assignment(row.playerId.toString(), row.positionId.orElse(null)?.toString().orEmpty()))
+		is RoleDefinition -> role(row.key.path.substringAfterLast('/'), row.permissions.joinToString())
+		is RoleBinding -> item(row.id.toString(), grant(row.playerId.toString(), row.role.path.substringAfterLast('/'), row.scope, expiry(row.expiresAt)))
+		is TeamGrant -> item(row.id.toString(), grant(row.playerId.toString(), row.permission.toString(), row.scope, expiry(row.expiresAt)))
+		is GroupLink -> detail((if (row.active) group else application)(), row.parent.value.toString(), row.child.value.toString())
+		is AllianceMember -> detail(row.alliance.toString(), row.teamId.value.toString(), value(if (row.active) "active" else "pending"))
+		is AuditRecord -> audit(row.action.toString(), value(row.result), row.reason, row.actorId.toString(), row.at)
+		else -> Component.literal(row.toString().take(320))
+	}
+
+	private fun expiry(time: Long) = if (time == 0L) permanent() else Component.literal(time.toString())
+
 	fun value(name: String): Component = values[name.lowercase()]?.component() ?: Component.literal(name)
 	fun value(entry: Enum<*>) = value(
 		when (entry.name) {

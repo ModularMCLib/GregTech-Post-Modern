@@ -116,7 +116,7 @@ object TeamCommands {
 						Component.empty().also { out ->
 							value.take(32).forEachIndexed { i, entry ->
 								if (i > 0) out.append("\n")
-								out.append(entry as? Component ?: Component.literal(entry.toString().take(320)))
+								out.append(TeamText.record(requireNotNull(entry)))
 							}
 						}
 					}

@@ -770,10 +770,10 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "仅所有者可开启GUI"))
         public boolean onlyOwnerGUI = false;
 
-        @Configurable
-        @Configurable.Comment("Allow anonymous automation unless a machine port has an explicit rule")
         @Trans(source = "allowUnidentifiedAutomation",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许未单独限制的端口接入无身份自动化"))
+        @Configurable
+        @Configurable.Comment("Allow anonymous automation unless a machine port has an explicit rule")
         public boolean allowUnidentifiedAutomation = true;
 
         @Configurable

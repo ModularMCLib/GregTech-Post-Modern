@@ -20,7 +20,7 @@ internal fun TeamDirectory.organization(actor: UUID, team: TeamRecord, action: S
 		return TeamResult.Success(
 			departments.values.filter { it.teamId == id } +
 				positions.values.filter { it.teamId == id } + assignments.values.filter { it.teamId == id } +
-				projects.filterValues { it == id }.keys.map { "$it ${projectNames[it]}" },
+				projects.filterValues { it == id }.keys.map { TeamText.item(it.toString(), TeamText.project(projectNames[it].orEmpty())) },
 			team.revision,
 		)
 	}

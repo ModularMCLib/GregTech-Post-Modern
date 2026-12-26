@@ -100,9 +100,9 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 				if (member == null) return null
 				MachineAction.entries.forEach { row(it, TeamText.access(value(it), (if (canPerformMachineAction(actor, OwnerRef.Team(id), it)) TeamText.allow else TeamText.deny)())) }
 				if (leader) {
-					roles.values.filter { it.key.path.startsWith("role/${id.value}/") }.forEach { row(it.key, "${it.key.path.substringAfterLast('/')} ${it.permissions}") }
-					roleBindings.values.filter { it.teamId == id }.forEach { row(it.id, "${it.playerId} ${it.role} ${it.scope}") }
-					grants.values.filter { it.teamId == id }.forEach { row(it.id, "${number("GR", it.id)} ${it.permission} ${it.scope} ${it.playerId}") }
+					roles.values.filter { it.key.path.startsWith("role/${id.value}/") }.forEach { row(it.key, TeamText.record(it)) }
+					roleBindings.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.record(it)) }
+					grants.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.item(number("GR", it.id), TeamText.record(it))) }
 					actions.addAll(accessActions - "grants")
 				}
 			}
@@ -168,7 +168,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 
 			"audit" -> {
 				if (!can(actor, team, "audit/view") && !(archived && leader)) return null
-				audits.asReversed().filter { it.subject == id.asString() }.forEach { row(it.id, "${number("AUD", it.id)} ${it.action} ${it.result} ${it.reason} ${it.actorId} ${it.at}") }
+				audits.asReversed().filter { it.subject == id.asString() }.forEach { row(it.id, TeamText.item(number("AUD", it.id), TeamText.record(it))) }
 			}
 
 			"research" -> {
