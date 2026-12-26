@@ -74,6 +74,8 @@ internal object MeasurementForm {
 			RuleForm.tr("distance"),
 			if (current == null) 1 else current.minimum,
 			if (current == null) 4 else current.maximum,
+			0,
+			128,
 		)
 		var initial = if (current == null) 'A' else 0.toChar()
 		if (current != null) {

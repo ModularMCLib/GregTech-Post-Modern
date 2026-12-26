@@ -272,9 +272,9 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	)
 
 	fun offset(label: Component, value: PatternOrigin.Offset): Supplier<PatternOrigin.Offset> {
-		val width = input(tr("width"), Integer.toString(value.width))
-		val height = input(tr("height"), Integer.toString(value.height))
-		val depth = input(tr("depth"), Integer.toString(value.depth))
+		val width = integerInput(tr("width"), value.width, -128, 128)
+		val height = integerInput(tr("height"), value.height, -128, 128)
+		val depth = integerInput(tr("depth"), value.depth, -128, 128)
 		line(label, width, height, depth)
 		return Supplier {
 			PatternOrigin.Offset(
@@ -295,10 +295,22 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		}
 	}
 
-	fun bounds(caption: Component, first: Int, last: Int): Bounds {
-		val bounds = Bounds(input(tr("min"), Integer.toString(first)), input(tr("max"), Integer.toString(last)))
+	fun bounds(caption: Component, first: Int, last: Int, min: Int, max: Int, upperMin: Int = min): Bounds {
+		val bounds = Bounds(integerInput(tr("min"), first, min, max), integerInput(tr("max"), last, upperMin, max))
 		line(caption, bounds.lower, bounds.upper)
 		return bounds
+	}
+
+	fun integerField(caption: Component, value: Int, min: Int, max: Int): GTTextFieldElement {
+		val input = integerInput(caption, value, min, max)
+		line(caption, input)
+		return input
+	}
+
+	private fun integerInput(caption: Component, value: Int, min: Int, max: Int): GTTextFieldElement {
+		val input = GTTextFieldElement.numeric(0, 60, MultiblockLayout.ROW) { it.coerceIn(min.toLong(), max.toLong()) }
+		input.setNumbersOnlyInt(min, max)
+		return setupInput(input, caption, value.toString())
 	}
 
 	fun field(caption: Component?, value: String): GTTextFieldElement {
@@ -308,8 +320,12 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	}
 
 	private fun input(caption: Component, value: String): GTTextFieldElement {
-		val input = GTTextFieldElement(0, 0, 60, MultiblockLayout.ROW)
-		input.setAnyString().setText(value, false).setTextResponder(Consumer { raw: String? -> changed.run() })
+		val input = GTTextFieldElement(0, 0, 60, MultiblockLayout.ROW).setAnyString()
+		return setupInput(input, caption, value)
+	}
+
+	private fun setupInput(input: GTTextFieldElement, caption: Component, value: String): GTTextFieldElement {
+		input.setText(value, false).setTextResponder { changed.run() }
 		input.style.tooltips(caption)
 		styleInput(input)
 		return input
@@ -388,7 +404,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 
 		fun integer(input: GTTextFieldElement, min: Int, max: Int): Int {
 			try {
-				val value = Integer.parseInt(input.getText().trim())
+				val value = Integer.parseInt(input.getRawText().trim())
 				if (value >= min && value <= max) return value
 			} catch (failure: NumberFormatException) {
 				throw IllegalArgumentException(tr("integer", min, max).string, failure)

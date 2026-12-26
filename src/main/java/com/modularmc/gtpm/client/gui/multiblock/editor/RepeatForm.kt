@@ -120,7 +120,7 @@ internal object RepeatForm {
 			val repeat = repeats.get(selected)
 			val min = repeat.minimum as PatternNode.Argument.Constant<Int>
 			val max = repeat.maximum as PatternNode.Argument.Constant<Int>
-			val range = form.bounds(RuleForm.tr("counts"), min.value, max.value)
+			val range = form.bounds(RuleForm.tr("counts"), min.value, max.value, 0, 128)
 			val count = count(form, draft, repeat.count)
 			form.removeRule(Supplier { replace(draft, repeat, repeat.body) })
 			return Supplier {
@@ -163,8 +163,8 @@ internal object RepeatForm {
 			},
 		)
 		val layer = Math.min(2, sections.first().height())
-		val span = form.bounds(RuleForm.tr("slice"), layer, layer)
-		val range = form.bounds(RuleForm.tr("counts"), 1, 4)
+		val span = form.bounds(RuleForm.tr("slice"), layer, layer, 1, 128)
+		val range = form.bounds(RuleForm.tr("counts"), 1, 4, 0, 128)
 		val count = count(form, draft, PatternNode.Repeat.Count.Auto)
 		return Supplier {
 			val name: String = RuleForm.identifier(id)
@@ -194,6 +194,9 @@ internal object RepeatForm {
 			RuleForm.tr("adjust"),
 			if (binding == null) 0 else binding.offset,
 			if (binding == null) 1 else binding.divisor,
+			-128,
+			128,
+			upperMin = 1,
 		)
 		fields.lower.style.tooltips(RuleForm.tr("formula"))
 		fields.upper.style.tooltips(RuleForm.tr("formula"))

@@ -176,7 +176,7 @@ internal object ModuleForm {
 		)
 		form.visibleWhen(BooleanSupplier { kind.getValue() == PatternModuleDescriptor.Kind.ORDERED_CHOICE })
 		val length = current?.length ?: DraftModules.Length(1, 3, true)
-		val range = form.bounds(RuleForm.tr("length"), length.minimum, length.maximum)
+		val range = form.bounds(RuleForm.tr("length"), length.minimum, length.maximum, 0, 128)
 		form.visibleWhen(BooleanSupplier { kind.getValue() == PatternModuleDescriptor.Kind.CHAIN })
 		val search: Selector<Boolean> = form.choice<Boolean>(
 			RuleForm.tr("search"),

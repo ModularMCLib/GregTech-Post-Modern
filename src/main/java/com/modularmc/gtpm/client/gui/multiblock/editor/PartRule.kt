@@ -124,11 +124,11 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 				Function { id: String -> Component.translatableWithFallback("gtpm.multiblock.ability." + id, id) },
 			)
 			form.visibleWhen(visible)
-			val total = form.bounds(RuleForm.tr("amount"), initial.min, initial.max)
+			val total = form.bounds(RuleForm.tr("amount"), initial.min, initial.max, 0, LIMIT)
 			form.visibleWhen(visible)
-			val layer = form.bounds(RuleForm.tr("layer_amount"), initial.layerMin, initial.layerMax)
+			val layer = form.bounds(RuleForm.tr("layer_amount"), initial.layerMin, initial.layerMax, 0, LIMIT)
 			form.visibleWhen(visible)
-			val preview = form.field(RuleForm.tr("part_preview"), Integer.toString(initial.preview))
+			val preview = form.integerField(RuleForm.tr("part_preview"), initial.preview, 0, LIMIT)
 			form.visibleWhen(visible)
 			return Supplier {
 				val ids =

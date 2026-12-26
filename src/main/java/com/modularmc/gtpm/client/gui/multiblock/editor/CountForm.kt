@@ -102,6 +102,8 @@ internal object CountForm {
 			RuleForm.tr("amount"),
 			if (rule == null) 1 else rule.minimum,
 			if (rule == null) 65536 else rule.maximum,
+			0,
+			65536,
 		)
 		val message = form.field(RuleForm.tr("message"), if (rule == null) "" else rule.message)
 		if (rule != null) form.removeRule(Supplier { change(draft, selected, null) })
