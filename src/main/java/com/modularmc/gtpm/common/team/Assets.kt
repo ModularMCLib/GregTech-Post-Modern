@@ -30,9 +30,6 @@ object MachineAssets {
 		if (previous != null && previous != location) return null
 		val asset = data.assets[key]
 		if (asset == null) {
-			// Early development worlds keyed machine summaries by position. Only explicit owners can replace them.
-			val oldKey = "$machines|$location"
-			if (data.assets[oldKey]?.owner == original) data.assets.remove(oldKey)
 			data.number("EQ", key)
 			data.assets[key] = AssetSummary(machines, id, original, machine.definition.descriptionId, "ACTIVE", 1)
 			directory.touchOwner(original, "asset/register", id)

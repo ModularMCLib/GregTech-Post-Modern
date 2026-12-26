@@ -24,78 +24,15 @@ import com.modularmc.gtpm.api.team.TeamId
 import com.modularmc.gtpm.api.team.TeamRecord
 import com.modularmc.gtpm.api.team.WorkContextRecord
 
-import net.minecraft.core.HolderLookup
-import net.minecraft.nbt.CompoundTag
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.saveddata.SavedData
 
-import com.mojang.serialization.Codec
-import com.mojang.serialization.codecs.RecordCodecBuilder
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.util.UUID
-
-internal data class TeamPersistentState(
-	val teams: List<TeamRecord>,
-	val memberships: List<MembershipRecord>,
-	val workContexts: List<WorkContextRecord>,
-	val invitations: List<InvitationRecord> = emptyList(),
-	val externalBindings: List<ExternalBinding> = emptyList(),
-	val grants: List<TeamGrant> = emptyList(),
-	val groupLinks: List<GroupLink> = emptyList(),
-	val allianceMembers: List<AllianceMember> = emptyList(),
-	val roles: List<RoleDefinition> = emptyList(),
-	val roleBindings: List<RoleBinding> = emptyList(),
-	val departments: List<DepartmentRecord> = emptyList(),
-	val positions: List<PositionRecord> = emptyList(),
-	val assignments: List<AssignmentRecord> = emptyList(),
-	val approvals: List<ApprovalRequestRecord> = emptyList(),
-	val assets: List<AssetSummary> = emptyList(),
-	val audits: List<AuditRecord> = emptyList(),
-) {
-	companion object {
-		@JvmField
-		val CODEC: Codec<TeamPersistentState> = RecordCodecBuilder.create { instance ->
-			instance.group(
-				TeamRecord.CODEC.listOf().optionalFieldOf("teams", emptyList())
-					.forGetter(TeamPersistentState::teams),
-				MembershipRecord.CODEC.listOf().optionalFieldOf("memberships", emptyList())
-					.forGetter(TeamPersistentState::memberships),
-				WorkContextRecord.CODEC.listOf().optionalFieldOf("work_contexts", emptyList())
-					.forGetter(TeamPersistentState::workContexts),
-				InvitationRecord.CODEC.listOf().optionalFieldOf("invitations", emptyList())
-					.forGetter(TeamPersistentState::invitations),
-				ExternalBinding.CODEC.listOf().optionalFieldOf("external_bindings", emptyList())
-					.forGetter(TeamPersistentState::externalBindings),
-				TeamGrant.CODEC.listOf().optionalFieldOf("grants", emptyList())
-					.forGetter(TeamPersistentState::grants),
-				GroupLink.CODEC.listOf().optionalFieldOf("group_links", emptyList())
-					.forGetter(TeamPersistentState::groupLinks),
-				AllianceMember.CODEC.listOf().optionalFieldOf("alliance_members", emptyList())
-					.forGetter(TeamPersistentState::allianceMembers),
-				RoleDefinition.CODEC.listOf().optionalFieldOf("roles", emptyList())
-					.forGetter(TeamPersistentState::roles),
-				RoleBinding.CODEC.listOf().optionalFieldOf("role_bindings", emptyList())
-					.forGetter(TeamPersistentState::roleBindings),
-				DepartmentRecord.CODEC.listOf().optionalFieldOf("departments", emptyList())
-					.forGetter(TeamPersistentState::departments),
-				PositionRecord.CODEC.listOf().optionalFieldOf("positions", emptyList())
-					.forGetter(TeamPersistentState::positions),
-				AssignmentRecord.CODEC.listOf().optionalFieldOf("assignments", emptyList())
-					.forGetter(TeamPersistentState::assignments),
-				ApprovalRequestRecord.CODEC.listOf().optionalFieldOf("approvals", emptyList())
-					.forGetter(TeamPersistentState::approvals),
-				AssetSummary.CODEC.listOf().optionalFieldOf("assets", emptyList())
-					.forGetter(TeamPersistentState::assets),
-				AuditRecord.CODEC.listOf().optionalFieldOf("audits", emptyList())
-					.forGetter(TeamPersistentState::audits),
-			).apply(instance, ::TeamPersistentState)
-		}
-	}
-}
 
 class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val teams = Object2ObjectOpenHashMap<TeamId, TeamRecord>()
@@ -211,54 +148,10 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }
 
-	// Read the original combined field once. New saves keep independent domains.
-	@SaveField(nbtKey = "team_state")
-	private var legacy: TeamPersistentState? = null
-
-	private constructor(tag: CompoundTag, registries: HolderLookup.Provider) : this() {
-		loadFields(tag, registries)
-		legacy?.let(::importLegacy)
-		legacy = null
-	}
-
-	private fun importLegacy(state: TeamPersistentState) {
-		for (team in state.teams) {
-			check(teams.put(team.id, team) == null) { "Duplicate team id " + team.id }
-		}
-		for (membership in state.memberships) {
-			check(memberships.put(membership.id, membership) == null) {
-				"Duplicate membership id " + membership.id
-			}
-		}
-		for (context in state.workContexts) {
-			if (context.owner is OwnerRef.Team && !teams.containsKey(context.owner.teamId)) continue
-			workContexts[context.playerId] = context
-		}
-		for (invitation in state.invitations) invitations[invitation.id] = invitation
-		for (binding in state.externalBindings) {
-			externalBindings["${binding.provider}|${binding.externalId}"] = binding
-		}
-		for (grant in state.grants) grants[grant.id] = grant
-		for (link in state.groupLinks) groupLinks[link.id] = link
-		for (member in state.allianceMembers) {
-			allianceMembers["${member.alliance}|${member.teamId.asString()}"] = member
-		}
-		for (role in state.roles) roles[role.key] = role
-		for (binding in state.roleBindings) roleBindings[binding.id] = binding
-		for (department in state.departments) departments[department.id] = department
-		for (position in state.positions) positions[position.id] = position
-		for (assignment in state.assignments) assignments[assignment.id] = assignment
-		for (approval in state.approvals) approvals[approval.id] = approval
-		for (asset in state.assets) assets["${asset.provider}|${asset.instanceId}"] = asset
-		audits.addAll(state.audits)
-		while (audits.size > 4096) audits.removeAt(0)
-	}
-
 	companion object {
 		private const val DATA_NAME = "gtpm_team_data"
 
 		init {
-			FieldCodecs.register(TeamPersistentState::class.java, TeamPersistentState.CODEC)
 			FieldCodecs.register(TeamRecord::class.java, TeamRecord.CODEC)
 			FieldCodecs.register(MembershipRecord::class.java, MembershipRecord.CODEC)
 			FieldCodecs.register(WorkContextRecord::class.java, WorkContextRecord.CODEC)
@@ -280,8 +173,8 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 		@JvmStatic
 		fun getOrCreate(level: ServerLevel): TeamSavedData = level.dataStorage.computeIfAbsent(
 			SavedData.Factory(
-				{ TeamSavedData() },
-				{ tag, provider -> TeamSavedData(tag, provider) },
+				::TeamSavedData,
+				{ tag, provider -> TeamSavedData().apply { loadFields(tag, provider) } },
 			),
 			DATA_NAME,
 		)

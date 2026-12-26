@@ -64,15 +64,3 @@ internal fun TeamSavedData.number(kind: String, key: Any): String = codes.getOrP
 	counters[kind] = sequence
 	"$kind-${sequence.toString().padStart(6, '0')}"
 }
-
-internal fun TeamSavedData.indexNumbers() {
-	for (id in teams.keys) number("ORG", id.asString())
-	for (row in memberships.values) number("MEM", row.id)
-	for (id in departments.keys) number("DEP", id)
-	for (id in positions.keys) number("POS", id)
-	for (id in alliances.keys) number("ALN", id)
-	for (id in grants.keys) number("GR", id)
-	for (id in approvals.keys) number("REQ", id)
-	for (key in assets.keys) number("EQ", key)
-	for (row in audits) number("AUD", row.id)
-}

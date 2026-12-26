@@ -25,7 +25,6 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	internal val bindings = TeamBindings(this)
 
 	init {
-		data.indexNumbers()
 		for ([actor, context] in data.workContexts) {
 			val valid = when (val target = context.owner) {
 				is OwnerRef.Player -> target.playerId == actor
