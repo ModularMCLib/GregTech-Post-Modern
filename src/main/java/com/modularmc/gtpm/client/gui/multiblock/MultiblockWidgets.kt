@@ -10,6 +10,11 @@ import com.modularmc.gtpm.api.gui.style.UIStyle
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.Translation
+
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.Style
@@ -30,6 +35,7 @@ import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /** Shared typography and hit targets for multiblock screens.  */
+@TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
 object MultiblockWidgets {
 	@JvmStatic
 	fun ink(): Int = MachineUIStyles.palette().textColor
@@ -110,6 +116,15 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun icon(button: GTButtonElement, icon: IGuiTexture): GTButtonElement = button.noText().setButtonIcon(icon, false)
 
+	@field:Trans(source = "%s: %s", translations = [Translation(MinecraftLocale.ZH_CN, "%s：%s")])
+	private const val TOGGLE = "toggle"
+
+	@field:Trans(source = "ON", translations = [Translation(MinecraftLocale.ZH_CN, "开")])
+	private const val ON = "on"
+
+	@field:Trans(source = "OFF", translations = [Translation(MinecraftLocale.ZH_CN, "关")])
+	private const val OFF = "off"
+
 	@JvmStatic
 	fun lever(x: Int, y: Int, width: Int, name: Component, enabled: Boolean, click: Runnable): GTButtonElement {
 		val control = action(x, y, width, name, click)
@@ -122,7 +137,7 @@ object MultiblockWidgets {
 		val inset = 1
 		val thumbSize = height - 2 * inset
 		control.getLayout().paddingRight((trackWidth + MultiblockLayout.GAP).toFloat())
-		control.getStyle().tooltips(text("toggle", name, text(if (enabled) "on" else "off")))
+		control.getStyle().tooltips(text(TOGGLE, name, text(if (enabled) ON else OFF)))
 		val track = UIElement()
 		// Center the visible track in the row. The atlas includes transparent rows above it.
 		UITemplate.setBounds(track, width - trackWidth, (MultiblockLayout.ROW - height) / 2 - transparentTop, trackWidth, trackHeight)
@@ -170,6 +185,9 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun text(key: String, vararg arguments: Any): Component = Component.translatable("gtpm.multiblock.configuration." + key, *arguments)
 
+	@field:Trans(source = "Main structure", translations = [Translation(MinecraftLocale.ZH_CN, "主体结构")])
+	private const val MAIN = "main"
+
 	@JvmStatic
-	fun displayName(name: String): Component = if (name == MultiblockControllerMachine.DEFAULT_STRUCTURE) text("main") else Component.translatable(name)
+	fun displayName(name: String): Component = if (name == MultiblockControllerMachine.DEFAULT_STRUCTURE) text(MAIN) else Component.translatable(name)
 }

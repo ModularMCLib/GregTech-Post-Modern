@@ -9,6 +9,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -43,55 +44,22 @@ class PreviewMenu : UIElement() {
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.menu",
 		value = [
-			Variant(
-				id = "actions",
-				source = "Actions",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "操作")],
-			), Variant(
-				id = "select",
-				source = "Selection",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区操作")],
-			), Variant(
-				id = "inspect",
-				source = "Inspect alternatives",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "查看候选方块")],
-			), Variant(
-				id = "edit",
-				source = "Edit selected blocks",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编辑所选方块")],
-			), Variant(
-				id = "same",
-				source = "Select same block",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择同种方块")],
-			), Variant(
-				id = "all",
-				source = "Select all visible",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全选当前视图")],
-			), Variant(
-				id = "invert",
-				source = "Invert selection",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "反选")],
-			), Variant(
-				id = "clear",
-				source = "Clear selection",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "清空选区")],
-			), Variant(
-				id = "only_layer",
-				source = "Show this layer",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "只看所在层")],
-			), Variant(
-				id = "focus",
-				source = "Focus this structure",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "聚焦所属结构")],
-			), Variant(
-				id = "help",
-				source = "Drag to select. Right-click for actions.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键框选，右键打开操作菜单。")],
-			),
+			Variant("actions", "Actions", [Translation(MinecraftLocale.ZH_CN, "操作")]),
+			Variant("select", "Selection", [Translation(MinecraftLocale.ZH_CN, "选区操作")]),
 		],
 	)
 	private val history = ObjectArrayList<Page>()
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.menu",
+		value = [
+			Variant("inspect", "Inspect alternatives", [Translation(MinecraftLocale.ZH_CN, "查看候选方块")]),
+			Variant("edit", "Edit selected blocks", [Translation(MinecraftLocale.ZH_CN, "编辑所选方块")]),
+		],
+	)
 	private val commands = ObjectArrayList<Command>()
+
+	@field:Trans(key = "gtpm.multiblock.menu.help", source = "Drag to select. Right-click for actions.", translations = [Translation(MinecraftLocale.ZH_CN, "左键框选，右键打开操作菜单。")])
 	private val panel = UIElement()
 	private var anchorX = 0
 	private var anchorY = 0

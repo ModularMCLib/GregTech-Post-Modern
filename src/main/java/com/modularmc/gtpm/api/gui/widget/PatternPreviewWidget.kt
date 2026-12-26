@@ -29,6 +29,7 @@ import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -59,176 +60,75 @@ import java.util.stream.Stream
 /** A recipe-viewer page owns its local choices, controls and client scene.  */
 @OnlyIn(Dist.CLIENT)
 class PatternPreviewWidget private constructor(private val info: MultiblockInfo, private val expanded: Boolean) : UIElement() {
+	@field:Trans(key = "gtpm.multiblock.configuration.flip_name", source = "Flip", translations = [Translation(MinecraftLocale.ZH_CN, "翻转")])
+	private val definition: MultiblockMachineDefinition
+	private val main = UIElement()
+
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.configuration",
 		value = [
-			Variant(
-				id = "parameters",
-				source = "Options",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "参数")],
-			), Variant(
-				id = "collapse",
-				source = "Close",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "收起")],
-			), Variant(
-				id = "flip_name",
-				source = "Flip",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "翻转")],
-			), Variant(
-				id = "measure.left",
-				source = "Left radius",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左侧距离")],
-			), Variant(
-				id = "measure.right",
-				source = "Right radius",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右侧距离")],
-			), Variant(
-				id = "measure.front",
-				source = "Front radius",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "前侧距离")],
-			), Variant(
-				id = "measure.back",
-				source = "Back radius",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "后侧距离")],
-			), Variant(
-				id = "measure.up",
-				source = "Ceiling height",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "上方距离")],
-			), Variant(
-				id = "measure.down",
-				source = "Floor depth",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "下方距离")],
-			), Variant(
-				id = "axis.depth",
-				source = "Depth",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "深度")],
-			), Variant(
-				id = "axis.height",
-				source = "Height",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "高度")],
-			), Variant(
-				id = "axis.width",
-				source = "Width",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宽度")],
-			), Variant(
-				id = "casings",
-				source = "No hatches",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "无舱室")],
-			), Variant(
-				id = "casings_hint",
-				source = "Skips hatches. Install required hatches by hand or turn this off before building.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "跳过舱室。请手动补齐所需舱室，或关闭此选项再搭建。")],
-			), Variant(
-				id = "compact",
-				source = "Back",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "返回")],
-			), Variant(
-				id = "dimension",
-				source = "%s: %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s")],
-			), Variant(
-				id = "edit",
-				source = "Choose blocks",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选择方块")],
-			), Variant(
-				id = "fullscreen",
-				source = "Expand",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "全屏")],
-			), Variant(
-				id = "hatch_tier",
-				source = "Hatch tier",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "舱室等级")],
-			), Variant(
-				id = "hidden",
-				source = "Project",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "投影")],
-			), Variant(
-				id = "me",
-				source = "ME",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME")],
-			), Variant(
-				id = "mode.build",
-				source = "Build",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "搭建")],
-			), Variant(
-				id = "mode.demolish",
-				source = "Demolish",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "拆除")],
-			), Variant(
-				id = "off",
-				source = "OFF",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "关")],
-			), Variant(
-				id = "on",
-				source = "ON",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "开")],
-			), Variant(
-				id = "repeat_axis",
-				source = "Repeat along %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重复方向：%s")],
-			), Variant(
-				id = "repeat_range",
-				source = "Range: %s–%s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "范围：%s–%s")],
-			), Variant(
-				id = "replace",
-				source = "Replace",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替换")],
-			), Variant(
-				id = "required",
-				source = "Required",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "必需")],
-			), Variant(
-				id = "select",
-				source = "Tiers and dimensions",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "等级与尺寸")],
-			), Variant(
-				id = "selected",
-				source = "Included",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已选")],
-			), Variant(
-				id = "title",
-				source = "Structure",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "结构配置")],
-			), Variant(
-				id = "toggle",
-				source = "%s: %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s")],
-			), Variant(
-				id = "unselected",
-				source = "Excluded",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "未选")],
-			), Variant(
-				id = "variant",
-				source = "Variant",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "样式")],
-			), Variant(
-				id = "variant_index",
-				source = "Variant %s / %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "样式 %s / %s")],
-			), Variant(
-				id = "visible",
-				source = "Hide",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "隐藏")],
-			), Variant(
-				id = "world_preview",
-				source = "Show or hide this structure at the bound controller",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "在绑定主机的对应位置显示或隐藏此结构")],
-			),
+			Variant("hidden", "Project", [Translation(MinecraftLocale.ZH_CN, "投影")]),
+			Variant("visible", "Hide", [Translation(MinecraftLocale.ZH_CN, "隐藏")]),
+			Variant("world_preview", "Show or hide this structure at the bound controller", [Translation(MinecraftLocale.ZH_CN, "在绑定主机的对应位置显示或隐藏此结构")]),
 		],
 	)
-	private val definition: MultiblockMachineDefinition
-	private val main = UIElement()
 	private val preview: ClientMultiblockPreviewElement
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.configuration",
+		value = [
+			Variant("hatch_tier", "Hatch tier", [Translation(MinecraftLocale.ZH_CN, "舱室等级")]),
+			Variant("select", "Tiers and dimensions", [Translation(MinecraftLocale.ZH_CN, "等级与尺寸")]),
+			Variant("me", "ME", [Translation(MinecraftLocale.ZH_CN, "ME")]),
+		],
+	)
 	private val blocks: BlockChoiceList
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.configuration",
+		value = [
+			Variant("mode.build", "Build", [Translation(MinecraftLocale.ZH_CN, "搭建")]),
+			Variant("mode.demolish", "Demolish", [Translation(MinecraftLocale.ZH_CN, "拆除")]),
+			Variant("replace", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")]),
+		],
+	)
 	private val options = MultiblockOptions()
 	private var optionsOpen = false
 	private val pendingStructures: Object2ObjectMap<String, StructureRequest> =
 		Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
+
+	@field:Trans(key = "gtpm.multiblock.configuration.title", source = "Structure", translations = [Translation(MinecraftLocale.ZH_CN, "结构配置")])
 	private val title: GTLabelElement
+
+	@field:Trans(key = "gtpm.multiblock.configuration.edit", source = "Choose blocks", translations = [Translation(MinecraftLocale.ZH_CN, "选择方块")])
 	private val edit: GTButtonElement
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.configuration",
+		value = [
+			Variant("parameters", "Options", [Translation(MinecraftLocale.ZH_CN, "参数")]),
+			Variant("collapse", "Close", [Translation(MinecraftLocale.ZH_CN, "收起")]),
+		],
+	)
 	private val parameters = action(0, 0, 44, text("parameters"), Runnable { this.toggleOptions() })
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.configuration",
+		value = [
+			Variant("compact", "Back", [Translation(MinecraftLocale.ZH_CN, "返回")]),
+			Variant("fullscreen", "Expand", [Translation(MinecraftLocale.ZH_CN, "全屏")]),
+		],
+	)
 	private val fullscreen: GTButtonElement
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.configuration",
+		value = [
+			Variant("required", "Required", [Translation(MinecraftLocale.ZH_CN, "必需")]),
+			Variant("selected", "Included", [Translation(MinecraftLocale.ZH_CN, "已选")]),
+			Variant("unselected", "Excluded", [Translation(MinecraftLocale.ZH_CN, "未选")]),
+		],
+	)
 	private var selectedStructure = 0
 	private var layout = MultiblockLayout.COMPACT
 	private var observedGeneration: Long
