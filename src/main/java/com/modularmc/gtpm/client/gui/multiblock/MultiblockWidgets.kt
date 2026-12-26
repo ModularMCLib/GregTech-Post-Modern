@@ -159,7 +159,7 @@ object MultiblockWidgets {
 				input.textFieldStyle(
 					Consumer { field: TextField.TextFieldStyle ->
 						field.fontSize(8f).textColor(-1).cursorColor(-1).textShadow(true)
-							.focusOverlay(style.fieldFocus(palette))
+							.focusOverlay(IGuiTexture.EMPTY)
 					},
 				)
 				input.getStyle().backgroundTexture(style.fieldBackground(palette))
