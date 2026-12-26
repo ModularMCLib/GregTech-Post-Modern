@@ -364,13 +364,17 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SaveField private var savedWireless = false
 
-	@SyncBoth internal var replaceMode = false
+	@SaveField @SyncBoth
+	internal var replaceMode = false
 
-	@SyncBoth internal var mode = StructureOperation.BUILD
+	@SaveField @SyncBoth
+	internal var mode = StructureOperation.BUILD
 
-	@SyncBoth internal val retained: ObjectSet<String> = ObjectLinkedOpenHashSet()
+	@SaveField @SyncBoth
+	internal val retained: ObjectSet<String> = ObjectLinkedOpenHashSet()
 
-	@SyncBoth internal val area: ObjectSet<BlockPos> = ObjectLinkedOpenHashSet()
+	@SaveField @SyncBoth
+	internal val area: ObjectSet<BlockPos> = ObjectLinkedOpenHashSet()
 
 	@SaveField @SyncBoth
 	internal var noHatchMode = true
@@ -384,9 +388,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SyncBoth internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@SaveField @SyncBoth
+	internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SyncBoth internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@SaveField @SyncBoth
+	internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
 	@SaveField @SyncBoth
 	internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
@@ -492,6 +498,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (player.isSpectator || player.distanceToSqr(Vec3.atCenterOf(anchor)) > 4096.0 || !player.level().isLoaded(anchor)) return
 
 		val definition = bound.definition
+		initialize(definition)
 		boundSources = sources(player, wireless)
 		val liveRequest = request(definition)
 		val livePlan = BatchPlanner().resolveBatch(bound, player, liveRequest)
