@@ -16,9 +16,9 @@ import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior
 import com.modularmc.gtpm.data.pattern.StructurePatternKey.Companion.main
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.BlockPos.MutableBlockPos
@@ -34,46 +34,25 @@ import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.*
 
 /** A client-thread snapshot of loaded block states. Inventories and block entity data never enter the pattern. */
+@TransPrefix(valuePrefix = "gtpm.multiblock.scan")
 @JvmRecord
-internal data class StructureScan(
-	val owner: MultiblockMachineDefinition,
-	val origin: BlockPos,
-	val definition: PatternDefinition,
-	val front: Direction,
-	val up: Direction,
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.scan",
-		value = [
-			Variant(
-				id = "dimension",
-				source = "Select both corners in the current dimension.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请在当前维度选择两个角点。")],
-			), Variant(
-				id = "unloaded",
-				source = "Move closer. Some chunks in the selection are not loaded.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "部分选区尚未加载，请靠近后重试。")],
-			), Variant(
-				id = "limit",
-				source = "Select at most %s cells, up to %s along each axis.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最多选取 %s 格，单边不超过 %s 格。")],
-			), Variant(
-				id = "missing",
-				source = "Include a multiblock controller in the selection.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "选区内需要一台多方块主机。")],
-			), Variant(
-				id = "multiple",
-				source = "Several controllers found. Right-click the intended controller, then select Scan.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "找到多台主机。右键目标主机后切换到选区扫描。")],
-			), Variant(
-				id = "states",
-				source = "Too many different block states. Select a smaller area.",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "方块状态种类过多，请缩小选区。")],
-			),
-		],
-	)
-	val blocks: Int,
-) {
+internal data class StructureScan(val owner: MultiblockMachineDefinition, val origin: BlockPos, val definition: PatternDefinition, val front: Direction, val up: Direction, val blocks: Int) {
 	companion object {
+		@field:Trans(source = "Select both corners in the current dimension.", translations = [Translation(MinecraftLocale.ZH_CN, "请在当前维度选择两个角点。")])
+		private const val DIMENSION = "dimension"
+
+		@field:Trans(source = "Move closer. Some chunks in the selection are not loaded.", translations = [Translation(MinecraftLocale.ZH_CN, "部分选区尚未加载，请靠近后重试。")])
+		private const val UNLOADED = "unloaded"
+
+		@field:Trans(source = "Select at most %s cells, up to %s along each axis.", translations = [Translation(MinecraftLocale.ZH_CN, "最多选取 %s 格，单边不超过 %s 格。")])
+		private const val LIMIT = "limit"
+
+		@field:Trans(source = "Include a multiblock controller in the selection.", translations = [Translation(MinecraftLocale.ZH_CN, "选区内需要一台多方块主机。")])
+		private const val MISSING = "missing"
+
+		@field:Trans(source = "Several controllers found. Right-click the intended controller, then select Scan.", translations = [Translation(MinecraftLocale.ZH_CN, "找到多台主机。右键目标主机后切换到选区扫描。")])
+		private const val MULTIPLE = "multiple"
+
 		const val MAX_CELLS: Int = 65536
 		private const val MAX_SIDE = 128
 		private val AXES = StructureDir(
@@ -86,22 +65,22 @@ internal data class StructureScan(
 			val a = selection.first
 			val b = selection.second
 			if (a == null || b == null || (level.dimension().location() != selection.dimension)) {
-				throw invalid("dimension")
+				throw invalid(DIMENSION)
 			}
 			val min = BlockPos.min(a, b)
 			val max = BlockPos.max(a, b)
-			if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)) throw invalid("unloaded")
+			if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)) throw invalid(UNLOADED)
 			val size = max.subtract(min).offset(1, 1, 1)
 			if (size.x > MAX_SIDE || size.y > MAX_SIDE || size.z > MAX_SIDE || size.x * size.y * size.z > MAX_CELLS) {
 				throw invalid(
-					"limit",
+					LIMIT,
 					MAX_CELLS,
 					MAX_SIDE,
 				)
 			}
 			for (x in (min.x shr 4)..(max.x shr 4)) {
 				for (z in (min.z shr 4)..(max.z shr 4)) {
-					if (!level.hasChunk(x, z)) throw invalid("unloaded")
+					if (!level.hasChunk(x, z)) throw invalid(UNLOADED)
 				}
 			}
 			val machine: MultiblockControllerMachine = controller(level, min, max, selection.controller)
@@ -178,10 +157,10 @@ internal data class StructureScan(
 			for (pos in BlockPos.betweenClosed(min, max)) {
 				if (level.getBlockState(pos).block !is MetaMachineBlock) continue
 				val candidate = MetaMachine.getMachine(level, pos) as? MultiblockControllerMachine ?: continue
-				if (selected != null) throw invalid("multiple")
+				if (selected != null) throw invalid(MULTIPLE)
 				selected = candidate
 			}
-			if (selected == null) throw invalid("missing")
+			if (selected == null) throw invalid(MISSING)
 			return selected
 		}
 

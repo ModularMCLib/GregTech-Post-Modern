@@ -6,6 +6,10 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition
 
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.Translation
+
 import net.minecraft.network.chat.Component
 
 import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap
@@ -33,11 +37,14 @@ internal object DraftPalette {
 		else -> draft.predicates.getValue(token)
 	}
 
+	@field:Trans(source = "Too many different block states. Select a smaller area.", translations = [Translation(MinecraftLocale.ZH_CN, "方块状态种类过多，请缩小选区。")])
+	private const val STATES = "gtpm.multiblock.scan.states"
+
 	@JvmStatic
 	fun symbol(index: Int): Char {
 		if (index < LETTERS.length) return LETTERS[index]
 		val code = 0x4e00 + index - LETTERS.length
-		require(code <= 0x9fff) { Component.translatable("gtpm.multiblock.scan.states").string }
+		require(code <= 0x9fff) { Component.translatable(STATES).string }
 		return code.toChar()
 	}
 
