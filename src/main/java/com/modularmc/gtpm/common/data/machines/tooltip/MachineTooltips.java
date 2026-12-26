@@ -116,8 +116,7 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
                })
 public final class MachineTooltips {
 
-    @Trans(key = MachineTooltips.EXACTLY_ONE_ENERGY_HATCH,
-           source = "§fAccepts Exactly §6One §fEnergy Hatch.",
+    @Trans(source = "§fAccepts Exactly §6One §fEnergy Hatch.",
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§f只允许有且仅有§6一个§f能源仓。"))
     private static final String EXACTLY_ONE_ENERGY_HATCH = "gtpm.multiblock.exact_hatch_1.tooltip";
 

@@ -35,9 +35,6 @@ import java.util.List;
  * This is a functional interface whose functional method is {@link #apply(GTRecipe)}
  * </p>
  */
-@Trans(key = "gtpm.recipe_modifier.default_fail",
-       source = "Recipe Modifier Fail",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方修改失败"))
 @FunctionalInterface
 public interface ModifierFunction {
 
@@ -101,6 +98,8 @@ public interface ModifierFunction {
         return apply(recipe);
     }
 
+    @Trans(source = "Recipe Modifier Fail",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方修改失败"))
     static final Component DEFAULT_FAILURE = Component.translatable("gtpm.recipe_modifier.default_fail");
 
     default Component getFailReason() {

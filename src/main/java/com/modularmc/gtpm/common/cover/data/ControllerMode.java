@@ -8,9 +8,6 @@ import net.minecraft.core.Direction;
 
 import lombok.Getter;
 
-@Trans(key = "cover.machine_controller.mode.null",
-       source = "Control Nothing",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "控制目标：无"))
 public enum ControllerMode {
 
     @Trans(key = "cover.machine_controller.mode.machine",
@@ -51,5 +48,7 @@ public enum ControllerMode {
         this.side = side;
     }
 
+    @Trans(source = "Control Nothing",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "控制目标：无"))
     public static final String nullLocaleName = "cover.machine_controller.mode.null";
 }

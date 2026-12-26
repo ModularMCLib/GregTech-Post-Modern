@@ -23,28 +23,29 @@ import journeymap.common.properties.config.ConfigField;
 import java.util.List;
 import java.util.Map;
 
-@Trans(key = "gtpm.journeymap.options.layers",
-       source = "Prospection layers",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "勘探层"))
-@TransVariants(keyPrefix = "gtpm.journeymap.options.layers",
-               value = {
-                       @Variant(id = "bedrock_fluids",
-                                source = "Show Bedrock Fluid Veins",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示基岩流体矿脉")),
-                       @Variant(id = "hide_depleted",
-                                source = "Hide Depleted Veins",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "隐藏枯竭的矿脉")),
-                       @Variant(id = "ore_veins",
-                                source = "Show Ore Veins",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示矿脉")),
-               })
 public class JourneymapOptions {
+
+    @Trans(source = "Prospection layers",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "勘探层"))
+    @TransVariants(keyPrefix = JourneymapOptions.PROSPECTION_LAYERS_KEY,
+                   value = {
+                           @Variant(id = "bedrock_fluids",
+                                    source = "Show Bedrock Fluid Veins",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示基岩流体矿脉")),
+                           @Variant(id = "hide_depleted",
+                                    source = "Hide Depleted Veins",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "隐藏枯竭的矿脉")),
+                           @Variant(id = "ore_veins",
+                                    source = "Show Ore Veins",
+                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示矿脉")),
+                   })
+    private static final String PROSPECTION_LAYERS_KEY = "gtpm.journeymap.options.layers";
 
     private final Map<String, BooleanOption> layerOptions = new Object2ObjectArrayMap<>(2);
     private final AddonProperties properties = new AddonProperties();
 
     public JourneymapOptions() {
-        var category = new OptionCategory(GTPM.MOD_ID, "gtpm.journeymap.options.layers");
+        var category = new OptionCategory(GTPM.MOD_ID, PROSPECTION_LAYERS_KEY);
         String categoryId = GTPM.MOD_ID + ':' + category.getLabel();
         var displayCategory = ClientCategory.valueOf(categoryId);
         if (displayCategory == null) {
