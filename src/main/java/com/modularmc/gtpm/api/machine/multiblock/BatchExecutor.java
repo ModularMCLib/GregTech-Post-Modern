@@ -19,7 +19,9 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedCell;
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlan;
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -175,7 +177,7 @@ public final class BatchExecutor {
                     Component.translatable("gtpm.multiblock.autobuild.too_far"));
         }
         if (!level.mayInteract(player, controllerPos) ||
-                !MachineOwner.canBreakOwnerMachine(player, controller)) {
+                !MachineInteractions.allowed(player, controller, MachineAction.VIEW)) {
             return new BuildProblem(controllerPos,
                     Component.translatable("gtpm.multiblock.autobuild.permission_denied",
                             controllerPos.toShortString()));
@@ -187,6 +189,8 @@ public final class BatchExecutor {
                                                     ServerPlayer player,
                                                     BatchRequest request,
                                                     StructurePlan structure) {
+        BuildProblem denied = validateOperation(controller, player, structure.mode());
+        if (denied != null) return failed(structure, denied);
         if (!structure.problems().isEmpty()) {
             return failed(structure, structure.problems());
         }
@@ -216,19 +220,21 @@ public final class BatchExecutor {
         if (!approveClears(player, level, work)) {
             return failed(structure, work.problems());
         }
+        denied = validateOperation(controller, player, structure.mode());
+        if (denied != null) return failed(structure, denied);
         try {
             if (!commitMaterials(controller.getBlockPos(), work)) {
                 refundCommitted(controller.getBlockPos(), work, 0);
                 return failed(structure, work.problems());
             }
 
-            int removed = clearBlocks(player, level, work);
+            int removed = clearBlocks(controller, player, level, work);
             if (!work.problems().isEmpty()) {
                 refundCommitted(controller.getBlockPos(), work, 0);
                 return new StructureResult(structure.structureName(), structure.mode(), false, 0, removed,
                         work.problems());
             }
-            if (!applyStateCorrections(level, work)) {
+            if (!applyStateCorrections(player, level, work)) {
                 refundCommitted(controller.getBlockPos(), work, 0);
                 return new StructureResult(structure.structureName(), structure.mode(), false, 0, removed,
                         work.problems());
@@ -322,10 +328,10 @@ public final class BatchExecutor {
                     work.problems().add(correctionProblem);
                     return work;
                 }
-                work.stateCorrections().add(new StateCorrection(pos, cell.blockState()));
+                work.stateCorrections().add(cell);
                 continue;
             }
-            boolean replaceable = current.isAir() || current.canBeReplaced();
+            boolean replaceable = current.isAir() || (current.canBeReplaced() && !current.hasBlockEntity());
             if (!current.isAir() && !request.replaceMode()) {
                 work.problems().add(problem(pos,
                         "gtpm.multiblock.autobuild.blocked", position(pos)));
@@ -415,11 +421,17 @@ public final class BatchExecutor {
         return true;
     }
 
-    private static int clearBlocks(ServerPlayer player, ServerLevel level, StructureWork work) {
+    private static int clearBlocks(MultiblockControllerMachine controller, ServerPlayer player, ServerLevel level,
+                                   StructureWork work) {
         int removed = 0;
         for (BlockPos pos : work.clears()) {
             BlockState state = level.getBlockState(pos);
             if (state.isAir()) continue;
+            var denied = validateClear(controller, player, level, pos, state);
+            if (denied != null) {
+                work.problems().add(denied);
+                return removed;
+            }
             var drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player,
                     player.getMainHandItem());
             if (!level.destroyBlock(pos, false, player)) {
@@ -433,13 +445,19 @@ public final class BatchExecutor {
         return removed;
     }
 
-    private static boolean applyStateCorrections(ServerLevel level, StructureWork work) {
-        for (StateCorrection correction : work.stateCorrections()) {
-            if (!level.setBlock(correction.pos(), correction.state(),
+    private static boolean applyStateCorrections(ServerPlayer player, ServerLevel level, StructureWork work) {
+        for (PlannedCell correction : work.stateCorrections()) {
+            var pos = correction.worldPos();
+            var denied = validateStateCorrection(player, level, pos, correction);
+            if (denied != null) {
+                work.problems().add(denied);
+                return false;
+            }
+            if (!level.setBlock(pos, correction.blockState(),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE) ||
-                    !level.getBlockState(correction.pos()).equals(correction.state())) {
-                work.problems().add(problem(correction.pos(),
-                        "gtpm.multiblock.autobuild.direction_update_failed", position(correction.pos())));
+                    !level.getBlockState(pos).equals(correction.blockState())) {
+                work.problems().add(problem(pos,
+                        "gtpm.multiblock.autobuild.direction_update_failed", position(pos)));
                 return false;
             }
         }
@@ -450,6 +468,11 @@ public final class BatchExecutor {
         int placed = 0;
         for (Placement placement : work.placements()) {
             PlannedCell cell = placement.cell();
+            var denied = validatePlacement(player, level, cell.worldPos(), cell, false);
+            if (denied != null) {
+                work.problems().add(denied);
+                return placed;
+            }
             ItemStack stack = cell.materialKey().prototype();
             if (!(stack.getItem() instanceof BlockItem blockItem)) {
                 work.problems().add(problem(cell.worldPos(),
@@ -582,6 +605,17 @@ public final class BatchExecutor {
         }
     }
 
+    private static @Nullable BuildProblem validateOperation(MultiblockControllerMachine controller,
+                                                            ServerPlayer player, StructureOperation mode) {
+        var denied = validateTarget(controller, player);
+        if (denied != null) return denied;
+        if (!MachineInteractions.canBuild(player, controller, mode)) {
+            return problem(controller.getBlockPos(), "gtpm.multiblock.autobuild.permission_denied",
+                    position(controller.getBlockPos()));
+        }
+        return null;
+    }
+
     private static @Nullable BuildProblem validateClear(MultiblockControllerMachine controller,
                                                         ServerPlayer player, ServerLevel level,
                                                         BlockPos pos, BlockState state) {
@@ -598,8 +632,7 @@ public final class BatchExecutor {
             return problem(pos,
                     "gtpm.multiblock.autobuild.permission_denied", position(pos));
         }
-        if (state.hasBlockEntity() && level.getBlockEntity(pos) instanceof MetaMachine machine &&
-                !MachineOwner.canBreakOwnerMachine(player, machine)) {
+        if (!MachineInteractions.canClear(player, level, pos)) {
             return problem(pos,
                     "gtpm.multiblock.autobuild.permission_denied", position(pos));
         }
@@ -613,13 +646,13 @@ public final class BatchExecutor {
     private static @Nullable BuildProblem validateStateCorrection(ServerPlayer player, ServerLevel level,
                                                                   BlockPos pos, PlannedCell cell) {
         ItemStack stack = cell.materialKey() == null ? player.getMainHandItem() : cell.materialKey().prototype();
-        if (!level.mayInteract(player, pos) ||
+        if (!level.isLoaded(pos) || !level.getBlockState(pos).is(cell.blockState().getBlock()) ||
+                !level.mayInteract(player, pos) ||
                 !player.mayUseItemAt(pos.relative(Direction.UP), Direction.UP, stack)) {
             return problem(pos,
                     "gtpm.multiblock.autobuild.permission_denied", position(pos));
         }
-        if (level.getBlockEntity(pos) instanceof MetaMachine machine &&
-                !MachineOwner.canBreakOwnerMachine(player, machine)) {
+        if (!MachineInteractions.allowedAt(player, level, pos, MachineAction.CONFIGURE)) {
             return problem(pos,
                     "gtpm.multiblock.autobuild.permission_denied", position(pos));
         }
@@ -640,7 +673,8 @@ public final class BatchExecutor {
             return problem(pos, "gtpm.multiblock.autobuild.not_placeable",
                     position(pos));
         }
-        if (!level.mayInteract(player, pos) ||
+        if (!level.isLoaded(pos) || !MachineOwner.canPlace(player) || !level.mayInteract(player, pos) ||
+                (!willClear && level.getBlockState(pos).hasBlockEntity()) ||
                 !player.mayUseItemAt(pos.relative(Direction.UP), Direction.UP, stack)) {
             return problem(pos,
                     "gtpm.multiblock.autobuild.permission_denied", position(pos));
@@ -651,7 +685,7 @@ public final class BatchExecutor {
                     "gtpm.multiblock.autobuild.not_placeable", position(pos));
         }
         BlockPlaceContext updated = blockItem.updatePlacementContext(context);
-        if (updated == null) {
+        if (updated == null || !updated.getClickedPos().equals(pos)) {
             return problem(pos,
                     "gtpm.multiblock.autobuild.not_placeable", position(pos));
         }
@@ -728,7 +762,7 @@ public final class BatchExecutor {
         private final ServerPlayer player;
         private final ObjectList<MaterialSource.Session> sessions;
         private final ObjectList<BlockPos> clears = new ObjectArrayList<>();
-        private final ObjectList<StateCorrection> stateCorrections = new ObjectArrayList<>();
+        private final ObjectList<PlannedCell> stateCorrections = new ObjectArrayList<>();
         private final ObjectList<Placement> placements = new ObjectArrayList<>();
         private final ObjectList<BuildProblem> problems = new ObjectArrayList<>();
         private int consumedPlacements;
@@ -749,7 +783,7 @@ public final class BatchExecutor {
             return clears;
         }
 
-        private ObjectList<StateCorrection> stateCorrections() {
+        private ObjectList<PlannedCell> stateCorrections() {
             return stateCorrections;
         }
 
@@ -769,8 +803,6 @@ public final class BatchExecutor {
             return consumedPlacements;
         }
     }
-
-    private record StateCorrection(BlockPos pos, BlockState state) {}
 
     private static final class Placement {
 

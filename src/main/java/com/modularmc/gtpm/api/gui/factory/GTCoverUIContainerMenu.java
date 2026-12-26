@@ -12,6 +12,10 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
+import com.modularmc.gtpm.api.team.MachineAction;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -44,7 +48,23 @@ public final class GTCoverUIContainerMenu extends ModularUIContainerMenu impleme
     }
 
     @Override
+    public ItemStack quickMoveStack(Player player, int slotId) {
+        if (!MachineInteractions.canExchangeSlots(player)) return ItemStack.EMPTY;
+        return super.quickMoveStack(player, slotId);
+    }
+
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (!MachineInteractions.canExchangeSlots(player)) {
+            resetQuickCraft();
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    @Override
     public void broadcastChanges() {
+        if (inventory.player instanceof ServerPlayer viewer && !MachineInteractions.canUseMenu(viewer, MachineAction.VIEW)) return;
         super.broadcastChanges();
         if (inventory.player instanceof ServerPlayer player) syncToPlayer(player, containerId);
     }

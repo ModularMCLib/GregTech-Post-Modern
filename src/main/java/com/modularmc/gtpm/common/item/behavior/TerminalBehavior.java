@@ -39,7 +39,8 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
-import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
@@ -320,6 +321,8 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
     @RPCMethod
     public void execute(RPCSender sender, long fingerprint) {
         var player = sender.asPlayer();
+        if (player == null || player != openedPlayer || openedController == null || preview == null ||
+                !player.containerMenu.stillValid(player)) return;
         if (fingerprint != Long.parseUnsignedLong(preview.fingerprint(), 16)) return;
         try {
             var result = openedController.autoBuildBatch(player, createRequest(boundSources), fingerprint);
@@ -330,6 +333,9 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                     Component
                             .translatable("gtpm.multiblock.autobuild.status." + status.name().toLowerCase(Locale.ROOT)),
                     placed, removed), true);
+            for (var structure : result.structures()) {
+                if (!structure.problems().isEmpty()) player.sendSystemMessage(structure.problems().getFirst().message());
+            }
             refresh();
         } catch (RuntimeException exception) {
             GTPM.LOGGER.error("Terminal execution failed for {}", definitionId, exception);
@@ -984,8 +990,7 @@ public class TerminalBehavior extends ItemSyncHolder implements IItemUIFactory, 
                 controller.getLevel() == player.level() &&
                 player.distanceToSqr(Vec3.atCenterOf(controller.getBlockPos())) <= 64 &&
                 player.level().mayInteract(player, controller.getBlockPos()) &&
-                MachineOwner.canOpenOwnerMachine(player, controller) &&
-                MachineOwner.canBreakOwnerMachine(player, controller);
+                MachineInteractions.allowed(player, controller, MachineAction.VIEW);
     }
 
     private static boolean reject(ServerPlayer player, String reason) {

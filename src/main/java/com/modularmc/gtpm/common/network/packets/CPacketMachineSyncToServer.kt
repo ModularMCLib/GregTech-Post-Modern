@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.machine.trait.MachineTrait
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity
-import com.modularmc.gtpm.common.machine.owner.MachineOwner
+import com.modularmc.gtpm.common.team.machine.canWriteFields
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -97,7 +97,7 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 			return
 		}
 
-		if (blockEntity is MetaMachine && !MachineOwner.canOpenOwnerMachine(player, blockEntity)) {
+		if (blockEntity is MetaMachine && !canWriteFields(player, blockEntity)) {
 			GTPM.LOGGER.warn(
 				"Sync: rejecting block entity field update from {} because owner permission failed",
 				player.gameProfile.name,

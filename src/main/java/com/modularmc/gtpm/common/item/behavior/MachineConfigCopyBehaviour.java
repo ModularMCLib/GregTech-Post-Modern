@@ -3,12 +3,12 @@ package com.modularmc.gtpm.common.item.behavior;
 import com.modularmc.gtpm.api.blockentity.ICopyable;
 import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.item.component.IInteractionItem;
-import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.machine.feature.*;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.item.datacomponents.MachineConfigCopyData;
-import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -132,12 +132,9 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         var blockEntity = context.getLevel().getBlockEntity(context.getClickedPos());
         if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.PASS;
-        if (blockEntity instanceof MetaMachine mm &&
-                !MachineOwner.canOpenOwnerMachine(player, mm))
-            return InteractionResult.FAIL;
-
         if (context.isSecondaryUseActive()) {
             if (blockEntity instanceof ICopyable copyable) {
+                if (!MachineInteractions.canUseItem(context, MachineAction.VIEW)) return InteractionResult.FAIL;
                 var source = new ItemStack(blockEntity.getBlockState().getBlock().asItem()).getDisplayName()
                         .getString();
                 stack.set(GTDataComponents.DATA_COPY_TAG,
@@ -154,6 +151,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
         } else {
             MachineConfigCopyData copiedData = stack.get(GTDataComponents.DATA_COPY_TAG);
             if (copiedData == null || !(blockEntity instanceof ICopyable copyable)) return InteractionResult.PASS;
+            if (!MachineInteractions.canUseItem(context, MachineAction.CONFIGURE)) return InteractionResult.FAIL;
 
             if (!player.isCreative() && !GTTransferUtils.extractItemsFromPlayerInv(player, copiedData.itemsToPaste(),
                     true)) {

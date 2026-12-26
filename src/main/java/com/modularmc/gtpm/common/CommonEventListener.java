@@ -37,7 +37,8 @@ import com.modularmc.gtpm.common.item.armor.IStepAssist;
 import com.modularmc.gtpm.common.item.armor.QuarkTechSuite;
 import com.modularmc.gtpm.common.item.behavior.ToggleEnergyConsumerBehavior;
 import com.modularmc.gtpm.common.item.datacomponents.FormatStringList;
-import com.modularmc.gtpm.common.machine.owner.MachineOwner;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.common.network.MachineObservers;
 import com.modularmc.gtpm.common.network.MachineSyncBatch;
 import com.modularmc.gtpm.common.network.packets.SPacketSendWorldID;
@@ -227,18 +228,16 @@ public class CommonEventListener {
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         var machine = MetaMachine.getMachine(event.getLevel(), event.getPos());
-        if (machine != null) {
+        if (machine != null && MachineInteractions.allowed(event.getEntity(), machine, MachineAction.EXTRACT)) {
             event.setCanceled(machine.onLeftClick(event.getEntity(), event.getHand(), event.getFace()));
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBreakEvent(BlockEvent.BreakEvent event) {
         var machine = MetaMachine.getMachine(event.getLevel(), event.getPos());
-        if (machine != null) {
-            if (!MachineOwner.canBreakOwnerMachine(event.getPlayer(), machine)) {
-                event.setCanceled(true);
-            }
+        if (machine != null && !MachineInteractions.canBreak(event.getPlayer(), machine)) {
+            event.setCanceled(true);
         }
     }
 
@@ -583,6 +582,9 @@ public class CommonEventListener {
     public static void playerTickEvent(PlayerTickEvent.Pre event) {
         Player player = event.getEntity();
         if (!player.level().isClientSide) {
+            if (player instanceof ServerPlayer serverPlayer && !MachineInteractions.canUseMenu(serverPlayer, MachineAction.VIEW)) {
+                serverPlayer.closeContainer();
+            }
             var speedAttrib = player.getAttribute(Attributes.MOVEMENT_SPEED);
             if (speedAttrib == null) return;
             var speedMod = speedAttrib.getModifier(GTAttributeModifierIds.BLOCK_SPEED_BOOST);

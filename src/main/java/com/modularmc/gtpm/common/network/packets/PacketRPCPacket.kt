@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
+import com.modularmc.gtpm.common.team.machine.canChangeCoverFields
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -23,6 +24,7 @@ class PacketRPCPacket(private val packetID: String, private val data: SyncFieldD
 
 	fun execute(context: IPayloadContext) {
 		val player = context.player()
+		if (player is ServerPlayer && packetID == "directional_cover_fields" && !canChangeCoverFields(player)) return
 		RPCPacketDistributor.handle(packetID, if (player is ServerPlayer) RPCSender.ofRemote(player) else RPCSender.ofServer(), data)
 	}
 
