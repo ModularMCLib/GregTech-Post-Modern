@@ -14,6 +14,7 @@ object TeamEventListener {
 	fun serverStarted(event: ServerStartedEvent) {
 		val teams = TeamDirectory.get(event.server)
 		teams.bindings.start(event.server)
+		teams.finishArchiveJobs()
 		teams.recoverRequests()
 	}
 

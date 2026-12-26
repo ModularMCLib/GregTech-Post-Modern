@@ -211,5 +211,7 @@ private fun TeamDirectory.archive(actor: UUID, team: TeamRecord): TeamResult<*> 
 	groupLinks.values.removeIf { it.child == id || it.parent == id }
 	allianceMembers.values.filter { it.teamId == id }.forEach { relations(actor, teams.getValue(id), "exit", it.alliance.toString()) }
 	grants.values.removeIf { it.teamId == id }
-	changed(actor, teams.getValue(id).copy(status = TeamStatus.ARCHIVED), "team/archive", "assets=${current.size}")
+	changed(actor, teams.getValue(id).copy(status = TeamStatus.ARCHIVED), "team/archive", "assets=${current.size}").also {
+		archiveConsumers(id)
+	}
 }

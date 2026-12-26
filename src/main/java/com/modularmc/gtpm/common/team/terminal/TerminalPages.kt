@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team.terminal
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.common.team.*
 import com.modularmc.gtpm.common.team.TeamText.value
@@ -87,6 +88,16 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 					val state = (if (it.key in loaded) TeamText.online else TeamText.offline)()
 					row(it.instanceId, TeamText.asset(value(it.status), state, Component.translatable(it.displayName).append(" " + categories[it.key].orEmpty()).append(" ").append(assetPlans[it.key]?.let(TeamText::value) ?: Component.empty()).append(" " + locations[it.key].orEmpty())))
 				}
+				for ((key, provider) in TeamExtensions.assets) {
+					if (!permitted(actor, team, provider.permission)) continue
+					try {
+						provider.list(id, actor).filter { it.owner == OwnerRef.Team(id) && it.provider == key }.forEach {
+							row(it.instanceId, TeamText.asset(key.toString(), it.status, it.displayName))
+						}
+					} catch (error: RuntimeException) {
+						GTPM.LOGGER.error("Asset provider {} failed for team {}", key, id, error)
+					}
+				}
 				actions.add("dispose")
 				if (leader && !archived) actions.addAll(if (tab == "archive") listOf("plan", "archive") else listOf("classify", "port", "offer"))
 				if (leader && archived) actions.add("recover")
@@ -123,7 +134,17 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 			"research" -> {
 				if (member == null) return null
 				benefits.filterKeys { it.startsWith("${id.asString()}|") }.forEach { (key, value) -> row(key, "${key.substringAfterLast('|')} $value") }
-				if (leader) actions.add("benefit")
+				val policy = researchPolicy[id] ?: ResearchSharing.MEMBERS
+				row(id.value, TeamText.item(TeamText.pages.getValue("research")(), policy.name))
+				for ((key, page) in TeamExtensions.pages) {
+					if (!permitted(actor, team, page.permission)) continue
+					try {
+						page.rows(id, actor).forEach { row(key, it) }
+					} catch (error: RuntimeException) {
+						GTPM.LOGGER.error("Team page {} failed for {}", key, id, error)
+					}
+				}
+				if (leader) actions.addAll(listOf("benefit", "research", "business"))
 			}
 			else -> return null
 		}

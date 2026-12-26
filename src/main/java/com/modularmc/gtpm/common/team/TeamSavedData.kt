@@ -18,6 +18,8 @@ import com.modularmc.gtpm.api.team.RoleBinding
 import com.modularmc.gtpm.api.team.RoleDefinition
 import com.modularmc.gtpm.api.team.TeamRecord
 import com.modularmc.gtpm.api.team.TeamId
+import com.modularmc.gtpm.api.team.ResearchSharing
+import com.modularmc.gtpm.api.team.ArchivePolicy
 import com.modularmc.gtpm.api.team.OwnerRef
 import net.minecraft.resources.ResourceLocation
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
@@ -141,6 +143,16 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val categories = Object2ObjectOpenHashMap<String, String>()
 	@SaveField internal val archiveResources = ObjectOpenHashSet<String>()
 	@SaveField internal val portRules = Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<String, Boolean>>()
+	@SaveField internal val researchPolicy = Object2ObjectOpenHashMap<TeamId, ResearchSharing>()
+	@SaveField internal val researchScope = Object2ObjectOpenHashMap<TeamId, UUID>()
+	@SaveField internal val researchReceipts = Object2ObjectOpenHashMap<UUID, String>()
+	@SaveField internal val researchAwards = Object2ObjectOpenHashMap<UUID, ObjectOpenHashSet<UUID>>()
+	@SaveField internal val archiveJobs = Object2ObjectOpenHashMap<UUID, TeamId>()
+	@SaveField internal val jobProviders = Object2ObjectOpenHashMap<UUID, ResourceLocation>()
+	@SaveField internal val jobPolicies = Object2ObjectOpenHashMap<UUID, ArchivePolicy>()
+	@SaveField internal val jobResults = Object2ObjectOpenHashMap<UUID, String>()
+	@SaveField internal val extensionFields = Object2ObjectOpenHashMap<String, ByteArray>()
+	@SaveField internal val completed = Object2ObjectOpenHashMap<UUID, String>()
 	@SaveField internal var sequence = 0L
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }

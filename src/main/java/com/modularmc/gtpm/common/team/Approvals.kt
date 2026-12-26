@@ -63,6 +63,8 @@ internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord) =
 internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String, payload: String, key: UUID): TeamResult<*> {
 	if (team.leader.orElse(null) != actor) return failure(LEADER_REQUIRED)
 	val type = GTPM.id(action)
+	val identity = "${team.id.asString()}|$actor|$type|$payload"
+	data.completed[key]?.let { return if (it == identity) TeamResult.Success(key, team.revision) else failure(CONFLICT) }
 	val rule = rule(team.id, type)
 	if (rule == Rule.DENY) return failure(ACCESS_DENIED)
 	val existing = data.approvals.values.firstOrNull {
@@ -74,6 +76,7 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 	val solo = roster.rows(team.id).size == 1
 	if (rule == Rule.ALLOW || (solo && rule != Rule.REVIEW)) {
 		val response = executeOperation(actor, team, action, payload, key)
+		if (response is TeamResult.Success) data.completed[key] = identity
 		audit(actor, team.id.asString(), "approval/direct", "$key $action solo=$solo", team.revision,
 			if (response is TeamResult.Success) "APPLIED" else "FAILED")
 		return response
@@ -117,6 +120,7 @@ internal fun TeamDirectory.recoverRequests() {
 
 private fun TeamDirectory.executeOperation(actor: UUID, team: TeamRecord, action: String, input: String, id: UUID): TeamResult<*> =
 	when (action) {
+		"research", "business" -> operation(actor, team, action, input, id)
 		in assetActions -> assetAction(actor, team, action, input)
 		in relationActions -> relations(actor, team, action, input)
 		in accessActions -> authorization(actor, team, action, input, id)

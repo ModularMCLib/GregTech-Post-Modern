@@ -15,7 +15,7 @@ internal inline fun <reified E : Enum<E>> String.enumOrNull() = enumValues<E>().
 
 internal val teamActions = setOf(
 	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
-	"profile", "admission", "members", "assets", "inbox", "audit",
+	"profile", "admission", "members", "assets", "inbox", "audit", "research", "business",
 ) + bindingActions + organizationActions + accessActions + relationActions + reviewActions + assetActions
 
 /** Both menu and command requests resolve the actor on the server. */
@@ -80,6 +80,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 			it.teamId == id && it.status == InvitationStatus.PENDING && it.expiresAt > now()
 		}) else failure(ACCESS_DENIED)
 		"audit" -> if (can(actor, team, "audit/view")) show(data.audits.asReversed().filter { it.subject == id.asString() }.take(20)) else failure(ACCESS_DENIED)
+		"research", "business" -> request(actor, team, action, input, requestId)
 		in organizationActions -> organization(actor, team, action, input)
 		in relationActions -> if (action == "rule" || action == "share") request(actor, team, action, input, requestId)
 			else relations(actor, team, action, input)

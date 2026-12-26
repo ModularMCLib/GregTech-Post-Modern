@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import com.modularmc.gtpm.api.machine.MetaMachine
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import net.minecraft.server.MinecraftServer
+import net.minecraft.resources.ResourceLocation
 import java.util.Optional
 import java.util.UUID
 
@@ -75,7 +76,15 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 
 	internal fun audit(actor: UUID, subject: String, action: String, reason: String, revision: Long, result: String = "APPLIED") {
 		data.sequence++
-		data.audits.add(AuditRecord(UUID.randomUUID(), actor, subject, GTPM.id(action), result, reason.take(512), now(), revision))
+		val event = AuditRecord(UUID.randomUUID(), actor, subject, GTPM.id(action), result, reason.take(512), now(), revision)
+		data.audits.add(event)
+		for ((key, listener) in TeamExtensions.listeners) {
+			try {
+				listener(event)
+			} catch (error: RuntimeException) {
+				GTPM.LOGGER.error("Team observer {} failed on event {}", key, event.id, error)
+			}
+		}
 		if (data.audits.size > 4096) data.audits.removeElements(0, 256)
 	}
 
@@ -87,10 +96,13 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	}
 }
 
-internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String, scope: String = ""): Boolean {
+internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String, scope: String = "") =
+	permitted(actor, team, GTPM.id(permission), scope)
+
+internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = ""): Boolean {
 	if (team.status != TeamStatus.ACTIVE) return false
 	val member = roster.active(actor, team.id)
-	val key = GTPM.id(permission)
+	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return false
 	when (rule(team.id, key)) {
 		Rule.DENY, Rule.REVIEW -> return false
 		Rule.ALLOW -> if (member != null) return true
@@ -107,7 +119,9 @@ internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String
 			it.teamId == team.id && it.playerId == actor && (it.scope == "*" || it.scope == scope) &&
 				it.isEffective(now()) && key in data.roles[it.role]?.permissions.orEmpty()
 		}) return true
-	return when (permission) {
+	if (key.namespace != GTPM.MOD_ID) return false
+	return when (key.path) {
+		"research/read" -> member.kind == MembershipKind.PRIMARY || data.benefits["${team.id.asString()}|$key"] == true
 		"machine/place", "machine/view", "machine/run", "machine/insert", "machine/extract", "asset/view" ->
 			member.kind == MembershipKind.PRIMARY || team.partTimeCanUseMachines
 		"machine/break" -> member.kind == MembershipKind.PART_TIME && team.partTimeCanBreakMachines
