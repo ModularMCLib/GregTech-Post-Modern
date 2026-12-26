@@ -76,6 +76,7 @@ public class GTButtonElement extends Button {
     }
 
     public GTButtonElement setButtonTexture(IGuiTexture texture) {
+        framedButton = null;
         if (texture == GuiTextures.BUTTON || texture == GuiTextures.VANILLA_BUTTON) {
             return setButtonIcon(IGuiTexture.EMPTY, false);
         }
@@ -85,12 +86,12 @@ public class GTButtonElement extends Button {
     @Override
     public void loadXml(Element element) {
         super.loadXml(element);
+        framedButton = null;
         if (!element.hasAttribute("legacy-background") && !element.hasAttribute("legacy-overlay")) return;
         var background = GuiTextureMetadata.parseImageTexture(element.getAttribute("legacy-background"));
         var overlay = GuiTextureMetadata.parseImageTexture(element.getAttribute("legacy-overlay"));
         var sprite = background instanceof ResourceTexture image && image.imageWidth == 1 && image.imageHeight == 1 ?
                 image.sprite() : null;
-        framedButton = null;
         if (sprite == Sprite.CONFIGURATOR_BUTTON) {
             framedButton = new FramedButton(overlay);
             setButtonIcon(IGuiTexture.EMPTY, selected);
@@ -132,7 +133,7 @@ public class GTButtonElement extends Button {
     public GTButtonElement setButtonIcon(IGuiTexture icon, boolean selected) {
         if (framedButton != null) {
             var face = selected ? FramedButton.DOWN : FramedButton.UP;
-            setButtonTextures(face, face, FramedButton.DOWN);
+            applyButtonTextures(face, face, FramedButton.DOWN);
             this.selected = selected;
             this.icon = icon != IGuiTexture.EMPTY ? icon : selected ? framedButton.active : framedButton.inactive;
             return this;
@@ -202,6 +203,12 @@ public class GTButtonElement extends Button {
 
     public GTButtonElement setButtonTextures(IGuiTexture baseTexture, IGuiTexture hoverTexture,
                                              IGuiTexture pressedTexture) {
+        framedButton = null;
+        return applyButtonTextures(baseTexture, hoverTexture, pressedTexture);
+    }
+
+    private GTButtonElement applyButtonTextures(IGuiTexture baseTexture, IGuiTexture hoverTexture,
+                                                IGuiTexture pressedTexture) {
         standardButton = false;
         selected = false;
         icon = IGuiTexture.EMPTY;
