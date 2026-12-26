@@ -66,6 +66,17 @@ object GTTooltips {
 	@JvmField
 	val INPUT_OUTPUT_VOLTAGE = universal("§aVoltage IN/OUT: §f%s EU/t (%s§f)", "§a输入/输出电压：§f%s EU/t（%s§f）")
 
+	private val ENERGY_TIER_RANGE = universal("§aAllowed Voltage Tiers: §f%s §f- %s", "§a适配电压等级：§f%s§f-%s")
+
+	@JvmStatic
+	fun energyTierRange(tier: Int): Component = ENERGY_TIER_RANGE.component(GTValues.VNF[tier], GTValues.VNF[tier + 1])
+
+	@JvmField
+	val AMPERAGE_INPUT_LIMIT = universal("§eAmperage IN up to: §f%sA", "§e输入电流上限：§f%sA")
+
+	@JvmField
+	val AMPERAGE_OUTPUT_LIMIT = universal("§eAmperage OUT up to: §f%sA", "§e输出电流上限：§f%sA")
+
 	@JvmField
 	val ENERGY_STORAGE_CAPACITY = universal("§cEnergy Capacity: §r%s EU", "§c能量缓存：§r%s EU")
 
@@ -83,6 +94,18 @@ object GTTooltips {
 
 	@JvmField
 	val PRODUCES_FLUID = universal("§eProduces: §f%s mB/t", "§e产出速率：§f%s mB/t")
+
+	@JvmField
+	val BASE_EU_PRODUCTION = universal("Base Production: %s", "基础产能功率：%s")
+
+	@JvmField
+	val LUBRICANT_USAGE = universal("Consumes %s mB of Lubricant per hour", "每小时消耗%s mB润滑油")
+
+	@JvmField
+	val EU_PER_TICK = universal("Uses §f%s EU/t §7while working", "工作时消耗§f%s EU/t§7")
+
+	@JvmField
+	val STEAM_PER_TICK = universal("Uses §f%s mB/t §7of §fSteam §7while working", "工作时消耗§f%s mB/t§7§f蒸汽§7")
 
 	@JvmField
 	val ITEM_STORAGE_CAPACITY = universal("§6Item Slots: §f%s", "§6物品槽位数量：§f%s")
@@ -103,6 +126,18 @@ object GTTooltips {
 
 	@JvmField
 	val WORKING_AREA_CHUNKS = universal("§bWorking Area: §f%sx%s Chunks", "§b工作范围：§f%sx%s 区块")
+
+	@JvmField
+	val MAX_WORKING_AREA = universal("§bMax Working Area: §f%sx%s", "§b最大工作范围：§f%sx%s")
+
+	@JvmField
+	val SILK_TOUCH = universal("Silk Touch: ", "精准采集：")
+
+	@JvmField
+	val CHUNK_MODE = universal("Chunk Mode: ", "区块模式：")
+
+	@JvmField
+	val TERRAIN_RESISTANCE = universal("This Machine will not explode when exposed to the Elements", "该机器不会在暴露于恶劣天气时爆炸")
 
 	init {
 		if (GTPM.isDataGen()) {

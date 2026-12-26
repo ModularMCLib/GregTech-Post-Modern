@@ -153,11 +153,6 @@ public class GTMachines {
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7每个方块需要§f%s§7秒。"))
     private static final String MINER_PER_BLOCK_KEY = "gtpm.machine.miner.per_block";
 
-    @Trans(source = "Uses §f%s mB/t §7of §fSteam §7while working",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "工作时消耗§f%s mB/t§7§f蒸汽§7"))
-    private static final String STEAM_USES_PER_TICK_KEY = "gtpm.universal.tooltip.uses_per_tick_steam";
-
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_MINER = registerSteamMachines(
             "steam_miner",
             (holder, isHP) -> isHP ? new SteamMinerMachine(holder, true, 240, 6, 0, 32) :
@@ -166,7 +161,7 @@ public class GTMachines {
                     .rotationState(RotationState.NON_Y_AXIS)
                     .recipeType(DUMMY_RECIPES)
                     .tip(TipRole.REQUIREMENT,
-                            Component.translatable(STEAM_USES_PER_TICK_KEY, isHP ? 32 : 16)
+                            GTTooltips.STEAM_PER_TICK.component(isHP ? 32 : 16)
                                     .append(", ")
                                     .append(Component.translatable(MINER_PER_BLOCK_KEY, isHP ? 12 : 14)))
                     .tip(TipRole.STAT, GTTooltips.WORKING_AREA.component(
@@ -683,21 +678,10 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV);
 
-    @TransVariants(keyPrefix = "gtpm",
-                   value = {
-                           @Variant(id = "machine.miner.tooltip",
-                                    source = "§7Mines ores below the Miner! Starts as §f%sx%s §7area",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7只挖掘机器下方的矿石！工作范围默认为§f%sx%s§7。")),
-                           @Variant(id = "universal.tooltip.uses_per_tick",
-                                    source = "Uses §f%s EU/t §7while working",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "工作时消耗§f%s EU/t§7")),
-                           @Variant(id = "universal.tooltip.working_area_max",
-                                    source = "§bMax Working Area: §f%sx%s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§b最大工作范围：§f%sx%s")),
-                   })
+    @Trans(key = "gtpm.machine.miner.tooltip",
+           source = "§7Mines ores below the Miner! Starts as §f%sx%s §7area",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN,
+                                       text = "§7只挖掘机器下方的矿石！工作范围默认为§f%sx%s§7。"))
     public static final MachineDefinition[] MINER = registerTieredMachines("miner",
             MinerMachine::new,
             (tier, builder) -> builder
@@ -711,14 +695,13 @@ public class GTMachines {
                             IMiner.getWorkingArea(tier * 8), IMiner.getWorkingArea(tier * 8))
                     .tips(TipSpec.builder()
                             .dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT,
-                                    context -> Component
-                                            .translatable("gtpm.universal.tooltip.uses_per_tick", GTValues.V[tier - 1])
+                                    context -> GTTooltips.EU_PER_TICK.component(GTValues.V[tier - 1])
                                             .append(", ").append(Component.translatable(MINER_PER_BLOCK_KEY,
                                                     GTPMConfigHolder.INSTANCE.machines.minerSpeed / (tier * 2) / 20)))
                             .build())
                     .tips(auxiliaryPower(tier))
-                    .tip(TipRole.STAT, "gtpm.universal.tooltip.working_area_max",
-                            IMiner.getWorkingArea(tier * 8), IMiner.getWorkingArea(tier * 8))
+                    .tip(TipRole.STAT, GTTooltips.MAX_WORKING_AREA.component(
+                            IMiner.getWorkingArea(tier * 8), IMiner.getWorkingArea(tier * 8)))
                     .register(),
             LV, MV, HV);
 

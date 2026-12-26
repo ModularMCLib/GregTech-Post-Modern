@@ -25,11 +25,6 @@ import com.modularmc.gtpm.common.machine.trait.miner.LargeMinerLogic;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
-
 import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 
 import net.minecraft.ChatFormatting;
@@ -55,15 +50,6 @@ import java.util.function.Consumer;
 
 import static com.modularmc.gtpm.common.data.GTMaterials.DrillingFluid;
 
-@TransVariants(keyPrefix = "gtpm.universal.tooltip",
-               value = {
-                       @Variant(id = "chunk_mode",
-                                source = "Chunk Mode: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区块模式：")),
-                       @Variant(id = "silk_touch",
-                                source = "Silk Touch: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精准采集：")),
-               })
 public class LargeMinerMachine extends MiningMultiblockMachine
                                implements IMiner, IDataInfoProvider {
 
@@ -197,10 +183,8 @@ public class LargeMinerMachine extends MiningMultiblockMachine
         textList.add(Component.translatable("gtpm.machine.miner.startx", displayCoordinate(logic.getX())));
         textList.add(Component.translatable("gtpm.machine.miner.starty", displayCoordinate(logic.getY())));
         textList.add(Component.translatable("gtpm.machine.miner.startz", displayCoordinate(logic.getZ())));
-        textList.add(Component.translatable("gtpm.universal.tooltip.silk_touch")
-                .append(modeButton(logic.isSilkTouchMode(), "silk_touch")));
-        textList.add(Component.translatable("gtpm.universal.tooltip.chunk_mode")
-                .append(modeButton(chunkMode, "chunk_mode")));
+        textList.add(GTTooltips.SILK_TOUCH.component().append(modeButton(logic.isSilkTouchMode(), "silk_touch")));
+        textList.add(GTTooltips.CHUNK_MODE.component().append(modeButton(chunkMode, "chunk_mode")));
         if (chunkMode) {
             int workingAreaChunks = logic.getCurrentRadius() * 2 / CHUNK_LENGTH;
             textList.add(GTTooltips.WORKING_AREA_CHUNKS.component(workingAreaChunks, workingAreaChunks));

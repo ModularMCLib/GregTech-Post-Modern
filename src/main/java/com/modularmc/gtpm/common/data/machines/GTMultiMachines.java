@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.data.machines;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.data.RotationState;
@@ -420,11 +419,6 @@ public class GTMultiMachines {
                     .register(),
             LuV, ZPM, UV);
 
-    @Trans(source = "§aAllowed Voltage Tiers: §f%s §f- %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§a适配电压等级：§f%s§f-%s"))
-    private static final String ENERGY_TIER_RANGE_KEY = "gtpm.universal.tooltip.energy_tier_range";
-
     @TransVariants(keyPrefix = "gtpm.machine.fluid_drilling_rig",
                    value = {
                            @Variant(id = "depletion",
@@ -460,8 +454,7 @@ public class GTMultiMachines {
                     .tips(GTTooltips.FLUID_DRILLING_RIG)
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.depletion",
                             NumberUtils.formatGrouped(100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
-                    .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY, GTValues.VNF[tier],
-                            GTValues.VNF[tier + 1])
+                    .tip(TipRole.STAT, GTTooltips.energyTierRange(tier))
                     .tip(TipRole.STAT, "gtpm.machine.fluid_drilling_rig.production",
                             FluidDrillMachine.getRigMultiplier(tier),
                             NumberUtils.formatGrouped(FluidDrillMachine.getRigMultiplier(tier) * 1.5))
@@ -524,8 +517,7 @@ public class GTMultiMachines {
                     .tip(TipRole.REQUIREMENT, "gtpm.machine.miner.fluid_usage", 8 - (tier - 5),
                             DrillingFluid.getLocalizedName())
                     .tip(TipRole.STAT, GTTooltips.WORKING_AREA_CHUNKS.component(2 * tier - 5, 2 * tier - 5))
-                    .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY, GTValues.VNF[tier],
-                            GTValues.VNF[tier + 1])
+                    .tip(TipRole.STAT, GTTooltips.energyTierRange(tier))
                     .register(),
             EV, IV, LuV);
 
@@ -813,8 +805,7 @@ public class GTMultiMachines {
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.depletion",
                             NumberUtils.formatGrouped(
                                     100.0 / MiningMultiblockMachine.rigDepletionDivisor(tier)))
-                    .tip(TipRole.STAT, ENERGY_TIER_RANGE_KEY,
-                            GTValues.VNF[tier], GTValues.VNF[tier + 1])
+                    .tip(TipRole.STAT, GTTooltips.energyTierRange(tier))
                     .tip(TipRole.STAT, "gtpm.machine.bedrock_ore_miner.production",
                             BedrockOreMinerMachine.getRigMultiplier(tier),
                             NumberUtils.formatGrouped(

@@ -446,14 +446,6 @@ public class GTMachineUtils {
                         .register());
     }
 
-    @Trans(source = "§eAmperage IN up to: §f%sA",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输入电流上限：§f%sA"))
-    private static final String AMPERAGE_INPUT_LIMIT_KEY = "gtpm.universal.tooltip.amperage_in_till";
-
-    @Trans(source = "§eAmperage OUT up to: §f%sA",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输出电流上限：§f%sA"))
-    private static final String AMPERAGE_OUTPUT_LIMIT_KEY = "gtpm.universal.tooltip.amperage_out_till";
-
     public static MachineDefinition[] registerBatteryBuffer(int batterySlotSize) {
         return registerBatteryBuffer(REGISTRATE, batterySlotSize);
     }
@@ -474,9 +466,9 @@ public class GTMachineUtils {
                         .tip(TipRole.STAT, GTTooltips.ITEM_STORAGE_CAPACITY.component(batterySlotSize))
                         .tip(TipRole.STAT, GTTooltips.INPUT_OUTPUT_VOLTAGE.component(
                                 NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier]))
-                        .tip(TipRole.STAT, AMPERAGE_INPUT_LIMIT_KEY,
-                                batterySlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_NORMAL)
-                        .tip(TipRole.STAT, AMPERAGE_OUTPUT_LIMIT_KEY, batterySlotSize)
+                        .tip(TipRole.STAT, GTTooltips.AMPERAGE_INPUT_LIMIT.component(
+                                batterySlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_NORMAL))
+                        .tip(TipRole.STAT, GTTooltips.AMPERAGE_OUTPUT_LIMIT.component(batterySlotSize))
                         .register(),
                 ALL_TIERS);
     }
@@ -503,8 +495,8 @@ public class GTMachineUtils {
                         .tip(TipRole.STAT, GTTooltips.ITEM_STORAGE_CAPACITY.component(itemSlotSize))
                         .tip(TipRole.STAT, GTTooltips.INPUT_OUTPUT_VOLTAGE.component(
                                 NumberUtils.formatGrouped(GTValues.V[tier]), GTValues.VNF[tier]))
-                        .tip(TipRole.STAT, AMPERAGE_INPUT_LIMIT_KEY,
-                                itemSlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER)
+                        .tip(TipRole.STAT, GTTooltips.AMPERAGE_INPUT_LIMIT.component(
+                                itemSlotSize * BatteryBufferMachine.AMPS_PER_BATTERY_CHARGER))
                         .register(),
                 ALL_TIERS);
     }
@@ -918,14 +910,6 @@ public class GTMachineUtils {
            translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发电效率"))
     private static final String GENERATOR_PRODUCTION_KEY = "gtpm.machine.generator.production";
 
-    @Trans(source = "Base Production: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基础产能功率：%s"))
-    private static final String BASE_EU_PRODUCTION_KEY = "gtpm.universal.tooltip.base_production_eut";
-
-    @Trans(source = "Consumes %s mB of Lubricant per hour",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每小时消耗%s mB润滑油"))
-    private static final String LUBRICANT_USAGE_KEY = "gtpm.universal.tooltip.uses_per_hour_lubricant";
-
     @Trans(source = "Supply 80 mB/s of Liquid Oxygen to produce up to %s at §42×§a fuel consumption.",
            translations = @Translation(locale = MinecraftLocale.ZH_CN,
                                        text = "供给80mB/s液氧，燃料消耗§4翻倍§a，最高输出 %s。"))
@@ -956,8 +940,8 @@ public class GTMachineUtils {
                                 GTMaterialItems.MATERIAL_ITEMS.get(TagPrefix.dustTiny, GTMaterials.Ash).get() })
                 .workableCasingModel(casingTexture, overlayModel)
                 .tip(TipRole.HEADING, GENERATOR_PRODUCTION_KEY)
-                .tip(TipRole.FEATURE, BASE_EU_PRODUCTION_KEY, production(V[tier]))
-                .tip(TipRole.REQUIREMENT, LUBRICANT_USAGE_KEY, FluidType.BUCKET_VOLUME)
+                .tip(TipRole.FEATURE, GTTooltips.BASE_EU_PRODUCTION.component(production(V[tier])))
+                .tip(TipRole.REQUIREMENT, GTTooltips.LUBRICANT_USAGE.component(FluidType.BUCKET_VOLUME))
                 .tip(TipRole.BONUS, tier > EV ? EXTREME_ENGINE_BOOST_KEY :
                         REGULAR_ENGINE_BOOST_KEY,
                         production(V[tier] * (tier > EV ? 4 : 3)));
@@ -1034,7 +1018,7 @@ public class GTMachineUtils {
                                 GTMaterialItems.MATERIAL_ITEMS.get(TagPrefix.dustTiny, GTMaterials.Ash).get() })
                 .workableCasingModel(casingTexture, overlayModel)
                 .tip(TipRole.HEADING, GENERATOR_PRODUCTION_KEY)
-                .tip(TipRole.FEATURE, BASE_EU_PRODUCTION_KEY, production(V[tier] * 2))
+                .tip(TipRole.FEATURE, GTTooltips.BASE_EU_PRODUCTION.component(production(V[tier] * 2)))
                 .tip(TipRole.BONUS, TURBINE_EFFICIENCY_KEY, VNF[tier])
                 .register();
     }
@@ -1053,13 +1037,9 @@ public class GTMachineUtils {
                 .build();
     }
 
-    @Trans(source = "This Machine will not explode when exposed to the Elements",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "该机器不会在暴露于恶劣天气时爆炸"))
-    private static final String TERRAIN_RESISTANCE_KEY = "gtpm.universal.tooltip.terrain_resist";
-
     public static Component explosion() {
         if (GTPMConfigHolder.INSTANCE.machines.shouldWeatherOrTerrainExplosion)
-            return Component.translatable(TERRAIN_RESISTANCE_KEY);
+            return GTTooltips.TERRAIN_RESISTANCE.component();
         return null;
     }
 
