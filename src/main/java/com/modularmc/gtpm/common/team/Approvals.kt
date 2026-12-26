@@ -68,10 +68,19 @@ internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String,
 	return TeamResult.Success(status, team.revision)
 }
 
-internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord) = roster.active(actor, team.id) != null && (team.memberKey(actor) in data.reviewers || can(actor, team, "approval/review"))
+internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord): Boolean = when (team.status) {
+	TeamStatus.ARCHIVED -> data.archiveReviewer(team, actor)
+	TeamStatus.ACTIVE -> roster.active(actor, team.id) != null && (team.memberKey(actor) in data.reviewers || can(actor, team, "approval/review"))
+}
+
+private fun TeamDirectory.canRequest(actor: UUID, team: TeamRecord, action: String): Boolean = when {
+	team.status == TeamStatus.ARCHIVED -> action in setOf("dispose", "offer") && data.archiveViewer(team, actor)
+	action == "dispose" -> can(actor, team, "asset/view")
+	else -> team.leader.orElse(null) == actor
+}
 
 internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String, payload: String, key: UUID): TeamResult<*> {
-	if (team.leader.orElse(null) != actor) return failure(LEADER_REQUIRED)
+	if (!canRequest(actor, team, action)) return failure(ACCESS_DENIED)
 	val type = GTPM.id(action)
 	val identity = "${team.id.asString()}|$actor|$type|$payload"
 	data.completed[key]?.let { return if (it == identity) TeamResult.Success(key, team.revision) else failure(CONFLICT) }
@@ -92,10 +101,19 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 			failure(CONFLICT)
 		}
 	}
-	val solo = roster.rows(team.id).size == 1
-	if (rule == Rule.ALLOW || (solo && rule != Rule.REVIEW)) {
+	if (action in assetActions) {
+		val versions = assetVersions(team, action, payload)
+		if (action != "archive" && versions.isEmpty()) return failure(INVALID_ARGUMENT)
+		data.requestedAssets[key] = versions
+	}
+	val leader = team.leader.orElse(null) == actor
+	val solo = leader && when (team.status) {
+		TeamStatus.ACTIVE -> roster.rows(team.id).size == 1
+		TeamStatus.ARCHIVED -> team.id in data.archivedSolo
+	}
+	if (leader && (rule == Rule.ALLOW || (solo && rule != Rule.REVIEW))) {
 		val response = executeOperation(actor, team, action, payload, key)
-		if (response is TeamResult.Success) data.completed[key] = identity
+		if (response is TeamResult.Success) data.completed[key] = identity else data.requestedAssets.remove(key)
 		audit(
 			actor,
 			team.id.asString(),
@@ -122,8 +140,9 @@ private fun TeamDirectory.executeDecision(row: ApprovalRequestRecord): TeamResul
 	val voters = data.votes[key].orEmpty()
 	val result = when {
 		row.status != ApprovalStatus.APPROVED || data.execution[key] != Execution.WAITING -> return failure(CONFLICT)
-		team.status != TeamStatus.ACTIVE || team.leader.orElse(null) != row.requesterId -> failure(ACCESS_DENIED)
+		!canRequest(row.requesterId, team, row.requestType.path) -> failure(ACCESS_DENIED)
 		row.expectedRevision != team.revision || data.policyAtRequest[key] != ancestry(team.id).joinToString { "${it.value}@${data.teams[it]?.revision}" } -> failure(STALE_REVISION)
+		row.requestType.path in assetActions && data.requestedAssets[key] != assetVersions(team, row.requestType.path, row.payload) -> failure(STALE_REVISION)
 		row.createdAt + 7 * 86400000L <= now() || rule(team.id, row.requestType) == Rule.DENY -> failure(ACCESS_DENIED)
 		voters.count { it != row.requesterId && canReview(it, team) } < (data.quorum[team.id] ?: 1) -> failure(ACCESS_DENIED)
 		else -> executeOperation(row.requesterId, team, row.requestType.path, row.payload, key)

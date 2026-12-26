@@ -129,6 +129,7 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 				}
 				actions.add("dispose")
 				if (leader && !archived) actions.addAll(if (tab == "archive") listOf("plan", "archive") else listOf("classify", "port", "offer"))
+				if (archived) actions.add("offer")
 				if (leader && archived) actions.add("recover")
 				if (archived) {
 					archiveJobs.filterValues { it == id }.keys.forEach { job ->
@@ -143,7 +144,8 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Pa
 					row(it.id, TeamText.detail(TeamText.item(number("REQ", it.id), it.requestType.toString()), value(it.status), TeamText.item(execution[it.id]?.let(TeamText::value) ?: Component.empty(), it.payload)))
 				}
 				if (reviewer) actions.addAll(listOf("approve", "reject"))
-				if (leader) actions.addAll(listOf("reviewer", "quorum", "cancel"))
+				if (leader && !archived) actions.addAll(listOf("reviewer", "quorum"))
+				if (approvals.values.any { (val teamId, val requesterId, val status) -> teamId == id && requesterId == actor && status == ApprovalStatus.PENDING }) actions.add("cancel")
 			}
 
 			"relations" -> {

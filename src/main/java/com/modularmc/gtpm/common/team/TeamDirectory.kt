@@ -54,7 +54,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	}
 
 	internal fun visible(actor: UUID, team: TeamRecord) = team.id !in isolated && when (team.status) {
-		TeamStatus.ARCHIVED -> actor == team.leader.orElse(null) || data.archiveViewer(team, actor)
+		TeamStatus.ARCHIVED -> actor == team.leader.orElse(null) || data.archiveViewer(team, actor) || data.archiveReviewer(team, actor)
 
 		TeamStatus.ACTIVE -> team.visibility != TeamVisibility.PRIVATE || roster.relation(actor, team.id) != null ||
 			data.invitations.values.any { (val teamId, val playerId, val status, val expiresAt) ->

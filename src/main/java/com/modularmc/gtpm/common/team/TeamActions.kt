@@ -62,9 +62,10 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 				.map { (val instanceId, val status, val displayName) -> TeamText.asset(instanceId, TeamText.value(status), Component.translatable(displayName)) }.toList(),
 		)
 	}
+	if (team.status == TeamStatus.ARCHIVED && action in setOf("requests", "approve", "reject", "cancel")) return review(actor, team, action, args)
 	if (action in assetActions) {
-		if (team.status == TeamStatus.ARCHIVED && action !in listOf("dispose", "recover", "acceptasset")) return failure(TEAM_ARCHIVED)
-		return if (action == "archive" || action == "offer") {
+		if (team.status == TeamStatus.ARCHIVED && action !in listOf("dispose", "recover", "acceptasset", "offer")) return failure(TEAM_ARCHIVED)
+		return if (action == "archive" || action == "offer" || (action == "dispose" && input.substringAfter(' ', "") == "public")) {
 			request(actor, team, action, input, requestId)
 		} else {
 			assetAction(actor, team, action, input)

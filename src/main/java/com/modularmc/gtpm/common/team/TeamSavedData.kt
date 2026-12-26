@@ -73,6 +73,8 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	@SaveField internal val archiveAccess = Object2ObjectOpenHashMap<String, Long>()
 
+	@SaveField internal val archivedSolo = ObjectOpenHashSet<TeamId>()
+
 	@SaveField internal val externalFacts = Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, String>>()
 
 	@SaveField internal val externalNames = Object2ObjectOpenHashMap<String, String>()
@@ -103,6 +105,8 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val votes = Object2ObjectOpenHashMap<UUID, ObjectOpenHashSet<UUID>>()
 
 	@SaveField internal val policyAtRequest = Object2ObjectOpenHashMap<UUID, String>()
+
+	@SaveField internal val requestedAssets = Object2ObjectOpenHashMap<UUID, Object2ObjectOpenHashMap<String, Long>>()
 
 	@SaveField internal val rules = Object2ObjectOpenHashMap<String, Rule>()
 
