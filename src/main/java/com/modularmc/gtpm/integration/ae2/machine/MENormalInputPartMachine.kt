@@ -24,6 +24,7 @@ import com.modularmc.gtpm.integration.ae2.slot.*
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAESlot.Companion.copy
 
 import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -207,7 +208,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 			dataStick.set<AEInputConfigCopyData>(GTDataComponents.AE_INPUT_CONFIG_COPY_DATA, writeConfigData())
 			dataStick.set<Component>(
 				DataComponents.CUSTOM_NAME,
-				Component.translatable(if (fluid) "gtpm.machine.me.fluid_import.data_stick.name" else "gtpm.machine.me.item_import.data_stick.name"),
+				Component.translatable(if (fluid) FLUID_CONFIG_DATA_NAME_KEY else ITEM_CONFIG_DATA_NAME_KEY),
 			)
 			player.sendSystemMessage(Component.translatable("gtpm.machine.me.import_copy_settings"))
 		}
@@ -390,5 +391,17 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 
 	companion object {
 		const val CONFIG_SIZE: Int = 16
+
+		@field:Trans(
+			source = "§oME Input Hatch Configuration Data",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§oME输入仓配置数据")],
+		)
+		private const val FLUID_CONFIG_DATA_NAME_KEY = "gtpm.machine.me.fluid_import.data_stick.name"
+
+		@field:Trans(
+			source = "§oME Input Bus Configuration Data",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§oME输入总线配置数据")],
+		)
+		private const val ITEM_CONFIG_DATA_NAME_KEY = "gtpm.machine.me.item_import.data_stick.name"
 	}
 }
