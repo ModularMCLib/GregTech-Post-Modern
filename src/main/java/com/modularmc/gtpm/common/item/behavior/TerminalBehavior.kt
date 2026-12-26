@@ -511,12 +511,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (player.isSpectator || player.distanceToSqr(Vec3.atCenterOf(anchor)) > 4096.0 || !player.level().isLoaded(anchor)) return
 
 		val definition = bound.definition
-		initialize(definition)
 		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
 		if (placementHatches.isNotEmpty()) {
 			hatches.clear()
 			hatches.putAll(placementHatches)
 		}
+		initialize(definition)
 		boundSources = sources(player, wireless)
 		val liveRequest = request(definition)
 		val livePlan = BatchPlanner().resolveBatch(bound, player, liveRequest)
