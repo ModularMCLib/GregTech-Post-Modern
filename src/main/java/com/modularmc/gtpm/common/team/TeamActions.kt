@@ -16,11 +16,17 @@ internal inline fun <reified E : Enum<E>> String.enumOrNull() = enumValues<E>().
 internal val teamActions = setOf(
 	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
 	"profile", "admission", "members", "assets", "inbox", "audit",
-) + bindingActions + organizationActions + accessActions + relationActions + reviewActions
+) + bindingActions + organizationActions + accessActions + relationActions + reviewActions + assetActions
 
 /** Both menu and command requests resolve the actor on the server. */
 internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId, revision: Long, action: String, input: String, requestId: UUID = UUID.randomUUID()): TeamResult<*> {
-	val team = data.teams[id]?.takeIf { visible(actor, it) } ?: return failure(TEAM_NOT_FOUND)
+	val team = data.teams[id]?.takeIf { visible(actor, it) || action == "acceptasset" && data.offers["$machines|$input"]?.let { recipient ->
+		when (recipient) {
+			is OwnerRef.Player -> recipient.playerId == actor
+			is OwnerRef.Team -> data.teams[recipient.teamId]?.leader?.orElse(null) == actor
+			else -> false
+		}
+	} == true } ?: return failure(TEAM_NOT_FOUND)
 	if (input.length > 1024 || input.any(Char::isISOControl)) return failure(INVALID_ARGUMENT)
 	if (revision != team.revision) return failure(STALE_REVISION)
 	val args = input.trim().split(' ')
@@ -29,6 +35,16 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	val member = roster.active(actor, id) != null
 	fun show(value: Any) = TeamResult.Success(value, revision)
 	if (action == "info") return show("${team.name} ${team.id.value} ${team.status} ${team.joinPolicy} ${team.description} #$revision")
+	if (action == "assets" && (can(actor, team, "asset/view") || team.memberKey(actor) in data.archiveViewers)) {
+		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+		return show(data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
+			.map { "${it.instanceId} ${it.status} ${it.displayName} ${data.assetPlans[it.key].orEmpty()}" }.toList())
+	}
+	if (action in assetActions) {
+		if (team.status == TeamStatus.ARCHIVED && action !in listOf("dispose", "recover", "acceptasset")) return failure(TEAM_ARCHIVED)
+		return if (action == "archive" || action == "offer") request(actor, team, action, input, requestId)
+		else assetAction(actor, team, action, input)
+	}
 	if (team.status != TeamStatus.ACTIVE) return failure(TEAM_ARCHIVED)
 	return when (action) {
 		"join", "primary" -> applyOrInvite(actor, team, actor, if (action == "join") MembershipKind.PART_TIME else MembershipKind.PRIMARY)
@@ -62,7 +78,6 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 		"inbox" -> if (can(actor, team, "members/invite")) show(data.invitations.values.filter {
 			it.teamId == id && it.status == InvitationStatus.PENDING && it.expiresAt > now()
 		}) else failure(ACCESS_DENIED)
-		"assets" -> if (can(actor, team, "asset/view")) show(data.assets.values.filter { it.owner == OwnerRef.Team(id) }.take(32)) else failure(ACCESS_DENIED)
 		"audit" -> if (can(actor, team, "audit/view")) show(data.audits.asReversed().filter { it.subject == id.asString() }.take(20)) else failure(ACCESS_DENIED)
 		in organizationActions -> organization(actor, team, action, input)
 		in relationActions -> if (action == "rule" || action == "share") request(actor, team, action, input, requestId)

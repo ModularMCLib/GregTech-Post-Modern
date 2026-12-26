@@ -135,6 +135,12 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	@SaveField internal val rules = Object2ObjectOpenHashMap<String, Rule>()
 	@SaveField internal val alliances = Object2ObjectOpenHashMap<ResourceLocation, TeamId>()
 	@SaveField internal val shares = ObjectOpenHashSet<String>()
+	@SaveField internal val locations = Object2ObjectOpenHashMap<String, String>()
+	@SaveField internal val assetPlans = Object2ObjectOpenHashMap<String, String>()
+	@SaveField internal val offers = Object2ObjectOpenHashMap<String, OwnerRef>()
+	@SaveField internal val categories = Object2ObjectOpenHashMap<String, String>()
+	@SaveField internal val archiveResources = ObjectOpenHashSet<String>()
+	@SaveField internal val portRules = Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<String, Boolean>>()
 	@SaveField internal var sequence = 0L
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }

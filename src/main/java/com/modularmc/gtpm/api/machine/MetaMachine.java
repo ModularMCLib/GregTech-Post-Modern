@@ -39,7 +39,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
-import com.modularmc.gtpm.api.team.AssetSummary;
+import com.modularmc.gtpm.common.team.MachineAssets;
 import com.modularmc.gtpm.api.team.OwnerRef;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
@@ -174,6 +174,10 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     private OwnerRef ownerRef;
 
     @Getter
+    @SaveField
+    private UUID assetInstanceId = UUID.randomUUID();
+
+    @Getter
     @SyncToClient
     @SaveField(nbtKey = "cover")
     protected final MachineCoverContainer coverContainer;
@@ -247,6 +251,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      */
     @MustBeInvokedByOverriders
     public void onLoad() {
+        if (getLevel() instanceof ServerLevel && ownerRef != null) ownerRef = MachineAssets.load(this);
         getAllTraits().forEach(MachineTrait::onMachineLoad);
 
         // update the painted model property if the machine is painted
@@ -289,6 +294,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     @MustBeInvokedByOverriders
     public void onUnload() {
+        MachineAssets.unload(this, false);
         getAllTraits().forEach(MachineTrait::onMachineUnload);
 
         for (TickableSubscription serverTick : serverTicks) {
@@ -300,31 +306,20 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
         if (player instanceof ServerPlayer sPlayer) {
             ownerRef = TeamDirectory.get(sPlayer.getServer()).defaultOwner(sPlayer.getUUID());
-            registerTeamAsset();
+            assetInstanceId = UUID.randomUUID();
+            refreshTeamAsset();
         }
     }
 
     public void onMachineDestroyed() {
-        if (getLevel() instanceof ServerLevel serverLevel) {
-            TeamDirectory.get(serverLevel.getServer()).unregisterAsset(GTPM.id("machines"), assetInstanceId());
-        }
+        MachineAssets.unload(this, true);
         getAllTraits().forEach(MachineTrait::onMachineDestroyed);
     }
 
-    private void registerTeamAsset() {
-        if (!(getLevel() instanceof ServerLevel serverLevel) || ownerRef == null) return;
-        TeamDirectory.get(serverLevel.getServer()).registerAsset(new AssetSummary(
-                GTPM.id("machines"),
-                assetInstanceId(),
-                ownerRef,
-                getDefinition().getDescriptionId(),
-                "ACTIVE",
-                0
-        ));
-    }
-
-    private String assetInstanceId() {
-        return getLevel().dimension().location() + "|" + getBlockPos().asLong();
+    public final void refreshTeamAsset() {
+        ownerRef = MachineAssets.load(this);
+        invalidateCapabilities();
+        setChanged();
     }
 
     public void modifyDrops(List<ItemStack> drops) {}
@@ -692,10 +687,6 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public @UnknownNullability Level getLevel() {
         return super.getLevel();
-    }
-
-    public void setOwnerRef(OwnerRef ownerRef) {
-        this.ownerRef = ownerRef;
     }
 
     @Override

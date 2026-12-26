@@ -117,6 +117,7 @@ internal fun TeamDirectory.recoverRequests() {
 
 private fun TeamDirectory.executeOperation(actor: UUID, team: TeamRecord, action: String, input: String, id: UUID): TeamResult<*> =
 	when (action) {
+		in assetActions -> assetAction(actor, team, action, input)
 		in relationActions -> relations(actor, team, action, input)
 		in accessActions -> authorization(actor, team, action, input, id)
 		else -> failure(UNKNOWN_OPERATION)

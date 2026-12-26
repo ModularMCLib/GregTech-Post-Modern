@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.common.team.MachineAssets;
 import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.EURecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
@@ -361,7 +362,7 @@ public class RecipeLogic extends WorkLogic {
 
     /** One machine search per wake-up. Only a complete match can claim a vacancy. */
     private boolean dispatch(@Nullable GTRecipe requested, boolean prepared) {
-        if (handlingRecipeSearch || !isWorkingEnabled()) return false;
+        if (handlingRecipeSearch || !isWorkingEnabled() || !MachineAssets.canStart(getMachine())) return false;
         if (schedule == null) {
             if (first.isActive()) return false;
         } else if (schedule.running() || !getWorkMachine().isWorkLogicAvailable()) {
@@ -456,6 +457,13 @@ public class RecipeLogic extends WorkLogic {
             return;
         }
         if (current.hasPendingOutputs() || current.isActive() && current.getProgress() < current.getDuration()) return;
+        if (!MachineAssets.canStart(getMachine())) {
+            current.reset();
+            setStatus(Status.IDLE);
+            isActive = false;
+            retrySearch = true;
+            return;
+        }
         Component failReason = getRLMachine().beforeWorking(recipe);
         if (failReason != null) {
             current.reset();

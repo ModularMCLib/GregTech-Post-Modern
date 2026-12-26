@@ -4,7 +4,8 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
-import net.minecraft.resources.ResourceLocation
+import com.modularmc.gtpm.api.machine.MetaMachine
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import net.minecraft.server.MinecraftServer
 import java.util.Optional
 import java.util.UUID
@@ -78,13 +79,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 		if (data.audits.size > 4096) data.audits.removeElements(0, 256)
 	}
 
-	fun registerAsset(asset: AssetSummary) {
-		data.assets["${asset.provider}|${asset.instanceId}"] = asset
-	}
-
-	fun unregisterAsset(provider: ResourceLocation, instanceId: String) {
-		data.assets.remove("$provider|$instanceId")
-	}
+	internal val loaded = Object2ObjectOpenHashMap<String, MetaMachine>()
 
 	companion object {
 		@JvmStatic
