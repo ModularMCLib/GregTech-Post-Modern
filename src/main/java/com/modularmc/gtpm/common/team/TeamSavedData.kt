@@ -17,6 +17,11 @@ import com.modularmc.gtpm.api.team.PositionRecord
 import com.modularmc.gtpm.api.team.RoleBinding
 import com.modularmc.gtpm.api.team.RoleDefinition
 import com.modularmc.gtpm.api.team.TeamRecord
+import com.modularmc.gtpm.api.team.TeamId
+import net.minecraft.resources.ResourceLocation
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import java.util.UUID
 import com.modularmc.gtpm.api.team.TeamGrant
 import com.modularmc.gtpm.api.team.WorkContextRecord
 
@@ -28,7 +33,7 @@ import net.minecraft.world.level.saveddata.SavedData
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 
-data class TeamPersistentState(
+internal data class TeamPersistentState(
 	val teams: List<TeamRecord>,
 	val memberships: List<MembershipRecord>,
 	val workContexts: List<WorkContextRecord>,
@@ -85,24 +90,33 @@ data class TeamPersistentState(
 			).apply(instance, ::TeamPersistentState)
 		}
 
-		@JvmStatic
-		fun empty(): TeamPersistentState = TeamPersistentState(emptyList(), emptyList(), emptyList())
 	}
 }
 
 class TeamSavedData private constructor() : ManagedSavedData() {
+	@SaveField internal val teams = Object2ObjectOpenHashMap<TeamId, TeamRecord>()
+	@SaveField internal val memberships = Object2ObjectOpenHashMap<UUID, MembershipRecord>()
+	@SaveField internal val workContexts = Object2ObjectOpenHashMap<UUID, WorkContextRecord>()
+	@SaveField internal val invitations = Object2ObjectOpenHashMap<UUID, InvitationRecord>()
+	@SaveField internal val externalBindings = Object2ObjectOpenHashMap<String, ExternalBinding>()
+	@SaveField internal val grants = Object2ObjectOpenHashMap<UUID, TeamGrant>()
+	@SaveField internal val groupLinks = Object2ObjectOpenHashMap<UUID, GroupLink>()
+	@SaveField internal val allianceMembers = Object2ObjectOpenHashMap<String, AllianceMember>()
+	@SaveField internal val roles = Object2ObjectOpenHashMap<ResourceLocation, RoleDefinition>()
+	@SaveField internal val roleBindings = Object2ObjectOpenHashMap<UUID, RoleBinding>()
+	@SaveField internal val departments = Object2ObjectOpenHashMap<UUID, DepartmentRecord>()
+	@SaveField internal val positions = Object2ObjectOpenHashMap<UUID, PositionRecord>()
+	@SaveField internal val assignments = Object2ObjectOpenHashMap<UUID, AssignmentRecord>()
+	@SaveField internal val approvals = Object2ObjectOpenHashMap<UUID, ApprovalRequestRecord>()
+	@SaveField internal val assets = Object2ObjectOpenHashMap<String, AssetSummary>()
+	@SaveField internal val audits = ObjectArrayList<AuditRecord>()
+
+	// Read the original combined field once. New saves keep independent domains.
 	@SaveField(nbtKey = "team_state")
-	private var state: TeamPersistentState = TeamPersistentState.empty()
+	internal var legacy: TeamPersistentState? = null
 
 	private constructor(tag: CompoundTag, registries: HolderLookup.Provider) : this() {
 		loadFields(tag, registries)
-	}
-
-	fun state(): TeamPersistentState = state
-
-	fun replaceState(value: TeamPersistentState) {
-		if (state == value) return
-		state = value
 	}
 
 	companion object {
@@ -110,6 +124,22 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 		init {
 			FieldCodecs.register(TeamPersistentState::class.java, TeamPersistentState.CODEC)
+			FieldCodecs.register(TeamRecord::class.java, TeamRecord.CODEC)
+			FieldCodecs.register(MembershipRecord::class.java, MembershipRecord.CODEC)
+			FieldCodecs.register(WorkContextRecord::class.java, WorkContextRecord.CODEC)
+			FieldCodecs.register(InvitationRecord::class.java, InvitationRecord.CODEC)
+			FieldCodecs.register(ExternalBinding::class.java, ExternalBinding.CODEC)
+			FieldCodecs.register(TeamGrant::class.java, TeamGrant.CODEC)
+			FieldCodecs.register(GroupLink::class.java, GroupLink.CODEC)
+			FieldCodecs.register(AllianceMember::class.java, AllianceMember.CODEC)
+			FieldCodecs.register(RoleDefinition::class.java, RoleDefinition.CODEC)
+			FieldCodecs.register(RoleBinding::class.java, RoleBinding.CODEC)
+			FieldCodecs.register(DepartmentRecord::class.java, DepartmentRecord.CODEC)
+			FieldCodecs.register(PositionRecord::class.java, PositionRecord.CODEC)
+			FieldCodecs.register(AssignmentRecord::class.java, AssignmentRecord.CODEC)
+			FieldCodecs.register(ApprovalRequestRecord::class.java, ApprovalRequestRecord.CODEC)
+			FieldCodecs.register(AssetSummary::class.java, AssetSummary.CODEC)
+			FieldCodecs.register(AuditRecord::class.java, AuditRecord.CODEC)
 		}
 
 		@JvmStatic

@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.team
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.sync_system.FieldCodecs
 
 import net.minecraft.core.UUIDUtil
 import net.minecraft.resources.ResourceLocation
@@ -103,6 +104,10 @@ data class TeamId(val provider: ResourceLocation, val value: UUID) {
 		@JvmField
 		val CODEC: Codec<TeamId> = Codec.STRING.comapFlatMap(::parse, TeamId::asString)
 
+		init {
+			FieldCodecs.register(TeamId::class.java, CODEC)
+		}
+
 		@JvmStatic
 		fun nativeTeam(value: UUID): TeamId = TeamId(NATIVE_PROVIDER, value)
 
@@ -138,6 +143,10 @@ sealed interface OwnerRef {
 	companion object {
 		@JvmField
 		val CODEC: Codec<OwnerRef> = Codec.STRING.comapFlatMap(::parse, OwnerRef::asString)
+
+		init {
+			FieldCodecs.register(OwnerRef::class.java, CODEC)
+		}
 
 		private fun parse(value: String): DataResult<OwnerRef> {
 			val parts = value.split('|', limit = 3)
