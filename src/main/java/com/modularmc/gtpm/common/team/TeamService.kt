@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.MembershipKind
 import com.modularmc.gtpm.api.team.MembershipRecord
 import com.modularmc.gtpm.api.team.MembershipStatus
@@ -21,6 +22,15 @@ import com.modularmc.gtpm.api.team.TeamVisibility
 import com.modularmc.gtpm.api.team.TeamSnapshot
 import com.modularmc.gtpm.api.team.WorkContextRecord
 import com.modularmc.gtpm.api.team.AllianceMember
+import com.modularmc.gtpm.api.team.ApprovalRequestRecord
+import com.modularmc.gtpm.api.team.ApprovalStatus
+import com.modularmc.gtpm.api.team.AssetSummary
+import com.modularmc.gtpm.api.team.AssignmentRecord
+import com.modularmc.gtpm.api.team.AuditRecord
+import com.modularmc.gtpm.api.team.DepartmentRecord
+import com.modularmc.gtpm.api.team.PositionRecord
+import com.modularmc.gtpm.api.team.RoleBinding
+import com.modularmc.gtpm.api.team.RoleDefinition
 
 import net.minecraft.Util
 import net.minecraft.resources.ResourceLocation
@@ -48,6 +58,14 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 	private val grants = Object2ObjectOpenHashMap<UUID, TeamGrant>()
 	private val groupLinks = Object2ObjectOpenHashMap<UUID, GroupLink>()
 	private val allianceMembers = Object2ObjectOpenHashMap<String, AllianceMember>()
+	private val roles = Object2ObjectOpenHashMap<ResourceLocation, RoleDefinition>()
+	private val roleBindings = Object2ObjectOpenHashMap<UUID, RoleBinding>()
+	private val departments = Object2ObjectOpenHashMap<UUID, DepartmentRecord>()
+	private val positions = Object2ObjectOpenHashMap<UUID, PositionRecord>()
+	private val assignments = Object2ObjectOpenHashMap<UUID, AssignmentRecord>()
+	private val approvals = Object2ObjectOpenHashMap<UUID, ApprovalRequestRecord>()
+	private val assets = Object2ObjectOpenHashMap<String, AssetSummary>()
+	private val audits = ObjectArrayList<AuditRecord>()
 
 	init {
 		rebuildIndexes()
@@ -442,6 +460,152 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 		return TeamResult.Success(paused, team.revision)
 	}
 
+	fun registerRole(role: RoleDefinition): RoleDefinition {
+		roles[role.key] = role
+		persist()
+		return role
+	}
+
+	fun assignRole(
+		actorId: UUID,
+		teamId: TeamId,
+		playerId: UUID,
+		role: ResourceLocation,
+		scope: String,
+		expiresAt: Long,
+	): TeamResult<RoleBinding> {
+		val team = teams[teamId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (team.status != TeamStatus.ACTIVE) return TeamResult.Failure(TeamErrorCode.TEAM_ARCHIVED)
+		if (team.leader.orElse(null) != actorId) return TeamResult.Failure(TeamErrorCode.LEADER_REQUIRED)
+		if (activeMemberships(playerId).none { it.teamId == teamId }) return TeamResult.Failure(TeamErrorCode.NOT_MEMBER)
+		val binding = RoleBinding(UUID.randomUUID(), teamId, playerId, role, scope, expiresAt, true)
+		roleBindings[binding.id] = binding
+		appendAudit(actorId, teamId.asString(), "gtpm:role/assign", "APPLIED", role.toString(), team.revision)
+		persist()
+		return TeamResult.Success(binding, team.revision)
+	}
+
+	fun createDepartment(
+		actorId: UUID,
+		teamId: TeamId,
+		name: String,
+		parentId: UUID?,
+	): TeamResult<DepartmentRecord> {
+		val team = teams[teamId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (team.leader.orElse(null) != actorId) return TeamResult.Failure(TeamErrorCode.LEADER_REQUIRED)
+		if (name.isBlank() || name.any(Char::isISOControl)) return TeamResult.Failure(TeamErrorCode.INVALID_NAME)
+		if (parentId != null) {
+			val parent = departments[parentId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+			if (parent.teamId != teamId || createsDepartmentCycle(parentId, null)) {
+				return TeamResult.Failure(TeamErrorCode.ACCESS_DENIED)
+			}
+		}
+		val department = DepartmentRecord(UUID.randomUUID(), teamId, name.trim(), Optional.ofNullable(parentId), 0)
+		departments[department.id] = department
+		appendAudit(actorId, teamId.asString(), "gtpm:organization/department_create", "APPLIED", name, team.revision)
+		persist()
+		return TeamResult.Success(department, team.revision)
+	}
+
+	fun createPosition(
+		actorId: UUID,
+		teamId: TeamId,
+		departmentId: UUID?,
+		name: String,
+		permissions: List<ResourceLocation>,
+	): TeamResult<PositionRecord> {
+		val team = teams[teamId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (team.leader.orElse(null) != actorId) return TeamResult.Failure(TeamErrorCode.LEADER_REQUIRED)
+		if (name.isBlank() || name.any(Char::isISOControl)) return TeamResult.Failure(TeamErrorCode.INVALID_NAME)
+		if (departmentId != null && departments[departmentId]?.teamId != teamId) {
+			return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		}
+		val position = PositionRecord(
+			UUID.randomUUID(),
+			teamId,
+			Optional.ofNullable(departmentId),
+			name.trim(),
+			permissions.toList(),
+			0,
+		)
+		positions[position.id] = position
+		persist()
+		return TeamResult.Success(position, team.revision)
+	}
+
+	fun assignPosition(
+		actorId: UUID,
+		teamId: TeamId,
+		playerId: UUID,
+		positionId: UUID,
+	): TeamResult<AssignmentRecord> {
+		val team = teams[teamId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (team.leader.orElse(null) != actorId) return TeamResult.Failure(TeamErrorCode.LEADER_REQUIRED)
+		if (activeMemberships(playerId).none { it.teamId == teamId }) return TeamResult.Failure(TeamErrorCode.NOT_MEMBER)
+		val position = positions[positionId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (position.teamId != teamId) return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		val assignment = AssignmentRecord(
+			UUID.randomUUID(), teamId, playerId, Optional.of(positionId), position.departmentId, true, 0,
+		)
+		assignments[assignment.id] = assignment
+		persist()
+		return TeamResult.Success(assignment, team.revision)
+	}
+
+	fun submitApproval(
+		requesterId: UUID,
+		teamId: TeamId,
+		requestType: ResourceLocation,
+		payload: String,
+		expectedRevision: Long,
+	): TeamResult<ApprovalRequestRecord> {
+		val team = teams[teamId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (team.status != TeamStatus.ACTIVE) return TeamResult.Failure(TeamErrorCode.TEAM_ARCHIVED)
+		if (activeMemberships(requesterId).none { it.teamId == teamId }) return TeamResult.Failure(TeamErrorCode.NOT_MEMBER)
+		if (team.revision != expectedRevision) return TeamResult.Failure(TeamErrorCode.STALE_REVISION)
+		val request = ApprovalRequestRecord(
+			UUID.randomUUID(), teamId, requesterId, requestType, payload, expectedRevision,
+			ApprovalStatus.PENDING, Optional.empty(), now(), now(),
+		)
+		approvals[request.id] = request
+		persist()
+		return TeamResult.Success(request, team.revision)
+	}
+
+	fun decideApproval(
+		reviewerId: UUID,
+		requestId: UUID,
+		approved: Boolean,
+	): TeamResult<ApprovalRequestRecord> {
+		val request = approvals[requestId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		val team = teams[request.teamId] ?: return TeamResult.Failure(TeamErrorCode.TEAM_NOT_FOUND)
+		if (team.leader.orElse(null) != reviewerId) return TeamResult.Failure(TeamErrorCode.LEADER_REQUIRED)
+		if (request.status != ApprovalStatus.PENDING) return TeamResult.Failure(TeamErrorCode.ACCESS_DENIED)
+		val decided = request.withDecision(if (approved) ApprovalStatus.APPROVED else ApprovalStatus.REJECTED, reviewerId, now())
+		approvals[requestId] = decided
+		appendAudit(reviewerId, team.id.asString(), "gtpm:approval/decide", if (approved) "APPROVED" else "REJECTED", request.requestType.toString(), team.revision)
+		persist()
+		return TeamResult.Success(decided, team.revision)
+	}
+
+	fun registerAsset(asset: AssetSummary) {
+		assets["${asset.provider}|${asset.instanceId}"] = asset
+		persist()
+	}
+
+	fun assetsFor(owner: OwnerRef): ObjectList<AssetSummary> {
+		val result = ObjectArrayList<AssetSummary>()
+		for (asset in assets.values) if (asset.owner == owner) result.add(asset)
+		return ObjectLists.unmodifiable(result)
+	}
+
+	fun auditPage(limit: Int): ObjectList<AuditRecord> {
+		val result = ObjectArrayList<AuditRecord>()
+		val start = (audits.size - limit.coerceAtLeast(0)).coerceAtLeast(0)
+		for (index in start until audits.size) result.add(audits[index])
+		return ObjectLists.unmodifiable(result)
+	}
+
 	private fun canAccessTeamMachine(actorId: UUID, teamId: TeamId, breaking: Boolean): Boolean {
 		val team = teams[teamId] ?: return false
 		if (team.status != TeamStatus.ACTIVE) return false
@@ -531,6 +695,15 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 		for (member in state.allianceMembers) {
 			allianceMembers["${member.alliance}|${member.teamId.asString()}"] = member
 		}
+		for (role in state.roles) roles[role.key] = role
+		for (binding in state.roleBindings) roleBindings[binding.id] = binding
+		for (department in state.departments) departments[department.id] = department
+		for (position in state.positions) positions[position.id] = position
+		for (assignment in state.assignments) assignments[assignment.id] = assignment
+		for (approval in state.approvals) approvals[approval.id] = approval
+		for (asset in state.assets) assets["${asset.provider}|${asset.instanceId}"] = asset
+		audits.addAll(state.audits)
+		while (audits.size > MAX_AUDIT_RECORDS) audits.removeAt(0)
 	}
 
 	private fun persist() {
@@ -550,6 +723,22 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 		groupValues.addAll(groupLinks.values)
 		val allianceValues = ObjectArrayList<AllianceMember>()
 		allianceValues.addAll(allianceMembers.values)
+		val roleValues = ObjectArrayList<RoleDefinition>()
+		roleValues.addAll(roles.values)
+		val roleBindingValues = ObjectArrayList<RoleBinding>()
+		roleBindingValues.addAll(roleBindings.values)
+		val departmentValues = ObjectArrayList<DepartmentRecord>()
+		departmentValues.addAll(departments.values)
+		val positionValues = ObjectArrayList<PositionRecord>()
+		positionValues.addAll(positions.values)
+		val assignmentValues = ObjectArrayList<AssignmentRecord>()
+		assignmentValues.addAll(assignments.values)
+		val approvalValues = ObjectArrayList<ApprovalRequestRecord>()
+		approvalValues.addAll(approvals.values)
+		val assetValues = ObjectArrayList<AssetSummary>()
+		assetValues.addAll(assets.values)
+		val auditValues = ObjectArrayList<AuditRecord>()
+		auditValues.addAll(audits)
 		savedData.replaceState(
 			TeamPersistentState(
 				teams = teamValues,
@@ -560,6 +749,14 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 				grants = grantValues,
 				groupLinks = groupValues,
 				allianceMembers = allianceValues,
+				roles = roleValues,
+				roleBindings = roleBindingValues,
+				departments = departmentValues,
+				positions = positionValues,
+				assignments = assignmentValues,
+				approvals = approvalValues,
+				assets = assetValues,
+				audits = auditValues,
 			),
 		)
 	}
@@ -571,8 +768,24 @@ class TeamService private constructor(private val savedData: TeamSavedData) {
 
 	private fun externalKey(provider: ResourceLocation, externalId: String): String = "$provider|$externalId"
 
+	private fun createsDepartmentCycle(parentId: UUID, movingId: UUID?): Boolean {
+		var current: UUID? = parentId
+		while (current != null) {
+			if (current == movingId) return true
+			current = departments[current]?.parentId?.orElse(null)
+		}
+		return false
+	}
+
+	private fun appendAudit(actorId: UUID, subject: String, action: String, result: String, reason: String, revision: Long) {
+		val key = ResourceLocation.tryParse(action) ?: GTPM.id("unknown")
+		audits.add(AuditRecord(UUID.randomUUID(), actorId, subject, key, result, reason, now(), revision))
+		while (audits.size > MAX_AUDIT_RECORDS) audits.removeAt(0)
+	}
+
 	companion object {
 		private const val MAX_TEAM_NAME_LENGTH = 32
+		private const val MAX_AUDIT_RECORDS = 4096
 		private const val GTPM_PERMISSION_PREFIX = "gtpm:machine/"
 		private val services = Object2ObjectOpenHashMap<MinecraftServer, TeamService>()
 

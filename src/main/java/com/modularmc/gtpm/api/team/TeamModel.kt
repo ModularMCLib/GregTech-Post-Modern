@@ -464,3 +464,215 @@ data class TeamSnapshot(
 		}
 	}
 }
+
+data class RoleDefinition(
+	val key: ResourceLocation,
+	val permissions: List<ResourceLocation>,
+	val delegable: Boolean,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<RoleDefinition> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				ResourceLocation.CODEC.fieldOf("key").forGetter(RoleDefinition::key),
+				ResourceLocation.CODEC.listOf().optionalFieldOf("permissions", emptyList())
+					.forGetter(RoleDefinition::permissions),
+				Codec.BOOL.optionalFieldOf("delegable", false).forGetter(RoleDefinition::delegable),
+			).apply(instance, ::RoleDefinition)
+		}
+	}
+}
+
+data class RoleBinding(
+	val id: UUID,
+	val teamId: TeamId,
+	val playerId: UUID,
+	val role: ResourceLocation,
+	val scope: String,
+	val expiresAt: Long,
+	val active: Boolean,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<RoleBinding> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(RoleBinding::id),
+				TeamId.CODEC.fieldOf("team").forGetter(RoleBinding::teamId),
+				UUIDUtil.CODEC.fieldOf("player").forGetter(RoleBinding::playerId),
+				ResourceLocation.CODEC.fieldOf("role").forGetter(RoleBinding::role),
+				Codec.STRING.optionalFieldOf("scope", "team").forGetter(RoleBinding::scope),
+				Codec.LONG.optionalFieldOf("expires_at", 0L).forGetter(RoleBinding::expiresAt),
+				Codec.BOOL.optionalFieldOf("active", true).forGetter(RoleBinding::active),
+			).apply(instance, ::RoleBinding)
+		}
+	}
+
+	fun isEffective(now: Long): Boolean = active && (expiresAt == 0L || expiresAt > now)
+}
+
+data class DepartmentRecord(
+	val id: UUID,
+	val teamId: TeamId,
+	val name: String,
+	val parentId: Optional<UUID>,
+	val revision: Long,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<DepartmentRecord> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(DepartmentRecord::id),
+				TeamId.CODEC.fieldOf("team").forGetter(DepartmentRecord::teamId),
+				Codec.STRING.fieldOf("name").forGetter(DepartmentRecord::name),
+				UUIDUtil.CODEC.optionalFieldOf("parent").forGetter(DepartmentRecord::parentId),
+				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(DepartmentRecord::revision),
+			).apply(instance, ::DepartmentRecord)
+		}
+	}
+}
+
+data class PositionRecord(
+	val id: UUID,
+	val teamId: TeamId,
+	val departmentId: Optional<UUID>,
+	val name: String,
+	val permissions: List<ResourceLocation>,
+	val revision: Long,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<PositionRecord> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(PositionRecord::id),
+				TeamId.CODEC.fieldOf("team").forGetter(PositionRecord::teamId),
+				UUIDUtil.CODEC.optionalFieldOf("department").forGetter(PositionRecord::departmentId),
+				Codec.STRING.fieldOf("name").forGetter(PositionRecord::name),
+				ResourceLocation.CODEC.listOf().optionalFieldOf("permissions", emptyList())
+					.forGetter(PositionRecord::permissions),
+				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(PositionRecord::revision),
+			).apply(instance, ::PositionRecord)
+		}
+	}
+}
+
+data class AssignmentRecord(
+	val id: UUID,
+	val teamId: TeamId,
+	val playerId: UUID,
+	val positionId: Optional<UUID>,
+	val departmentId: Optional<UUID>,
+	val active: Boolean,
+	val revision: Long,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<AssignmentRecord> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(AssignmentRecord::id),
+				TeamId.CODEC.fieldOf("team").forGetter(AssignmentRecord::teamId),
+				UUIDUtil.CODEC.fieldOf("player").forGetter(AssignmentRecord::playerId),
+				UUIDUtil.CODEC.optionalFieldOf("position").forGetter(AssignmentRecord::positionId),
+				UUIDUtil.CODEC.optionalFieldOf("department").forGetter(AssignmentRecord::departmentId),
+				Codec.BOOL.optionalFieldOf("active", true).forGetter(AssignmentRecord::active),
+				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(AssignmentRecord::revision),
+			).apply(instance, ::AssignmentRecord)
+		}
+	}
+}
+
+enum class ApprovalStatus {
+	PENDING,
+	APPROVED,
+	REJECTED,
+	APPLIED,
+	FAILED,
+	EXPIRED,
+}
+
+data class ApprovalRequestRecord(
+	val id: UUID,
+	val teamId: TeamId,
+	val requesterId: UUID,
+	val requestType: ResourceLocation,
+	val payload: String,
+	val expectedRevision: Long,
+	val status: ApprovalStatus,
+	val reviewerId: Optional<UUID>,
+	val createdAt: Long,
+	val updatedAt: Long,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<ApprovalRequestRecord> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(ApprovalRequestRecord::id),
+				TeamId.CODEC.fieldOf("team").forGetter(ApprovalRequestRecord::teamId),
+				UUIDUtil.CODEC.fieldOf("requester").forGetter(ApprovalRequestRecord::requesterId),
+				ResourceLocation.CODEC.fieldOf("request_type").forGetter(ApprovalRequestRecord::requestType),
+				Codec.STRING.optionalFieldOf("payload", "").forGetter(ApprovalRequestRecord::payload),
+				Codec.LONG.fieldOf("expected_revision").forGetter(ApprovalRequestRecord::expectedRevision),
+				Codec.STRING.xmap(ApprovalStatus::valueOf, { it.name })
+					.optionalFieldOf("status", ApprovalStatus.PENDING).forGetter(ApprovalRequestRecord::status),
+				UUIDUtil.CODEC.optionalFieldOf("reviewer").forGetter(ApprovalRequestRecord::reviewerId),
+				Codec.LONG.fieldOf("created_at").forGetter(ApprovalRequestRecord::createdAt),
+				Codec.LONG.fieldOf("updated_at").forGetter(ApprovalRequestRecord::updatedAt),
+			).apply(instance, ::ApprovalRequestRecord)
+		}
+	}
+
+	fun withDecision(newStatus: ApprovalStatus, reviewer: UUID, at: Long): ApprovalRequestRecord = copy(
+		status = newStatus,
+		reviewerId = Optional.of(reviewer),
+		updatedAt = at,
+	)
+}
+
+data class AssetSummary(
+	val provider: ResourceLocation,
+	val instanceId: String,
+	val owner: OwnerRef,
+	val displayName: String,
+	val status: String,
+	val revision: Long,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<AssetSummary> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				ResourceLocation.CODEC.fieldOf("provider").forGetter(AssetSummary::provider),
+				Codec.STRING.fieldOf("instance_id").forGetter(AssetSummary::instanceId),
+				OwnerRef.CODEC.fieldOf("owner").forGetter(AssetSummary::owner),
+				Codec.STRING.optionalFieldOf("display_name", "").forGetter(AssetSummary::displayName),
+				Codec.STRING.optionalFieldOf("status", "ACTIVE").forGetter(AssetSummary::status),
+				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(AssetSummary::revision),
+			).apply(instance, ::AssetSummary)
+		}
+	}
+}
+
+data class AuditRecord(
+	val id: UUID,
+	val actorId: UUID,
+	val subject: String,
+	val action: ResourceLocation,
+	val result: String,
+	val reason: String,
+	val at: Long,
+	val revision: Long,
+) {
+	companion object {
+		@JvmField
+		val CODEC: Codec<AuditRecord> = RecordCodecBuilder.create { instance ->
+			instance.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(AuditRecord::id),
+				UUIDUtil.CODEC.fieldOf("actor").forGetter(AuditRecord::actorId),
+				Codec.STRING.fieldOf("subject").forGetter(AuditRecord::subject),
+				ResourceLocation.CODEC.fieldOf("action").forGetter(AuditRecord::action),
+				Codec.STRING.fieldOf("result").forGetter(AuditRecord::result),
+				Codec.STRING.optionalFieldOf("reason", "").forGetter(AuditRecord::reason),
+				Codec.LONG.fieldOf("at").forGetter(AuditRecord::at),
+				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(AuditRecord::revision),
+			).apply(instance, ::AuditRecord)
+		}
+	}
+}

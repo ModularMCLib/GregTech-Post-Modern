@@ -7,7 +7,15 @@ import com.modularmc.gtpm.api.team.MembershipRecord
 import com.modularmc.gtpm.api.team.ExternalBinding
 import com.modularmc.gtpm.api.team.GroupLink
 import com.modularmc.gtpm.api.team.AllianceMember
+import com.modularmc.gtpm.api.team.AssignmentRecord
+import com.modularmc.gtpm.api.team.ApprovalRequestRecord
+import com.modularmc.gtpm.api.team.AssetSummary
+import com.modularmc.gtpm.api.team.AuditRecord
+import com.modularmc.gtpm.api.team.DepartmentRecord
 import com.modularmc.gtpm.api.team.InvitationRecord
+import com.modularmc.gtpm.api.team.PositionRecord
+import com.modularmc.gtpm.api.team.RoleBinding
+import com.modularmc.gtpm.api.team.RoleDefinition
 import com.modularmc.gtpm.api.team.TeamRecord
 import com.modularmc.gtpm.api.team.TeamGrant
 import com.modularmc.gtpm.api.team.WorkContextRecord
@@ -29,6 +37,14 @@ data class TeamPersistentState(
 	val grants: List<TeamGrant> = emptyList(),
 	val groupLinks: List<GroupLink> = emptyList(),
 	val allianceMembers: List<AllianceMember> = emptyList(),
+	val roles: List<RoleDefinition> = emptyList(),
+	val roleBindings: List<RoleBinding> = emptyList(),
+	val departments: List<DepartmentRecord> = emptyList(),
+	val positions: List<PositionRecord> = emptyList(),
+	val assignments: List<AssignmentRecord> = emptyList(),
+	val approvals: List<ApprovalRequestRecord> = emptyList(),
+	val assets: List<AssetSummary> = emptyList(),
+	val audits: List<AuditRecord> = emptyList(),
 ) {
 	companion object {
 		@JvmField
@@ -50,6 +66,22 @@ data class TeamPersistentState(
 					.forGetter(TeamPersistentState::groupLinks),
 				AllianceMember.CODEC.listOf().optionalFieldOf("alliance_members", emptyList())
 					.forGetter(TeamPersistentState::allianceMembers),
+				RoleDefinition.CODEC.listOf().optionalFieldOf("roles", emptyList())
+					.forGetter(TeamPersistentState::roles),
+				RoleBinding.CODEC.listOf().optionalFieldOf("role_bindings", emptyList())
+					.forGetter(TeamPersistentState::roleBindings),
+				DepartmentRecord.CODEC.listOf().optionalFieldOf("departments", emptyList())
+					.forGetter(TeamPersistentState::departments),
+				PositionRecord.CODEC.listOf().optionalFieldOf("positions", emptyList())
+					.forGetter(TeamPersistentState::positions),
+				AssignmentRecord.CODEC.listOf().optionalFieldOf("assignments", emptyList())
+					.forGetter(TeamPersistentState::assignments),
+				ApprovalRequestRecord.CODEC.listOf().optionalFieldOf("approvals", emptyList())
+					.forGetter(TeamPersistentState::approvals),
+				AssetSummary.CODEC.listOf().optionalFieldOf("assets", emptyList())
+					.forGetter(TeamPersistentState::assets),
+				AuditRecord.CODEC.listOf().optionalFieldOf("audits", emptyList())
+					.forGetter(TeamPersistentState::audits),
 			).apply(instance, ::TeamPersistentState)
 		}
 

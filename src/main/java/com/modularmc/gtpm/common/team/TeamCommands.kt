@@ -14,6 +14,8 @@ import net.minecraft.commands.arguments.EntityArgument.getPlayer
 import net.minecraft.commands.arguments.EntityArgument.player
 import net.minecraft.commands.arguments.UuidArgument.getUuid
 import net.minecraft.commands.arguments.UuidArgument.uuid
+import net.minecraft.commands.arguments.ResourceLocationArgument.getId
+import net.minecraft.commands.arguments.ResourceLocationArgument.id
 import net.minecraft.network.chat.Component
 
 import com.mojang.brigadier.arguments.BoolArgumentType.bool
@@ -183,6 +185,16 @@ object TeamCommands {
 						1
 					}))
 				.then(policyCommand())
+				.then(organizationCommand())
+				.then(approvalCommand())
+				.then(literal("assets").executes { context ->
+					val source = context.source
+					val player = source.playerOrException
+					val service = TeamService.get(source.server)
+					val assets = service.assetsFor(service.workContext(player.uuid).owner)
+					source.sendSuccess({ Component.literal(assets.joinToString { "${it.provider}|${it.instanceId}" }) }, false)
+					1
+				})
 		)
 	}
 
@@ -215,6 +227,80 @@ object TeamCommands {
 	team.then(canUse)
 	policy.then(team)
 	return policy
+	}
+
+	private fun organizationCommand(): LiteralArgumentBuilder<CommandSourceStack> {
+		val organization = literal("organization")
+		val department = literal("department")
+		val create = literal("create")
+		val team = argument("team", uuid())
+		val name = argument("name", greedyString()).executes { context ->
+			val source = context.source
+			val actor = source.playerOrException
+			run(source, {
+				TeamService.get(source.server).createDepartment(
+					actor.uuid,
+					nativeTeam(context),
+					context.getArgument("name", String::class.java),
+					null,
+				)
+			}) { departmentRecord -> Component.literal("Created department ${departmentRecord.name}") }
+		}
+		team.then(name)
+		create.then(team)
+		department.then(create)
+		organization.then(department)
+		return organization
+	}
+
+	private fun approvalCommand(): LiteralArgumentBuilder<CommandSourceStack> {
+		val approval = literal("approval")
+		val submit = literal("submit")
+		val submitTeam = argument("team", uuid())
+		val requestType = argument("request_type", id())
+		val payload = argument("payload", greedyString()).executes { context ->
+			val source = context.source
+			val actor = source.playerOrException
+			val service = TeamService.get(source.server)
+			val team = service.findTeam(nativeTeam(context)).orElse(null)
+			if (team == null) {
+				source.sendFailure(Component.literal("Team not found"))
+				0
+			} else {
+				run(source, {
+					service.submitApproval(
+						actor.uuid,
+						team.id,
+						getId(context, "request_type"),
+						context.getArgument("payload", String::class.java),
+						team.revision,
+					)
+				}) { request -> Component.literal("Submitted approval ${request.id}") }
+			}
+		}
+		requestType.then(payload)
+		submitTeam.then(requestType)
+		submit.then(submitTeam)
+
+		val decide = literal("decide")
+		val request = argument("request", uuid())
+		val approved = argument("approved", bool()).executes { context ->
+			val source = context.source
+			val actor = source.playerOrException
+			run(source, {
+				TeamService.get(source.server).decideApproval(
+					actor.uuid,
+					getUuid(context, "request"),
+					context.getArgument("approved", Boolean::class.java),
+				)
+			}) { result -> Component.literal("Approval ${result.id} is ${result.status}") }
+		}
+		request.then(approved)
+		decide.then(request)
+
+		approval.then(submit)
+		approval.then(decide)
+		return approval
 	}
 
 	private fun nativeTeam(context: CommandContext<CommandSourceStack>): TeamId =
