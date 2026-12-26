@@ -1,6 +1,8 @@
 package com.modularmc.gtpm.api.misc.virtualregistry;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.team.OwnerRef;
+import com.modularmc.gtpm.api.team.TeamId;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
@@ -31,7 +33,20 @@ public class VirtualEnderRegistry extends ManagedSavedData {
     @SaveField
     private final Map<UUID, VirtualRegistryMap> privateEntries = new Object2ObjectOpenHashMap<>();
 
+    @SaveField
+    private final Map<TeamId, VirtualRegistryMap> teamEntries = new Object2ObjectOpenHashMap<>();
+
     public VirtualEnderRegistry() {}
+
+    /** Only an explicitly public channel may resolve to the public store. */
+    public @Nullable VirtualRegistryMap channels(boolean publicChannel, @Nullable OwnerRef owner) {
+        if (publicChannel) return publicEntries;
+        if (owner instanceof OwnerRef.Player player) return getRegistry(player.getPlayerId());
+        if (owner instanceof OwnerRef.Team team) {
+            return teamEntries.computeIfAbsent(team.getTeamId(), ignored -> new VirtualRegistryMap());
+        }
+        return null;
+    }
 
     public VirtualEnderRegistry(CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         loadFields(tag, registries);

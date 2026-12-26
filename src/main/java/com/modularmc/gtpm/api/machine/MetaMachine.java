@@ -40,6 +40,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.common.team.MachineAssets;
+import com.modularmc.gtpm.common.cover.ender.AbstractEnderLinkCover;
 import com.modularmc.gtpm.api.team.OwnerRef;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
@@ -318,6 +319,9 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public final void refreshTeamAsset() {
         ownerRef = MachineAssets.load(this);
+        for (var cover : getCoverContainer().getCovers()) {
+            if (cover instanceof AbstractEnderLinkCover<?> link) link.refreshPartition();
+        }
         invalidateCapabilities();
         setChanged();
     }
