@@ -360,6 +360,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SaveField private val savedHatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
+	@SaveField private val placementTiers: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+
+	@SaveField private val placementHatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+
 	@SaveField private var savedCasings = true
 
 	@SaveField private var savedWireless = false
@@ -388,11 +392,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SaveField @SyncBoth
-	internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@SyncBoth internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@SaveField @SyncBoth
-	internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
+	@SyncBoth internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
 	@SaveField @SyncBoth
 	internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
@@ -464,6 +466,17 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	@RPCMethod
+	fun preparePlacement(sender: RPCSender, revision: Int) {
+		val player = sender.asPlayer() ?: return
+		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
+		placementTiers.clear()
+		placementTiers.putAll(tierChoices)
+		placementHatches.clear()
+		placementHatches.putAll(hatches)
+		saveToStack()
+	}
+
+	@RPCMethod
 	fun execute(sender: RPCSender, fingerprint: Long) {
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
@@ -499,6 +512,11 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 		val definition = bound.definition
 		initialize(definition)
+		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
+		if (placementHatches.isNotEmpty()) {
+			hatches.clear()
+			hatches.putAll(placementHatches)
+		}
 		boundSources = sources(player, wireless)
 		val liveRequest = request(definition)
 		val livePlan = BatchPlanner().resolveBatch(bound, player, liveRequest)

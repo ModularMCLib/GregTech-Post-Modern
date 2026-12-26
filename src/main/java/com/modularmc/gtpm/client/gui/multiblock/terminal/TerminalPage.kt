@@ -165,6 +165,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
 		val client = Minecraft.getInstance()
 		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine ?: return
+		state.rpcToServer("preparePlacement", state.settingsRevision)
 		MultiblockInWorldPreviewRenderer.beginPlacement(checkNotNull(review).plan, controller.blockPos, controller.frontFacing, controller.upwardsFacing)
 		client.screen?.onClose()
 	}
