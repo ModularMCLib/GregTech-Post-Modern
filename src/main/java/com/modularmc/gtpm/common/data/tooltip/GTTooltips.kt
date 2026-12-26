@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.data.tooltip
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.GTValues
 import com.modularmc.gtpm.api.capability.recipe.IO
 import com.modularmc.gtpm.api.machine.MachineTooltip
@@ -43,10 +44,7 @@ import com.modularmc.gtpm.utils.FormattingUtil
 
 import com.modularmc.mmclutils.utils.NumberUtils
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.TranslationKey
 
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -56,57 +54,6 @@ import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.SimpleFluidContent
 
 /** Tooltip definitions shared by item, block, and machine registrations. */
-@TransVariants(
-	keyPrefix = "gtpm.machine",
-	value = [
-		Variant(
-			id = "locked_safe.malfunctioning",
-			source = "§cMalfunctioning!",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§c故障中！")],
-		), Variant(
-			id = "locked_safe.requirements",
-			source = "§7Replacements required:",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7需要更换以下部件：")],
-		), Variant(
-			id = "workbench.tooltip.0",
-			source = "Better than Forestry",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "比林业的好")],
-		), Variant(
-			id = "workbench.tooltip.1",
-			source = "Has Item Storage, Tool Storage, pulls from adjacent Inventories, and saves Recipes.",
-			translations = [
-				Translation(
-					locale = MinecraftLocale.ZH_CN,
-					text = "具有物品存储、工具存储、从相邻的存储容器中读取物品和保存配方功能。",
-				),
-			],
-		), Variant(
-			id = "workbench.tab.workbench",
-			source = "Crafting",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "合成")],
-		), Variant(
-			id = "workbench.tab.item_list",
-			source = "Storage",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "存储空间")],
-		), Variant(
-			id = "workbench.tab.crafting",
-			source = "Crafting",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "合成")],
-		), Variant(
-			id = "workbench.tab.container",
-			source = "Container",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "存储")],
-		), Variant(
-			id = "workbench.storage_note.0",
-			source = "(Available items from connected",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "（相邻的物品容器中")],
-		), Variant(
-			id = "workbench.storage_note.1",
-			source = "inventories usable for crafting)",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可参与合成的物品）")],
-		),
-	],
-)
 object GTTooltips {
 	// Blocks
 
@@ -191,14 +138,14 @@ object GTTooltips {
 			.line(TipRole.STAT, Component.translatable("$UNIVERSAL_TOOLTIP_PREFIX.produces_fluid", 16000 / 20))
 	}
 
-	@field:Trans(source = "Inhalation", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "吸入")])
-	private const val INHALATION_KEY = "gtpm.hazard_trigger.inhalation"
+	private val PROTECTION_DESCRIPTION_KEY = localizedKey("gtpm.hazard_trigger.protection.description", "Protects from:", "免受：")
+
+	private val INHALATION_KEY = localizedKey("gtpm.hazard_trigger.inhalation", "Inhalation", "吸入")
 
 	@JvmField
 	val FACE_MASK: TipSpec = protection(INHALATION_KEY)
 
-	@field:Trans(source = "Skin contact", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "皮肤接触")])
-	private const val SKIN_CONTACT_KEY = "gtpm.hazard_trigger.skin_contact"
+	private val SKIN_CONTACT_KEY = localizedKey("gtpm.hazard_trigger.skin_contact", "Skin contact", "皮肤接触")
 
 	@JvmField
 	val RUBBER_GLOVES: TipSpec = protection(SKIN_CONTACT_KEY)
@@ -243,9 +190,6 @@ object GTTooltips {
 
 	private fun voltageOut(voltage: Long, tier: Int): Component = Component.translatable("$UNIVERSAL_TOOLTIP_PREFIX.voltage_out", voltage, GTValues.VNF[tier])
 
-	@field:Trans(source = "Protects from:", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "免受：")])
-	private const val PROTECTION_DESCRIPTION_KEY = "gtpm.hazard_trigger.protection.description"
-
 	private fun protection(effect: String): TipSpec = TipSpec.builder()
 		.group(
 			Component.translatable(PROTECTION_DESCRIPTION_KEY),
@@ -255,127 +199,51 @@ object GTTooltips {
 
 	// Machines
 
-	@field:TransVariants(
-		keyPrefix = UNIVERSAL_TOOLTIP_PREFIX,
-		value = [
-			Variant(
-				id = "amperage_in",
-				source = "§eAmperage IN: §f%sA",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§e输入电流：§f%sA")],
-			), Variant(
-				id = "amperage_in_out",
-				source = "§eAmperage IN/OUT: §f%sA",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§e输入/输出电流：§f%sA")],
-			), Variant(
-				id = "base_production_fluid",
-				source = "§eBase Production: §f%s mB/t",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§e基础产出速率：§f%s mB/t")],
-			), Variant(
-				id = "deprecated",
-				source = "§4§lWARNING:§r§4 DEPRECATED. WILL BE REMOVED IN A FUTURE VERSION.§r",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§4§l警告：§r§4已弃用。将在未来版本中移除。§r")],
-			), Variant(
-				id = "energy_storage_capacity",
-				source = "§cEnergy Capacity: §r%s EU",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§c能量缓存：§r%s EU")],
-			), Variant(
-				id = "fluid_storage_capacity",
-				source = "§9Fluid Capacity: §f%s mB",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§9流体容量：§f%s mB")],
-			), Variant(
-				id = "fluid_storage_capacity_mult",
-				source = "§9Fluid Capacity: §f%s §7Tanks, §f%s mB §7each",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§9流体容量：§r共§f%s§7个流体槽，每个§f%s mB§7")],
-			), Variant(
-				id = "fluid_stored",
-				source = "§2Fluid Stored: §f%s, %s mB",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§2内部流体：%2\$s mB§f%1\$s")],
-			), Variant(
-				id = "fluid_transfer_rate",
-				source = "§bTransfer Rate: §f%s mB/t",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§b传输速率：§f%s mB/t")],
-			), Variant(
-				id = "item_storage_capacity",
-				source = "§6Item Slots: §f%s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§6物品槽位数量：§f%s")],
-			), Variant(
-				id = "item_stored",
-				source = "§dItem Stored: §f%s, %s items",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§d内部物品：§f%2\$s个%1\$s")],
-			), Variant(
-				id = "item_transfer_rate",
-				source = "§bTransfer Rate: §f%s items/s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§b传输速率：§f%s物品/s")],
-			), Variant(
-				id = "item_transfer_rate_stacks",
-				source = "§bTransfer Rate: §f%s stacks/s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§b传输速率：§f%s组/s")],
-			), Variant(
-				id = "max_voltage_in",
-				source = "§aMax Voltage IN: §f%s (%s§f)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§a最大输入电压：§f%s（%s§f）")],
-			), Variant(
-				id = "max_voltage_in_out",
-				source = "§aMax Voltage IN/OUT: §f%s EU/t (%s§f)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§a最大输入/输出电压：§f%s EU/t（%s§f）")],
-			), Variant(
-				id = "max_voltage_out",
-				source = "§aMax Voltage OUT: §f%s (%s§f)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§a最大输出电压：§f%s（%s§f）")],
-			), Variant(
-				id = "parallel",
-				source = "§dMax Parallel: §f%s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§d最大并行：§f%s")],
-			), Variant(
-				id = "produces_fluid",
-				source = "§eProduces: §f%s mB/t",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§e产出速率：§f%s mB/t")],
-			), Variant(
-				id = "requires_redstone",
-				source = "§4Requires Redstone power",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§4需要红石信号")],
-			), Variant(
-				id = "uses_per_op",
-				source = "Uses §f%s EU/operation",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "每次工作时消耗§f%s EU§7")],
-			), Variant(
-				id = "uses_per_second",
-				source = "Uses §f%s EU/s §7while working",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "工作时消耗§f%s EU/s§7")],
-			), Variant(
-				id = "voltage_in",
-				source = "§aVoltage IN: §f%s EU/t (%s§f)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§a输入电压：§f%s EU/t（%s§f）")],
-			), Variant(
-				id = "voltage_in_out",
-				source = "§aVoltage IN/OUT: §f%s EU/t (%s§f)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§a输入/输出电压：§f%s EU/t（%s§f）")],
-			), Variant(
-				id = "voltage_out",
-				source = "§aVoltage OUT: §f%s EU/t (%s§f)",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§a输出电压：§f%s EU/t（%s§f）")],
-			), Variant(
-				id = "working_area",
-				source = "§bWorking Area: §f%sx%s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§b工作范围：§f%sx%s")],
-			), Variant(
-				id = "working_area_chunks",
-				source = "§bWorking Area: §f%sx%s Chunks",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§b工作范围：§f%sx%s 区块")],
-			), Variant(
-				id = "working_area_chunks_max",
-				source = "§bMax Working Area: §f%sx%s Chunks",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§b最大工作范围：§f%sx%s 区块")],
-			),
-		],
-	)
 	private const val UNIVERSAL_TOOLTIP_PREFIX = "gtpm.universal.tooltip"
 
-	@field:Trans(
-		source = "§fAccepts Exactly §6One §fEnergy Hatch.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§f只允许有且仅有§6一个§f能源仓。")],
+	init {
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.amperage_in", "§eAmperage IN: §f%sA", "§e输入电流：§f%sA")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.amperage_in_out", "§eAmperage IN/OUT: §f%sA", "§e输入/输出电流：§f%sA")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.base_production_fluid", "§eBase Production: §f%s mB/t", "§e基础产出速率：§f%s mB/t")
+		localizedKey(
+			"$UNIVERSAL_TOOLTIP_PREFIX.deprecated",
+			"§4§lWARNING:§r§4 DEPRECATED. WILL BE REMOVED IN A FUTURE VERSION.§r",
+			"§4§l警告：§r§4已弃用。将在未来版本中移除。§r",
+		)
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.energy_storage_capacity", "§cEnergy Capacity: §r%s EU", "§c能量缓存：§r%s EU")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.fluid_storage_capacity", "§9Fluid Capacity: §f%s mB", "§9流体容量：§f%s mB")
+		localizedKey(
+			"$UNIVERSAL_TOOLTIP_PREFIX.fluid_storage_capacity_mult",
+			"§9Fluid Capacity: §f%s §7Tanks, §f%s mB §7each",
+			"§9流体容量：§r共§f%s§7个流体槽，每个§f%s mB§7",
+		)
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.fluid_stored", "§2Fluid Stored: §f%s, %s mB", "§2内部流体：%2\$s mB§f%1\$s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.fluid_transfer_rate", "§bTransfer Rate: §f%s mB/t", "§b传输速率：§f%s mB/t")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_storage_capacity", "§6Item Slots: §f%s", "§6物品槽位数量：§f%s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_stored", "§dItem Stored: §f%s, %s items", "§d内部物品：§f%2\$s个%1\$s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_transfer_rate", "§bTransfer Rate: §f%s items/s", "§b传输速率：§f%s物品/s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_transfer_rate_stacks", "§bTransfer Rate: §f%s stacks/s", "§b传输速率：§f%s组/s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.max_voltage_in", "§aMax Voltage IN: §f%s (%s§f)", "§a最大输入电压：§f%s（%s§f）")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.max_voltage_in_out", "§aMax Voltage IN/OUT: §f%s EU/t (%s§f)", "§a最大输入/输出电压：§f%s EU/t（%s§f）")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.max_voltage_out", "§aMax Voltage OUT: §f%s (%s§f)", "§a最大输出电压：§f%s（%s§f）")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.parallel", "§dMax Parallel: §f%s", "§d最大并行：§f%s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.produces_fluid", "§eProduces: §f%s mB/t", "§e产出速率：§f%s mB/t")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.requires_redstone", "§4Requires Redstone power", "§4需要红石信号")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.uses_per_op", "Uses §f%s EU/operation", "每次工作时消耗§f%s EU§7")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.uses_per_second", "Uses §f%s EU/s §7while working", "工作时消耗§f%s EU/s§7")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.voltage_in", "§aVoltage IN: §f%s EU/t (%s§f)", "§a输入电压：§f%s EU/t（%s§f）")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.voltage_in_out", "§aVoltage IN/OUT: §f%s EU/t (%s§f)", "§a输入/输出电压：§f%s EU/t（%s§f）")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.voltage_out", "§aVoltage OUT: §f%s EU/t (%s§f)", "§a输出电压：§f%s EU/t（%s§f）")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.working_area", "§bWorking Area: §f%sx%s", "§b工作范围：§f%sx%s")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.working_area_chunks", "§bWorking Area: §f%sx%s Chunks", "§b工作范围：§f%sx%s 区块")
+		localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.working_area_chunks_max", "§bMax Working Area: §f%sx%s Chunks", "§b最大工作范围：§f%sx%s 区块")
+	}
+
+	private val EXACTLY_ONE_ENERGY_HATCH = localizedKey(
+		"gtpm.multiblock.exact_hatch_1.tooltip",
+		"§fAccepts Exactly §6One §fEnergy Hatch.",
+		"§f只允许有且仅有§6一个§f能源仓。",
 	)
-	private const val EXACTLY_ONE_ENERGY_HATCH = "gtpm.multiblock.exact_hatch_1.tooltip"
 
 	private val PIPELINE: TipSpec = REGISTRATE.tips("long_distance_pipeline") { tips, text ->
 		tips
@@ -411,29 +279,14 @@ object GTTooltips {
 	@JvmStatic
 	fun singleEnergyHatch(): Component = Component.translatable(EXACTLY_ONE_ENERGY_HATCH)
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.machine",
-		value = [
-			Variant(
-				id = "available_recipe_map_1.tooltip",
-				source = "Available Recipe Types: %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可用配方类型：%s")],
-			), Variant(
-				id = "available_recipe_map_2.tooltip",
-				source = "Available Recipe Types: %s, %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可用配方类型：%s，%s")],
-			), Variant(
-				id = "available_recipe_map_3.tooltip",
-				source = "Available Recipe Types: %s, %s, %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可用配方类型：%s，%s，%s")],
-			), Variant(
-				id = "available_recipe_map_4.tooltip",
-				source = "Available Recipe Types: %s, %s, %s, %s",
-				translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "可用配方类型：%s，%s，%s，%s")],
-			),
-		],
-	)
 	private const val AVAILABLE_RECIPES = "gtpm.machine.available_recipe_map_"
+
+	init {
+		localizedKey("${AVAILABLE_RECIPES}1.tooltip", "Available Recipe Types: %s", "可用配方类型：%s")
+		localizedKey("${AVAILABLE_RECIPES}2.tooltip", "Available Recipe Types: %s, %s", "可用配方类型：%s，%s")
+		localizedKey("${AVAILABLE_RECIPES}3.tooltip", "Available Recipe Types: %s, %s, %s", "可用配方类型：%s，%s，%s")
+		localizedKey("${AVAILABLE_RECIPES}4.tooltip", "Available Recipe Types: %s, %s, %s, %s", "可用配方类型：%s，%s，%s，%s")
+	}
 
 	@JvmStatic
 	fun recipeTypes(vararg names: Component): Component {
@@ -441,31 +294,29 @@ object GTTooltips {
 		return Component.translatable(AVAILABLE_RECIPES + names.size + ".tooltip", *names)
 	}
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.creative_tooltip",
-		value = [
-			Variant(id = "1", source = "§7You just need", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7你需要")]),
-			Variant(id = "2", source = " Creative Mode", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "创造模式")]),
-			Variant(id = "3", source = "§7 to use this", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7来使用它")]),
-		],
-	)
+	private val CREATIVE_MODE_PREFIX = localizedKey("gtpm.creative_tooltip.1", "§7You just need", "§7你需要")
+	private val CREATIVE_MODE_NAME = localizedKey("gtpm.creative_tooltip.2", " Creative Mode", "创造模式")
+	private val CREATIVE_MODE_SUFFIX = localizedKey("gtpm.creative_tooltip.3", "§7 to use this", "§7来使用它")
+
 	@JvmField
 	val CREATIVE_MODE: TipSpec = TipSpec.builder()
 		.dynamicLine(TipSlot.FEATURES, TipRole.REQUIREMENT) {
-			Component.translatable("gtpm.creative_tooltip.1")
-				.append(Component.translatable("gtpm.creative_tooltip.2").withStyle(TooltipHelper.RAINBOW_HSL_SLOW))
-				.append(Component.translatable("gtpm.creative_tooltip.3"))
+			Component.translatable(CREATIVE_MODE_PREFIX)
+				.append(Component.translatable(CREATIVE_MODE_NAME).withStyle(TooltipHelper.RAINBOW_HSL_SLOW))
+				.append(Component.translatable(CREATIVE_MODE_SUFFIX))
 		}
 		.build()
 
-	@field:Trans(
-		key = "gtpm.machine.world_accelerator.description",
-		source = "Tick accelerates nearby blocks in one of 2 modes: §fTile Entity§7 or §fRandom Tick§7. Use Screwdriver to change mode.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "以两种模式之一加速周围方块的更新刻：§f方块实体§r或§f随机刻§7。使用螺丝刀切换模式。")],
-	)
 	@JvmField
 	val WORLD_ACCELERATOR: TipSpec = TipSpec.builder()
-		.line(TipRole.FEATURE, Component.translatable("gtpm.machine.world_accelerator.description"))
+		.line(
+			TipRole.FEATURE,
+			localized(
+				"gtpm.machine.world_accelerator.description",
+				"Tick accelerates nearby blocks in one of 2 modes: §fTile Entity§7 or §fRandom Tick§7. Use Screwdriver to change mode.",
+				"以两种模式之一加速周围方块的更新刻：§f方块实体§r或§f随机刻§7。使用螺丝刀切换模式。",
+			),
+		)
 		.build()
 
 	// Multiblock parts
@@ -896,11 +747,11 @@ object GTTooltips {
 
 	// Storage
 
-	@field:Trans(
-		source = "§7Compact place to store all your fluids",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7小小身体，大大肚量")],
+	private val QUANTUM_TANK_TOOLTIP_KEY = localizedKey(
+		"gtpm.machine.quantum_tank.tooltip",
+		"§7Compact place to store all your fluids",
+		"§7小小身体，大大肚量",
 	)
-	private const val QUANTUM_TANK_TOOLTIP_KEY = "gtpm.machine.quantum_tank.tooltip"
 
 	@JvmStatic
 	fun tank(capacity: Long): TipSpec {
@@ -956,17 +807,9 @@ object GTTooltips {
 			.build()
 	}
 
-	@field:Trans(
-		source = "§7Better than Storage Drawers",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7比储物抽屉好")],
-	)
-	private const val QUANTUM_CHEST_TOOLTIP_KEY = "gtpm.machine.quantum_chest.tooltip"
+	private val QUANTUM_CHEST_TOOLTIP_KEY = localizedKey("gtpm.machine.quantum_chest.tooltip", "§7Better than Storage Drawers", "§7比储物抽屉好")
 
-	@field:Trans(
-		source = "§6Item Capacity: §f%s items",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§6物品容量：§f%s物品")],
-	)
-	private const val TOTAL_ITEM_STORAGE_KEY = "$UNIVERSAL_TOOLTIP_PREFIX.item_storage_total"
+	private val TOTAL_ITEM_STORAGE_KEY = localizedKey("$UNIVERSAL_TOOLTIP_PREFIX.item_storage_total", "§6Item Capacity: §f%s items", "§6物品容量：§f%s物品")
 
 	@JvmStatic
 	fun chest(capacity: Long): TipSpec = TipSpec.builder()
@@ -1049,58 +892,33 @@ object GTTooltips {
 			)
 	}
 
-	@field:Trans(
-		key = "gtpm.machine.fluid_drilling_rig.description",
-		source = "§7Drills fluids from veins under bedrock.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻取基岩之下的漫漫流体。")],
-	)
 	@JvmField
 	val FLUID_DRILLING_RIG: TipSpec = TipSpec.builder()
-		.line(TipRole.FEATURE, Component.translatable("gtpm.machine.fluid_drilling_rig.description"))
+		.line(TipRole.FEATURE, localized("gtpm.machine.fluid_drilling_rig.description", "§7Drills fluids from veins under bedrock.", "§7钻取基岩之下的漫漫流体。"))
 		.build()
 
-	@field:Trans(
-		key = "gtpm.machine.bedrock_ore_miner.description",
-		source = "§7Drills ores from veins under bedrock.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7钻掘基岩之下的叠叠矿石。")],
-	)
 	@JvmField
 	val BEDROCK_ORE_MINER: TipSpec = TipSpec.builder()
-		.line(TipRole.FEATURE, Component.translatable("gtpm.machine.bedrock_ore_miner.description"))
+		.line(TipRole.FEATURE, localized("gtpm.machine.bedrock_ore_miner.description", "§7Drills ores from veins under bedrock.", "§7钻掘基岩之下的叠叠矿石。"))
 		.build()
 
-	@field:Trans(
-		source = "The Fusion Reactor MK 1 is a large multiblock structure used for fusing elements into heavier ones. It can only use LuV, ZPM, and UV Energy Hatches. For every Hatch it has, its buffer increases by 10M EU, and has a maximum of 160M.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "核聚变反应堆MK-I是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用LuV，ZPM或UV等级的能源仓。每个能源仓可增加10MEU的能量缓存，最大能量缓存为160MEU。",
-			),
-		],
+	private val LUV_FUSION_REACTOR_DESCRIPTION = localizedKey(
+		"gtpm.multiblock.luv_fusion_reactor.description",
+		"The Fusion Reactor MK 1 is a large multiblock structure used for fusing elements into heavier ones. It can only use LuV, ZPM, and UV Energy Hatches. For every Hatch it has, its buffer increases by 10M EU, and has a maximum of 160M.",
+		"核聚变反应堆MK-I是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用LuV，ZPM或UV等级的能源仓。每个能源仓可增加10MEU的能量缓存，最大能量缓存为160MEU。",
 	)
-	private const val LUV_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.luv_fusion_reactor.description"
 
-	@field:Trans(
-		source = "The Fusion Reactor MK 2 is a large multiblock structure used for fusing elements into heavier ones. It can only use ZPM and UV Energy Hatches. For every Hatch it has, its buffer increases by 20M EU, and has a maximum of 320M.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "核聚变反应堆MK-II是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用ZPM或UV等级的能源仓。每个能源仓可增加20MEU的能量缓存，最大能量缓存为320MEU。",
-			),
-		],
+	private val ZPM_FUSION_REACTOR_DESCRIPTION = localizedKey(
+		"gtpm.multiblock.zpm_fusion_reactor.description",
+		"The Fusion Reactor MK 2 is a large multiblock structure used for fusing elements into heavier ones. It can only use ZPM and UV Energy Hatches. For every Hatch it has, its buffer increases by 20M EU, and has a maximum of 320M.",
+		"核聚变反应堆MK-II是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用ZPM或UV等级的能源仓。每个能源仓可增加20MEU的能量缓存，最大能量缓存为320MEU。",
 	)
-	private const val ZPM_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.zpm_fusion_reactor.description"
 
-	@field:Trans(
-		source = "The Fusion Reactor MK 3 is a large multiblock structure used for fusing elements into heavier ones. It can only use UV Energy Hatches. For every Hatch it has, its buffer increases by 40M EU, and has a maximum of 640M.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "核聚变反应堆MK-III是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用UV等级的能源仓。每个能源仓可增加40MEU的能量缓存，最大能量缓存为640MEU。",
-			),
-		],
+	private val UV_FUSION_REACTOR_DESCRIPTION = localizedKey(
+		"gtpm.multiblock.uv_fusion_reactor.description",
+		"The Fusion Reactor MK 3 is a large multiblock structure used for fusing elements into heavier ones. It can only use UV Energy Hatches. For every Hatch it has, its buffer increases by 40M EU, and has a maximum of 640M.",
+		"核聚变反应堆MK-III是台大型多方块结构，用于融合元素形成更重的元素。它仅可使用UV等级的能源仓。每个能源仓可增加40MEU的能量缓存，最大能量缓存为640MEU。",
 	)
-	private const val UV_FUSION_REACTOR_DESCRIPTION: String = "gtpm.multiblock.uv_fusion_reactor.description"
 
 	@JvmStatic
 	fun fusionReactor(tier: Int): TipSpec {
@@ -1113,41 +931,25 @@ object GTTooltips {
 		return TipSpec.builder().line(TipRole.FEATURE, Component.translatable(description)).build()
 	}
 
-	@field:Trans(
-		source = "Digging Ore instead of You",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "替你挖矿")],
-	)
-	private const val LARGE_MINER_EV: String = "gtpm.machine.large_miner.ev.tooltip"
+	private val LARGE_MINER_EV = localizedKey("gtpm.machine.large_miner.ev.tooltip", "Digging Ore instead of You", "替你挖矿")
 
-	@field:Trans(
-		source = "Biome Excavator",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "挖掉整个生物群系")],
-	)
-	private const val LARGE_MINER_IV: String = "gtpm.machine.large_miner.iv.tooltip"
+	private val LARGE_MINER_IV = localizedKey("gtpm.machine.large_miner.iv.tooltip", "Biome Excavator", "挖掉整个生物群系")
 
-	@field:Trans(
-		source = "Terrestrial Harvester",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "掀翻整片大陆")],
-	)
-	private const val LARGE_MINER_LUV: String = "gtpm.machine.large_miner.luv.tooltip"
+	private val LARGE_MINER_LUV = localizedKey("gtpm.machine.large_miner.luv.tooltip", "Terrestrial Harvester", "掀翻整片大陆")
 
-	@field:Trans(
-		source = "A multiblock mining machine that covers a large area and produces huge quantity of ore.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "一种占地面积大、产矿量大的多方块采矿机。")],
+	private val LARGE_MINER_DESCRIPTION = localizedKey(
+		"gtpm.machine.miner.multi.description",
+		"A multiblock mining machine that covers a large area and produces huge quantity of ore.",
+		"一种占地面积大、产矿量大的多方块采矿机。",
 	)
-	private const val LARGE_MINER_DESCRIPTION = "gtpm.machine.miner.multi.description"
 
-	@field:Trans(
-		source = "Has Silk Touch and Chunk Aligned Modes.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "具有精准采集和区块对齐模式。")],
-	)
-	private const val LARGE_MINER_MODES = "gtpm.machine.miner.multi.modes"
+	private val LARGE_MINER_MODES = localizedKey("gtpm.machine.miner.multi.modes", "Has Silk Touch and Chunk Aligned Modes.", "具有精准采集和区块对齐模式。")
 
-	@field:Trans(
-		source = "Produces §f3x§7 more crushed ore than a §fMacerator§7.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "它能产出§f三倍§7于§f研磨机§7的粉碎矿石。")],
+	private val LARGE_MINER_PRODUCTION = localizedKey(
+		"gtpm.machine.miner.multi.production",
+		"Produces §f3x§7 more crushed ore than a §fMacerator§7.",
+		"它能产出§f三倍§7于§f研磨机§7的粉碎矿石。",
 	)
-	private const val LARGE_MINER_PRODUCTION = "gtpm.machine.miner.multi.production"
 
 	@JvmStatic
 	fun largeMiner(tier: Int): TipSpec {
@@ -1520,824 +1322,281 @@ object GTTooltips {
 
 	// Machine descriptions
 
-	@field:Trans(
-		source = "§7An early way to get Steam Power",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7获取蒸汽能源的早期手段")],
-	)
-	private const val LP_STEAM_SOLID_BOILER: String = "gtpm.machine.lp_steam_solid_boiler.tooltip"
-
-	@field:Trans(
-		source = "§7Faster than the Small Steam Solid Fuel Boiler",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7比小型固体燃料锅炉更快")],
-	)
-	private const val HP_STEAM_SOLID_BOILER: String = "gtpm.machine.hp_steam_solid_boiler.tooltip"
-
-	@field:Trans(
-		source = "§7Steam Power by Sun",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7来自太阳的蒸汽能源")],
-	)
-	private const val LP_STEAM_SOLAR_BOILER: String = "gtpm.machine.lp_steam_solar_boiler.tooltip"
-
-	@field:Trans(
-		source = "§7Steam Power by Sun",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7来自太阳的蒸汽能源")],
-	)
-	private const val HP_STEAM_SOLAR_BOILER: String = "gtpm.machine.hp_steam_solar_boiler.tooltip"
-
-	@field:Trans(
-		source = "§7A Boiler running off Liquids",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7消耗液体的锅炉")],
-	)
-	private const val LP_STEAM_LIQUID_BOILER: String = "gtpm.machine.lp_steam_liquid_boiler.tooltip"
-
-	@field:Trans(
-		source = "§7Faster than Small Steam Liquid Boiler",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7比小型液体燃料锅炉更快")],
-	)
-	private const val HP_STEAM_LIQUID_BOILER: String = "gtpm.machine.hp_steam_liquid_boiler.tooltip"
-
-	@field:Trans(
-		source = "§7Extracting your first Rubber",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7提取你的第一块橡胶")],
-	)
-	private const val LP_STEAM_EXTRACTOR: String = "gtpm.machine.lp_steam_extractor.tooltip"
-
-	@field:Trans(
-		source = "§7Extracting your first Rubber",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7提取你的第一块橡胶")],
-	)
-	private const val HP_STEAM_EXTRACTOR: String = "gtpm.machine.hp_steam_extractor.tooltip"
-
-	@field:Trans(
-		source = "§7Macerating your Ores without Byproducts",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7粉碎你的矿石，但没有副产物")],
-	)
-	private const val LP_STEAM_MACERATOR: String = "gtpm.machine.lp_steam_macerator.tooltip"
-
-	@field:Trans(
-		source = "§7Macerating your Ores without Byproducts",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7粉碎你的矿石，但没有副产物")],
-	)
-	private const val HP_STEAM_MACERATOR: String = "gtpm.machine.hp_steam_macerator.tooltip"
-
-	@field:Trans(
-		source = "§7Compressing Items",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7压缩物品")],
-	)
-	private const val LP_STEAM_COMPRESSOR: String = "gtpm.machine.lp_steam_compressor.tooltip"
-
-	@field:Trans(
-		source = "§7Compressing Items",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7压缩物品")],
-	)
-	private const val HP_STEAM_COMPRESSOR: String = "gtpm.machine.hp_steam_compressor.tooltip"
-
-	@field:Trans(source = "§7Forge Hammer", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7锻造锤")])
-	private const val LP_STEAM_FORGE_HAMMER: String = "gtpm.machine.lp_steam_forge_hammer.tooltip"
-
-	@field:Trans(source = "§7Forge Hammer", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7锻造锤")])
-	private const val HP_STEAM_FORGE_HAMMER: String = "gtpm.machine.hp_steam_forge_hammer.tooltip"
-
-	@field:Trans(
-		source = "§7Smelting things with compressed Steam",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7利用蒸汽冶炼物品")],
-	)
-	private const val LP_STEAM_FURNACE: String = "gtpm.machine.lp_steam_furnace.tooltip"
-
-	@field:Trans(
-		source = "§7Smelting things with compressed Steam",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7利用蒸汽冶炼物品")],
-	)
-	private const val HP_STEAM_FURNACE: String = "gtpm.machine.hp_steam_furnace.tooltip"
-
-	@field:Trans(
-		source = "§7Combination Smelter",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7融合冶炼炉")],
-	)
-	private const val LP_STEAM_ALLOY_SMELTER: String = "gtpm.machine.lp_steam_alloy_smelter.tooltip"
-
-	@field:Trans(
-		source = "§7Combination Smelter",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7融合冶炼炉")],
-	)
-	private const val HP_STEAM_ALLOY_SMELTER: String = "gtpm.machine.hp_steam_alloy_smelter.tooltip"
-
-	@field:Trans(
-		source = "§7Place Water and Lava horizontally adjacent",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7在水平相邻处放置熔岩和水")],
-	)
-	private const val LP_STEAM_ROCK_CRUSHER: String = "gtpm.machine.lp_steam_rock_crusher.tooltip"
-
-	@field:Trans(
-		source = "§7Place Water and Lava horizontally adjacent",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7在水平相邻处放置熔岩和水")],
-	)
-	private const val HP_STEAM_ROCK_CRUSHER: String = "gtpm.machine.hp_steam_rock_crusher.tooltip"
-
-	@field:Trans(
-		source = "§7Mines ores below the Miner!",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7只挖掘机器下方的矿石！")],
-	)
-	private const val STEAM_MINER: String = "gtpm.machine.steam_miner.tooltip"
-
-	@field:Trans(
-		source = "§7Requires flammable Liquids",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7需要液体燃料")],
-	)
-	private const val COMBUSTION_GENERATOR: String = "gtpm.machine.combustion_generator.tooltip"
-
-	@field:Trans(
-		source = "§7Converts Steam into EU",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7将蒸汽转化为 EU")],
-	)
-	private const val STEAM_TURBINE: String = "gtpm.machine.steam_turbine.tooltip"
-
-	@field:Trans(
-		source = "§7Requires flammable Gases",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7需要气体燃料")],
-	)
-	private const val GAS_TURBINE: String = "gtpm.machine.gas_turbine.tooltip"
-
-	@field:Trans(
-		source = "Hit with a Soft Mallet to change Amperage flow.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "用软锤右击以改变电流。")],
-	)
-	private const val DIODE_TOOLTIP_TOOL_USAGE: String = "gtpm.machine.diode.tooltip_tool_usage"
-
-	@field:Trans(
-		source = "§f%d §7ticks per Bucket",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "每桶§f%d§7tick")],
-	)
-	private const val PUMP_TOOLTIP_BUCKETS: String = "gtpm.machine.pump.tooltip_buckets"
-
-	@field:Trans(
-		source = "Just for filling space",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "只是为了填充空间")],
-	)
-	private const val HPCA_EMPTY_COMPONENT: String = "gtpm.machine.hpca.empty_component.tooltip"
-
-	@field:Trans(
-		source = "Free cooling! Is anything free?",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "免费冷却！有免费的吗？")],
-	)
-	private const val HPCA_HEAT_SINK_COMPONENT: String = "gtpm.machine.hpca.heat_sink_component.tooltip"
-
-	@field:Trans(
-		source = "Less free, more effective cooling",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不再免费，但效果更好")],
-	)
-	private const val HPCA_ACTIVE_COOLER_COMPONENT: String = "gtpm.machine.hpca.active_cooler_component.tooltip"
-
-	@field:Trans(
-		source = "Baby's first computation",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "宝宝的第一次计算")],
-	)
-	private const val HPCA_COMPUTATION_COMPONENT: String = "gtpm.machine.hpca.computation_component.tooltip"
-
-	@field:Trans(
-		source = "Computation big leagues",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "计算大联盟")],
-	)
-	private const val HPCA_ADVANCED_COMPUTATION_COMPONENT: String = "gtpm.machine.hpca.advanced_computation_component.tooltip"
-
-	@field:Trans(
-		source = "So that's where the \"Array\" in HPCA comes from",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "这就是高性能计算阵列中“阵列”一词的来源")],
-	)
-	private const val HPCA_BRIDGE_COMPONENT: String = "gtpm.machine.hpca.bridge_component.tooltip"
-
-	@field:Trans(
-		source = "Free recyclable materials",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "免费的可回收材料")],
-	)
-	private const val HPCA_COMPUTATION_COMPONENT_DAMAGED: String = "gtpm.machine.hpca.computation_component.damaged.tooltip"
-
-	@field:Trans(
-		source = "It only cost an arm and a leg",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "只花了一只胳膊和一条腿")],
-	)
-	private const val HPCA_ADVANCED_COMPUTATION_COMPONENT_DAMAGED: String =
-		"gtpm.machine.hpca.advanced_computation_component.damaged.tooltip"
-
-	@field:Trans(
-		source = "Converts logs into Brittle Charcoal in a 9x4x9 area beneath it.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "将下方最大9x4x9区域内的原木烧制成脆木炭块。")],
-	)
-	private const val CHARCOAL_PILE_DESCRIPTION_0: String = "gtpm.multiblock.charcoal_pile.description.0"
-
-	@field:Trans(source = "", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "")])
-	private const val CHARCOAL_PILE_DESCRIPTION_1: String = "gtpm.multiblock.charcoal_pile.description.1"
-
-	@field:Trans(
-		source = "The floor of the pit must be made from bricks, and any ground-related block can be used for the walls and roof. No air can be inside the pit.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "木炭堆底部必须由砖块构成，壁面和顶面则可选用泥土、沙子等任何土地类方块。堆内必须填满，不可存在空气。",
-			),
-		],
-	)
-	private const val CHARCOAL_PILE_DESCRIPTION_2: String = "gtpm.multiblock.charcoal_pile.description.2"
-
-	@field:Trans(source = "", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "")])
-	private const val CHARCOAL_PILE_DESCRIPTION_3: String = "gtpm.multiblock.charcoal_pile.description.3"
-
-	@field:Trans(
-		source = "Larger pits take more time to process logs, but are more efficient.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "木炭堆的尺寸越大，所需的处理时间就越长，但效率更高。",
-			),
-		],
-	)
-	private const val CHARCOAL_PILE_DESCRIPTION_4: String = "gtpm.multiblock.charcoal_pile.description.4"
-
-	@field:Trans(
-		source = "This is a machine that monitors machines proxied by the Digital Interface Cover. You can easily monitor the Fluids, Items, Energy, and States of machines proxied in Energy Network.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "这台机器可以监控由数字接口覆盖板代理的机器。您可以方便地监视能源网络中代理的机器的流体、物品、能量和状态。",
-			),
-		],
-	)
-	private const val CENTRAL_MONITOR_0: String = "gtpm.multiblock.central_monitor.tooltip.0"
-
-	@field:Trans(
-		source = "You can build the central monitor screen from 3X2 to %dX%d (width X height).",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "监控器屏幕的搭建尺寸为3x2到%dx%d （宽x高）。")],
-	)
-	private const val CENTRAL_MONITOR_1: String = "gtpm.multiblock.central_monitor.tooltip.1"
-
-	@field:Trans(
-		source = "The default height is 3. You can adjust the screen height in the GUI before the structure is formed.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "默认高度为3，在结构形成之前，您可以在GUI中调整屏幕高度。",
-			),
-		],
-	)
-	private const val CENTRAL_MONITOR_2: String = "gtpm.multiblock.central_monitor.tooltip.2"
-
-	@field:Trans(
-		source = "Energy consumption: %d EU/s for each screen.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "能源消耗：每块屏幕%d EU/s。")],
-	)
-	private const val CENTRAL_MONITOR_3: String = "gtpm.multiblock.central_monitor.tooltip.3"
-
-	@field:Trans(
-		source = "The GUI can be opened with a right-click of a screwdriver.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "用螺丝刀右击即可打开GUI。")],
-	)
-	private const val MONITOR_SCREEN_0: String = "gtpm.multiblock.monitor_screen.tooltip.0"
-
-	@field:Trans(
-		source = "The proxy mode of Digital Interface Cover can delegate machines' capabilities and GUI. (Yes, you can connect pipes directly on the screen.)",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "数字接口覆盖板的代理模式可托管机器的功能与界面（是的，你可以在屏幕上直接连接管道）。",
-			),
-		],
-	)
-	private const val MONITOR_SCREEN_1: String = "gtpm.multiblock.monitor_screen.tooltip.1"
-
-	@field:Trans(
-		source = "The screen also supports plugins.",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "该屏幕也支持插件。")],
-	)
-	private const val MONITOR_SCREEN_2: String = "gtpm.multiblock.monitor_screen.tooltip.2"
-
-	@field:Trans(
-		source = "A Multiblock Macerator at the Steam Age. Requires at least 14 Bronze Casings to form. Cannot use normal Input/Output busses, nor Fluid Hatches other than the Steam Hatch.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "蒸汽时代的多方块研磨机。需要至少14块青铜机械方块成型。仅可使用输入/输出总线（蒸汽），并且只能用蒸汽仓供给蒸汽。",
-			),
-		],
-	)
-	private const val STEAM_GRINDER_DESCRIPTION: String = "gtpm.multiblock.steam_grinder.description"
-
-	@field:Trans(
-		source = "A Multi Smelter at the Steam Age. Requires at least 6 Bronze Casings to form. Cannot use normal Input/Output busses, nor Fluid Hatches other than the Steam Hatch. Steam Hatch must be on the bottom layer, no more than one.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "蒸汽时代的多方块熔炉。需要至少6块青铜机械方块成型。仅可使用输入/输出总线（蒸汽），并且只能用蒸汽仓供给蒸汽。蒸汽仓必须放置于结构底层，数量至多为一个。",
-			),
-		],
-	)
-	private const val STEAM_OVEN_DESCRIPTION: String = "gtpm.multiblock.steam_oven.description"
-
-	@field:Trans(
-		source = "The Primitive Blast Furnace (PBF) is a multiblock structure used for cooking steel in the early game. Although not very fast, it will provide you with steel for your first setups.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "土高炉是一种在游戏前期用来生产钢的多方块结构。尽管它不是很快，却能为你的发展提供钢材。",
-			),
-		],
-	)
-	private const val PRIMITIVE_BLAST_FURNACE_BRONZE_DESCRIPTION: String =
-		"gtpm.multiblock.primitive_blast_furnace.bronze.description"
-
-	@field:Trans(
-		source = "The Coke Oven is a multiblock structure used for getting coke and creosote in the early game. It doesn't require fuel and has an internal tank of 32 buckets for creosote. Its inventory can be accessed via its Coke Oven Hatch.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "焦炉是一种多方块结构，用于在早期生产焦煤和杂酚油，无需燃料即可工作，内部至多可容纳 32 桶杂酚油。其存储可通过焦炉仓进行访问。",
-			),
-		],
-	)
-	private const val COKE_OVEN_DESCRIPTION: String = "gtpm.multiblock.coke_oven.description"
-
-	@field:Trans(
-		source = "The Vacuum Freezer is a multiblock structure mainly used for freezing Hot Ingots into regular Ingots. However, it can also freeze other substances, such as Water.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "真空冷冻机是一种多方块结构，主要用于将热锭冷却为成品锭。此外，它还可以冻结水等其他物质。",
-			),
-		],
-	)
-	private const val VACUUM_FREEZER_DESCRIPTION: String = "gtpm.multiblock.vacuum_freezer.description"
-
-	@field:Trans(
-		source = "The Implosion Compressor is a multiblock structure that uses explosives to turn gem dusts into their corresponding gems.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "聚爆压缩机是一种多方块结构，能够借助炸药将宝石粉转化为相应的宝石。",
-			),
-		],
-	)
-	private const val IMPLOSION_COMPRESSOR_DESCRIPTION: String = "gtpm.multiblock.implosion_compressor.description"
-
-	@field:Trans(
-		source = "The Pyrolyse Oven is a multiblock structure used for turning Logs into Charcoal and Creosote Oil, or Ash and Heavy Oil.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "热解炉是一种用于将原木处理为木炭、杂酚油、灰烬或重油的多方块结构。",
-			),
-		],
-	)
-	private const val PYROLYSE_OVEN_DESCRIPTION: String = "gtpm.multiblock.pyrolyse_oven.description"
-
-	@field:Trans(
-		source = "The Oil Cracking Unit is a multiblock structure used for turning Light and Heavy Fuel into their Cracked variants.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "裂化机是一种用于将轻燃油和重燃油裂化为相应裂化物的多方块结构。",
-			),
-		],
-	)
-	private const val CRACKER_DESCRIPTION: String = "gtpm.multiblock.cracker.description"
-
-	@field:Trans(
-		source = "The Large Combustion Engine is a multiblock structure that acts as a Combustion Generator for EV power.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "大型内燃引擎是一种产出§5EV§r能量的多方块结构，工作方式与内燃发电机类似。",
-			),
-		],
-	)
-	private const val LARGE_COMBUSTION_ENGINE_DESCRIPTION: String = "gtpm.multiblock.large_combustion_engine.description"
-
-	@field:Trans(
-		source = "The Extreme Combustion Engine is a multiblock structure that acts as a Combustion Generator for IV power.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "极限内燃引擎是一种产出§9IV§r能量的多方块结构，工作方式与内燃发电机类似。",
-			),
-		],
-	)
-	private const val EXTREME_COMBUSTION_ENGINE_DESCRIPTION: String = "gtpm.multiblock.extreme_combustion_engine.description"
-
-	@field:Trans(
-		source = "The Distillation Tower is a multiblock structure used for distilling the various types of Oil and some of their byproducts. Each layer must have exactly one output hatch, starting from the second one. The bottom layer can output items and insert fluids in any position.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "蒸馏塔是一种用于蒸馏不同石油及其副产品的多方块结构。",
-			),
-		],
-	)
-	private const val DISTILLATION_TOWER_DESCRIPTION: String = "gtpm.multiblock.distillation_tower.description"
-
-	@field:Trans(
-		source = "The Electric Blast Furnace (EBF) is a multiblock structure used for smelting alloys, cooking metals and refining ores. It is required for obtaining high-tier alloys and metals, such as aluminium, stainless steel, titanium, and naquadah alloy.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "电力高炉是一种用来熔炼合金、熔化金属或冶炼矿石的多方块结构。也可用于获取高级的合金和金属，例如铝、不锈钢、钛或硅岩合金。",
-			),
-		],
-	)
-	private const val ELECTRIC_BLAST_FURNACE_DESCRIPTION: String = "gtpm.multiblock.electric_blast_furnace.description"
-
-	@field:Trans(
-		source = "The Multi Smelter is a multiblock structure used for smelting massive amounts of items at once. Different tiers of coils provide a speed boost and energy efficiency gain. 32 is the base value of items smelted per operation, and can be multiplied by using higher level coils.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "工业熔炉是一种用于一次性烧制大量物品的多方块结构。不同级别的线圈会提供速度增幅和能量效率增幅。每次运作的基础烧制数量为32，且可以使用高等级的线圈增加烧制数量。",
-			),
-		],
-	)
-	private const val MULTI_FURNACE_DESCRIPTION: String = "gtpm.multiblock.multi_furnace.description"
-
-	@field:Trans(
-		source = "Large Boilers are multiblocks that generate steam from an energy source and water. Said energy source is either any Solid Fuel with a Burn Time, or a Diesel/Semi-Fluid Fuel. Can be throttled back in increments of 5%% to reduce Steam output and Fuel consumption.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "大型锅炉是种用水和能量源生产蒸汽的多方块结构。这里说的“能量源”通常是指任何可以烧的固体燃料，或者柴油/半流质燃料。能够以每次5%%的幅度节流来减少蒸汽产出和燃料消耗。",
-			),
-		],
-	)
-	private const val LARGE_BOILER_DESCRIPTION: String = "gtpm.multiblock.large_boiler.description"
-
-	@field:Trans(
-		source = "Large Turbines are multiblocks that generate power from steam, gases, and plasma by having them spin the turbine's rotor. Energy output is based on rotor efficiency and current speed of turbine. Gearbox casings are used in the center of the structure.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "大型涡轮是一种使用蒸汽、燃气或等离子体转动涡轮转子来发电的多方块结构。转子效率和转子转速影响能量的输出。",
-			),
-		],
-	)
-	private const val LARGE_TURBINE_DESCRIPTION: String = "gtpm.multiblock.large_turbine.description"
-
-	@field:Trans(
-		source = "The Assembly Line is a large multiblock structure consisting of 5 to 16 \"slices\". In theory, it's large Assembling Machine, used for creating advanced crafting components.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "装配线是由5到16“片”组成的大型多方块结构。理论上，它是一个大型组装机，用于生产高级元件。",
-			),
-		],
-	)
-	private const val ASSEMBLY_LINE_DESCRIPTION: String = "gtpm.multiblock.assembly_line.description"
-
-	@field:Trans(
-		source = "The Large Chemical Reactor performs chemical reactions at 100%% energy efficiency. Overclocks multiply both speed and energy by 4. The multiblock requires exactly 1 Cupronickel Coil Block, which must be placed adjacent to the PTFE Pipe casing located in the center.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "大型化学反应釜能够以 100%% 的能效进行化学反应。超频将使得处理速度与耗能提升 4 倍。该多方块结构需要在中心位置的聚四氟乙烯管道方块旁放置 1 个白铜线圈方块。",
-			),
-		],
-	)
-	private const val LARGE_CHEMICAL_REACTOR_DESCRIPTION: String = "gtpm.multiblock.large_chemical_reactor.description"
-
-	@field:Trans(
-		source = "The Primitive Water Pump is a pre-Steam Era multiblock that collects water once per second, depending on the Biome it is in. It can use a Pump, ULV, or LV Output Hatch, increasing the amount of water per tier. Follows the formula: Biome Coefficient * Hatch Multiplier.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "原始水泵是一台前蒸汽时代的多方块设施，每秒进行一次水资源收集，每秒的收集量取决于其所处的生物群系。水泵输出仓以及 §8ULV§r 和 §7LV§r 的输出仓均可用于该设施，输出仓的等级越高，水资源的产出量也越高。产出量遵循的公式为：生物群系系数 * 输出仓倍数。",
-			),
-		],
-	)
-	private const val PRIMITIVE_WATER_PUMP_DESCRIPTION: String = "gtpm.multiblock.primitive_water_pump.description"
-
-	@field:Trans(
-		source = "Biome Coefficient:",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "生物群系系数：")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_0: String = "gtpm.multiblock.primitive_water_pump.extra1.0"
-
-	@field:Trans(
-		source = "  Ocean, River: 1000 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  海洋，河流：1000 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_1: String = "gtpm.multiblock.primitive_water_pump.extra1.1"
-
-	@field:Trans(
-		source = "  Swamp: 800 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  沼泽：800 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_2: String = "gtpm.multiblock.primitive_water_pump.extra1.2"
-
-	@field:Trans(
-		source = "  Jungle: 350 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  丛林：350 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_3: String = "gtpm.multiblock.primitive_water_pump.extra1.3"
-
-	@field:Trans(
-		source = "  Snowy: 300 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  覆雪群系：300 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_4: String = "gtpm.multiblock.primitive_water_pump.extra1.4"
-
-	@field:Trans(
-		source = "  Plains, Forest: 250 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  平原，森林：250 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_5: String = "gtpm.multiblock.primitive_water_pump.extra1.5"
-
-	@field:Trans(
-		source = "  Taiga: 175 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  针叶林：175 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_6: String = "gtpm.multiblock.primitive_water_pump.extra1.6"
-
-	@field:Trans(
-		source = "  Beach: 170 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  沙滩：170 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_7: String = "gtpm.multiblock.primitive_water_pump.extra1.7"
-
-	@field:Trans(
-		source = "  Other: 100 mB/s",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  其他：100 mB/s")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA1_8: String = "gtpm.multiblock.primitive_water_pump.extra1.8"
-
-	@field:Trans(
-		source = "Hatch Multipliers:",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "输出乘数：")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA2_0: String = "gtpm.multiblock.primitive_water_pump.extra2.0"
-
-	@field:Trans(
-		source = "  Pump Hatch: 1x",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "  水泵仓：1x")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA2_1: String = "gtpm.multiblock.primitive_water_pump.extra2.1"
-
-	@field:Trans(
-		source = "  ULV Output Hatch: 2x",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§8ULV§r输出仓：2x")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA2_2: String = "gtpm.multiblock.primitive_water_pump.extra2.2"
-
-	@field:Trans(
-		source = "  LV Output Hatch: 4x",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7LV§r输出仓：4x")],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA2_3: String = "gtpm.multiblock.primitive_water_pump.extra2.3"
-
-	@field:Trans(source = "", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "")])
-	private const val PRIMITIVE_WATER_PUMP_EXTRA2_4: String = "gtpm.multiblock.primitive_water_pump.extra2.4"
-
-	@field:Trans(
-		source = "While raining in the Pump's Biome, the total water production will be increased by 50%%.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "当水泵所处的生物群系下雨时，总产水量将增加50%%。",
-			),
-		],
-	)
-	private const val PRIMITIVE_WATER_PUMP_EXTRA2_5: String = "gtpm.multiblock.primitive_water_pump.extra2.5"
-
-	@field:Trans(
-		source = "Endervoir at Home",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "末影接口蓄水库-家用款")],
-	)
-	private const val PRIMITIVE_WATER_PUMP: String = "gtpm.machine.primitive_water_pump.tooltip"
-
-	@field:Trans(
-		source = "Making your first Steel",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "为你带来第一块钢")],
-	)
-	private const val PRIMITIVE_BLAST_FURNACE_BRONZE: String = "gtpm.machine.primitive_blast_furnace.bronze.tooltip"
-
-	@field:Trans(
-		source = "Aluminium Ice Box",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "啊哈我的大冰箱！")],
-	)
-	private const val VACUUM_FREEZER: String = "gtpm.machine.vacuum_freezer.tooltip"
-
-	@field:Trans(
-		source = "The only Machine you want to go Boom",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "唯一一台你想要爆一爆的机器")],
-	)
-	private const val IMPLOSION_COMPRESSOR: String = "gtpm.machine.implosion_compressor.tooltip"
-
-	@field:Trans(source = "Electric Coke Oven", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "电力焦炉")])
-	private const val PYROLYSE_OVEN: String = "gtpm.machine.pyrolyse_oven.tooltip"
-
-	@field:Trans(source = "Fluid Refinery", translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "流体精炼厂")])
-	private const val DISTILLATION_TOWER: String = "gtpm.machine.distillation_tower.tooltip"
-
-	@field:Trans(
-		source = "Just like the Oven at Home",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "就像家里的烤箱一样")],
-	)
-	private const val MULTI_FURNACE: String = "gtpm.machine.multi_furnace.tooltip"
-
-	@field:Trans(
-		source = "Fuel Ignition Chamber",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "燃料点火室")],
-	)
-	private const val LARGE_COMBUSTION_ENGINE: String = "gtpm.machine.large_combustion_engine.tooltip"
-
-	@field:Trans(
-		source = "Extreme Chemical Energy Releaser",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "极限化学能释放者")],
-	)
-	private const val EXTREME_COMBUSTION_ENGINE: String = "gtpm.machine.extreme_combustion_engine.tooltip"
-
-	@field:Trans(
-		source = "Makes Oil useful",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "有它，石油才有用")],
-	)
-	private const val CRACKER: String = "gtpm.machine.cracker.tooltip"
-
-	@field:Trans(
-		source = "Do not put your Head in it",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "别把头伸进去")],
-	)
-	private const val LARGE_TURBINE_STEAM: String = "gtpm.machine.large_turbine.steam.tooltip"
-
-	@field:Trans(
-		source = "Not a Jet Engine",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "并不是喷气发动机")],
-	)
-	private const val LARGE_TURBINE_GAS: String = "gtpm.machine.large_turbine.gas.tooltip"
-
-	@field:Trans(
-		source = "Plasma Energy Siphon",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "等离子能量虹吸器")],
-	)
-	private const val LARGE_TURBINE_PLASMA: String = "gtpm.machine.large_turbine.plasma.tooltip"
-
-	@field:Trans(
-		source = "We need more Steam!",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "再多来点蒸汽！")],
-	)
-	private const val LARGE_BOILER_BRONZE: String = "gtpm.machine.large_boiler.bronze.tooltip"
-
-	@field:Trans(
-		source = "Charcoal Incinerator",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "木炭吞噬者")],
-	)
-	private const val LARGE_BOILER_STEEL: String = "gtpm.machine.large_boiler.steel.tooltip"
-
-	@field:Trans(
-		source = "Where's the Magic Super Fuel?",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "我超级魔法燃料呢？")],
-	)
-	private const val LARGE_BOILER_TITANIUM: String = "gtpm.machine.large_boiler.titanium.tooltip"
-
-	@field:Trans(
-		source = "How do you even fuel this thing?",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "你手上有几座煤矿也不够它吃的吧？")],
-	)
-	private const val LARGE_BOILER_TUNGSTENSTEEL: String = "gtpm.machine.large_boiler.tungstensteel.tooltip"
-
-	@field:Trans(
-		source = "Making better fuels for Steel and Power",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "为炼钢和发电提供更优质的燃料")],
-	)
-	private const val COKE_OVEN: String = "gtpm.machine.coke_oven.tooltip"
-
-	@field:Trans(
-		source = "Not a multiblock Assembling Machine!",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "真不是什么多方块组装机！")],
-	)
-	private const val ASSEMBLY_LINE: String = "gtpm.machine.assembly_line.tooltip"
-
-	@field:Trans(
-		source = "Atomic Alloy Smelter",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "原子级合金熔炼机")],
-	)
-	private const val FUSION_REACTOR_LUV: String = "gtpm.machine.fusion_reactor.luv.tooltip"
-
-	@field:Trans(
-		source = "A SUN DOWN ON EARTH",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "一 轮 红 日 落 大 地")],
-	)
-	private const val FUSION_REACTOR_ZPM: String = "gtpm.machine.fusion_reactor.zpm.tooltip"
-
-	@field:Trans(
-		source = "A WHITE DWARF DOWN ON YOUR BASE",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "化 作 白 矮 星 砸 向 你")],
-	)
-	private const val FUSION_REACTOR_UV: String = "gtpm.machine.fusion_reactor.uv.tooltip"
-
-	@field:Trans(
-		source = "Black Box Reactor",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "黑盒反应器")],
-	)
-	private const val LARGE_CHEMICAL_REACTOR: String = "gtpm.machine.large_chemical_reactor.tooltip"
-
-	@field:Trans(
-		source = "Not to be confused with Multi-Smelter",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不要与工业熔炉混淆")],
-	)
-	private const val STEAM_OVEN: String = "gtpm.machine.steam_oven.tooltip"
-
-	@field:Trans(
-		source = "A multiblock Macerator without the Byproducts",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "多方块研磨机，但是没有副产物")],
-	)
-	private const val STEAM_GRINDER: String = "gtpm.machine.steam_grinder.tooltip"
-
-	@field:Trans(
-		source = "But can it run Doom?",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "但它能运行《毁灭战士》吗？")],
-	)
-	private const val CENTRAL_MONITOR: String = "gtpm.machine.central_monitor.tooltip"
-
-	@field:Trans(
-		source = "When a few Machines just doesn't cut it",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "当几台机器无法解决问题时")],
-	)
-	private const val PROCESSING_ARRAY: String = "gtpm.machine.processing_array.tooltip"
-
-	@field:Trans(
-		source = "Parallelize the World",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "这个世界需要更多并行")],
-	)
-	private const val ADVANCED_PROCESSING_ARRAY: String = "gtpm.machine.advanced_processing_array.tooltip"
-
-	@field:Trans(
-		source = "Keeping those pesky particles out",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "将那些讨厌的灰尘拒之门外")],
-	)
-	private const val CLEANROOM: String = "gtpm.machine.cleanroom.tooltip"
-
-	@field:Trans(
-		source = "Underground fuel bakery",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "不烤面包烤燃料的地下面包房")],
-	)
-	private const val CHARCOAL_PILE: String = "gtpm.machine.charcoal_pile.tooltip"
-
-	@field:Trans(
-		source = "The Data Bank is a multiblock structure used for sharing Assembly Line Research Data between multiple Assembly Lines. Additionally, it enables Assembly Lines to read more complex research data on Data Modules.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "数据库是一个用于在多个装配线间分享研究数据的多方块结构。此外，它也能让装配线读取数据模块里更复杂的研究数据。",
-			),
-		],
-	)
-	private const val DATA_BANK_DESCRIPTION: String = "gtpm.multiblock.data_bank.description"
-
-	@field:Trans(
-		source = "The Research Station is a multiblock structure used for researching much more complex Assembly Line Research Data. " +
-			"Any Research requiring a Data Orb or Data Module must be scanned in the Research Station. " +
-			"Requires Compute Work Units (CWU/t) to research recipes, which is supplied by High Performance Computing Arrays (HPCAs).",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "研究站是个多方块结构，用于研究更复杂的装配线研究数据。任何需要数据球或数据模块的研究必须使用研究站而非扫描仪来扫描。研究站需要计算工作单位（CWU/t）来进行工作，这由高性能计算阵列（HPCA）提供。",
-			),
-		],
-	)
-	private const val RESEARCH_STATION_DESCRIPTION: String = "gtpm.multiblock.research_station.description"
-
-	@field:Trans(
-		source = "The Network Switch is a multiblock structure used for distributing Computation from many sources to many destinations. " +
-			"It can accept any number of Computation Data Reception or Transmission Hatches. " +
-			"It is necessary for Research Data which requires much higher Computation, as the Research Station can only accept one Computation Data Reception Hatch. " +
-			"HPCAs must have a Bridge Component for the Network Switch to be able to access their Computation.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "网络交换机是个多方块结构，可以接受任意数量的算力数据靶仓输入，并从任意数量的算力数据源仓输出。对于需要更高算力的研究数据配方，网络交换机的存在是必要的，这是因为研究站只接受一个算力数据靶仓。当与HPCA连接时，HPCA必须具有桥接组件才可以令网络交换机接收其算力。",
-			),
-		],
-	)
-	private const val NETWORK_SWITCH_DESCRIPTION: String = "gtpm.multiblock.network_switch.description"
-
-	@field:Trans(
-		source = "The High Performance Computing Array (HPCA) is a multiblock structure used for creating Compute Work Units (CWU/t) for more complex Assembly Line Research Data. " +
-			"The structure has a flexible 3x3 area which can be filled in any way with HPCA components. " +
-			"Different components can provide different amounts of Computation, Cooling, as well as Energy Cost, Coolant Cost, and Heat Production. " +
-			"When used with a Bridge Component, the HPCA can connect to Network Switches for combining and routing Computation from multiple sources to one or more destinations.",
-		translations = [
-			Translation(
-				locale = MinecraftLocale.ZH_CN,
-				text = "高性能计算阵列（HPCA）是个多方块结构，用于为更复杂的装配线研究数据提供计算工作单元（CWU/t）。该结构中有3×3的区域可以以任意方式填充HPCA组件，不同的组件提供不同数量的算力，冷却与能源成本，并且影响热量的产出与冷却液的消耗。当存在桥接组件时，HPCA可以连接入网络交换机，让不同来源的算力整合并输出到一个或多个目的地。",
-			),
-		],
-	)
-	private const val HPCA_DESCRIPTION: String = "gtpm.multiblock.hpca.description"
-
-	@field:Trans(
-		source = "Specialized Access Bus that only holds valid items",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "仅可容纳有效物品的特型访问总线")],
-	)
-	private const val MACHINE_HATCH: String = "gtpm.machine.machine_hatch.tooltip"
-
-	@field:Trans(
-		source = "§7Produces §f%d L §7of Steam with §f1 Coal",
-		translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7每块§1煤炭§7可以生产§f%dL§7的蒸汽")],
-	)
-	private const val LARGE_BOILER_RATE_TOOLTIP: String = "gtpm.multiblock.large_boiler.rate_tooltip"
+	init {
+		localizedKey("gtpm.machine.lp_steam_solid_boiler.tooltip", "§7An early way to get Steam Power", "§7获取蒸汽能源的早期手段")
+		localizedKey("gtpm.machine.hp_steam_solid_boiler.tooltip", "§7Faster than the Small Steam Solid Fuel Boiler", "§7比小型固体燃料锅炉更快")
+		localizedKey("gtpm.machine.lp_steam_solar_boiler.tooltip", "§7Steam Power by Sun", "§7来自太阳的蒸汽能源")
+		localizedKey("gtpm.machine.hp_steam_solar_boiler.tooltip", "§7Steam Power by Sun", "§7来自太阳的蒸汽能源")
+		localizedKey("gtpm.machine.lp_steam_liquid_boiler.tooltip", "§7A Boiler running off Liquids", "§7消耗液体的锅炉")
+		localizedKey("gtpm.machine.hp_steam_liquid_boiler.tooltip", "§7Faster than Small Steam Liquid Boiler", "§7比小型液体燃料锅炉更快")
+		localizedKey("gtpm.machine.lp_steam_extractor.tooltip", "§7Extracting your first Rubber", "§7提取你的第一块橡胶")
+		localizedKey("gtpm.machine.hp_steam_extractor.tooltip", "§7Extracting your first Rubber", "§7提取你的第一块橡胶")
+		localizedKey("gtpm.machine.lp_steam_macerator.tooltip", "§7Macerating your Ores without Byproducts", "§7粉碎你的矿石，但没有副产物")
+		localizedKey("gtpm.machine.hp_steam_macerator.tooltip", "§7Macerating your Ores without Byproducts", "§7粉碎你的矿石，但没有副产物")
+		localizedKey("gtpm.machine.lp_steam_compressor.tooltip", "§7Compressing Items", "§7压缩物品")
+		localizedKey("gtpm.machine.hp_steam_compressor.tooltip", "§7Compressing Items", "§7压缩物品")
+		localizedKey("gtpm.machine.lp_steam_forge_hammer.tooltip", "§7Forge Hammer", "§7锻造锤")
+		localizedKey("gtpm.machine.hp_steam_forge_hammer.tooltip", "§7Forge Hammer", "§7锻造锤")
+		localizedKey("gtpm.machine.lp_steam_furnace.tooltip", "§7Smelting things with compressed Steam", "§7利用蒸汽冶炼物品")
+		localizedKey("gtpm.machine.hp_steam_furnace.tooltip", "§7Smelting things with compressed Steam", "§7利用蒸汽冶炼物品")
+		localizedKey("gtpm.machine.lp_steam_alloy_smelter.tooltip", "§7Combination Smelter", "§7融合冶炼炉")
+		localizedKey("gtpm.machine.hp_steam_alloy_smelter.tooltip", "§7Combination Smelter", "§7融合冶炼炉")
+		localizedKey("gtpm.machine.lp_steam_rock_crusher.tooltip", "§7Place Water and Lava horizontally adjacent", "§7在水平相邻处放置熔岩和水")
+		localizedKey("gtpm.machine.hp_steam_rock_crusher.tooltip", "§7Place Water and Lava horizontally adjacent", "§7在水平相邻处放置熔岩和水")
+		localizedKey("gtpm.machine.steam_miner.tooltip", "§7Mines ores below the Miner!", "§7只挖掘机器下方的矿石！")
+		localizedKey("gtpm.machine.combustion_generator.tooltip", "§7Requires flammable Liquids", "§7需要液体燃料")
+		localizedKey("gtpm.machine.steam_turbine.tooltip", "§7Converts Steam into EU", "§7将蒸汽转化为 EU")
+		localizedKey("gtpm.machine.gas_turbine.tooltip", "§7Requires flammable Gases", "§7需要气体燃料")
+		localizedKey("gtpm.machine.diode.tooltip_tool_usage", "Hit with a Soft Mallet to change Amperage flow.", "用软锤右击以改变电流。")
+		localizedKey("gtpm.machine.pump.tooltip_buckets", "§f%d §7ticks per Bucket", "每桶§f%d§7tick")
+		localizedKey("gtpm.machine.hpca.empty_component.tooltip", "Just for filling space", "只是为了填充空间")
+		localizedKey("gtpm.machine.hpca.heat_sink_component.tooltip", "Free cooling! Is anything free?", "免费冷却！有免费的吗？")
+		localizedKey("gtpm.machine.hpca.active_cooler_component.tooltip", "Less free, more effective cooling", "不再免费，但效果更好")
+		localizedKey("gtpm.machine.hpca.computation_component.tooltip", "Baby's first computation", "宝宝的第一次计算")
+		localizedKey("gtpm.machine.hpca.advanced_computation_component.tooltip", "Computation big leagues", "计算大联盟")
+		localizedKey("gtpm.machine.hpca.bridge_component.tooltip", "So that's where the \"Array\" in HPCA comes from", "这就是高性能计算阵列中“阵列”一词的来源")
+		localizedKey("gtpm.machine.hpca.computation_component.damaged.tooltip", "Free recyclable materials", "免费的可回收材料")
+		localizedKey("gtpm.machine.hpca.advanced_computation_component.damaged.tooltip", "It only cost an arm and a leg", "只花了一只胳膊和一条腿")
+		localizedKey(
+			"gtpm.multiblock.charcoal_pile.description.0",
+			"Converts logs into Brittle Charcoal in a 9x4x9 area beneath it.",
+			"将下方最大9x4x9区域内的原木烧制成脆木炭块。",
+		)
+		localizedKey("gtpm.multiblock.charcoal_pile.description.1", "", "")
+		localizedKey(
+			"gtpm.multiblock.charcoal_pile.description.2",
+			"The floor of the pit must be made from bricks, and any ground-related block can be used for the walls and roof. No air can be inside the pit.",
+			"木炭堆底部必须由砖块构成，壁面和顶面则可选用泥土、沙子等任何土地类方块。堆内必须填满，不可存在空气。",
+		)
+		localizedKey("gtpm.multiblock.charcoal_pile.description.3", "", "")
+		localizedKey(
+			"gtpm.multiblock.charcoal_pile.description.4",
+			"Larger pits take more time to process logs, but are more efficient.",
+			"木炭堆的尺寸越大，所需的处理时间就越长，但效率更高。",
+		)
+		localizedKey(
+			"gtpm.multiblock.central_monitor.tooltip.0",
+			"This is a machine that monitors machines proxied by the Digital Interface Cover. You can easily monitor the Fluids, Items, Energy, and States of machines proxied in Energy Network.",
+			"这台机器可以监控由数字接口覆盖板代理的机器。您可以方便地监视能源网络中代理的机器的流体、物品、能量和状态。",
+		)
+		localizedKey(
+			"gtpm.multiblock.central_monitor.tooltip.1",
+			"You can build the central monitor screen from 3X2 to %dX%d (width X height).",
+			"监控器屏幕的搭建尺寸为3x2到%dx%d （宽x高）。",
+		)
+		localizedKey(
+			"gtpm.multiblock.central_monitor.tooltip.2",
+			"The default height is 3. You can adjust the screen height in the GUI before the structure is formed.",
+			"默认高度为3，在结构形成之前，您可以在GUI中调整屏幕高度。",
+		)
+		localizedKey("gtpm.multiblock.central_monitor.tooltip.3", "Energy consumption: %d EU/s for each screen.", "能源消耗：每块屏幕%d EU/s。")
+		localizedKey("gtpm.multiblock.monitor_screen.tooltip.0", "The GUI can be opened with a right-click of a screwdriver.", "用螺丝刀右击即可打开GUI。")
+		localizedKey(
+			"gtpm.multiblock.monitor_screen.tooltip.1",
+			"The proxy mode of Digital Interface Cover can delegate machines' capabilities and GUI. (Yes, you can connect pipes directly on the screen.)",
+			"数字接口覆盖板的代理模式可托管机器的功能与界面（是的，你可以在屏幕上直接连接管道）。",
+		)
+		localizedKey("gtpm.multiblock.monitor_screen.tooltip.2", "The screen also supports plugins.", "该屏幕也支持插件。")
+		localizedKey(
+			"gtpm.multiblock.steam_grinder.description",
+			"A Multiblock Macerator at the Steam Age. Requires at least 14 Bronze Casings to form. Cannot use normal Input/Output busses, nor Fluid Hatches other than the Steam Hatch.",
+			"蒸汽时代的多方块研磨机。需要至少14块青铜机械方块成型。仅可使用输入/输出总线（蒸汽），并且只能用蒸汽仓供给蒸汽。",
+		)
+		localizedKey(
+			"gtpm.multiblock.steam_oven.description",
+			"A Multi Smelter at the Steam Age. Requires at least 6 Bronze Casings to form. Cannot use normal Input/Output busses, nor Fluid Hatches other than the Steam Hatch. Steam Hatch must be on the bottom layer, no more than one.",
+			"蒸汽时代的多方块熔炉。需要至少6块青铜机械方块成型。仅可使用输入/输出总线（蒸汽），并且只能用蒸汽仓供给蒸汽。蒸汽仓必须放置于结构底层，数量至多为一个。",
+		)
+		localizedKey(
+			"gtpm.multiblock.primitive_blast_furnace.bronze.description",
+			"The Primitive Blast Furnace (PBF) is a multiblock structure used for cooking steel in the early game. Although not very fast, it will provide you with steel for your first setups.",
+			"土高炉是一种在游戏前期用来生产钢的多方块结构。尽管它不是很快，却能为你的发展提供钢材。",
+		)
+		localizedKey(
+			"gtpm.multiblock.coke_oven.description",
+			"The Coke Oven is a multiblock structure used for getting coke and creosote in the early game. It doesn't require fuel and has an internal tank of 32 buckets for creosote. Its inventory can be accessed via its Coke Oven Hatch.",
+			"焦炉是一种多方块结构，用于在早期生产焦煤和杂酚油，无需燃料即可工作，内部至多可容纳 32 桶杂酚油。其存储可通过焦炉仓进行访问。",
+		)
+		localizedKey(
+			"gtpm.multiblock.vacuum_freezer.description",
+			"The Vacuum Freezer is a multiblock structure mainly used for freezing Hot Ingots into regular Ingots. However, it can also freeze other substances, such as Water.",
+			"真空冷冻机是一种多方块结构，主要用于将热锭冷却为成品锭。此外，它还可以冻结水等其他物质。",
+		)
+		localizedKey(
+			"gtpm.multiblock.implosion_compressor.description",
+			"The Implosion Compressor is a multiblock structure that uses explosives to turn gem dusts into their corresponding gems.",
+			"聚爆压缩机是一种多方块结构，能够借助炸药将宝石粉转化为相应的宝石。",
+		)
+		localizedKey(
+			"gtpm.multiblock.pyrolyse_oven.description",
+			"The Pyrolyse Oven is a multiblock structure used for turning Logs into Charcoal and Creosote Oil, or Ash and Heavy Oil.",
+			"热解炉是一种用于将原木处理为木炭、杂酚油、灰烬或重油的多方块结构。",
+		)
+		localizedKey(
+			"gtpm.multiblock.cracker.description",
+			"The Oil Cracking Unit is a multiblock structure used for turning Light and Heavy Fuel into their Cracked variants.",
+			"裂化机是一种用于将轻燃油和重燃油裂化为相应裂化物的多方块结构。",
+		)
+		localizedKey(
+			"gtpm.multiblock.large_combustion_engine.description",
+			"The Large Combustion Engine is a multiblock structure that acts as a Combustion Generator for EV power.",
+			"大型内燃引擎是一种产出§5EV§r能量的多方块结构，工作方式与内燃发电机类似。",
+		)
+		localizedKey(
+			"gtpm.multiblock.extreme_combustion_engine.description",
+			"The Extreme Combustion Engine is a multiblock structure that acts as a Combustion Generator for IV power.",
+			"极限内燃引擎是一种产出§9IV§r能量的多方块结构，工作方式与内燃发电机类似。",
+		)
+		localizedKey(
+			"gtpm.multiblock.distillation_tower.description",
+			"The Distillation Tower is a multiblock structure used for distilling the various types of Oil and some of their byproducts. Each layer must have exactly one output hatch, starting from the second one. The bottom layer can output items and insert fluids in any position.",
+			"蒸馏塔是一种用于蒸馏不同石油及其副产品的多方块结构。",
+		)
+		localizedKey(
+			"gtpm.multiblock.electric_blast_furnace.description",
+			"The Electric Blast Furnace (EBF) is a multiblock structure used for smelting alloys, cooking metals and refining ores. It is required for obtaining high-tier alloys and metals, such as aluminium, stainless steel, titanium, and naquadah alloy.",
+			"电力高炉是一种用来熔炼合金、熔化金属或冶炼矿石的多方块结构。也可用于获取高级的合金和金属，例如铝、不锈钢、钛或硅岩合金。",
+		)
+		localizedKey(
+			"gtpm.multiblock.multi_furnace.description",
+			"The Multi Smelter is a multiblock structure used for smelting massive amounts of items at once. Different tiers of coils provide a speed boost and energy efficiency gain. 32 is the base value of items smelted per operation, and can be multiplied by using higher level coils.",
+			"工业熔炉是一种用于一次性烧制大量物品的多方块结构。不同级别的线圈会提供速度增幅和能量效率增幅。每次运作的基础烧制数量为32，且可以使用高等级的线圈增加烧制数量。",
+		)
+		localizedKey(
+			"gtpm.multiblock.large_boiler.description",
+			"Large Boilers are multiblocks that generate steam from an energy source and water. Said energy source is either any Solid Fuel with a Burn Time, or a Diesel/Semi-Fluid Fuel. Can be throttled back in increments of 5%% to reduce Steam output and Fuel consumption.",
+			"大型锅炉是种用水和能量源生产蒸汽的多方块结构。这里说的“能量源”通常是指任何可以烧的固体燃料，或者柴油/半流质燃料。能够以每次5%%的幅度节流来减少蒸汽产出和燃料消耗。",
+		)
+		localizedKey(
+			"gtpm.multiblock.large_turbine.description",
+			"Large Turbines are multiblocks that generate power from steam, gases, and plasma by having them spin the turbine's rotor. Energy output is based on rotor efficiency and current speed of turbine. Gearbox casings are used in the center of the structure.",
+			"大型涡轮是一种使用蒸汽、燃气或等离子体转动涡轮转子来发电的多方块结构。转子效率和转子转速影响能量的输出。",
+		)
+		localizedKey(
+			"gtpm.multiblock.assembly_line.description",
+			"The Assembly Line is a large multiblock structure consisting of 5 to 16 \"slices\". In theory, it's large Assembling Machine, used for creating advanced crafting components.",
+			"装配线是由5到16“片”组成的大型多方块结构。理论上，它是一个大型组装机，用于生产高级元件。",
+		)
+		localizedKey(
+			"gtpm.multiblock.large_chemical_reactor.description",
+			"The Large Chemical Reactor performs chemical reactions at 100%% energy efficiency. Overclocks multiply both speed and energy by 4. The multiblock requires exactly 1 Cupronickel Coil Block, which must be placed adjacent to the PTFE Pipe casing located in the center.",
+			"大型化学反应釜能够以 100%% 的能效进行化学反应。超频将使得处理速度与耗能提升 4 倍。该多方块结构需要在中心位置的聚四氟乙烯管道方块旁放置 1 个白铜线圈方块。",
+		)
+		localizedKey(
+			"gtpm.multiblock.primitive_water_pump.description",
+			"The Primitive Water Pump is a pre-Steam Era multiblock that collects water once per second, depending on the Biome it is in. It can use a Pump, ULV, or LV Output Hatch, increasing the amount of water per tier. Follows the formula: Biome Coefficient * Hatch Multiplier.",
+			"原始水泵是一台前蒸汽时代的多方块设施，每秒进行一次水资源收集，每秒的收集量取决于其所处的生物群系。水泵输出仓以及 §8ULV§r 和 §7LV§r 的输出仓均可用于该设施，输出仓的等级越高，水资源的产出量也越高。产出量遵循的公式为：生物群系系数 * 输出仓倍数。",
+		)
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.0", "Biome Coefficient:", "生物群系系数：")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.1", "  Ocean, River: 1000 mB/s", "  海洋，河流：1000 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.2", "  Swamp: 800 mB/s", "  沼泽：800 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.3", "  Jungle: 350 mB/s", "  丛林：350 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.4", "  Snowy: 300 mB/s", "  覆雪群系：300 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.5", "  Plains, Forest: 250 mB/s", "  平原，森林：250 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.6", "  Taiga: 175 mB/s", "  针叶林：175 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.7", "  Beach: 170 mB/s", "  沙滩：170 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra1.8", "  Other: 100 mB/s", "  其他：100 mB/s")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra2.0", "Hatch Multipliers:", "输出乘数：")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra2.1", "  Pump Hatch: 1x", "  水泵仓：1x")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra2.2", "  ULV Output Hatch: 2x", "§8ULV§r输出仓：2x")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra2.3", "  LV Output Hatch: 4x", "§7LV§r输出仓：4x")
+		localizedKey("gtpm.multiblock.primitive_water_pump.extra2.4", "", "")
+		localizedKey(
+			"gtpm.multiblock.primitive_water_pump.extra2.5",
+			"While raining in the Pump's Biome, the total water production will be increased by 50%%.",
+			"当水泵所处的生物群系下雨时，总产水量将增加50%%。",
+		)
+		localizedKey("gtpm.machine.primitive_water_pump.tooltip", "Endervoir at Home", "末影接口蓄水库-家用款")
+		localizedKey("gtpm.machine.primitive_blast_furnace.bronze.tooltip", "Making your first Steel", "为你带来第一块钢")
+		localizedKey("gtpm.machine.vacuum_freezer.tooltip", "Aluminium Ice Box", "啊哈我的大冰箱！")
+		localizedKey("gtpm.machine.implosion_compressor.tooltip", "The only Machine you want to go Boom", "唯一一台你想要爆一爆的机器")
+		localizedKey("gtpm.machine.pyrolyse_oven.tooltip", "Electric Coke Oven", "电力焦炉")
+		localizedKey("gtpm.machine.distillation_tower.tooltip", "Fluid Refinery", "流体精炼厂")
+		localizedKey("gtpm.machine.multi_furnace.tooltip", "Just like the Oven at Home", "就像家里的烤箱一样")
+		localizedKey("gtpm.machine.large_combustion_engine.tooltip", "Fuel Ignition Chamber", "燃料点火室")
+		localizedKey("gtpm.machine.extreme_combustion_engine.tooltip", "Extreme Chemical Energy Releaser", "极限化学能释放者")
+		localizedKey("gtpm.machine.cracker.tooltip", "Makes Oil useful", "有它，石油才有用")
+		localizedKey("gtpm.machine.large_turbine.steam.tooltip", "Do not put your Head in it", "别把头伸进去")
+		localizedKey("gtpm.machine.large_turbine.gas.tooltip", "Not a Jet Engine", "并不是喷气发动机")
+		localizedKey("gtpm.machine.large_turbine.plasma.tooltip", "Plasma Energy Siphon", "等离子能量虹吸器")
+		localizedKey("gtpm.machine.large_boiler.bronze.tooltip", "We need more Steam!", "再多来点蒸汽！")
+		localizedKey("gtpm.machine.large_boiler.steel.tooltip", "Charcoal Incinerator", "木炭吞噬者")
+		localizedKey("gtpm.machine.large_boiler.titanium.tooltip", "Where's the Magic Super Fuel?", "我超级魔法燃料呢？")
+		localizedKey("gtpm.machine.large_boiler.tungstensteel.tooltip", "How do you even fuel this thing?", "你手上有几座煤矿也不够它吃的吧？")
+		localizedKey("gtpm.machine.coke_oven.tooltip", "Making better fuels for Steel and Power", "为炼钢和发电提供更优质的燃料")
+		localizedKey("gtpm.machine.assembly_line.tooltip", "Not a multiblock Assembling Machine!", "真不是什么多方块组装机！")
+		localizedKey("gtpm.machine.fusion_reactor.luv.tooltip", "Atomic Alloy Smelter", "原子级合金熔炼机")
+		localizedKey("gtpm.machine.fusion_reactor.zpm.tooltip", "A SUN DOWN ON EARTH", "一 轮 红 日 落 大 地")
+		localizedKey("gtpm.machine.fusion_reactor.uv.tooltip", "A WHITE DWARF DOWN ON YOUR BASE", "化 作 白 矮 星 砸 向 你")
+		localizedKey("gtpm.machine.large_chemical_reactor.tooltip", "Black Box Reactor", "黑盒反应器")
+		localizedKey("gtpm.machine.steam_oven.tooltip", "Not to be confused with Multi-Smelter", "不要与工业熔炉混淆")
+		localizedKey("gtpm.machine.steam_grinder.tooltip", "A multiblock Macerator without the Byproducts", "多方块研磨机，但是没有副产物")
+		localizedKey("gtpm.machine.central_monitor.tooltip", "But can it run Doom?", "但它能运行《毁灭战士》吗？")
+		localizedKey("gtpm.machine.processing_array.tooltip", "When a few Machines just doesn't cut it", "当几台机器无法解决问题时")
+		localizedKey("gtpm.machine.advanced_processing_array.tooltip", "Parallelize the World", "这个世界需要更多并行")
+		localizedKey("gtpm.machine.cleanroom.tooltip", "Keeping those pesky particles out", "将那些讨厌的灰尘拒之门外")
+		localizedKey("gtpm.machine.charcoal_pile.tooltip", "Underground fuel bakery", "不烤面包烤燃料的地下面包房")
+		localizedKey(
+			"gtpm.multiblock.data_bank.description",
+			"The Data Bank is a multiblock structure used for sharing Assembly Line Research Data between multiple Assembly Lines. Additionally, it enables Assembly Lines to read more complex research data on Data Modules.",
+			"数据库是一个用于在多个装配线间分享研究数据的多方块结构。此外，它也能让装配线读取数据模块里更复杂的研究数据。",
+		)
+		localizedKey(
+			"gtpm.multiblock.research_station.description",
+			"The Research Station is a multiblock structure used for researching much more complex Assembly Line Research Data. " +
+				"Any Research requiring a Data Orb or Data Module must be scanned in the Research Station. " +
+				"Requires Compute Work Units (CWU/t) to research recipes, which is supplied by High Performance Computing Arrays (HPCAs).",
+			"研究站是个多方块结构，用于研究更复杂的装配线研究数据。任何需要数据球或数据模块的研究必须使用研究站而非扫描仪来扫描。研究站需要计算工作单位（CWU/t）来进行工作，这由高性能计算阵列（HPCA）提供。",
+		)
+		localizedKey(
+			"gtpm.multiblock.network_switch.description",
+			"The Network Switch is a multiblock structure used for distributing Computation from many sources to many destinations. " +
+				"It can accept any number of Computation Data Reception or Transmission Hatches. " +
+				"It is necessary for Research Data which requires much higher Computation, as the Research Station can only accept one Computation Data Reception Hatch. " +
+				"HPCAs must have a Bridge Component for the Network Switch to be able to access their Computation.",
+			"网络交换机是个多方块结构，可以接受任意数量的算力数据靶仓输入，并从任意数量的算力数据源仓输出。对于需要更高算力的研究数据配方，网络交换机的存在是必要的，这是因为研究站只接受一个算力数据靶仓。当与HPCA连接时，HPCA必须具有桥接组件才可以令网络交换机接收其算力。",
+		)
+		localizedKey(
+			"gtpm.multiblock.hpca.description",
+			"The High Performance Computing Array (HPCA) is a multiblock structure used for creating Compute Work Units (CWU/t) for more complex Assembly Line Research Data. " +
+				"The structure has a flexible 3x3 area which can be filled in any way with HPCA components. " +
+				"Different components can provide different amounts of Computation, Cooling, as well as Energy Cost, Coolant Cost, and Heat Production. " +
+				"When used with a Bridge Component, the HPCA can connect to Network Switches for combining and routing Computation from multiple sources to one or more destinations.",
+			"高性能计算阵列（HPCA）是个多方块结构，用于为更复杂的装配线研究数据提供计算工作单元（CWU/t）。该结构中有3×3的区域可以以任意方式填充HPCA组件，不同的组件提供不同数量的算力，冷却与能源成本，并且影响热量的产出与冷却液的消耗。当存在桥接组件时，HPCA可以连接入网络交换机，让不同来源的算力整合并输出到一个或多个目的地。",
+		)
+		localizedKey("gtpm.machine.machine_hatch.tooltip", "Specialized Access Bus that only holds valid items", "仅可容纳有效物品的特型访问总线")
+		localizedKey("gtpm.multiblock.large_boiler.rate_tooltip", "§7Produces §f%d L §7of Steam with §f1 Coal", "§7每块§1煤炭§7可以生产§f%dL§7的蒸汽")
+	}
+
+	// Legacy workstation translations
+
+	init {
+		localizedKey("gtpm.machine.locked_safe.malfunctioning", "§cMalfunctioning!", "§c故障中！")
+		localizedKey("gtpm.machine.locked_safe.requirements", "§7Replacements required:", "§7需要更换以下部件：")
+		localizedKey("gtpm.machine.workbench.tooltip.0", "Better than Forestry", "比林业的好")
+		localizedKey(
+			"gtpm.machine.workbench.tooltip.1",
+			"Has Item Storage, Tool Storage, pulls from adjacent Inventories, and saves Recipes.",
+			"具有物品存储、工具存储、从相邻的存储容器中读取物品和保存配方功能。",
+		)
+		localizedKey("gtpm.machine.workbench.tab.workbench", "Crafting", "合成")
+		localizedKey("gtpm.machine.workbench.tab.item_list", "Storage", "存储空间")
+		localizedKey("gtpm.machine.workbench.tab.crafting", "Crafting", "合成")
+		localizedKey("gtpm.machine.workbench.tab.container", "Container", "存储")
+		localizedKey("gtpm.machine.workbench.storage_note.0", "(Available items from connected", "（相邻的物品容器中")
+		localizedKey("gtpm.machine.workbench.storage_note.1", "inventories usable for crafting)", "可参与合成的物品）")
+	}
+
+	private fun localizedKey(key: String, source: String, chinese: String): String {
+		if (GTPM.isDataGen()) {
+			REGISTRATE.addLocalization(TranslationKey(REGISTRATE.modid, key)) {
+				it.source(source).translation(MinecraftLocale.ZH_CN, chinese)
+			}
+		}
+		return key
+	}
+
+	private fun localized(key: String, source: String, chinese: String): MutableComponent = Component.translatable(localizedKey(key, source, chinese))
 
 	private fun TipSpec.Text.localized(source: String, chinese: String, vararg arguments: Any): MutableComponent = line({ it.source(source).translation(MinecraftLocale.ZH_CN, chinese) }, *arguments)
 
