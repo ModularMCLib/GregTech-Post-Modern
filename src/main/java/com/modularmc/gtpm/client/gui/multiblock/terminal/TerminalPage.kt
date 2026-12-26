@@ -6,7 +6,9 @@ import com.modularmc.gtpm.api.gui.UITemplate.setBounds
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
+import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
@@ -33,6 +35,7 @@ import com.modularmc.gtpm.config.GTPMConfigHolder
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
 
+import net.minecraft.client.Minecraft
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -56,6 +59,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val replace = action(0, 0, 40, text("replace")) { mode(false, true) }
 	private val remove = action(0, 0, 40, text("mode.demolish")) { mode(true, false) }
 	private val project = action(0, 0, 40, terminal("projection")) { project() }
+	private val whole = action(0, 0, 52, terminal("whole")) { placeWhole() }
 	private val run = action(0, 0, 64, Component.empty()) { execute() }
 	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
 	private val pending = Enum2IntMap<PatternAxis>(PatternAxis::class.java)
@@ -80,7 +84,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		project.setDisplay(definition.isRenderWorldPreview)
 		project.style.tooltips(text("world_preview"))
 		view.setActions(::actions)
-		addChildren(machine, title, stock, panel, expand, view, options, fill, replace, remove, feedback, project, run)
+		addChildren(machine, title, stock, panel, expand, view, options, fill, replace, remove, feedback, project, whole, run)
 	}
 
 	private fun resize(screen: Size): Size {
@@ -113,6 +117,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		val runWidth = if (definition.isRenderWorldPreview) minOf(92, footerEnd - (if (panelOpen) split else GAP) - 46) else 84
 		setBounds(run, footerEnd - runWidth, bottom, runWidth, ROW)
 		setBounds(project, footerEnd - runWidth - 46, bottom, 42, ROW)
+		setBounds(whole, footerEnd - runWidth - 46 - 58, bottom, 54, ROW)
 		val statusX = if (panelOpen) split else GAP
 		setBounds(feedback, statusX, bottom - STEP + 3, right - statusX, 10)
 		frame.placePreview(view, panelOpen, if (panelOpen) 0 else 2 * STEP)
@@ -154,6 +159,14 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		if (!ready) return
 		MultiblockInWorldPreviewRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
 		updateProjection()
+	}
+
+	private fun placeWhole() {
+		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
+		val client = Minecraft.getInstance()
+		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine ?: return
+		MultiblockInWorldPreviewRenderer.beginPlacement(checkNotNull(review).plan, controller.blockPos, controller.frontFacing, controller.upwardsFacing)
+		client.screen?.onClose()
 	}
 
 	private var showingProjection = false
@@ -374,6 +387,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		val enabled = ready && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
 		project.setActive(ready && name in state.included)
+		whole.setActive(ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
 		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
 			?: state.firstProblem?.takeIf { report?.missing == 0L }
 			?: report?.summary(demolish) ?: Component.literal("…")

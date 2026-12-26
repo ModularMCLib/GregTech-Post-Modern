@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.factory.HeldItemUIHolder
 import com.modularmc.gtpm.api.item.component.IItemUIFactory
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
+import com.modularmc.gtpm.api.machine.multiblock.BatchExecutor
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.*
@@ -33,6 +34,7 @@ import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -41,9 +43,12 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
+import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI
@@ -122,6 +127,10 @@ import it.unimi.dsi.fastutil.objects.*
 			id = "terminal.controller_missing",
 			source = "The bound controller is missing or has been replaced.",
 			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定的主机不存在或已被替换。")],
+		), Variant(
+			id = "terminal.controller_item_missing",
+			source = "Keep one controller item in your inventory before placing the whole structure.",
+			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "整体放置前，请在物品栏中准备一个主机方块。")],
 		), Variant(
 			id = "terminal.open",
 			source = "Use a controller to open. Sneak-use to apply a saved fill plan.",
@@ -467,6 +476,93 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_failed"), true)
 			player.closeContainer()
 		}
+	}
+
+	/** Place a fresh controller at a client-selected anchor, then reuse the normal batch transaction. */
+	internal fun placeWhole(player: ServerPlayer, anchor: BlockPos, front: Direction, up: Direction, fingerprint: Long) {
+		val hand = when {
+			player.mainHandItem === stack -> InteractionHand.MAIN_HAND
+			player.offhandItem === stack -> InteractionHand.OFF_HAND
+			else -> return
+		}
+		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty() || front.axis == up.axis) return
+		if (dimension != player.level().dimension().location()) return reject(player, "wrong_dimension").let { }
+		val bound = boundController(player) ?: return reject(player, "controller_missing").let { }
+		if (!canAccess(bound, player, hand)) return reject(player, "access_denied").let { }
+		if (player.isSpectator || player.distanceToSqr(Vec3.atCenterOf(anchor)) > 4096.0 || !player.level().isLoaded(anchor)) return
+
+		val definition = bound.definition
+		boundSources = sources(player, wireless)
+		val liveRequest = request(definition)
+		val livePlan = BatchPlanner().resolveBatch(bound, player, liveRequest)
+		if (livePlan.plan.fingerprint != fingerprint) {
+			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.stale_plan"), true)
+			return
+		}
+		val targetRequest = BatchRequest(
+			liveRequest.structures,
+			BuildScope(false, retained, ObjectSet.of(), hatches),
+			noHatchMode,
+			boundSources,
+		)
+		val target = BatchPlanner().resolvePlacement(definition, player, targetRequest, anchor, front, up)
+		val targetProblem = target.plan.sharedProblems.firstOrNull()
+			?: target.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull() }
+		if (targetProblem != null || target.plan.mergedCells.isEmpty()) {
+			targetProblem?.message?.let { player.displayClientMessage(it, true) }
+			return
+		}
+		val controllerItem = definition.block.asItem()
+		if (controllerItem !is BlockItem) return
+		val sourceSlot = player.inventory.items.indexOfFirst { it.`is`(controllerItem) }
+		if (sourceSlot < 0 && !player.isCreative) {
+			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.controller_item_missing"), true)
+			return
+		}
+		val sourceStack = if (sourceSlot >= 0) player.inventory.getItem(sourceSlot) else ItemStack(controllerItem)
+		val placement = BlockPlaceContext(
+			player.level(),
+			player,
+			InteractionHand.MAIN_HAND,
+			sourceStack.copyWithCount(1),
+			BlockHitResult.miss(Vec3.atCenterOf(anchor), Direction.UP, anchor),
+		)
+		if (!controllerItem.place(placement).consumesAction()) return
+		if (!player.isCreative) sourceStack.shrink(1)
+		target.plan.mergedCells[BlockPos.ZERO]?.representative()?.blockState?.let { desired ->
+			if (desired.block == player.level().getBlockState(anchor).block) player.level().setBlock(anchor, desired, 3)
+		}
+		val controller = MetaMachine.getMachine(player.level(), anchor) as? MultiblockControllerMachine
+		if (controller == null || controller.definition.id != definition.id) {
+			player.level().removeBlock(anchor, false)
+			restoreControllerItem(player, controllerItem)
+			return
+		}
+		val targetPlan = BatchPlanner().resolveBatch(controller, player, targetRequest)
+		val targetFailure = targetPlan.plan.sharedProblems.firstOrNull()
+			?: targetPlan.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull() }
+		if (targetFailure != null) {
+			player.level().removeBlock(anchor, false)
+			restoreControllerItem(player, controllerItem)
+			player.displayClientMessage(targetFailure.message, true)
+			return
+		}
+		val result = BatchExecutor.execute(controller, player, targetRequest, targetPlan.plan, targetPlan.plan.fingerprint)
+		player.displayClientMessage(
+			Component.translatable(
+				"gtpm.multiblock.autobuild.execution_result",
+				Component.translatable("gtpm.multiblock.autobuild.status." + result.status.name.lowercase()),
+				result.placed,
+				result.removed,
+			),
+			true,
+		)
+	}
+
+	private fun restoreControllerItem(player: ServerPlayer, item: BlockItem) {
+		if (player.isCreative) return
+		val restored = ItemStack(item)
+		if (!player.inventory.add(restored)) player.drop(restored, false)
 	}
 
 	internal fun initialize(definition: MultiblockMachineDefinition) {

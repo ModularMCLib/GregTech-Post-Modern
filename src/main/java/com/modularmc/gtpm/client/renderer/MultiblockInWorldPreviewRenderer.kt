@@ -14,17 +14,24 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedCell
 import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard
 import com.modularmc.gtpm.api.multiblock.preview.StructurePreview
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
+import com.modularmc.gtpm.common.network.packets.CPacketPlaceMultiblock
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.LevelRenderer
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
+import net.neoforged.neoforge.network.PacketDistributor
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
 import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
@@ -53,10 +60,21 @@ object MultiblockInWorldPreviewRenderer {
 	private var remainingTicks = -1
 	private var previewDuration = 0
 	private var terminalFingerprint: String? = null
+	private var placement: PlacementState? = null
+
+	private data class PlacementState(val preview: StructurePreview, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val front: Direction, val up: Direction) {
+		val anchor get() = baseAnchor.offset(offset)
+	}
 
 	private object Projection : ISceneBlockRenderHook {
 		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
 			wrapper.setColorMultiplier(0.42f, 0.93f, 1f, 1f)
+		}
+	}
+
+	private object PlacementProjection : ISceneBlockRenderHook {
+		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
+			wrapper.setColorMultiplier(0.35f, 1f, 0.78f, 0.9f)
 		}
 	}
 
@@ -74,6 +92,7 @@ object MultiblockInWorldPreviewRenderer {
 		lastLayer = -1
 		visible.clear()
 		terminalFingerprint = null
+		placement = null
 	}
 
 	@JvmStatic
@@ -97,6 +116,31 @@ object MultiblockInWorldPreviewRenderer {
 		showTerminalPreview(pos, preview, duration)
 	}
 
+	/** Start a movable, whole-structure projection. The anchor follows the crosshair until confirmed. */
+	fun beginPlacement(preview: StructurePreview, anchor: BlockPos, front: Direction, up: Direction) {
+		if (preview.cells.isEmpty() || front.axis == up.axis) return
+		cleanPreview()
+		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, front = front, up = up)
+		rebuildPlacement()
+	}
+
+	fun placementActive() = placement != null
+
+	fun cancelPlacement() = cleanPreview()
+
+	fun confirmPlacement() {
+		val current = placement ?: return
+		PacketDistributor.sendToServer(CPacketPlaceMultiblock(current.anchor, current.front, current.up, current.fingerprint))
+		cleanPreview()
+	}
+
+	fun scrollPlacement(delta: Int, depth: Boolean) {
+		val current = placement ?: return
+		val direction = if (depth) current.front else Direction.UP
+		current.offset = current.offset.relative(direction, delta)
+		rebuildPlacement()
+	}
+
 	private fun showTerminalPreview(pos: BlockPos, preview: StructurePreview, duration: Int) {
 		if (visible.isEmpty()) return cleanPreview()
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
@@ -113,6 +157,23 @@ object MultiblockInWorldPreviewRenderer {
 		}
 		beginPreview(source, world, pos, positions, -1, duration, Projection)
 		terminalFingerprint = preview.fingerprint
+	}
+
+	private fun rebuildPlacement() {
+		val current = placement ?: return
+		val source = Minecraft.getInstance().level ?: return cleanPreview()
+		val world = MultiblockPreviewLevel(source)
+		val positions = LongArrayList(current.preview.cells.size)
+		for (cell in current.preview.cells) {
+			val part = cell.representative()
+			if (part.action == CellAction.IGNORE_ANY || part.targetState.isAir) continue
+			val at = current.anchor.offset(cell.relativePos)
+			world.addBlock(at, part.renderInfo.createBlockInfo())
+			world.copyMachineAppearance(source, at, at)
+			positions.add(at.asLong())
+		}
+		beginPreview(source, world, current.anchor, positions, -1, -1, PlacementProjection)
+		terminalFingerprint = current.preview.fingerprint
 	}
 
 	/** Repeated controller use cycles through logical layers, followed by the whole structure. */
@@ -206,6 +267,21 @@ object MultiblockInWorldPreviewRenderer {
 
 	@JvmStatic
 	fun onClientTick() {
+		val current = placement
+		if (current != null) {
+			val client = Minecraft.getInstance()
+			val hit = client.hitResult as? BlockHitResult
+			val base = if (hit?.type == HitResult.Type.BLOCK) {
+				hit.blockPos.relative(hit.direction)
+			} else {
+				client.player?.blockPosition()?.relative(Direction.UP)
+			}
+			if (base != null && base != current.baseAnchor) {
+				current.baseAnchor = base
+				rebuildPlacement()
+			}
+			return
+		}
 		if ((sourceLevel != null && sourceLevel !== Minecraft.getInstance().level) || (remainingTicks > 0 && --remainingTicks == 0)) cleanPreview()
 	}
 
@@ -220,12 +296,59 @@ object MultiblockInWorldPreviewRenderer {
 			if (!active.compile(modelView)) return
 			if (remainingTicks == -1) remainingTicks = previewDuration
 			active.render(modelView, RenderSystem.getProjectionMatrix(), poseStack, partialTicks)
+			renderPlacementOutline(poseStack, camera)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.warn("Could not render the in-world multiblock preview at {}", BlockPos.of(lastPosition), exception)
 			cleanPreview()
 		} finally {
 			poseStack.popPose()
 		}
+	}
+
+	private fun renderPlacementOutline(poseStack: PoseStack, camera: Camera) {
+		val current = placement ?: return
+		val source = sourceLevel ?: return
+		var minX = Int.MAX_VALUE
+		var minY = Int.MAX_VALUE
+		var minZ = Int.MAX_VALUE
+		var maxX = Int.MIN_VALUE
+		var maxY = Int.MIN_VALUE
+		var maxZ = Int.MIN_VALUE
+		var blocked = false
+		for (cell in current.preview.cells) {
+			val part = cell.representative()
+			if (part.action == CellAction.IGNORE_ANY) continue
+			val at = current.anchor.offset(cell.relativePos)
+			minX = minOf(minX, at.x)
+			minY = minOf(minY, at.y)
+			minZ = minOf(minZ, at.z)
+			maxX = maxOf(maxX, at.x)
+			maxY = maxOf(maxY, at.y)
+			maxZ = maxOf(maxZ, at.z)
+			if (!part.targetState.isAir) {
+				val installed = source.getBlockState(at)
+				if (!installed.isAir && installed != part.targetState) blocked = true
+			}
+		}
+		if (minX == Int.MAX_VALUE) return
+		val color = if (blocked) floatArrayOf(1f, 0.25f, 0.2f) else floatArrayOf(0.25f, 1f, 0.55f)
+		val buffer = Minecraft.getInstance().renderBuffers().bufferSource()
+		val lines = buffer.getBuffer(RenderType.lines())
+		poseStack.pushPose()
+		try {
+			LevelRenderer.renderLineBox(
+				poseStack,
+				lines,
+				AABB(minX.toDouble(), minY.toDouble(), minZ.toDouble(), (maxX + 1).toDouble(), (maxY + 1).toDouble(), (maxZ + 1).toDouble()),
+				color[0],
+				color[1],
+				color[2],
+				1f,
+			)
+		} finally {
+			poseStack.popPose()
+		}
+		buffer.endBatch(RenderType.lines())
 	}
 
 	private fun releasePreviewLevel() {

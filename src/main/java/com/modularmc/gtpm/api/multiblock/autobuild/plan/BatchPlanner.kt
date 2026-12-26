@@ -121,6 +121,13 @@ class BatchPlanner {
 
 	fun resolveWorld(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchPlan = resolveBatch(controller, player, request).plan
 
+	/** Resolve a build against an empty controller position chosen by the client. */
+	fun resolvePlacement(definition: MultiblockMachineDefinition, player: ServerPlayer, request: BatchRequest, anchor: BlockPos, frontFacing: Direction, upwardsFacing: Direction): BatchResolution = resolve(
+		definition,
+		request,
+		ResolutionContext(null, player, player.level(), anchor, frontFacing, upwardsFacing, false, false),
+	)
+
 	fun resolveBatch(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchResolution {
 		if (controller.level !== player.level()) {
 			return sharedFailure(

@@ -33,8 +33,8 @@ object StructurePlanner {
 		if (problems.any { it.preventsPreview }) return plan()
 		val building = options.mode == StructureOperation.BUILD
 		var cells = materials.applyVirtualWorld(pending.cells)
-		if (!context.canonical) {
-			StructureCellMatcher(checkNotNull(context.controller), options.structureName, options.flipMode).use { matcher ->
+		if (!context.canonical && context.controller != null) {
+			StructureCellMatcher(context.controller, options.structureName, options.flipMode).use { matcher ->
 				if (!building) return plan(demolition(cells, scope, matcher)).also(materials::applyPlan)
 				cells = retainMatchingStates(cells, matcher)
 			}
