@@ -4252,6 +4252,7 @@
     "gtpm.tooltip.team.action.transfer": "Transfer",
     "gtpm.tooltip.team.action.unban": "Unban",
     "gtpm.tooltip.team.action.unbind": "Unbind",
+    "gtpm.tooltip.team.action.withdraw": "Withdraw",
     "gtpm.tooltip.team.detail.ACCEPT_ASSET": "Receive machine",
     "gtpm.tooltip.team.detail.ADMISSION": "Admission · %s",
     "gtpm.tooltip.team.detail.ALL_SCOPE": "Entire team",

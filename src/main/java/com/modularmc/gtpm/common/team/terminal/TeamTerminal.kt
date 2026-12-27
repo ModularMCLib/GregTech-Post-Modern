@@ -77,6 +77,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			Variant("represent", "Work for team", [Translation(ZH_CN, "切换工作身份")]),
 			Variant("accept", "Accept", [Translation(ZH_CN, "接受")]),
 			Variant("decline", "Decline", [Translation(ZH_CN, "拒绝")]),
+			Variant("withdraw", "Withdraw", [Translation(ZH_CN, "撤回邀请或申请")]),
 		],
 	)
 	@SyncToClient
@@ -101,9 +102,9 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			offset = 0
 			status = Component.empty()
 		}
-		val page = directory.page(actor, team, tab)
+		val page = directory.page(actor, team, tab, player.server)
 		if (page == null) {
-			tab = TerminalTab.OVERVIEW
+			tab = if (team == null) TerminalTab.TEAMS else TerminalTab.OVERVIEW
 			offset = 0
 			status = Component.empty()
 			refresh(true)

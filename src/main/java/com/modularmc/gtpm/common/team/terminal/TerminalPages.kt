@@ -5,189 +5,228 @@ import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.common.team.*
 
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
 
 import java.util.UUID
 
-/** Only visible rows leave the server. Selecting a directory entry never selects a work identity. */
-internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Page? = with(data) {
-	if (tab == TerminalTab.TEAMS || (team == null && tab == TerminalTab.OVERVIEW)) {
-		val rows = teams.values.filter { visible(actor, it) }.sortedBy { it.name }.map {
-			Row(it.id.value.toString(), TeamText.DETAIL(number("ORG", it.id.asString()), it.name, valueLabel(roster.active(actor, it.id)?.kind ?: it.status)), it.id)
-		}
-		val offered = offers.mapNotNull { [key, receiver] ->
-			val asset = assets[key] ?: return@mapNotNull null
-			val from = (asset.owner as? OwnerRef.Team)?.teamId ?: return@mapNotNull null
-			val source = teams[from]?.takeUnless { from in isolated } ?: return@mapNotNull null
-			val accepts = when (receiver) {
-				is OwnerRef.Player -> receiver.playerId == actor
-				is OwnerRef.Team -> receiver.teamId !in isolated && teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
-				else -> false
-			}
-			if (!accepts) return@mapNotNull null
-			Row(asset.instanceId, TeamText.ITEM(actionLabel("acceptasset"), Component.translatable(asset.displayName)), offer = from, revision = source.revision)
-		}
-		val buttons = if (offered.isEmpty()) listOf("create", "personal") else listOf("acceptasset", "create", "personal")
-		return Page(offered + rows, buttons)
+private fun TeamDirectory.teamList(actor: UUID): Page = with(data) {
+	val rows = teams.values.filter { visible(actor, it) }.sortedBy { it.name }.map { (val id, val name, val status, val joinPolicy) ->
+		val member = roster.active(actor, id)
+		Row(
+			id.value.toString(),
+			Component.literal(name),
+			id,
+			type = RowType.TEAM,
+			code = number("ORG", id.asString()),
+			subtitle = valueLabel(member?.kind ?: joinPolicy),
+			state = valueLabel(status),
+			category = if (member == null) "" else "joined",
+		)
 	}
-	if (team == null) return null
+	val offered = offers.mapNotNull { [key, receiver] ->
+		(val owner, val instanceId, val displayName) = assets[key] ?: return@mapNotNull null
+		val from = (owner as? OwnerRef.Team)?.teamId ?: return@mapNotNull null
+		val source = teams[from]?.takeUnless { from in isolated } ?: return@mapNotNull null
+		val accepts = when (receiver) {
+			is OwnerRef.Player -> receiver.playerId == actor
+			is OwnerRef.Team -> receiver.teamId !in isolated && teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
+			else -> false
+		}
+		if (!accepts) return@mapNotNull null
+		Row(
+			instanceId,
+			Component.translatable(displayName),
+			offer = from,
+			revision = source.revision,
+			type = RowType.OFFER,
+			code = number("EQ", key),
+			subtitle = RecordLabel.RECEIVE(),
+			state = RecordLabel.RECIPIENT(if (receiver is OwnerRef.Team) teams.getValue(receiver.teamId).name else TerminalText.PERSONAL()),
+			icon = displayName,
+		).apply { actions.add("acceptasset") }
+	}
+	Page(offered + rows, if (roster.primary(actor) == null) listOf("create") else emptyList())
+}
+
+private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: MinecraftServer): Page {
 	val id = team.id
-	val leader = team.leader.orElse(null) == actor
 	val member = roster.active(actor, id)
 	val archived = team.status == TeamStatus.ARCHIVED
-	val manager = can(actor, team, "organization/manage")
-	val reviewer = canReview(actor, team)
-	val viewAssets = can(actor, team, "asset/view") || archiveViewer(team, actor)
-	val actions = mutableListOf<String>()
-	val rows = buildList {
-		fun row(key: Any, label: Component) {
-			add(Row(key.toString(), label))
+	val leader = team.leader.orElse(null) == actor
+	val summary = Row(
+		id.value.toString(),
+		Component.literal(team.name),
+		code = data.number("ORG", id.asString()),
+		subtitle = Component.literal(team.shortName),
+		state = valueLabel(team.status),
+	)
+	with(summary.details) {
+		add(RecordLabel.ADMISSION(valueLabel(team.joinPolicy)))
+		add(RecordLabel.VISIBILITY(valueLabel(team.visibility)))
+		if (member != null) {
+			add(RecordLabel.JOINED(valueLabel(member.kind)))
+			val members = roster.rows(id).filter { it.status == MembershipStatus.ACTIVE }
+			val viewer = server.playerList.getPlayer(actor)
+			val online = members.count { server.playerList.getPlayer(it.playerId)?.isInvisibleTo(viewer ?: return@count false) == false }
+			add(RecordLabel.SUMMARY(online, members.size))
+			if (can(actor, team, "asset/view")) add(RecordLabel.MACHINES(data.assets.values.count { it.owner == OwnerRef.Team(id) }))
+			add(RecordLabel.CREATED_AT(timeLabel(team.createdAt)))
+			team.leader.orElse(null)?.let { add(RecordLabel.LEADER(server.playerName(it))) }
 		}
-		fun row(key: Any, label: String) = row(key, Component.literal(label.take(256)))
-		when (tab) {
-			TerminalTab.OVERVIEW -> {
-				row(id.value, TeamText.STATUS(team.name, valueLabel(team.status), team.revision))
-				row(id.value, "${team.shortName}  ${team.description}")
-				row(id.value, TeamText.ITEM(valueLabel(team.joinPolicy), valueLabel(team.visibility)))
-				if (member != null) {
-					row(actor, valueLabel(member.kind))
-					if (can(actor, team, "machine/place")) actions.add("represent")
-					actions.add("personal")
-					if (!leader) actions.add("leave")
-				} else if (!archived && team.joinPolicy in listOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL)) {
-					actions.addAll(listOf("primary", "join"))
-				}
-				if (leader && !archived) actions.addAll(listOf("profile", "admission"))
+		if (team.description.isNotBlank()) add(Component.literal(team.description))
+	}
+	val actions = buildList {
+		if (member != null) {
+			if (!leader) add("leave")
+		} else if (!archived && roster.relation(actor, id) == null && !blocked(id, actor) && team.joinPolicy in listOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL)) {
+			if (roster.primary(actor) == null) add("primary")
+			add("join")
+		}
+		if (leader && !archived) addAll(listOf("profile", "admission"))
+		if (!archived && team.memberKey(actor) in data.exclusions) add("allow")
+	}
+	val rows = buildList {
+		add(summary)
+		if (!archived) {
+			for (invitation in data.invitations.values) {
+				(val teamId, val playerId, val status, val expiresAt) = invitation
+				if (teamId != id || playerId != actor || status != InvitationStatus.PENDING || expiresAt <= now()) continue
+				add(invitationRow(actor, team, invitation, server))
 			}
+		}
+		val review = canReview(actor, team)
+		if (review || member != null) {
+			val count = data.approvals.values.count { (val teamId, val status, val requesterId) -> teamId == id && status == ApprovalStatus.PENDING && (review || requesterId == actor) }
+			add(Row(TerminalTab.APPROVAL, TerminalTab.label(TerminalTab.APPROVAL), type = RowType.LINK, state = RecordLabel.PENDING(count)))
+		}
+		if (member != null) add(Row(TerminalTab.PEOPLE, TerminalTab.label(TerminalTab.PEOPLE), type = RowType.LINK, state = valueLabel(member.kind)))
+		if (can(actor, team, "asset/view") || data.archiveViewer(team, actor)) {
+			val target = if (archived) TerminalTab.ARCHIVE else TerminalTab.ASSETS
+			add(Row(target, TerminalTab.label(target), type = RowType.LINK, subtitle = RecordLabel.MACHINES(data.assets.values.count { it.owner == OwnerRef.Team(id) })))
+		}
+	}
+	return Page(rows, actions)
+}
 
-			TerminalTab.PEOPLE -> {
-				if (member != null) {
-					roster.rows(id).forEach {
-						row(it.playerId, TeamText.DETAIL(number("MEM", it.id), valueLabel(it.kind), TeamText.ITEM(valueLabel(it.status), it.playerId.toString())))
-					}
-				}
-				val invite = can(actor, team, "members/invite")
-				invitations.values.filter { (val teamId, val playerId, val status, val expiresAt) ->
-					teamId == id && (playerId == actor || invite) && status == InvitationStatus.PENDING && expiresAt > now()
-				}.forEach {
-					row(it.id, TeamText.INVITATION((if (it.inviterId == it.playerId) TeamText.APPLICATION else TeamText.INVITED)(), valueLabel(it.requestedKind), it.playerId.toString()))
-				}
-				actions.addAll(listOf("accept", "decline"))
-				if (invite) actions.add("invite")
-				if (leader) actions.addAll(listOf("transfer", "remove", "ban", "unban"))
-			}
+/** Only visible rows leave the server. Selecting a directory entry never selects a work identity. */
+internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String, server: MinecraftServer): Page? {
+	if (tab == TerminalTab.TEAMS) return teamList(actor)
+	if (team == null) return null
+	val id = team.id
+	when (tab) {
+		TerminalTab.OVERVIEW -> return overview(actor, team, server)
 
-			TerminalTab.TREE -> {
-				if (member == null) return null
-				fun children(parent: UUID?, depth: Int) {
-					for (dept in departments.values.filter { (val teamId, val parentId) -> teamId == id && parentId.orElse(null) == parent }) {
-						row(dept.id, "  ".repeat(depth.coerceAtMost(10)) + "└ " + number("DEP", dept.id) + " " + dept.name)
-						children(dept.id, depth + 1)
-					}
-				}
-				children(null, 0)
-				positions.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.POSITION("${number("POS", it.id)} ${it.name}")) }
-				assignments.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.ASSIGNMENT(it.playerId.toString(), it.positionId.orElse(null)?.toString().orEmpty())) }
-				projects.filterValues { it == id }.keys.forEach { row(it, TeamText.PROJECT(projectNames[it].orEmpty())) }
-				if (manager) actions.addAll(organizationActions - "organization")
-			}
+		TerminalTab.PEOPLE -> return people(actor, team, server)
 
-			TerminalTab.ROLES -> {
-				if (member == null) return null
-				MachineAction.entries.forEach { row(it, TeamText.ACCESS(valueLabel(it), (if (canPerformMachineAction(actor, OwnerRef.Team(id), it)) TeamText.ALLOW else TeamText.DENY)())) }
-				if (leader) {
-					roles.values.filter { it.key.path.startsWith("role/${id.value}/") }.forEach { row(it.key, TeamText.record(it)) }
-					roleBindings.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.record(it)) }
-					grants.values.filter { it.teamId == id }.forEach { row(it.id, TeamText.ITEM(number("GR", it.id), TeamText.record(it))) }
-					actions.addAll(accessActions - "grants")
-				}
-			}
+		TerminalTab.ASSETS, TerminalTab.ARCHIVE -> return assetPage(actor, team, tab == TerminalTab.ARCHIVE)
 
-			TerminalTab.ASSETS, TerminalTab.ARCHIVE -> {
-				if (!viewAssets) return null
-				assets.values.filter { it.owner == OwnerRef.Team(id) }.forEach {
-					val state = (if (it.key in loaded) TeamText.ONLINE else TeamText.OFFLINE)()
-					val description = Component.translatable(it.displayName)
-						.append(" " + categories[it.key].orEmpty())
-						.append(" ").append(assetPlans[it.key]?.let(::valueLabel) ?: Component.empty())
-						.append(" " + locations[it.key].orEmpty())
-					row(it.instanceId, TeamText.ASSET(TeamText.ITEM(number("EQ", it.key), valueLabel(it.status)), state, description))
-				}
-				for ([key, provider] in TeamExtensions.assets) {
-					if (!permitted(actor, team, provider.permission)) continue
-					try {
-						provider.list(id, actor).filter { it.owner == OwnerRef.Team(id) && it.provider == key }.forEach {
-							row(it.instanceId, TeamText.ASSET(key.toString(), it.status, it.displayName))
-						}
-					} catch (error: RuntimeException) {
-						GTPM.LOGGER.error("Asset provider {} failed for team {}", key, id, error)
-					}
-				}
-				actions.add("dispose")
-				if (leader && !archived) actions.addAll(if (tab == TerminalTab.ARCHIVE) listOf("plan", "archive") else listOf("classify", "port", "offer"))
-				if (archived) actions.add("offer")
-				if (leader && archived) actions.add("recover")
-				if (archived) {
-					archiveJobs.filterValues { it == id }.keys.forEach { job ->
-						row(job, TeamText.DETAIL(jobProviders.getValue(job).toString(), valueLabel(jobPolicies.getValue(job)), jobResults[job].orEmpty()))
-					}
+		TerminalTab.APPROVAL -> return requests(actor, team, server)
+
+		TerminalTab.AUDIT -> {
+			if (!can(actor, team, "audit/view") && !(team.status == TeamStatus.ARCHIVED && team.leader.orElse(null) == actor)) return null
+			val rows = data.audits.asReversed().filter { it.subject == id.asString() }.map { (val eventId = id, val actorId, val operation = action, val result, val reason, val at) ->
+				val title = auditTitle(operation.path)
+				Row(
+					eventId.toString(),
+					title,
+					code = data.number("AUD", eventId),
+					subtitle = if (actorId == SYSTEM) RecordLabel.SYSTEM() else Component.literal(server.playerName(actorId)),
+					state = valueLabel(result),
+					category = result,
+				).apply {
+					details.add(Component.literal(timeLabel(at)))
+					details.add(Component.literal(operation.toString()))
+					details.add(Component.literal(reason))
 				}
 			}
+			return Page(rows, emptyList())
+		}
+	}
+	if (roster.active(actor, id) == null) return null
+	return when (tab) {
+		TerminalTab.TREE -> structure(actor, team, server)
+		TerminalTab.ROLES -> access(actor, team, server)
+		TerminalTab.RELATIONS -> relationships(actor, team)
+		TerminalTab.EXTERNAL -> external(actor, team, server)
+		TerminalTab.RESEARCH -> research(actor, team)
+		else -> null
+	}
+}
 
-			TerminalTab.APPROVAL -> {
-				if (member == null && !archived) return null
-				approvals.values.filter { (val teamId, val requesterId) -> teamId == id && (reviewer || requesterId == actor) }.forEach {
-					row(it.id, TeamText.DETAIL(TeamText.ITEM(number("REQ", it.id), it.requestType.toString()), valueLabel(it.status), TeamText.ITEM(execution[it.id]?.let(::valueLabel) ?: Component.empty(), it.payload)))
-				}
-				if (reviewer) actions.addAll(listOf("approve", "reject"))
-				if (leader && !archived) actions.addAll(listOf("reviewer", "quorum"))
-				if (approvals.values.any { (val teamId, val requesterId, val status) -> teamId == id && requesterId == actor && status == ApprovalStatus.PENDING }) actions.add("cancel")
+private val SYSTEM = UUID(0, 0)
+
+private fun auditTitle(path: String): Component = when (path) {
+	"approval/direct" -> FormLabel.DIRECT()
+
+	"approval/submit" -> RecordLabel.REQUEST()
+
+	"approval/execute", "business/execute" -> RecordLabel.PROCESS()
+
+	"approval/expire" -> RecordLabel.EXPIRE()
+
+	"asset/register" -> RecordLabel.REGISTER()
+
+	"asset/remove" -> RecordLabel.REMOVE_ASSET()
+
+	"asset/receive" -> RecordLabel.ACCEPT_ASSET()
+
+	"asset/transfer" -> RecordLabel.TRANSFER_ASSET()
+
+	"archive/asset" -> TerminalTab.label(TerminalTab.ARCHIVE)
+
+	"archive/business" -> actionLabel("archive")
+
+	"member/apply" -> RecordLabel.APPLY()
+
+	"member/revoke" -> actionLabel("withdraw")
+
+	"member/join" -> RecordLabel.JOIN()
+
+	"binding/reconcile" -> RecordLabel.RECONCILE()
+
+	"binding/unavailable" -> TeamMessage.error(TeamErrorCode.PROVIDER_UNAVAILABLE)
+
+	"research/complete" -> RecordLabel.COMPLETE()
+
+	"research/policy" -> actionLabel("research")
+
+	"work/select" -> actionLabel("represent")
+
+	else -> {
+		val action = path.substringAfterLast('/')
+		if (action in teamActions || action == "decline") actionLabel(action) else Component.literal(path)
+	}
+}
+
+private fun TeamDirectory.research(actor: UUID, team: TeamRecord): Page = with(data) {
+	val id = team.id
+	val rows = buildList {
+		val policy = researchPolicy[id] ?: ResearchSharing.MEMBERS
+		val summary = Row(id.value.toString(), TerminalTab.label(TerminalTab.RESEARCH), subtitle = valueLabel(policy))
+		researchScope[id]?.let { summary.details.add(RecordLabel.SCOPE(positions[it]?.name ?: projectNames[it] ?: it.toString())) }
+		add(summary)
+		val prefix = "${id.asString()}|"
+		for ([key, value] in benefits) {
+			if (key.startsWith(prefix)) {
+				val permission = key.removePrefix(prefix)
+				add(Row(permission, Component.literal(permission), subtitle = actionLabel("benefit"), state = (if (value) TeamText.ALLOW else TeamText.DENY)()))
 			}
-
-			TerminalTab.RELATIONS -> {
-				if (member == null) return null
-				groupLinks.values.filter { (val child, val parent) -> child == id || parent == id }.forEach {
-					val other = if (it.child == id) it.parent else it.child
-					row(other.value, TeamText.ITEM((if (it.active) TeamText.GROUP else TeamText.APPLICATION)(), teams[other]?.name.orEmpty()))
+		}
+		for ([key, page] in TeamExtensions.pages) {
+			if (!permitted(actor, team, page.permission)) continue
+			try {
+				page.rows(id, actor).forEachIndexed { index, label ->
+					add(Row("$key#$index", label, subtitle = Component.literal(key.toString())))
 				}
-				allianceMembers.values.filter { (val teamId, val alliance) -> teamId == id || alliances[alliance] == id }.forEach { (val alliance, val teamId, val active) ->
-					val label = TeamText.ITEM(number("ALN", alliance), alliance.toString())
-					row(alliance, TeamText.DETAIL(label, teamId.value.toString(), valueLabel(if (active) "active" else "pending")))
-				}
-				if (leader) actions.addAll(relationActions - "relations")
+			} catch (error: RuntimeException) {
+				GTPM.LOGGER.error("Team page {} failed for {}", key, id, error)
 			}
-
-			TerminalTab.EXTERNAL -> {
-				if (member == null) return null
-				bindings.current(id)?.let { link ->
-					row(link.key, TeamText.DETAIL(link.provider.toString(), valueLabel(link.status), externalNames[link.key].orEmpty()))
-					if (leader) bindings.candidate(link)?.let { row(it, TeamText.ITEM(valueLabel("candidate_pending"), it.toString())) }
-					if (leader) externalFacts[link.key]?.forEach { [uuid, rank] -> row(uuid, TeamText.ITEM(valueLabel(rank.substringAfter('/')), uuid.toString())) }
-				}
-				if (leader) actions.addAll(bindingActions - "refuse") else actions.addAll(listOf("refuse", "allow"))
-			}
-
-			TerminalTab.AUDIT -> {
-				if (!can(actor, team, "audit/view") && !(archived && leader)) return null
-				audits.asReversed().filter { it.subject == id.asString() }.forEach { row(it.id, TeamText.ITEM(number("AUD", it.id), TeamText.record(it))) }
-			}
-
-			TerminalTab.RESEARCH -> {
-				if (member == null) return null
-				benefits.filterKeys { it.startsWith("${id.asString()}|") }.forEach { [key, value] -> row(key, TeamText.ITEM(key.substringAfterLast('|'), (if (value) TeamText.ALLOW else TeamText.DENY)())) }
-				val policy = researchPolicy[id] ?: ResearchSharing.MEMBERS
-				row(id.value, TeamText.ITEM(TerminalTab.label(TerminalTab.RESEARCH), valueLabel(policy)))
-				for ([key, page] in TeamExtensions.pages) {
-					if (!permitted(actor, team, page.permission)) continue
-					try {
-						page.rows(id, actor).forEach { row(key, it) }
-					} catch (error: RuntimeException) {
-						GTPM.LOGGER.error("Team page {} failed for {}", key, id, error)
-					}
-				}
-				if (leader) actions.addAll(listOf("benefit", "research", "business"))
-			}
-
-			else -> return null
+		}
+	}
+	val actions = buildList {
+		if (team.leader.orElse(null) == actor) {
+			addAll(listOf("research", "benefit"))
+			if (TeamExtensions.operations.values.any { permitted(actor, team, it.permission) }) add("business")
 		}
 	}
 	Page(rows, actions)

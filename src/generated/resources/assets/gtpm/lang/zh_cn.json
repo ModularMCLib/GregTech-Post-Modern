@@ -4252,6 +4252,7 @@
     "gtpm.tooltip.team.action.transfer": "移交队长",
     "gtpm.tooltip.team.action.unban": "解封",
     "gtpm.tooltip.team.action.unbind": "解绑",
+    "gtpm.tooltip.team.action.withdraw": "撤回邀请或申请",
     "gtpm.tooltip.team.detail.ACCEPT_ASSET": "接收设备",
     "gtpm.tooltip.team.detail.ADMISSION": "加入方式 · %s",
     "gtpm.tooltip.team.detail.ALL_SCOPE": "整个团队",
