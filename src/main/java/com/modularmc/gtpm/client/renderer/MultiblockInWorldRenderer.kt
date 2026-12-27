@@ -90,9 +90,10 @@ object MultiblockInWorldRenderer {
 	)
 	private var placementMenuOpen = false
 
-	private data class PlacementState(val preview: ResolvedStructure, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val up: Direction, var turns: Int = 0) {
+	private data class PlacementState(val preview: ResolvedStructure, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val baseUp: Direction, var turns: Int = 0) {
 		val anchor get() = baseAnchor.offset(offset)
-		val front get() = rotateDirection(baseFront, turns)
+		val front get() = rotation.rotate(baseFront)
+		val up get() = if (baseFront.axis.isVertical) rotation.rotate(baseUp) else baseUp
 		val rotation get() = when (turns and 3) {
 			1 -> Rotation.CLOCKWISE_90
 			2 -> Rotation.CLOCKWISE_180
@@ -100,12 +101,7 @@ object MultiblockInWorldRenderer {
 			else -> Rotation.NONE
 		}
 
-		fun relative(pos: BlockPos): BlockPos = when (turns and 3) {
-			1 -> BlockPos(-pos.z, pos.y, pos.x)
-			2 -> BlockPos(-pos.x, pos.y, -pos.z)
-			3 -> BlockPos(pos.z, pos.y, -pos.x)
-			else -> pos
-		}
+		fun relative(pos: BlockPos): BlockPos = pos.rotate(rotation)
 	}
 
 	private object Projection : ISceneBlockRenderHook {
@@ -161,9 +157,9 @@ object MultiblockInWorldRenderer {
 
 	/** Start a movable, whole-structure projection. The anchor follows the crosshair until confirmed. */
 	fun beginPlacement(preview: ResolvedStructure, anchor: BlockPos, front: Direction, up: Direction) {
-		if (preview.cells.isEmpty() || front.axis == up.axis) return
+		if (preview.cells.isEmpty() || !up.axis.isHorizontal) return
 		cleanPreview()
-		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, baseFront = front, up = up)
+		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, baseFront = front, baseUp = up)
 		rebuildPlacement()
 	}
 
@@ -445,12 +441,6 @@ object MultiblockInWorldRenderer {
 	private fun menuButton(graphics: GuiGraphics, font: Font, y: Int, key: String) {
 		graphics.fill(MENU_X + 2, y, MENU_RIGHT - 2, y + 17, 0xff354451.toInt())
 		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_$key"), MENU_X + 8, y + 5, 0xffffffff.toInt(), false)
-	}
-
-	private fun rotateDirection(direction: Direction, turns: Int): Direction {
-		var result = direction
-		repeat(turns and 3) { result = result.getClockWise(Direction.Axis.Y) }
-		return result
 	}
 
 	private const val MENU_X = 16

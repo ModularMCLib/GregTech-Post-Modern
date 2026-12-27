@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.item.behavior
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.data.RotationState
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHelper
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHolder
@@ -105,7 +106,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	internal var placementFront = Direction.NORTH
 
 	@SaveField @SyncBoth
-	internal var placementUp = Direction.UP
+	internal var placementUp = BatchPlanner.CANONICAL_UP
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild.terminal",
@@ -309,8 +310,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		definitionId = definition.id
 		position = player.blockPosition().relative(player.direction).immutable()
 		dimension = player.level().dimension().location()
-		placementFront = player.direction
-		placementUp = Direction.UP
+		placementFront = if (definition.rotationState == RotationState.Y_AXIS) Direction.UP else player.direction
+		placementUp = BatchPlanner.CANONICAL_UP
 		saveToStack()
 		player.closeContainer()
 		if (!openConfigured(player, hand)) reject(player, OPEN_FAILED)
@@ -344,7 +345,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			player.offhandItem === stack -> InteractionHand.OFF_HAND
 			else -> return
 		}
-		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty() || front.axis == up.axis) return
+		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
 		if (dimension != player.level().dimension().location()) return reject(player, WRONG_DIMENSION).let { }
 		val bound = boundController(player)
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
@@ -397,18 +398,23 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			sourceStack.copyWithCount(1),
 			BlockHitResult.miss(Vec3.atCenterOf(anchor), Direction.UP, anchor),
 		)
-		if (!controllerItem.place(placement).consumesAction()) return
+		if (placement.clickedPos != anchor || !controllerItem.place(placement).consumesAction()) return
 		if (!player.isCreative) sourceStack.shrink(1)
-		target.plan.mergedCells[BlockPos.ZERO]?.representative()?.blockState?.let { desired ->
-			if (desired.block == player.level().getBlockState(anchor).block) player.level().setBlock(anchor, desired, 3)
-		}
 		val controller = MetaMachine.getMachine(player.level(), anchor) as? MultiblockControllerMachine
 		if (controller == null || controller.definition.id != definition.id) {
 			player.level().removeBlock(anchor, false)
 			restoreControllerItem(player, controllerItem)
 			return
 		}
-		val targetPlan = BatchPlanner().resolveBatch(controller, player, targetRequest)
+		if (controller.hasFrontFacing() && controller.frontFacing != front) controller.frontFacing = front
+		if (controller.upwardsFacing != up) controller.upwardsFacing = up
+		if ((controller.hasFrontFacing() && controller.frontFacing != front) || controller.upwardsFacing != up) {
+			player.level().removeBlock(anchor, false)
+			restoreControllerItem(player, controllerItem)
+			player.displayClientMessage(Component.translatable("gtpm.structure.issue.orientation"), true)
+			return
+		}
+		val targetPlan = BatchPlanner().resolveBatch(controller, player, targetRequest, front)
 		val targetFailure = targetPlan.plan.sharedProblems.firstOrNull()
 			?: targetPlan.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull() }
 		if (targetFailure != null) {
@@ -417,7 +423,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			player.displayClientMessage(targetFailure.message, true)
 			return
 		}
-		val result = BatchExecutor.execute(controller, player, targetRequest, targetPlan.plan, targetPlan.plan.fingerprint)
+		val result = BatchExecutor.execute(controller, player, targetRequest, targetPlan.plan, targetPlan.plan.fingerprint, front)
 		player.displayClientMessage(
 			Component.translatable(
 				"gtpm.multiblock.autobuild.execution_result",
@@ -659,7 +665,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		dimension = player.level().dimension().location()
 		position = player.blockPosition().relative(player.direction).immutable()
 		placementFront = player.direction
-		placementUp = Direction.UP
+		placementUp = BatchPlanner.CANONICAL_UP
 		saveToStack()
 		return try {
 			HeldItemUIHelper.open(player, hand) || reject(player, OPEN_FAILED)

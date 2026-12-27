@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.api.multiblock.autobuild.plan
 
+import com.modularmc.gtpm.api.block.property.GTBlockStateProperties.UPWARDS_FACING
+import com.modularmc.gtpm.api.data.RotationState
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialKey
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
@@ -34,7 +36,7 @@ object StructurePlanner {
 		val building = options.mode == StructureOperation.BUILD
 		var cells = materials.applyVirtualWorld(pending.cells)
 		if (!context.canonical && context.controller != null) {
-			StructureCellMatcher(context.controller, options.structureName, options.flipMode).use { matcher ->
+			StructureCellMatcher(context.controller, options.structureName, options.flipMode, context.frontFacing).use { matcher ->
 				if (!building) return plan(demolition(cells, scope, matcher)).also(materials::applyPlan)
 				cells = retainMatchingStates(cells, matcher)
 			}
@@ -46,16 +48,16 @@ object StructurePlanner {
 
 		val planned = ObjectArrayList<PlannedCell>(selected.size)
 		val counts = Object2LongLinkedOpenHashMap<MaterialKey>()
-		for (index in selected.indices) {
-			val cell = selected[index].cell
-			val candidate = selected[index].candidate
+		for ([index, selection] in selected.withIndex()) {
+			val [cell, candidate] = selection
 			val observed = cell.observedState
 			var action = resolveAction(definition, building, cell, candidate)
 			var target = candidate.state
 			if (observed != null && (building || action == CellAction.CONTROLLER)) {
 				action = scope.restrict(cell.relativePos, observed, target, action)
 				target = when (action) {
-					CellAction.KEEP, CellAction.CONTROLLER -> observed
+					CellAction.KEEP -> observed
+					CellAction.CONTROLLER -> if (context.controller != null) observed else controllerState(definition, context, target)
 					CellAction.UPDATE_DIRECTION -> MultiBlockPattern.applyDirectionalState(observed, checkNotNull(cell.requiredDirection))
 					else -> target
 				}
@@ -81,6 +83,14 @@ object StructurePlanner {
 			}
 		}
 		return plan(planned, counts).also(materials::applyPlan)
+	}
+
+	/** An unoccupied anchor still needs the real controller state for projection and placement. */
+	private fun controllerState(definition: MultiblockMachineDefinition, context: ResolutionContext, state: BlockState): BlockState {
+		val rotation = definition.rotationState
+		if (rotation == RotationState.NONE) return state
+		val target = state.setValue(rotation.property, context.frontFacing)
+		return if (target.hasProperty(UPWARDS_FACING)) target.setValue(UPWARDS_FACING, context.upwardsFacing) else target
 	}
 
 	/** Preserve unbound properties such as a bus facing only if the original rule accepts the installed state. */

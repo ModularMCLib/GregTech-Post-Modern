@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.api.multiblock.preview
 
+import com.modularmc.gtpm.api.block.MetaMachineBlock
+import com.modularmc.gtpm.api.block.property.GTBlockStateProperties.UPWARDS_FACING
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchResolution
@@ -79,7 +81,11 @@ data class ResolvedStructure(val definitionId: ResourceLocation, val fingerprint
 
 		internal fun createBlockInfo(level: LevelAccessor, pos: BlockPos, rotation: Rotation): MultiblockBlockInfo {
 			if (rotation == Rotation.NONE) return createBlockInfo()
-			val rotated = blockState.rotate(level, pos, rotation)
+			var rotated = blockState.rotate(level, pos, rotation)
+			val block = blockState.block
+			if (block is MetaMachineBlock && blockState.hasProperty(UPWARDS_FACING) && block.getFrontFacing(blockState).axis.isVertical) {
+				rotated = rotated.setValue(UPWARDS_FACING, rotation.rotate(blockState.getValue(UPWARDS_FACING)))
+			}
 			return local?.withState(rotated)?.createBlockInfo() ?: MultiblockBlockInfo(rotated, hasBlockEntity, stack.copy(), null)
 		}
 

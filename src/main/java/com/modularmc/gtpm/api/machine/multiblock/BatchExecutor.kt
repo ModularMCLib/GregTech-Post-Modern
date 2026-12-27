@@ -45,13 +45,14 @@ internal object BatchExecutor {
 	private const val STALE_PLAN = "gtpm.multiblock.autobuild.stale_plan"
 
 	@JvmStatic
-	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long): BatchResult {
+	@JvmOverloads
+	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long, front: Direction = controller.frontFacing): BatchResult {
 		validateTarget(controller, player)?.let { return failAll(plan, it) }
 		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, STALE_PLAN))
 		if (plan.sharedProblems.isNotEmpty()) return failAll(plan, plan.sharedProblems)
 		val order = plan.executionOrder()
 		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it) }
-		finalizeSuccessfulBuilds(controller, results, request, order)
+		finalizeSuccessfulBuilds(controller, results, request, order, front)
 		return BatchResult.of(results)
 	}
 
@@ -705,13 +706,13 @@ internal object BatchExecutor {
 		return null
 	}
 
-	private fun commitExactStructure(controller: MultiblockControllerMachine, options: StructureRequest, plan: StructurePlan, noHatchMode: Boolean): Boolean {
+	private fun commitExactStructure(controller: MultiblockControllerMachine, options: StructureRequest, plan: StructurePlan, noHatchMode: Boolean, front: Direction): Boolean {
 		val pattern = controller.getPattern(options.structureName)
 		if (options.repetitions.size != pattern.getRepeatDescriptors().size) return false
 		val state = controller.getMultiblockState(options.structureName)
 		pattern.beginExactCheck(
 			state,
-			controller.frontFacing,
+			front,
 			controller.upwardsFacing,
 			options.flipMode,
 			options.repetitions.toIntArray(),
@@ -738,13 +739,13 @@ internal object BatchExecutor {
 	@field:Trans(source = "Auto-built structure failed final pattern check: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建后的结构检查失败：%s。")])
 	private const val STRUCTURE_CHECK_FAILED = "gtpm.multiblock.autobuild.structure_check_failed"
 
-	private fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, request: BatchRequest, plans: ObjectList<StructurePlan>) {
+	private fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, request: BatchRequest, plans: ObjectList<StructurePlan>, front: Direction) {
 		val optionsByName = request.structures.associateByTo(Object2ObjectOpenHashMap(request.structures.size)) { it.structureName }
 		for ([index, result] in results.withIndex()) {
 			if (!result.success || result.mode != StructureOperation.BUILD) continue
 			val options = optionsByName.getValue(result.structureName)
 			val plan = plans[index]
-			if (commitExactStructure(controller, options, plan, request.noHatchMode) || plan.cells.any { it.action == CellAction.SKIP }) continue
+			if (commitExactStructure(controller, options, plan, request.noHatchMode, front) || plan.cells.any { it.action == CellAction.SKIP }) continue
 			val problems = ObjectArrayList(result.problems)
 			problems.add(problem(controller.blockPos, STRUCTURE_CHECK_FAILED, result.structureName))
 			results[index] = StructureResult(result.structureName, result.mode, false, result.placed, result.removed, problems)

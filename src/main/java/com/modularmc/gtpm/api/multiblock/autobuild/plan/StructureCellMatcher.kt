@@ -7,10 +7,10 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate
 
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 /** Observe one structure on the level thread without reserving counts or running formation callbacks. */
-class StructureCellMatcher(controller: MultiblockControllerMachine, name: String, private val flipped: Boolean) : AutoCloseable {
-	private val front = controller.frontFacing
+class StructureCellMatcher @JvmOverloads constructor(controller: MultiblockControllerMachine, name: String, private val flipped: Boolean, private val front: Direction = controller.frontFacing) : AutoCloseable {
 	private val up = controller.upwardsFacing
 	private val state = MultiblockState(controller.level, controller.blockPos, name).apply {
 		clean()

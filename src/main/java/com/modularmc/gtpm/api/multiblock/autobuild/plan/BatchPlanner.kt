@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.multiblock.autobuild.plan
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.data.RotationState
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
@@ -60,7 +61,7 @@ class BatchPlanner {
 		val repetitions = IntArrayList(repeats.size)
 		for (repeat in repeats) repetitions.add(repeat.minimum)
 		val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
-		for ((group, candidates) in tierChoiceOptions(definition, structureName)) tiers[group] = candidates.first()
+		for ([group, candidates] in tierChoiceOptions(definition, structureName)) tiers[group] = candidates.first()
 		var choices = PatternSelections.empty()
 		for (choice in pattern.getChoiceDescriptors()) choices = choices.with(choice.path, choice.alternatives.first())
 		return normalizeChoices(pattern, StructureRequest(structureName, repetitions, tiers, false, StructureOperation.BUILD, choices))
@@ -81,20 +82,26 @@ class BatchPlanner {
 	fun resolveWorld(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchPlan = resolveBatch(controller, player, request).plan
 
 	/** Resolve a build against an empty controller position chosen by the client. */
-	fun resolvePlacement(definition: MultiblockMachineDefinition, player: ServerPlayer, request: BatchRequest, anchor: BlockPos, frontFacing: Direction, upwardsFacing: Direction): BatchResolution = resolve(
-		definition,
-		request,
-		ResolutionContext(null, player, player.level(), anchor, frontFacing, upwardsFacing, false, false),
-	)
+	fun resolvePlacement(definition: MultiblockMachineDefinition, player: ServerPlayer, request: BatchRequest, anchor: BlockPos, frontFacing: Direction, upwardsFacing: Direction): BatchResolution {
+		val rotation = definition.rotationState
+		val validFront = if (rotation == RotationState.NONE) frontFacing.axis.isHorizontal else rotation.test(frontFacing)
+		// Horizontal controllers encode roll as a horizontal direction, which can equal the front.
+		val validUp = if (definition.isAllowExtendedFacing) upwardsFacing.axis.isHorizontal else upwardsFacing == CANONICAL_UP
+		if (!validFront || !validUp) return sharedFailure(request, problem(anchor, "gtpm.structure.issue.orientation"))
+		return resolve(definition, request, ResolutionContext(null, player, player.level(), anchor, frontFacing, upwardsFacing, canonical = false, unlimitedMaterials = false))
+	}
 
-	fun resolveBatch(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchResolution {
+	fun resolveBatch(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchResolution = resolveBatch(controller, player, request, controller.frontFacing)
+
+	/** A directionless controller cannot store the selected rotation in its own block state. */
+	internal fun resolveBatch(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, front: Direction): BatchResolution {
 		if (controller.level !== player.level()) {
 			return sharedFailure(
 				request,
 				problem(controller.blockPos, "gtpm.multiblock.autobuild.invalid_target_level"),
 			)
 		}
-		return resolve(controller.definition, request, ResolutionContext(controller, player))
+		return resolve(controller.definition, request, ResolutionContext(controller, player, front))
 	}
 
 	private fun resolve(definition: MultiblockMachineDefinition, request: BatchRequest, context: ResolutionContext): BatchResolution = try {
@@ -106,7 +113,7 @@ class BatchPlanner {
 
 	private fun resolveChecked(definition: MultiblockMachineDefinition, request: BatchRequest, context: ResolutionContext): BatchResolution {
 		val order = Object2IntLinkedOpenHashMap<String>()
-		for ((index, name) in definition.structureOrder.withIndex()) order.put(name, index)
+		for ([index, name] in definition.structureOrder.withIndex()) order[name] = index
 		val builds = ObjectOpenHashSet<String>()
 		val removals = ObjectOpenHashSet<String>()
 		val grades = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
@@ -116,7 +123,7 @@ class BatchPlanner {
 				continue
 			}
 			builds.add(options.structureName)
-			for ((group, id) in options.tierChoices) {
+			for ([group, id] in options.tierChoices) {
 				val previous = grades.putIfAbsent(group, id)
 				if (previous != null && previous != id) {
 					return sharedFailure(
@@ -139,14 +146,18 @@ class BatchPlanner {
 			if (!known) {
 				problems.add(problem(context.worldPos(), UNKNOWN_STRUCTURE, name))
 			} else {
+				val pattern = definition.getPattern(name)
 				if (options.flipMode && !definition.isAllowFlip) {
 					problems.add(problem(context.worldPos(), FLIP_NOT_ALLOWED))
 				}
 				if (options.mode == StructureOperation.BUILD) {
+					if (context.controller == null && !context.canonical && !pattern.getSourceDefinition().orientation.accepts(context.frontFacing, options.flipMode)) {
+						return sharedFailure(request, problem(context.origin, "gtpm.structure.issue.orientation"))
+					}
 					validateDependencies(definition, name, builds, removals, problems, context.worldPos())
 				}
 				if (problems.isEmpty()) {
-					cells = CandidateExpansion.expandStructure(definition, definition.getPattern(name), options, context, ids, requirements, problems)
+					cells = CandidateExpansion.expandStructure(definition, pattern, options, context, ids, requirements, problems)
 					if (context.canonical || options.mode == StructureOperation.BUILD) {
 						CandidateExpansion.validateTierChoices(definition, options, cells, problems, context.worldPos())
 					}
@@ -207,12 +218,13 @@ class BatchPlanner {
 
 	@JvmRecord
 	data class ResolutionContext(val controller: MultiblockControllerMachine?, val player: ServerPlayer?, val level: Level?, val origin: BlockPos, val frontFacing: Direction, val upwardsFacing: Direction, val canonical: Boolean, val unlimitedMaterials: Boolean) {
-		constructor(controller: MultiblockControllerMachine, player: ServerPlayer?) : this(
+		@JvmOverloads
+		constructor(controller: MultiblockControllerMachine, player: ServerPlayer?, front: Direction = controller.frontFacing) : this(
 			controller,
 			player,
 			controller.level,
 			controller.blockPos,
-			controller.frontFacing,
+			front,
 			controller.upwardsFacing,
 			false,
 			player == null,
