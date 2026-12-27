@@ -36,9 +36,9 @@ internal object DraftModules {
 		val assembly = draft.body as? Assembly ?: return ObjectList.of()
 		val host = draft.fragments.getValue(HOST)
 		fun body(module: PatternModule) = draft.fragments.getValue(module.fragment).body
-		return assembly.slots.mapTo(ObjectArrayList()) { slot ->
-			val port = host.ports.getValue(slot.hostPort)
-			val mount = Mount(slot.id, port.direction, port.offset)
+		return assembly.slots.mapTo(ObjectArrayList()) { slot: PatternModuleSlot ->
+			val [offset, direction] = host.ports.getValue(slot.hostPort)
+			val mount = Mount(slot.id, direction, offset)
 			when (slot) {
 				is One -> Attachment(mount, Kind.ONE, body(slot.module), null, null)
 				is Optional -> Attachment(mount, Kind.OPTIONAL, body(slot.module), null, null)
@@ -83,8 +83,8 @@ internal object DraftModules {
 		val ports = Object2ObjectLinkedOpenHashMap<String, Port>()
 		val slots = ObjectArrayList<PatternModuleSlot>()
 		fragments[HOST] = PatternFragment(parameters, Object2ObjectMaps.emptyMap(), ports, root)
-		for ((mount, kind, body, length, alternate) in modules) {
-			val (id, face, offset) = mount
+		for ([mount, kind, body, length, alternate] in modules) {
+			val [id, face, offset] = mount
 			require(id !in ports) { RuleForm.tr("duplicate", id).string }
 			ports[id] = port(face, offset)
 			fun module(key: String, shape: PatternNode): PatternModule {

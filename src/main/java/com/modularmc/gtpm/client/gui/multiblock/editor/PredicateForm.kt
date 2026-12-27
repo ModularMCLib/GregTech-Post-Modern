@@ -15,14 +15,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
-import java.util.function.BooleanSupplier
 import java.util.function.Consumer
-import java.util.function.Function
 import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
@@ -83,51 +80,28 @@ internal object PredicateForm {
 
 	fun show(form: RuleForm, source: PatternDefinition, draft: PatternDefinition, selected: Char, picked: ObjectList<PatternLayoutCell>, select: Consumer<Char>): Supplier<PatternDefinition> {
 		val symbols = symbols(draft, true)
-		val token = if (symbols.contains(selected)) selected else symbols.first()
+		val token = if (selected in symbols) selected else symbols.first()
 		val current = predicate(draft, token)
-		val sourceLabel =
-			if (token == ' ' || token == '#') label(draft, token) else Component.literal(Character.toString(token))
+		val sourceLabel = if (token == ' ' || token == '#') label(draft, token) else Component.literal(token.toString())
 		val group = picked.size > 1
 		if (group) {
 			form.notice(RuleForm.tr(BATCH, picked.size, sourceLabel))
 		} else {
-			val picker: Selector<Char> = form.select<Char>(
-				RuleForm.tr(if (picked.isEmpty()) SYMBOL else SELECTED_SYMBOL),
-				symbols,
-				token,
-				Function { key: Char -> label(draft, key) },
-			)
-			picker.setOnValueChanged(
-				Consumer { key: Char? ->
-					picker.setValue(token, false)
-					select.accept(key!!)
-				},
-			)
+			val title = RuleForm.tr(if (picked.isEmpty()) SYMBOL else SELECTED_SYMBOL)
+			val picker = form.select(title, symbols, token) { label(draft, it) }
+			picker.setOnValueChanged { key ->
+				picker.setValue(token, false)
+				select.accept(checkNotNull(key))
+			}
 		}
-		val scope: Selector<Boolean>? = if (picked.size != 1) {
-			null
-		} else {
-			form.choice<Boolean>(
-				RuleForm.tr(APPLY_TO),
-				ObjectList.of<Boolean>(true, false),
-				true,
-				Function { single: Boolean ->
-					if (single) {
-						RuleForm.tr(
-							CELL,
-							picked.first().width,
-							picked.first().height,
-							picked.first().depth,
-						)
-					} else {
-						RuleForm.tr(ALL_CELLS, sourceLabel)
-					}
-				},
-			)
+		val scope = picked.singleOrNull()?.let { (val width, val height, val depth) ->
+			form.choice(RuleForm.tr(APPLY_TO), ObjectList.of(true, false), true) { single ->
+				if (single) RuleForm.tr(CELL, width, height, depth) else RuleForm.tr(ALL_CELLS, sourceLabel)
+			}
 		}
-		if (scope != null) scope.style.tooltips(RuleForm.tr(TEMPLATE_TIP))
-		val part: PartRule? = PartRule.read(current)
-		val modes = ObjectArrayList.of<String>(
+		scope?.style?.tooltips(RuleForm.tr(TEMPLATE_TIP))
+		val part = PartRule.read(current)
+		val modes = ObjectArrayList.of(
 			BLOCK,
 			"block_state",
 			BLOCK_TAG,
@@ -139,72 +113,54 @@ internal object PredicateForm {
 		)
 		// Only named scan symbols have an original block state. A reserved void can have several origins.
 		if (!group && source.predicates.containsKey(token)) modes.add(SCANNED)
-		var type: String = current.type.substring(current.type.indexOf(':') + 1)
-		if (part != null && !part.casings.isEmpty()) type = "casing_part"
-		if (!modes.contains(type) || (type == PART && part == null)) {
+		var type = if (part != null && part.casings.isNotEmpty()) "casing_part" else current.type.substringAfter(':')
+		if (type !in modes || (type == PART && part == null)) {
 			type = KEEP
 			modes.addFirst(type)
 		}
-		val mode: Selector<String> = form.choice<String>(
-			RuleForm.tr(TEST),
-			modes,
-			type,
-			Function { key: String -> RuleForm.tr(key) },
-		)
-		val id = form.field(
-			RuleForm.tr(ID),
-			if (part == null) argument(current) else part.casings.joinToString(", "),
-		)
-		form.visibleWhen(BooleanSupplier { PredicateForm.needsId(mode.getValue()!!) || mode.getValue() == KEEP })
+		val mode = form.choice(RuleForm.tr(TEST), modes, type) { RuleForm.tr(it) }
+		val id = form.field(RuleForm.tr(ID), part?.casings?.joinToString(", ") ?: argument(current))
+		form.visibleWhen { needsId(checkNotNull(mode.value)) || mode.value == KEEP }
 		id.setActive(needsId(type))
-		mode.setOnValueChanged(Consumer { value: String -> id.setActive(PredicateForm.needsId(value)) })
+		mode.setOnValueChanged { id.setActive(needsId(it)) }
 		CandidateBlocks.show(form, source, mode, id)
 		val facts = form.field(RuleForm.tr(FACTS), current.facts.joinToString(", "))
-		val partFields: Supplier<PatternPredicateDefinition> = PartRule.show(form, mode, id, part)
+		val partFields = PartRule.show(form, mode, id, part)
 		val state = BlockStateFields(form, current, mode, id)
 		return Supplier {
 			val aliases = facts.text.splitToSequence(',').map(String::trim).filter(String::isNotEmpty).distinct().toCollection(ObjectArrayList())
 			val value = when (val chosen = checkNotNull(mode.value)) {
-				SCANNED -> DraftPalette.predicate(source, token)
+				SCANNED -> predicate(source, token)
 				KEEP -> current
 				PART, "casing_part" -> partFields.get()
 				"block_state" -> state.predicate()
 				else -> predicate(chosen, id.text.trim())
 			}
-			val edited = value.copy(value.type, current.name, value.properties, aliases)
+			val edited = value.copy(name = current.name, facts = aliases)
 			if (!group && edited == current) return@Supplier draft
-			edit(
-				draft,
-				token,
-				edited,
-				if (scope != null && !scope.getValue()!!) ObjectList.of<PatternLayoutCell>() else picked,
-			)
+			edit(draft, token, edited, if (scope != null && !checkNotNull(scope.value)) ObjectList.of() else picked)
 		}
 	}
 
 	private fun symbols(draft: PatternDefinition, allowAny: Boolean): ObjectArrayList<Char> {
-		val values: ObjectArrayList<Char> = ObjectArrayList<Char>(draft.predicates.keys)
-		if (allowAny) values.add(Character.valueOf(' '))
-		values.add(Character.valueOf('#'))
+		val values = ObjectArrayList(draft.predicates.keys)
+		if (allowAny) values.add(' ')
+		values.add('#')
 		return values
 	}
 
 	fun symbol(form: RuleForm, label: Component, draft: PatternDefinition, initial: Char, allowAny: Boolean): Supplier<Char> {
 		val values = symbols(draft, allowAny)
-		if (initial.code == 0) values.addFirst(Character.valueOf(0.toChar()))
-		val selected = if (values.contains(initial)) initial else values.first()
-		val picker: Selector<Char> = form.choice<Char>(
-			label,
-			values,
-			selected,
-			Function { key: Char -> if (key.code == 0) RuleForm.tr(KEEP) else label(draft, key) },
-		)
-		return Supplier { picker.getValue()!! }
+		if (initial.code == 0) values.addFirst(initial)
+		val selected = if (initial in values) initial else values.first()
+		val picker = form.choice(label, values, selected) { key ->
+			if (key.code == 0) RuleForm.tr(KEEP) else label(draft, key)
+		}
+		return Supplier { checkNotNull(picker.value) }
 	}
 
 	fun label(draft: PatternDefinition, symbol: Char): Component {
-		val predicate = draft.predicates.get(symbol)
-		if (predicate == null) return RuleForm.tr(if (symbol == '#') AIR else ANY)
+		val predicate = draft.predicates[symbol] ?: return RuleForm.tr(if (symbol == '#') AIR else ANY)
 		val row = Component.literal("$symbol  ·  ")
 		val ids = when (predicate.type) {
 			"gtpm:block" -> CandidateBlocks.read(predicate.properties["ids"])
@@ -212,7 +168,7 @@ internal object PredicateForm {
 			else -> ObjectList.of()
 		}
 		if (ids.isNotEmpty()) {
-			for ((index, id) in ids.withIndex()) {
+			for ([index, id] in ids.withIndex()) {
 				if (index > 0) row.append(", ")
 				val key = ResourceLocation.tryParse(id)
 				if (key != null && BuiltInRegistries.BLOCK.containsKey(key)) {
@@ -229,7 +185,7 @@ internal object PredicateForm {
 
 	private fun argument(predicate: PatternPredicateDefinition): String {
 		if (predicate.properties.containsKey("ids")) return CandidateBlocks.read(predicate.properties["ids"]).joinToString(", ")
-		for (field in ObjectList.of<String>(BLOCK, "tag", "abilities")) {
+		for (field in ObjectList.of(BLOCK, "tag", "abilities")) {
 			(predicate.properties[field] as? String)?.let { return it }
 		}
 		return ""
@@ -244,15 +200,10 @@ internal object PredicateForm {
 	private fun predicate(type: String, id: String): PatternPredicateDefinition {
 		require(!(needsId(type) && id.isEmpty())) { RuleForm.tr(EMPTY_ID).string }
 		val properties = when (type) {
-			BLOCK -> Object2ObjectMaps.singleton<String, Any>(
-				"ids",
-				CandidateBlocks.encode(CandidateBlocks.parse(id)),
-			)
-
+			BLOCK -> Object2ObjectMaps.singleton("ids", CandidateBlocks.encode(CandidateBlocks.parse(id)))
 			BLOCK_TAG -> Object2ObjectMaps.singleton<String, Any>("tag", id)
-
-			else -> Object2ObjectMaps.emptyMap<String, Any>()
+			else -> Object2ObjectMaps.emptyMap()
 		}
-		return PatternPredicateDefinition("gtpm:" + type, "", properties, ObjectList.of<String>())
+		return PatternPredicateDefinition("gtpm:$type", "", properties, ObjectList.of())
 	}
 }

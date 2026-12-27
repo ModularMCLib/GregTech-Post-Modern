@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
+import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot.*
 
 import com.modularmc.registrate.localization.MinecraftLocale
@@ -68,7 +69,7 @@ internal object DraftGeometry {
 			}
 		}
 		val fragments = Object2ObjectLinkedOpenHashMap(draft.fragments)
-		for ((key, fragment) in draft.fragments) fragments[key] = fragment.copy(body = rewrite(fragment.body))
+		for ([key, fragment] in draft.fragments) fragments[key] = fragment.copy(body = rewrite(fragment.body))
 		return DraftModules.rebind(draft.copy(body = rewrite(draft.body), fragments = fragments))
 	}
 
@@ -165,7 +166,7 @@ internal object DraftGeometry {
 
 				is PatternNode.Assembly -> {
 					fun fragment(key: String) = cells(draft.fragments.getValue(key).body, depth + 1)
-					cells(node.root, depth + 1) + node.slots.sumOf { slot ->
+					cells(node.root, depth + 1) + node.slots.sumOf { slot: PatternModuleSlot ->
 						when (slot) {
 							is One -> fragment(slot.module.fragment)
 							is Optional -> fragment(slot.module.fragment)
