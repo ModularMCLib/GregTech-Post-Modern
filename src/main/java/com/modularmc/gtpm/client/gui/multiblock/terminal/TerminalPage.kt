@@ -75,7 +75,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			Variant("build_hint", "Fill empty positions and leave installed blocks in place.", [Translation(MinecraftLocale.ZH_CN, "仅补齐空位。已占用的位置会跳过。")]),
 		],
 	)
-	private val fill = action(0, 0, 40, text("mode.build")) { mode(false, false) }
+	private val fill = action(0, 0, 40, text("mode.build")) { mode(dismantle = false, overwrite = false) }
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild.terminal",
@@ -84,7 +84,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			Variant("replace_hint", "Fill gaps and replace mismatches. Keep matching blocks and hatches.", [Translation(MinecraftLocale.ZH_CN, "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。")]),
 		],
 	)
-	private val replace = action(0, 0, 40, text("replace")) { mode(false, true) }
+	private val replace = action(0, 0, 40, text("replace")) { mode(dismantle = false, overwrite = true) }
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild.terminal",
@@ -93,7 +93,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			Variant("demolish_hint", "Only remove matching blocks. Skip the controller, air and wildcard positions.", [Translation(MinecraftLocale.ZH_CN, "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。")]),
 		],
 	)
-	private val remove = action(0, 0, 40, text("mode.demolish")) { mode(true, false) }
+	private val remove = action(0, 0, 40, text("mode.demolish")) { mode(dismantle = true, overwrite = false) }
 
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.projection", source = "Project", translations = [Translation(MinecraftLocale.ZH_CN, "投影")])
 	private val project = action(0, 0, 40, terminal("projection")) { project() }
@@ -313,7 +313,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				}.style.tooltips(terminal("whole"))
 			}
 			if (order.size > 1) {
-				options.step(displayName(name), { switch(-1) }, { switch(1) }, true, true)
+				options.step(displayName(name), { switch(-1) }, { switch(1) }, canGoBack = true, canGoForward = true)
 				val required = !demolish && state.included.any { name in definition.getRequiredStructures(it) }
 				val locked = name in state.included && (state.included.size == 1 || required)
 				if (locked) {
@@ -356,7 +356,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				structure.repetitions.toIntArray(),
 				if (pendingMeasurements.isEmpty()) structure.choices else Object2ObjectOpenHashMap(structure.choices).apply { putAll(pendingMeasurements) },
 				pending,
-				{ dimension, value -> pending.put(dimension.axis, value) },
+				{ (val axis), value -> pending[axis] = value },
 				{ key, value -> pendingMeasurements[key] = value },
 				{ key, value ->
 					state.choices[key] = value

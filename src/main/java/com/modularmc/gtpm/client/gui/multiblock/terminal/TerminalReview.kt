@@ -85,22 +85,20 @@ internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavi
 	init {
 		for (cell in plan.cells) {
 			val part = cell.representative()
-			val old = part.installed
-			totals.addTo(part.targetState.block, 1)
+			(val old = installed, val targetState, val action) = part
+			totals.addTo(targetState.block, 1)
 			if (state.area.isNotEmpty() && cell.relativePos !in state.area) continue
 			counts.add(part)
-			if (old == null || part.action == CellAction.KEEP || part.action == CellAction.CONTROLLER ||
-				part.action == CellAction.IGNORE_ANY
-			) {
+			if (old == null || action == CellAction.KEEP || action == CellAction.CONTROLLER || action == CellAction.IGNORE_ANY) {
 				continue
 			}
-			if (state.replaceMode && part.action == CellAction.SKIP && old.hasBlockEntity()) {
+			if (state.replaceMode && action == CellAction.SKIP && old.hasBlockEntity()) {
 				protectedCount++
 				continue
 			}
-			val key = BuildScope.group(old, part.targetState)
-			if (part.action == CellAction.SKIP && key !in state.retained) continue
-			groups.getOrPut(key) { Group(old, part.targetState) }.count++
+			val key = BuildScope.group(old, targetState)
+			if (action == CellAction.SKIP && key !in state.retained) continue
+			groups.getOrPut(key) { Group(old, targetState) }.count++
 		}
 	}
 
@@ -110,10 +108,11 @@ internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavi
 
 	fun showGroups(options: MultiblockOptions, state: TerminalBehavior, change: () -> Unit) {
 		if (protectedCount > 0) options.caption(terminal("protect").copy().append(" × $protectedCount"))
-		for ((key, group) in groups) {
-			val label = group.from.block.name.copy()
-			if (group.from !== group.to) label.append(" → ").append(if (group.to.isAir) Component.translatable("block.minecraft.air") else group.to.block.name)
-			label.append(" × ${group.count}")
+		for ([key, group] in groups) {
+			(val from, val to, val count) = group
+			val label = from.block.name.copy()
+			if (from !== to) label.append(" → ").append(if (to.isAir) Component.translatable("block.minecraft.air") else to.block.name)
+			label.append(" × $count")
 			options.toggle(label, key !in state.retained) {
 				if (!state.retained.remove(key)) state.retained.add(key)
 				change()
@@ -133,23 +132,24 @@ internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavi
 		val width = options.rowWidth() / columns
 		options.caption(terminal("stock").copy().append("  ·  ").append(terminal("materials", required, missing)))
 		var top = 0
-		for ((index, material) in plan.materials.withIndex()) {
+		for ([index, material] in plan.materials.withIndex()) {
+			(val required, val missing, val unlimited) = material
 			val column = index % columns
 			if (column == 0) top = options.nextRow(if (compact) ROW else STEP)
 			val x = column * width
 			val stack = material.displayStack()
-			val amount = if (material.unlimited) "∞" else material.available.toString()
-			val demand = terminal("demand", material.required, amount, material.missing)
+			val amount = if (unlimited) "∞" else material.available.toString()
+			val demand = terminal("demand", required, amount, missing)
 			val icon = GTImageElement(x, top + (if (compact) 0 else 2), ROW, ROW, ItemStackTexture(stack.copyWithCount(1)))
-			val counts = Component.literal("$amount / ${material.required}")
+			val counts = Component.literal("$amount / $required")
 			if (!compact) {
 				val name = label(x + STEP, top, width - STEP, stack.hoverName).setFontSize(8f)
 				name.style.tooltips(stack.hoverName, demand)
 				options.addScrollViewChild(name)
-				if (material.missing > 0) counts.append("   −${material.missing}")
+				if (missing > 0) counts.append("   −$missing")
 			}
 			val line = label(x + STEP, top + (if (compact) 3 else 10), width - STEP, counts).setFontSize(8f)
-			if (material.missing > 0) line.setTextColor(danger())
+			if (missing > 0) line.setTextColor(danger())
 			icon.style.tooltips(stack.hoverName, demand)
 			line.style.tooltips(stack.hoverName, demand)
 			options.addScrollViewChild(icon)

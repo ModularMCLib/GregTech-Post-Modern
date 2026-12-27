@@ -27,7 +27,7 @@ object MultiblockPlacementInput {
 				if (event.modifiers and GLFW.GLFW_MOD_SHIFT != 0 || client.options.keyShift.isDown) {
 					MultiblockInWorldRenderer.cancelPlacement()
 				} else if (MultiblockInWorldRenderer.placementMenuOpen()) {
-					val (x, y) = mousePosition()
+					val [x, y] = mousePosition()
 					MultiblockInWorldRenderer.handlePlacementMenuClick(x, y)
 				} else {
 					MultiblockInWorldRenderer.confirmPlacement()

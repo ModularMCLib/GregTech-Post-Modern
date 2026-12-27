@@ -28,10 +28,10 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 		var count = 0
 		for (cell in selection) {
 			if (cell.controller()) continue
-			for (part in cell.contributions) {
-				if (!part.hatchReplaceable) continue
-				selected.getOrPut(part.structureName) { ObjectOpenHashSet() }.add(part.cellKey)
-				val address = part.cellKey.address(part.structureName)
+			for ((val structureName, val cellKey, val hatchReplaceable) in cell.contributions) {
+				if (!hatchReplaceable) continue
+				selected.getOrPut(structureName) { ObjectOpenHashSet() }.add(cellKey)
+				val address = cellKey.address(structureName)
 				if (address in state.hatches) pinned.add(address)
 				count++
 			}
@@ -45,7 +45,7 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 				}
 			}
 			val positions = Object2ObjectLinkedOpenHashMap<ResourceLocation, ObjectArrayList<String>>()
-			for ((name, keys) in selected) {
+			for ([name, keys] in selected) {
 				val request = state.structures.getValue(name)
 				val layout = definition.getPattern(name).expandLayout(request.repetitions.toIntArray(), request.choices)
 				val models = Reference2ObjectOpenHashMap<PatternPredicate, ObjectLinkedOpenHashSet<ResourceLocation>>()
@@ -60,8 +60,8 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 							request.flipMode, ids, problems, null, layout,
 						)
 						val result = ObjectLinkedOpenHashSet<ResourceLocation>()
-						for (candidate in candidates) {
-							if (candidate.hatch) result.add(BuiltInRegistries.BLOCK.getKey(candidate.state.block))
+						for ((val hatch, val state) in candidates) {
+							if (hatch) result.add(BuiltInRegistries.BLOCK.getKey(state.block))
 						}
 						result
 					}
@@ -69,7 +69,7 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 					for (id in eligible) positions.getOrPut(id) { ObjectArrayList() }.add(address)
 				}
 			}
-			for ((id, addresses) in positions) {
+			for ([id, addresses] in positions) {
 				val label = BuiltInRegistries.BLOCK.get(id).name.copy().append(" × ${addresses.size}")
 				list.item(label, id, addresses.all { state.hatches[it] == id }) {
 					for (address in addresses) state.hatches[address] = id
