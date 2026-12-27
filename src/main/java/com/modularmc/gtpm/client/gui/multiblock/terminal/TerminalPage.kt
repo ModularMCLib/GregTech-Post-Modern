@@ -519,6 +519,7 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 	private val options = MultiblockOptions()
 
 	init {
+		layout.width(MultiblockLayout.WIDTH.toFloat()).height(MultiblockLayout.HEIGHT.toFloat())
 		style.backgroundTexture(GuiTextures.BACKGROUND)
 		val title = label(8, 7, 284, terminal("choose_definition"))
 		val hint = label(8, 20, 284, terminal("choose_definition_hint")).setFontSize(8f)
