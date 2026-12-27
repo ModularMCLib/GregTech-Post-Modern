@@ -35,6 +35,9 @@ dependencies {
     compileOnly(forge.bundles.jei)
     compileOnly(forge.emi)
 
+    // JECH
+    compileOnly(forge.jech)
+
     // WAILA-likes
     compileOnly(forge.jade)
 
