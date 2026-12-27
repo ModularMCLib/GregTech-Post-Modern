@@ -300,7 +300,7 @@ class BatchPlanner {
 			var selected = PatternSelections.empty()
 			for ((val parameter, val minimum, val maximum) in pattern.getMeasurements()) {
 				val key = "@measure:$parameter"
-				val value = saved[key]?.toIntOrNull()?.takeIf { it in minimum..maximum } ?: minimum
+				val value = saved[key]?.toIntOrNull()?.takeIf { it in minimum..maximum } ?: pattern.getCompiledPattern().layout.defaultMeasurement(parameter)
 				selected = selected.with(key, value.toString())
 			}
 			val descriptors = pattern.getChoiceDescriptors()

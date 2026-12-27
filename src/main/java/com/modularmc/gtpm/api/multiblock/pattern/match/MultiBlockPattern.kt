@@ -38,7 +38,6 @@ import it.unimi.dsi.fastutil.longs.LongSet
 import it.unimi.dsi.fastutil.longs.LongSets
 import it.unimi.dsi.fastutil.objects.Object2IntMap
 import it.unimi.dsi.fastutil.objects.Object2IntMaps
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
@@ -109,11 +108,7 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	fun expandLayout(repetitions: IntArray, choices: Map<String, String>): PatternLayout = layoutResolver.expand(repetitions, choices, Object2IntMaps.emptyMap(), getMeasurementValues(choices))
 
 	/** User selections are checked once before expansion; measured matching values come from world probes. */
-	fun getMeasurementValues(choices: Map<String, String>): Object2IntMap<String> = Object2IntOpenHashMap<String>().also { values ->
-		for ((val parameter, val minimum) in getMeasurements()) {
-			values[parameter] = choices["@measure:$parameter"]?.toInt() ?: minimum
-		}
-	}
+	fun getMeasurementValues(choices: Map<String, String>): Object2IntMap<String> = layoutResolver.measurementValues(choices)
 
 	/** Expands an exact interpretation, with explicitly supplied measured parameter values. */
 	fun expandLayout(repetitions: IntArray, choices: Map<String, String>, instanceRepetitions: Object2IntMap<String>, parameters: Object2IntMap<String>): PatternLayout = layoutResolver.expand(repetitions, choices, instanceRepetitions, parameters)

@@ -1,9 +1,9 @@
 {
 	"params": {
-		"left": [2, 7],
-		"right": [2, 7],
-		"front": [2, 7],
-		"back": [2, 7],
+		"left": [1, 13],
+		"right": [1, 13],
+		"front": [1, 13],
+		"back": [1, 13],
 		"down": [4, 14]
 	},
 	"measure": [
@@ -57,40 +57,40 @@
 	],
 	"size": [
 		{
-			"<=": [
+			">=": [
 				{
-					"-": ["$left", "$right"]
+					"+": ["$left", "$right"]
 				},
-				1
+				4
 			],
-			"message": "Cleanroom left and right radii differ by more than one"
+			"message": "Cleanroom width must be at least 5 blocks"
 		},
 		{
 			"<=": [
 				{
-					"-": ["$right", "$left"]
+					"+": ["$left", "$right"]
 				},
-				1
+				14
 			],
-			"message": "Cleanroom left and right radii differ by more than one"
+			"message": "Cleanroom width exceeds 15 blocks"
+		},
+		{
+			">=": [
+				{
+					"+": ["$front", "$back"]
+				},
+				4
+			],
+			"message": "Cleanroom depth must be at least 5 blocks"
 		},
 		{
 			"<=": [
 				{
-					"-": ["$front", "$back"]
+					"+": ["$front", "$back"]
 				},
-				1
+				14
 			],
-			"message": "Cleanroom front and back radii differ by more than one"
-		},
-		{
-			"<=": [
-				{
-					"-": ["$back", "$front"]
-				},
-				1
-			],
-			"message": "Cleanroom front and back radii differ by more than one"
+			"message": "Cleanroom depth exceeds 15 blocks"
 		}
 	],
 	"fragments": {
@@ -109,8 +109,7 @@
 						"repeat": {
 							"id": "left_interior",
 							"axis": "left",
-							"min": 1,
-							"max": 6,
+							"max": 12,
 							"count": {
 								"-": ["$right", 1]
 							},
@@ -126,8 +125,7 @@
 						"repeat": {
 							"id": "right_interior",
 							"axis": "left",
-							"min": 1,
-							"max": 6,
+							"max": 12,
 							"count": {
 								"-": ["$left", 1]
 							},
@@ -161,8 +159,7 @@
 				{
 					"repeat": {
 						"id": "front_interior",
-						"min": 1,
-						"max": 6,
+						"max": 12,
 						"count": {
 							"-": ["$back", 1]
 						},
@@ -189,8 +186,7 @@
 				{
 					"repeat": {
 						"id": "back_interior",
-						"min": 1,
-						"max": 6,
+						"max": 12,
 						"count": {
 							"-": ["$front", 1]
 						},

@@ -8,6 +8,8 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.*
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Argument
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.PatternMeasurement
+import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.distanceSum
+import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.oppositeDistance
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModule
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternPortBoundary
@@ -44,11 +46,23 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		override fun equals(other: Any?): Boolean = other is LayoutKey && hash == other.hash && repetitions.contentEquals(other.repetitions) && choiceKeys.contentEquals(other.choiceKeys) && choiceValues.contentEquals(other.choiceValues) && parameterValues.contentEquals(other.parameterValues)
 	}
 	private val layouts = Object2ObjectLinkedOpenHashMap<LayoutKey, PatternLayout>()
+	private val defaults = if (definition.measurements.isEmpty()) Object2IntMaps.emptyMap<String>() else Object2IntOpenHashMap<String>(definition.measurements.size)
 	private var cachedCellCount = 0
 	var maximumDepth: Int = 0
 		private set
 
 	init {
+		// Split the minimum span only for the initial layout. Explicit and measured sides stay independent.
+		for ([index, measurement] in definition.measurements.withIndex()) {
+			val other = definition.oppositeDistance(index)
+			val sum = other?.let { definition.distanceSum(index, it) }
+			val initial = when {
+				sum == null -> measurement.minimum
+				index < other -> sum.first / 2
+				else -> Math.ceilDiv(sum.first, 2)
+			}
+			defaults[measurement.parameter] = initial.coerceIn(measurement.minimum, measurement.maximum)
+		}
 		val initial = bind(definition.body, rootBindings(Object2IntMaps.emptyMap()))
 		describe(initial, "$", false, ObjectOpenHashSet(), 0)
 	}
@@ -57,8 +71,18 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 	fun choiceDescriptors(): ObjectList<PatternChoiceDescriptor> = ObjectLists.unmodifiable(choices)
 	fun measurements(): ObjectList<PatternMeasurement> = ObjectLists.unmodifiable(definition.measurements)
 
+	internal fun defaultMeasurement(parameter: String): Int = defaults.getInt(parameter)
+
+	internal fun measurementValues(choices: Map<String, String>): Object2IntMap<String> = Object2IntOpenHashMap<String>(defaults.size).also { values ->
+		for ((val parameter) in definition.measurements) {
+			values[parameter] = choices["@measure:$parameter"]?.toInt() ?: defaultMeasurement(parameter)
+		}
+	}
+
 	private fun rootBindings(values: Object2IntMap<String>): Object2ObjectMap<String, PatternBinding> = Object2ObjectLinkedOpenHashMap<String, PatternBinding>().also { out ->
-		definition.parameters.forEach { (name, parameter) -> if (parameter is PatternParameter.IntegerRange) out[name] = PatternBinding.IntegerValue(if (values.containsKey(name)) values.getInt(name) else parameter.minimum) }
+		for ([name, parameter] in definition.parameters) {
+			if (parameter is PatternParameter.IntegerRange) out[name] = PatternBinding.IntegerValue(values.getOrDefault(name, defaults.getOrDefault(name, parameter.minimum)))
+		}
 	}
 
 	private fun integerValues(bindings: Map<String, PatternBinding>): Object2IntMap<String> = PatternBindingContext.integers(bindings)
