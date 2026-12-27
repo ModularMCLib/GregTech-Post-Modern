@@ -85,7 +85,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 			val failure = PatternDiagnostic(path, repeatPath, PatternCoordinate(depth, height, width), pos, if (state.world.isLoaded(pos)) state.world.getBlockState(pos) else null, expected, fact, difference)
 			errors.add(failure.copy(issue = explain(failure)))
 		}
-		if ((flipped && !definition.orientation.allowMirror) || (front.axis == Direction.Axis.Y && !definition.orientation.allowExtendedFacing)) {
+		if (!definition.orientation.accepts(front, flipped)) {
 			error("$", "", 0, 0, 0, center, "orientation", explain = { StructureIssue.condition(it, StructureIssue.text("orientation")) })
 		}
 		var previousDepth = 0

@@ -305,7 +305,7 @@ class PatternPreparation private constructor(
 				PreparedScope("repeat:${descriptor.id}@$path", -1, z, y, x, position(x, y, z).asLong(), path)
 			}
 			val groups = PreparedDependencyGroups.build(cells, Array(captures.size) { captures[it].dependencies }, requirements, affected, reusable?.confirmed)
-			val orientationValid = !((flipped && !definition.orientation.allowMirror) || (front.axis == Direction.Axis.Y && !definition.orientation.allowExtendedFacing))
+			val orientationValid = definition.orientation.accepts(front, flipped)
 			val input = PreparedPatternInput(cells, compiler.counterDefinitions(), requirements, scopes, orientationValid, center.asLong(), groups)
 			return PatternPreparation(pattern, layout, target, center.immutable(), front, up, flipped, save, repetitions.copyOf(), selections, captures, blocks, compiler, flags, input)
 		}
