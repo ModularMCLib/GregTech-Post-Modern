@@ -1,9 +1,77 @@
 {
 	"params": {
-		"width": [3, 11],
-		"depth": [3, 11],
-		"height": [3, 6]
+		"left": [1, 9],
+		"right": [1, 9],
+		"front": [1, 9],
+		"back": [1, 9],
+		"down": [2, 5]
 	},
+	"measure": [
+		{
+			"id": "left_edge",
+			"param": "left",
+			"at": [0, -1, 0],
+			"dir": "left",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "right_edge",
+			"param": "right",
+			"at": [0, -1, 0],
+			"dir": "right",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "front_edge",
+			"param": "front",
+			"at": [0, -1, 0],
+			"dir": "front",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "back_edge",
+			"param": "back",
+			"at": [0, -1, 0],
+			"dir": "back",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "floor",
+			"param": "down",
+			"dir": "down",
+			"until": {
+				"block": "minecraft:bricks"
+			}
+		}
+	],
+	"size": [
+		{
+			"<=": [
+				{
+					"+": ["$left", "$right"]
+				},
+				10
+			],
+			"message": "Charcoal pile width exceeds 11 blocks"
+		},
+		{
+			"<=": [
+				{
+					"+": ["$front", "$back"]
+				},
+				10
+			],
+			"message": "Charcoal pile depth exceeds 11 blocks"
+		}
+	],
 	"fragments": {
 		"row": {
 			"params": {
@@ -20,11 +88,9 @@
 						"repeat": {
 							"id": "left_interior",
 							"axis": "left",
-							"max": 4,
+							"max": 8,
 							"count": {
-								"dim": "width",
-								"offset": -3,
-								"div": 2
+								"-": ["$right", 1]
 							},
 							"body": {
 								"fixed": [["I"]]
@@ -38,11 +104,9 @@
 						"repeat": {
 							"id": "right_interior",
 							"axis": "left",
-							"max": 4,
+							"max": 8,
 							"count": {
-								"dim": "width",
-								"offset": -2,
-								"div": 2
+								"-": ["$left", 1]
 							},
 							"body": {
 								"fixed": [["I"]]
@@ -75,11 +139,9 @@
 				{
 					"repeat": {
 						"id": "front_interior",
-						"max": 4,
+						"max": 8,
 						"count": {
-							"dim": "depth",
-							"offset": -3,
-							"div": 2
+							"-": ["$back", 1]
 						},
 						"body": {
 							"use": {
@@ -104,11 +166,9 @@
 				{
 					"repeat": {
 						"id": "back_interior",
-						"max": 4,
+						"max": 8,
 						"count": {
-							"dim": "depth",
-							"offset": -2,
-							"div": 2
+							"-": ["$front", 1]
 						},
 						"body": {
 							"use": {
@@ -172,8 +232,7 @@
 					"min": 1,
 					"max": 4,
 					"count": {
-						"dim": "height",
-						"offset": -2
+						"-": ["$down", 1]
 					},
 					"body": {
 						"use": {
