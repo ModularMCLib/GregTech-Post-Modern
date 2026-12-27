@@ -101,34 +101,20 @@ internal object BatchExecutor {
 	}
 
 	private fun executeStructure(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, structure: StructurePlan): StructureResult {
-		if (!structure.problems.isEmpty()) {
-			return failed(structure, structure.problems)
-		}
+		if (structure.problems.isNotEmpty()) return failed(structure, structure.problems)
 		val level = player.serverLevel()
 
-		val sessions = ObjectArrayList<MaterialSource.Session>()
-		val bindings: ObjectList<MaterialRequest.Result> = ObjectArrayList<MaterialRequest.Result>()
-		for (binding in request.materialSources) {
-			val source = binding.source
+		val sessions = ObjectArrayList<MaterialSource.Session>(request.materialSources.size)
+		val bindings = ObjectArrayList<MaterialRequest.Result>(request.materialSources.size)
+		for ((val providerId, val source, val excludedContainer, val materials) in request.materialSources) {
 			val session = source.openSession()
-			val sessionProblem = session.problem()
-			if (sessionProblem != null) continue
+			if (session.problem() != null) continue
 			sessions.add(session)
-			bindings.add(
-				MaterialRequest.Result(
-					binding.providerId,
-					source,
-					session,
-					binding.excludedContainer,
-					binding.materials,
-				),
-			)
+			bindings.add(MaterialRequest.Result(providerId, source, session, excludedContainer, materials))
 		}
 		val work = assess(controller, player, level, request, structure, sessions)
-		if (!work.problems.isEmpty()) {
-			return failed(structure, work.problems)
-		}
-		if (!player.isCreative() && !reserveMaterials(player, bindings, work)) {
+		if (work.problems.isNotEmpty()) return failed(structure, work.problems)
+		if (!player.isCreative && !reserveMaterials(player, bindings, work)) {
 			return failed(structure, work.problems)
 		}
 		if (!approveClears(player, level, work)) {
@@ -141,61 +127,22 @@ internal object BatchExecutor {
 			}
 
 			val removed = clearBlocks(controller, player, level, structure, work)
-			if (!work.problems.isEmpty()) {
+			if (work.problems.isNotEmpty() || !applyStateCorrections(level, work)) {
 				refundCommitted(controller.blockPos, work, 0)
-				return StructureResult(
-					structure.structureName,
-					structure.mode,
-					false,
-					0,
-					removed,
-					work.problems,
-				)
-			}
-			if (!applyStateCorrections(level, work)) {
-				refundCommitted(controller.blockPos, work, 0)
-				return StructureResult(
-					structure.structureName,
-					structure.mode,
-					false,
-					0,
-					removed,
-					work.problems,
-				)
+				return StructureResult(structure.structureName, structure.mode, false, 0, removed, work.problems)
 			}
 			val placed = placeBlocks(player, level, work)
-			if (!work.problems.isEmpty()) {
+			if (work.problems.isNotEmpty()) {
 				refundCommitted(controller.blockPos, work, work.consumedPlacements)
 				controller.invalidateStructure(structure.structureName)
-				return StructureResult(
-					structure.structureName,
-					structure.mode,
-					false,
-					placed,
-					removed,
-					work.problems,
-				)
+				return StructureResult(structure.structureName, structure.mode, false, placed, removed, work.problems)
 			}
 
 			if (structure.mode == StructureOperation.DEMOLISH) {
 				if (removed > 0) controller.invalidateStructure(structure.structureName)
-				return StructureResult(
-					structure.structureName,
-					structure.mode,
-					true,
-					0,
-					removed,
-					ObjectList.of<BuildProblem>(),
-				)
+				return StructureResult(structure.structureName, structure.mode, true, 0, removed, ObjectList.of())
 			}
-			return StructureResult(
-				structure.structureName,
-				structure.mode,
-				true,
-				placed,
-				removed,
-				ObjectList.of<BuildProblem>(),
-			)
+			return StructureResult(structure.structureName, structure.mode, true, placed, removed, ObjectList.of())
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error(
 				"Automatic-build transaction failed for {} at {}",
@@ -205,8 +152,8 @@ internal object BatchExecutor {
 			)
 			val active = work.activePlacement
 			if (active != null) {
-				val actual: BlockState = level.getBlockState(checkNotNull(active.cell.worldPos))
-				if (actual != work.stateBeforePlacement && actual.`is`(active.cell.blockState.getBlock())) {
+				val actual = level.getBlockState(checkNotNull(active.cell.worldPos))
+				if (actual != work.stateBeforePlacement && actual.`is`(active.cell.blockState.block)) {
 					work.consumedPlacements++
 				}
 			}
@@ -258,7 +205,7 @@ internal object BatchExecutor {
 				return work
 			}
 			if (structure.mode == StructureOperation.DEMOLISH) {
-				if (cell.action == CellAction.DEMOLISH_CANDIDATE && !current.isAir()) {
+				if (cell.action == CellAction.DEMOLISH_CANDIDATE && !current.isAir) {
 					val clearProblem = validateClear(controller, player, level, pos, current)
 					if (clearProblem != null) {
 						work.problems.add(clearProblem)
@@ -268,8 +215,8 @@ internal object BatchExecutor {
 				}
 				continue
 			}
-			if (cell.blockState.isAir()) {
-				if (!current.isAir()) {
+			if (cell.blockState.isAir) {
+				if (!current.isAir) {
 					if (!request.scope.replace) {
 						work.problems.add(
 							problem(
@@ -290,9 +237,7 @@ internal object BatchExecutor {
 				continue
 			}
 			if (current == cell.blockState) continue
-			if (cell.action == CellAction.UPDATE_DIRECTION &&
-				current.`is`(cell.blockState.getBlock())
-			) {
+			if (cell.action == CellAction.UPDATE_DIRECTION && current.`is`(cell.blockState.block)) {
 				val correctionProblem = validateStateCorrection(player, level, pos, cell)
 				if (correctionProblem != null) {
 					work.problems.add(correctionProblem)
@@ -301,8 +246,8 @@ internal object BatchExecutor {
 				work.stateCorrections.add(StateCorrection(pos, cell.blockState))
 				continue
 			}
-			val replaceable = current.isAir() || current.canBeReplaced()
-			if (!current.isAir() && !request.scope.replace) {
+			val replaceable = current.isAir || current.canBeReplaced()
+			if (!current.isAir && !request.scope.replace) {
 				work.problems.add(
 					problem(
 						pos,
@@ -321,7 +266,7 @@ internal object BatchExecutor {
 				work.clears.add(cell)
 			}
 			val materialKey = cell.materialKey
-			if (materialKey == null || materialKey.prototype().getItem() !is BlockItem) {
+			if (materialKey == null || materialKey.prototype().item !is BlockItem) {
 				work.problems.add(
 					problem(
 						pos,
@@ -345,23 +290,17 @@ internal object BatchExecutor {
 	private const val MISSING_MATERIAL = "gtpm.multiblock.autobuild.missing_material"
 
 	private fun reserveMaterials(player: ServerPlayer, bindings: ObjectList<MaterialRequest.Result>, work: StructureWork): Boolean {
-		val demands: ObjectList<MaterialRequest.Demand> =
-			ObjectArrayList<MaterialRequest.Demand>(work.placements.size)
-		for (placement in work.placements) {
-			demands.add(MaterialRequest.Demand(placement.cell.materialKey, 1))
-		}
+		val demands = work.placements.mapTo(ObjectArrayList(work.placements.size)) { MaterialRequest.Demand(it.cell.materialKey, 1) }
 		val excluded = bindings.firstOrNull()?.excludedContainer ?: ItemStack.EMPTY
 		val request = MaterialRequest(demands, excluded, bindings)
-		for (result in request.bindSources(player)) {
-			val session = result.session
-			for (allocation in result.materials.allocations) {
-				work.placements.get(allocation.demandIndex).reservations
-					.add(SourcedReservation(checkNotNull(session), allocation.reservation))
+		for ((val session, val materials) in request.bindSources(player)) {
+			for ((val demandIndex, val reservation) in materials.allocations) {
+				work.placements[demandIndex].reservations.add(SourcedReservation(checkNotNull(session), reservation))
 			}
 		}
 		val missing = request.firstUnfulfilled()
 		if (missing >= 0) {
-			val pos = work.placements.get(missing).cell.worldPos
+			val pos = work.placements[missing].cell.worldPos
 			work.problems.add(
 				problem(
 					pos,
@@ -385,9 +324,9 @@ internal object BatchExecutor {
 				work.problems.add(problem(pos, STALE_PLAN))
 				return false
 			}
-			if (!state.isAir() && CommonHooks.fireBlockBreak(
+			if (!state.isAir && CommonHooks.fireBlockBreak(
 					level,
-					player.gameMode.getGameModeForPlayer(),
+					player.gameMode.gameModeForPlayer,
 					player,
 					pos,
 					state,
@@ -419,7 +358,7 @@ internal object BatchExecutor {
 					work.problems.add(result.problem)
 					return false
 				}
-				if (!work.problems.isEmpty()) return false
+				if (work.problems.isNotEmpty()) return false
 				if (!result.complete()) {
 					work.problems.add(
 						problem(
@@ -439,7 +378,7 @@ internal object BatchExecutor {
 	private const val DEMOLITION_FAILED = "gtpm.multiblock.autobuild.demolition_failed"
 
 	private fun clearBlocks(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, structure: StructurePlan, work: StructureWork): Int {
-		if (work.clears.isEmpty()) return 0
+		if (work.clears.isEmpty) return 0
 		var removed = 0
 		val match = if (structure.mode == StructureOperation.DEMOLISH) {
 			StructureCellMatcher(
@@ -454,7 +393,7 @@ internal object BatchExecutor {
 			for (cell in work.clears) {
 				val pos = checkNotNull(cell.worldPos)
 				val state = level.getBlockState(pos)
-				if (state.isAir()) continue
+				if (state.isAir) continue
 				// Break callbacks and earlier removals can change a later position after preflight.
 				if (state != cell.observedState || (matcher != null && !matcher.matches(pos, cell.predicate))) {
 					work.problems.add(problem(pos, STALE_PLAN))
@@ -466,7 +405,7 @@ internal object BatchExecutor {
 					pos,
 					level.getBlockEntity(pos),
 					player,
-					player.getMainHandItem(),
+					player.mainHandItem,
 				)
 				if (!level.destroyBlock(pos, false, player)) {
 					work.problems.add(
@@ -565,15 +504,14 @@ internal object BatchExecutor {
 		if (work.refundStarted) return
 		work.refundStarted = true
 		for (index in consumedPlacements..<work.placements.size) {
-			val placement = work.placements.get(index)
+			val placement = work.placements[index]
 			for (sourced in placement.reservations) {
 				if (!sourced.commitAttempted) {
 					drainRejectedStacks(fallbackPos, work, sourced)
 					continue
 				}
-				val rollback = sourced.reservation.rollback()
-				val restored = rollback.restored
-				var remainder = rollback.requested - restored
+				(val requested, val restored, val failure = problem) = sourced.reservation.rollback()
+				var remainder = requested - restored
 				while (remainder-- > 0) {
 					insertOrDrop(
 						work,
@@ -582,12 +520,12 @@ internal object BatchExecutor {
 					)
 				}
 				drainRejectedStacks(fallbackPos, work, sourced)
-				if (rollback.problem != null || restored < rollback.requested) {
-					val rollbackProblem = rollback.problem ?: problem(fallbackPos, REFUND_FAILED)
+				if (failure != null || restored < requested) {
+					val rollbackProblem = failure ?: problem(fallbackPos, REFUND_FAILED)
 					GTPM.LOGGER.error(
 						"Failed to return automatic-build material at {}: {}",
 						fallbackPos,
-						rollbackProblem.message.getString(),
+						rollbackProblem.message.string,
 					)
 					work.problems.add(rollbackProblem)
 				}
@@ -602,8 +540,8 @@ internal object BatchExecutor {
 		val rejected = sourced.reservation.rejectedStacks()
 		if (rejected.size <= sourced.rejectedStacksDrained) return
 		for (index in sourced.rejectedStacksDrained..<rejected.size) {
-			val stack = rejected.get(index)
-			if (stack.isEmpty()) continue
+			val stack = rejected[index]
+			if (stack.isEmpty) continue
 			insertOrDrop(work, stack, sourced.sourceSession)
 		}
 		val newlyRejected = rejected.size - sourced.rejectedStacksDrained
@@ -623,18 +561,18 @@ internal object BatchExecutor {
 	private fun insertOrDrop(work: StructureWork, stack: ItemStack, excludedSource: MaterialSource.Session?) {
 		var remainder = stack.copy()
 		for (index in work.sessions.indices.reversed()) {
-			val session = work.sessions.get(index)
+			val session = work.sessions[index]
 			if (session === excludedSource) continue
-			if (remainder.isEmpty()) return
+			if (remainder.isEmpty) return
 			remainder = session.insert(remainder, false)
 		}
-		if (!remainder.isEmpty()) {
+		if (!remainder.isEmpty) {
 			val player = work.player
 			val dropped = ItemEntity(
 				player.serverLevel(),
-				player.getX(),
-				player.getY(),
-				player.getZ(),
+				player.x,
+				player.y,
+				player.z,
 				remainder,
 				0.0,
 				0.0,
@@ -666,7 +604,7 @@ internal object BatchExecutor {
 			)
 		}
 		if (!level.mayInteract(player, pos) ||
-			!player.mayUseItemAt(pos.relative(Direction.UP), Direction.UP, player.getMainHandItem())
+			!player.mayUseItemAt(pos.relative(Direction.UP), Direction.UP, player.mainHandItem)
 		) {
 			return problem(
 				pos,
@@ -750,15 +688,8 @@ internal object BatchExecutor {
 				position(pos),
 			)
 		}
-		val updated: BlockPlaceContext? = blockItem.updatePlacementContext(context)
-		if (updated == null) {
-			return problem(
-				pos,
-				NOT_PLACEABLE,
-				position(pos),
-			)
-		}
-		val placementState: BlockState? = blockItem.getBlock().getStateForPlacement(updated)
+		val updated = blockItem.updatePlacementContext(context) ?: return problem(pos, NOT_PLACEABLE, position(pos))
+		val placementState = blockItem.block.getStateForPlacement(updated)
 		if (placementState == null || !cell.blockState.canSurvive(level, pos) || !level.isUnobstructed(
 				cell.blockState,
 				pos,
@@ -820,7 +751,7 @@ internal object BatchExecutor {
 		}
 	}
 
-	private fun failAll(plan: BatchPlan, problem: BuildProblem): BatchResult = failAll(plan, ObjectList.of<BuildProblem>(problem))
+	private fun failAll(plan: BatchPlan, problem: BuildProblem): BatchResult = failAll(plan, ObjectList.of(problem))
 
 	private fun failAll(plan: BatchPlan, problems: ObjectList<BuildProblem>) = BatchResult.of(plan.executionOrder().mapTo(ObjectArrayList()) { failed(it, problems) })
 
