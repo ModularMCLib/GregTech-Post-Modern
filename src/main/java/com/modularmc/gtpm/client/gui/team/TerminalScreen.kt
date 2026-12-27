@@ -27,6 +27,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	private var lastTab = ""
 	private var selectedRow: Row? = null
 	private var sentAt = -1
+	private var scrollTarget: Int? = null
 	private var requestId = 0L
 	private var modalBack: () -> Unit = ::dismiss
 	private var popup: (TerminalScreen.() -> Unit)? = null
@@ -70,12 +71,25 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			lastTab = menu.tab
 			shown = menu.version
 			selectedRow = selected
-			pageSearch = menu.query
+			if (scrollTarget == null) pageSearch = menu.query
 			dismiss()
 		}
 		if (sentAt >= 0 && player.tickCount - sentAt > 100) {
 			sentAt = -1
+			scrollTarget = null
 			dirty = true
+		}
+		// Coalesce wheel input while the server is still returning the previous row window.
+		if (sentAt < 0) {
+			scrollTarget?.let { target ->
+				val first = target.coerceAtMost(menu.lastOffset(menu.total))
+				if (first == menu.offset) {
+					scrollTarget = null
+				} else {
+					menu.rpcToServer("navigate", menu.nonce, shown, "scroll", first.toString())
+					sentAt = player.tickCount
+				}
+			}
 		}
 		if (lookup != null && results != menu.suggestions && menu.suggestions.request == requestId) {
 			results = menu.suggestions
@@ -90,8 +104,15 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		draw()
 	}
 
+	fun scroll(direction: Int) {
+		if (popup != null || shown != menu.version || (sentAt >= 0 && scrollTarget == null)) return
+		val target = (scrollTarget ?: menu.offset) + direction * menu.columns
+		scrollTarget = target.coerceIn(0, menu.lastOffset(menu.total))
+	}
+
 	fun navigate(event: String, argument: String = "") {
 		if (sentAt >= 0 || shown <= 0 || shown != menu.version) return
+		scrollTarget = null
 		menu.rpcToServer("navigate", menu.nonce, shown, event, argument)
 		sentAt = player.tickCount
 		dirty = true
@@ -104,6 +125,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		} else {
 			val index = menu.rows.indexOfFirst { it === row }
 			if (index < 0) return
+			scrollTarget = null
 			menu.rpcToServer("applyRow", menu.nonce, shown, index, action, input)
 			sentAt = player.tickCount
 		}
@@ -121,6 +143,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			ui.shouldCloseOnEsc(popup == null)
 		}
 		root.clearAllChildren()
+		val waiting = sentAt >= 0 && scrollTarget == null
 		val content = root.box(0, 0, width, height)
 		val frameWidth = width - TerminalRail.OVERHANG
 		val frame = content.box(TerminalRail.OVERHANG, 0, frameWidth, height, GuiTextures.BACKGROUND)
@@ -169,7 +192,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			fill(8, 27, inner, 1, Ink.line)
 			fill(8, height - 23, inner, 1, Ink.line)
 			val status = when {
-				sentAt >= 0 -> LOADING()
+				waiting -> LOADING()
 				menu.status.string.isEmpty() -> SYNCED().copy().append("  │  ").append(PLACEMENT(menu.work))
 				else -> menu.status
 			}
@@ -179,7 +202,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 				4,
 				4,
 				when {
-					sentAt >= 0 -> Ink.gold
+					waiting -> Ink.gold
 					menu.failed -> Ink.red
 					else -> Ink.green
 				},
@@ -187,7 +210,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			label(17, height - 20, inner - 10, 13, status)
 			box(8, 31, inner, height - 58).drawPage(this@TerminalScreen, inner, height - 58)
 		}
-		if (popup != null || sentAt >= 0) content.setActive(false)
+		if (popup != null || waiting) content.setActive(false)
 		popup?.invoke(this)
 	}
 
@@ -217,6 +240,8 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	}
 
 	fun open(draw: TerminalScreen.() -> Unit) {
+		if (sentAt >= 0) return
+		scrollTarget = null
 		popup = draw
 		lookup = null
 		dirty = true
@@ -311,10 +336,4 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		lookup = source
 		search()
 	}
-}
-
-internal fun UIElement.pager(x: Int, y: Int, width: Int, offset: Int, count: Int, size: Int, change: (Int) -> Unit) {
-	button(x, y, 18, 16, Component.literal("◀"), enabled = offset > 0) { change(offset - size) }
-	label(x + 19, y, width - 38, 16, PAGE(offset / size + 1, maxOf(1, Math.ceilDiv(count, size))), Ink.muted, 8, Horizontal.CENTER)
-	button(x + width - 18, y, 18, 16, Component.literal("▶"), enabled = offset + size < count) { change(offset + size) }
 }

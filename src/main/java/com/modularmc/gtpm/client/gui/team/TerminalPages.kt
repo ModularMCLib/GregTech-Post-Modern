@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 
 internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 	val menu = screen.menu
@@ -70,9 +71,19 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 	}
 	val listHeight = h - 59
 	val content = box(0, 39, left, listHeight, ColorRectTexture(Ink.line))
+	if (menu.total > menu.pageSize) {
+		content.addEventListener(UIEvents.MOUSE_WHEEL, { event ->
+			if (event.deltaY != 0f) {
+				event.hasHandler = true
+				event.stopPropagation()
+				screen.scroll(if (event.deltaY > 0) -1 else 1)
+			}
+		}, true)
+		label(0, h - 17, left, 16, scrollRange(menu.offset, menu.pageSize, menu.total), Ink.muted, 7, Horizontal.CENTER)
+	}
 	if (menu.rows.isEmpty) content.label(2, 1, left - 4, listHeight - 2, EMPTY(), align = Horizontal.CENTER)
 	menu.rows.forEachIndexed { index, item ->
-		val cols = if (assets) 3 else 1
+		val cols = menu.columns
 		val lines = menu.pageSize / cols
 		val col = index % cols
 		val line = index / cols
@@ -128,7 +139,6 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 			if (type == RowType.MEMBER) cell.fill(3, rowHeight - 6, 4, 4, if (online) Ink.green else Ink.muted)
 		}
 	}
-	pager(0, h - 17, left, menu.offset, menu.total, menu.pageSize) { screen.navigate(if (it > menu.offset) "next" else "previous") }
 	val detail = box(left + 4, 20, side, h - 20, GuiTextures.BACKGROUND_INVERSE)
 	if (row == null) {
 		detail.label(4, 4, side - 8, 20, SELECT(), Ink.muted, align = Horizontal.CENTER)

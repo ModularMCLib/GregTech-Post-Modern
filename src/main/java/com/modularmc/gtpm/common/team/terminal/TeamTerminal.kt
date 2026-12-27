@@ -108,6 +108,10 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			else -> 6
 		}
 
+	internal val columns get() = if (tab == TerminalTab.ASSETS) 3 else 1
+
+	internal fun lastOffset(count: Int) = Math.ceilDiv((count - pageSize).coerceAtLeast(0), columns) * columns
+
 	private fun show(target: String) {
 		tab = target
 		offset = 0
@@ -155,7 +159,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		}
 		(val records = rows, val actions) = page
 		val visible = if (query.isEmpty() && filter.isEmpty()) records else records.filter { it.matches(query, filter) }
-		val start = offset.coerceIn(0, ((visible.size - 1) / pageSize) * pageSize)
+		val start = offset.coerceAtMost(lastOffset(visible.size))
 		// Audit and approval rows are lazy views. Keep each displayed row for its details and later RPC routing.
 		val next = visible.subList(start, minOf(start + pageSize, visible.size)).toList()
 		for (row in next) {
@@ -251,9 +255,11 @@ class TeamTerminal private constructor(private val window: Int, private val view
 				offset = 0
 			}
 
-			"next" -> if (offset + pageSize < total) offset += pageSize
-
-			"previous" -> offset = (offset - pageSize).coerceAtLeast(0)
+			"scroll" -> {
+				val first = argument.toIntOrNull() ?: return
+				if (first !in 0..lastOffset(total) || first % columns != 0) return
+				offset = first
+			}
 
 			"row", "browse" -> {
 				val team = if (event == "row") {
