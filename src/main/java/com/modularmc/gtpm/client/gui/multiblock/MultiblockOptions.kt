@@ -31,20 +31,14 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Scroller
-import com.lowdragmc.lowdraglib2.gui.ui.style.BasicStyle
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.Reference2IntMap
 
 import java.util.function.BiConsumer
-import java.util.function.Consumer
 import java.util.function.IntBinaryOperator
 import java.util.function.IntConsumer
 import java.util.function.IntSupplier
-import java.util.function.IntUnaryOperator
 import java.util.function.ObjIntConsumer
 import kotlin.math.max
 
@@ -58,7 +52,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 			Variant("variant_index", "Variant %s / %s", [Translation(MinecraftLocale.ZH_CN, "样式 %s / %s")]),
 		],
 	)
-	private val controls: ObjectList<UIElement> = ObjectArrayList<UIElement>()
+	private val controls = ObjectArrayList<UIElement>()
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.configuration.measure",
@@ -77,49 +71,28 @@ class MultiblockOptions : GTScrollerViewElement() {
 	private var y = 0
 
 	init {
-		getLayout().paddingAll(MultiblockLayout.GAP.toFloat())
-		scrollerStyle(
-			Consumer { style: ScrollerViewStyle ->
-				style.mode(ScrollerMode.VERTICAL)
-					.verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
-					.scrollerViewStyle(0f).minScrollPixel(MultiblockLayout.STEP.toFloat())
-					.maxScrollPixel(MultiblockLayout.STEP.toFloat())
-			},
-		)
-		viewPort(
-			Consumer { port: UIElement ->
-				port.getLayout().paddingAll(0f)
-				port.getStyle().backgroundTexture(IGuiTexture.EMPTY)
-			},
-		)
-		verticalScroller(
-			Consumer { bar: Scroller ->
-				bar.getLayout().width(SCROLL.toFloat()).marginLeft(SCROLL_GAP.toFloat()).flexShrink(0f).gapRow(0f)
-				bar.headButton(Consumer { button: Button -> button.setDisplay(false) })
-				bar.tailButton(Consumer { button: Button -> button.setDisplay(false) })
-				bar.scrollContainer(
-					Consumer { track: UIElement ->
-						track.style(
-							Consumer { style: BasicStyle ->
-								style.backgroundTexture(
-									GuiTextures.SLIDER_BACKGROUND,
-								)
-							},
-						)
-					},
-				)
-				bar.scrollBar(
-					Consumer { thumb: Button ->
-						thumb.buttonStyle(
-							Consumer { style: Button.ButtonStyle ->
-								style.baseTexture(GuiTextures.BUTTON)
-									.hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)
-							},
-						)
-					},
-				)
-			},
-		)
+		layout.paddingAll(MultiblockLayout.GAP.toFloat())
+		scrollerStyle {
+			it.mode(ScrollerMode.VERTICAL)
+				.verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
+				.scrollerViewStyle(0f).minScrollPixel(MultiblockLayout.STEP.toFloat())
+				.maxScrollPixel(MultiblockLayout.STEP.toFloat())
+		}
+		viewPort {
+			it.layout.paddingAll(0f)
+			it.style.backgroundTexture(IGuiTexture.EMPTY)
+		}
+		verticalScroller { bar ->
+			bar.layout.width(SCROLL.toFloat()).marginLeft(SCROLL_GAP.toFloat()).flexShrink(0f).gapRow(0f)
+			bar.headButton { it.setDisplay(false) }
+			bar.tailButton { it.setDisplay(false) }
+			bar.scrollContainer { it.style.backgroundTexture(GuiTextures.SLIDER_BACKGROUND) }
+			bar.scrollBar { thumb ->
+				thumb.buttonStyle {
+					it.baseTexture(GuiTextures.BUTTON).hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)
+				}
+			}
+		}
 	}
 
 	fun begin(panelWidth: Int) {
@@ -127,7 +100,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 		controls.clear()
 		inputs.clear()
 		startRows(panelWidth)
-		getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
+		style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
 	}
 
 	/** Reposition existing inputs without losing their values or keyboard focus.  */
@@ -138,8 +111,8 @@ class MultiblockOptions : GTScrollerViewElement() {
 
 	fun finish(x: Int, top: Int, height: Int) {
 		val contentHeight = max(0, y - MultiblockLayout.GAP)
-		viewContainer.getLayout().widthPercent(100f).height(contentHeight.toFloat())
-		UITemplate.setBounds<MultiblockOptions>(
+		viewContainer.layout.widthPercent(100f).height(contentHeight.toFloat())
+		UITemplate.setBounds(
 			this,
 			x,
 			top,
@@ -149,12 +122,12 @@ class MultiblockOptions : GTScrollerViewElement() {
 	}
 
 	fun interactive(ready: Boolean) {
-		controls.forEach(Consumer { element: UIElement -> element.setActive(ready) })
+		for (control in controls) control.setActive(ready)
 	}
 
 	fun hasError(): Boolean = inputs.any { it.hasInvalidInput() }
 
-	fun editing(): Boolean = inputs.any { it.isEditing() }
+	fun editing(): Boolean = inputs.any { it.isEditing }
 
 	fun rowWidth(): Int = width
 
@@ -175,20 +148,20 @@ class MultiblockOptions : GTScrollerViewElement() {
 
 	fun row(value: Component, click: Runnable): GTButtonElement {
 		val button = MultiblockWidgets.action(0, nextRow(MultiblockLayout.ROW), width, value, click)
-		button.getLayout().widthPercent(100f)
+		button.layout.widthPercent(100f)
 		addScrollViewChild(button)
 		controls.add(button)
 		return button
 	}
 
 	fun casings(enabled: Boolean, click: Runnable) {
-		toggle(MultiblockWidgets.text(CASINGS), enabled, click).getStyle()
+		toggle(MultiblockWidgets.text(CASINGS), enabled, click).style
 			.tooltips(MultiblockWidgets.text(CASINGS_HINT))
 	}
 
 	fun toggle(name: Component, enabled: Boolean, click: Runnable): GTButtonElement {
 		val control = MultiblockWidgets.lever(0, nextRow(MultiblockLayout.ROW), width, name, enabled, click)
-		control.getLayout().widthPercent(100f)
+		control.layout.widthPercent(100f)
 		addScrollViewChild(control)
 		controls.add(control)
 		return control
@@ -204,29 +177,15 @@ class MultiblockOptions : GTScrollerViewElement() {
 		).setFontSize(8f)
 			.setTextAlignHorizontal(Horizontal.CENTER)
 		addScrollViewChild(name)
-		stepButton(
-			0,
-			top,
-			GuiTextures.BUTTON_LEFT,
-			previous,
-			canGoBack,
-			value,
-		)
-		stepButton(
-			width - MultiblockLayout.ROW,
-			top,
-			GuiTextures.BUTTON_RIGHT,
-			next,
-			canGoForward,
-			value,
-		)
+		stepButton(0, top, GuiTextures.BUTTON_LEFT, previous, canGoBack, value)
+		stepButton(width - MultiblockLayout.ROW, top, GuiTextures.BUTTON_RIGHT, next, canGoForward, value)
 	}
 
 	private fun stepButton(x: Int, top: Int, texture: IGuiTexture, move: Runnable, enabled: Boolean, tip: Component) {
 		if (!enabled) return
 		val button = MultiblockWidgets.action(x, top, MultiblockLayout.ROW, Component.empty(), move)
 		MultiblockWidgets.icon(button, texture)
-		button.getStyle().tooltips(tip)
+		button.style.tooltips(tip)
 		addScrollViewChild(button)
 		controls.add(button)
 	}
@@ -265,36 +224,27 @@ class MultiblockOptions : GTScrollerViewElement() {
 	fun parameters(pattern: MultiBlockPattern, repetitions: IntArray, choices: Object2ObjectMap<String, String>, pending: Reference2IntMap<PatternAxis>, resize: ObjIntConsumer<Dimension>, measure: BiConsumer<String, String>, choose: BiConsumer<String, String>, editing: Runnable) {
 		val axes = pattern.getSourceDefinition().axes
 		val sizes = pattern.getDimensions(repetitions, choices)
-		for (repeat in pattern.getRepeatDescriptors()) {
-			if (repeat.minimum == repeat.maximum) continue
-			val index = repeat.index
-			val ordinal = repeat.axis.ordinal
-			val axis = of(
-				when (repeat.axis) {
-					PatternAxis.DEPTH -> axes.depth
-					PatternAxis.HEIGHT -> axes.height
-					PatternAxis.WIDTH -> axes.width
-				},
-			)
+		for ((val index, val axis, val minimum, val maximum) in pattern.getRepeatDescriptors()) {
+			if (minimum == maximum) continue
+			val relative = axis.relativeTo(axes)
 			val bounds = repetitions.clone()
-			val sizeAt = IntUnaryOperator { amount: Int ->
+			fun sizeAt(amount: Int): Int {
 				bounds[index] = amount
-				pattern.getDimensions(bounds, choices)[ordinal]
+				return pattern.getDimensions(bounds, choices)[axis.ordinal]
 			}
-			val min = sizeAt.applyAsInt(repeat.minimum)
-			val max = sizeAt.applyAsInt(repeat.maximum)
+			val min = sizeAt(minimum)
+			val max = sizeAt(maximum)
 			if (min == max) continue
-			val dimension = Dimension(index, axis)
-			val count =
-				IntUnaryOperator { value: Int -> pattern.resizeLayout(repetitions, choices, index, value)[index] }
-			var current = pending.getOrDefault(axis, sizes[ordinal])
+			val dimension = Dimension(index, relative)
+			var current = pending.getOrDefault(relative, sizes[axis.ordinal])
 			number(
-				MultiblockWidgets.text("axis." + axis.name.lowercase()),
+				MultiblockWidgets.text("axis.${relative.name.lowercase()}"),
 				{ current },
 				min,
 				max,
-				IntBinaryOperator { value, step ->
-					sizeAt.applyAsInt(Math.clamp(count.applyAsInt(value).toLong() + step, repeat.minimum, repeat.maximum))
+				{ value, step ->
+					val count = pattern.resizeLayout(repetitions, choices, index, value)[index]
+					sizeAt(Math.clamp(count.toLong() + step, minimum, maximum))
 				},
 			) { value ->
 				current = value
@@ -303,36 +253,33 @@ class MultiblockOptions : GTScrollerViewElement() {
 			}
 		}
 		measurements(pattern, choices, measure, editing)
-		for (choice in pattern.getChoiceDescriptors()) {
-			val values = choice.alternatives
-			val index = values.indexOf(choices.getOrDefault(choice.path, values.first()))
-			caption(MultiblockWidgets.text("variant_index", index + 1, values.size)).getStyle()
-				.tooltips(Component.literal(choice.id))
+		for ([id, path, values] in pattern.getChoiceDescriptors()) {
+			val index = values.indexOf(choices.getOrDefault(path, values.first()))
+			caption(MultiblockWidgets.text("variant_index", index + 1, values.size)).style.tooltips(Component.literal(id))
 			step(
-				Component.literal(values.get(index)),
-				Runnable { choose.accept(choice.path, values.get(index - 1)) },
-				Runnable { choose.accept(choice.path, values.get(index + 1)) },
-				index > 0,
-				index + 1 < values.size,
+				Component.literal(values[index]),
+				{ choose.accept(path, values[index - 1]) },
+				{ choose.accept(path, values[index + 1]) },
+				canGoBack = index > 0,
+				canGoForward = index < values.lastIndex,
 			)
 		}
-		for (instance in pattern.expandLayout(repetitions, choices).moduleChoices) {
-			val descriptor = instance.descriptor
-			val name = Component.literal(descriptor.id)
-			if (descriptor.kind == PatternModuleDescriptor.Kind.OPTIONAL) {
-				val present = instance.selection == "present"
-				toggle(name, present, Runnable { choose.accept(instance.path, if (present) "absent" else "present") })
+		for ([path, descriptor, selection] in pattern.expandLayout(repetitions, choices).moduleChoices) {
+			(val id, val kind, val candidates) = descriptor
+			val name = Component.literal(id)
+			if (kind == PatternModuleDescriptor.Kind.OPTIONAL) {
+				val present = selection == "present"
+				toggle(name, present) { choose.accept(path, if (present) "absent" else "present") }
 				continue
 			}
-			val candidates = descriptor.candidates
-			val index = candidates.indexOf(instance.selection)
+			val index = candidates.indexOf(selection)
 			caption(name)
 			step(
-				Component.literal(instance.selection),
-				Runnable { choose.accept(instance.path, candidates.get(index - 1)) },
-				Runnable { choose.accept(instance.path, candidates.get(index + 1)) },
-				index > 0,
-				index + 1 < candidates.size,
+				Component.literal(selection),
+				{ choose.accept(path, candidates[index - 1]) },
+				{ choose.accept(path, candidates[index + 1]) },
+				canGoBack = index > 0,
+				canGoForward = index < candidates.lastIndex,
 			)
 		}
 	}
@@ -341,8 +288,8 @@ class MultiblockOptions : GTScrollerViewElement() {
 		val measurements = pattern.getMeasurements()
 		if (measurements.isEmpty()) return
 		val values = pattern.getMeasurementValues(choices)
-		val names = measurements.mapTo(ObjectArrayList(measurements.size)) {
-			if (it.parameter == it.direction.name.lowercase()) MultiblockWidgets.text("measure.${it.parameter}") else Component.literal(it.parameter)
+		val names = measurements.mapTo(ObjectArrayList(measurements.size)) { (val parameter, val direction) ->
+			if (parameter == direction.name.lowercase()) MultiblockWidgets.text("measure.$parameter") else Component.literal(parameter)
 		}
 		val font = Minecraft.getInstance().font
 		val labelWidth = names.maxOf { Math.ceilDiv(font.width(it) * 8, font.lineHeight) }
@@ -351,16 +298,13 @@ class MultiblockOptions : GTScrollerViewElement() {
 		fun update(parameter: String, value: Int) {
 			if (values.put(parameter, value) != value) measure.accept("@measure:$parameter", value.toString())
 		}
-		for ((index, measurement) in measurements.withIndex()) {
-			val parameter = measurement.parameter
-			val min = measurement.minimum
-			val max = measurement.maximum
+		for ([index, measurement] in measurements.withIndex()) {
+			(val parameter, val min = minimum, val max = maximum) = measurement
 			val link = pattern.getSourceDefinition().linkedDistance(index)
-			val hint = link?.let { (other, limit) -> MultiblockWidgets.text("measure.linked", names[other], limit) }
+			val hint = link?.let { [other, limit] -> MultiblockWidgets.text("measure.linked", names[other], limit) }
 			number(names[index], { values.getInt(parameter) }, min, max, { value, step -> Math.clamp(value.toLong() + step, min, max) }, inputWidth, hint) { value ->
 				update(parameter, value)
-				if (link != null) {
-					val (other, limit) = link
+				link?.let { [other, limit] ->
 					val opposite = measurements[other].parameter
 					val adjusted = values.getInt(opposite).toLong().coerceIn(value.toLong() - limit, value.toLong() + limit)
 					update(opposite, adjusted.toInt())
@@ -373,21 +317,21 @@ class MultiblockOptions : GTScrollerViewElement() {
 	/** Only mirrored bounds a - b <= n and b - a <= n make two opposing distances move together. */
 	private fun PatternDefinition.linkedDistance(index: Int): Pair<Int, Int>? {
 		if (sizeConstraints.isEmpty()) return null
-		val here = measurements[index]
+		(val parameter, val direction, val start, val minimum, val maximum) = measurements[index]
 		val other = measurements.indices.singleOrNull {
 			val candidate = measurements[it]
-			candidate.start == here.start && candidate.direction != here.direction && of(candidate.direction) == of(here.direction) &&
-				candidate.minimum == here.minimum && candidate.maximum == here.maximum
+			candidate.start == start && candidate.direction != direction && of(candidate.direction) == of(direction) &&
+				candidate.minimum == minimum && candidate.maximum == maximum
 		} ?: return null
 		fun limit(a: String, b: String): Int? {
 			val difference = Subtract(Parameter(a), Parameter(b))
-			return sizeConstraints.firstNotNullOfOrNull {
-				if (it.comparison == LESS_OR_EQUAL && it.left == difference) (it.right as? Constant)?.value else null
+			return sizeConstraints.firstNotNullOfOrNull { [left, comparison, right] ->
+				if (comparison == LESS_OR_EQUAL && left == difference) (right as? Constant)?.value else null
 			}
 		}
-		val there = measurements[other]
-		val bound = limit(here.parameter, there.parameter) ?: return null
-		return if (bound >= 0 && bound == limit(there.parameter, here.parameter)) other to bound else null
+		val opposite = measurements[other].parameter
+		val bound = limit(parameter, opposite) ?: return null
+		return if (bound >= 0 && bound == limit(opposite, parameter)) other to bound else null
 	}
 
 	companion object {

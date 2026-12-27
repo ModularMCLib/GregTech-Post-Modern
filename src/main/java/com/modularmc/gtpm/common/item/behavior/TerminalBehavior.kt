@@ -449,40 +449,33 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		for (name in definition.structureOrder) {
 			var request = planner.defaultStructureOptions(definition, name)
 			val pattern = definition.getPattern(name)
-			for (choice in pattern.getChoiceDescriptors()) {
-				val branch = choices[choice.id] ?: continue
-				if (branch in choice.alternatives) request = request.withChoice(choice.path, branch)
+			for ([id, path, alternatives] in pattern.getChoiceDescriptors()) {
+				val branch = choices[id] ?: continue
+				if (branch in alternatives) request = request.withChoice(path, branch)
 			}
 			var restored = PatternSelections.of(request.choices)
-			for ((key, value) in choices) restored = restored.with(key, value)
+			for ([key, value] in choices) restored = restored.with(key, value)
 			request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, request.repetitions, request.tierChoices, definition.isAllowFlip && flipMode, mode, restored))
 			var repetitions = request.repetitions.toIntArray()
 			val axes = pattern.getSourceDefinition().axes
-			for (repeat in pattern.getRepeatDescriptors()) {
-				if (repeat.minimum == repeat.maximum) continue
-				val axis = PatternAxis.of(
-					when (repeat.axis) {
-						PatternAxis.DEPTH -> axes.depth
-						PatternAxis.HEIGHT -> axes.height
-						PatternAxis.WIDTH -> axes.width
-					},
-				)
-				if (dimensions.containsKey(axis)) repetitions = pattern.resizeLayout(repetitions, request.choices, repeat.index, dimensions.getInt(axis))
+			for ((val index, val axis, val minimum, val maximum) in pattern.getRepeatDescriptors()) {
+				if (minimum == maximum) continue
+				val relative = axis.relativeTo(axes)
+				if (relative in dimensions) repetitions = pattern.resizeLayout(repetitions, request.choices, index, dimensions.getInt(relative))
 			}
 			request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, IntArrayList(repetitions), request.tierChoices, request.flipMode, mode, request.choices))
 			structures[name] = request
 			val available = planner.activeTierChoiceOptions(definition, request)
 			gradeOptions[name] = if (name in included && included.size > 1) Object2ObjectLinkedOpenHashMap(available) else available
 			if (name !in included) continue
-			for ((group, ids) in available) {
-				val previous = shared[group]
-				shared[group] = if (previous == null) ids else previous.filterTo(ObjectArrayList()) { it in ids }
+			for ([group, ids] in available) {
+				shared[group] = shared[group]?.filterTo(ObjectArrayList()) { it in ids } ?: ids
 			}
 		}
-		for ((name, request) in structures) {
+		for ([name, request] in structures) {
 			val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
 			val available = gradeOptions.getValue(name)
-			for ((group, ids) in available) {
+			for ([group, ids] in available) {
 				val common = shared[group]
 				val values = if (name in included && !common.isNullOrEmpty()) common else ids
 				val selected = tierChoices[group]?.takeIf { it in values } ?: favorites[group]?.takeIf { it in values } ?: values.first()
@@ -534,7 +527,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			if (entry.mode != StructureOperation.BUILD || entry.structureName !in definition.structureOrder || !names.add(entry.structureName)) return false
 			val pattern = definition.getPattern(entry.structureName)
 			val repeats = pattern.getRepeatDescriptors()
-			if (repeats.size != entry.repetitions.size || repeats.any { entry.repetitions.getInt(it.index) !in it.minimum..it.maximum }) return false
+			if (repeats.size != entry.repetitions.size || repeats.any { (val index, val minimum, val maximum) -> entry.repetitions.getInt(index) !in minimum..maximum }) return false
 		}
 		val scope = BuildScope(false, ObjectSet.of(), ObjectSet.of(), savedHatches)
 		val request = BatchRequest(savedPlan, scope, savedCasings, sources(player, savedWireless))
