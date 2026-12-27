@@ -4492,6 +4492,7 @@
     "gtpm.tooltip.team.record.TEAM": "%s · %s · 版本 %s",
     "gtpm.tooltip.team.terminal.CONFIRM": "确认操作",
     "gtpm.tooltip.team.terminal.HEADING": "%s   %s   %s/%s",
+    "gtpm.tooltip.team.terminal.NO_BUILD": "%s · 无建造权限",
     "gtpm.tooltip.team.terminal.PERSONAL": "个人",
     "gtpm.tooltip.team.terminal.READONLY": "只读",
     "gtpm.tooltip.team.terminal.TITLE": "团队终端",

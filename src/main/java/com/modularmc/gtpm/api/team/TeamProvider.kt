@@ -44,5 +44,7 @@ object TeamProviderRegistry {
 		providers.remove(providerId)
 	}
 
+	internal fun ids() = providers.keys.toList()
+
 	internal operator fun get(provider: ResourceLocation): TeamProvider? = providers[provider]
 }

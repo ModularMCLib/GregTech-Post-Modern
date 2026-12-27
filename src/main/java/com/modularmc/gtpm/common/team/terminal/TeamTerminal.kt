@@ -63,6 +63,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	@SyncToClient private var work: Component = Component.empty()
 
+	@SyncToClient internal var suggestions = Suggestions()
+
 	@SyncToClient private val lines = ObjectArrayList<Component>()
 
 	@SyncToClient private val keys = ObjectArrayList<String>()
@@ -126,8 +128,32 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			next.mapTo(lines) { it.label }
 			choices.clear()
 			choices.addAll(actions)
+			suggestions = Suggestions()
 			version++
 		}
+	}
+
+	private fun ready(sender: RPCSender, opening: UUID, expected: Long): ServerPlayer? {
+		val player = sender.asPlayer() ?: return null
+		if (player !== viewer || opening != nonce || version == 0L || expected != version || player.containerMenu.containerId != window) return null
+		if (lastSequence != TeamDirectory.get(player.server).data.sequence) {
+			refresh(false)
+			if (version != expected) {
+				status = TerminalText.UPDATED()
+				return null
+			}
+		}
+		return player
+	}
+
+	@RPCMethod
+	fun find(sender: RPCSender, opening: UUID, expected: Long, request: Long, kind: String, search: String, start: Int) {
+		val player = ready(sender, opening, expected) ?: return
+		if (search.length > 64 || search.any(Char::isISOControl)) return
+		val source = kind.enumOrNull<Lookup>() ?: return
+		val directory = TeamDirectory.get(player.server)
+		val team = selected?.let(directory.data.teams::get)?.takeIf { directory.visible(player.uuid, it) }
+		suggestions = directory.suggest(player, team, source, search, start, request)
 	}
 
 	@RPCMethod

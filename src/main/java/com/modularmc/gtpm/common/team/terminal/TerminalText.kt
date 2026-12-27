@@ -31,6 +31,9 @@ internal enum class TerminalText {
 
 	@Trans(source = "Data changed. Review your selection.", translations = [Translation(ZH_CN, "记录已更新，请重新确认")])
 	UPDATED,
+
+	@Trans(source = "%s · No placement rights", translations = [Translation(ZH_CN, "%s · 无建造权限")])
+	NO_BUILD,
 	;
 
 	operator fun invoke(vararg arguments: Any): Component = Component.translatable("$TERMINAL_PREFIX.$name", *arguments)

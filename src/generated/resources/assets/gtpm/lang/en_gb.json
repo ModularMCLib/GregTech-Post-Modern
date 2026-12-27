@@ -4492,6 +4492,7 @@
     "gtpm.tooltip.team.record.TEAM": "%s · %s · revision %s",
     "gtpm.tooltip.team.terminal.CONFIRM": "Confirm",
     "gtpm.tooltip.team.terminal.HEADING": "%s   %s   %s/%s",
+    "gtpm.tooltip.team.terminal.NO_BUILD": "%s · No placement rights",
     "gtpm.tooltip.team.terminal.PERSONAL": "Personal",
     "gtpm.tooltip.team.terminal.READONLY": "Read only",
     "gtpm.tooltip.team.terminal.TITLE": "Team terminal",
