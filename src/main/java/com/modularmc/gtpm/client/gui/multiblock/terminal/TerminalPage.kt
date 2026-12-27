@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate.setBounds
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
+import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
@@ -21,6 +22,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.displayName
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.parameterButton
@@ -29,6 +31,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer
+import com.modularmc.gtpm.client.util.TextSearch
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 import com.modularmc.gtpm.config.GTPMConfigHolder
 
@@ -39,7 +42,9 @@ import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
+import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -47,10 +52,12 @@ import net.minecraft.resources.ResourceLocation
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.math.Size
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 
 internal class TerminalPage private constructor(private val state: TerminalBehavior, private val definition: MultiblockMachineDefinition) : UIElement() {
 	private val empty = ResolvedStructure(definition.id, "pending", false, ObjectList.of(), ObjectList.of(), ObjectList.of())
@@ -525,35 +532,102 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 @TransVariants(
 	keyPrefix = "gtpm.multiblock.autobuild.terminal",
 	value = [
-		Variant("choose_definition", "Choose a multiblock definition before placing it.", [Translation(MinecraftLocale.ZH_CN, "选择要搭建的多方块结构。")]),
-		Variant("choose_definition_hint", "Select a registered structure. The terminal will preview it from your inventory.", [Translation(MinecraftLocale.ZH_CN, "选择已注册结构，终端会根据你的库存生成预览。")]),
+		Variant("choose_definition", "Select controller", [Translation(MinecraftLocale.ZH_CN, "选择多方块主机")]),
+		Variant("choose_definition_hint", "Name or ID   @mod   #tooltip   \$tag", [Translation(MinecraftLocale.ZH_CN, "名称或 ID   @模组   #提示文本   \$标签")]),
 		Variant("no_definitions", "No multiblock definitions are available.", [Translation(MinecraftLocale.ZH_CN, "没有可用的多方块结构定义。")]),
 	],
 )
 internal class TerminalDefinitionPage private constructor(private val state: TerminalBehavior) : UIElement() {
 	private val options = MultiblockOptions()
+	private val count = label(210, 7, 82, Component.empty()).setTextAlignHorizontal(Horizontal.RIGHT).setFontSize(8f)
+	private val rows = ObjectArrayList<Pair<MultiblockMachineDefinition, GTButtonElement>>()
+	private val tooltips = Reference2ObjectOpenHashMap<MultiblockMachineDefinition, String>()
+	private val tags = Reference2ObjectOpenHashMap<MultiblockMachineDefinition, String>()
+	private val controllers = TextSearch<MultiblockMachineDefinition>().apply {
+		field { it.block.name.string }
+		field { it.id.toString() }
+		field("@") { it.id.namespace }
+		field("$") { it.tagNames() }
+		field("#") { it.tooltip() }
+	}
+
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("search_help", "Separate terms with spaces to match all of them.", [Translation(MinecraftLocale.ZH_CN, "空格分隔多个条件，显示同时匹配的主机。")]),
+			Variant("search_clear", "Clear search", [Translation(MinecraftLocale.ZH_CN, "清空搜索")]),
+			Variant("search_empty", "No matching controllers.", [Translation(MinecraftLocale.ZH_CN, "没有匹配的主机。")]),
+		],
+	)
+	private val search = GTTextFieldElement(6, 21, 268, ROW).setAnyString().useMachineInset()
 
 	init {
 		layout.width(MultiblockLayout.WIDTH.toFloat()).height(MultiblockLayout.HEIGHT.toFloat())
 		style.backgroundTexture(GuiTextures.BACKGROUND)
-		val title = label(8, 7, 284, terminal("choose_definition"))
-		val hint = label(8, 20, 284, terminal("choose_definition_hint")).setFontSize(8f)
-		options.begin(292)
-		val definitions = ObjectArrayList<MultiblockMachineDefinition>().apply {
-			GTRegistries.MACHINES.stream().forEach { machine ->
-				(machine as? MultiblockMachineDefinition)?.let(::add)
-			}
-			sortBy { it.id.toString() }
+		val title = label(8, 7, 196, terminal("choose_definition"))
+		val hint = terminal("choose_definition_hint")
+		search.layout.paddingHorizontal(5f).paddingTop(3f)
+		search.textFieldStyle { it.fontSize(8f).placeholder(hint) }
+		search.style.tooltips(hint, terminal("search_help"))
+		val clear = action(278, 21, ROW, terminal("search_clear")) {
+			search.setText("", true)
+			search.focus()
 		}
-		if (definitions.isEmpty) {
-			options.caption(terminal("no_definitions"))
-		} else {
-			definitions.forEach { definition ->
-				options.row(definition.block.name) { state.rpcToServer("selectDefinition", definition.id) }
-			}
+		icon(clear, GuiTextures.CLOSE_ICON).style.tooltips(terminal("search_clear"))
+		addChildren(title, count, search, clear, options)
+		options.startRows(288)
+		GTRegistries.MACHINES.stream().forEach { machine ->
+			if (machine is MultiblockMachineDefinition) rows.add(machine to row(machine))
 		}
-		options.finish(4, 34, 160)
-		addChildren(title, hint, options)
+		rows.sortBy { it.first.id }
+		filter("")
+		search.setTextResponder(::filter)
+	}
+
+	private fun row(machine: MultiblockMachineDefinition): GTButtonElement {
+		val block = machine.block
+		val stack = block.asItem().defaultInstance
+		val width = options.rowWidth()
+		val button = action(0, 0, width, block.name) { state.rpcToServer("selectDefinition", machine.id) }
+		button.layout.paddingLeft(STEP.toFloat()).paddingRight(74f)
+		button.textStyle { it.textAlignHorizontal(Horizontal.LEFT) }
+		val item = GTImageElement(2, 1, ROW - 2, ROW - 2, ItemStackTexture(stack))
+		val mod = label(width - 72, 3, 66, Component.literal("@${machine.id.namespace}")).setFontSize(8f).setTextAlignHorizontal(Horizontal.RIGHT)
+		item.setAllowHitTest(false)
+		mod.setAllowHitTest(false)
+		button.addChildren(item, mod)
+		button.style.tooltips(block.name, Component.literal(machine.id.toString()))
+		return button
+	}
+
+	private fun filter(query: String) {
+		val filter = controllers.filter(query)
+		options.begin(288)
+		var matches = 0
+		for ([entry, button] in rows) {
+			if (!filter.test(entry)) continue
+			button.layout.top(options.nextRow(ROW).toFloat())
+			options.addScrollViewChild(button)
+			matches++
+		}
+		if (matches == 0) options.caption(terminal(if (rows.isEmpty) "no_definitions" else "search_empty"))
+		count.setValue(Component.literal("$matches / ${rows.size}"))
+		options.finish(6, 41, 153)
+		options.verticalScroller.normalizedValue = 0f
+	}
+
+	private fun MultiblockMachineDefinition.tooltip() = tooltips.getOrPut(this) {
+		val lines = Screen.getTooltipFromItem(Minecraft.getInstance(), block.asItem().defaultInstance)
+		buildString {
+			for (i in 1 until lines.size) appendLine(ChatFormatting.stripFormatting(lines[i].string))
+		}
+	}
+
+	private fun MultiblockMachineDefinition.tagNames() = tags.getOrPut(this) {
+		buildString {
+			block.asItem().defaultInstance.tags.forEach { appendLine(it.location()) }
+			block.defaultBlockState().tags.forEach { appendLine(it.location()) }
+		}
 	}
 
 	companion object {
