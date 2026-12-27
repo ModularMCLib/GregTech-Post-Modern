@@ -40,24 +40,25 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 		TerminalTab.TEAMS -> listOf("joined", "offers")
 		else -> emptyList()
 	}
-	val limit = when {
-		filters.isEmpty() -> 0
-		approvals -> left
-		else -> 57
-	}
+	val limit = if (filters.isEmpty()) 0 else 57
 	if (!approvals) screen.search(this, 0, 20, left - limit)
 	if (filters.isNotEmpty()) {
-		if (approvals) {
-			val list = listOf("") + filters
-			list.forEachIndexed { i, key ->
-				val x = i * left / list.size
-				button(x, 20, (i + 1) * left / list.size - x - 1, 16, filterLabel(key), menu.filter == key) { screen.navigate("filter", key) }
+		val categories = listOf("") + filters
+		val widths = categories.map { textWidth(filterLabel(it), 7) + 7 }
+		val extra = left - widths.sum()
+		if (approvals && extra >= 0) {
+			var x = 0
+			categories.forEachIndexed { i, key ->
+				val width = widths[i] + (i + 1) * extra / categories.size - i * extra / categories.size
+				button(x, 20, width - 1, 16, filterLabel(key), menu.filter == key) { screen.navigate("filter", key) }
+				x += width
 			}
 		} else {
-			button(left - limit + 2, 20, limit - 2, 16, filterLabel(menu.filter).copy().append(" ▾"), menu.filter.isNotEmpty()) {
+			val x = if (approvals) 0 else left - limit + 2
+			button(x, 20, left - x, 16, filterLabel(menu.filter).copy().append(" ▾"), menu.filter.isNotEmpty()) {
 				screen.open {
 					val panel = modal(SEARCH(), 154, 61 + filters.size * 19)
-					(listOf("") + filters).forEachIndexed { i, category ->
+					categories.forEachIndexed { i, category ->
 						panel.button(9, 31 + i * 19, 136, 17, filterLabel(category), category == menu.filter) {
 							dismiss()
 							navigate("filter", category)
@@ -112,12 +113,13 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 			cell.rowIcon(item, tab, 4, (rowHeight - size) / 2, size)
 			val textX = size + 8
 			val stateWidth = if (state.string.isEmpty()) 0 else minOf(51, rowWidth / 3)
-			val textWidth = rowWidth - textX - stateWidth - 5
+			val nameWidth = rowWidth - textX - stateWidth - 5
 			val note = subtitle.string.isNotEmpty() && rowHeight >= 21
-			cell.label(textX, if (note) 1 else 0, textWidth, if (note) rowHeight / 2 else rowHeight - 1, label)
+			cell.label(textX, if (note) 1 else 0, nameWidth, if (note) rowHeight / 2 else rowHeight - 1, label)
 			if (note) {
-				val sub = if (review != null) TeamText.ITEM(item.code, subtitle) else subtitle
-				cell.label(textX, rowHeight / 2, textWidth, rowHeight / 2 - 1, sub, Ink.muted, 7)
+				val sub = if (review == null) subtitle else TeamText.ITEM(item.code, subtitle)
+				val caption = if (review != null && textWidth(sub, 7) > nameWidth) Component.literal(item.code) else sub
+				cell.label(textX, rowHeight / 2, nameWidth, rowHeight / 2 - 1, caption, Ink.muted, 7)
 			}
 			if (stateWidth > 0) {
 				cell.label(rowWidth - stateWidth - 4, 0, stateWidth, if (review != null) rowHeight / 2 else rowHeight - 1, state, item.color(), 7, Horizontal.RIGHT)
@@ -236,7 +238,10 @@ private fun UIElement.approval(screen: TerminalScreen, row: Row, review: Review,
 	(val requester, val submitted, val impactText = impact, val device, val subject, val location, val votes, val required, val execution) = review
 	requester.uuidOrNull()?.let { head(6, 6, 20, it) }
 	label(30, 4, w - 91, 12, TeamText.ITEM(row.subtitle, row.label), size = 9)
-	label(30, 16, w - 35, 11, TeamText.ITEM(row.code, timeLabel(submitted)), Ink.muted, 7)
+	val timestamp = timeLabel(submitted)
+	val stamp = TeamText.ITEM(row.code, timestamp)
+	val date = if (textWidth(stamp, 7) <= w - 35) stamp else TeamText.ITEM(row.code, timestamp.substring(11))
+	label(30, 16, w - 35, 11, date, Ink.muted, 7)
 	label(w - 61, 4, 55, 12, row.state, row.color(), align = Horizontal.RIGHT)
 	fill(5, 29, w - 10, 1, Ink.line)
 	val narrow = h < 165
@@ -269,7 +274,8 @@ private fun UIElement.approval(screen: TerminalScreen, row: Row, review: Review,
 	val third = (w - 12) / 3
 	fill(6, line, w - 12, 1, Ink.line)
 	label(6, line + 1, third, 11, RecordLabel.SUBMITTED(), Ink.green, 7)
-	label(6 + third, line + 1, third, 11, RecordLabel.VOTES(votes, required), row.color(), 7, Horizontal.CENTER)
+	val tally = RecordLabel.VOTES(votes, required)
+	label(6 + third, line + 1, third, 11, if (textWidth(tally, 7) <= third) tally else PAGE(votes, required), row.color(), 7, Horizontal.CENTER)
 	val color = when (execution) {
 		Execution.APPLIED -> Ink.green
 		Execution.FAILED -> Ink.red

@@ -61,6 +61,8 @@ internal fun UIElement.image(x: Int, y: Int, w: Int, h: Int, texture: IGuiTextur
 
 internal fun UIElement.fill(x: Int, y: Int, w: Int, h: Int, color: Int) = image(x, y, w, h, ColorRectTexture(color))
 
+internal fun textWidth(caption: Component, size: Int = 8) = Math.ceilDiv(Minecraft.getInstance().font.width(caption) * size, 9)
+
 internal fun UIElement.label(x: Int, y: Int, w: Int, h: Int, caption: Component, color: Int = Ink.text, size: Int = 8, align: Horizontal = Horizontal.LEFT): GTLabelElement {
 	val font = Minecraft.getInstance().font
 	val available = w * 9 / size

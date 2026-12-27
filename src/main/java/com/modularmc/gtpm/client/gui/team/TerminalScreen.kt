@@ -132,18 +132,28 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		TerminalRail.attach(content, this)
 		with(frame) {
 			image(8, 8, 15, 15, GuiTextures.GREGTECH_LOGO)
-			if (inner >= 340) label(26, 7, 48, 17, TITLE(), size = 9)
-			val left = if (inner >= 340) 76 else 26
-			val span = (inner - left - 22) / 2
+			val title = TITLE()
+			val view = VIEW()
+			val identity = IDENTITY()
+			val left = if (inner >= 340) 34 + textWidth(title, 9).coerceIn(48, 76) else 26
+			if (left > 26) {
+				label(26, 7, left - 34, 17, title, size = 9)
+				fill(left - 5, 10, 1, 11, Ink.line)
+			}
+			val viewWidth = (textWidth(view) + 4).coerceIn(23, 48)
+			val workWidth = (textWidth(identity) + 4).coerceIn(39, 70)
+			val space = inner - left - viewWidth - workWidth - 16
+			val browseWidth = space * 45 / 100
+			val workX = left + viewWidth + browseWidth + 4
 			val name = if (menu.organization.isEmpty()) TerminalTab.label(TerminalTab.TEAMS) else Component.literal(menu.organization)
-			label(left, 7, 23, 17, VIEW(), Ink.muted)
-			button(left + 23, 7, span - 25, 17, name.copy().append(" ▾")) { browse() }.apply {
+			label(left, 7, viewWidth, 17, view, Ink.muted)
+			button(left + viewWidth, 7, browseWidth, 17, name.copy().append(" ▾")) { browse() }.apply {
 				setId("team_view")
 				style.tooltips(name, Component.literal(menu.organizationCode))
 			}
-			label(left + span + 1, 7, 39, 17, IDENTITY(), Ink.muted)
-			button(left + span + 40, 7, span - 41, 17, menu.work.copy().append(" ▾")) {
-				pick(Lookup.WORK, IDENTITY()) { choice ->
+			label(workX, 7, workWidth, 17, identity, Ink.muted)
+			button(workX + workWidth, 7, space - browseWidth, 17, menu.work.copy().append(" ▾")) {
+				pick(Lookup.WORK, identity) { choice ->
 					if (choice.key == "personal") navigate("personal") else navigate("work", choice.key)
 				}
 			}.apply {
@@ -183,8 +193,10 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 
 	fun search(parent: UIElement, x: Int, y: Int, w: Int) {
 		fun apply() = navigate("search", pageSearch.take(64))
-		parent.field(x, y, w - 32, pageSearch, SEARCH(), { pageSearch = it }, ::apply)
-		parent.button(x + w - 30, y, 30, 16, SEARCH(), click = ::apply)
+		val caption = SEARCH()
+		val size = (textWidth(caption, 7) + 7).coerceIn(30, minOf(52, w - 32))
+		parent.field(x, y, w - size - 2, pageSearch, caption, { pageSearch = it }, ::apply)
+		parent.button(x + w - size, y, size, 16, caption, click = ::apply)
 	}
 
 	fun redraw() {
