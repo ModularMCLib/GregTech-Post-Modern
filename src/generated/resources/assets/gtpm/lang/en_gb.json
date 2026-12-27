@@ -3377,6 +3377,7 @@
     "gtpm.multiblock.configuration.measure.down": "Floor depth",
     "gtpm.multiblock.configuration.measure.front": "Front radius",
     "gtpm.multiblock.configuration.measure.left": "Left radius",
+    "gtpm.multiblock.configuration.measure.linked": "Adjusts %1$s only when the difference exceeds %2$s.",
     "gtpm.multiblock.configuration.measure.right": "Right radius",
     "gtpm.multiblock.configuration.measure.up": "Ceiling height",
     "gtpm.multiblock.configuration.mode.build": "Build",

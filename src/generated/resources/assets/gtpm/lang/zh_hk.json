@@ -3377,6 +3377,7 @@
     "gtpm.multiblock.configuration.measure.down": "下方距離",
     "gtpm.multiblock.configuration.measure.front": "前側距離",
     "gtpm.multiblock.configuration.measure.left": "左側距離",
+    "gtpm.multiblock.configuration.measure.linked": "相差超過 %2$s 格時，自動調整%1$s。",
     "gtpm.multiblock.configuration.measure.right": "右側距離",
     "gtpm.multiblock.configuration.measure.up": "上方距離",
     "gtpm.multiblock.configuration.mode.build": "搭建",

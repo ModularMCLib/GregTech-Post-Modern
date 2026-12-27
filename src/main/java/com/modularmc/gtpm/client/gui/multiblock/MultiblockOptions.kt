@@ -11,6 +11,11 @@ import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis.Companion.of
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternModuleDescriptor
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
+import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression.Constant
+import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression.Parameter
+import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression.Subtract
+import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternSizeConstraint.Comparison.LESS_OR_EQUAL
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
@@ -64,6 +69,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 			Variant("back", "Back radius", [Translation(MinecraftLocale.ZH_CN, "后侧距离")]),
 			Variant("up", "Ceiling height", [Translation(MinecraftLocale.ZH_CN, "上方距离")]),
 			Variant("down", "Floor depth", [Translation(MinecraftLocale.ZH_CN, "下方距离")]),
+			Variant("linked", "Adjusts %1\$s only when the difference exceeds %2\$s.", [Translation(MinecraftLocale.ZH_CN, "相差超过 %2\$s 格时，自动调整%1\$s。")]),
 		],
 	)
 	private val inputs = ObjectArrayList<GTIntInputElement>()
@@ -225,8 +231,9 @@ class MultiblockOptions : GTScrollerViewElement() {
 		controls.add(button)
 	}
 
-	private fun number(name: Component, value: IntSupplier, min: Int, max: Int, step: IntBinaryOperator, inputWidth: Int = width, inputChanged: IntConsumer) {
-		val range = MultiblockWidgets.text(REPEAT_RANGE, min, max)
+	private fun number(name: Component, value: IntSupplier, min: Int, max: Int, step: IntBinaryOperator, inputWidth: Int = width, hint: Component? = null, inputChanged: IntConsumer) {
+		val range = MultiblockWidgets.text(REPEAT_RANGE, min, max).copy()
+		if (hint != null) range.append("\n").append(hint)
 		val title = if (inputWidth == width) {
 			caption(name)
 		} else {
@@ -341,16 +348,46 @@ class MultiblockOptions : GTScrollerViewElement() {
 		val labelWidth = names.maxOf { Math.ceilDiv(font.width(it) * 8, font.lineHeight) }
 		val available = width - labelWidth - MultiblockLayout.GAP
 		val inputWidth = if (available < 56) width else minOf(available, (width / 2).coerceIn(56, 84))
+		fun update(parameter: String, value: Int) {
+			if (values.put(parameter, value) != value) measure.accept("@measure:$parameter", value.toString())
+		}
 		for ((index, measurement) in measurements.withIndex()) {
 			val parameter = measurement.parameter
 			val min = measurement.minimum
 			val max = measurement.maximum
-			number(names[index], { values.getInt(parameter) }, min, max, { value, step -> Math.clamp(value.toLong() + step, min, max) }, inputWidth) { value ->
-				values.put(parameter, value)
-				measure.accept("@measure:$parameter", value.toString())
+			val link = pattern.getSourceDefinition().linkedDistance(index)
+			val hint = link?.let { (other, limit) -> MultiblockWidgets.text("measure.linked", names[other], limit) }
+			number(names[index], { values.getInt(parameter) }, min, max, { value, step -> Math.clamp(value.toLong() + step, min, max) }, inputWidth, hint) { value ->
+				update(parameter, value)
+				if (link != null) {
+					val (other, limit) = link
+					val opposite = measurements[other].parameter
+					val adjusted = values.getInt(opposite).toLong().coerceIn(value.toLong() - limit, value.toLong() + limit)
+					update(opposite, adjusted.toInt())
+				}
 				editing.run()
 			}
 		}
+	}
+
+	/** Only mirrored bounds a - b <= n and b - a <= n make two opposing distances move together. */
+	private fun PatternDefinition.linkedDistance(index: Int): Pair<Int, Int>? {
+		if (sizeConstraints.isEmpty()) return null
+		val here = measurements[index]
+		val other = measurements.indices.singleOrNull {
+			val candidate = measurements[it]
+			candidate.start == here.start && candidate.direction != here.direction && of(candidate.direction) == of(here.direction) &&
+				candidate.minimum == here.minimum && candidate.maximum == here.maximum
+		} ?: return null
+		fun limit(a: String, b: String): Int? {
+			val difference = Subtract(Parameter(a), Parameter(b))
+			return sizeConstraints.firstNotNullOfOrNull {
+				if (it.comparison == LESS_OR_EQUAL && it.left == difference) (it.right as? Constant)?.value else null
+			}
+		}
+		val there = measurements[other]
+		val bound = limit(here.parameter, there.parameter) ?: return null
+		return if (bound >= 0 && bound == limit(there.parameter, here.parameter)) other to bound else null
 	}
 
 	companion object {
