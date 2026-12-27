@@ -30,6 +30,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin
 import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.OreSprites
+import dev.vfyjxf.taffy.style.TaffyPosition
 
 import java.util.function.BiConsumer
 import java.util.function.Consumer
@@ -134,17 +135,17 @@ object MultiblockWidgets {
 		val trackHeight = 14
 		val transparentTop = 4
 		val height = trackHeight - transparentTop
-		val inset = 1
-		val thumbSize = height - 2 * inset
 		control.getLayout().paddingRight((trackWidth + MultiblockLayout.GAP).toFloat())
 		control.getStyle().tooltips(text(TOGGLE, name, text(if (enabled) ON else OFF)))
 		val track = UIElement()
 		// Center the visible track in the row. The atlas includes transparent rows above it.
-		UITemplate.setBounds(track, width - trackWidth, (MultiblockLayout.ROW - height) / 2 - transparentTop, trackWidth, trackHeight)
+		track.getLayout().positionType(TaffyPosition.ABSOLUTE).right(0f)
+			.top(((MultiblockLayout.ROW - height) / 2 - transparentTop).toFloat())
+			.width(trackWidth.toFloat()).height(trackHeight.toFloat())
 		track.style.backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
 		track.setAllowHitTest(false)
 		val thumb = UIElement()
-		UITemplate.setBounds(thumb, if (enabled) trackWidth - thumbSize - inset else inset, transparentTop + inset, thumbSize, thumbSize)
+		UITemplate.setBounds(thumb, if (enabled) trackWidth - height else 0, transparentTop, height, height)
 		thumb.style.backgroundTexture(if (enabled) OreSprites.BTN_PRESSED_SMALL else OreSprites.BTN_DEFAULT_SMALL)
 		thumb.setAllowHitTest(false)
 		track.addChild(thumb)

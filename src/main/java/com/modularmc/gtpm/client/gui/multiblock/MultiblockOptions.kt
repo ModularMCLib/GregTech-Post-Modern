@@ -41,7 +41,7 @@ import java.util.function.IntUnaryOperator
 import java.util.function.ObjIntConsumer
 import kotlin.math.max
 
-/** A scrollable column. All rows use the same insets, independent of the scrollbar's visibility.  */
+/** A scrollable column. Full-width actions follow the viewport as the scrollbar appears and disappears. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
 class MultiblockOptions : GTScrollerViewElement() {
 	@field:TransVariants(
@@ -86,7 +86,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 		)
 		verticalScroller(
 			Consumer { bar: Scroller ->
-				bar.getLayout().width(SCROLL.toFloat()).gapRow(0f)
+				bar.getLayout().width(SCROLL.toFloat()).marginLeft(SCROLL_GAP.toFloat()).flexShrink(0f).gapRow(0f)
 				bar.headButton(Consumer { button: Button -> button.setDisplay(false) })
 				bar.tailButton(Consumer { button: Button -> button.setDisplay(false) })
 				bar.scrollContainer(
@@ -124,18 +124,18 @@ class MultiblockOptions : GTScrollerViewElement() {
 
 	/** Reposition existing inputs without losing their values or keyboard focus.  */
 	fun startRows(panelWidth: Int) {
-		width = panelWidth - 2 * MultiblockLayout.GAP - SCROLL - 2
+		width = panelWidth - 2 * MultiblockLayout.GAP - SCROLL - SCROLL_GAP
 		y = 0
 	}
 
 	fun finish(x: Int, top: Int, height: Int) {
 		val contentHeight = max(0, y - MultiblockLayout.GAP)
-		viewContainer.getLayout().width(width.toFloat()).height(contentHeight.toFloat())
+		viewContainer.getLayout().widthPercent(100f).height(contentHeight.toFloat())
 		UITemplate.setBounds<MultiblockOptions>(
 			this,
 			x,
 			top,
-			width + 2 * MultiblockLayout.GAP + SCROLL + 2,
+			width + 2 * MultiblockLayout.GAP + SCROLL + SCROLL_GAP,
 			height,
 		)
 	}
@@ -167,6 +167,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 
 	fun row(value: Component, click: Runnable): GTButtonElement {
 		val button = MultiblockWidgets.action(0, nextRow(MultiblockLayout.ROW), width, value, click)
+		button.getLayout().widthPercent(100f)
 		addScrollViewChild(button)
 		controls.add(button)
 		return button
@@ -179,6 +180,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 
 	fun toggle(name: Component, enabled: Boolean, click: Runnable): GTButtonElement {
 		val control = MultiblockWidgets.lever(0, nextRow(MultiblockLayout.ROW), width, name, enabled, click)
+		control.getLayout().widthPercent(100f)
 		addScrollViewChild(control)
 		controls.add(control)
 		return control
@@ -384,5 +386,6 @@ class MultiblockOptions : GTScrollerViewElement() {
 		private const val REPEAT_RANGE = "repeat_range"
 
 		private const val SCROLL = 4
+		private const val SCROLL_GAP = 2
 	}
 }
