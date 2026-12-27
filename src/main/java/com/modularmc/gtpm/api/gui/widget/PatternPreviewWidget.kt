@@ -5,11 +5,9 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
-import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
-import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate
@@ -35,8 +33,6 @@ import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.Component
-import net.minecraft.world.item.ItemStack
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
 
@@ -44,8 +40,6 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIScreen
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.math.Size
 import com.mojang.blaze3d.systems.RenderSystem
@@ -53,15 +47,11 @@ import dev.vfyjxf.taffy.style.TaffyPosition
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.objects.*
 
-import java.util.function.ObjIntConsumer
-import java.util.function.UnaryOperator
-import java.util.stream.Stream
-
 /** A recipe-viewer page owns its local choices, controls and client scene.  */
 @OnlyIn(Dist.CLIENT)
 class PatternPreviewWidget private constructor(private val info: MultiblockInfo, private val expanded: Boolean) : UIElement() {
 	@field:Trans(key = "gtpm.multiblock.configuration.flip_name", source = "Flip", translations = [Translation(MinecraftLocale.ZH_CN, "翻转")])
-	private val definition: MultiblockMachineDefinition
+	private val definition = info.definition
 	private val main = UIElement()
 
 	@field:TransVariants(
@@ -94,8 +84,7 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 	)
 	private val options = MultiblockOptions()
 	private var optionsOpen = false
-	private val pendingStructures: Object2ObjectMap<String, StructureRequest> =
-		Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
+	private val pendingStructures = Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
 
 	@field:Trans(key = "gtpm.multiblock.configuration.title", source = "Structure", translations = [Translation(MinecraftLocale.ZH_CN, "结构配置")])
 	private val title: GTLabelElement
@@ -110,7 +99,7 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 			Variant("collapse", "Close", [Translation(MinecraftLocale.ZH_CN, "收起")]),
 		],
 	)
-	private val parameters = action(0, 0, 44, text("parameters"), Runnable { this.toggleOptions() })
+	private val parameters = action(0, 0, 44, text("parameters"), ::toggleOptions)
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.configuration",
@@ -130,22 +119,21 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		],
 	)
 	private var selectedStructure = 0
-	private var layout = MultiblockLayout.COMPACT
+	private var frame = MultiblockLayout.COMPACT
 	private var observedGeneration: Long
 	private var dimensionTicks = 0
 	private var refreshOptions = false
 
 	init {
-		definition = info.definition
-		UITemplate.setBounds<PatternPreviewWidget>(this, 0, 0, WIDTH, HEIGHT)
-		getLayout().positionType(TaffyPosition.RELATIVE)
+		UITemplate.setBounds(this, 0, 0, WIDTH, HEIGHT)
+		layout.positionType(TaffyPosition.RELATIVE)
 		setOverflowVisible(true)
-		main.getStyle().backgroundTexture(GuiTextures.BACKGROUND)
+		main.style.backgroundTexture(GuiTextures.BACKGROUND)
 		main.setOverflowVisible(false)
 		addChild(main)
 		val initial = info.resolvePreview()
 		observedGeneration = initial.generation
-		title = label(6, 6, 246, definition.getBlock().getName())
+		title = label(6, 6, 246, definition.block.name)
 		main.addChild(title)
 		preview = ClientMultiblockPreviewElement(180, 176, PreviewVisibility(initial.value), false)
 		main.addChild(preview)
@@ -161,24 +149,19 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		}
 		options.setDisplay(false)
 		main.addChild(options)
-		fullscreen = button(0, 0, 40, text(if (expanded) "compact" else "fullscreen"))
-		fullscreen.getStyle().tooltips(text(if (expanded) "compact" else "fullscreen"))
-		fullscreen.setOnClick(
-			UIEventListener { event: UIEvent ->
-				if (expanded) {
-					Minecraft.getInstance().screen?.onClose()
-				} else {
-					openFullscreen()
-				}
-				event.stopPropagation()
-			},
-		)
+		val caption = text(if (expanded) "compact" else "fullscreen")
+		fullscreen = button(0, 0, 40, caption)
+		fullscreen.style.tooltips(caption)
+		fullscreen.setOnClick { event ->
+			if (expanded) Minecraft.getInstance().screen?.onClose() else openFullscreen()
+			event.stopPropagation()
+		}
 		main.addChildren(edit, parameters, fullscreen)
-		parameters.getStyle().zIndex(1)
-		title.getStyle().zIndex(1)
-		options.getStyle().zIndex(1)
-		edit.getStyle().zIndex(1)
-		fullscreen.getStyle().zIndex(1)
+		parameters.style.zIndex(1)
+		title.style.zIndex(1)
+		options.style.zIndex(1)
+		edit.style.zIndex(1)
+		fullscreen.style.zIndex(1)
 		rebuildOptions()
 	}
 
@@ -192,49 +175,46 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		selectedStructure = 0
 		optionsOpen = false
 		options.setDisplay(false)
-		options.verticalScroller.setNormalizedValue(0f)
+		options.verticalScroller.normalizedValue = 0f
 		val resolved = info.resolvePreview()
 		observedGeneration = resolved.generation
 		preview.reset(resolved.value)
-		layout.placePreview(preview, false, 0)
+		frame.placePreview(preview, parameters = false, footer = 0)
 		rebuildOptions()
 		edit.setActive(true)
 	}
 
 	private fun resize(screen: Size): Size {
-		layout = fit(screen, expanded)
-		layout.placePage(main, preview, optionsOpen, 0)
+		frame = fit(screen, expanded)
+		frame.placePage(main, preview, optionsOpen, 0)
 		rebuildOptions()
-		return Size.of(layout.width, layout.height)
+		return Size.of(frame.width, frame.height)
 	}
 
-	private fun structureName(): String = definition.getStructureOrder().get(selectedStructure)
+	private fun structureName(): String = definition.structureOrder[selectedStructure]
 
 	private fun showCandidates(selected: ResolvedStructure.Cell) {
 		preview.clearCandidates()
 		val seen = ReferenceOpenHashSet<PatternPredicate>()
-		for (contribution in selected.contributions) {
-			val request: StructureRequest = info.structures.getValue(contribution.structureName)
-			val layout = definition.getPattern(contribution.structureName)
-				.expandLayout(request.repetitions.toIntArray(), request.choices)
-			val key = contribution.cellKey
-			for (cell in layout.cells) {
-				if (cell.unit != key.unitIndex || cell.repetition != key.repetition || cell.inner != key.innerSlice || cell.row != key.row || cell.column != key.column) continue
-				val predicate = cell.predicate
-				if (!seen.add(predicate)) break
-				Stream.concat<PredicateRule>(predicate.common.stream(), predicate.limited.stream())
-					.forEach { rule: PredicateRule ->
-						for (choice in rule.getPreviewChoices(definition)) {
-							val items = choice.candidates.stream()
-								.map<ItemStack> { it.itemStackForm }
-								.filter { !it.isEmpty }
-								.collect(ObjectImmutableList.toList<ItemStack>())
-							val tips = ObjectArrayList<Component>(choice.getTooltips(predicate))
-							tips.addAll(rule.getToolTips(null))
-							preview.addCandidates(items, tips)
-						}
-					}
-				break
+		for ([name, key] in selected.contributions) {
+			val request = info.structures.getValue(name)
+			val cells = definition.getPattern(name).expandLayout(request.repetitions.toIntArray(), request.choices).cells
+			val predicate = cells.firstOrNull { (val unit, val repetition, val inner, val row, val column) ->
+				unit == key.unitIndex && repetition == key.repetition && inner == key.innerSlice && row == key.row && column == key.column
+			}?.predicate ?: continue
+			if (!seen.add(predicate)) continue
+			addCandidates(predicate, predicate.common)
+			addCandidates(predicate, predicate.limited)
+		}
+	}
+
+	private fun addCandidates(predicate: PatternPredicate, rules: ObjectList<PredicateRule>) {
+		for (rule in rules) {
+			for (choice in rule.getPreviewChoices(definition)) {
+				val items = choice.candidates.mapNotNullTo(ObjectArrayList(choice.candidates.size)) { it.itemStackForm.takeUnless { stack -> stack.isEmpty } }
+				val tips = choice.getTooltips(predicate)
+				tips.addAll(rule.getToolTips(null))
+				preview.addCandidates(items, tips)
 			}
 		}
 	}
@@ -243,26 +223,21 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		optionsOpen = !optionsOpen
 		options.setDisplay(optionsOpen)
 		parameterButton(parameters, optionsOpen)
-		layout.placePreview(preview, optionsOpen, 0)
+		frame.placePreview(preview, optionsOpen, 0)
 	}
 
 	private fun settings(menu: PreviewMenu) {
-		menu.item(text(if (optionsOpen) "collapse" else "parameters"), Runnable { this.toggleOptions() })
-		menu.toggle(text("casings"), info.isNoHatchMode, Runnable { this.toggleCasings() })
-		if (definition.isAllowFlip()) menu.toggle(text("flip_name"), structure().flipMode, Runnable { this.flip() })
-		if (definition.getStructureOrder().size > 1) {
-			var index = 0
-			for (name in definition.getStructureOrder()) {
-				val delta = index++ - selectedStructure
-				menu.item(
-					displayName(name),
-					null,
-					delta == 0,
-					Runnable {
-						switchStructure(delta)
-						if (!optionsOpen) toggleOptions()
-					},
-				)
+		menu.item(text(if (optionsOpen) "collapse" else "parameters"), ::toggleOptions)
+		menu.toggle(text("casings"), info.isNoHatchMode, ::toggleCasings)
+		if (definition.isAllowFlip) menu.toggle(text("flip_name"), structure().flipMode, ::flip)
+		val order = definition.structureOrder
+		if (order.size > 1) {
+			for ([index, name] in order.withIndex()) {
+				val delta = index - selectedStructure
+				menu.item(displayName(name), null, delta == 0) {
+					switchStructure(delta)
+					if (!optionsOpen) toggleOptions()
+				}
 			}
 		}
 	}
@@ -273,62 +248,45 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 	}
 
 	private fun toggleCasings() {
-		applyChange(Runnable { info.isNoHatchMode = !info.isNoHatchMode })
+		applyChange { info.isNoHatchMode = !info.isNoHatchMode }
 	}
 
 	private fun flip() {
-		changeStructure(UnaryOperator { value: StructureRequest -> value.withFlipMode(!value.flipMode) })
+		changeStructure { it.withFlipMode(!it.flipMode) }
 	}
 
 	private fun rebuildOptions() {
-		options.begin(layout.sidebar)
+		options.begin(frame.sidebar)
 		val name = structureName()
 		val structure = structure()
-		val order = definition.getStructureOrder()
-		if (order.size > 1) {
-			options.step(
-				displayName(name),
-				Runnable { switchStructure(-1) },
-				Runnable { switchStructure(1) },
-				true,
-				true,
-			)
-			val selected = info.included.contains(name)
-			val required = info.included.stream()
-				.anyMatch { included: String ->
-					info.structures.getValue(included).mode == StructureOperation.BUILD &&
-						definition.getRequiredStructures(included).contains(name)
-				}
+		if (definition.structureOrder.size > 1) {
+			options.step(displayName(name), { switchStructure(-1) }, { switchStructure(1) }, canGoBack = true, canGoForward = true)
+			val selected = name in info.included
+			val required = info.included.any { included ->
+				info.structures.getValue(included).mode == StructureOperation.BUILD && name in definition.getRequiredStructures(included)
+			}
 			val locked = required || (selected && info.included.size == 1)
-			options.row(
-				text(
-					if (locked) {
-						"required"
-					} else if (selected) {
-						"selected"
-					} else {
-						"unselected"
-					},
-				),
-				Runnable { applyChange(Runnable { info.setIncluded(name, !selected) }) },
-			).setActive(!locked)
+			val option = when {
+				locked -> "required"
+				selected -> "selected"
+				else -> "unselected"
+			}
+			options.row(text(option)) { applyChange { info.setIncluded(name, !selected) } }.setActive(!locked)
 		}
-		options.casings(info.isNoHatchMode, Runnable { this.toggleCasings() })
-		if (definition.isAllowFlip()) {
-			options.toggle(text("flip_name"), structure.flipMode, Runnable { this.flip() })
-		}
+		options.casings(info.isNoHatchMode, ::toggleCasings)
+		if (definition.isAllowFlip) options.toggle(text("flip_name"), structure.flipMode, ::flip)
 		val pattern = definition.getPattern(name)
 		options.parameters(
 			pattern,
 			structure.repetitions.toIntArray(),
 			structure.choices,
-			Reference2IntMaps.emptyMap<PatternAxis>(),
-			ObjIntConsumer { dimension: MultiblockOptions.Dimension, value: Int ->
+			Reference2IntMaps.emptyMap(),
+			{ (val index), value ->
 				val current = pendingStructures[name] ?: info.structures.getValue(name)
 				val resized = pattern.resizeLayout(
 					current.repetitions.toIntArray(),
 					current.choices,
-					dimension.index,
+					index,
 					value,
 				)
 				pendingStructures[name] = current.withRepetitions(IntArrayList.wrap(resized))
@@ -338,14 +296,14 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 			{ dimensionTicks = 5 },
 		)
 		val choices = BatchPlanner().activeTierChoiceOptions(definition, info.structures.getValue(name))
-		options.finish(layout.sideX(), layout.top(), layout.contentHeight())
+		options.finish(frame.sideX(), frame.top(), frame.contentHeight())
 		blocks.configure(choices, structure.tierChoices)
-		layout.placeHeader(title, edit, parameters, fullscreen, true, optionsOpen, !choices.isEmpty())
+		frame.placeHeader(title, edit, parameters, fullscreen, recipe = true, opened = optionsOpen, hasChoices = choices.isNotEmpty())
 	}
 
 	private fun switchStructure(delta: Int) {
-		selectedStructure = Math.floorMod(selectedStructure + delta, definition.getStructureOrder().size)
-		options.verticalScroller.setNormalizedValue(0f)
+		selectedStructure = Math.floorMod(selectedStructure + delta, definition.structureOrder.size)
+		options.verticalScroller.normalizedValue = 0f
 		rebuildOptions()
 	}
 
@@ -369,7 +327,7 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 					root::resize,
 				),
 			),
-			definition.getBlock().getName(),
+			definition.block.name,
 		) {
 			override fun onClose() {
 				selectedStructure = root.selectedStructure
@@ -395,35 +353,22 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		})
 	}
 
-	private fun changeStructure(update: UnaryOperator<StructureRequest>) {
+	private inline fun changeStructure(update: (StructureRequest) -> StructureRequest) {
+		val name = structureName()
 		if (dimensionTicks > 0) {
-			val name = structureName()
-			pendingStructures.put(
-				name,
-				BatchPlanner.normalizeChoices(
-					definition.getPattern(name),
-					update.apply(pendingStructures[name] ?: info.structures.getValue(name)),
-				),
-			)
+			pendingStructures[name] = BatchPlanner.normalizeChoices(definition.getPattern(name), update(structure()))
 			dimensionTicks = 5
 			rebuildOptions()
 			return
 		}
-		applyChange(
-			Runnable {
-				info.setStructure(
-					BatchPlanner.normalizeChoices(
-						definition.getPattern(structureName()),
-						update.apply(info.structures.getValue(structureName())),
-					),
-				)
-			},
-		)
+		applyChange {
+			info.setStructure(BatchPlanner.normalizeChoices(definition.getPattern(name), update(info.structures.getValue(name))))
+		}
 	}
 
-	private fun applyChange(update: Runnable) {
+	private inline fun applyChange(update: () -> Unit) {
 		try {
-			update.run()
+			update()
 			if (dimensionTicks == 0) {
 				publishPreview()
 			} else {
@@ -449,15 +394,15 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 
 	private fun showFailure(exception: RuntimeException) {
 		observedGeneration = generation()
-		GTPM.LOGGER.error("Failed to resolve multiblock preview for {}", definition.getId(), exception)
+		GTPM.LOGGER.error("Failed to resolve multiblock preview for {}", definition.id, exception)
 		preview.setPreview(
 			ResolvedStructure(
-				definition.getId(),
-				"reload-" + observedGeneration,
+				definition.id,
+				"reload-$observedGeneration",
 				false,
-				ObjectList.of<ResolvedStructure.Structure>(),
-				ObjectList.of<ResolvedStructure.Cell>(),
-				ObjectList.of<ResolvedStructure.Material>(),
+				ObjectList.of(),
+				ObjectList.of(),
+				ObjectList.of(),
 			),
 		)
 		edit.setActive(false)
@@ -467,14 +412,12 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 	override fun screenTick() {
 		super.screenTick()
 		if (dimensionTicks > 0 && !options.hasError() && --dimensionTicks == 0) {
-			applyChange(
-				Runnable {
-					for ((name, request) in pendingStructures) {
-						info.setStructure(BatchPlanner.normalizeChoices(definition.getPattern(name), request))
-					}
-					pendingStructures.clear()
-				},
-			)
+			applyChange {
+				for ([name, request] in pendingStructures) {
+					info.setStructure(BatchPlanner.normalizeChoices(definition.getPattern(name), request))
+				}
+				pendingStructures.clear()
+			}
 		}
 		if (refreshOptions && !options.editing()) {
 			refreshOptions = false
