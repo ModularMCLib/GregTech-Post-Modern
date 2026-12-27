@@ -99,12 +99,14 @@ title: 多方块结构文件
 | `repeat.count` | 匹配行为 |
 | --- | --- |
 | 省略 | 自动探测重复次数。例如蒸馏塔的 `unit_2` 允许重复 0 到 10 次。 |
-| `{"dim":"width","offset":-3,"div":2}` | 共享根维度，次数为 `floor((width - 3) / 2)`。`offset` 默认 0，`div` 默认 1 且必须为正。没有测量绑定时，每个维度生成一个共享的重复描述符。木炭堆用不同偏移处理奇偶宽度。 |
-| `{"-":["$right",1]}` | 直接计算表达式，不生成可调重复描述符。超净间使用测得的左右、前后和向下距离计算内部空间。 |
+| `{"dim":"width","offset":-3,"div":2}` | 共享根维度，次数为 `floor((width - 3) / 2)`。`offset` 默认 0，`div` 默认 1 且必须为正。没有测量绑定时，每个维度生成一个共享的重复描述符。 |
+| `{"-":["$right",1]}` | 直接计算表达式，不生成可调重复描述符。超净间和木炭堆用右侧墙距减去一格墙厚，得到主机右侧的内部格数。 |
 
 表达式支持整数、`"$参数名"`、`{"span":"width"}` 以及 `+`、`-`、`*`、`/` 的两个有序操作数。除法向下取整。`span` 用于展开后的尺寸比较，轴为 `depth`、`height` 或 `width`。
 
-`measure` 中的 `param` 绑定测量结果，`dir` 指定探测方向，`until` 指定边界谓词。`id` 默认同参数名，`at` 默认为零偏移，`range` 默认使用参数的整数范围。`size` 中每个比较使用 `==`、`!=`、`<`、`<=`、`>` 或 `>=`，并可附带 `message`。例如 `{"<=":[{"-":["$left","$right"]},1]}` 限制左半径最多比右半径大一格。
+`measure` 中的 `param` 绑定测量结果，`dir` 指定探测方向，`until` 指定边界谓词。`id` 默认同参数名，`at` 默认为零偏移，`range` 默认使用参数的整数范围。`size` 中每个比较使用 `==`、`!=`、`<`、`<=`、`>` 或 `>=`，并可附带 `message`。
+
+超净间和木炭堆的主机可以放在顶面边框以内的任意位置。宽度等于左、右墙距之和加上主机占用的一格，深度同理。超净间的宽、深各为 5–15 格，木炭堆各为 3–11 格。例如超净间用 `{"<=":[{"+":["$left","$right"]},14]}` 限制总宽度，左 1 格、右 13 格和左右各 7 格都能搭出 15 格宽的结构。
 
 可直接查看 [蒸馏塔](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/resources/multiblock/gtpm/json/distillation_tower/_main.json)、[超净间](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/resources/multiblock/gtpm/json/cleanroom/_main.json) 和 [木炭堆点火器](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/resources/multiblock/gtpm/json/charcoal_pile_igniter/_main.json) 的完整定义。
 
