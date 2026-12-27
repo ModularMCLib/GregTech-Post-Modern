@@ -42,9 +42,9 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 
 	fun workContext(player: UUID) = data.workContexts[player] ?: WorkContextRecord.personal(player)
 
-	fun snapshot(player: UUID): TeamSnapshot {
+	fun snapshot(player: UUID): PlayerTeams {
 		val rows = memberships(player)
-		return TeamSnapshot(
+		return PlayerTeams(
 			Optional.ofNullable(rows.firstOrNull { it.kind == MembershipKind.PRIMARY }?.teamId),
 			rows.filter { it.kind == MembershipKind.PART_TIME }.map { it.teamId },
 			rows,

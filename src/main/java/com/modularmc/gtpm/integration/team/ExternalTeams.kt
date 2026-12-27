@@ -3,7 +3,7 @@ package com.modularmc.gtpm.integration.team
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.GTValues
 import com.modularmc.gtpm.api.team.ExternalMember
-import com.modularmc.gtpm.api.team.ExternalTeamSnapshot
+import com.modularmc.gtpm.api.team.ExternalRoster
 import com.modularmc.gtpm.api.team.TeamProvider
 import com.modularmc.gtpm.api.team.TeamProviderRegistry
 
@@ -63,7 +63,7 @@ object ExternalTeams {
 			if (team.isPartyTeam && !team.isClientTeam) notifyChange(id, team.teamId.toString())
 		}
 
-		override fun snapshot(server: MinecraftServer, externalId: String): ExternalTeamSnapshot? {
+		override fun snapshot(server: MinecraftServer, externalId: String): ExternalRoster? {
 			val teamId = externalId.toTeamId() ?: return null
 			val api = FTBTeamsAPI.api()
 			if (!api.isManagerLoaded) return null
@@ -92,7 +92,7 @@ object ExternalTeams {
 					}
 				}
 			}
-			return ExternalTeamSnapshot(id, teamId.toString(), team.name.string, members, Optional.of(owner), 0L)
+			return ExternalRoster(id, teamId.toString(), team.name.string, members, Optional.of(owner), 0L)
 		}
 	}
 
@@ -112,7 +112,7 @@ object ExternalTeams {
 			if (level is ServerLevel) notifyChange(id, guild.id().toString())
 		}
 
-		override fun snapshot(server: MinecraftServer, externalId: String): ExternalTeamSnapshot? {
+		override fun snapshot(server: MinecraftServer, externalId: String): ExternalRoster? {
 			val teamId = externalId.toTeamId() ?: return null
 			val level = server.getLevel(Level.OVERWORLD) ?: return null
 			val guild = GuildApi.API.get(level, teamId).orElse(null) ?: return null
@@ -137,7 +137,7 @@ object ExternalTeams {
 			}
 			// Guild.getOwner() throws for an incomplete guild and accepts the first of multiple owners.
 			if (owner == null) return null
-			return ExternalTeamSnapshot(id, teamId.toString(), guild.displayName().string, members, Optional.of(owner), 0L)
+			return ExternalRoster(id, teamId.toString(), guild.displayName().string, members, Optional.of(owner), 0L)
 		}
 	}
 

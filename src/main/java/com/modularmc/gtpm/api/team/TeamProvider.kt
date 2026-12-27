@@ -10,19 +10,19 @@ import java.util.UUID
 
 data class ExternalMember(val playerId: UUID, val role: String, val formal: Boolean)
 
-data class ExternalTeamSnapshot(val provider: ResourceLocation, val externalId: String, val name: String, val members: List<ExternalMember>, val preferredLeader: Optional<UUID>, val revision: Long, val complete: Boolean = true)
+data class ExternalRoster(val provider: ResourceLocation, val externalId: String, val name: String, val members: List<ExternalMember>, val preferredLeader: Optional<UUID>, val revision: Long, val complete: Boolean = true)
 
 /**
- * Supplies a stable external team snapshot to GTPM.
+ * Supplies a complete external team roster to GTPM.
  *
  * Providers are registered during mod setup and queried on the logical server thread. A provider
  * must return formal membership facts only. Invitations, allies and display-only relationships
- * stay in the snapshot as non-formal entries or are omitted.
+ * stay in the roster as non-formal entries or are omitted.
  */
 interface TeamProvider {
 	val id: ResourceLocation
 
-	fun snapshot(server: MinecraftServer, externalId: String): ExternalTeamSnapshot?
+	fun snapshot(server: MinecraftServer, externalId: String): ExternalRoster?
 }
 
 /**

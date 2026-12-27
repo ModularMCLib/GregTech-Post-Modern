@@ -510,19 +510,19 @@ data class AllianceMember(val alliance: ResourceLocation, val teamId: TeamId, va
 	}
 }
 
-data class TeamSnapshot(val primary: Optional<TeamId>, val partTime: List<TeamId>, val memberships: List<MembershipRecord>, val workContext: WorkContextRecord, val revision: Long) {
+data class PlayerTeams(val primary: Optional<TeamId>, val partTime: List<TeamId>, val memberships: List<MembershipRecord>, val workContext: WorkContextRecord, val revision: Long) {
 	companion object {
 		@JvmField
-		val CODEC: Codec<TeamSnapshot> = RecordCodecBuilder.create { instance ->
+		val CODEC: Codec<PlayerTeams> = RecordCodecBuilder.create { instance ->
 			instance.group(
-				TeamId.CODEC.optionalFieldOf("primary").forGetter(TeamSnapshot::primary),
+				TeamId.CODEC.optionalFieldOf("primary").forGetter(PlayerTeams::primary),
 				TeamId.CODEC.listOf().optionalFieldOf("part_time", emptyList())
-					.forGetter(TeamSnapshot::partTime),
+					.forGetter(PlayerTeams::partTime),
 				MembershipRecord.CODEC.listOf().optionalFieldOf("memberships", emptyList())
-					.forGetter(TeamSnapshot::memberships),
-				WorkContextRecord.CODEC.fieldOf("work_context").forGetter(TeamSnapshot::workContext),
-				Codec.LONG.fieldOf("revision").forGetter(TeamSnapshot::revision),
-			).apply(instance, ::TeamSnapshot)
+					.forGetter(PlayerTeams::memberships),
+				WorkContextRecord.CODEC.fieldOf("work_context").forGetter(PlayerTeams::workContext),
+				Codec.LONG.fieldOf("revision").forGetter(PlayerTeams::revision),
+			).apply(instance, ::PlayerTeams)
 		}
 	}
 }

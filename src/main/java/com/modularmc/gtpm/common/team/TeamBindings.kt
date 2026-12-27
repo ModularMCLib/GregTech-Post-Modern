@@ -81,7 +81,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		}
 	}
 
-	private fun read(server: MinecraftServer, key: ResourceLocation, externalId: String): ExternalTeamSnapshot? {
+	private fun read(server: MinecraftServer, key: ResourceLocation, externalId: String): ExternalRoster? {
 		val source = TeamProviderRegistry[key] ?: return null
 		val snapshot = try {
 			source.snapshot(server, externalId)
@@ -121,7 +121,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		directory.changed(SYSTEM, team, "binding/$reason", binding.key)
 	}
 
-	private fun reconcile(binding: ExternalBinding, snapshot: ExternalTeamSnapshot) {
+	private fun reconcile(binding: ExternalBinding, snapshot: ExternalRoster) {
 		val key = binding.key
 		if (snapshot.revision > 0 && snapshot.revision < (data.externalRevisions[key] ?: 0L)) {
 			if (key !in data.verified) suspendSource(binding)
