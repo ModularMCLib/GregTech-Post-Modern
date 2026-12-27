@@ -255,17 +255,12 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 		reviewInput()
 		return
 	}
-	var first = 0
 	open {
-		val visible = minOf(fields.size, 5)
-		first = first.coerceAtMost(fields.size - visible)
-		invalid?.let { first = fields.indexOf(it).coerceIn(0, fields.size - visible) }
-		val h = 81 + visible * 26
+		val h = 81 + fields.size * 26
 		val panel = modal(title, 286, h)
 		panel.label(9, 29, 268, 13, if (invalid == null) subject else REQUIRED(), if (invalid == null) Ink.muted else Ink.red)
-		val body = panel.scrollRows("team_form", 0, 45, 286, 26, visible, fields.size, first) { first = it }
 		fields.forEachIndexed { index, field ->
-			val y = index * 26
+			val y = 45 + index * 26
 			val title = field.label()
 			fun select(choice: Option) {
 				field.select(choice)
@@ -286,22 +281,22 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 					else -> choose(title, field.options, field.value, ::select)
 				}
 			}
-			body.label(9, y, 70, 16, title, if (invalid === field) Ink.red else Ink.text)
+			panel.label(9, y, 70, 16, title, if (invalid === field) Ink.red else Ink.text)
 			val clear = field.value.isNotEmpty() && (field.optional || (field.manual && field.picked != null))
 			val width = if (clear) 177 else 195
 			if (field.manual && field.picked == null) {
 				val w = if (field.canPick) width - 39 else width
-				body.field(82, y, w, field.value, field.hint, { field.value = it }, ::reviewInput).apply {
+				panel.field(82, y, w, field.value, field.hint, { field.value = it }, ::reviewInput).apply {
 					setId("team_input_$index")
 					if (field.canPick) style.tooltips(field.hint)
 				}
-				if (field.canPick) body.button(84 + w, y, 37, 16, if (field.label == UNTIL) PERIOD() else TerminalText.PICK(), click = ::pick).setId("team_pick_$index")
+				if (field.canPick) panel.button(84 + w, y, 37, 16, if (field.label == UNTIL) PERIOD() else TerminalText.PICK(), click = ::pick).setId("team_pick_$index")
 			} else {
 				val caption = if (field.value.isEmpty()) field.hint else field.display
-				body.button(82, y, width, 16, caption.copy().append(" ▾"), click = ::pick).setId("team_pick_$index")
+				panel.button(82, y, width, 16, caption.copy().append(" ▾"), click = ::pick).setId("team_pick_$index")
 			}
 			if (clear) {
-				body.button(261, y, 16, 16, Component.literal("×")) {
+				panel.button(261, y, 16, 16, Component.literal("×")) {
 					field.value = ""
 					field.picked = null
 					redraw()

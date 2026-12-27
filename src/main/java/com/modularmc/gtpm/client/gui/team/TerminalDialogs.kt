@@ -17,10 +17,10 @@ internal fun TerminalScreen.actionMenu(actions: List<String>, row: Row? = null) 
 /** Short, local choices reuse the same modal navigation as server-backed lookups. */
 internal fun TerminalScreen.choose(title: Component, options: List<Option>, current: String = "", select: (Option) -> Unit) {
 	val back = returnToCurrent()
-	val visible = minOf(6, options.size)
+	val visible = minOf(8, options.size)
 	var first = (options.indexOfFirst { it.key == current } - visible / 2).coerceIn(0, options.size - visible)
 	open {
-		val h = 40 + visible * 19 + if (options.size > visible) 18 else 0
+		val h = 40 + visible * 19 + if (options.size > visible) 20 else 0
 		val panel = modal(title, 220, h, back)
 		val range = if (options.size > visible) panel.label(9, h - 24, 202, 16, scrollRange(first, visible, options.size), Ink.muted, 7, Horizontal.CENTER) else null
 		val list = panel.scrollRows("team_options", 9, 31, 202, 19, visible, options.size, first) {
