@@ -90,18 +90,13 @@ object MultiblockInWorldRenderer {
 	)
 	private var placementMenuOpen = false
 
-	private data class PlacementState(val preview: ResolvedStructure, val fingerprint: Long, var baseAnchor: BlockPos, var offset: BlockPos = BlockPos.ZERO, val baseFront: Direction, val baseUp: Direction, var turns: Int = 0) {
-		val anchor get() = baseAnchor.offset(offset)
-		val front get() = rotation.rotate(baseFront)
-		val up get() = if (baseFront.axis.isVertical) rotation.rotate(baseUp) else baseUp
-		val rotation get() = when (turns and 3) {
-			1 -> Rotation.CLOCKWISE_90
-			2 -> Rotation.CLOCKWISE_180
-			3 -> Rotation.COUNTERCLOCKWISE_90
-			else -> Rotation.NONE
-		}
-
-		fun relative(pos: BlockPos): BlockPos = pos.rotate(rotation)
+	private class PlacementState(val preview: ResolvedStructure, var baseAnchor: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
+		val fingerprint = preview.fingerprint.toULong(16).toLong()
+		var offset: BlockPos = BlockPos.ZERO
+		var rotation = Rotation.NONE
+		val anchor: BlockPos get() = baseAnchor.offset(offset)
+		val front: Direction get() = rotation.rotate(baseFront)
+		val up: Direction get() = if (baseFront.axis.isVertical) rotation.rotate(baseUp) else baseUp
 	}
 
 	private object Projection : ISceneBlockRenderHook {
@@ -159,7 +154,7 @@ object MultiblockInWorldRenderer {
 	fun beginPlacement(preview: ResolvedStructure, anchor: BlockPos, front: Direction, up: Direction) {
 		if (preview.cells.isEmpty() || !up.axis.isHorizontal) return
 		cleanPreview()
-		placement = PlacementState(preview, preview.fingerprint.toULong(16).toLong(), anchor, baseFront = front, baseUp = up)
+		placement = PlacementState(preview, anchor, front, up)
 		rebuildPlacement()
 	}
 
@@ -178,8 +173,8 @@ object MultiblockInWorldRenderer {
 	fun cancelPlacement() = cleanPreview()
 
 	fun confirmPlacement() {
-		val current = placement ?: return
-		RPCPacketDistributor.rpcToServer("place_multiblock", current.anchor, current.front, current.up, current.fingerprint)
+		(val anchor, val front, val up, val fingerprint) = placement ?: return
+		RPCPacketDistributor.rpcToServer("place_multiblock", anchor, front, up, fingerprint)
 		cleanPreview()
 	}
 
@@ -192,7 +187,7 @@ object MultiblockInWorldRenderer {
 
 	fun rotatePlacement(clockwise: Boolean) {
 		val current = placement ?: return
-		current.turns = (current.turns + if (clockwise) 1 else 3) and 3
+		current.rotation = current.rotation.getRotated(if (clockwise) Rotation.CLOCKWISE_90 else Rotation.COUNTERCLOCKWISE_90)
 		rebuildPlacement()
 	}
 
@@ -217,9 +212,11 @@ object MultiblockInWorldRenderer {
 		for (cell in preview.cells) {
 			if (cell.controller()) continue
 			val at = cell.worldPos ?: continue
-			val part = cell.contributions.lastOrNull { it.action != CellAction.IGNORE_ANY && it.structureName in visible } ?: continue
-			if (part.targetState.isAir || part.action == CellAction.SKIP || part.action == CellAction.KEEP) continue
-			world.addBlock(at, part.renderInfo.createBlockInfo())
+			(val targetState, val action, val renderInfo) = cell.contributions.lastOrNull { (val action, val structureName) ->
+				action != CellAction.IGNORE_ANY && structureName in visible
+			} ?: continue
+			if (targetState.isAir || action == CellAction.SKIP || action == CellAction.KEEP) continue
+			world.addBlock(at, renderInfo.createBlockInfo())
 			world.copyMachineAppearance(source, at, at)
 			positions.add(at.asLong())
 		}
@@ -228,20 +225,20 @@ object MultiblockInWorldRenderer {
 	}
 
 	private fun rebuildPlacement() {
-		val current = placement ?: return
+		(val preview, val anchor, val rotation) = placement ?: return
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
 		val world = MultiblockPreviewLevel(source)
-		val positions = LongArrayList(current.preview.cells.size)
-		for (cell in current.preview.cells) {
-			val part = cell.representative()
-			if (part.action == CellAction.IGNORE_ANY || part.targetState.isAir) continue
-			val at = current.anchor.offset(current.relative(cell.relativePos))
-			world.addBlock(at, part.renderInfo.createBlockInfo(source, at, current.rotation))
+		val positions = LongArrayList(preview.cells.size)
+		for (cell in preview.cells) {
+			(val targetState, val action, val renderInfo) = cell.representative()
+			if (action == CellAction.IGNORE_ANY || targetState.isAir) continue
+			val at = anchor.offset(cell.relativePos.rotate(rotation))
+			world.addBlock(at, renderInfo.createBlockInfo(source, at, rotation))
 			world.copyMachineAppearance(source, at, at)
 			positions.add(at.asLong())
 		}
-		beginPreview(source, world, current.anchor, positions, -1, -1, PlacementProjection)
-		terminalFingerprint = current.preview.fingerprint
+		beginPreview(source, world, anchor, positions, -1, -1, PlacementProjection)
+		terminalFingerprint = preview.fingerprint
 	}
 
 	/** Repeated controller use cycles through logical layers, followed by the whole structure. */
@@ -364,7 +361,7 @@ object MultiblockInWorldRenderer {
 			if (!active.compile(modelView)) return
 			if (remainingTicks == -1) remainingTicks = previewDuration
 			active.render(modelView, RenderSystem.getProjectionMatrix(), poseStack, partialTicks)
-			renderPlacementOutline(poseStack, camera)
+			renderPlacementOutline(poseStack)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.warn("Could not render the in-world multiblock preview at {}", BlockPos.of(lastPosition), exception)
 			cleanPreview()
@@ -373,8 +370,8 @@ object MultiblockInWorldRenderer {
 		}
 	}
 
-	private fun renderPlacementOutline(poseStack: PoseStack, camera: Camera) {
-		val current = placement ?: return
+	private fun renderPlacementOutline(poseStack: PoseStack) {
+		(val preview, val anchor, val rotation) = placement ?: return
 		val source = sourceLevel ?: return
 		val projection = level ?: return
 		var minX = Int.MAX_VALUE
@@ -384,17 +381,17 @@ object MultiblockInWorldRenderer {
 		var maxY = Int.MIN_VALUE
 		var maxZ = Int.MIN_VALUE
 		var blocked = false
-		for (cell in current.preview.cells) {
-			val part = cell.representative()
-			if (part.action == CellAction.IGNORE_ANY) continue
-			val at = current.anchor.offset(current.relative(cell.relativePos))
+		for (cell in preview.cells) {
+			(val targetState, val action) = cell.representative()
+			if (action == CellAction.IGNORE_ANY) continue
+			val at = anchor.offset(cell.relativePos.rotate(rotation))
 			minX = minOf(minX, at.x)
 			minY = minOf(minY, at.y)
 			minZ = minOf(minZ, at.z)
 			maxX = maxOf(maxX, at.x)
 			maxY = maxOf(maxY, at.y)
 			maxZ = maxOf(maxZ, at.z)
-			if (!part.targetState.isAir) {
+			if (!targetState.isAir) {
 				val installed = source.getBlockState(at)
 				if (!installed.isAir && installed != projection.getBlockState(at)) blocked = true
 			}

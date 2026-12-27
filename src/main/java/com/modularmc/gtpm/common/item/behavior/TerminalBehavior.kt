@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.*
 import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
@@ -346,15 +347,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			else -> return
 		}
 		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
-		if (dimension != player.level().dimension().location()) return reject(player, WRONG_DIMENSION).let { }
+		if (dimension != player.level().dimension().location()) return player.terminalError(WRONG_DIMENSION)
 		val bound = boundController(player)
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
-			?: return reject(player, UNBOUND).let { }
-		if (bound != null && !canAccess(bound, player, hand)) return reject(player, ACCESS_DENIED).let { }
-		BatchExecutor.validatePlacement(player, anchor)?.let {
-			player.displayClientMessage(it.message, true)
-			return
-		}
+			?: return player.terminalError(UNBOUND)
+		if (bound != null && !canAccess(bound, player, hand)) return player.terminalError(ACCESS_DENIED)
+		BatchExecutor.validatePlacement(player, anchor)?.let { return player.displayClientMessage(it.message, true) }
 
 		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
 		if (placementHatches.isNotEmpty()) {
@@ -363,32 +361,26 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		initialize(definition)
 		boundSources = sources(player, wireless)
+		val planner = BatchPlanner()
 		val liveRequest = request(definition)
 		val livePlan = if (bound != null) {
-			BatchPlanner().resolveBatch(bound, player, liveRequest)
+			planner.resolveBatch(bound, player, liveRequest)
 		} else {
-			BatchPlanner().resolvePlacement(definition, player, liveRequest, position, placementFront, placementUp)
+			planner.resolvePlacement(definition, player, liveRequest, position, placementFront, placementUp)
 		}
 		if (livePlan.plan.fingerprint != fingerprint) {
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.stale_plan"), true)
 			return
 		}
-		val targetRequest = BatchRequest(
-			liveRequest.structures,
-			BuildScope(false, retained, ObjectSet.of(), hatches),
-			noHatchMode,
-			boundSources,
-		)
-		val target = BatchPlanner().resolvePlacement(definition, player, targetRequest, anchor, front, up)
-		val targetProblem = target.plan.sharedProblems.firstOrNull()
-			?: target.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull() }
-		if (targetProblem != null || target.plan.mergedCells.isEmpty()) {
-			targetProblem?.message?.let { player.displayClientMessage(it, true) }
-			return
-		}
+		val targetRequest = liveRequest.copy(scope = BuildScope(replace = false, retained, ObjectSet.of(), hatches))
+		val target = planner.resolvePlacement(definition, player, targetRequest, anchor, front, up).plan
+		target.firstProblem()?.let { return player.displayClientMessage(it.message, true) }
+		if (target.mergedCells.isEmpty()) return
 		val controllerItem = definition.block.asItem() as? BlockItem ?: return
-		val sourceStack = player.inventory.items.firstOrNull { it.`is`(controllerItem) }
-			?: if (player.isCreative) ItemStack(controllerItem) else return player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.controller_item_missing"), true)
+		val sourceStack = player.inventory.items.firstOrNull { it.`is`(controllerItem) } ?: run {
+			if (!player.isCreative) return player.terminalError("controller_item_missing")
+			ItemStack(controllerItem)
+		}
 		val level = player.level()
 		val previous = level.getBlockState(anchor)
 		val placement = BlockPlaceContext(
@@ -418,9 +410,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if ((controller.hasFrontFacing() && controller.frontFacing != front) || controller.upwardsFacing != up) {
 			return rollback(Component.translatable("gtpm.structure.issue.orientation"))
 		}
-		val plan = BatchPlanner().resolveBatch(controller, player, targetRequest, front).plan
-		val targetFailure = plan.sharedProblems.firstOrNull() ?: plan.buildPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
-		if (targetFailure != null) return rollback(targetFailure.message)
+		val plan = planner.resolveBatch(controller, player, targetRequest, front).plan
+		plan.firstProblem()?.let { return rollback(it.message) }
 		val result = BatchExecutor.executePlacement(controller, player, targetRequest, plan, front)
 		if (result.status == BatchStatus.FAILED && result.placed == 0 && result.removed == 0) {
 			return rollback(result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message } ?: placementFailure())
@@ -497,6 +488,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		return BatchRequest(ordered, BuildScope(replaceMode, retained, area, hatches), noHatchMode, boundSources)
 	}
 
+	private fun BatchPlan.firstProblem() = sharedProblems.firstOrNull()
+		?: demolitionPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
+		?: buildPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
+
 	private fun refresh() {
 		val player = checkNotNull(openedPlayer)
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
@@ -506,8 +501,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val resolved = openedController?.let { BatchPlanner().resolveBatch(it, player, request(definition)) }
 			?: BatchPlanner().resolvePlacement(definition, player, request(definition), position, placementFront, placementUp)
 		// Execution errors describe the previous attempt. Recheck the live plan even after a failed build.
-		val problem = resolved.plan.sharedProblems.firstOrNull()?.message
-			?: resolved.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
+		val problem = resolved.plan.firstProblem()?.message
 		if (problem != firstProblem) status = null
 		firstProblem = problem
 		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
@@ -533,7 +527,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val scope = BuildScope(false, ObjectSet.of(), ObjectSet.of(), savedHatches)
 		val request = BatchRequest(savedPlan, scope, savedCasings, sources(player, savedWireless))
 		val plan = BatchPlanner().resolveWorld(controller, player, request)
-		val problem = plan.sharedProblems.firstOrNull() ?: plan.buildPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
+		val problem = plan.firstProblem()
 		if (problem != null) {
 			player.displayClientMessage(problem.message, true)
 			return false
@@ -699,8 +693,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		player.distanceToSqr(Vec3.atCenterOf(controller.blockPos)) <= 64 && player.level().mayInteract(player, controller.blockPos) &&
 		MachineOwner.canOpenOwnerMachine(player, controller) && MachineOwner.canBreakOwnerMachine(player, controller)
 
+	private fun ServerPlayer.terminalError(reason: String) = displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.$reason"), true)
+
 	private fun reject(player: ServerPlayer, reason: String): Boolean {
-		player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal." + reason), true)
+		player.terminalError(reason)
 		return false
 	}
 
