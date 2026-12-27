@@ -8,9 +8,6 @@ import net.minecraft.network.chat.Component
 
 import java.util.UUID
 
-internal data class Row(val key: String, val label: Component, val team: TeamId? = null, val offer: TeamId? = null, val revision: Long = 0L)
-internal data class Page(val rows: List<Row>, val actions: List<String>)
-
 /** Only visible rows leave the server. Selecting a directory entry never selects a work identity. */
 internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String): Page? = with(data) {
 	if (tab == TerminalTab.TEAMS || (team == null && tab == TerminalTab.OVERVIEW)) {

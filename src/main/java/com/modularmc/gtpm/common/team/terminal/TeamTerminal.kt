@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.factory.UIRegistry
+import com.modularmc.gtpm.api.sync_system.FieldCodecs
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
@@ -275,8 +276,14 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		private const val SIZE = 8
 		private val ID = GTPM.id("team")
 
-		@JvmStatic fun register() = UIRegistry.register(ID) { window, inventory, _ ->
-			Menu(window, inventory, TeamTerminal(window, inventory.player))
+		@JvmStatic
+		fun register() {
+			FieldCodecs.register(Review::class.java, FieldCodecs.createCodec(::Review))
+			FieldCodecs.register(EditorDefaults::class.java, FieldCodecs.createCodec(::EditorDefaults))
+			FieldCodecs.register(Row::class.java, FieldCodecs.createCodec(::Row))
+			FieldCodecs.register(Option::class.java, FieldCodecs.createCodec(::Option))
+			FieldCodecs.register(Suggestions::class.java, FieldCodecs.createCodec(::Suggestions))
+			UIRegistry.register(ID) { window, inventory, _ -> Menu(window, inventory, TeamTerminal(window, inventory.player)) }
 		}
 
 		fun open(player: ServerPlayer) = UIRegistry.open(
