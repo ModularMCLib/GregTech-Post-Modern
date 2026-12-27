@@ -3,6 +3,8 @@ package com.modularmc.gtpm.client.renderer
 import com.modularmc.gtpm.GTPM
 
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.client.gui.screens.Screen
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
 import net.neoforged.bus.api.SubscribeEvent
@@ -26,15 +28,14 @@ object MultiblockPlacementInput {
 			GLFW.GLFW_MOUSE_BUTTON_LEFT -> {
 				if (event.modifiers and GLFW.GLFW_MOD_SHIFT != 0 || client.options.keyShift.isDown) {
 					MultiblockInWorldRenderer.cancelPlacement()
-				} else if (MultiblockInWorldRenderer.placementMenuOpen()) {
-					val [x, y] = mousePosition()
-					MultiblockInWorldRenderer.handlePlacementMenuClick(x, y)
 				} else {
-					MultiblockInWorldRenderer.confirmPlacement()
+					MultiblockInWorldRenderer.lockPlacement(true)
 				}
 			}
 
-			GLFW.GLFW_MOUSE_BUTTON_RIGHT -> MultiblockInWorldRenderer.togglePlacementMenu()
+			GLFW.GLFW_MOUSE_BUTTON_RIGHT -> MultiblockInWorldRenderer.lockPlacement(false)
+
+			GLFW.GLFW_MOUSE_BUTTON_MIDDLE -> MultiblockInWorldRenderer.confirmPlacement()
 
 			else -> return
 		}
@@ -44,10 +45,8 @@ object MultiblockPlacementInput {
 	@JvmStatic
 	@SubscribeEvent
 	fun onScroll(event: InputEvent.MouseScrollingEvent) {
-		if (!MultiblockInWorldRenderer.placementActive()) return
-		val delta = event.scrollDeltaY.toInt()
-		if (delta == 0) return
-		MultiblockInWorldRenderer.scrollPlacement(delta, Minecraft.getInstance().options.keyShift.isDown)
+		if (!MultiblockInWorldRenderer.placementActive() || Minecraft.getInstance().screen != null || event.scrollDeltaY == 0.0) return
+		MultiblockInWorldRenderer.scrollPlacement(event.scrollDeltaY, Screen.hasShiftDown(), Screen.hasControlDown())
 		event.setCanceled(true)
 	}
 
@@ -55,23 +54,10 @@ object MultiblockPlacementInput {
 	@SubscribeEvent
 	fun onKey(event: InputEvent.Key) {
 		if (!MultiblockInWorldRenderer.placementActive() || event.action != InputConstants.PRESS) return
+		val screen = Minecraft.getInstance().screen
 		when (event.key) {
-			GLFW.GLFW_KEY_ESCAPE -> if (MultiblockInWorldRenderer.placementMenuOpen()) {
-				MultiblockInWorldRenderer.closePlacementMenu()
-			} else {
-				MultiblockInWorldRenderer.cancelPlacement()
-			}
-
-			GLFW.GLFW_KEY_R -> MultiblockInWorldRenderer.rotatePlacement(!Minecraft.getInstance().options.keyShift.isDown)
+			GLFW.GLFW_KEY_ESCAPE -> if (screen == null || screen is PauseScreen) MultiblockInWorldRenderer.cancelPlacement()
+			GLFW.GLFW_KEY_R -> if (screen == null) MultiblockInWorldRenderer.rotatePlacement(if (Screen.hasShiftDown()) -1 else 1)
 		}
-	}
-
-	private fun mousePosition(): IntArray {
-		val client = Minecraft.getInstance()
-		val window = client.window
-		return intArrayOf(
-			(client.mouseHandler.xpos() * window.guiScaledWidth / window.width).toInt(),
-			(client.mouseHandler.ypos() * window.guiScaledHeight / window.height).toInt(),
-		)
 	}
 }

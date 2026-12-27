@@ -1,6 +1,8 @@
 package com.modularmc.gtpm.client.renderer
 
 import com.modularmc.gtpm.GTPM
+import com.modularmc.gtpm.api.gui.GuiTextures
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchRequest
@@ -14,6 +16,8 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlannedCell
 import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
+import com.modularmc.gtpm.client.gui.multiblock.terminal.terminal
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
@@ -24,13 +28,13 @@ import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.renderer.LevelRenderer
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.Rotation
@@ -70,27 +74,19 @@ object MultiblockInWorldRenderer {
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild.terminal",
 		value = [
-			Variant("placement_status", "Building · Left-click to place · Shift + left-click to cancel", [Translation(MinecraftLocale.ZH_CN, "搭建中 · 左键放置 · Shift + 左键取消")]),
-			Variant("placement_help", "R rotate · Shift+R reverse · Scroll height · Shift+scroll depth · Right-click menu", [Translation(MinecraftLocale.ZH_CN, "R 旋转 · Shift+R 反向 · 滚轮高度 · Shift+滚轮深度 · 右键菜单")]),
+			Variant("placement_moving", "Adjusting", [Translation(MinecraftLocale.ZH_CN, "调整中")]),
+			Variant("placement_locked", "Locked", [Translation(MinecraftLocale.ZH_CN, "已固定")]),
 		],
 	)
 	private var placement: PlacementState? = null
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild.terminal",
-		value = [
-			Variant("placement_menu", "Placement", [Translation(MinecraftLocale.ZH_CN, "搭建")]),
-			Variant("placement_rotate_left", "Rotate counter-clockwise", [Translation(MinecraftLocale.ZH_CN, "逆时针旋转")]),
-			Variant("placement_rotate_right", "Rotate clockwise", [Translation(MinecraftLocale.ZH_CN, "顺时针旋转")]),
-			Variant("placement_place", "Place structure", [Translation(MinecraftLocale.ZH_CN, "放置结构")]),
-			Variant("placement_cancel", "Cancel", [Translation(MinecraftLocale.ZH_CN, "取消")]),
-		],
-	)
-	private var placementMenuOpen = false
-
 	private class PlacementState(val preview: ResolvedStructure, val origin: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
 		val fingerprint = preview.fingerprint.toULong(16).toLong()
+		val controller: ItemStack = preview.cells.firstOrNull { it.controller() }?.state()?.block?.asItem()?.defaultInstance ?: ItemStack.EMPTY
 		var bounds = AABB(origin)
+		var locked = false
+		var wheelDirection: Direction? = null
+		var wheelRemainder = 0.0
 		var offset: BlockPos = BlockPos.ZERO
 		var rotation = Rotation.NONE
 		val anchor: BlockPos get() = origin.offset(offset)
@@ -125,7 +121,6 @@ object MultiblockInWorldRenderer {
 		visible.clear()
 		terminalFingerprint = null
 		placement = null
-		placementMenuOpen = false
 	}
 
 	@JvmStatic
@@ -160,14 +155,10 @@ object MultiblockInWorldRenderer {
 
 	fun placementActive() = placement != null
 
-	fun placementMenuOpen() = placementMenuOpen
-
-	fun togglePlacementMenu() {
-		if (placement != null) placementMenuOpen = !placementMenuOpen
-	}
-
-	fun closePlacementMenu() {
-		placementMenuOpen = false
+	internal fun lockPlacement(locked: Boolean) {
+		val current = placement ?: return
+		current.locked = locked
+		current.wheelRemainder = 0.0
 	}
 
 	fun cancelPlacement() = cleanPreview()
@@ -178,29 +169,53 @@ object MultiblockInWorldRenderer {
 		cleanPreview()
 	}
 
-	fun scrollPlacement(delta: Int, depth: Boolean) {
-		val current = placement ?: return
-		val direction = if (depth) current.front else Direction.UP
-		current.offset = current.offset.relative(direction, delta)
-	}
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("placement_wheel", "Wheel", [Translation(MinecraftLocale.ZH_CN, "滚轮")]),
+			Variant("placement_forward", "Forward / back", [Translation(MinecraftLocale.ZH_CN, "前后移动")]),
+			Variant("placement_side", "Left / right", [Translation(MinecraftLocale.ZH_CN, "左右移动")]),
+			Variant("placement_vertical", "Up / down", [Translation(MinecraftLocale.ZH_CN, "上下移动")]),
+			Variant("placement_rotate", "Rotate 90°", [Translation(MinecraftLocale.ZH_CN, "旋转 90°")]),
+		],
+	)
+	private val wheelActions = arrayOf(
+		"" to terminal("placement_forward"),
+		"Shift + " to terminal("placement_side"),
+		"Ctrl + " to terminal("placement_vertical"),
+		"Ctrl + Shift + " to terminal("placement_rotate"),
+	)
+	private val wheelLabel = terminal("placement_wheel")
 
-	fun rotatePlacement(clockwise: Boolean) {
+	internal fun scrollPlacement(delta: Double, shift: Boolean, control: Boolean) {
 		val current = placement ?: return
-		current.rotation = current.rotation.getRotated(if (clockwise) Rotation.CLOCKWISE_90 else Rotation.COUNTERCLOCKWISE_90)
-		rebuildPlacement()
-	}
-
-	fun handlePlacementMenuClick(x: Int, y: Int): Boolean {
-		if (!placementMenuOpen) return false
-		if (x !in MENU_X..MENU_RIGHT) return true
-		when (y) {
-			in MENU_TOP + 22..MENU_TOP + 39 -> rotatePlacement(false)
-			in MENU_TOP + 42..MENU_TOP + 59 -> rotatePlacement(true)
-			in MENU_TOP + 62..MENU_TOP + 79 -> confirmPlacement()
-			in MENU_TOP + 82..MENU_TOP + 99 -> cancelPlacement()
-			else -> return true
+		if (current.locked) return
+		val forward = Minecraft.getInstance().player?.direction ?: return
+		val direction = when {
+			control && shift -> null
+			control -> Direction.UP
+			shift -> forward.clockWise
+			else -> forward
 		}
-		return true
+		// A partial wheel notch belongs to one direction only, including on high-resolution mice.
+		if (direction != current.wheelDirection || delta * current.wheelRemainder < 0) current.wheelRemainder = 0.0
+		current.wheelDirection = direction
+		current.wheelRemainder += delta
+		val steps = current.wheelRemainder.toInt()
+		if (steps == 0) return
+		current.wheelRemainder -= steps
+		if (direction == null) {
+			rotatePlacement(steps)
+		} else {
+			current.offset = current.offset.relative(direction, steps)
+		}
+	}
+
+	internal fun rotatePlacement(steps: Int) {
+		val current = placement ?: return
+		if (current.locked || steps % 4 == 0) return
+		current.rotation = current.rotation.getRotated(Rotation.entries[Math.floorMod(steps, 4)])
+		rebuildPlacement()
 	}
 
 	private fun showTerminalPreview(pos: BlockPos, preview: ResolvedStructure, duration: Int) {
@@ -372,7 +387,7 @@ object MultiblockInWorldRenderer {
 	}
 
 	private fun renderPlacementOutline(poseStack: PoseStack) {
-		(val bounds, val offset) = placement ?: return
+		(val bounds, val offset, val locked) = placement ?: return
 		val source = sourceLevel ?: return
 		val projection = level ?: return
 		val pos = BlockPos.MutableBlockPos()
@@ -383,40 +398,94 @@ object MultiblockInWorldRenderer {
 		}
 		val buffer = Minecraft.getInstance().renderBuffers().bufferSource()
 		val lines = buffer.getBuffer(RenderType.lines())
-		if (blocked) {
-			LevelRenderer.renderLineBox(poseStack, lines, bounds, 1f, 0.25f, 0.2f, 1f)
-		} else {
-			LevelRenderer.renderLineBox(poseStack, lines, bounds, 0.25f, 1f, 0.55f, 1f)
+		when {
+			blocked -> LevelRenderer.renderLineBox(poseStack, lines, bounds, 1f, 0.25f, 0.2f, 1f)
+			locked -> LevelRenderer.renderLineBox(poseStack, lines, bounds, 0.25f, 0.7f, 1f, 1f)
+			else -> LevelRenderer.renderLineBox(poseStack, lines, bounds, 0.25f, 1f, 0.55f, 1f)
 		}
 		buffer.endBatch(RenderType.lines())
 	}
 
+	@field:TransVariants(
+		keyPrefix = "gtpm.multiblock.autobuild.terminal",
+		value = [
+			Variant("placement_left", "LMB", [Translation(MinecraftLocale.ZH_CN, "左键")]),
+			Variant("placement_right", "RMB", [Translation(MinecraftLocale.ZH_CN, "右键")]),
+			Variant("placement_middle", "MMB", [Translation(MinecraftLocale.ZH_CN, "中键")]),
+			Variant("placement_lock", "Lock", [Translation(MinecraftLocale.ZH_CN, "固定")]),
+			Variant("placement_unlock", "Unlock", [Translation(MinecraftLocale.ZH_CN, "解锁")]),
+			Variant("placement_place", "Place", [Translation(MinecraftLocale.ZH_CN, "放置")]),
+			Variant("placement_cancel", "Cancel", [Translation(MinecraftLocale.ZH_CN, "取消")]),
+		],
+	)
+	private val lockHint = terminal("placement_left") to terminal("placement_lock")
+	private val unlockHint = terminal("placement_right") to terminal("placement_unlock")
+	private val placeHint = terminal("placement_middle") to terminal("placement_place")
+	private val cancelHint = Component.literal("Esc") to terminal("placement_cancel")
+	private val movingLabel = terminal("placement_moving")
+	private val lockedLabel = terminal("placement_locked")
+
 	@JvmStatic
 	fun renderPlacementHud(graphics: GuiGraphics) {
-		if (placement == null) return
-		val font = Minecraft.getInstance().font
-		graphics.fill(8, 8, 360, 30, 0xd91b2633.toInt())
-		graphics.fill(8, 8, 10, 30, 0xff54f79d.toInt())
-		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_status"), 16, 11, 0xffffffff.toInt(), true)
-		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_help"), 16, 21, 0xffd7e1e8.toInt(), false)
-		if (!placementMenuOpen) return
-		graphics.fill(MENU_X - 2, MENU_TOP - 2, MENU_RIGHT + 2, MENU_TOP + 102, 0xe61b2633.toInt())
-		graphics.fill(MENU_X - 2, MENU_TOP - 2, MENU_RIGHT + 2, MENU_TOP, 0xffd9a441.toInt())
-		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_menu"), MENU_X + 6, MENU_TOP + 5, 0xffffffff.toInt(), true)
-		menuButton(graphics, font, MENU_TOP + 22, "rotate_left")
-		menuButton(graphics, font, MENU_TOP + 42, "rotate_right")
-		menuButton(graphics, font, MENU_TOP + 62, "place")
-		menuButton(graphics, font, MENU_TOP + 82, "cancel")
+		val client = Minecraft.getInstance()
+		if (client.screen != null) return
+		val current = placement ?: return
+		(val locked, val controller, val anchor, val rotation) = current
+		val font = client.font
+		val palette = MachineUIStyles.palette()
+		val ink = palette.textColor
+		val accent = palette.fluidLabel()
+		val status = if (locked) lockedLabel else movingLabel
+		val icon = if (locked) GuiTextures.BUTTON_LOCK else GuiTextures.BUTTON_UNLOCK
+		val coords = "X ${anchor.x}   Y ${anchor.y}   Z ${anchor.z}"
+		val angle = "${rotation.ordinal * 90}°"
+		val wheel = wheelLabel.string
+		val toggle = if (locked) unlockHint else lockHint
+		fun Pair<Component, Component>.width() = font.width(first) + font.width(second) + 11
+		val first = toggle.width()
+		val second = placeHint.width()
+		val last = cancelHint.width()
+		val wheelWidth = wheelActions.maxOf { [modifier, action] -> font.width(modifier) + font.width(action) } + font.width(wheel) + 28
+		val width = maxOf(152, maxOf(lockHint.width(), unlockHint.width()) + second + last + 30, font.width(coords) + 50, wheelWidth)
+		val right = width - 7
+		val footer = if (locked) 42 else 94
+		val pose = graphics.pose()
+		pose.pushPose()
+		try {
+			pose.translate(7f, 7f, 0f)
+			val scale = minOf(1f, (graphics.guiWidth() / 2f - 14f) / width)
+			pose.scale(scale, scale, 1f)
+			GuiTextures.BACKGROUND.draw(graphics, 0, 0, 0f, 0f, width, footer + 21)
+			GuiTextures.BACKGROUND_INVERSE.draw(graphics, 0, 0, 6f, 23f, width - 12, 15)
+			val statusX = right - font.width(status)
+			icon.draw(graphics, 0, 0, statusX - 16f, 6f, 13, 13)
+			graphics.renderItem(controller, 5, 4)
+			graphics.drawString(font, font.substrByWidth(controller.hoverName, statusX - 43).string, 24, 9, ink, false)
+			graphics.drawString(font, status, statusX, 9, if (locked) accent else MultiblockWidgets.success(), false)
+			graphics.drawString(font, coords, 10, 27, ink, false)
+			graphics.drawString(font, angle, right - 3 - font.width(angle), 27, accent, false)
+			if (!locked) {
+				var y = 43
+				for ([modifier, action] in wheelActions) {
+					graphics.drawString(font, modifier + wheel, 9, y, accent, false)
+					graphics.drawString(font, action, right - 2 - font.width(action), y, ink, false)
+					y += 12
+				}
+			}
+			fun action(x: Int, hint: Pair<Component, Component>) {
+				val [key, label] = hint
+				val keyWidth = font.width(key) + 8
+				GuiTextures.BUTTON.draw(graphics, 0, 0, x.toFloat(), footer.toFloat(), keyWidth, 15)
+				graphics.drawString(font, key, x + 4, footer + 3, ink, false)
+				graphics.drawString(font, label, x + keyWidth + 3, footer + 4, ink, false)
+			}
+			action(7, toggle)
+			action((width + first - second - last) / 2, placeHint)
+			action(right - last, cancelHint)
+		} finally {
+			pose.popPose()
+		}
 	}
-
-	private fun menuButton(graphics: GuiGraphics, font: Font, y: Int, key: String) {
-		graphics.fill(MENU_X + 2, y, MENU_RIGHT - 2, y + 17, 0xff354451.toInt())
-		graphics.drawString(font, Component.translatable("gtpm.multiblock.autobuild.terminal.placement_$key"), MENU_X + 8, y + 5, 0xffffffff.toInt(), false)
-	}
-
-	private const val MENU_X = 16
-	private const val MENU_TOP = 38
-	private const val MENU_RIGHT = 196
 
 	private fun releasePreviewLevel() {
 		mesh?.close()
