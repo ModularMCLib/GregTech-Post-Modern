@@ -45,6 +45,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.util.function.BiPredicate
 import java.util.function.Consumer
+import kotlin.jvm.optionals.getOrNull
 
 /** Runtime matcher for a compiled multiblock AST. */
 open class MultiBlockPattern private constructor(private val sourceDefinition: PatternDefinition) {
@@ -60,8 +61,8 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	private val minimumWidth = compiledPattern.cells.minOf { it.width }
 
 	@JvmField
-	val structureDir: StructureDir = sourceDefinition.axes.let {
-		StructureDir(RelativeDirection.valueOf(it.width.name), RelativeDirection.valueOf(it.height.name), RelativeDirection.valueOf(it.depth.name))
+	val structureDir: StructureDir = sourceDefinition.axes.let { [depth, height, width] ->
+		StructureDir(RelativeDirection.valueOf(width.name), RelativeDirection.valueOf(height.name), RelativeDirection.valueOf(depth.name))
 	}
 
 	@JvmField
@@ -109,10 +110,8 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 
 	/** User selections are checked once before expansion; measured matching values come from world probes. */
 	fun getMeasurementValues(choices: Map<String, String>): Object2IntMap<String> = Object2IntOpenHashMap<String>().also { values ->
-		for (measurement in getMeasurements()) {
-			val selected = choices["@measure:${measurement.parameter}"]
-			val value = selected?.toInt() ?: measurement.minimum
-			values[measurement.parameter] = value
+		for ((val parameter, val minimum) in getMeasurements()) {
+			values[parameter] = choices["@measure:$parameter"]?.toInt() ?: minimum
 		}
 	}
 
@@ -169,7 +168,8 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 				false
 			} else {
 				candidate.clean()
-				if (previous != null && getMeasurements().isEmpty() && getChoiceDescriptors().isEmpty() && getRepeatDescriptors().all { it.minimum == it.maximum } && previous.eventDriven && !worldState.hasError() && changedPositions.isNotEmpty() &&
+				if (previous != null && getMeasurements().isEmpty() && getChoiceDescriptors().isEmpty() &&
+					getRepeatDescriptors().all { (val minimum, val maximum) -> minimum == maximum } && previous.eventDriven && !worldState.hasError() && changedPositions.isNotEmpty() &&
 					previous.front == (if (controller.hasFrontFacing()) controller.frontFacing else Direction.SOUTH) && previous.up == controller.upwardsFacing && !previous.flipped &&
 					previous.checkLocal(this, candidate, changedPositions)
 				) {
@@ -183,12 +183,12 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 				var matched = false
 				val failures = PatternFailureSelection()
 				for (facing in facings) {
-					if (matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, false, false)) {
+					if (matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, flipped = false, save = false)) {
 						matched = true
 						break
 					}
 					failures.include(candidate)
-					if (allowFlip && matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, true, false)) {
+					if (allowFlip && matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, flipped = true, save = false)) {
 						matched = true
 						break
 					}
@@ -272,19 +272,17 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	}
 
 	internal fun checkLayerMinimums(worldState: MultiblockState, layerCount: Object2IntMap<PredicateRule>, structureLayerCount: Object2IntMap<StructurePredicate>): Boolean {
-		for (entry in layerCount.object2IntEntrySet()) {
-			val rule = entry.key
-			if (entry.intValue < rule.minLayerCount) {
-				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, rule.description(worldState), rule.minLayerCount, entry.intValue, rule::candidateStates))
+		for ((val rule = key, val actual = intValue) in Object2IntMaps.fastIterator(layerCount)) {
+			if (actual < rule.minLayerCount) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, rule.description(worldState), rule.minLayerCount, actual, rule::candidateStates))
 				return false
 			}
 		}
-		for (entry in structureLayerCount.object2IntEntrySet()) {
-			val predicate = entry.key
-			if (predicate is RestrictedPredicate && predicate.minCountByLayer.isPresent &&
-				entry.intValue < predicate.minCountByLayer.get()
-			) {
-				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, predicate.description(worldState), predicate.minCountByLayer.get(), entry.intValue, predicate::candidateStates))
+		for ((val predicate = key, val actual = intValue) in Object2IntMaps.fastIterator(structureLayerCount)) {
+			if (predicate !is RestrictedPredicate) continue
+			val minimum = predicate.minCountByLayer.getOrNull() ?: continue
+			if (actual < minimum) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, predicate.description(worldState), minimum, actual, predicate::candidateStates))
 				return false
 			}
 		}
@@ -292,19 +290,17 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	}
 
 	internal fun checkGlobalMinimums(worldState: MultiblockState, globalCount: Object2IntMap<PredicateRule>, structureGlobalCount: Object2IntMap<StructurePredicate>): Boolean {
-		for (entry in globalCount.object2IntEntrySet()) {
-			val rule = entry.key
-			if (entry.intValue < rule.minCount) {
-				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, rule.description(worldState), rule.minCount, entry.intValue, rule::candidateStates))
+		for ((val rule = key, val actual = intValue) in Object2IntMaps.fastIterator(globalCount)) {
+			if (actual < rule.minCount) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, rule.description(worldState), rule.minCount, actual, rule::candidateStates))
 				return false
 			}
 		}
-		for (entry in structureGlobalCount.object2IntEntrySet()) {
-			val predicate = entry.key
-			if (predicate is RestrictedPredicate && predicate.minCount.isPresent &&
-				entry.intValue < predicate.minCount.get()
-			) {
-				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, predicate.description(worldState), predicate.minCount.get(), entry.intValue, predicate::candidateStates))
+		for ((val predicate = key, val actual = intValue) in Object2IntMaps.fastIterator(structureGlobalCount)) {
+			if (predicate !is RestrictedPredicate) continue
+			val minimum = predicate.minCount.getOrNull() ?: continue
+			if (actual < minimum) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, predicate.description(worldState), minimum, actual, predicate::candidateStates))
 				return false
 			}
 		}

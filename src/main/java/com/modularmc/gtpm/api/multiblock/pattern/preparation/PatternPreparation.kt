@@ -72,7 +72,7 @@ class PatternPreparation private constructor(
 		state.isNeededFlip = flipped
 		val facts = state.facts
 		val instances = Object2IntOpenHashMap<String>()
-		for ((key, value) in selections) if (key.endsWith("#repeat")) instances[key.removeSuffix("#repeat")] = value.toInt()
+		for ([key, value] in selections) if (key.endsWith("#repeat")) instances[key.removeSuffix("#repeat")] = value.toInt()
 		facts.set("pattern.choices", selections)
 		facts.set("pattern.instance_repetitions", instances)
 		facts.set("pattern.repetitions", repetitions.copyOf())
@@ -81,57 +81,57 @@ class PatternPreparation private constructor(
 		facts.set("pattern.depth", layout.size(PatternAxis.DEPTH))
 
 		var lastEffectCell = -1
-		for ((cell, leaf, renderMask, slot) in result.effects) {
-			val capture = captures[cell]
+		for ([cell, leaf, renderMask, slot] in result.effects) {
+			val [position, block, entity] = captures[cell]
 			if (lastEffectCell != cell) {
-				state.updateCached(capture.position, layout.cells[cell].predicate, capture.block!!, capture.entity)
+				state.updateCached(position, layout.cells[cell].predicate, block!!, entity)
 				lastEffectCell = cell
 			}
 			if (leaf >= 0) compiler.applyLeaf(leaf, state)
-			if (renderMask) facts.getOrCreate("renderMask") { LongOpenHashSet() }.add(capture.position.asLong())
+			if (renderMask) facts.getOrCreate("renderMask") { LongOpenHashSet() }.add(position.asLong())
 			slot?.let { name ->
 				val slots: Long2ObjectArrayMap<ObjectSet<String>> = facts.getOrCreate("slots") { Long2ObjectArrayMap() }
-				slots.computeIfAbsent(capture.position.asLong()) { ObjectOpenHashSet() }.add(name)
+				slots.computeIfAbsent(position.asLong()) { ObjectOpenHashSet() }.add(name)
 			}
 		}
 		compiler.restoreCounts(result, state)
-		for ((fact, count) in result.factCounts) facts.addFactCount(fact, count)
+		for ([fact, count] in result.factCounts) facts.addFactCount(fact, count)
 		facts.ensureScopes(ObjectArrayList.wrap(result.scopes))
-		for ((scope, fact, count) in result.scopedCounts) facts.addScopedCount(scope, fact, count)
-		for ((key, _, reference) in result.properties) facts.set(key, compiler.value(reference))
+		for ([scope, fact, count] in result.scopedCounts) facts.addScopedCount(scope, fact, count)
+		for ((val key, val reference) in result.properties) facts.set(key, compiler.value(reference))
 		val cache = PatternMatchCache(pattern, layout, center, front, up, flipped, repetitions.copyOf(), selections)
 		var matchedPositions = 0
-		for ((cell1, observation, io) in result.accepted) {
-			val capture = captures[cell1]
-			val cell = layout.cells[cell1]
-			state.updateCached(capture.position, cell.predicate, capture.block!!, capture.entity)
+		for ([index, observation, io] in result.accepted) {
+			val [position, block, entity, part] = captures[index]
+			val cell = layout.cells[index]
+			state.updateCached(position, cell.predicate, block!!, entity)
 			state.io = decodeIO(io)
-			state.addPosCache(capture.position)
-			if (capture.part != null && !cell.predicate.isAny()) facts.getOrCreate("parts") { ObjectOpenHashSet<IMultiPart>() }.add(capture.part)
-			pattern.saveMatch(facts, state, cell.predicate, capture.position, save)
-			if (capture.block.block is ActiveBlock) facts.getOrCreate("vaBlocks") { LongOpenHashSet() }.add(capture.position.asLong())
-			facts.getOrCreate("ioMap") { Long2ObjectOpenHashMap<IO?>() }[capture.position.asLong()] = state.io
+			state.addPosCache(position)
+			if (part != null && !cell.predicate.isAny()) facts.getOrCreate("parts") { ObjectOpenHashSet<IMultiPart>() }.add(part)
+			pattern.saveMatch(facts, state, cell.predicate, position, save)
+			if (block.block is ActiveBlock) facts.getOrCreate("vaBlocks") { LongOpenHashSet() }.add(position.asLong())
+			facts.getOrCreate("ioMap") { Long2ObjectOpenHashMap<IO?>() }[position.asLong()] = state.io
 			cache.add(state, cell, compiler.restore(observation))
 			if (!cell.predicate.isAny()) matchedPositions++
 		}
 		// A failed position is part of the observed frontier, even when it contributed no successful cell.
 		for (capture in captures) for (dependency in capture.dependencies) state.addPosCache(BlockPos.of(dependency))
-		captures.getOrNull(result.lastCell)?.let { capture ->
+		captures.getOrNull(result.lastCell)?.let { [position, block, entity] ->
 			val predicate = layout.cells[result.lastCell].predicate
-			if (capture.block == null) state.update(capture.position, predicate) else state.updateCached(capture.position, predicate, capture.block, capture.entity)
+			if (block == null) state.update(position, predicate) else state.updateCached(position, predicate, block, entity)
 			state.io = decodeIO(result.lastIO)
 		}
 		val diagnostics = ObjectArrayList<PatternDiagnostic>(result.problems.size)
 		for (problem in result.problems) {
-			val (cell, path, repeatPath, depth, height, width, position, expected, missingFact, difference) = problem
+			(val cell, val position, val missingFact, val difference) = problem
 			val capture = captures.getOrNull(cell)
 			val diagnostic = PatternDiagnostic(
-				path,
-				repeatPath,
-				PatternCoordinate(depth, height, width),
+				problem.path,
+				problem.repeatPath,
+				PatternCoordinate(problem.depth, problem.height, problem.width),
 				BlockPos.of(position),
 				capturedBlocks[position]?.block,
-				expected,
+				problem.expected,
 				missingFact,
 				difference,
 			)
@@ -253,10 +253,11 @@ class PatternPreparation private constructor(
 			val dependencies = Array(positions.size) { index -> if (reusable != null && !affected[index]) LongOpenHashSet(reusable.captures[index].dependencies) else LongOpenHashSet() }
 			for (index in positions.indices) {
 				if (!affected[index]) continue
-				val block = blocks[positions[index].asLong()]!!
-				dependencies[index].add(positions[index].asLong())
-				if (block.block != null) {
-					scratch.updateCached(positions[index], layout.predicate(index), block.block, block.entity)
+				val pos = positions[index]
+				val [block, entity] = blocks[pos.asLong()]!!
+				dependencies[index].add(pos.asLong())
+				if (block != null) {
+					scratch.updateCached(pos, layout.predicate(index), block, entity)
 					PreparedRuleCompiler.dependencies(layout.predicate(index), scratch, dependencies[index])
 				}
 			}
@@ -273,19 +274,19 @@ class PatternPreparation private constructor(
 			val compiler = if (reusable != null && !hasAffectedCells) reusable.compiler else reusable?.compiler?.extend(blocks) ?: PreparedRuleCompiler(blocks)
 			val captures = Array(positions.size) { index ->
 				if (reusable != null && !affected[index]) return@Array reusable.captures[index]
-				val block = blocks[positions[index].asLong()]!!
-				CapturedPatternCell(positions[index], block.block, block.entity, block.entity as? IMultiPart, dependencies[index].toLongArray())
+				val pos = positions[index]
+				val [block, entity] = blocks[pos.asLong()]!!
+				CapturedPatternCell(pos, block, entity, entity as? IMultiPart, dependencies[index].toLongArray())
 			}
 			val cells = Array(positions.size) { index ->
 				if (reusable != null && !affected[index]) return@Array reusable.input.cells[index]
-				val cell = layout.cells[index]
-				val captured = captures[index]
-				if (captured.block != null) scratch.updateCached(captured.position, cell.predicate, captured.block, captured.entity)
-				val root = compiler.compile(cell.predicate, scratch, captured.block != null)
-				val part = captured.part
-				val shareable = part == null || cell.predicate.isAny() || !part.isFormed || part.hasController(target.controllerPos, target.structureName) || part.canShared(scratch.lastController, target.structureName)
-				val directional = captured.block == null || pattern.matchesDirectionalPredicate(cell.predicate, scratch, front, up, flipped)
-				PreparedCell(cell.path, cell.repeatPath, cell.depth, cell.height, cell.width, captured.position.asLong(), cell.token, cell.scopes.toTypedArray(), root, captured.block != null, directional, shareable)
+				(val path, val repeatPath, val depth1 = depth, val height1 = height, val width1 = width, val predicate, val token, val scopes) = layout.cells[index]
+				val [pos, block, entity, part] = captures[index]
+				if (block != null) scratch.updateCached(pos, predicate, block, entity)
+				val root = compiler.compile(predicate, scratch, block != null)
+				val shareable = part == null || predicate.isAny() || !part.isFormed || part.hasController(target.controllerPos, target.structureName) || part.canShared(scratch.lastController, target.structureName)
+				val directional = block == null || pattern.matchesDirectionalPredicate(predicate, scratch, front, up, flipped)
+				PreparedCell(path, repeatPath, depth1, height1, width1, pos.asLong(), token, scopes.toTypedArray(), root, block != null, directional, shareable)
 			}
 			val requirementList = ObjectArrayList<PreparedRequirement>()
 			for (declaredConstraint in definition.constraints) {
@@ -300,8 +301,8 @@ class PatternPreparation private constructor(
 			}
 			val requirements = requirementList.toTypedArray()
 			val scopes = Array(layout.repeats.size) { index ->
-				val instance = layout.repeats[index]
-				PreparedScope("repeat:${instance.descriptor.id}@${instance.path}", -1, instance.depth, instance.height, instance.width, position(instance.width, instance.height, instance.depth).asLong(), instance.path)
+				val [path, descriptor, z, y, x] = layout.repeats[index]
+				PreparedScope("repeat:${descriptor.id}@$path", -1, z, y, x, position(x, y, z).asLong(), path)
 			}
 			val groups = PreparedDependencyGroups.build(cells, Array(captures.size) { captures[it].dependencies }, requirements, affected, reusable?.confirmed)
 			val orientationValid = !((flipped && !definition.orientation.allowMirror) || (front.axis == Direction.Axis.Y && !definition.orientation.allowExtendedFacing))
