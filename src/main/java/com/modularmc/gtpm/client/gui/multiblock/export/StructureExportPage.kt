@@ -3,7 +3,6 @@ package com.modularmc.gtpm.client.gui.multiblock.export
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
-import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
@@ -66,20 +65,18 @@ import java.io.UncheckedIOException
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.function.BiConsumer
-import java.util.function.Consumer
-import java.util.function.Supplier
 import kotlin.math.min
 
 /** A client-only workspace. Changing the preview never bakes the selected size into an exported definition. */
 class StructureExportPage private constructor(machine: ResourceLocation?, private val selection: StructureExporterBehavior.Selection) : UIElement() {
 	private val options = MultiblockOptions()
 	private val title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"))
-	private val bar = ExportBar(Runnable { this.write() })
+	private val bar = ExportBar(::write)
 
-	private val parameters = action(0, 0, 44, text("parameters"), Runnable { this.toggleOptions() })
+	private val parameters = action(0, 0, 44, text("parameters"), ::toggleOptions)
 
 	@field:Trans(key = "gtpm.multiblock.export.rescan", source = "Scan again", translations = [Translation(MinecraftLocale.ZH_CN, "重新扫描")])
-	private val scanAction = action(0, 0, 64, Component.empty(), Runnable { this.openScan() })
+	private val scanAction = action(0, 0, 64, Component.empty(), ::openScan)
 	private var optionsOpen = false
 	private var showingGuide = false
 
@@ -94,10 +91,10 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private val bound: Boolean
 
 	@field:Trans(key = "gtpm.multiblock.export.scan", source = "Scan area", translations = [Translation(MinecraftLocale.ZH_CN, "选区扫描")])
-	private val scanTab = action(0, 0, 56, tr("scan"), Runnable { switchTab(true) })
+	private val scanTab = action(0, 0, 56, tr("scan")) { switchTab(scanMode = true) }
 
 	@field:Trans(key = "gtpm.multiblock.export.definition", source = "Definition", translations = [Translation(MinecraftLocale.ZH_CN, "主机定义")])
-	private val definitionTab = action(0, 0, 56, tr("definition"), Runnable { switchTab(false) })
+	private val definitionTab = action(0, 0, 56, tr("definition")) { switchTab(scanMode = false) }
 	private val guide = UIElement()
 	private val exporter = GTImageElement(
 		ItemStackTexture(GTItems.STRUCTURE_EXPORTER.asStack()),
@@ -176,40 +173,24 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		owner = machine?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
 		bound = owner != null
 		info = owner?.let(::MultiblockInfo)
-		getStyle().backgroundTexture(GuiTextures.BACKGROUND)
+		style.backgroundTexture(GuiTextures.BACKGROUND)
 		val empty = ResolvedStructure(
 			GTPM.id("structure_exporter"),
 			"export",
 			false,
-			ObjectList.of<ResolvedStructure.Structure>(),
-			ObjectList.of<ResolvedStructure.Cell>(),
-			ObjectList.of<ResolvedStructure.Material>(),
+			ObjectList.of(),
+			ObjectList.of(),
+			ObjectList.of(),
 		)
 		preview = ClientMultiblockPreviewElement(184, 172, PreviewVisibility(empty), false)
 		preview.setSelectionColor(0xffca4f)
 		spaces = EmptyCellOverlay(preview, empty)
-		preview.setOnSelectionChanged(
-			Runnable {
-				if (editing) editor!!.followSelection()
-			},
-		)
-		preview.setActions(
-			Consumer { menu: PreviewMenu ->
-				if (scanning && !saving && draft != null && scan != null) {
-					editor().actions(
-						menu,
-						Runnable { this.revealEditor() },
-					)
-				}
-				spaces.actions(menu)
-				if (!editing && !saving) {
-					menu.more(
-						text("title"),
-						Consumer { menu: PreviewMenu -> this.settings(menu) },
-					)
-				}
-			},
-		)
+		preview.setOnSelectionChanged { if (editing) editor!!.followSelection() }
+		preview.setActions { menu ->
+			if (scanning && !saving && draft != null && scan != null) editor().actions(menu, ::revealEditor)
+			spaces.actions(menu)
+			if (!editing && !saving) menu.more(text("title"), ::settings)
+		}
 		guide.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
 		guide.setAllowHitTest(false)
 		exporter.setAllowHitTest(false)
@@ -239,11 +220,11 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			return
 		}
 		bar.place(layout)
-		val area: Int = layout.previewWidth(panel)
-		val center: Int = layout.contentHeight() / 2
-		UITemplate.setBounds<UIElement>(guide, MultiblockLayout.GAP, layout.top(), area, layout.contentHeight())
-		UITemplate.setBounds<GTImageElement>(exporter, (area - 32) / 2, center - 42, 32, 32)
-		UITemplate.setBounds<GTLabelElement>(instructions, 10, center - 5, area - 20, 50)
+		val area = layout.previewWidth(panel)
+		val center = layout.contentHeight() / 2
+		UITemplate.setBounds(guide, MultiblockLayout.GAP, layout.top(), area, layout.contentHeight())
+		UITemplate.setBounds(exporter, (area - 32) / 2, center - 42, 32, 32)
+		UITemplate.setBounds(instructions, 10, center - 5, area - 20, 50)
 		arrangeHeader()
 	}
 
@@ -254,12 +235,12 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		var right: Int = layout.right() - (if (configurable) 44 else 0)
 		parameters.setDisplay(configurable)
 		if (configurable) {
-			UITemplate.setBounds<GTButtonElement>(parameters, right, MultiblockLayout.GAP, 44, MultiblockLayout.ROW)
+			UITemplate.setBounds(parameters, right, MultiblockLayout.GAP, 44, MultiblockLayout.ROW)
 			parameterButton(parameters, optionsOpen)
 		}
 		val tabWidth = Math.clamp((layout.width / 7).toLong(), 52, 72)
 		right -= tabWidth + MultiblockLayout.GAP
-		UITemplate.setBounds<GTButtonElement>(
+		UITemplate.setBounds(
 			definitionTab,
 			right,
 			MultiblockLayout.GAP,
@@ -267,13 +248,13 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			MultiblockLayout.ROW,
 		)
 		right -= tabWidth + MultiblockLayout.GAP
-		UITemplate.setBounds<GTButtonElement>(scanTab, right, MultiblockLayout.GAP, tabWidth, MultiblockLayout.ROW)
+		UITemplate.setBounds(scanTab, right, MultiblockLayout.GAP, tabWidth, MultiblockLayout.ROW)
 		val hasScan = scanning && !showingGuide && draft != null
 		scanAction.setDisplay(hasScan)
 		if (hasScan) {
 			val width = if (recent == null) 56 else 68
 			right -= width + MultiblockLayout.GAP
-			UITemplate.setBounds<GTButtonElement>(scanAction, right, MultiblockLayout.GAP, width, MultiblockLayout.ROW)
+			UITemplate.setBounds(scanAction, right, MultiblockLayout.GAP, width, MultiblockLayout.ROW)
 			scanAction.setText(if (recent == null) Component.translatable("gtpm.multiblock.editor.edit") else tr("restore"))
 			scanAction.style
 				.tooltips(if (recent == null) Component.translatable("gtpm.multiblock.editor.pick") else tr("restore_tip"))
@@ -291,20 +272,20 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	}
 
 	private fun settings(menu: PreviewMenu) {
-		menu.item(text(if (optionsOpen) "collapse" else "parameters"), Runnable { this.toggleOptions() })
+		menu.item(text(if (optionsOpen) "collapse" else "parameters"), ::toggleOptions)
 		if (scanning) {
-			if (recent != null) menu.item(tr("restore"), Runnable { this.openScan() })
-			menu.item(rescanLabel(), Runnable { this.rescan() })
-		} else if (owner != null && info != null) {
-			menu.toggle(text("casings"), checkNotNull(info).isNoHatchMode, Runnable { this.toggleCasings() })
-			val order = owner!!.structureOrder
-			if (order.size > 1) {
-				menu.toggle(tr("all"), all, Runnable { this.toggleAll() })
-				for (i in order.indices) {
-					val delta = i - index
-					menu.item(displayName(order.get(i)), null, delta == 0, Runnable { select(delta) })
-				}
-			}
+			if (recent != null) menu.item(tr("restore"), ::openScan)
+			menu.item(rescanLabel(), ::rescan)
+			return
+		}
+		val order = owner?.structureOrder ?: return
+		val model = info ?: return
+		menu.toggle(text("casings"), model.isNoHatchMode, ::toggleCasings)
+		if (order.size <= 1) return
+		menu.toggle(tr("all"), all, ::toggleAll)
+		for ([i, name] in order.withIndex()) {
+			val delta = i - index
+			menu.item(displayName(name), null, delta == 0) { select(delta) }
 		}
 	}
 
@@ -352,7 +333,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		inputTicks = 0
 		pendingSize = null
 		confirmTicks = 0
-		for (element in ObjectList.of<UIElement>(
+		for (element in ObjectList.of(
 			title,
 			scanTab,
 			definitionTab,
@@ -373,7 +354,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		place(layout.width, layout.height + MultiblockLayout.STEP)
 		inputTicks = 0
 		confirmTicks = 0
-		options.verticalScroller.setNormalizedValue(0f)
+		options.verticalScroller.normalizedValue = 0f
 		reload()
 	}
 
@@ -438,22 +419,17 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	}
 
 	private fun scanOptions() {
-		if (selection.first == null || selection.second == null) {
-			if (selection.first == null) {
+		(val first, val second) = selection
+		if (first == null || second == null) {
+			if (first == null) {
 				showGuide(tr("select_help"))
 			} else {
-				showGuide(tr("first", selection.first.toShortString()))
+				showGuide(tr("first", first.toShortString()))
 				bar.feedback(tr("clear"), ink())
 			}
 			return
 		}
-		options.row(rescanLabel(), Runnable { this.rescan() }).style.tooltips(
-			tr(
-				"markers",
-				selection.first.toShortString(),
-				selection.second.toShortString(),
-			),
-		)
+		options.row(rescanLabel(), ::rescan).style.tooltips(tr("markers", first.toShortString(), second.toShortString()))
 		val captured = scan ?: StructureScan.capture(checkNotNull(Minecraft.getInstance().level), selection).also { scan = it }
 		if (!bound && owner !== captured.owner) {
 			owner = captured.owner
@@ -462,23 +438,25 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			all = false
 		}
 		val resolved = refreshDraft()
-		val expanded = resolved.expanded
+		(val definition, val expanded, val pattern, val request) = resolved
 		val modified = editor?.modified() == true
-		heading(captured.owner, "${expanded.size(PatternAxis.WIDTH)} × ${expanded.size(PatternAxis.HEIGHT)} × ${expanded.size(PatternAxis.DEPTH)}")
+		val width = expanded.size(PatternAxis.WIDTH)
+		val height = expanded.size(PatternAxis.HEIGHT)
+		val depth = expanded.size(PatternAxis.DEPTH)
+		heading(captured.owner, "$width × $height × $depth")
 		val original = tr("blocks", captured.blocks, captured.definition.predicates.size)
-		options.caption(tr("preview_size", expanded.size(PatternAxis.WIDTH), expanded.size(PatternAxis.HEIGHT), expanded.size(PatternAxis.DEPTH)))
+		options.caption(tr("preview_size", width, height, depth))
 			.style.tooltips(tr("anchor", captured.origin.toShortString()), original, tr(if (modified) "rules" else "snapshot"))
 		if (!modified) recent = RecentScanDraft.find(captured)
-		bar.destination(resolved.definition.key, !modified, saving)
+		bar.destination(definition.key, !modified, saving)
 		showPreview(resolved)
 		spaces.addShortcut(options)
 		if (recent != null) options.row(Component.translatable("gtpm.multiblock.editor.edit"), ::edit)
-		val pattern = resolved.pattern
 		if (pattern.getMeasurements().isNotEmpty() || pattern.getChoiceDescriptors().isNotEmpty() ||
-			expanded.moduleChoices.isNotEmpty() || pattern.getRepeatDescriptors().any { it.minimum != it.maximum }
+			expanded.moduleChoices.isNotEmpty() || pattern.getRepeatDescriptors().any { (val minimum, val maximum) -> minimum != maximum }
 		) {
 			options.caption(tr("preview")).style.tooltips(tr("rules"))
-			previewOptions(pattern, resolved.request)
+			previewOptions(pattern, request)
 		}
 	}
 
@@ -542,7 +520,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		val request = model.structures.getValue(name)
 		heading(machine, pattern.getDimensions(request.repetitions.toIntArray(), request.choices).reversedArray().joinToString(" × "))
 		if (order.size > 1) {
-			options.step(displayName(name), { select(-1) }, { select(1) }, true, true)
+			options.step(displayName(name), { select(-1) }, { select(1) }, canGoBack = true, canGoForward = true)
 			options.toggle(tr("all"), all, ::toggleAll)
 		}
 		val available = if (all) order.all { source(it) != null } else source(name) != null
@@ -562,13 +540,13 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			pattern,
 			request.repetitions.toIntArray(),
 			request.choices,
-			Reference2IntMaps.emptyMap<PatternAxis>(),
-			{ dimension, value ->
+			Reference2IntMaps.emptyMap(),
+			{ (val index), value ->
 				val current = pendingSize ?: request
 				val resized = pattern.resizeLayout(
 					current.repetitions.toIntArray(),
 					current.choices,
-					dimension.index,
+					index,
 					value,
 				)
 				pendingSize = current.withRepetitions(IntArrayList.wrap(resized))
@@ -578,7 +556,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 				val current = pendingSize ?: request
 				updatePreview(current.withChoice(key, value))
 			},
-			Runnable { inputTicks = 5 },
+			{ inputTicks = 5 },
 		)
 	}
 
@@ -607,16 +585,11 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 
 	private fun source(name: String): PatternDefinition? {
 		// Compiled resource patterns have Java controller predicates injected. Export the pristine source.
-		val key = StructurePatternKey(owner!!.id, name)
-		val resource = getPatternDefinition(key)
-		if (resource != null) return resource
-		val declared = owner!!.getPattern(name).getSourceDefinition()
-		if (declared.key != key || declared.predicates.values.stream()
-				.anyMatch { it.type == "java" || it.type == "gtpm:java" }
-		) {
-			return null
+		val machine = checkNotNull(owner)
+		val key = StructurePatternKey(machine.id, name)
+		return getPatternDefinition(key) ?: machine.getPattern(name).getSourceDefinition().takeIf { declared ->
+			declared.key == key && declared.predicates.values.none { it.type == "java" || it.type == "gtpm:java" }
 		}
-		return declared
 	}
 
 	private fun toggleAll() {
@@ -632,8 +605,9 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	private fun select(delta: Int) {
 		val order = owner!!.structureOrder
 		index = Math.floorMod(index + delta, order.size)
-		for (name in order) info!!.setIncluded(name, false)
-		info!!.setIncluded(order.get(index), true)
+		val model = checkNotNull(info)
+		for (name in order) model.setIncluded(name, false)
+		model.setIncluded(order[index], true)
 		reload()
 	}
 
@@ -658,13 +632,11 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		}
 		val definitions = ObjectArrayList<PatternDefinition>()
 		if (scanning) {
-			if (draft == null) return
-			definitions.add(draft!!.definition)
+			definitions.add(draft?.definition ?: return)
 		} else {
-			if (owner == null) return
-			val order = owner!!.structureOrder
+			val order = owner?.structureOrder ?: return
 			for (name in order) {
-				if (!all && name != order.get(index)) continue
+				if (!all && name != order[index]) continue
 				val source = source(name)
 				if (source == null) {
 					bar.feedback(tr("runtime"), danger())
@@ -677,10 +649,10 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		bar.saving()
 		val target = bar.format()
 		val directory = GTPM.GTCEU_FOLDER.resolve("exports")
-		CompletableFuture.supplyAsync<Path>(
-			Supplier {
+		CompletableFuture.supplyAsync(
+			{
 				try {
-					return@Supplier StructureExportFiles.write(directory, target, definitions)
+					StructureExportFiles.write(directory, target, definitions)
 				} catch (exception: IOException) {
 					throw UncheckedIOException(exception)
 				}
@@ -712,6 +684,6 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 			return UI.of(root, root::resize)
 		}
 
-		fun tr(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.export." + key, *args)
+		fun tr(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.export.$key", *args)
 	}
 }

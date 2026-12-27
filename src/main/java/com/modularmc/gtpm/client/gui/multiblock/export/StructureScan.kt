@@ -62,48 +62,43 @@ internal data class StructureScan(val owner: MultiblockMachineDefinition, val or
 		)
 
 		fun capture(level: Level, selection: StructureExporterBehavior.Selection): StructureScan {
-			val a = selection.first
-			val b = selection.second
-			if (a == null || b == null || (level.dimension().location() != selection.dimension)) {
+			(val first, val second, val dimension, val marked = controller) = selection
+			if (first == null || second == null || level.dimension().location() != dimension) {
 				throw invalid(DIMENSION)
 			}
-			val min = BlockPos.min(a, b)
-			val max = BlockPos.max(a, b)
+			val min = BlockPos.min(first, second)
+			val max = BlockPos.max(first, second)
 			if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)) throw invalid(UNLOADED)
 			val size = max.subtract(min).offset(1, 1, 1)
 			if (size.x > MAX_SIDE || size.y > MAX_SIDE || size.z > MAX_SIDE || size.x * size.y * size.z > MAX_CELLS) {
-				throw invalid(
-					LIMIT,
-					MAX_CELLS,
-					MAX_SIDE,
-				)
+				throw invalid(LIMIT, MAX_CELLS, MAX_SIDE)
 			}
 			for (x in (min.x shr 4)..(max.x shr 4)) {
 				for (z in (min.z shr 4)..(max.z shr 4)) {
 					if (!level.hasChunk(x, z)) throw invalid(UNLOADED)
 				}
 			}
-			val machine: MultiblockControllerMachine = controller(level, min, max, selection.controller)
+			val machine = controller(level, min, max, marked)
 			val owner = machine.definition
 			val origin = machine.blockPos.immutable()
-			val front = if (machine.hasFrontFacing()) machine.getFrontFacing() else Direction.SOUTH
-			val up = machine.getUpwardsFacing()
+			val front = if (machine.hasFrontFacing()) machine.frontFacing else Direction.SOUTH
+			val up = machine.upwardsFacing
 			val width = RelativeOffset(1, 0, 0, AXES, front, up, false).toBlockPos()
 			val height = RelativeOffset(0, 1, 0, AXES, front, up, false).toBlockPos()
 			val depth = RelativeOffset(0, 0, 1, AXES, front, up, false).toBlockPos()
 
 			// Project both corners into the same local basis the matcher uses, including vertical controllers.
-			val p: BlockPos = project(min.subtract(origin), width, height, depth)
-			val q: BlockPos = project(max.subtract(origin), width, height, depth)
+			val p = project(min.subtract(origin), width, height, depth)
+			val q = project(max.subtract(origin), width, height, depth)
 			val start = BlockPos.min(p, q)
 			val end = BlockPos.max(p, q)
 			val symbols = Reference2CharOpenHashMap<BlockState>()
 			val predicates = Char2ObjectLinkedOpenHashMap<PatternPredicateDefinition>()
-			val slices = ObjectArrayList<ObjectList<String>>()
+			val slices = ObjectArrayList<ObjectList<String>>(end.z - start.z + 1)
 			var blocks = 0
 			val pos = MutableBlockPos()
 			for (z in start.z..end.z) {
-				val rows = ObjectArrayList<String>()
+				val rows = ObjectArrayList<String>(end.y - start.y + 1)
 				for (y in start.y..end.y) {
 					val row = StringBuilder(end.x - start.x + 1)
 					for (x in start.x..end.x) {
@@ -113,10 +108,10 @@ internal data class StructureScan(val owner: MultiblockMachineDefinition, val or
 							origin.z + width.z * x + height.z * y + depth.z * z,
 						)
 						val state = level.getBlockState(pos)
-						if (state.isAir()) {
+						if (state.isAir) {
 							// The built-in space is unrestricted. Only explicitly reserved voids use '#'.
 							row.append(' ')
-						} else if (pos.equals(origin)) {
+						} else if (pos == origin) {
 							row.append('~')
 							blocks++
 						} else {
@@ -137,13 +132,13 @@ internal data class StructureScan(val owner: MultiblockMachineDefinition, val or
 			val pattern = PatternDefinition(
 				main(owner.id),
 				defaults(),
-				PatternOrientation(owner.isAllowFlip(), owner.isAllowExtendedFacing()),
+				PatternOrientation(owner.isAllowFlip, owner.isAllowExtendedFacing),
 				controller(),
-				Object2ObjectMaps.emptyMap<String, PatternParameter>(),
-				Object2ObjectMaps.emptyMap<String, PatternFragment>(),
+				Object2ObjectMaps.emptyMap(),
+				Object2ObjectMaps.emptyMap(),
 				predicates,
 				Fixed(slices),
-				ObjectList.of<PatternConstraint>(),
+				ObjectList.of(),
 			)
 			return StructureScan(owner, origin, pattern, front, up, blocks)
 		}
@@ -160,8 +155,7 @@ internal data class StructureScan(val owner: MultiblockMachineDefinition, val or
 				if (selected != null) throw invalid(MULTIPLE)
 				selected = candidate
 			}
-			if (selected == null) throw invalid(MISSING)
-			return selected
+			return selected ?: throw invalid(MISSING)
 		}
 
 		fun project(v: BlockPos, x: BlockPos, y: BlockPos, z: BlockPos): BlockPos = BlockPos(dot(v, x), dot(v, y), dot(v, z))
@@ -170,29 +164,19 @@ internal data class StructureScan(val owner: MultiblockMachineDefinition, val or
 
 		private fun predicate(state: BlockState): PatternPredicateDefinition {
 			val id = BuiltInRegistries.BLOCK.getKey(state.block).toString()
-			if (state.getProperties().isEmpty()) {
-				return PatternPredicateDefinition(
-					"gtpm:block",
-					"",
-					Object2ObjectMaps.singleton<String, Any>("ids", id),
-					ObjectList.of<String>(),
-				)
+			if (state.properties.isEmpty()) {
+				return PatternPredicateDefinition("gtpm:block", "", Object2ObjectMaps.singleton("ids", id), ObjectList.of())
 			}
-			val props = Object2ObjectLinkedOpenHashMap<String, String>()
-			for (property in state.getProperties()) {
-				props.put(
-					property.name,
-					propertyName(state, property),
-				)
-			}
-			val data = Object2ObjectLinkedOpenHashMap<String, Any>()
-			data.put("block", id)
-			data.put("properties", props)
-			return PatternPredicateDefinition("gtpm:block_state", "", data, ObjectList.of<String>())
+			val props = Object2ObjectLinkedOpenHashMap<String, String>(state.properties.size)
+			for (property in state.properties) props[property.name] = propertyName(state, property)
+			val data = Object2ObjectLinkedOpenHashMap<String, Any>(2)
+			data["block"] = id
+			data["properties"] = props
+			return PatternPredicateDefinition("gtpm:block_state", "", data, ObjectList.of())
 		}
 
 		private fun <T : Comparable<T>> propertyName(state: BlockState, property: Property<T>): String = property.getName(state.getValue(property))
 
-		private fun invalid(key: String, vararg args: Any): IllegalArgumentException = IllegalArgumentException(Component.translatable("gtpm.multiblock.scan." + key, *args).string)
+		private fun invalid(key: String, vararg args: Any): IllegalArgumentException = IllegalArgumentException(Component.translatable("gtpm.multiblock.scan.$key", *args).string)
 	}
 }
