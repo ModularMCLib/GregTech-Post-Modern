@@ -57,6 +57,9 @@ internal fun TeamDirectory.people(actor: UUID, team: TeamRecord, server: Minecra
 			add(invitationRow(actor, team, invitation, server))
 		}
 		if (members) {
+			val posts = data.assignments.values.filter { (val teamId, val active, val playerId) ->
+				teamId == id && active && (leader || playerId == actor)
+			}.groupBy { it.playerId }
 			for ((val membershipId = id, val playerId, val status, val kind) in roster.rows(id)) {
 				val active = status == MembershipStatus.ACTIVE
 				val isLeader = team.leader.orElse(null) == playerId
@@ -76,6 +79,10 @@ internal fun TeamDirectory.people(actor: UUID, team: TeamRecord, server: Minecra
 					category = kind.name,
 					online = player != null && (viewer == null || !player.isInvisibleTo(viewer)),
 				)
+				for ((val departmentId, val positionId) in posts[playerId].orEmpty()) {
+					departmentId.orElse(null)?.let(data.departments::get)?.let { row.details.add(RecordLabel.DEPARTMENT(it.name)) }
+					positionId.orElse(null)?.let(data.positions::get)?.let { row.details.add(RecordLabel.POSITION(it.name)) }
+				}
 				if (active && leader) {
 					if (hasRoles) row.actions.add("appoint")
 					if (playerId != actor) {
@@ -108,12 +115,6 @@ internal fun TeamDirectory.memberDetails(actor: UUID, team: TeamRecord, row: Row
 	val binding = bindings.current(team.id)
 	if (binding != null && binding.provider != source && binding.key in data.verified && team.memberKey(target) !in data.exclusions && data.externalFacts[binding.key]?.get(target)?.startsWith("member/") == true) {
 		row.details.add(RecordLabel.SOURCE(binding.provider.toString()))
-	}
-	for ((val playerId, val teamId, val active, val positionId, val departmentId) in data.assignments.values) {
-		if (!active || playerId != target || teamId != team.id) continue
-		departmentId.orElse(null)?.let(data.departments::get)?.let { row.details.add(RecordLabel.DEPARTMENT(it.name)) }
-		positionId.orElse(null)?.let(data.positions::get)?.let { row.details.add(RecordLabel.POSITION(it.name)) }
-		if (row.details.size >= 5) break
 	}
 	if (canReview(target, team)) row.details.add(RecordLabel.REVIEWER_ROLE())
 	val time = now()
