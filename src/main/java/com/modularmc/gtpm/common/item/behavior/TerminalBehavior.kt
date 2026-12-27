@@ -253,12 +253,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	// The revision changes even if the requested toggle produces an identical preview.
 	@ServerFieldChangeListener(fieldName = ["settingsRevision"])
 	private fun acknowledgeSettings() {
-		val controller = openedController ?: return
+		if (openedPlayer == null) return
 		status = null
 		firstProblem = null
-		initialize(controller.definition)
 		refresh()
-		acceptedRevision = settingsRevision
 	}
 
 	@RPCMethod
@@ -509,7 +507,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val player = checkNotNull(openedPlayer)
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
 			?: return
-		if (patternGeneration != generation()) initialize(definition)
+		if (settingsRevision != acceptedRevision || patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
 		val resolved = openedController?.let { BatchPlanner().resolveBatch(it, player, request(definition)) }
 			?: BatchPlanner().resolvePlacement(definition, player, request(definition), position, placementFront, placementUp)
@@ -522,6 +520,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			status = null
 			preview = ResolvedStructure.bound(definition.id, resolved)
 		}
+		acceptedRevision = settingsRevision
 	}
 
 	private fun sources(player: ServerPlayer, useWireless: Boolean) = MaterialRequest(ObjectList.of(), stack, null).bindSources(player) { useWireless || it != WIRELESS }
