@@ -74,19 +74,28 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField var dimension: ResourceLocation = Level.OVERWORLD.location()
 		private set
 
+	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.cleared", source = "Terminal binding cleared.", translations = [Translation(MinecraftLocale.ZH_CN, "已清除终端绑定。")])
+	@SaveField
+	internal var worldBound = false
+		private set
+
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.controller_item_missing", source = "Keep one controller item in your inventory before placing the whole structure.", translations = [Translation(MinecraftLocale.ZH_CN, "整体放置前，请在物品栏中准备一个主机方块。")])
 	@SaveField
 	private var definitionId: ResourceLocation? = null
 
 	@field:Trans(key = "gtpm.multiblock.autobuild.invalid_legacy_options", source = "The legacy auto-build options are invalid.", translations = [Translation(MinecraftLocale.ZH_CN, "旧版自动搭建选项无效。")])
 	@SaveField
+	@SyncToClient
 	private var planOwner: ResourceLocation? = null
+
+	internal val canReusePlan get() = worldBound && planOwner == definitionId
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild.terminal",
 		value = [
 			Variant("preset", "Save plan", [Translation(MinecraftLocale.ZH_CN, "保存方案")]),
-			Variant("saved", "Sneak-use a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存，潜行右键同种主机即可补齐。")]),
+			Variant("saved", "Plan saved. Use the build menu on a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存。绑定同种主机后，可在预览右键菜单中按方案补齐。")]),
+			Variant("reuse", "Fill from saved plan", [Translation(MinecraftLocale.ZH_CN, "按已保存方案补齐")]),
 		],
 	)
 	@SaveField
@@ -264,20 +273,33 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@RPCMethod
 	fun savePlan(sender: RPCSender, revision: Int) {
 		val player = sender.asPlayer() ?: return
-		val controller = openedController ?: return
+		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition } ?: return
 		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty()) return
 		// Structure requests are immutable snapshots. Retain neither the menu's live selections nor its storage sessions.
 		savedPlan.clear()
-		for (name in controller.definition.structureOrder) {
+		for (name in definition.structureOrder) {
 			if (name in included) savedPlan.add(structures.getValue(name))
 		}
-		planOwner = controller.definition.id
+		planOwner = definition.id
 		savedHatches.clear()
 		if (!noHatchMode) savedHatches.putAll(hatches)
 		savedCasings = noHatchMode
 		savedWireless = wireless
 		saveToStack()
 		player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.saved"), true)
+	}
+
+	@RPCMethod
+	fun applySavedPlan(sender: RPCSender, revision: Int) {
+		val player = sender.asPlayer() ?: return
+		val controller = openedController ?: return
+		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan) return
+		try {
+			if (reuse(controller, player)) refresh()
+		} catch (failure: RuntimeException) {
+			GTPM.LOGGER.error("Cannot apply saved terminal plan for {} at {}", definitionId, position, failure)
+			player.terminalError(OPEN_FAILED)
+		}
 	}
 
 	@RPCMethod
@@ -294,21 +316,14 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@RPCMethod
 	fun selectDefinition(sender: RPCSender, id: ResourceLocation) {
 		val player = sender.asPlayer() ?: return
-		if (player !== openedPlayer || player.isSpectator) return
+		if (player !== openedPlayer || player.isSpectator || definitionId != null) return
 		val hand = when {
 			player.mainHandItem === stack -> InteractionHand.MAIN_HAND
 			player.offhandItem === stack -> InteractionHand.OFF_HAND
 			else -> return
 		}
 		val definition = GTRegistries.MACHINES.get(id) as? MultiblockMachineDefinition ?: return
-		if (definitionId != definition.id) {
-			dimensions.clear()
-			choices.clear()
-			selectedStructures.clear()
-			selectedStructures.add(MultiblockControllerMachine.DEFAULT_STRUCTURE)
-			flipMode = false
-		}
-		definitionId = definition.id
+		selectMachine(definition.id)
 		position = player.blockPosition().relative(player.direction).immutable()
 		dimension = player.level().dimension().location()
 		placementFront = if (definition.rotationState == RotationState.Y_AXIS) Direction.UP else player.direction
@@ -349,6 +364,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
 		if (dimension != player.level().dimension().location()) return player.terminalError(WRONG_DIMENSION)
 		val bound = boundController(player)
+		if (worldBound && bound == null) return player.terminalError(CONTROLLER_MISSING)
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
 			?: return player.terminalError(UNBOUND)
 		if (bound != null && !canAccess(bound, player, hand)) return player.terminalError(ACCESS_DENIED)
@@ -546,6 +562,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	override fun onItemUseFirst(itemStack: ItemStack, context: UseOnContext): InteractionResult {
 		val player = context.player ?: return InteractionResult.PASS
+		if (!player.isShiftKeyDown) return InteractionResult.PASS
 		val controller = MetaMachine.getMachine(context.level, context.clickedPos) as? MultiblockControllerMachine ?: return InteractionResult.PASS
 		if (player is ServerPlayer) {
 			val data = create(itemStack, player.registryAccess()) as TerminalBehavior
@@ -556,28 +573,42 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	private fun bind(controller: MultiblockControllerMachine, player: ServerPlayer, hand: InteractionHand): Boolean {
 		if (!canAccess(controller, player, hand)) return reject(player, ACCESS_DENIED)
+		selectMachine(controller.definition.id)
+		worldBound = true
 		position = controller.blockPos.immutable()
 		dimension = player.level().dimension().location()
 		placementFront = controller.frontFacing
 		placementUp = controller.upwardsFacing
-		if (definitionId != controller.definition.id) {
-			dimensions.clear()
-			choices.clear()
-			selectedStructures.clear()
-			selectedStructures.add(MultiblockControllerMachine.DEFAULT_STRUCTURE)
-			flipMode = false
-		}
-		definitionId = controller.definition.id
 		saveToStack()
-		if (player.isShiftKeyDown) {
-			try {
-				if (reuse(controller, player)) return true
-			} catch (failure: RuntimeException) {
-				GTPM.LOGGER.error("Cannot apply saved terminal plan for {} at {}", definitionId, position, failure)
-				return reject(player, OPEN_FAILED)
-			}
-		}
-		return openBound(player, hand)
+		player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.bound", controller.definition.block.name, position.toShortString()), true)
+		return true
+	}
+
+	internal fun clearBinding(player: ServerPlayer) {
+		selectMachine(null)
+		worldBound = false
+		position = BlockPos.ZERO
+		dimension = player.level().dimension().location()
+		placementFront = player.direction
+		placementUp = BatchPlanner.CANONICAL_UP
+		saveToStack()
+		player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.cleared"), true)
+	}
+
+	private fun selectMachine(id: ResourceLocation?) {
+		if (definitionId == id && id != null) return
+		definitionId = id
+		dimensions.clear()
+		choices.clear()
+		selectedStructures.clear()
+		selectedStructures.add(MultiblockControllerMachine.DEFAULT_STRUCTURE)
+		placementTiers.clear()
+		placementHatches.clear()
+		area.clear()
+		retained.clear()
+		mode = StructureOperation.BUILD
+		replaceMode = false
+		flipMode = false
 	}
 
 	override fun use(item: ItemStack, level: Level, player: Player, usedHand: InteractionHand): InteractionResultHolder<ItemStack> {
@@ -585,7 +616,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			val state = create(item, player.registryAccess()) as TerminalBehavior
 			val opened = when {
 				state.definitionId == null -> state.openUnbound(player, usedHand)
-				state.boundController(player) != null -> state.openBound(player, usedHand)
+				state.worldBound -> state.openBound(player, usedHand)
 				else -> state.openConfigured(player, usedHand)
 			}
 			if (!opened) return InteractionResultHolder.fail(item)
@@ -602,8 +633,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (definitionId == null) return holder.isHoldingOpenedStack && !player.isSpectator
 		if (!ItemStack.isSameItem(holder.held, holder.openedStack) || dimension != player.level().dimension().location()) return false
 		if (player.level().isClientSide) return true
+		if (!worldBound) return holder.held === stack && !player.isSpectator
 		if (!player.level().isLoaded(position)) return false
-		val controller = boundController(player) ?: return holder.held === stack
+		val controller = boundController(player) ?: return false
 		return (openedController == null || openedController === controller) && holder.held === stack && canAccess(controller, player, holder.hand)
 	}
 
@@ -647,7 +679,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		return UI.of(UITemplate.setBounds(root, 0, 0, MultiblockLayout.WIDTH, MultiblockLayout.HEIGHT))
 	}
 
-	private fun boundController(player: Player) = (MetaMachine.getMachine(player.level(), position) as? MultiblockControllerMachine)?.takeIf { it.definition.id == definitionId }
+	internal fun boundController(player: Player): MultiblockControllerMachine? {
+		if (!worldBound || dimension != player.level().dimension().location() || !player.level().isLoaded(position)) return null
+		return (MetaMachine.getMachine(player.level(), position) as? MultiblockControllerMachine)?.takeIf { it.definition.id == definitionId }
+	}
 
 	private fun openUnbound(player: ServerPlayer, hand: InteractionHand): Boolean {
 		if (player.isSpectator || player.getItemInHand(hand) !== stack) return false

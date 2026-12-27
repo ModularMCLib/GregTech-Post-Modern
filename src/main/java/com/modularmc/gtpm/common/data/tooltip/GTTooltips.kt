@@ -210,12 +210,12 @@ object GTTooltips {
 
 	@field:Trans(
 		key = "gtpm.multiblock.autobuild.terminal.open",
-		source = "Use in the air to choose a structure. Right-click a controller to bind. Sneak-use applies a saved fill plan.",
-		translations = [Translation(MinecraftLocale.ZH_CN, "对空使用选择结构，右键主机绑定，潜行使用复用已保存的补齐方案。")],
+		source = "Use in the air to open the terminal. Shift + left-click to clear the binding.",
+		translations = [Translation(MinecraftLocale.ZH_CN, "对空右键打开终端，Shift + 左键清除绑定。")],
 	)
 	@JvmField
 	val TERMINAL: TipSpec = TipSpec.builder()
-		.lines(TipRole.RIGHT_CLICK, Component.translatable("item.gtpm.terminal.tooltip"), Component.translatable("gtpm.multiblock.autobuild.terminal.open"))
+		.lines(TipRole.KEY, Component.translatable("item.gtpm.terminal.tooltip"), Component.translatable("gtpm.multiblock.autobuild.terminal.open"))
 		.build()
 
 	@JvmField

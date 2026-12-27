@@ -6,9 +6,7 @@ import com.modularmc.gtpm.api.gui.UITemplate.setBounds
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
-import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
@@ -221,7 +219,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private fun placeWhole() {
 		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
 		val client = Minecraft.getInstance()
-		val controller = client.level?.let { MetaMachine.getMachine(it, state.position) } as? MultiblockControllerMachine
+		val controller = client.player?.let(state::boundController)
 		state.rpcToServer("preparePlacement", state.settingsRevision)
 		MultiblockInWorldRenderer.beginPlacement(
 			checkNotNull(review).plan,
@@ -261,7 +259,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				changed()
 			}
 		}
-		if (!demolish && state.area.isEmpty()) menu.item(terminal("preset"), ::savePlan)
+		if (!demolish && state.area.isEmpty()) {
+			menu.item(terminal("preset"), ::savePlan)
+			if (state.canReusePlan) menu.item(terminal("reuse")) { state.rpcToServer("applySavedPlan", state.settingsRevision) }
+		}
 		menu.item(terminal("stock"), ::toggleStock)
 		if (definition.isRenderWorldPreview) menu.item(terminal("projection"), ::project)
 		menu.more(terminal("more")) {
@@ -479,7 +480,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private val worldBound: Boolean
-		get() = Minecraft.getInstance().level?.let { MetaMachine.getMachine(it, state.position) } is MultiblockControllerMachine
+		get() = state.worldBound
 
 	override fun screenTick() {
 		super.screenTick()

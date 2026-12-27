@@ -3915,8 +3915,8 @@ public class GTItems {
     public static ItemEntry<Item> WIRELESS;
     public static ItemEntry<Item> CAMERA;
     @Trans(key = "item.gtpm.terminal.tooltip",
-           source = "Right-click a controller to link the terminal.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右键多方块主机绑定终端。"))
+           source = "Shift + right-click a controller to bind the terminal.",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Shift + 右键主机绑定终端。"))
     public static ItemEntry<ComponentItem> TERMINAL = REGISTRATE.item("terminal", ComponentItem::new)
             .tips(GTTooltips.TERMINAL)
             .localization(text -> text
