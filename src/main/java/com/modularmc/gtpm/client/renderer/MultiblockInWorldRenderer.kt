@@ -36,8 +36,6 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.HitResult
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
 
@@ -90,11 +88,12 @@ object MultiblockInWorldRenderer {
 	)
 	private var placementMenuOpen = false
 
-	private class PlacementState(val preview: ResolvedStructure, var baseAnchor: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
+	private class PlacementState(val preview: ResolvedStructure, val origin: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
 		val fingerprint = preview.fingerprint.toULong(16).toLong()
+		var bounds = AABB(origin)
 		var offset: BlockPos = BlockPos.ZERO
 		var rotation = Rotation.NONE
-		val anchor: BlockPos get() = baseAnchor.offset(offset)
+		val anchor: BlockPos get() = origin.offset(offset)
 		val front: Direction get() = rotation.rotate(baseFront)
 		val up: Direction get() = if (baseFront.axis.isVertical) rotation.rotate(baseUp) else baseUp
 	}
@@ -131,7 +130,7 @@ object MultiblockInWorldRenderer {
 
 	@JvmStatic
 	fun removePreview(pos: BlockPos) {
-		if (mesh != null && lastPosition == pos.asLong()) cleanPreview()
+		if (placement == null && mesh != null && lastPosition == pos.asLong()) cleanPreview()
 	}
 
 	private fun sameController(pos: BlockPos) = sourceLevel === Minecraft.getInstance().level && lastPosition == pos.asLong()
@@ -150,11 +149,12 @@ object MultiblockInWorldRenderer {
 		showTerminalPreview(pos, preview, duration)
 	}
 
-	/** Start a movable, whole-structure projection. The anchor follows the crosshair until confirmed. */
-	fun beginPlacement(preview: ResolvedStructure, anchor: BlockPos, front: Direction, up: Direction) {
+	/** Capture the player's feet once. Only explicit input can move the controller from here. */
+	fun beginPlacement(preview: ResolvedStructure, front: Direction, up: Direction) {
 		if (preview.cells.isEmpty() || !up.axis.isHorizontal) return
+		val origin = Minecraft.getInstance().player?.blockPosition() ?: return
 		cleanPreview()
-		placement = PlacementState(preview, anchor, front, up)
+		placement = PlacementState(preview, origin, front, up)
 		rebuildPlacement()
 	}
 
@@ -182,7 +182,6 @@ object MultiblockInWorldRenderer {
 		val current = placement ?: return
 		val direction = if (depth) current.front else Direction.UP
 		current.offset = current.offset.relative(direction, delta)
-		rebuildPlacement()
 	}
 
 	fun rotatePlacement(clockwise: Boolean) {
@@ -225,19 +224,34 @@ object MultiblockInWorldRenderer {
 	}
 
 	private fun rebuildPlacement() {
-		(val preview, val anchor, val rotation) = placement ?: return
+		val current = placement ?: return
+		(val preview, val origin, val rotation) = current
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
 		val world = MultiblockPreviewLevel(source)
 		val positions = LongArrayList(preview.cells.size)
+		var minX = origin.x
+		var minY = origin.y
+		var minZ = origin.z
+		var maxX = origin.x
+		var maxY = origin.y
+		var maxZ = origin.z
 		for (cell in preview.cells) {
 			(val targetState, val action, val renderInfo) = cell.representative()
-			if (action == CellAction.IGNORE_ANY || targetState.isAir) continue
-			val at = anchor.offset(cell.relativePos.rotate(rotation))
+			if (action == CellAction.IGNORE_ANY) continue
+			val at = origin.offset(cell.relativePos.rotate(rotation))
+			minX = minOf(minX, at.x)
+			minY = minOf(minY, at.y)
+			minZ = minOf(minZ, at.z)
+			maxX = maxOf(maxX, at.x)
+			maxY = maxOf(maxY, at.y)
+			maxZ = maxOf(maxZ, at.z)
+			if (targetState.isAir) continue
 			world.addBlock(at, renderInfo.createBlockInfo(source, at, rotation))
 			world.copyMachineAppearance(source, at, at)
 			positions.add(at.asLong())
 		}
-		beginPreview(source, world, anchor, positions, -1, -1, PlacementProjection)
+		current.bounds = AABB(minX.toDouble(), minY.toDouble(), minZ.toDouble(), maxX + 1.0, maxY + 1.0, maxZ + 1.0)
+		beginPreview(source, world, origin, positions, -1, -1, PlacementProjection)
 		terminalFingerprint = preview.fingerprint
 	}
 
@@ -332,21 +346,6 @@ object MultiblockInWorldRenderer {
 
 	@JvmStatic
 	fun onClientTick() {
-		val current = placement
-		if (current != null) {
-			val client = Minecraft.getInstance()
-			val hit = client.hitResult as? BlockHitResult
-			val base = if (hit?.type == HitResult.Type.BLOCK) {
-				hit.blockPos.relative(hit.direction)
-			} else {
-				client.player?.blockPosition()?.relative(Direction.UP)
-			}
-			if (base != null && base != current.baseAnchor) {
-				current.baseAnchor = base
-				rebuildPlacement()
-			}
-			return
-		}
 		if ((sourceLevel != null && sourceLevel !== Minecraft.getInstance().level) || (remainingTicks > 0 && --remainingTicks == 0)) cleanPreview()
 	}
 
@@ -357,6 +356,8 @@ object MultiblockInWorldRenderer {
 		try {
 			val eye = camera.position
 			poseStack.translate(-eye.x, -eye.y, -eye.z)
+			// Keep the baked mesh and its block entities when only the target position changes.
+			placement?.offset?.let { poseStack.translate(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
 			modelView.set(RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose())
 			if (!active.compile(modelView)) return
 			if (remainingTicks == -1) remainingTicks = previewDuration
@@ -371,48 +372,21 @@ object MultiblockInWorldRenderer {
 	}
 
 	private fun renderPlacementOutline(poseStack: PoseStack) {
-		(val preview, val anchor, val rotation) = placement ?: return
+		(val bounds, val offset) = placement ?: return
 		val source = sourceLevel ?: return
 		val projection = level ?: return
-		var minX = Int.MAX_VALUE
-		var minY = Int.MAX_VALUE
-		var minZ = Int.MAX_VALUE
-		var maxX = Int.MIN_VALUE
-		var maxY = Int.MIN_VALUE
-		var maxZ = Int.MIN_VALUE
-		var blocked = false
-		for (cell in preview.cells) {
-			(val targetState, val action) = cell.representative()
-			if (action == CellAction.IGNORE_ANY) continue
-			val at = anchor.offset(cell.relativePos.rotate(rotation))
-			minX = minOf(minX, at.x)
-			minY = minOf(minY, at.y)
-			minZ = minOf(minZ, at.z)
-			maxX = maxOf(maxX, at.x)
-			maxY = maxOf(maxY, at.y)
-			maxZ = maxOf(maxZ, at.z)
-			if (!targetState.isAir) {
-				val installed = source.getBlockState(at)
-				if (!installed.isAir && installed != projection.getBlockState(at)) blocked = true
-			}
+		val pos = BlockPos.MutableBlockPos()
+		val blocked = loadedPositions.indices.any { index ->
+			val packed = loadedPositions.getLong(index)
+			val installed = source.getBlockState(pos.set(packed).move(offset))
+			!installed.isAir && installed != projection.getBlockState(pos.set(packed))
 		}
-		if (minX == Int.MAX_VALUE) return
-		val color = if (blocked) floatArrayOf(1f, 0.25f, 0.2f) else floatArrayOf(0.25f, 1f, 0.55f)
 		val buffer = Minecraft.getInstance().renderBuffers().bufferSource()
 		val lines = buffer.getBuffer(RenderType.lines())
-		poseStack.pushPose()
-		try {
-			LevelRenderer.renderLineBox(
-				poseStack,
-				lines,
-				AABB(minX.toDouble(), minY.toDouble(), minZ.toDouble(), (maxX + 1).toDouble(), (maxY + 1).toDouble(), (maxZ + 1).toDouble()),
-				color[0],
-				color[1],
-				color[2],
-				1f,
-			)
-		} finally {
-			poseStack.popPose()
+		if (blocked) {
+			LevelRenderer.renderLineBox(poseStack, lines, bounds, 1f, 0.25f, 0.2f, 1f)
+		} else {
+			LevelRenderer.renderLineBox(poseStack, lines, bounds, 0.25f, 1f, 0.55f, 1f)
 		}
 		buffer.endBatch(RenderType.lines())
 	}

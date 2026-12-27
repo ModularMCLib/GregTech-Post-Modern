@@ -225,7 +225,6 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		state.rpcToServer("preparePlacement", state.settingsRevision)
 		MultiblockInWorldRenderer.beginPlacement(
 			checkNotNull(review).plan,
-			controller?.blockPos ?: state.position,
 			controller?.frontFacing ?: state.placementFront,
 			controller?.upwardsFacing ?: state.placementUp,
 		)
