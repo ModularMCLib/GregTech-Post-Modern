@@ -51,7 +51,7 @@ class BatchPlanner {
 	fun resolveCanonical(definition: MultiblockMachineDefinition, request: BatchRequest): BatchPlan {
 		val key = CanonicalKey(definition, request.structures, request.noHatchMode, StructurePatternRegistry.generation())
 		return canonicalPlans.computeIfAbsent(key) {
-			resolve(definition, request, ResolutionContext(null, null, null, BlockPos.ZERO, CANONICAL_FRONT, CANONICAL_UP, true, true)).plan
+			resolve(definition, request, ResolutionContext(null, null, null, BlockPos.ZERO, CANONICAL_FRONT, CANONICAL_UP, canonical = true, unlimitedMaterials = true)).plan
 		}
 	}
 
@@ -63,7 +63,7 @@ class BatchPlanner {
 		val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
 		for ([group, candidates] in tierChoiceOptions(definition, structureName)) tiers[group] = candidates.first()
 		var choices = PatternSelections.empty()
-		for (choice in pattern.getChoiceDescriptors()) choices = choices.with(choice.path, choice.alternatives.first())
+		for ((val path, val alternatives) in pattern.getChoiceDescriptors()) choices = choices.with(path, alternatives.first())
 		return normalizeChoices(pattern, StructureRequest(structureName, repetitions, tiers, false, StructureOperation.BUILD, choices))
 	}
 
@@ -167,9 +167,9 @@ class BatchPlanner {
 		}
 
 		pending.sortWith(executionComparator(order))
-		for (structure in pending) {
-			if (structure.options.mode == StructureOperation.DEMOLISH) continue
-			for (cell in structure.cells) for (candidate in cell.candidates) candidate.materialKey?.let(materialKeys::add)
+		for ((val options, val cells) in pending) {
+			if (options.mode == StructureOperation.DEMOLISH) continue
+			for (cell in cells) for (candidate in cell.candidates) candidate.materialKey?.let(materialKeys::add)
 		}
 		val materials = MaterialAllocation.create(request.materialSources, materialKeys, context, builds.isNotEmpty())
 		val demolitionPlans = ObjectArrayList<StructurePlan>(removals.size)
@@ -284,15 +284,15 @@ class BatchPlanner {
 		fun normalizeChoices(pattern: MultiBlockPattern, request: StructureRequest): StructureRequest {
 			val saved = request.choices
 			var selected = PatternSelections.empty()
-			for (measurement in pattern.getMeasurements()) {
-				val key = "@measure:${measurement.parameter}"
-				val value = saved[key]?.toIntOrNull()?.takeIf { it in measurement.minimum..measurement.maximum } ?: measurement.minimum
+			for ((val parameter, val minimum, val maximum) in pattern.getMeasurements()) {
+				val key = "@measure:$parameter"
+				val value = saved[key]?.toIntOrNull()?.takeIf { it in minimum..maximum } ?: minimum
 				selected = selected.with(key, value.toString())
 			}
 			val descriptors = pattern.getChoiceDescriptors()
-			for (choice in descriptors) {
-				val branch = saved[choice.path] ?: saved[choice.id] ?: continue
-				if (branch in choice.alternatives) selected = selected.with(choice.path, branch)
+			for ([id, path, alternatives] in descriptors) {
+				val branch = saved[path] ?: saved[id] ?: continue
+				if (branch in alternatives) selected = selected.with(path, branch)
 			}
 			val repetitions = request.repetitions.toIntArray()
 			while (true) {
@@ -302,27 +302,27 @@ class BatchPlanner {
 				for (key in selected.keys) {
 					if (key.startsWith("@measure:") || descriptors.any { it.path == key }) active.add(key)
 				}
-				for (choice in layout.choices) {
-					val branch = saved[choice.path] ?: selected[choice.path] ?: continue
-					if (branch in choice.descriptor.alternatives) {
-						next = next.with(choice.path, branch)
-						active.add(choice.path)
+				for ([path, descriptor] in layout.choices) {
+					val branch = saved[path] ?: selected[path] ?: continue
+					if (branch in descriptor.alternatives) {
+						next = next.with(path, branch)
+						active.add(path)
 					}
 				}
 				val changedParents = ObjectArrayList<String>()
-				for (instance in layout.moduleChoices) {
-					if (changedParents.any { instance.path.startsWith("$it/") }) continue
-					val value = saved[instance.path]?.takeIf { it in instance.descriptor.candidates } ?: instance.selection
-					next = next.with(instance.path, value)
-					active.add(instance.path)
-					if (value != instance.selection) changedParents.add(instance.path)
+				for ([path, descriptor, selection] in layout.moduleChoices) {
+					if (changedParents.any { path.startsWith("$it/") }) continue
+					val value = saved[path]?.takeIf { it in descriptor.candidates } ?: selection
+					next = next.with(path, value)
+					active.add(path)
+					if (value != selection) changedParents.add(path)
 				}
-				for (instance in layout.repeats) {
-					if (changedParents.any { instance.path.startsWith("$it/") }) continue
-					val key = "${instance.path}#repeat"
+				for ([path, descriptor] in layout.repeats) {
+					if (changedParents.any { path.startsWith("$it/") }) continue
+					val key = "$path#repeat"
 					val encoded = saved[key] ?: continue
 					val value = encoded.toIntOrNull() ?: continue
-					if (value in instance.descriptor.minimum..instance.descriptor.maximum) {
+					if (value in descriptor.minimum..descriptor.maximum) {
 						next = next.with(key, encoded)
 						active.add(key)
 					}
