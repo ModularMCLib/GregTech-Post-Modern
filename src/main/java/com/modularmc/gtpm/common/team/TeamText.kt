@@ -3,96 +3,78 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.api.team.*
 
 import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.network.chat.Component
 
-internal fun valueLabel(name: String): Component = Component.translatableWithFallback("$TEAM_VALUE.${name.uppercase()}", name)
-internal fun valueLabel(entry: Enum<*>): Component = Component.translatableWithFallback("$TEAM_VALUE.${entry.name}", entry.name)
+internal fun valueLabel(name: String): Component = Component.translatableWithFallback("$TEAM_VALUE.${name.lowercase()}", name)
+internal fun valueLabel(entry: Enum<*>): Component = valueLabel(entry.name)
 
 private const val RECORD_PREFIX = "gtpm.tooltip.team.record"
 
-@TransPrefix(namePrefix = RECORD_PREFIX)
+@TransVariants(
+	keyPrefix = RECORD_PREFIX,
+	value = [
+		Variant("team", "%s · %s · revision %s", [Translation(ZH_CN, "%s · %s · 版本 %s")]),
+		Variant("member", "%s · %s", [Translation(ZH_CN, "%s · %s")]),
+		Variant("invitation", "%s · %s · %s", [Translation(ZH_CN, "%s · %s · %s")]),
+		Variant("asset", "%s · %s · %s", [Translation(ZH_CN, "%s · %s · %s")]),
+		Variant("item", "%s · %s", [Translation(ZH_CN, "%s · %s")]),
+		Variant("access", "%s   %s", [Translation(ZH_CN, "%s   %s")]),
+		Variant("detail", "%s   %s   %s", [Translation(ZH_CN, "%s   %s   %s")]),
+		Variant("status", "%s   %s   #%s", [Translation(ZH_CN, "%s   %s   #%s")]),
+		Variant("assignment", "Assignment  %s  %s", [Translation(ZH_CN, "任职  %s  %s")]),
+		Variant("department", "Department  %s", [Translation(ZH_CN, "部门  %s")]),
+		Variant("role", "Role  %s  %s", [Translation(ZH_CN, "角色  %s  %s")]),
+		Variant("grant", "%s · %s · scope %s · expires %s", [Translation(ZH_CN, "%s · %s · 范围 %s · 到期 %s")]),
+		Variant("permanent", "Never", [Translation(ZH_CN, "永久")]),
+		Variant("audit", "%s · %s · %s · %s · %s", [Translation(ZH_CN, "%s · %s · %s · %s · %s")]),
+		Variant("position", "Position  %s", [Translation(ZH_CN, "岗位  %s")]),
+		Variant("project", "Project  %s", [Translation(ZH_CN, "项目  %s")]),
+		Variant("application", "Application", [Translation(ZH_CN, "申请")]),
+		Variant("invited", "Invitation", [Translation(ZH_CN, "邀请")]),
+		Variant("allow", "Allowed", [Translation(ZH_CN, "允许")]),
+		Variant("deny", "Restricted", [Translation(ZH_CN, "受限")]),
+		Variant("online", "Loaded", [Translation(ZH_CN, "已加载")]),
+		Variant("offline", "Unloaded", [Translation(ZH_CN, "未加载")]),
+		Variant("group", "Group", [Translation(ZH_CN, "集团")]),
+		Variant("leader", "Team leader", [Translation(ZH_CN, "队长")]),
+		Variant("name", "Team  %s", [Translation(ZH_CN, "团队  %s")]),
+	],
+)
 internal enum class TeamText {
-	@Trans(source = "%s · %s · revision %s", translations = [Translation(ZH_CN, "%s · %s · 版本 %s")])
 	TEAM,
-
-	@Trans(source = "%s · %s", translations = [Translation(ZH_CN, "%s · %s")])
 	MEMBER,
-
-	@Trans(source = "%s · %s · %s", translations = [Translation(ZH_CN, "%s · %s · %s")])
 	INVITATION,
-
-	@Trans(source = "%s · %s · %s", translations = [Translation(ZH_CN, "%s · %s · %s")])
 	ASSET,
-
-	@Trans(source = "%s · %s", translations = [Translation(ZH_CN, "%s · %s")])
 	ITEM,
-
-	@Trans(source = "%s   %s", translations = [Translation(ZH_CN, "%s   %s")])
 	ACCESS,
-
-	@Trans(source = "%s   %s   %s", translations = [Translation(ZH_CN, "%s   %s   %s")])
 	DETAIL,
-
-	@Trans(source = "%s   %s   #%s", translations = [Translation(ZH_CN, "%s   %s   #%s")])
 	STATUS,
-
-	@Trans(source = "Assignment  %s  %s", translations = [Translation(ZH_CN, "任职  %s  %s")])
 	ASSIGNMENT,
-
-	@Trans(source = "Department  %s", translations = [Translation(ZH_CN, "部门  %s")])
 	DEPARTMENT,
-
-	@Trans(source = "Role  %s  %s", translations = [Translation(ZH_CN, "角色  %s  %s")])
 	ROLE,
-
-	@Trans(source = "%s · %s · scope %s · expires %s", translations = [Translation(ZH_CN, "%s · %s · 范围 %s · 到期 %s")])
 	GRANT,
-
-	@Trans(source = "Never", translations = [Translation(ZH_CN, "永久")])
 	PERMANENT,
-
-	@Trans(source = "%s · %s · %s · %s · %s", translations = [Translation(ZH_CN, "%s · %s · %s · %s · %s")])
 	AUDIT,
-
-	@Trans(source = "Position  %s", translations = [Translation(ZH_CN, "岗位  %s")])
 	POSITION,
-
-	@Trans(source = "Project  %s", translations = [Translation(ZH_CN, "项目  %s")])
 	PROJECT,
-
-	@Trans(source = "Application", translations = [Translation(ZH_CN, "申请")])
 	APPLICATION,
-
-	@Trans(source = "Invitation", translations = [Translation(ZH_CN, "邀请")])
 	INVITED,
-
-	@Trans(source = "Allowed", translations = [Translation(ZH_CN, "允许")])
 	ALLOW,
-
-	@Trans(source = "Restricted", translations = [Translation(ZH_CN, "受限")])
 	DENY,
-
-	@Trans(source = "Loaded", translations = [Translation(ZH_CN, "已加载")])
 	ONLINE,
-
-	@Trans(source = "Unloaded", translations = [Translation(ZH_CN, "未加载")])
 	OFFLINE,
-
-	@Trans(source = "Group", translations = [Translation(ZH_CN, "集团")])
 	GROUP,
-
-	@Trans(source = "Team leader", translations = [Translation(ZH_CN, "队长")])
 	LEADER,
-
-	@Trans(source = "Team  %s", translations = [Translation(ZH_CN, "团队  %s")])
 	NAME,
 	;
 
-	operator fun invoke(vararg arguments: Any): Component = Component.translatable("$RECORD_PREFIX.$name", *arguments)
+	private val key = "$RECORD_PREFIX.${name.lowercase()}"
+
+	operator fun invoke(vararg arguments: Any): Component = Component.translatable(key, *arguments)
 
 	companion object {
 		fun record(row: Any): Component = when (row) {
