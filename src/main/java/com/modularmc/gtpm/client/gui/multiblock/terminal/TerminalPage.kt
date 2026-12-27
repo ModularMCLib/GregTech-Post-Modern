@@ -104,7 +104,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.result", source = "%s · P:%s R:%s", translations = [Translation(MinecraftLocale.ZH_CN, "%s · 放置:%s 拆除:%s")])
 	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
-	private val pending = Enum2IntMap<PatternAxis>(PatternAxis::class.java)
+	private val pending = Enum2IntMap(PatternAxis::class.java)
 	private val pendingMeasurements = Object2ObjectOpenHashMap<String, String>()
 
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.scope", source = "Selection (%s)", translations = [Translation(MinecraftLocale.ZH_CN, "仅选区 %s 格")])
@@ -332,7 +332,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 						changed()
 					}
 				}
-				for ((key, values) in state.gradeOptions.getValue(name)) {
+				for ([key, values] in state.gradeOptions.getValue(name)) {
 					val chosen = structure.tierChoices.getValue(key)
 					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
 					val block = BuiltInRegistries.BLOCK.get(chosen)
@@ -401,7 +401,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun switch(delta: Int) {
 		index = Math.floorMod(index + delta, order.size)
-		options.verticalScroller.setNormalizedValue(0f)
+		options.verticalScroller.normalizedValue = 0f
 		confirm = 0
 		rebuild()
 	}
@@ -530,7 +530,7 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 			}
 			sortBy { it.id.toString() }
 		}
-		if (definitions.isEmpty()) {
+		if (definitions.isEmpty) {
 			options.caption(terminal("no_definitions"))
 		} else {
 			definitions.forEach { definition ->
