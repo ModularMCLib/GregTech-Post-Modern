@@ -20,9 +20,13 @@ object MultiblockPlacementInput {
 	@SubscribeEvent
 	fun onMouseButton(event: InputEvent.MouseButton.Pre) {
 		if (!MultiblockInWorldRenderer.placementActive() || event.action != InputConstants.PRESS) return
+		val client = Minecraft.getInstance()
+		if (client.screen != null) return
 		when (event.button) {
 			GLFW.GLFW_MOUSE_BUTTON_LEFT -> {
-				if (MultiblockInWorldRenderer.placementMenuOpen()) {
+				if (event.modifiers and GLFW.GLFW_MOD_SHIFT != 0 || client.options.keyShift.isDown) {
+					MultiblockInWorldRenderer.cancelPlacement()
+				} else if (MultiblockInWorldRenderer.placementMenuOpen()) {
 					val (x, y) = mousePosition()
 					MultiblockInWorldRenderer.handlePlacementMenuClick(x, y)
 				} else {

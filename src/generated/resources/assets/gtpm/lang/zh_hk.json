@@ -3291,7 +3291,7 @@
     "gtpm.multiblock.autobuild.terminal.placement_place": "放置結構",
     "gtpm.multiblock.autobuild.terminal.placement_rotate_left": "逆時針旋轉",
     "gtpm.multiblock.autobuild.terminal.placement_rotate_right": "順時針旋轉",
-    "gtpm.multiblock.autobuild.terminal.placement_status": "搭建中",
+    "gtpm.multiblock.autobuild.terminal.placement_status": "搭建中 · 左鍵放置 · Shift + 左鍵取消",
     "gtpm.multiblock.autobuild.terminal.ports": "倉室選材",
     "gtpm.multiblock.autobuild.terminal.preset": "保存方案",
     "gtpm.multiblock.autobuild.terminal.projection": "投影",

@@ -3291,7 +3291,7 @@
     "gtpm.multiblock.autobuild.terminal.placement_place": "Place structure",
     "gtpm.multiblock.autobuild.terminal.placement_rotate_left": "Rotate counter-clockwise",
     "gtpm.multiblock.autobuild.terminal.placement_rotate_right": "Rotate clockwise",
-    "gtpm.multiblock.autobuild.terminal.placement_status": "Building",
+    "gtpm.multiblock.autobuild.terminal.placement_status": "Building · Left-click to place · Shift + left-click to cancel",
     "gtpm.multiblock.autobuild.terminal.ports": "Hatch selection",
     "gtpm.multiblock.autobuild.terminal.preset": "Save plan",
     "gtpm.multiblock.autobuild.terminal.projection": "Project",

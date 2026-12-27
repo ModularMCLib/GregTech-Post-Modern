@@ -72,7 +72,7 @@ object MultiblockInWorldRenderer {
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild.terminal",
 		value = [
-			Variant("placement_status", "Building", [Translation(MinecraftLocale.ZH_CN, "搭建中")]),
+			Variant("placement_status", "Building · Left-click to place · Shift + left-click to cancel", [Translation(MinecraftLocale.ZH_CN, "搭建中 · 左键放置 · Shift + 左键取消")]),
 			Variant("placement_help", "R rotate · Shift+R reverse · Scroll height · Shift+scroll depth · Right-click menu", [Translation(MinecraftLocale.ZH_CN, "R 旋转 · Shift+R 反向 · 滚轮高度 · Shift+滚轮深度 · 右键菜单")]),
 		],
 	)
