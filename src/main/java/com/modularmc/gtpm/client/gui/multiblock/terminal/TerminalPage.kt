@@ -50,6 +50,7 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.math.Size
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
@@ -104,6 +105,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.result", source = "%s · P:%s R:%s", translations = [Translation(MinecraftLocale.ZH_CN, "%s · 放置:%s 拆除:%s")])
 	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
 	private val pending = Enum2IntMap<PatternAxis>(PatternAxis::class.java)
+	private val pendingMeasurements = Object2ObjectOpenHashMap<String, String>()
 
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.scope", source = "Selection (%s)", translations = [Translation(MinecraftLocale.ZH_CN, "仅选区 %s 格")])
 	private val order = definition.structureOrder
@@ -352,9 +354,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			options.parameters(
 				pattern,
 				structure.repetitions.toIntArray(),
-				structure.choices,
+				if (pendingMeasurements.isEmpty()) structure.choices else Object2ObjectOpenHashMap(structure.choices).apply { putAll(pendingMeasurements) },
 				pending,
 				{ dimension, value -> pending.put(dimension.axis, value) },
+				{ key, value -> pendingMeasurements[key] = value },
 				{ key, value ->
 					state.choices[key] = value
 					layoutChanged()
@@ -475,6 +478,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		if (editTicks > 0 && !options.hasError() && --editTicks == 0) {
 			state.dimensions.putAll(pending)
 			pending.clear()
+			state.choices.putAll(pendingMeasurements)
+			pendingMeasurements.clear()
 			layoutChanged()
 		}
 		val plan = state.preview ?: return

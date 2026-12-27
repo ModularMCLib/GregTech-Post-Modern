@@ -573,6 +573,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 				)
 				pendingSize = current.withRepetitions(IntArrayList.wrap(resized))
 			},
+			{ key, value -> pendingSize = (pendingSize ?: request).withChoice(key, value) },
 			{ key, value ->
 				val current = pendingSize ?: request
 				updatePreview(current.withChoice(key, value))

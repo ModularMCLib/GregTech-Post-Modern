@@ -331,14 +331,9 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 					dimension.index,
 					value,
 				)
-				pendingStructures.put(
-					name,
-					BatchPlanner.normalizeChoices(
-						pattern,
-						current.withRepetitions(IntArrayList(resized)),
-					),
-				)
+				pendingStructures[name] = current.withRepetitions(IntArrayList.wrap(resized))
 			},
+			{ key, value -> pendingStructures[name] = structure().withChoice(key, value) },
 			{ key, value -> changeStructure { it.withChoice(key, value) } },
 			{ dimensionTicks = 5 },
 		)
@@ -474,7 +469,9 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 		if (dimensionTicks > 0 && !options.hasError() && --dimensionTicks == 0) {
 			applyChange(
 				Runnable {
-					pendingStructures.values.forEach(info::setStructure)
+					for ((name, request) in pendingStructures) {
+						info.setStructure(BatchPlanner.normalizeChoices(definition.getPattern(name), request))
+					}
 					pendingStructures.clear()
 				},
 			)

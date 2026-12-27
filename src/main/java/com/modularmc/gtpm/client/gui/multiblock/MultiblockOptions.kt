@@ -19,6 +19,7 @@ import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -37,6 +38,7 @@ import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.IntBinaryOperator
 import java.util.function.IntConsumer
+import java.util.function.IntSupplier
 import java.util.function.IntUnaryOperator
 import java.util.function.ObjIntConsumer
 import kotlin.math.max
@@ -217,26 +219,23 @@ class MultiblockOptions : GTScrollerViewElement() {
 	private fun stepButton(x: Int, top: Int, texture: IGuiTexture, move: Runnable, enabled: Boolean, tip: Component) {
 		if (!enabled) return
 		val button = MultiblockWidgets.action(x, top, MultiblockLayout.ROW, Component.empty(), move)
-		if (texture === GuiTextures.BUTTON_INT_CIRCUIT_MINUS) {
-			button.setText("-", false)
-		} else if (texture === GuiTextures.BUTTON_INT_CIRCUIT_PLUS) {
-			button.setText("+", false)
-		} else {
-			MultiblockWidgets.icon(button, texture)
-		}
+		MultiblockWidgets.icon(button, texture)
 		button.getStyle().tooltips(tip)
 		addScrollViewChild(button)
 		controls.add(button)
 	}
 
-	private fun number(name: Component, value: Int, min: Int, max: Int, step: IntBinaryOperator, inputChanged: IntConsumer) {
+	private fun number(name: Component, value: IntSupplier, min: Int, max: Int, step: IntBinaryOperator, inputWidth: Int = width, inputChanged: IntConsumer) {
 		val range = MultiblockWidgets.text(REPEAT_RANGE, min, max)
-		caption(name).style.tooltips(name, range)
-		var current = value
-		val input = GTIntInputElement(0, nextRow(MultiblockLayout.ROW), width, MultiblockLayout.ROW, { current }) {
-			current = it
-			inputChanged.accept(it)
-		}.setMin(min).setMax(max).setStepValue(step).useMachineInset().setFieldTooltip(range)
+		val title = if (inputWidth == width) {
+			caption(name)
+		} else {
+			MultiblockWidgets.label(0, y + 3, width - inputWidth - MultiblockLayout.GAP, name).setFontSize(8f).also { addScrollViewChild(it) }
+		}
+		title.style.tooltips(name, range)
+		val input = GTIntInputElement(0, nextRow(MultiblockLayout.ROW), inputWidth, MultiblockLayout.ROW, value, inputChanged)
+			.setMin(min).setMax(max).setStepValue(step).useMachineInset().setFieldTooltip(range)
+		if (inputWidth != width) input.layout.leftAuto().right(0f)
 		inputs.add(input)
 		controls.add(input)
 		addScrollViewChild(input)
@@ -256,7 +255,7 @@ class MultiblockOptions : GTScrollerViewElement() {
 	data class Dimension(val index: Int, val axis: PatternAxis)
 
 	/** Resolve steps in repetition space so a two-block section is never stuck between attainable sizes.  */
-	fun parameters(pattern: MultiBlockPattern, repetitions: IntArray, choices: Object2ObjectMap<String, String>, pending: Reference2IntMap<PatternAxis>, resize: ObjIntConsumer<Dimension>, choose: BiConsumer<String, String>, editing: Runnable) {
+	fun parameters(pattern: MultiBlockPattern, repetitions: IntArray, choices: Object2ObjectMap<String, String>, pending: Reference2IntMap<PatternAxis>, resize: ObjIntConsumer<Dimension>, measure: BiConsumer<String, String>, choose: BiConsumer<String, String>, editing: Runnable) {
 		val axes = pattern.getSourceDefinition().axes
 		val sizes = pattern.getDimensions(repetitions, choices)
 		for (repeat in pattern.getRepeatDescriptors()) {
@@ -281,66 +280,22 @@ class MultiblockOptions : GTScrollerViewElement() {
 			val dimension = Dimension(index, axis)
 			val count =
 				IntUnaryOperator { value: Int -> pattern.resizeLayout(repetitions, choices, index, value)[index] }
+			var current = pending.getOrDefault(axis, sizes[ordinal])
 			number(
 				MultiblockWidgets.text("axis." + axis.name.lowercase()),
-				pending.getOrDefault(axis, sizes[ordinal]),
+				{ current },
 				min,
 				max,
 				IntBinaryOperator { value, step ->
 					sizeAt.applyAsInt(Math.clamp(count.applyAsInt(value).toLong() + step, repeat.minimum, repeat.maximum))
 				},
-				IntConsumer { value ->
-					resize.accept(dimension, value)
-					editing.run()
-				},
-			)
+			) { value ->
+				current = value
+				resize.accept(dimension, value)
+				editing.run()
+			}
 		}
-		val measurements = pattern.getMeasurementValues(choices)
-		for (measurement in pattern.getMeasurements()) {
-			val parameter = measurement.parameter
-			val value = measurements.getInt(parameter)
-			val min = measurement.minimum
-			val max = measurement.maximum
-			val title =
-				if (parameter == measurement.direction.name.lowercase()) {
-					MultiblockWidgets.text("measure." + parameter)
-				} else {
-					Component.literal(
-						parameter,
-					)
-				}
-			val range = MultiblockWidgets.text(REPEAT_RANGE, min, max)
-			val top = nextRow(MultiblockLayout.ROW)
-			val split = width - 54
-			val name = MultiblockWidgets.label(0, top + 3, split - 2, title).setFontSize(8f)
-			name.getStyle().tooltips(title, range)
-			val number = MultiblockWidgets.label(
-				split + MultiblockLayout.ROW,
-				top + 3,
-				22,
-				Component.literal(value.toString()),
-			)
-				.setFontSize(8f)
-				.setTextAlignHorizontal(Horizontal.CENTER)
-			number.getStyle().tooltips(title, range)
-			addScrollViewChildren(name, number)
-			stepButton(
-				split,
-				top,
-				GuiTextures.BUTTON_INT_CIRCUIT_MINUS,
-				Runnable { choose.accept("@measure:" + parameter, (value - 1).toString()) },
-				value > min,
-				range,
-			)
-			stepButton(
-				width - MultiblockLayout.ROW,
-				top,
-				GuiTextures.BUTTON_INT_CIRCUIT_PLUS,
-				Runnable { choose.accept("@measure:" + parameter, (value + 1).toString()) },
-				value < max,
-				range,
-			)
-		}
+		measurements(pattern, choices, measure, editing)
 		for (choice in pattern.getChoiceDescriptors()) {
 			val values = choice.alternatives
 			val index = values.indexOf(choices.getOrDefault(choice.path, values.first()))
@@ -372,6 +327,29 @@ class MultiblockOptions : GTScrollerViewElement() {
 				index > 0,
 				index + 1 < candidates.size,
 			)
+		}
+	}
+
+	private fun measurements(pattern: MultiBlockPattern, choices: Object2ObjectMap<String, String>, measure: BiConsumer<String, String>, editing: Runnable) {
+		val measurements = pattern.getMeasurements()
+		if (measurements.isEmpty()) return
+		val values = pattern.getMeasurementValues(choices)
+		val names = measurements.mapTo(ObjectArrayList(measurements.size)) {
+			if (it.parameter == it.direction.name.lowercase()) MultiblockWidgets.text("measure.${it.parameter}") else Component.literal(it.parameter)
+		}
+		val font = Minecraft.getInstance().font
+		val labelWidth = names.maxOf { Math.ceilDiv(font.width(it) * 8, font.lineHeight) }
+		val available = width - labelWidth - MultiblockLayout.GAP
+		val inputWidth = if (available < 56) width else minOf(available, (width / 2).coerceIn(56, 84))
+		for ((index, measurement) in measurements.withIndex()) {
+			val parameter = measurement.parameter
+			val min = measurement.minimum
+			val max = measurement.maximum
+			number(names[index], { values.getInt(parameter) }, min, max, { value, step -> Math.clamp(value.toLong() + step, min, max) }, inputWidth) { value ->
+				values.put(parameter, value)
+				measure.accept("@measure:$parameter", value.toString())
+				editing.run()
+			}
 		}
 	}
 
