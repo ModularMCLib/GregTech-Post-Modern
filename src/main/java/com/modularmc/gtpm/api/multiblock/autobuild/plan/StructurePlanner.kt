@@ -22,6 +22,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap
 import it.unimi.dsi.fastutil.objects.Object2LongMaps
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 object StructurePlanner {
@@ -62,17 +63,16 @@ object StructurePlanner {
 					else -> target
 				}
 			}
-			val keys = cell.candidates.stream().mapMulti<MaterialKey> { entry, sink -> entry.materialKey?.let(sink::accept) }
-				.distinct().collect(ObjectImmutableList.toList())
-			val states = cell.candidates.stream().filter { !it.any }.map { it.state }.distinct()
-				.collect(ObjectImmutableList.toList())
-			val key = candidate.materialKey
+			val keys = cell.candidates.distinctOptions { it.materialKey }
+			val states = cell.candidates.distinctOptions { if (it.any) null else it.state }
+			(val key = materialKey, val blockInfo, val tierGroups, val limits) = candidate
+			val ids: ObjectList<String> = if (limits.isEmpty()) ObjectList.of() else ObjectImmutableList(Array(limits.size) { limits[it].id })
 			if (action == CellAction.PLACE && key != null) counts.addTo(key, 1L)
 			planned.add(
 				PlannedCell(
 					cell.structureName, cell.cellKey, cell.relativePos, cell.worldPos, target, observed,
-					candidate.blockInfo.withState(target), action, cell.predicate, states, cell.requiredDirection,
-					keys, key, candidate.tierGroups, candidate.limits.stream().map { it.id }.collect(ObjectImmutableList.toList()),
+					blockInfo.withState(target), action, cell.predicate, states, cell.requiredDirection,
+					keys, key, tierGroups, ids,
 					cells[index].candidates.any { it.hatch },
 				),
 			)
@@ -83,6 +83,12 @@ object StructurePlanner {
 			}
 		}
 		return plan(planned, counts).also(materials::applyPlan)
+	}
+
+	/** Keep candidate order without allocating a set for a fixed block. */
+	private inline fun <T : Any> ObjectList<ResolvedCandidate>.distinctOptions(select: (ResolvedCandidate) -> T?): ObjectList<T> {
+		if (size == 1) return select(first())?.let { ObjectList.of(it) } ?: ObjectList.of()
+		return ObjectImmutableList(mapNotNullTo(ObjectLinkedOpenHashSet(size), select))
 	}
 
 	/** An unoccupied anchor still needs the real controller state for projection and placement. */
@@ -104,10 +110,7 @@ object StructurePlanner {
 			if (match < 0 || !matcher.matches(checkNotNull(cell.worldPos), cell.predicate)) continue
 			val candidates = ObjectArrayList(cell.candidates)
 			val candidate = candidates[match]
-			candidates[match] = ResolvedCandidate(
-				observed, candidate.blockInfo.withState(observed), candidate.limits, candidate.hatch, candidate.tierGroups,
-				candidate.order, candidate.materialKey, false, candidate.observation,
-			)
+			candidates[match] = candidate.copy(state = observed, blockInfo = candidate.blockInfo.withState(observed), any = false)
 			if (result === cells) result = ObjectArrayList(cells)
 			result[i] = cell.withCandidates(candidates)
 		}
@@ -118,18 +121,18 @@ object StructurePlanner {
 	private fun demolition(cells: ObjectList<UnresolvedCell>, scope: BuildScope, matcher: StructureCellMatcher): ObjectList<PlannedCell> {
 		val planned = ObjectArrayList<PlannedCell>(cells.size)
 		for (cell in cells) {
-			val observed = cell.observedState ?: continue
-			if (observed.isAir) continue
-			val action = if (cell.relativePos == BlockPos.ZERO) {
+			(val relativePos, val worldPos, val observed = observedState, val predicate) = cell
+			if (observed == null || observed.isAir) continue
+			val action = if (relativePos == BlockPos.ZERO) {
 				CellAction.CONTROLLER
 			} else {
-				if (!matcher.matches(checkNotNull(cell.worldPos), cell.predicate)) continue
-				scope.restrict(cell.relativePos, observed, observed, CellAction.DEMOLISH_CANDIDATE)
+				if (!matcher.matches(checkNotNull(worldPos), predicate)) continue
+				scope.restrict(relativePos, observed, observed, CellAction.DEMOLISH_CANDIDATE)
 			}
 			planned.add(
 				PlannedCell(
-					cell.structureName, cell.cellKey, cell.relativePos, cell.worldPos, observed, observed,
-					PlannedBlockInfo.from(observed), action, cell.predicate, ObjectList.of(observed), cell.requiredDirection,
+					cell.structureName, cell.cellKey, relativePos, worldPos, observed, observed,
+					PlannedBlockInfo.from(observed), action, predicate, ObjectList.of(observed), cell.requiredDirection,
 					ObjectList.of(), null, ObjectList.of(), ObjectList.of(),
 					observed.hasBlockEntity() && CandidateExpansion.isHatch(observed.block),
 				),

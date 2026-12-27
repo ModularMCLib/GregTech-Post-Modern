@@ -14,7 +14,7 @@ class StructureCellMatcher @JvmOverloads constructor(controller: MultiblockContr
 	private val up = controller.upwardsFacing
 	private val state = MultiblockState(controller.level, controller.blockPos, name).apply {
 		clean()
-		setNeededFlip(flipped)
+		isNeededFlip = flipped
 	}
 
 	fun matches(pos: BlockPos, predicate: PatternPredicate): Boolean {
