@@ -74,13 +74,19 @@ internal fun TeamDirectory.assetPage(actor: UUID, team: TeamRecord, archive: Boo
 	return Page(rows, actions)
 }
 
+internal fun TeamSavedData.machineLocation(key: String): Component? {
+	val location = locations[key] ?: return null
+	val pos = location.substringAfterLast('|').toLongOrNull()?.let(BlockPos::of) ?: return null
+	val dimension = when (val id = location.substringBeforeLast('|')) {
+		"minecraft:overworld", "minecraft:the_nether", "minecraft:the_end" -> Component.translatable("block.gtpm.${id.substringAfter(':')}_marker")
+		else -> Component.literal(id)
+	}
+	return RecordLabel.LOCATION(TeamText.ITEM(pos.toShortString(), dimension))
+}
+
 internal fun TeamDirectory.machineDetails(row: Row) {
 	val key = "$machines|${row.key}"
-	val location = data.locations[key]
-	if (location != null) {
-		val pos = location.substringAfterLast('|').toLongOrNull()?.let(BlockPos::of)
-		if (pos != null) row.details.add(RecordLabel.LOCATION(TeamText.ITEM(location.substringBeforeLast('|'), pos.toShortString())))
-	}
+	data.machineLocation(key)?.let(row.details::add)
 	data.assetPlans[key]?.let { row.details.add(RecordLabel.PLAN(valueLabel(it))) }
 	data.offers[key]?.let { row.details.add(RecordLabel.RECIPIENT(it.asString())) }
 	data.portRules[key]?.let { rules ->

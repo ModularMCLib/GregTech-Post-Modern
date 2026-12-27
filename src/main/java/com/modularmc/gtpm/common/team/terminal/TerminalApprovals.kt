@@ -62,6 +62,7 @@ internal fun TeamDirectory.requestDetails(actor: UUID, team: TeamRecord, row: Ro
 	val machine = if (scope != null && (can(actor, team, "asset/view") || archiveViewer(team, actor))) assets["$machines|$scope"]?.takeIf { it.owner == OwnerRef.Team(team.id) } else null
 	if (machine != null) {
 		progress.device = machine.displayName
+		progress.location = machineLocation(machine.key)
 		progress.subject = TeamText.ITEM(Component.translatable(machine.displayName), number("EQ", machine.key))
 	}
 	when (row.icon) {
@@ -110,9 +111,19 @@ internal fun TeamDirectory.requestDetails(actor: UUID, team: TeamRecord, row: Ro
 
 		"dispose" -> progress.impact = FormLabel.PUBLIC_WARNING()
 
-		"research" -> progress.impact = valueLabel(args.first())
+		"research" -> {
+			val target = args.getOrNull(1)?.uuidOrNull()
+			val name = when (args.first()) {
+				"POSITION" -> positions[target]?.takeIf { it.teamId == team.id }?.name
+				"PROJECT" -> projectNames[target]?.takeIf { projects[target] == team.id }
+				else -> null
+			}
+			val policy = valueLabel(args.first())
+			progress.impact = if (name == null) policy else TeamText.ITEM(policy, name)
+		}
 	}
 	row.details.add(RecordLabel.TARGET(progress.subject))
+	progress.location?.let(row.details::add)
 	row.details.add(progress.impact)
 	row.details.add(RecordLabel.CREATED(timeLabel(createdAt)))
 	row.details.add(RecordLabel.VOTES(progress.votes, progress.required))

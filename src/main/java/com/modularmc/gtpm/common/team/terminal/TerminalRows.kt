@@ -62,6 +62,7 @@ internal data class Review(
 	@SaveField var subject: Component = Component.empty(),
 	@SaveField var impact: Component = Component.empty(),
 	@SaveField var device: String = "",
+	@SaveField var location: Component? = null,
 ) : ISyncAnnotated
 
 internal data class Page(val rows: List<Row>, val actions: List<String>)

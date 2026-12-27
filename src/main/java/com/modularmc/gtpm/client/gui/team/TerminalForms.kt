@@ -77,9 +77,10 @@ private fun TeamTerminal.fields(action: String, row: Row?) = buildList {
 		"create", "project" -> add(Input(NAME))
 
 		"profile" -> {
+			(val shortName, val description) = defaults
 			add(Input(NAME, organization))
-			add(Input(TAG, defaults.shortName, optional = true))
-			add(Input(DESCRIPTION, defaults.description, optional = true))
+			add(Input(TAG, shortName, optional = true))
+			add(Input(DESCRIPTION, description, optional = true))
 		}
 
 		"admission" -> {
@@ -206,8 +207,17 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 		val lines = buildList {
 			add(subject)
 			if (row != null && row.type in listOf(RowType.REQUEST, RowType.OFFER, RowType.INVITATION)) {
-				add(TeamText.ITEM(row.subtitle, row.state))
-				addAll(row.details)
+				(val subtitle, val state, val review, val details) = row
+				add(TeamText.ITEM(subtitle, state))
+				if (review == null) {
+					addAll(details)
+				} else {
+					(val target = subject, val location, val impact, val votes, val required) = review
+					add(RecordLabel.TARGET(target))
+					location?.let(::add)
+					add(impact)
+					add(RecordLabel.VOTES(votes, required))
+				}
 			}
 			for (field in fields) {
 				val text = when {
@@ -278,7 +288,7 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 				val w = if (field.canPick) width - 39 else width
 				panel.field(82, y, w, field.value, field.hint, { field.value = it }, ::reviewInput).apply {
 					setId("team_input_$index")
-					style.tooltips(field.hint)
+					if (field.canPick) style.tooltips(field.hint)
 				}
 				if (field.canPick) panel.button(84 + w, y, 37, 16, if (field.label == UNTIL) PERIOD() else TerminalText.PICK(), click = ::pick).setId("team_pick_$index")
 			} else {

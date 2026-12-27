@@ -71,10 +71,12 @@ internal fun TerminalScreen.review(title: Component, records: List<Component>, p
 		buildList {
 			var text = record.string
 			while (text.isNotEmpty()) {
-				val line = font.plainSubstrByWidth(text, 293)
-				if (line.isEmpty()) break
-				add(Component.literal(line))
-				text = text.drop(line.length)
+				val part = font.plainSubstrByWidth(text, 293)
+				if (part.isEmpty()) break
+				val space = part.lastIndexOf(' ')
+				val end = if (part.length < text.length && space > part.length / 2) space else part.length
+				add(Component.literal(part.take(end)))
+				text = text.drop(end).trimStart()
 			}
 		}
 	}

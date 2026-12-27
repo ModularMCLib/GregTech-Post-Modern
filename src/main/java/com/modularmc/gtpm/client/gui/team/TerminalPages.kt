@@ -233,9 +233,10 @@ private fun UIElement.rowActions(screen: TerminalScreen, row: Row, w: Int, h: In
 }
 
 private fun UIElement.approval(screen: TerminalScreen, row: Row, review: Review, w: Int, h: Int) {
-	review.requester.uuidOrNull()?.let { head(6, 6, 20, it) }
+	(val requester, val submitted, val impactText = impact, val device, val subject, val location, val votes, val required, val execution) = review
+	requester.uuidOrNull()?.let { head(6, 6, 20, it) }
 	label(30, 4, w - 91, 12, TeamText.ITEM(row.subtitle, row.label), size = 9)
-	label(30, 16, w - 35, 11, TeamText.ITEM(row.code, timeLabel(review.submitted)), Ink.muted, 7)
+	label(30, 16, w - 35, 11, TeamText.ITEM(row.code, timeLabel(submitted)), Ink.muted, 7)
 	label(w - 61, 4, 55, 12, row.state, row.color(), align = Horizontal.RIGHT)
 	fill(5, 29, w - 10, 1, Ink.line)
 	val narrow = h < 165
@@ -244,31 +245,37 @@ private fun UIElement.approval(screen: TerminalScreen, row: Row, review: Review,
 	val impact = box(6, 34, w - 12, impactHeight, ColorRectTexture(Ink.raised))
 	impact.fill(0, 0, 2, impactHeight, Ink.blue)
 	impact.label(6, 2, w - 22, 10, RecordLabel.IMPACT(), size = 8)
-	val text = review.impact.string
+	val text = impactText.string
 	val font = Minecraft.getInstance().font
 	val lead = font.plainSubstrByWidth(text, (w - 22) * 9 / 8)
 	val clipped = lead.length < text.length && !narrow
-	impact.label(6, 14, w - 22, 10, if (clipped) Component.literal(lead) else review.impact)
+	impact.label(6, 14, w - 22, 10, if (clipped) Component.literal(lead) else impactText)
 	if (clipped) impact.label(6, 24, w - 22, 10, Component.literal(text.drop(lead.length)))
 	val y = impactHeight + 37
 	val icon = minOf(24, footer - y - 36)
-	if (icon > 10 && review.device.isNotEmpty()) {
-		image(7, y, icon, icon, machineIcon(review.device))
-		label(icon + 11, y, w - icon - 17, icon, review.subject, Ink.blue)
+	if (icon > 10 && device.isNotEmpty()) {
+		image(7, y, icon, icon, machineIcon(device))
+		val space = w - icon - 17
+		if (location != null && icon >= 21) {
+			label(icon + 11, y, space, 11, subject, Ink.blue)
+			label(icon + 11, y + 11, space, 10, location, Ink.muted, 7)
+		} else {
+			label(icon + 11, y, space, icon, subject, Ink.blue)
+		}
 	} else {
-		label(6, y, w - 12, 14, RecordLabel.TARGET(review.subject), Ink.blue)
+		label(6, y, w - 12, 14, RecordLabel.TARGET(subject), Ink.blue)
 	}
 	val line = footer - 29
 	val third = (w - 12) / 3
 	fill(6, line, w - 12, 1, Ink.line)
 	label(6, line + 1, third, 11, RecordLabel.SUBMITTED(), Ink.green, 7)
-	label(6 + third, line + 1, third, 11, RecordLabel.VOTES(review.votes, review.required), row.color(), 7, Horizontal.CENTER)
-	val color = when (review.execution) {
+	label(6 + third, line + 1, third, 11, RecordLabel.VOTES(votes, required), row.color(), 7, Horizontal.CENTER)
+	val color = when (execution) {
 		Execution.APPLIED -> Ink.green
 		Execution.FAILED -> Ink.red
 		else -> Ink.muted
 	}
-	label(w - third - 6, line + 1, third, 11, valueLabel(review.execution), color, 7, Horizontal.RIGHT)
+	label(w - third - 6, line + 1, third, 11, valueLabel(execution), color, 7, Horizontal.RIGHT)
 	button(5, footer - 16, w - 10, 15, DETAILS()) { screen.details(row) }.setId("team_details")
 	rowActions(screen, row, w, h)
 }
