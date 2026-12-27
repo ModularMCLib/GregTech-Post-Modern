@@ -17,26 +17,24 @@ internal fun TerminalScreen.actionMenu(actions: List<String>, row: Row? = null) 
 /** Short, local choices reuse the same modal navigation as server-backed lookups. */
 internal fun TerminalScreen.choose(title: Component, options: List<Option>, current: String = "", select: (Option) -> Unit) {
 	val back = returnToCurrent()
-	val size = 8
-	var offset = options.indexOfFirst { it.key == current }.coerceAtLeast(0) / size * size
+	val visible = minOf(6, options.size)
+	var first = (options.indexOfFirst { it.key == current } - visible / 2).coerceIn(0, options.size - visible)
 	open {
-		val pages = options.size > size
-		val h = 40 + minOf(size, options.size) * 19 + if (pages) 20 else 0
+		val h = 40 + visible * 19 + if (options.size > visible) 18 else 0
 		val panel = modal(title, 220, h, back)
-		options.drop(offset).take(size).forEachIndexed { i, option ->
+		val range = if (options.size > visible) panel.label(9, h - 24, 202, 16, scrollRange(first, visible, options.size), Ink.muted, 7, Horizontal.CENTER) else null
+		val list = panel.scrollRows("team_options", 9, 31, 202, 19, visible, options.size, first) {
+			first = it
+			range?.setText(scrollRange(it, visible, options.size))
+		}
+		options.forEachIndexed { i, option ->
 			(val key, val label, val enabled) = option
-			panel.button(9, 31 + i * 19, 202, 17, label, key == current, enabled) {
+			list.button(0, i * 19, 202, 17, label, key == current, enabled) {
 				back()
 				select(option)
 			}.apply {
 				setId("team_option_$i")
 				style.tooltips(label, Component.literal(key))
-			}
-		}
-		if (pages) {
-			panel.pager(9, h - 24, 202, offset, options.size, size) {
-				offset = it
-				redraw()
 			}
 		}
 	}
@@ -80,21 +78,20 @@ internal fun TerminalScreen.review(title: Component, records: List<Component>, p
 			}
 		}
 	}
-	val page = 11
-	var offset = 0
+	val visible = minOf(11, lines.size)
+	var first = 0
 	open {
-		val h = 67 + minOf(page, lines.size) * 12 + if (lines.size > page) 18 else 0
+		val h = 67 + visible * 12 + if (lines.size > visible) 18 else 0
 		val panel = modal(title, 286, h, back)
-		lines.drop(offset).take(page).forEachIndexed { i, text ->
-			panel.label(11, 31 + i * 12, 264, 12, text, if (i + offset == 0) Ink.blue else Ink.text)
+		val range = if (lines.size > visible) panel.label(10, h - 45, 266, 16, scrollRange(first, visible, lines.size), Ink.muted, 7, Horizontal.CENTER) else null
+		val body = panel.scrollRows("team_review_lines", 11, 31, 264, 12, visible, lines.size, first) {
+			first = it
+			range?.setText(scrollRange(it, visible, lines.size))
+		}
+		lines.forEachIndexed { i, text ->
+			body.label(0, i * 12, 264, 12, text, if (i == 0) Ink.blue else Ink.text)
 		}
 		if (lines.isEmpty()) panel.label(10, 30, 266, 12, EMPTY(), align = Horizontal.CENTER)
-		if (lines.size > page) {
-			panel.pager(81, h - 45, 124, offset, lines.size, page) {
-				offset = it
-				redraw()
-			}
-		}
 		panel.button(9, h - 26, 131, 18, BACK(), click = back)
 		panel.button(143, h - 26, 134, 18, primary(), true, click = confirm).setId("team_confirm")
 	}

@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture
@@ -18,6 +19,7 @@ import com.modularmc.gtpm.common.data.GTMachines
 import com.modularmc.gtpm.common.team.terminal.Row
 import com.modularmc.gtpm.common.team.terminal.RowType
 import com.modularmc.gtpm.common.team.terminal.TerminalTab
+import com.modularmc.gtpm.common.team.terminal.TerminalText
 import com.modularmc.gtpm.common.team.uuidOrNull
 
 import net.minecraft.client.Minecraft
@@ -29,12 +31,15 @@ import net.minecraft.world.item.Items
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import org.lwjgl.glfw.GLFW
 
 import java.util.UUID
+import kotlin.math.roundToInt
 
 internal object Ink {
 	val dark get() = MachineUIStyles.palette().dark()
@@ -145,6 +150,29 @@ internal fun UIElement.lineButton(x: Int, y: Int, w: Int, h: Int, selected: Bool
 		button.fill(w - 1, 1, 1, h - 2, Ink.blue)
 	}
 	return button
+}
+
+internal fun scrollRange(first: Int, visible: Int, count: Int) = TerminalText.SCROLL(first + 1, minOf(count, first + visible), count)
+
+/** Only the body scrolls. The surrounding dialog owns its header, search and actions. */
+internal fun UIElement.scrollRows(id: String, x: Int, y: Int, width: Int, step: Int, visible: Int, count: Int, first: Int = 0, moved: (Int) -> Unit = {}): UIElement {
+	val height = step * visible
+	if (count <= visible) return box(x, y, width, height)
+	val list = GTScrollerViewElement(x, y, width, height)
+	list.setId(id)
+	list.scrollerStyle {
+		it.mode(ScrollerMode.VERTICAL).verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
+			.scrollerViewStyle(0f).minScrollPixel(step.toFloat()).maxScrollPixel(step.toFloat())
+	}
+	list.viewPort.layout.paddingAll(0f)
+	list.viewPort.style.backgroundTexture(IGuiTexture.EMPTY)
+	list.viewPort.addEventListener(UIEvents.MOUSE_WHEEL) { it.hasHandler = true }
+	list.viewContainer.layout.height((count * step).toFloat()).flexShrink(0f)
+	val limit = count - visible
+	list.verticalScroller.setValue(first.coerceIn(0, limit).toFloat() / limit)
+	list.verticalScroller.setOnValueChanged { moved((it * limit).roundToInt()) }
+	addChild(list)
+	return list.viewContainer
 }
 
 private fun portrait(id: UUID): IGuiTexture {

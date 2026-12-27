@@ -4488,6 +4488,7 @@
     "gtpm.tooltip.team.terminal.personal": "個人",
     "gtpm.tooltip.team.terminal.pick": "選擇",
     "gtpm.tooltip.team.terminal.placement": "新放置的機器歸屬 · %s",
+    "gtpm.tooltip.team.terminal.scroll": "滾輪瀏覽 · %s–%s / %s",
     "gtpm.tooltip.team.terminal.search": "搜索",
     "gtpm.tooltip.team.terminal.select": "請選擇記錄",
     "gtpm.tooltip.team.terminal.synced": "已同步",
