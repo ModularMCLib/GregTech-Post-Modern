@@ -108,6 +108,13 @@ private fun TeamDirectory.canRequest(actor: UUID, team: TeamRecord, action: Stri
 	else -> team.leader.orElse(null) == actor
 }
 
+internal fun TeamDirectory.soloLeader(actor: UUID, team: TeamRecord) = team.leader.orElse(null) == actor && when (team.status) {
+	TeamStatus.ACTIVE -> roster.rows(team.id).size == 1
+	TeamStatus.ARCHIVED -> team.id in data.archivedSolo
+}
+
+internal fun Rule.direct(leader: Boolean, solo: Boolean) = leader && (this == Rule.ALLOW || (solo && this == Rule.INHERIT))
+
 internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String, payload: String, key: UUID): TeamResult<*> {
 	if (!canRequest(actor, team, action)) return failure(ACCESS_DENIED)
 	val type = GTPM.id(action)
@@ -136,11 +143,8 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 		data.requestedAssets[key] = versions
 	}
 	val leader = team.leader.orElse(null) == actor
-	val solo = leader && when (team.status) {
-		TeamStatus.ACTIVE -> roster.rows(team.id).size == 1
-		TeamStatus.ARCHIVED -> team.id in data.archivedSolo
-	}
-	if (leader && (rule == Rule.ALLOW || (solo && rule != Rule.REVIEW))) {
+	val solo = soloLeader(actor, team)
+	if (rule.direct(leader, solo)) {
 		val response = executeOperation(actor, team, action, payload, key)
 		if (response is TeamResult.Success) data.completed[key] = identity else data.requestedAssets.remove(key)
 		audit(
