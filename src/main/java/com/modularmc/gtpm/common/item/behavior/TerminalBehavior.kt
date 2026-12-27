@@ -386,47 +386,45 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			targetProblem?.message?.let { player.displayClientMessage(it, true) }
 			return
 		}
-		val controllerItem = definition.block.asItem()
-		if (controllerItem !is BlockItem) return
-		val sourceSlot = player.inventory.items.indexOfFirst { it.`is`(controllerItem) }
-		if (sourceSlot < 0 && !player.isCreative) {
-			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.controller_item_missing"), true)
-			return
-		}
-		val sourceStack = if (sourceSlot >= 0) player.inventory.getItem(sourceSlot) else ItemStack(controllerItem)
+		val controllerItem = definition.block.asItem() as? BlockItem ?: return
+		val sourceStack = player.inventory.items.firstOrNull { it.`is`(controllerItem) }
+			?: if (player.isCreative) ItemStack(controllerItem) else return player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.controller_item_missing"), true)
+		val level = player.level()
+		val previous = level.getBlockState(anchor)
 		val placement = BlockPlaceContext(
-			player.level(),
+			level,
 			player,
-			InteractionHand.MAIN_HAND,
+			hand,
 			sourceStack.copyWithCount(1),
 			BlockHitResult.miss(Vec3.atCenterOf(anchor), Direction.UP, anchor),
 		)
-		if (placement.clickedPos != anchor || !controllerItem.place(placement).consumesAction()) return
-		if (!player.isCreative) sourceStack.shrink(1)
-		val controller = MetaMachine.getMachine(player.level(), anchor) as? MultiblockControllerMachine
-		if (controller == null || controller.definition.id != definition.id) {
-			player.level().removeBlock(anchor, false)
-			restoreControllerItem(player, controllerItem)
-			return
+		if (placement.clickedPos != anchor) return player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.blocked", anchor.toShortString()), true)
+		fun placementFailure() = Component.translatable("gtpm.multiblock.autobuild.place_failed", anchor.toShortString())
+		if (!controllerItem.place(placement).consumesAction()) return player.displayClientMessage(placementFailure(), true)
+		val reserved = if (player.isCreative) ItemStack.EMPTY else sourceStack.split(1)
+		val controller = level.getBlockEntity(anchor)
+		fun rollback(message: Component) {
+			// A placement callback may have replaced the controller. Never undo another block or duplicate its item.
+			if (level.getBlockEntity(anchor) === controller && level.getBlockState(anchor).block === definition.block && level.setBlockAndUpdate(anchor, previous)) {
+				if (!reserved.isEmpty && !player.inventory.add(reserved)) player.drop(reserved, false)
+			} else {
+				GTPM.LOGGER.warn("Could not roll back placement of {} at {}", definition.id, anchor)
+			}
+			player.displayClientMessage(message, true)
 		}
+		if (controller !is MultiblockControllerMachine || controller.definition.id != definition.id) return rollback(placementFailure())
 		if (controller.hasFrontFacing() && controller.frontFacing != front) controller.frontFacing = front
 		if (controller.upwardsFacing != up) controller.upwardsFacing = up
 		if ((controller.hasFrontFacing() && controller.frontFacing != front) || controller.upwardsFacing != up) {
-			player.level().removeBlock(anchor, false)
-			restoreControllerItem(player, controllerItem)
-			player.displayClientMessage(Component.translatable("gtpm.structure.issue.orientation"), true)
-			return
+			return rollback(Component.translatable("gtpm.structure.issue.orientation"))
 		}
-		val targetPlan = BatchPlanner().resolveBatch(controller, player, targetRequest, front)
-		val targetFailure = targetPlan.plan.sharedProblems.firstOrNull()
-			?: targetPlan.plan.executionOrder().firstNotNullOfOrNull { it.problems.firstOrNull() }
-		if (targetFailure != null) {
-			player.level().removeBlock(anchor, false)
-			restoreControllerItem(player, controllerItem)
-			player.displayClientMessage(targetFailure.message, true)
-			return
+		val plan = BatchPlanner().resolveBatch(controller, player, targetRequest, front).plan
+		val targetFailure = plan.sharedProblems.firstOrNull() ?: plan.buildPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
+		if (targetFailure != null) return rollback(targetFailure.message)
+		val result = BatchExecutor.executePlacement(controller, player, targetRequest, plan, front)
+		if (result.status == BatchStatus.FAILED && result.placed == 0 && result.removed == 0) {
+			return rollback(result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message } ?: placementFailure())
 		}
-		val result = BatchExecutor.executePlacement(controller, player, targetRequest, targetPlan.plan, front)
 		player.displayClientMessage(
 			Component.translatable(
 				"gtpm.multiblock.autobuild.execution_result",
@@ -436,12 +434,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			),
 			true,
 		)
-	}
-
-	private fun restoreControllerItem(player: ServerPlayer, item: BlockItem) {
-		if (player.isCreative) return
-		val restored = ItemStack(item)
-		if (!player.inventory.add(restored)) player.drop(restored, false)
 	}
 
 	internal fun initialize(definition: MultiblockMachineDefinition) {
