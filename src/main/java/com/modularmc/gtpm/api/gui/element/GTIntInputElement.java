@@ -66,7 +66,7 @@ public class GTIntInputElement extends UIElement {
         int textFieldWidth = width - 2 * buttonWidth - 4;
 
         addChild(GTButtonElement.numericStep(0, buttonWidth, height, "-", this::currentStep, event -> changeValue(-1)));
-        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height, this::clamp);
+        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height, this::clampInput);
         updateTextFieldRange();
         textField.setTextResponder(this::onTextChanged);
         addChild(textField);
@@ -166,6 +166,12 @@ public class GTIntInputElement extends UIElement {
         }
     }
 
+    private long clampInput(long value) {
+        // Keep a partial number editable, e.g. the first digit of 10 in a field ranging from 4 to 14.
+        if (value > 0 && value < min && value <= max / 10) return value;
+        return clamp(value);
+    }
+
     private int clamp(long value) {
         return (int) Math.max(min, Math.min(max, value));
     }
@@ -176,7 +182,7 @@ public class GTIntInputElement extends UIElement {
 
     private void refreshText(boolean notify) {
         String value = Integer.toString(clamp(valueSupplier.getAsInt()));
-        if (!value.equals(textField.getText())) {
+        if (!value.equals(textField.getRawText())) {
             textField.setText(value, notify);
         }
     }
