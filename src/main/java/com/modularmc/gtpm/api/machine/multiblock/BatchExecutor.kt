@@ -41,14 +41,26 @@ import it.unimi.dsi.fastutil.objects.*
 
 /** Executes an already resolved batch without selecting new candidates. */
 internal object BatchExecutor {
+	private const val BOUND_RANGE_SQUARED = 8.0 * 8.0
+	private const val PLACEMENT_RANGE_SQUARED = 64.0 * 64.0
+
 	@field:Trans(source = "The automatic-build preview changed before execution.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建预览在执行前已发生变化。")])
 	private const val STALE_PLAN = "gtpm.multiblock.autobuild.stale_plan"
 
 	@JvmStatic
-	@JvmOverloads
-	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long, front: Direction = controller.frontFacing): BatchResult {
+	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long): BatchResult {
 		validateTarget(controller, player)?.let { return failAll(plan, it) }
 		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, STALE_PLAN))
+		return executePlan(controller, player, request, plan, controller.frontFacing)
+	}
+
+	/** The terminal checked the source fingerprint before placing this controller and resolving the target plan. */
+	fun executePlacement(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction): BatchResult {
+		validateTarget(controller, player, PLACEMENT_RANGE_SQUARED)?.let { return failAll(plan, it) }
+		return executePlan(controller, player, request, plan, front)
+	}
+
+	private fun executePlan(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction): BatchResult {
 		if (plan.sharedProblems.isNotEmpty()) return failAll(plan, plan.sharedProblems)
 		val order = plan.executionOrder()
 		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it) }
@@ -78,25 +90,30 @@ internal object BatchExecutor {
 	private const val PERMISSION_DENIED = "gtpm.multiblock.autobuild.permission_denied"
 
 	@JvmStatic
-	fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer): BuildProblem? {
+	fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer) = validateTarget(controller, player, BOUND_RANGE_SQUARED)
+
+	fun validatePlacement(player: ServerPlayer, anchor: BlockPos) = validatePosition(player, anchor, PLACEMENT_RANGE_SQUARED)
+
+	private fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer, rangeSquared: Double): BuildProblem? {
 		val pos = controller.blockPos
+		if (controller.level !== player.level()) return problem(pos, INVALID_TARGET_LEVEL)
+		validatePosition(player, pos, rangeSquared)?.let { return it }
+		return when {
+			MetaMachine.getMachine(player.level(), pos) !== controller -> problem(pos, CONTROLLER_CHANGED)
+			!MachineOwner.canBreakOwnerMachine(player, controller) -> problem(pos, PERMISSION_DENIED, position(pos))
+			else -> null
+		}
+	}
+
+	private fun validatePosition(player: ServerPlayer, pos: BlockPos, rangeSquared: Double): BuildProblem? {
 		val level = player.level()
 		return when {
 			player.isSpectator -> problem(pos, SPECTATOR_DENIED)
-
-			level !is ServerLevel || controller.level !== level -> problem(pos, INVALID_TARGET_LEVEL)
-
+			level !is ServerLevel -> problem(pos, INVALID_TARGET_LEVEL)
 			!level.server.isSameThread -> problem(pos, SERVER_ONLY)
-
 			!level.isLoaded(pos) -> problem(pos, CONTROLLER_UNLOADED)
-
-			MetaMachine.getMachine(level, pos) !== controller -> problem(pos, CONTROLLER_CHANGED)
-
-			player.distanceToSqr(Vec3.atCenterOf(pos)) > 64 -> problem(pos, TOO_FAR)
-
-			!level.mayInteract(player, pos) || !MachineOwner.canBreakOwnerMachine(player, controller) ->
-				problem(pos, PERMISSION_DENIED, position(pos))
-
+			player.distanceToSqr(Vec3.atCenterOf(pos)) > rangeSquared -> problem(pos, TOO_FAR)
+			!level.mayInteract(player, pos) -> problem(pos, PERMISSION_DENIED, position(pos))
 			else -> null
 		}
 	}

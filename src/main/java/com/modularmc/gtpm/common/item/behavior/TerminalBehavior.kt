@@ -351,7 +351,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
 			?: return reject(player, UNBOUND).let { }
 		if (bound != null && !canAccess(bound, player, hand)) return reject(player, ACCESS_DENIED).let { }
-		if (player.isSpectator || player.distanceToSqr(Vec3.atCenterOf(anchor)) > 4096.0 || !player.level().isLoaded(anchor)) return
+		BatchExecutor.validatePlacement(player, anchor)?.let {
+			player.displayClientMessage(it.message, true)
+			return
+		}
 
 		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
 		if (placementHatches.isNotEmpty()) {
@@ -423,7 +426,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			player.displayClientMessage(targetFailure.message, true)
 			return
 		}
-		val result = BatchExecutor.execute(controller, player, targetRequest, targetPlan.plan, targetPlan.plan.fingerprint, front)
+		val result = BatchExecutor.executePlacement(controller, player, targetRequest, targetPlan.plan, front)
 		player.displayClientMessage(
 			Component.translatable(
 				"gtpm.multiblock.autobuild.execution_result",
