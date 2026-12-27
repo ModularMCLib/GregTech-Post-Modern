@@ -264,6 +264,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 
 	fun search(state: MultiblockState, center: BlockPos, front: Direction, up: Direction, flipped: Boolean, save: Boolean): Boolean {
 		collection = PatternWorldCollection()
+		if (definition.measurements.isNotEmpty()) state.clean()
 		state.beginReadTracking()
 		try {
 			return PatternWork { search(this, state, center, front, up, flipped, save) }.finish()
