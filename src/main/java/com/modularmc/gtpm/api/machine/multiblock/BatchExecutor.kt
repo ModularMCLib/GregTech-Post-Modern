@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.position
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.problem
+import com.modularmc.gtpm.api.multiblock.pattern.match.PatternDiagnostic
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 
 import com.modularmc.registrate.localization.MinecraftLocale
@@ -48,11 +49,9 @@ internal object BatchExecutor {
 		validateTarget(controller, player)?.let { return failAll(plan, it) }
 		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, STALE_PLAN))
 		if (plan.sharedProblems.isNotEmpty()) return failAll(plan, plan.sharedProblems)
-		val optionsByName = Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
-		for (options in request.structures) optionsByName[options.structureName] = options
 		val order = plan.executionOrder()
 		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it) }
-		finalizeSuccessfulBuilds(controller, results, optionsByName, order)
+		finalizeSuccessfulBuilds(controller, results, request, order)
 		return BatchResult.of(results)
 	}
 
@@ -775,54 +774,49 @@ internal object BatchExecutor {
 		return null
 	}
 
-	private fun commitExactStructure(controller: MultiblockControllerMachine, options: StructureRequest): Boolean {
+	private fun commitExactStructure(controller: MultiblockControllerMachine, options: StructureRequest, plan: StructurePlan, noHatchMode: Boolean): Boolean {
 		val pattern = controller.getPattern(options.structureName)
 		if (options.repetitions.size != pattern.getRepeatDescriptors().size) return false
-		val repetitions = options.repetitions.toIntArray()
+		val state = controller.getMultiblockState(options.structureName)
 		pattern.beginExactCheck(
-			controller.getMultiblockState(options.structureName),
-			controller.getFrontFacing(),
-			controller.getUpwardsFacing(),
+			state,
+			controller.frontFacing,
+			controller.upwardsFacing,
 			options.flipMode,
-			repetitions,
+			options.repetitions.toIntArray(),
 			options.choices,
 		).use { check ->
 			val matched = check.finish()
-			return controller.commitStructure(check.state, matched)
+			if (controller.commitStructure(check.state, matched)) return true
+			// A shell can be complete while its controller still reports the missing hatches.
+			if (!noHatchMode || matched || state.matchResult !== check.state.matchResult) return false
+			val failures = state.matchResult?.diagnostics ?: return false
+			return failures.isNotEmpty() && failures.all { it.isOmittedHatch(plan) }
+		}
+	}
+
+	private fun PatternDiagnostic.isOmittedHatch(plan: StructurePlan): Boolean {
+		val candidates = issue?.minimumCandidates?.invoke()
+		return if (candidates != null) {
+			candidates.isNotEmpty() && candidates.all { CandidateExpansion.isHatch(it.block) }
+		} else {
+			plan.cells.any { it.worldPos == world && it.hatchReplaceable && it.action == CellAction.IGNORE_ANY }
 		}
 	}
 
 	@field:Trans(source = "Auto-built structure failed final pattern check: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "自动搭建后的结构检查失败：%s。")])
 	private const val STRUCTURE_CHECK_FAILED = "gtpm.multiblock.autobuild.structure_check_failed"
 
-	private fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, optionsByName: Object2ObjectMap<String, StructureRequest>, plans: ObjectList<StructurePlan>) {
-		for (index in results.indices) {
-			val result = results.get(index)
+	private fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, request: BatchRequest, plans: ObjectList<StructurePlan>) {
+		val optionsByName = request.structures.associateByTo(Object2ObjectOpenHashMap(request.structures.size)) { it.structureName }
+		for ([index, result] in results.withIndex()) {
 			if (!result.success || result.mode != StructureOperation.BUILD) continue
 			val options = optionsByName.getValue(result.structureName)
-			if (!commitExactStructure(controller, options) &&
-				plans[index].cells.none { it.action == CellAction.SKIP }
-			) {
-				val problems = ObjectArrayList<BuildProblem>(result.problems)
-				problems.add(
-					problem(
-						controller.blockPos,
-						STRUCTURE_CHECK_FAILED,
-						result.structureName,
-					),
-				)
-				results.set(
-					index,
-					StructureResult(
-						result.structureName,
-						result.mode,
-						false,
-						result.placed,
-						result.removed,
-						problems,
-					),
-				)
-			}
+			val plan = plans[index]
+			if (commitExactStructure(controller, options, plan, request.noHatchMode) || plan.cells.any { it.action == CellAction.SKIP }) continue
+			val problems = ObjectArrayList(result.problems)
+			problems.add(problem(controller.blockPos, STRUCTURE_CHECK_FAILED, result.structureName))
+			results[index] = StructureResult(result.structureName, result.mode, false, result.placed, result.removed, problems)
 		}
 	}
 

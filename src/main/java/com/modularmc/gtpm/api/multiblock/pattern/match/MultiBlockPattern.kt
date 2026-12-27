@@ -273,8 +273,9 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 
 	internal fun checkLayerMinimums(worldState: MultiblockState, layerCount: Object2IntMap<PredicateRule>, structureLayerCount: Object2IntMap<StructurePredicate>): Boolean {
 		for (entry in layerCount.object2IntEntrySet()) {
-			if (entry.intValue < entry.key.minLayerCount) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.LAYER_MINIMUM, entry.key.description(worldState), entry.key.minLayerCount, entry.intValue))
+			val rule = entry.key
+			if (entry.intValue < rule.minLayerCount) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, rule.description(worldState), rule.minLayerCount, entry.intValue, rule::candidateStates))
 				return false
 			}
 		}
@@ -283,7 +284,7 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 			if (predicate is RestrictedPredicate && predicate.minCountByLayer.isPresent &&
 				entry.intValue < predicate.minCountByLayer.get()
 			) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.LAYER_MINIMUM, predicate.description(worldState), predicate.minCountByLayer.get(), entry.intValue))
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, predicate.description(worldState), predicate.minCountByLayer.get(), entry.intValue, predicate::candidateStates))
 				return false
 			}
 		}
@@ -292,8 +293,9 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 
 	internal fun checkGlobalMinimums(worldState: MultiblockState, globalCount: Object2IntMap<PredicateRule>, structureGlobalCount: Object2IntMap<StructurePredicate>): Boolean {
 		for (entry in globalCount.object2IntEntrySet()) {
-			if (entry.intValue < entry.key.minCount) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.MINIMUM, entry.key.description(worldState), entry.key.minCount, entry.intValue))
+			val rule = entry.key
+			if (entry.intValue < rule.minCount) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, rule.description(worldState), rule.minCount, entry.intValue, rule::candidateStates))
 				return false
 			}
 		}
@@ -302,7 +304,7 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 			if (predicate is RestrictedPredicate && predicate.minCount.isPresent &&
 				entry.intValue < predicate.minCount.get()
 			) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.MINIMUM, predicate.description(worldState), predicate.minCount.get(), entry.intValue))
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, predicate.description(worldState), predicate.minCount.get(), entry.intValue, predicate::candidateStates))
 				return false
 			}
 		}

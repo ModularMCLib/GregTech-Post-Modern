@@ -1,11 +1,10 @@
 package com.modularmc.gtpm.api.multiblock.pattern.preparation
 
 import com.modularmc.gtpm.api.multiblock.MultiblockState
+import com.modularmc.gtpm.api.multiblock.error.StructureIssue
 import com.modularmc.gtpm.api.multiblock.structurepredicate.*
 import com.modularmc.gtpm.common.data.GTStructureTiers
 import com.modularmc.gtpm.common.machine.multiblock.part.RotorHolderPartMachine
-
-import net.minecraft.network.chat.Component
 
 import it.unimi.dsi.fastutil.longs.LongSet
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
@@ -51,12 +50,15 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 		return layer.values[id - layer.valueOffset]
 	}
 
-	fun counterDescription(id: Int, state: MultiblockState): Component? {
+	fun minimumIssue(problem: PreparedPatternProblem, state: MultiblockState): StructureIssue {
+		val id = problem.counter
+		val kind = if (problem.scope == PreparedCountScope.LAYER) StructureIssue.Count.LAYER_MINIMUM else StructureIssue.Count.MINIMUM
 		var layer = this
 		while (id < layer.counterOffset) layer = layer.confirmed!!
 		return when (val key = layer.counterKeys[id - layer.counterOffset]) {
-			is PredicateRule -> key.description(state)
-			else -> (key as StructurePredicate).description(state)
+			is PredicateRule -> StructureIssue.minimum(kind, key.description(state), problem.limit, problem.actual, key::candidateStates)
+			is RestrictedPredicate -> StructureIssue.minimum(kind, key.description(state), problem.limit, problem.actual, key::candidateStates)
+			else -> error("Unknown pattern counter $key")
 		}
 	}
 
