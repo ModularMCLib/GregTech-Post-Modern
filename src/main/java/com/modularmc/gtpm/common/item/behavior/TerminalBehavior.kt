@@ -366,7 +366,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val livePlan = if (bound != null) {
 			planner.resolveBatch(bound, player, liveRequest)
 		} else {
-			planner.resolvePlacement(definition, player, liveRequest, position, placementFront, placementUp)
+			planner.resolveUnbound(definition, player, liveRequest, position, placementFront, placementUp)
 		}
 		if (livePlan.plan.fingerprint != fingerprint) {
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.stale_plan"), true)
@@ -499,7 +499,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (settingsRevision != acceptedRevision || patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
 		val resolved = openedController?.let { BatchPlanner().resolveBatch(it, player, request(definition)) }
-			?: BatchPlanner().resolvePlacement(definition, player, request(definition), position, placementFront, placementUp)
+			?: BatchPlanner().resolveUnbound(definition, player, request(definition), position, placementFront, placementUp)
 		// Execution errors describe the previous attempt. Recheck the live plan even after a failed build.
 		val problem = resolved.plan.firstProblem()?.message
 		if (problem != firstProblem) status = null

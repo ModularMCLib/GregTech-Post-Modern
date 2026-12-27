@@ -81,14 +81,28 @@ class BatchPlanner {
 
 	fun resolveWorld(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchPlan = resolveBatch(controller, player, request).plan
 
-	/** Resolve a build against an empty controller position chosen by the client. */
-	fun resolvePlacement(definition: MultiblockMachineDefinition, player: ServerPlayer, request: BatchRequest, anchor: BlockPos, frontFacing: Direction, upwardsFacing: Direction): BatchResolution {
+	/** Keep the projection's origin and inventory, but do not treat the player's surroundings as the build site. */
+	internal fun resolveUnbound(definition: MultiblockMachineDefinition, player: ServerPlayer, request: BatchRequest, origin: BlockPos, front: Direction, up: Direction) = resolvePlacement(
+		definition,
+		request,
+		ResolutionContext(null, player, null, origin, front, up, canonical = false, unlimitedMaterials = false),
+	)
+
+	/** Inspect the selected world position before the terminal places the controller. */
+	fun resolvePlacement(definition: MultiblockMachineDefinition, player: ServerPlayer, request: BatchRequest, anchor: BlockPos, frontFacing: Direction, upwardsFacing: Direction): BatchResolution = resolvePlacement(
+		definition,
+		request,
+		ResolutionContext(null, player, player.level(), anchor, frontFacing, upwardsFacing, canonical = false, unlimitedMaterials = false),
+	)
+
+	private fun resolvePlacement(definition: MultiblockMachineDefinition, request: BatchRequest, context: ResolutionContext): BatchResolution {
+		(val frontFacing, val upwardsFacing) = context
 		val rotation = definition.rotationState
 		val validFront = if (rotation == RotationState.NONE) frontFacing.axis.isHorizontal else rotation.test(frontFacing)
 		// Horizontal controllers encode roll as a horizontal direction, which can equal the front.
 		val validUp = if (definition.isAllowExtendedFacing) upwardsFacing.axis.isHorizontal else upwardsFacing == CANONICAL_UP
-		if (!validFront || !validUp) return sharedFailure(request, problem(anchor, "gtpm.structure.issue.orientation"))
-		return resolve(definition, request, ResolutionContext(null, player, player.level(), anchor, frontFacing, upwardsFacing, canonical = false, unlimitedMaterials = false))
+		if (!validFront || !validUp) return sharedFailure(request, problem(context.origin, "gtpm.structure.issue.orientation"))
+		return resolve(definition, request, context)
 	}
 
 	fun resolveBatch(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest): BatchResolution = resolveBatch(controller, player, request, controller.frontFacing)

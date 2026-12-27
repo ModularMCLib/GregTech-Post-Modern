@@ -116,7 +116,7 @@ object CandidateExpansion {
 			val relative = pattern.getActualRelativeOffset(cell.width, cell.height, cell.depth, context.frontFacing, context.upwardsFacing, options.flipMode)
 			val pos = context.worldPos()?.offset(relative)
 			val observed = pos?.let {
-				val level = checkNotNull(context.level)
+				val level = context.level ?: return@let Blocks.AIR.defaultBlockState()
 				val failure = when {
 					level.isOutsideBuildHeight(it) -> "outside_build_height"
 					!level.chunkSource.hasChunk(SectionPos.blockToSectionCoord(it.x), SectionPos.blockToSectionCoord(it.z)) -> "unloaded"
