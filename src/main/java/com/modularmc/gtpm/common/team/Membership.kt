@@ -30,6 +30,7 @@ internal class Roster(private val data: TeamSavedData, isolated: Set<TeamId>) {
 
 	fun relation(player: UUID, team: TeamId) = players[player]?.get(team)?.let(data.memberships::get)
 	fun rows(team: TeamId) = teams[team].orEmpty().map(data.memberships::getValue)
+	fun size(team: TeamId) = teams[team].orEmpty().size
 	fun primary(player: UUID) = players[player]?.values?.firstNotNullOfOrNull {
 		(val teamId, val kind) = data.memberships.getValue(it)
 		if (kind == MembershipKind.PRIMARY) teamId else null

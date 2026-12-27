@@ -6,6 +6,8 @@ import com.modularmc.gtpm.common.team.*
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 
+import com.google.common.collect.Lists
+
 import java.util.UUID
 
 internal fun TeamDirectory.requests(actor: UUID, team: TeamRecord, server: MinecraftServer): Page? = with(data) {
@@ -14,7 +16,7 @@ internal fun TeamDirectory.requests(actor: UUID, team: TeamRecord, server: Minec
 	val id = team.id
 	val visible = approvals.values.filter { (val teamId, val requesterId) -> teamId == id && (reviewer || requesterId == actor) }
 	if (!reviewer && roster.active(actor, id) == null && visible.isEmpty()) return null
-	val rows = visible.sortedByDescending { it.createdAt }.map { (val requestId = id, val requestType, val requesterId, val status, val expectedRevision) ->
+	val rows = Lists.transform(visible.sortedByDescending { it.createdAt }) { (val requestId = id, val requestType, val requesterId, val status, val expectedRevision) ->
 		val row = Row(
 			requestId.toString(),
 			actionLabel(requestType.path),

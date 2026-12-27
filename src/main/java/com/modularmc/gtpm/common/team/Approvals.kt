@@ -109,7 +109,7 @@ private fun TeamDirectory.canRequest(actor: UUID, team: TeamRecord, action: Stri
 }
 
 internal fun TeamDirectory.soloLeader(actor: UUID, team: TeamRecord) = team.leader.orElse(null) == actor && when (team.status) {
-	TeamStatus.ACTIVE -> roster.rows(team.id).size == 1
+	TeamStatus.ACTIVE -> roster.size(team.id) == 1
 	TeamStatus.ARCHIVED -> team.id in data.archivedSolo
 }
 

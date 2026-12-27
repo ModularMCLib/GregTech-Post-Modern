@@ -7,6 +7,8 @@ import com.modularmc.gtpm.common.team.*
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 
+import com.google.common.collect.Lists
+
 import java.util.UUID
 
 private fun TeamDirectory.teamList(actor: UUID): Page = with(data) {
@@ -67,7 +69,7 @@ private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: Minecr
 			add(RecordLabel.JOINED(valueLabel(member.kind)))
 			val members = roster.rows(id).filter { it.status == MembershipStatus.ACTIVE }
 			val viewer = server.playerList.getPlayer(actor)
-			val online = members.count { server.playerList.getPlayer(it.playerId)?.isInvisibleTo(viewer ?: return@count false) == false }
+			val online = if (viewer == null) 0 else members.count { (val playerId) -> server.playerList.getPlayer(playerId)?.isInvisibleTo(viewer) == false }
 			add(RecordLabel.SUMMARY(online, members.size))
 			if (can(actor, team, "asset/view")) add(RecordLabel.MACHINES(data.assets.values.count { it.owner == OwnerRef.Team(id) }))
 			add(RecordLabel.CREATED_AT(timeLabel(team.createdAt)))
@@ -124,7 +126,9 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String, ser
 
 		TerminalTab.AUDIT -> {
 			if (!can(actor, team, "audit/view") && !(team.status == TeamStatus.ARCHIVED && team.leader.orElse(null) == actor)) return null
-			val rows = data.audits.asReversed().filter { it.subject == id.asString() }.map { (val eventId = id, val actorId, val operation = action, val result, val reason, val at) ->
+			val subject = id.asString()
+			val events = data.audits.asReversed().filter { it.subject == subject }
+			val rows = Lists.transform(events) { (val eventId = id, val actorId, val operation = action, val result, val reason, val at) ->
 				val title = auditTitle(operation.path)
 				Row(
 					eventId.toString(),
