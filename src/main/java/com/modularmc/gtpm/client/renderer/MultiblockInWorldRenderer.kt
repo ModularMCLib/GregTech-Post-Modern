@@ -80,16 +80,16 @@ object MultiblockInWorldRenderer {
 	)
 	private var placement: PlacementState? = null
 
-	private class PlacementState(val preview: ResolvedStructure, val origin: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
+	private class PlacementState(val preview: ResolvedStructure, var anchor: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
 		val fingerprint = preview.fingerprint.toULong(16).toLong()
 		val controller: ItemStack = preview.cells.firstOrNull { it.controller() }?.state()?.block?.asItem()?.defaultInstance ?: ItemStack.EMPTY
-		var bounds = AABB(origin)
+		var bounds = AABB(BlockPos.ZERO)
+		var meshY = 0
 		var locked = false
 		var wheelDirection: Direction? = null
 		var wheelRemainder = 0.0
-		var offset: BlockPos = BlockPos.ZERO
 		var rotation = Rotation.NONE
-		val anchor: BlockPos get() = origin.offset(offset)
+		val offset: BlockPos get() = anchor.below(meshY)
 		val front: Direction get() = rotation.rotate(baseFront)
 		val up: Direction get() = if (baseFront.axis.isVertical) rotation.rotate(baseUp) else baseUp
 	}
@@ -207,7 +207,7 @@ object MultiblockInWorldRenderer {
 		if (direction == null) {
 			rotatePlacement(steps)
 		} else {
-			current.offset = current.offset.relative(direction, steps)
+			current.anchor = current.anchor.relative(direction, steps)
 		}
 	}
 
@@ -240,20 +240,24 @@ object MultiblockInWorldRenderer {
 
 	private fun rebuildPlacement() {
 		val current = placement ?: return
-		(val preview, val origin, val rotation) = current
+		(val preview, val anchor, val rotation) = current
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
 		val world = MultiblockPreviewLevel(source)
+		// Keep the complete model inside the preview level even when the player's feet are near a build limit.
+		val [low, high] = preview.verticalBounds()
+		current.meshY = world.minBuildHeight + (world.height - 1 - low - high) / 2
 		val positions = LongArrayList(preview.cells.size)
-		var minX = origin.x
-		var minY = origin.y
-		var minZ = origin.z
-		var maxX = origin.x
-		var maxY = origin.y
-		var maxZ = origin.z
+		var minX = 0
+		var minY = current.meshY
+		var minZ = 0
+		var maxX = 0
+		var maxY = current.meshY
+		var maxZ = 0
 		for (cell in preview.cells) {
 			(val targetState, val action, val renderInfo) = cell.representative()
 			if (action == CellAction.IGNORE_ANY) continue
-			val at = origin.offset(cell.relativePos.rotate(rotation))
+			val relative = cell.relativePos.rotate(rotation)
+			val at = relative.above(current.meshY)
 			minX = minOf(minX, at.x)
 			minY = minOf(minY, at.y)
 			minZ = minOf(minZ, at.z)
@@ -261,12 +265,13 @@ object MultiblockInWorldRenderer {
 			maxY = maxOf(maxY, at.y)
 			maxZ = maxOf(maxZ, at.z)
 			if (targetState.isAir) continue
-			world.addBlock(at, renderInfo.createBlockInfo(source, at, rotation))
-			world.copyMachineAppearance(source, at, at)
+			val target = anchor.offset(relative)
+			world.addBlock(at, renderInfo.createBlockInfo(source, target, rotation))
+			world.copyMachineAppearance(source, target, at)
 			positions.add(at.asLong())
 		}
 		current.bounds = AABB(minX.toDouble(), minY.toDouble(), minZ.toDouble(), maxX + 1.0, maxY + 1.0, maxZ + 1.0)
-		beginPreview(source, world, origin, positions, -1, -1, PlacementProjection)
+		beginPreview(source, world, anchor, positions, -1, -1, PlacementProjection)
 		terminalFingerprint = preview.fingerprint
 	}
 
@@ -370,14 +375,14 @@ object MultiblockInWorldRenderer {
 		poseStack.pushPose()
 		try {
 			val eye = camera.position
-			poseStack.translate(-eye.x, -eye.y, -eye.z)
 			// Keep the baked mesh and its block entities when only the target position changes.
-			placement?.offset?.let { poseStack.translate(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
+			val offset = placement?.offset ?: BlockPos.ZERO
+			poseStack.translate(offset.x - eye.x, offset.y - eye.y, offset.z - eye.z)
 			modelView.set(RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose())
 			if (!active.compile(modelView)) return
 			if (remainingTicks == -1) remainingTicks = previewDuration
 			active.render(modelView, RenderSystem.getProjectionMatrix(), poseStack, partialTicks)
-			renderPlacementOutline(poseStack)
+			renderPlacementOutline(poseStack, offset)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.warn("Could not render the in-world multiblock preview at {}", BlockPos.of(lastPosition), exception)
 			cleanPreview()
@@ -386,8 +391,8 @@ object MultiblockInWorldRenderer {
 		}
 	}
 
-	private fun renderPlacementOutline(poseStack: PoseStack) {
-		(val bounds, val offset, val locked) = placement ?: return
+	private fun renderPlacementOutline(poseStack: PoseStack, offset: BlockPos) {
+		(val bounds, val locked) = placement ?: return
 		val source = sourceLevel ?: return
 		val projection = level ?: return
 		val pos = BlockPos.MutableBlockPos()
