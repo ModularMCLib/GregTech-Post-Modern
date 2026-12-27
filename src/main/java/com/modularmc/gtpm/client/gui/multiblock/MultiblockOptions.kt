@@ -109,8 +109,23 @@ class MultiblockOptions : GTScrollerViewElement() {
 		y = 0
 	}
 
+	private val contentHeight get() = max(0, y - MultiblockLayout.GAP)
+
+	/** Rebuild trailing labels and icons without detaching a focused parameter above them. */
+	internal fun readOnlyTail(draw: () -> Unit): () -> Unit {
+		val first = viewContainer.children.size
+		val top = y
+		draw()
+		return {
+			val children = viewContainer.children
+			for (index in children.lastIndex downTo first) removeScrollViewChild(children[index])
+			y = top
+			draw()
+			viewContainer.layout.height(contentHeight.toFloat())
+		}
+	}
+
 	fun finish(x: Int, top: Int, height: Int) {
-		val contentHeight = max(0, y - MultiblockLayout.GAP)
 		viewContainer.layout.widthPercent(100f).height(contentHeight.toFloat())
 		UITemplate.setBounds(
 			this,

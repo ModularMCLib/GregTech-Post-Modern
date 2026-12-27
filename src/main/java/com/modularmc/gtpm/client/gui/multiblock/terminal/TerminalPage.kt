@@ -58,6 +58,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val empty = ResolvedStructure(definition.id, "pending", false, ObjectList.of(), ObjectList.of(), ObjectList.of())
 	private val view = ClientMultiblockPreviewElement(184, 172, PreviewVisibility(empty), true)
 	private val options = MultiblockOptions()
+	private val reviewUpdates = ObjectArrayList<() -> Unit>()
 	private val title = label(24, 7, 120, definition.block.name)
 	private val machine = GTImageElement(GAP, GAP, ROW, ROW, ItemStackTexture(definition.block.asItem().defaultInstance))
 
@@ -283,13 +284,19 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		changed()
 	}
 
+	private fun updateDimensions() {
+		val structure = state.structures.getValue(name)
+		val [depth, height, width] = definition.getPattern(name).getDimensions(structure.repetitions.toIntArray(), structure.choices)
+		title.setValue(definition.block.name.copy().append("   $width × $height × $depth"))
+	}
+
 	private fun rebuild() {
+		reviewUpdates.clear()
 		replace.setActive(worldBound)
 		remove.setActive(worldBound)
 		val structure = state.structures.getValue(name)
 		val pattern = definition.getPattern(name)
-		val sizes = pattern.getDimensions(structure.repetitions.toIntArray(), structure.choices)
-		title.setValue(definition.block.name.copy().append("   " + sizes.reversedArray().joinToString(" × ")))
+		updateDimensions()
 		view.setSelectionColor(
 			when {
 				demolish -> 0xff564b
@@ -336,18 +343,22 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 					val chosen = structure.tierChoices.getValue(key)
 					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
 					val block = BuiltInRegistries.BLOCK.get(chosen)
-					val count = review?.count(block) ?: 0
-					val heading = if (count > 0) category.copy().append(" × $count") else category
-					options.caption(heading)
+					val heading = options.caption(category)
 					lateinit var button: GTButtonElement
 					button = options.row(block.name) {
-						view.openActions(button, heading) { menu -> choices(menu, key, values, chosen) }
+						view.openActions(button, heading.value) { menu -> choices(menu, key, values, chosen) }
 					}
 					button.layout.paddingLeft(STEP.toFloat())
 					val icon = GTImageElement(1, 1, ROW - 2, ROW - 2, ItemStackTexture(block.asItem().defaultInstance))
 					icon.setAllowHitTest(false)
 					button.addChild(icon)
-					button.style.tooltips(heading, block.name)
+					fun updateCount() {
+						val count = review?.count(block) ?: 0
+						heading.setValue(if (count > 0) category.copy().append(" × $count") else category)
+						button.style.tooltips(heading.value, block.name)
+					}
+					updateCount()
+					reviewUpdates.add(::updateCount)
 				}
 			}
 			if (demolish || state.replaceMode) review?.showGroups(options, state, ::changed)
@@ -378,7 +389,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			if (!demolish) {
 				options.casings(state.noHatchMode, ::casings)
 				if (state.area.isEmpty()) options.row(terminal("preset"), ::savePlan).style.tooltips(terminal("saved"))
-				review?.stock(options, panelHeight)
+				reviewUpdates.add(options.readOnlyTail { review?.stock(options, panelHeight) })
 			}
 		}
 		options.finish(frame.sideX(), frame.top() + STEP, panelHeight)
@@ -490,6 +501,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			view.setPreview(plan)
 			MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
 			state.refreshUI = true
+			if (options.editing()) {
+				updateDimensions()
+				for (update in reviewUpdates) update()
+			}
 			updateAction()
 		}
 		if (state.refreshUI && !options.editing()) {
