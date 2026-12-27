@@ -83,5 +83,6 @@ internal data class Option(@SaveField var key: String = "", @SaveField var label
 internal data class Suggestions(@SaveField var request: Long = 0, @SaveField var source: String = "", @SaveField var search: String = "", @SaveField var offset: Int = 0, @SaveField var total: Int = 0, @SaveField val values: ObjectArrayList<Option> = ObjectArrayList()) : ISyncAnnotated {
 	companion object {
 		const val SIZE = 6
+		const val BATCH = SIZE * 3
 	}
 }

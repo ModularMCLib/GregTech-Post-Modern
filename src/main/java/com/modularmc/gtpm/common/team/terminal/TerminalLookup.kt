@@ -119,6 +119,6 @@ internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, sour
 		}
 	}
 	if (source != Lookup.WORK) entries.sortWith(compareBy({ it.label.string }, { it.key }))
-	val offset = start.coerceIn(0, ((entries.size - 1) / Suggestions.SIZE) * Suggestions.SIZE)
-	return Suggestions(request, source.name, query, offset, entries.size, ObjectArrayList(entries.subList(offset, minOf(offset + Suggestions.SIZE, entries.size))))
+	val offset = start.coerceIn(0, (entries.size - Suggestions.BATCH).coerceAtLeast(0))
+	return Suggestions(request, source.name, query, offset, entries.size, ObjectArrayList(entries.subList(offset, minOf(offset + Suggestions.BATCH, entries.size))))
 }

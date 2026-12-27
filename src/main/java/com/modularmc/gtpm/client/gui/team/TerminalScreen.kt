@@ -254,34 +254,52 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		val back = returnToCurrent()
 		var term = ""
 		var requested = ""
-		fun request(start: Int) {
-			requested = term.take(64)
-			requestId++
-			if (shown == menu.version) menu.rpcToServer("find", menu.nonce, shown, requestId, source.name, requested, start)
-			dirty = true
+		var first = 0
+		fun fetch(start: Int) {
+			if (shown != menu.version) return
+			menu.rpcToServer("find", menu.nonce, shown, ++requestId, source.name, requested, start)
+		}
+		fun search() {
+			requested = term.trim().take(64)
+			first = 0
+			results = Suggestions()
+			fetch(0)
+			redraw()
 		}
 		open {
 			val panel = modal(title, 246, 200, back)
-			panel.field(9, 31, 184, term, SEARCH(), { term = it }) { request(0) }
-			panel.button(195, 31, 42, 16, SEARCH()) { request(0) }
-			(val responseId = request, val kind = source, val search, val offset, val total, val values) = results
-			if (responseId != requestId || kind != source.name || search != requested) {
-				panel.label(10, 52, 226, 16, LOADING())
-			} else {
-				if (total == 0) panel.label(10, 52, 226, 16, EMPTY())
-				values.forEachIndexed { i, option ->
-					(val label, val enabled) = option
-					val row = panel.lineButton(9, 51 + i * 19, 228, 19, false) {
-						if (enabled) {
-							back()
-							select(option)
-						}
+			panel.field(9, 31, 184, term, SEARCH(), { term = it }, ::search).setId("team_lookup_search")
+			panel.button(195, 31, 42, 16, SEARCH(), click = ::search).setId("team_lookup_submit")
+			(val responseId = request, val kind = source, val query = search, val offset, val total, val values) = results
+			when {
+				kind != source.name || query != requested -> panel.label(10, 52, 226, 16, LOADING())
+
+				total == 0 -> panel.label(10, 52, 226, 16, EMPTY())
+
+				else -> {
+					val visible = Suggestions.SIZE
+					first = first.coerceIn(offset, offset + (values.size - visible).coerceAtLeast(0))
+					val range = if (total > visible) panel.label(104, 172, 133, 17, scrollRange(first, visible, total), Ink.muted, 7, Horizontal.RIGHT) else null
+					val list = panel.scrollRows("team_candidates", 9, 51, 228, 19, visible, values.size, first - offset) { row ->
+						first = offset + row
+						range?.setText(scrollRange(first, visible, total))
+						val nearStart = row <= 2 && offset > 0
+						val nearEnd = row + visible + 2 >= values.size && offset + values.size < total
+						if (responseId == requestId && (nearStart || nearEnd)) fetch((first - visible).coerceAtLeast(0))
 					}
-					row.setId("team_result_$i")
-					row.setActive(enabled)
-					row.label(5, 1, 216, 16, label, if (enabled) Ink.text else Ink.muted)
+					values.forEachIndexed { i, option ->
+						(val label, val enabled) = option
+						val row = list.lineButton(0, i * 19, 228, 19, false) {
+							if (enabled) {
+								back()
+								select(option)
+							}
+						}
+						row.setId("team_result_${offset + i}")
+						row.setActive(enabled)
+						row.label(5, 1, 216, 16, label, if (enabled) Ink.text else Ink.muted)
+					}
 				}
-				panel.pager(108, 172, 129, offset, total, Suggestions.SIZE, ::request)
 			}
 			if (source == Lookup.VIEW) {
 				panel.button(9, 172, 94, 17, TerminalTab.label(TerminalTab.TEAMS)) {
@@ -291,8 +309,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			}
 		}
 		lookup = source
-		results = Suggestions()
-		request(0)
+		search()
 	}
 }
 
