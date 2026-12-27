@@ -1,0 +1,291 @@
+package com.modularmc.gtpm.client.gui.team
+
+import com.modularmc.gtpm.api.gui.GuiTextures
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles
+import com.modularmc.gtpm.api.gui.texture.ColorRectTexture
+import com.modularmc.gtpm.common.team.terminal.*
+import com.modularmc.gtpm.common.team.terminal.TerminalText.*
+
+import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.player.Player
+
+import com.lowdragmc.lowdraglib2.gui.ui.UI
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import com.lowdragmc.lowdraglib2.math.Size
+import org.lwjgl.glfw.GLFW
+
+/** Local selection and forms belong to one open menu. Only versioned intents cross to the server. */
+internal class TerminalScreen(val menu: TeamTerminal, private val player: Player) {
+	private lateinit var root: UIElement
+	private var width = 411
+	private var height = 257
+	private var shown = -1L
+	private var dirty = true
+	private var lastTab = ""
+	private var selectedRow: Row? = null
+	private var sentAt = -1
+	private var requestId = 0L
+	private var modalBack: () -> Unit = ::dismiss
+	private var popup: (TerminalScreen.() -> Unit)? = null
+	private var lookup: Lookup? = null
+	private var results = Suggestions()
+	private var pageSearch = ""
+	private var palette = MachineUIStyles.palette()
+	internal val selectedIndex get() = menu.rows.indexOfFirst { it === selectedRow }.coerceAtLeast(0)
+	internal val selected get() = menu.rows.getOrNull(selectedIndex)
+
+	fun create(element: UIElement): UI {
+		root = element
+		root.setId("team_terminal")
+		root.addEventListener(UIEvents.TICK) { tick() }
+		root.addEventListener(UIEvents.KEY_DOWN, { event ->
+			if (event.keyCode == GLFW.GLFW_KEY_ESCAPE && popup != null) {
+				event.hasHandler = true
+				event.stopImmediatePropagation()
+				modalBack()
+			}
+		}, true)
+		return UI.of(
+			root,
+		) { available ->
+			width = (available.width - 6).coerceIn(310, 411)
+			height = (available.height - 6).coerceIn(228, 257)
+			dirty = true
+			Size.of(width, height)
+		}
+	}
+
+	private fun tick() {
+		if (shown != menu.version) {
+			val previous = selectedRow
+			selectedRow = if (lastTab == menu.tab && previous != null) {
+				menu.rows.firstOrNull { (val key, val label, val type) -> type == previous.type && key == previous.key && label == previous.label }
+			} else {
+				null
+			}
+			sentAt = -1
+			lastTab = menu.tab
+			shown = menu.version
+			selectedRow = selected
+			pageSearch = menu.query
+			dismiss()
+		}
+		if (sentAt >= 0 && player.tickCount - sentAt > 100) {
+			sentAt = -1
+			dirty = true
+		}
+		if (lookup != null && results != menu.suggestions && menu.suggestions.request == requestId) {
+			results = menu.suggestions
+			dirty = true
+		}
+		if (palette != MachineUIStyles.palette()) {
+			palette = MachineUIStyles.palette()
+			dirty = true
+		}
+		if (!dirty) return
+		dirty = false
+		draw()
+	}
+
+	fun navigate(event: String, argument: String = "") {
+		if (sentAt >= 0 || shown <= 0 || shown != menu.version) return
+		menu.rpcToServer("navigate", menu.nonce, shown, event, argument)
+		sentAt = player.tickCount
+		dirty = true
+	}
+
+	fun submit(action: String, row: Row?, input: String = "") {
+		if (sentAt >= 0 || shown <= 0 || shown != menu.version) return
+		if (row == null) {
+			navigate(action, input)
+		} else {
+			val index = menu.rows.indexOfFirst { it === row }
+			if (index < 0) return
+			menu.rpcToServer("applyRow", menu.nonce, shown, index, action, input)
+			sentAt = player.tickCount
+		}
+		dismiss()
+	}
+
+	fun select(row: Row) {
+		selectedRow = row
+		dirty = true
+	}
+
+	private fun draw() {
+		root.modularUI?.let { ui ->
+			ui.clearFocus()
+			ui.shouldCloseOnEsc(popup == null)
+		}
+		root.clearAllChildren()
+		val content = root.box(0, 0, width, height)
+		val frameWidth = width - TerminalRail.OVERHANG
+		val frame = content.box(TerminalRail.OVERHANG, 0, frameWidth, height, GuiTextures.BACKGROUND)
+		val inner = frameWidth - 16
+		if (shown <= 0) {
+			frame.label(8, 8, inner, 16, LOADING())
+			return
+		}
+		TerminalRail.attach(content, this)
+		with(frame) {
+			image(8, 8, 15, 15, GuiTextures.GREGTECH_LOGO)
+			if (inner >= 340) label(26, 7, 48, 17, TITLE(), size = 9)
+			val left = if (inner >= 340) 76 else 26
+			val span = (inner - left - 22) / 2
+			val name = if (menu.organization.isEmpty()) TerminalTab.label(TerminalTab.TEAMS) else Component.literal(menu.organization)
+			label(left, 7, 23, 17, VIEW(), Ink.muted)
+			button(left + 23, 7, span - 25, 17, name.copy().append(" ▾")) { browse() }.apply {
+				setId("team_view")
+				style.tooltips(name, Component.literal(menu.organizationCode))
+			}
+			label(left + span + 1, 7, 39, 17, IDENTITY(), Ink.muted)
+			button(left + span + 40, 7, span - 41, 17, menu.work.copy().append(" ▾")) {
+				pick(Lookup.WORK, IDENTITY()) { choice ->
+					if (choice.key == "personal") navigate("personal") else navigate("work", choice.key)
+				}
+			}.apply {
+				setId("team_work")
+				style.tooltips(PLACEMENT(menu.work))
+			}
+			val close = GTButtonElement(inner - 8, 7, 16, 17)
+			close.noText()
+			close.setIcon(GuiTextures.CLOSE_ICON.copy().setColor(Ink.text))
+			close.style.tooltips(CLOSE())
+			close.setOnClick { player.closeContainer() }
+			addChild(close)
+			fill(8, 27, inner, 1, Ink.line)
+			fill(8, height - 23, inner, 1, Ink.line)
+			val status = when {
+				sentAt >= 0 -> LOADING()
+				menu.status.string.isEmpty() -> SYNCED().copy().append("  │  ").append(PLACEMENT(menu.work))
+				else -> menu.status
+			}
+			fill(
+				9,
+				height - 15,
+				4,
+				4,
+				when {
+					sentAt >= 0 -> Ink.gold
+					menu.failed -> Ink.red
+					else -> Ink.green
+				},
+			)
+			label(17, height - 20, inner - 10, 13, status)
+			box(8, 31, inner, height - 58).drawPage(this@TerminalScreen, inner, height - 58)
+		}
+		if (popup != null || sentAt >= 0) content.setActive(false)
+		popup?.invoke(this)
+	}
+
+	fun search(parent: UIElement, x: Int, y: Int, w: Int) {
+		fun apply() = navigate("search", pageSearch.take(64))
+		parent.field(x, y, w - 32, pageSearch, SEARCH(), { pageSearch = it }, ::apply)
+		parent.button(x + w - 30, y, 30, 16, SEARCH(), click = ::apply)
+	}
+
+	fun redraw() {
+		dirty = true
+	}
+
+	fun returnToCurrent(): () -> Unit {
+		val previous = popup
+		return { if (previous == null) dismiss() else open(previous) }
+	}
+
+	fun dismiss() {
+		popup = null
+		modalBack = ::dismiss
+		lookup = null
+		results = Suggestions()
+		dirty = true
+	}
+
+	fun open(draw: TerminalScreen.() -> Unit) {
+		popup = draw
+		lookup = null
+		dirty = true
+	}
+
+	fun modal(title: Component, w: Int, h: Int, back: () -> Unit = ::dismiss): UIElement {
+		modalBack = back
+		val shade = root.box(0, 0, width, height, ColorRectTexture(0x88071017.toInt()))
+		shade.stopInteractionEventsPropagation()
+		shade.addEventListener(UIEvents.MOUSE_DOWN) { if (it.target === shade) back() }
+		val panel = shade.box((width - w) / 2, (height - h) / 2, w, h, GuiTextures.BACKGROUND)
+		panel.setFocusable(true)
+		panel.focus()
+		panel.label(9, 7, w - 36, 16, title, size = 9)
+		panel.button(w - 24, 7, 16, 16, Component.literal("×"), click = back).setId("team_close_dialog")
+		panel.fill(8, 26, w - 16, 1, Ink.line)
+		return panel
+	}
+
+	fun allPages() = open {
+		val panel = modal(MENU(), 268, 149)
+		TerminalTab.order.forEachIndexed { i, tab ->
+			val x = 8 + i % 3 * 85
+			val y = 31 + i / 3 * 27
+			panel.button(x, y, 82, 24, TerminalTab.label(tab), menu.tab == tab) {
+				navigate("tab", tab)
+				dismiss()
+			}
+		}
+	}
+
+	private fun browse() = pick(Lookup.VIEW, BROWSE()) { navigate("browse", it.key) }
+
+	fun pick(source: Lookup, title: Component, select: (Option) -> Unit) {
+		val back = returnToCurrent()
+		var term = ""
+		var requested = ""
+		fun request(start: Int) {
+			requested = term.take(64)
+			requestId++
+			if (shown == menu.version) menu.rpcToServer("find", menu.nonce, shown, requestId, source.name, requested, start)
+			dirty = true
+		}
+		open {
+			val panel = modal(title, 246, 200, back)
+			panel.field(9, 31, 184, term, SEARCH(), { term = it }) { request(0) }
+			panel.button(195, 31, 42, 16, SEARCH()) { request(0) }
+			(val responseId = request, val kind = source, val search, val offset, val total, val values) = results
+			if (responseId != requestId || kind != source.name || search != requested) {
+				panel.label(10, 52, 226, 16, LOADING())
+			} else {
+				if (total == 0) panel.label(10, 52, 226, 16, EMPTY())
+				values.forEachIndexed { i, option ->
+					(val label, val enabled) = option
+					val row = panel.lineButton(9, 51 + i * 19, 228, 19, false) {
+						if (enabled) {
+							back()
+							select(option)
+						}
+					}
+					row.setId("team_result_$i")
+					row.setActive(enabled)
+					row.label(5, 1, 216, 16, label, if (enabled) Ink.text else Ink.muted)
+				}
+				panel.pager(108, 172, 129, offset, total, Suggestions.SIZE, ::request)
+			}
+			if (source == Lookup.VIEW) {
+				panel.button(9, 172, 94, 17, TerminalTab.label(TerminalTab.TEAMS)) {
+					dismiss()
+					navigate("tab", TerminalTab.TEAMS)
+				}
+			}
+		}
+		lookup = source
+		results = Suggestions()
+		request(0)
+	}
+}
+
+internal fun UIElement.pager(x: Int, y: Int, width: Int, offset: Int, count: Int, size: Int, change: (Int) -> Unit) {
+	button(x, y, 18, 16, Component.literal("◀"), enabled = offset > 0) { change(offset - size) }
+	label(x + 19, y, width - 38, 16, PAGE(offset / size + 1, maxOf(1, Math.ceilDiv(count, size))), Ink.muted, 8, Horizontal.CENTER)
+	button(x + width - 18, y, 18, 16, Component.literal("▶"), enabled = offset + size < count) { change(offset + size) }
+}
