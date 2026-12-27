@@ -276,12 +276,15 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	private fun browse() = pick(Lookup.VIEW, BROWSE()) { navigate("browse", it.key) }
 
 	fun pick(source: Lookup, title: Component, select: (Option) -> Unit) {
+		if (sentAt >= 0 || shown != menu.version) return
 		val back = returnToCurrent()
 		var term = ""
 		var requested = ""
 		var first = 0
+		var requestedOffset = 0
 		fun fetch(start: Int) {
 			if (shown != menu.version) return
+			requestedOffset = start
 			menu.rpcToServer("find", menu.nonce, shown, ++requestId, source.name, requested, start)
 		}
 		fun search() {
@@ -303,14 +306,17 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 
 				else -> {
 					val visible = Suggestions.SIZE
+					if (responseId == requestId) requestedOffset = offset
 					first = first.coerceIn(offset, offset + (values.size - visible).coerceAtLeast(0))
 					val range = if (total > visible) panel.label(104, 172, 133, 17, scrollRange(first, visible, total), Ink.muted, 7, Horizontal.RIGHT) else null
 					val list = panel.scrollRows("team_candidates", 9, 51, 228, 19, visible, values.size, first - offset) { row ->
 						first = offset + row
 						range?.setText(scrollRange(first, visible, total))
-						val nearStart = row <= 2 && offset > 0
-						val nearEnd = row + visible + 2 >= values.size && offset + values.size < total
-						if (responseId == requestId && (nearStart || nearEnd)) fetch((first - visible).coerceAtLeast(0))
+						// A wheel reversal can supersede a prefetch before it arrives.
+						val end = requestedOffset + Suggestions.BATCH
+						val nearStart = requestedOffset > 0 && first <= requestedOffset + 2
+						val nearEnd = end < total && first + visible + 2 >= end
+						if (nearStart || nearEnd) fetch((first - visible).coerceIn(0, total - Suggestions.BATCH))
 					}
 					values.forEachIndexed { i, option ->
 						(val label, val enabled) = option

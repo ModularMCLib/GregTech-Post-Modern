@@ -155,7 +155,7 @@ internal fun UIElement.lineButton(x: Int, y: Int, w: Int, h: Int, selected: Bool
 internal fun scrollRange(first: Int, visible: Int, count: Int) = TerminalText.SCROLL(first + 1, minOf(count, first + visible), count)
 
 /** Only the body scrolls. The surrounding dialog owns its header, search and actions. */
-internal fun UIElement.scrollRows(id: String, x: Int, y: Int, width: Int, step: Int, visible: Int, count: Int, first: Int = 0, moved: (Int) -> Unit = {}): UIElement {
+internal fun UIElement.scrollRows(id: String, x: Int, y: Int, width: Int, step: Int, visible: Int, count: Int, first: Int, moved: (Int) -> Unit): UIElement {
 	val height = step * visible
 	if (count <= visible) return box(x, y, width, height)
 	val list = GTScrollerViewElement(x, y, width, height)
