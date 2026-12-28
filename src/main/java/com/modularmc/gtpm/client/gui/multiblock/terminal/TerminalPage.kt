@@ -5,7 +5,9 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate.setBounds
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
+import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
+import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
@@ -50,9 +52,12 @@ import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
+import com.lowdragmc.lowdraglib2.gui.ui.Style
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.math.Size
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -538,8 +543,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	],
 )
 internal class TerminalDefinitionPage private constructor(private val state: TerminalBehavior) : UIElement() {
-	private val options = MultiblockOptions()
-	private val count = label(210, 7, 82, Component.empty()).setTextAlignHorizontal(Horizontal.RIGHT).setFontSize(8f)
+	private val results = GTScrollerViewElement(INSET, LIST_TOP, LIST_WIDTH, LIST_HEIGHT)
+	private val count = label(INSET + LIST_WIDTH - 82, INSET, 82, Component.empty()).setTextAlignHorizontal(Horizontal.RIGHT).setFontSize(8f)
 	private val rows = ObjectArrayList<Pair<MultiblockMachineDefinition, GTButtonElement>>()
 	private val tooltips = Reference2ObjectOpenHashMap<MultiblockMachineDefinition, String>()
 	private val tags = Reference2ObjectOpenHashMap<MultiblockMachineDefinition, String>()
@@ -559,23 +564,23 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 			Variant("search_empty", "No matching controllers.", [Translation(MinecraftLocale.ZH_CN, "没有匹配的主机。")]),
 		],
 	)
-	private val search = GTTextFieldElement(6, 21, 268, ROW).setAnyString().useMachineInset()
+	private val search = GTTextFieldElement(INSET, SEARCH_TOP, COLUMN_WIDTH, ROW).setAnyString().useMachineInset()
 
 	init {
 		layout.width(MultiblockLayout.WIDTH.toFloat()).height(MultiblockLayout.HEIGHT.toFloat())
 		style.backgroundTexture(GuiTextures.BACKGROUND)
-		val title = label(8, 7, 196, terminal("choose_definition"))
+		val title = label(INSET, INSET, 196, terminal("choose_definition"))
 		val hint = terminal("choose_definition_hint")
 		search.layout.paddingHorizontal(5f).paddingTop(3f)
 		search.textFieldStyle { it.fontSize(8f).placeholder(hint) }
 		search.style.tooltips(hint, terminal("search_help"))
-		val clear = action(278, 21, ROW, terminal("search_clear")) {
+		val clear = action(INSET + COLUMN_WIDTH + GAP, SEARCH_TOP, ROW, terminal("search_clear")) {
 			search.setText("", true)
 			search.focus()
 		}
 		icon(clear, GuiTextures.CLOSE_ICON).style.tooltips(terminal("search_clear"))
-		addChildren(title, count, search, clear, options)
-		options.startRows(288)
+		styleResults(clear)
+		addChildren(title, count, search, clear, results)
 		GTRegistries.MACHINES.stream().forEach { machine ->
 			if (machine is MultiblockMachineDefinition) rows.add(machine to row(machine))
 		}
@@ -584,15 +589,39 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 		search.setTextResponder(::filter)
 	}
 
+	private fun styleResults(clear: GTButtonElement) {
+		results.scrollerStyle {
+			it.mode(ScrollerMode.VERTICAL).verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
+				.minScrollPixel(ROW_STEP.toFloat()).maxScrollPixel(ROW_STEP.toFloat())
+		}
+		results.viewPort.layout.paddingAll(0f)
+		results.viewPort.style.backgroundTexture(IGuiTexture.EMPTY)
+		results.viewContainer.layout.width(COLUMN_WIDTH.toFloat())
+		results.verticalScroller { bar ->
+			bar.layout.width(ROW.toFloat()).marginLeft(GAP.toFloat()).flexShrink(0f).gapRow(0f)
+			bar.headButton.setDisplay(false)
+			bar.tailButton.setDisplay(false)
+			bar.scrollContainer.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
+			val face = clear.buttonStyle
+			bar.scrollBar.buttonStyle { it.baseTexture(face.baseTexture()).hoverTexture(face.hoverTexture()).pressedTexture(face.pressedTexture()) }
+			bar.scrollBar.layout.paddingAll(0f)
+			repeat(2) { index ->
+				val groove = GTImageElement(GAP, 0, ROW - 2 * GAP, 2, GuiTextures.BACKGROUND_INVERSE)
+				groove.layout.topPercent(50f).marginTop((3 * index - 4).toFloat())
+				groove.setAllowHitTest(false)
+				bar.scrollBar.addChild(groove)
+			}
+		}
+	}
+
 	private fun row(machine: MultiblockMachineDefinition): GTButtonElement {
 		val block = machine.block
 		val stack = block.asItem().defaultInstance
-		val width = options.rowWidth()
-		val button = action(0, 0, width, block.name) { state.rpcToServer("selectDefinition", machine.id) }
+		val button = action(0, 0, COLUMN_WIDTH, block.name) { state.rpcToServer("selectDefinition", machine.id) }
 		button.layout.paddingLeft(STEP.toFloat()).paddingRight(74f)
 		button.textStyle { it.textAlignHorizontal(Horizontal.LEFT) }
 		val item = GTImageElement(2, 1, ROW - 2, ROW - 2, ItemStackTexture(stack))
-		val mod = label(width - 72, 3, 66, Component.literal("@${machine.id.namespace}")).setFontSize(8f).setTextAlignHorizontal(Horizontal.RIGHT)
+		val mod = label(COLUMN_WIDTH - 72, 3, 66, Component.literal("@${machine.id.namespace}")).setFontSize(8f).setTextAlignHorizontal(Horizontal.RIGHT)
 		item.setAllowHitTest(false)
 		mod.setAllowHitTest(false)
 		button.addChildren(item, mod)
@@ -602,18 +631,26 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 
 	private fun filter(query: String) {
 		val filter = controllers.filter(query)
-		options.begin(288)
+		results.clearAllScrollViewChildren()
 		var matches = 0
 		for ([entry, button] in rows) {
 			if (!filter.test(entry)) continue
-			button.layout.top(options.nextRow(ROW).toFloat())
-			options.addScrollViewChild(button)
+			button.layout.top((matches * ROW_STEP).toFloat())
+			results.addScrollViewChild(button)
 			matches++
 		}
-		if (matches == 0) options.caption(terminal(if (rows.isEmpty) "no_definitions" else "search_empty"))
+		if (matches == 0) {
+			val message = terminal(if (rows.isEmpty) "no_definitions" else "search_empty")
+			results.addScrollViewChild(label(0, 3, COLUMN_WIDTH, message).setFontSize(8f))
+		}
 		count.setValue(Component.literal("$matches / ${rows.size}"))
-		options.finish(6, 41, 153)
-		options.verticalScroller.normalizedValue = 0f
+		val height = ROW + (matches - 1).coerceAtLeast(0) * ROW_STEP
+		results.viewContainer.layout.height(height.toFloat())
+		// LDLib uses this ratio for both thumb height and travel. A layout minimum alone overshoots the track.
+		Style.importantPipeline(results.verticalScroller.scrollerStyle) {
+			it.scrollBarSize(100f * maxOf(ROW.toFloat() / LIST_HEIGHT, LIST_HEIGHT.toFloat() / height))
+		}
+		results.verticalScroller.normalizedValue = 0f
 	}
 
 	private fun MultiblockMachineDefinition.tooltip() = tooltips.getOrPut(this) {
@@ -631,6 +668,14 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 	}
 
 	companion object {
+		private const val INSET = 8
+		private const val LIST_WIDTH = MultiblockLayout.WIDTH - 2 * INSET
+		private const val COLUMN_WIDTH = LIST_WIDTH - GAP - ROW
+		private const val ROW_STEP = ROW + 3
+		private const val LIST_HEIGHT = 7 * ROW_STEP + ROW
+		private const val LIST_TOP = MultiblockLayout.HEIGHT - INSET - LIST_HEIGHT
+		private const val SEARCH_TOP = LIST_TOP - STEP
+
 		fun create(state: TerminalBehavior): UI = UI.of(TerminalDefinitionPage(state))
 	}
 }
