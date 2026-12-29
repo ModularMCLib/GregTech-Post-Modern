@@ -10,13 +10,13 @@ import net.minecraft.network.chat.Component
 import java.util.UUID
 
 internal fun TeamDirectory.assetPage(actor: UUID, team: TeamRecord, archive: Boolean): Page? {
-	if (!can(actor, team, "asset/view") && !data.archiveViewer(team, actor)) return null
+	val all = canViewAsset(actor, team)
 	val leader = team.leader.orElse(null) == actor
 	val archived = team.status == TeamStatus.ARCHIVED
 	val rows: List<Row> = buildList {
-		for ([key, asset] in data.assets) {
-			(val instanceId, val owner, val displayName, val status) = asset
-			if (owner != OwnerRef.Team(team.id)) continue
+		for (asset in visibleAssets(actor, team)) {
+			(val instanceId, val displayName, val status) = asset
+			val key = asset.key
 			val row = Row(
 				instanceId,
 				Component.translatable(displayName),
@@ -39,6 +39,7 @@ internal fun TeamDirectory.assetPage(actor: UUID, team: TeamRecord, archive: Boo
 			if (status == "FROZEN" || status == "HELD") row.actions.add("dispose")
 			add(row)
 		}
+		if (!all && isEmpty()) return null
 		sortBy { it.code }
 		if (archive && !archived && leader && isNotEmpty()) {
 			val summary = Row(team.id.value.toString(), actionLabel("plan"), subtitle = RecordLabel.MACHINES(size))
@@ -60,7 +61,7 @@ internal fun TeamDirectory.assetPage(actor: UUID, team: TeamRecord, archive: Boo
 				GTPM.LOGGER.error("Asset provider {} failed for team {}", key, team.id, error)
 			}
 		}
-		if (archived && archive) {
+		if (archived && archive && all) {
 			for ([job, owner] in data.archiveJobs) {
 				if (owner == team.id) add(Row(job.toString(), Component.literal(data.jobProviders.getValue(job).toString()), subtitle = valueLabel(data.jobPolicies.getValue(job)), state = Component.literal(data.jobResults[job].orEmpty())))
 			}

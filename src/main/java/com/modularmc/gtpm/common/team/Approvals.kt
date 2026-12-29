@@ -96,9 +96,9 @@ internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord): Boolean = w
 	TeamStatus.ACTIVE -> roster.active(actor, team.id) != null && (team.memberKey(actor) in data.reviewers || can(actor, team, "approval/review"))
 }
 
-private fun TeamDirectory.canRequest(actor: UUID, team: TeamRecord, action: String): Boolean = when {
-	team.status == TeamStatus.ARCHIVED -> action in setOf("dispose", "offer") && data.archiveViewer(team, actor)
-	action == "dispose" -> can(actor, team, "asset/view")
+private fun TeamDirectory.canRequest(actor: UUID, team: TeamRecord, action: String, payload: String): Boolean = when {
+	team.status == TeamStatus.ARCHIVED -> action in setOf("dispose", "offer") && canViewSelection(actor, team, payload)
+	action == "dispose" -> canViewSelection(actor, team, payload)
 	else -> team.leader.orElse(null) == actor
 }
 
@@ -110,7 +110,7 @@ internal fun TeamDirectory.soloLeader(actor: UUID, team: TeamRecord) = team.lead
 internal fun Rule.direct(leader: Boolean, solo: Boolean) = leader && (this == Rule.ALLOW || (solo && this == Rule.INHERIT))
 
 internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String, payload: String, key: UUID): TeamResult<*> {
-	if (!canRequest(actor, team, action)) return failure(ACCESS_DENIED)
+	if (!canRequest(actor, team, action, payload)) return failure(ACCESS_DENIED)
 	val type = GTPM.id(action)
 	val identity = "${team.id.asString()}|$actor|$type|$payload"
 	data.completed[key]?.let { return if (it == identity) TeamResult.Success(key, team.revision) else failure(CONFLICT) }
@@ -167,7 +167,7 @@ private fun TeamDirectory.executeDecision(row: ApprovalRequestRecord): TeamResul
 	val voters = data.votes[key].orEmpty()
 	val result = when {
 		row.status != ApprovalStatus.APPROVED || data.execution[key] != Execution.WAITING -> return failure(CONFLICT)
-		!canRequest(row.requesterId, team, row.requestType.path) -> failure(ACCESS_DENIED)
+		!canRequest(row.requesterId, team, row.requestType.path, row.payload) -> failure(ACCESS_DENIED)
 		row.expectedRevision != team.revision || data.policyAtRequest[key] != ancestry(team.id).joinToString { "${it.value}@${data.teams[it]?.revision}" } -> failure(STALE_REVISION)
 		row.requestType.path in assetActions && data.requestedAssets[key] != assetVersions(team, row.requestType.path, row.payload) -> failure(STALE_REVISION)
 		row.createdAt + 7 * 86400000L <= now() || rule(team.id, row.requestType) == Rule.DENY -> failure(ACCESS_DENIED)

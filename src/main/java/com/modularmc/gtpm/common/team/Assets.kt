@@ -85,7 +85,7 @@ object MachineAssets {
 		if (asset.status == "PUBLIC" && action in publicActions) return true
 		if (asset.status == "FROZEN") return false
 		if (team.status == TeamStatus.ARCHIVED) {
-			if (asset.status == "HELD" && action == MachineAction.VIEW) return directory.data.archiveViewer(team, actor)
+			if (asset.status == "HELD" && action == MachineAction.VIEW) return directory.canViewAsset(actor, team, asset.instanceId)
 			if (action !in resourceActions) return false
 			val access = "${team.memberKey(actor)}|${action.name}"
 			return directory.data.archiveAllows(access) || directory.data.archiveAllows("$access|${asset.instanceId}")
@@ -111,6 +111,25 @@ object MachineAssets {
 
 internal fun TeamSavedData.archiveViewer(team: TeamRecord, actor: UUID) = archiveAllows(team.memberKey(actor))
 
+internal fun TeamSavedData.hasArchivedAssets(team: TeamRecord, actor: UUID): Boolean {
+	if (archiveViewer(team, actor)) return true
+	val prefix = "${team.memberKey(actor)}|asset|"
+	return archiveAccess.keys.any { key ->
+		key.startsWith(prefix) && archiveAllows(key) && assets["$machines|${key.removePrefix(prefix)}"]?.owner == OwnerRef.Team(team.id)
+	}
+}
+
+internal fun TeamDirectory.canViewAsset(actor: UUID, team: TeamRecord, instance: String = "") = when (team.status) {
+	TeamStatus.ACTIVE -> can(actor, team, "asset/view", instance)
+	TeamStatus.ARCHIVED -> data.archiveViewer(team, actor) || (instance.isNotEmpty() && data.archiveAllows("${team.memberKey(actor)}|asset|$instance"))
+}
+
+internal fun TeamDirectory.visibleAssets(actor: UUID, team: TeamRecord): Sequence<AssetSummary> {
+	val all = canViewAsset(actor, team)
+	val owner = OwnerRef.Team(team.id)
+	return data.assets.values.asSequence().filter { it.owner == owner && (all || canViewAsset(actor, team, it.instanceId)) }
+}
+
 internal fun TeamSavedData.archiveReviewer(team: TeamRecord, actor: UUID) = archiveAllows("${team.memberKey(actor)}|review")
 
 private fun TeamSavedData.archiveAllows(key: String) = (archiveAccess[key] ?: 0L) > now()
@@ -129,7 +148,11 @@ private fun TeamDirectory.retainAccess(team: TeamRecord, actor: UUID) = with(dat
 			if (name != "*" && !scoped) return
 			val instance = if (name == "*") "" else name
 			if (!permitted(actor, team, id, instance, time)) return
-			val access = if (instance.isEmpty()) key else "$key|$instance"
+			val access = when {
+				instance.isEmpty() -> key
+				permission == "asset/view" -> "$key|asset|$instance"
+				else -> "$key|$instance"
+			}
 			archiveAccess.merge(access, if (expiresAt == 0L) Long.MAX_VALUE else expiresAt, ::maxOf)
 		}
 		for (grant in grants.values) {
@@ -139,7 +162,7 @@ private fun TeamDirectory.retainAccess(team: TeamRecord, actor: UUID) = with(dat
 			if (link.playerId == actor && link.teamId == team.id && link.isEffective(time) && id in roles[link.role]?.permissions.orEmpty()) scope(link.scope, link.expiresAt)
 		}
 	}
-	snapshot("asset/view", member)
+	snapshot("asset/view", member, true)
 	if (canReview(actor, team)) {
 		if (member in reviewers) archiveAccess["$member|review"] = Long.MAX_VALUE else snapshot("approval/review", "$member|review")
 	}
@@ -180,6 +203,13 @@ private fun TeamDirectory.selectAssets(team: TeamRecord, selector: String): List
 	}.also { if (selector != "*" && ':' !in selector && it.size != ids.size) return emptyList() }
 }
 
+/** Resolve the whole selector before authorizing it. A mixed batch must never be partially applied. */
+internal fun TeamDirectory.canViewSelection(actor: UUID, team: TeamRecord, input: String): Boolean {
+	if (canViewAsset(actor, team)) return true
+	val selected = selectAssets(team, input.substringBefore(' '))
+	return selected.isNotEmpty() && selected.all { canViewAsset(actor, team, it.instanceId) }
+}
+
 internal fun TeamDirectory.assetVersions(team: TeamRecord, action: String, input: String): Object2ObjectOpenHashMap<String, Long> {
 	val selector = if (action == "archive") "*" else input.substringBefore(' ')
 	return selectAssets(team, selector).associateTo(Object2ObjectOpenHashMap()) { it.key to it.revision }
@@ -214,14 +244,12 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 		data.archivedSolo.remove(id)
 		return changed(actor, team.copy(status = TeamStatus.ACTIVE), "team/recover", team.name)
 	}
-	if (archived) {
-		if (!data.archiveViewer(team, actor) || action !in setOf("dispose", "offer")) return failure(ACCESS_DENIED)
-	} else if (!leader && !(action == "dispose" && can(actor, team, "asset/view"))) {
-		return failure(ACCESS_DENIED)
-	}
+	if (archived && action !in setOf("dispose", "offer")) return failure(ACCESS_DENIED)
+	if (!archived && !leader && action != "dispose") return failure(ACCESS_DENIED)
 	if (action == "archive") return archive(actor, team)
 	val selected = selectAssets(team, args[0])
 	if (selected.isEmpty() || selected.any { it.provider != machines }) return failure(INVALID_ARGUMENT)
+	if ((archived || !leader) && selected.any { !canViewAsset(actor, team, it.instanceId) }) return failure(ACCESS_DENIED)
 	val option = args.getOrNull(1) ?: return failure(INVALID_ARGUMENT)
 	when (action) {
 		"port" -> return configurePorts(actor, team, selected, args)

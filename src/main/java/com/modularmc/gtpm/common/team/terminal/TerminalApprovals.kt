@@ -59,7 +59,7 @@ internal fun TeamDirectory.requestDetails(actor: UUID, team: TeamRecord, row: Ro
 		"offer", "dispose" -> args.first()
 		else -> null
 	}
-	val machine = if (scope != null && (can(actor, team, "asset/view") || archiveViewer(team, actor))) assets["$machines|$scope"]?.takeIf { it.owner == OwnerRef.Team(team.id) } else null
+	val machine = if (scope != null && canViewAsset(actor, team, scope)) assets["$machines|$scope"]?.takeIf { it.owner == OwnerRef.Team(team.id) } else null
 	if (machine != null) {
 		progress.device = machine.displayName
 		progress.location = machineLocation(machine.key)

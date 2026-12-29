@@ -55,6 +55,8 @@ private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: Minecr
 	val member = roster.active(actor, id)
 	val archived = team.status == TeamStatus.ARCHIVED
 	val leader = team.leader.orElse(null) == actor
+	val assetCount = visibleAssets(actor, team).count()
+	val showAssets = assetCount > 0 || canViewAsset(actor, team)
 	val summary = Row(
 		id.value.toString(),
 		Component.literal(team.name),
@@ -71,7 +73,7 @@ private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: Minecr
 			val viewer = server.playerList.getPlayer(actor)
 			val online = if (viewer == null) 0 else members.count { (val playerId) -> server.playerList.getPlayer(playerId)?.isInvisibleTo(viewer) == false }
 			add(RecordLabel.SUMMARY(online, members.size))
-			if (can(actor, team, "asset/view")) add(RecordLabel.MACHINES(data.assets.values.count { it.owner == OwnerRef.Team(id) }))
+			if (showAssets) add(RecordLabel.MACHINES(assetCount))
 			add(RecordLabel.CREATED_AT(timeLabel(team.createdAt)))
 			team.leader.orElse(null)?.let { add(RecordLabel.LEADER(server.playerName(it))) }
 		}
@@ -102,9 +104,9 @@ private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: Minecr
 			add(Row(TerminalTab.APPROVAL, TerminalTab.label(TerminalTab.APPROVAL), type = RowType.LINK, state = RecordLabel.PENDING(count)))
 		}
 		if (member != null) add(Row(TerminalTab.PEOPLE, TerminalTab.label(TerminalTab.PEOPLE), type = RowType.LINK, state = valueLabel(member.kind)))
-		if (can(actor, team, "asset/view") || data.archiveViewer(team, actor)) {
+		if (showAssets) {
 			val target = if (archived) TerminalTab.ARCHIVE else TerminalTab.ASSETS
-			add(Row(target, TerminalTab.label(target), type = RowType.LINK, subtitle = RecordLabel.MACHINES(data.assets.values.count { it.owner == OwnerRef.Team(id) })))
+			add(Row(target, TerminalTab.label(target), type = RowType.LINK, subtitle = RecordLabel.MACHINES(assetCount)))
 		}
 	}
 	return Page(rows, actions)

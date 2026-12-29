@@ -99,10 +99,10 @@ internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, sour
 			}
 		}
 
-		Lookup.ASSET -> if (team != null && (can(actor, team, "asset/view") || data.archiveViewer(team, actor))) {
-			for ([key, asset] in data.assets) {
-				(val owner, val instanceId, val displayName) = asset
-				if (owner == OwnerRef.Team(team.id)) suggest(instanceId, TeamText.ITEM(data.number("EQ", key), Component.translatable(displayName)))
+		Lookup.ASSET -> if (team != null) {
+			for (asset in visibleAssets(actor, team)) {
+				(val instanceId, val displayName) = asset
+				suggest(instanceId, TeamText.ITEM(data.number("EQ", asset.key), Component.translatable(displayName)))
 			}
 		}
 

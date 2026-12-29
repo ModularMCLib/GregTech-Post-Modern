@@ -82,10 +82,12 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 			),
 		)
 	}
-	if (action == "assets" && (can(actor, team, "asset/view") || data.archiveViewer(team, actor))) {
+	if (action == "assets") {
+		val assets = visibleAssets(actor, team)
+		if (!canViewAsset(actor, team) && assets.none()) return failure(ACCESS_DENIED)
 		val page = input.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
 		return show(
-			data.assets.values.asSequence().filter { it.owner == OwnerRef.Team(id) }.drop(page * 32).take(32)
+			assets.drop(page * 32).take(32)
 				.map { (val instanceId, val status, val displayName) -> TeamText.ASSET(instanceId, valueLabel(status), Component.translatable(displayName)) }.toList(),
 		)
 	}
