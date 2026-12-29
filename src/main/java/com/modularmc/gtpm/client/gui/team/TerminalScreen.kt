@@ -217,11 +217,6 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			addChild(close)
 			fill(8, 27, inner, 1, Ink.line)
 			fill(8, height - 23, inner, 1, Ink.line)
-			val status = when {
-				waiting -> LOADING()
-				menu.status.string.isEmpty() -> SYNCED().copy().append("  │  ").append(PLACEMENT(menu.work))
-				else -> menu.status
-			}
 			fill(
 				9,
 				height - 15,
@@ -233,7 +228,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 					else -> Ink.green
 				},
 			)
-			label(17, height - 20, inner - 10, 13, status)
+			if (!waiting) label(17, height - 20, inner - 25, 13, if (menu.status.string.isEmpty()) SYNCED() else menu.status)
 			box(8, 31, inner, height - 58).drawPage(this@TerminalScreen, inner, height - 58)
 		}
 		if (popup != null || waiting) content.setActive(false)

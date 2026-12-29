@@ -115,6 +115,10 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		offset = 0
 		filter = ""
 		searchId = 0L
+		clearStatus()
+	}
+
+	private fun clearStatus() {
 		status = Component.empty()
 		failed = false
 	}
@@ -264,6 +268,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			if (index <= previous || index >= total) return
 			previous = index
 		}
+		clearStatus()
 		searchId = request
 		indices = positions
 		offset = first
@@ -284,6 +289,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 			"filter" -> {
 				if (argument.length > 64) return
+				clearStatus()
 				filter = argument
 				searchId = 0L
 				offset = 0
@@ -292,6 +298,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			"scroll" -> {
 				val first = argument.toIntOrNull() ?: return
 				if (first !in 0..lastOffset(total) || first % columns != 0) return
+				clearStatus()
 				searchId = 0L
 				offset = first
 			}
