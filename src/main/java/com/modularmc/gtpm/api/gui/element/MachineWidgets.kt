@@ -164,13 +164,14 @@ internal fun UIElement.lineButton(x: Int, y: Int, w: Int, h: Int, selected: Bool
 }
 
 /** Scroll a fixed-height row at a time, without placing a scrollbar over the content. */
-internal fun GTScrollerViewElement.scrollByRow(step: Int) {
+@JvmOverloads
+internal fun GTScrollerViewElement.scrollByRow(step: Int, mode: ScrollerMode = ScrollerMode.VERTICAL, background: IGuiTexture = IGuiTexture.EMPTY) {
 	scrollerStyle {
-		it.mode(ScrollerMode.VERTICAL).verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
+		it.mode(mode).verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
 			.scrollerViewStyle(0f).minScrollPixel(step.toFloat()).maxScrollPixel(step.toFloat())
 	}
-	viewPort.layout.paddingAll(0f)
-	viewPort.style.backgroundTexture(IGuiTexture.EMPTY)
+	viewPort.layout.paddingAll(if (background === IGuiTexture.EMPTY) 0f else 1f)
+	viewPort.style.backgroundTexture(background)
 	viewPort.addEventListener(UIEvents.MOUSE_WHEEL) { it.hasHandler = true }
 }
 

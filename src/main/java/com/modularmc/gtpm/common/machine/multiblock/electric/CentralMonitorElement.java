@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.gui.element.GTDynamicItemSlotSessionElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
+import com.modularmc.gtpm.api.gui.element.MachineWidgets;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
@@ -45,7 +46,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -144,6 +144,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     static final int PAGE_HEIGHT = 210;
 
     private static final int COMPONENT_SIZE = 18;
+    private static final int GROUP_ROW_HEIGHT = 20;
     private static final int COMPONENT_VIEW_X = 86;
     private static final int COMPONENT_VIEW_Y = 8;
     private static final int COMPONENT_VIEW_WIDTH = PAGE_WIDTH - COMPONENT_VIEW_X - 8;
@@ -228,23 +229,14 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                 .setMaxWidthLimit(COMPONENT_VIEW_WIDTH - 8)
                 .clickHandler(machine::handleDisplayClick);
         groupList = new GTScrollerViewElement(6, 28, 74, 176);
-        groupList.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(0)));
-        groupList.scrollerStyle(style -> style
-                .mode(ScrollerMode.VERTICAL)
-                .verticalScrollDisplay(ScrollDisplay.AUTO)
-                .horizontalScrollDisplay(ScrollDisplay.NEVER));
+        MachineWidgets.scrollByRow(groupList, GROUP_ROW_HEIGHT, ScrollerMode.VERTICAL, GuiTextures.BACKGROUND_INVERSE);
         componentView = new GTScrollerViewElement(COMPONENT_VIEW_X, COMPONENT_VIEW_Y, COMPONENT_VIEW_WIDTH,
                 COMPONENT_VIEW_HEIGHT);
-        componentView.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(0)));
-        componentView.scrollerStyle(style -> style
-                .mode(ScrollerMode.BOTH)
-                .verticalScrollDisplay(ScrollDisplay.AUTO)
-                .horizontalScrollDisplay(ScrollDisplay.AUTO));
+        MachineWidgets.scrollByRow(componentView, COMPONENT_SIZE, ScrollerMode.BOTH, GuiTextures.BACKGROUND_INVERSE);
         bindingHost = UITemplate.setBounds(new UIElement(), 88, 34, 108, 58);
         moduleConfigurationHost = UITemplate.setBounds(new UIElement(), 86, 98, 248, 106);
         groupTitle = new GTLabelElement(112, 10, 216, 12, Component.empty());
-        groupTitle.textStyle(style -> style
-                .textColor(0x404040)
+        groupTitle.usePaletteTextColor().textStyle(style -> style
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
@@ -257,7 +249,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                 "gtpm.central_monitor.gui.set_target", this::applySelectedTarget);
         dataSlotInput = new GTIntInputElement(174, 184, 78, 18, () -> dataSlot, value -> dataSlot = value)
                 .setMin(1)
-                .setMax(dataSlotCount);
+                .setMax(dataSlotCount).useMachineInset();
         dataSlotInput.style(style -> style.tooltips(
                 Component.translatable("gtpm.central_monitor.gui.data_slot")));
 
@@ -461,7 +453,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                 });
         button.setText(Component.translatable(translationKey));
         button.textStyle(style -> style
-                .textColor(0x404040)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.CENTER)
                 .textAlignVertical(Vertical.CENTER));
@@ -619,6 +610,9 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private void rebuildComponentControls() {
         componentView.clearAllScrollViewChildren();
         componentControls.clear();
+        componentView.viewContainer.getLayout()
+                .width((machine.getLeftDist() + machine.getRightDist() + 1) * COMPONENT_SIZE)
+                .height((machine.getDownDist() + machine.getUpDist() + 1) * COMPONENT_SIZE).flexShrink(0);
         for (int row = 0; row <= machine.getDownDist() + machine.getUpDist(); row++) {
             for (int column = 0; column <= machine.getLeftDist() + machine.getRightDist(); column++) {
                 IMonitorComponent component = machine.getComponent(row, column);
@@ -654,10 +648,11 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private void rebuildGroupControls() {
         groupList.clearAllScrollViewChildren();
         groupGearControls.clear();
+        groupList.viewContainer.getLayout().height(machine.getMonitorGroups().size() * GROUP_ROW_HEIGHT).flexShrink(0);
         int y = 0;
         for (MonitorGroup group : machine.getMonitorGroups()) {
             UUID identity = group.getIdentity();
-            GTButtonElement label = new GTButtonElement(20, y, 52, 16, GuiTextures.VANILLA_BUTTON,
+            GTButtonElement label = new GTButtonElement(20, y, 52, 18, GuiTextures.BUTTON,
                     event -> {
                         if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                             toggleGroup(identity);
@@ -665,7 +660,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                     });
             label.setText(group.getName(), false);
             label.textStyle(style -> style
-                    .textColor(0x404040)
                     .textShadow(false)
                     .textAlignHorizontal(Horizontal.LEFT)
                     .textAlignVertical(Vertical.CENTER));
@@ -688,7 +682,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
             groupList.addScrollViewChild(label);
             groupList.addScrollViewChild(gear);
             groupGearControls.put(identity, gear);
-            y += 20;
+            y += GROUP_ROW_HEIGHT;
         }
     }
 
