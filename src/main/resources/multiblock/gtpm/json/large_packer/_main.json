@@ -1,0 +1,46 @@
+{
+	"where": {
+		"X": {
+			"concat": [
+				{
+					"limit": {
+						"of": {
+							"block": "gtpm:robust_machine_casing"
+						},
+						"min": 30
+					}
+				},
+				{
+					"part": [
+						{
+							"ability": "input_energy",
+							"min": 1,
+							"max": 2
+						},
+						"import_items",
+						"export_items",
+						{
+							"ability": "maintenance",
+							"count": 1
+						},
+						{
+							"ability": "parallel_hatch",
+							"max": 1
+						}
+					]
+				}
+			]
+		},
+		"A": "air"
+	},
+	"body": {
+		"slices": [
+			["XXX", "XXX", "XXX"],
+			["XXX", "XAX", "XXX"],
+			["XXX", "XAX", "XXX"],
+			["XXX", "XAX", "XXX"],
+			["XXX", "XAX", "XXX"],
+			["XXX", "X~X", "XXX"]
+		]
+	}
+}

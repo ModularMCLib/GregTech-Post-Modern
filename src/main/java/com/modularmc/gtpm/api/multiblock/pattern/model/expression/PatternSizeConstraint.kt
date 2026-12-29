@@ -19,5 +19,12 @@ data class PatternSizeConstraint(val left: PatternIntegerExpression, val compari
 		Comparison.GREATER_OR_EQUAL -> a >= b
 	}
 
-	enum class Comparison { EQUAL, NOT_EQUAL, LESS, LESS_OR_EQUAL, GREATER, GREATER_OR_EQUAL }
+	enum class Comparison(val symbol: String) {
+		EQUAL("=="),
+		NOT_EQUAL("!="),
+		LESS("<"),
+		LESS_OR_EQUAL("<="),
+		GREATER(">"),
+		GREATER_OR_EQUAL(">="),
+	}
 }

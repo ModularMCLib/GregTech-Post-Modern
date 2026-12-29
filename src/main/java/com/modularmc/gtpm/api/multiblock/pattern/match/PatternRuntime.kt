@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.multiblock.error.StructureIssue
 import com.modularmc.gtpm.api.multiblock.pattern.constraint.PatternConstraintEvaluator
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell
-import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternRepeatDescriptor
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternConstraint
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.api.multiblock.pattern.preparation.PatternPreparation
@@ -77,7 +76,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 		val errors = ObjectArrayList<PatternDiagnostic>()
 		val facts = state.facts
 		val instanceCounts = Object2IntOpenHashMap<String>()
-		choices.forEach { (key, value) -> if (key.endsWith("#repeat")) instanceCounts[key.removeSuffix("#repeat")] = value.toInt() }
+		for ([key, value] in choices) if (key.endsWith("#repeat")) instanceCounts[key.removeSuffix("#repeat")] = value.toInt()
 		facts.set("pattern.choices", choices)
 		facts.set("pattern.instance_repetitions", instanceCounts)
 		facts.set("pattern.repetitions", repetitions.copyOf())
@@ -85,7 +84,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 			val failure = PatternDiagnostic(path, repeatPath, PatternCoordinate(depth, height, width), pos, if (state.world.isLoaded(pos)) state.world.getBlockState(pos) else null, expected, fact, difference)
 			errors.add(failure.copy(issue = explain(failure)))
 		}
-		if ((flipped && !definition.orientation.allowMirror) || (front.axis == Direction.Axis.Y && !definition.orientation.allowExtendedFacing)) {
+		if (!definition.orientation.accepts(front, flipped)) {
 			error("$", "", 0, 0, 0, center, "orientation", explain = { StructureIssue.condition(it, StructureIssue.text("orientation")) })
 		}
 		var previousDepth = 0
@@ -150,7 +149,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 				center.z + width * widthOffset.z + height * heightOffset.z + depth * depthOffset.z,
 			)
 			state.addPosCache(position)
-			val cached = reusable?.positions?.get(cellIndex)?.takeIf { predicate.hasPositionDependencies() && reusable.unchanged(it, changed) }
+			val cached = reusable?.positions?.get(cellIndex)?.takeIf { it.pos == position && predicate.hasPositionDependencies() && reusable.unchanged(it, changed) }
 			cellIndex++
 			if (!(if (cached == null) state.update(position, predicate) else state.updateCached(position, predicate, cached.block, cached.entity))) {
 				state.addPosCache(position)
@@ -227,25 +226,25 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 		for (constraint in definition.constraints) {
 			work.checkpoint()
 			if (constraint is PatternConstraint.Count) {
-				for (entry in PatternConstraintEvaluator.entries(constraint, facts).object2IntEntrySet()) {
+				val counts = PatternConstraintEvaluator.entries(constraint, facts)
+				for ((val scope = key, val count = intValue) in Object2IntMaps.fastIterator(counts)) {
 					work.checkpoint()
-					val count = entry.intValue
 					if (count !in constraint.minimum..constraint.maximum) {
 						var cell: PatternLayoutCell? = null
 						for (candidate in cells) {
 							work.checkpoint()
-							if (candidate.scopes.contains(entry.key)) {
+							if (scope in candidate.scopes) {
 								cell = candidate
 								break
 							}
 						}
-						val instance = layout.repeats.firstOrNull { entry.key == "repeat:${it.descriptor.id}@${it.path}" }
+						val instance = layout.repeats.firstOrNull { [path, descriptor] -> scope == "repeat:${descriptor.id}@$path" }
 						val depth = cell?.depth ?: instance?.depth ?: 0
 						val height = cell?.height ?: instance?.height ?: 0
 						val width = cell?.width ?: instance?.width ?: 0
 						val pos = center.offset(pattern.getActualRelativeOffset(width, height, depth, front, up, flipped))
 						error(
-							entry.key.substringAfter('@', "$/constraint:${entry.key}"), cell?.repeatPath ?: instance?.path ?: "", depth, height, width, pos, constraint.message, constraint.fact, if (count < constraint.minimum) constraint.minimum - count else constraint.maximum - count,
+							scope.substringAfter('@', "$/constraint:$scope"), cell?.repeatPath ?: instance?.path ?: "", depth, height, width, pos, constraint.message, constraint.fact, if (count < constraint.minimum) constraint.minimum - count else constraint.maximum - count,
 							explain = { StructureIssue.count(it, if (count < constraint.minimum) StructureIssue.Count.MINIMUM else StructureIssue.Count.MAXIMUM, Component.translatable(constraint.fact), if (count < constraint.minimum) constraint.minimum else constraint.maximum, count) },
 						)
 					}
@@ -265,6 +264,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 
 	fun search(state: MultiblockState, center: BlockPos, front: Direction, up: Direction, flipped: Boolean, save: Boolean): Boolean {
 		collection = PatternWorldCollection()
+		if (definition.measurements.isNotEmpty()) state.clean()
 		state.beginReadTracking()
 		try {
 			return PatternWork { search(this, state, center, front, up, flipped, save) }.finish()
@@ -323,31 +323,32 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 				selected = baseline
 				return false
 			}
-			val repeat = layout.repeats.firstOrNull { it.descriptor.parameter.isEmpty() && !selected.containsKey("${it.path}#repeat") }
+			val repeat = layout.repeats.firstOrNull { [path, descriptor] -> descriptor.parameter.isEmpty() && "$path#repeat" !in selected }
 			if (repeat != null) {
+				val [path, descriptor] = repeat
+				val key = "$path#repeat"
 				val baseline = selected
-				for (count in repeat.descriptor.minimum..repeat.descriptor.maximum) {
-					selected = baseline.with("${repeat.path}#repeat", count.toString())
+				for (count in descriptor.minimum..descriptor.maximum) {
+					selected = baseline.with(key, count.toString())
 					if (explore()) return true
 				}
 				selected = baseline
 				return false
 			}
-			val choice = layout.choices.firstOrNull { !selected.containsKey(it.path) }
-			if (choice == null) return match(work, state, center, front, up, flipped, save, repetitions, selected).matched.also { if (!it) failures.include(state) }
-			val branch = choice.descriptor
+			val [path, branch] = layout.choices.firstOrNull { it.path !in selected }
+				?: return match(work, state, center, front, up, flipped, save, repetitions, selected).matched.also { if (!it) failures.include(state) }
 			val baseline = selected
 			var solution: PatternSelections? = null
 			var solutionState: MultiblockState? = null
-			for (alternative in if (branch.priority.isEmpty()) branch.alternatives else branch.priority) {
-				selected = baseline.with(choice.path, alternative)
+			for (alternative in branch.priority.ifEmpty { branch.alternatives }) {
+				selected = baseline.with(path, alternative)
 				if (explore()) {
 					if (branch.priority.isNotEmpty()) return true
 					if (solution != null) {
-						val failure = PatternDiagnostic(choice.path, "", PatternCoordinate(0, 0, 0), center, null, "unique choice branch", "", 1)
+						val failure = PatternDiagnostic(path, "", PatternCoordinate(0, 0, 0), center, null, "unique choice branch", "", 1)
 						val error = failure.copy(issue = StructureIssue.condition(failure, Component.translatable("gtpm.multiblock.pattern.error.ambiguous_choice")))
 						lastResult = PatternMatchResult(false, state.facts, ObjectLists.singleton(error), state.matchResult.matchedPositions)
-						state.setMatchResult(lastResult)
+						state.matchResult = lastResult
 						state.setError(PatternStringError("gtpm.multiblock.pattern.error.ambiguous_choice"))
 						failures.include(state)
 						return false
@@ -362,13 +363,12 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 			lastResult = state.matchResult
 			return true
 		}
-		val parameters = ObjectArrayList<PatternRepeatDescriptor>()
-		for (descriptor in descriptors) if (descriptor.parameter.isNotEmpty()) parameters.add(descriptor)
+		val parameters = descriptors.filterTo(ObjectArrayList(descriptors.size)) { it.parameter.isNotEmpty() }
 		suspend fun dimensions(index: Int): Boolean {
 			if (index == parameters.size) return explore()
-			val parameter = parameters[index]
-			for (count in parameter.minimum..parameter.maximum) {
-				repetitions[parameter.index] = count
+			(val slot = index, val minimum, val maximum) = parameters[index]
+			for (count in minimum..maximum) {
+				repetitions[slot] = count
 				if (dimensions(index + 1)) return true
 			}
 			return false
@@ -376,10 +376,10 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 		val matched = dimensions(0)
 		if (matched) {
 			val resolved = BooleanArray(descriptors.size)
-			pattern.expandLayoutForMatch(work, repetitions, selected, measured).repeats.forEach { instance ->
-				val index = instance.descriptor.index
-				if (instance.descriptor.parameter.isEmpty() && !resolved[index]) {
-					repetitions[index] = selected.getValue("${instance.path}#repeat").toInt()
+			for ([path, descriptor] in pattern.expandLayoutForMatch(work, repetitions, selected, measured).repeats) {
+				(val index, val parameter) = descriptor
+				if (parameter.isEmpty() && !resolved[index]) {
+					repetitions[index] = selected.getValue("$path#repeat").toInt()
 					resolved[index] = true
 				}
 			}

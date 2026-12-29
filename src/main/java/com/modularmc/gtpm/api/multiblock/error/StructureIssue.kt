@@ -6,6 +6,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
@@ -14,6 +15,10 @@ import it.unimi.dsi.fastutil.objects.ObjectLists
 
 /** A rule-owned explanation captured on the world thread. Extensions may supply their own display lines. */
 class StructureIssue(val lines: ObjectList<Component>) : PatternError() {
+	/** Only an unmet rule minimum has candidates. Resolve them on demand on the world thread. */
+	internal var minimumCandidates: (() -> ObjectList<BlockState>)? = null
+		private set
+
 	override fun getErrorInfo(): Component = lines[0]
 
 	enum class Count(val key: String, val located: Boolean) {
@@ -34,6 +39,8 @@ class StructureIssue(val lines: ObjectList<Component>) : PatternError() {
 		fun shared(failure: PatternDiagnostic): StructureIssue = located(text("shared"), failure, showFound = false)
 		fun condition(failure: PatternDiagnostic, message: Component): StructureIssue = located(message, failure)
 		fun mixed(failure: PatternDiagnostic, material: Component): StructureIssue = located(text("mixed", material), failure)
+
+		internal fun minimum(kind: Count, subject: Component?, limit: Int, actual: Int, candidates: () -> ObjectList<BlockState>) = count(null, kind, subject, limit, actual).also { it.minimumCandidates = candidates }
 
 		fun count(failure: PatternDiagnostic?, kind: Count, subject: Component?, limit: Int, actual: Int): StructureIssue = located(
 			text(kind.key, subject ?: Component.empty()),

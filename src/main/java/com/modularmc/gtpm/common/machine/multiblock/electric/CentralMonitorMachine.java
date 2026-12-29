@@ -143,10 +143,10 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     public static PatternPredicate getMultiPredicate() {
         if (MULTI_PREDICATE == null) {
             MULTI_PREDICATE = PatternPredicate.abilities(PartAbility.INPUT_ENERGY)
-                    .setMinGlobalLimited(1).setMaxGlobalLimited(2).setPreviewCount(1)
-                    .or(PatternPredicate.abilities(PartAbility.DATA_ACCESS).setPreviewCount(1)
-                            .or(PatternPredicate.machines(GTMachines.BATTERY_BUFFER_4).setPreviewCount(0))
-                            .or(PatternPredicate.machines(GTMachines.BATTERY_BUFFER_16).setPreviewCount(0))
+                    .setMinGlobalLimited(1).setMaxGlobalLimited(2)
+                    .or(PatternPredicate.abilities(PartAbility.DATA_ACCESS)
+                            .or(PatternPredicate.machines(GTMachines.BATTERY_BUFFER_4))
+                            .or(PatternPredicate.machines(GTMachines.BATTERY_BUFFER_16))
                             .setMaxGlobalLimited(4))
                     .or(PatternPredicate.machines(GTMachines.HULL))
                     .or(PatternPredicate.machines(GTMachines.MONITOR))

@@ -1,11 +1,10 @@
 package com.modularmc.gtpm.api.multiblock.pattern.preparation
 
 import com.modularmc.gtpm.api.multiblock.MultiblockState
+import com.modularmc.gtpm.api.multiblock.error.StructureIssue
 import com.modularmc.gtpm.api.multiblock.structurepredicate.*
 import com.modularmc.gtpm.common.data.GTStructureTiers
 import com.modularmc.gtpm.common.machine.multiblock.part.RotorHolderPartMachine
-
-import net.minecraft.network.chat.Component
 
 import it.unimi.dsi.fastutil.longs.LongSet
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
@@ -15,6 +14,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectLists
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
+
+import kotlin.jvm.optionals.getOrNull
 
 /** Main-thread adapter for the closed set of built-in rules. Native objects never enter its emitted tree. */
 internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternBlocks, private val confirmed: PreparedRuleCompiler? = null) {
@@ -39,7 +40,7 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 		val definitions = arrayOfNulls<PreparedCounter>(counterCount)
 		var layer: PreparedRuleCompiler? = this
 		while (layer != null) {
-			for ((index, element) in layer.counters.withIndex()) definitions[layer.counterOffset + index] = element
+			for ([index, element] in layer.counters.withIndex()) definitions[layer.counterOffset + index] = element
 			layer = layer.confirmed
 		}
 		return Array(definitions.size) { definitions[it]!! }
@@ -51,12 +52,15 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 		return layer.values[id - layer.valueOffset]
 	}
 
-	fun counterDescription(id: Int, state: MultiblockState): Component? {
+	fun minimumIssue(problem: PreparedPatternProblem, state: MultiblockState): StructureIssue {
+		(val id = counter, val scope, val limit, val actual) = problem
+		val kind = if (scope == PreparedCountScope.LAYER) StructureIssue.Count.LAYER_MINIMUM else StructureIssue.Count.MINIMUM
 		var layer = this
 		while (id < layer.counterOffset) layer = layer.confirmed!!
 		return when (val key = layer.counterKeys[id - layer.counterOffset]) {
-			is PredicateRule -> key.description(state)
-			else -> (key as StructurePredicate).description(state)
+			is PredicateRule -> StructureIssue.minimum(kind, key.description(state), limit, actual, key::candidateStates)
+			is RestrictedPredicate -> StructureIssue.minimum(kind, key.description(state), limit, actual, key::candidateStates)
+			else -> error("Unknown pattern counter $key")
 		}
 	}
 
@@ -199,7 +203,8 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 			layer = layer.confirmed
 		}
 		val id = counterCount
-		counters.add(PreparedCounter(source.minCount.orElse(-1), source.maxCount.orElse(-1), source.minCountByLayer.orElse(-1), source.maxCountByLayer.orElse(-1)))
+		(val minCount, val maxCount, val minCountByLayer, val maxCountByLayer) = source
+		counters.add(PreparedCounter(minCount.getOrNull() ?: -1, maxCount.getOrNull() ?: -1, minCountByLayer.getOrNull() ?: -1, maxCountByLayer.getOrNull() ?: -1))
 		counterKeys.add(source)
 		structureCounters[source] = id
 		return id
@@ -215,7 +220,7 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 	fun restoreCounts(result: PreparedPatternResult, state: MultiblockState) {
 		var layer: PreparedRuleCompiler? = this
 		while (layer != null) {
-			for ((localIndex, element) in layer.counterKeys.withIndex()) {
+			for ([localIndex, element] in layer.counterKeys.withIndex()) {
 				val index = layer.counterOffset + localIndex
 				when (val key = element) {
 					is PredicateRule -> {
@@ -236,7 +241,7 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 	fun restore(observation: PreparedObservation): PatternObservation {
 		val native = native(observation.node)
 		val properties = Object2ObjectLinkedOpenHashMap<String, Any>()
-		for ((key, _, reference) in observation.properties) properties[key] = value(reference)
+		for ((val key, val reference) in observation.properties) properties[key] = value(reference)
 		val restored = PatternObservation.of(observation.matched, ObjectArrayList.wrap(observation.facts), properties)
 		val children = ObjectArrayList<PatternObservation>(observation.children.size)
 		for (child in observation.children) children.add(restore(child))
@@ -253,7 +258,7 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 			is PreparedNode.Alternative -> AlternativePredicate.restorePreparedPosition(
 				restored,
 				ObjectArrayList<Pair<StructurePredicate, PatternObservation>>().also { out ->
-					for ((index, element) in children.withIndex()) out.add(native.alternatives[index] to element)
+					for ([index, element] in children.withIndex()) out.add(native.alternatives[index] to element)
 				},
 			)
 

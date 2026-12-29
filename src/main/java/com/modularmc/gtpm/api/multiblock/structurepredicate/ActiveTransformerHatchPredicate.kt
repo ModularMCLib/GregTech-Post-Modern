@@ -29,8 +29,8 @@ enum class ActiveTransformerHatchPredicate : AlternativePredicate {
 		private val ABILITIES = ObjectArrayList(INPUT_ABILITIES).also { it.addAll(OUTPUT_ABILITIES) }
 		private val MATCH_PREDICATES: ObjectList<StructurePredicate> = ObjectList.of(AbilityPredicate(ABILITIES))
 		private val PREVIEW_PREDICATES: ObjectList<StructurePredicate> = ObjectList.of(
-			RestrictedPredicate.builder().base(AbilityPredicate(INPUT_ABILITIES)).previewCount(1).build(),
-			RestrictedPredicate.builder().base(AbilityPredicate(OUTPUT_ABILITIES)).previewCount(1).build(),
+			RestrictedPredicate.builder().base(AbilityPredicate(INPUT_ABILITIES)).minCount(1).build(),
+			RestrictedPredicate.builder().base(AbilityPredicate(OUTPUT_ABILITIES)).minCount(1).build(),
 		)
 	}
 }

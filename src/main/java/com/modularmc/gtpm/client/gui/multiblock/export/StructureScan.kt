@@ -1,0 +1,182 @@
+package com.modularmc.gtpm.client.gui.multiblock.export
+
+import com.modularmc.gtpm.api.block.MetaMachineBlock
+import com.modularmc.gtpm.api.machine.MetaMachine
+import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
+import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
+import com.modularmc.gtpm.api.multiblock.RelativeOffset
+import com.modularmc.gtpm.api.multiblock.StructureDir
+import com.modularmc.gtpm.api.multiblock.pattern.model.*
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternAxes.Companion.defaults
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternOrigin.Companion.controller
+import com.modularmc.gtpm.api.multiblock.util.RelativeDirection
+import com.modularmc.gtpm.client.gui.multiblock.editor.DraftPalette.symbol
+import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior
+import com.modularmc.gtpm.data.pattern.StructurePatternKey.Companion.main
+
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.Translation
+
+import net.minecraft.core.BlockPos
+import net.minecraft.core.BlockPos.MutableBlockPos
+import net.minecraft.core.Direction
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.properties.Property
+import net.minecraft.world.phys.AABB
+
+import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap
+import it.unimi.dsi.fastutil.objects.*
+
+/** A client-thread snapshot of loaded block states. Inventories and block entity data never enter the pattern. */
+@TransPrefix(valuePrefix = "gtpm.multiblock.scan")
+@JvmRecord
+internal data class StructureScan(val owner: MultiblockMachineDefinition, val origin: BlockPos, val definition: PatternDefinition, val front: Direction, val up: Direction, val blocks: Int) {
+	companion object {
+		@field:Trans(source = "Select both corners in the current dimension.", translations = [Translation(MinecraftLocale.ZH_CN, "请在当前维度选择两个角点。")])
+		private const val DIMENSION = "dimension"
+
+		@field:Trans(source = "Move closer. Some chunks in the selection are not loaded.", translations = [Translation(MinecraftLocale.ZH_CN, "部分选区尚未加载，请靠近后重试。")])
+		private const val UNLOADED = "unloaded"
+
+		@field:Trans(source = "Select at most %s cells, up to %s along each axis.", translations = [Translation(MinecraftLocale.ZH_CN, "最多选取 %s 格，单边不超过 %s 格。")])
+		private const val LIMIT = "limit"
+
+		@field:Trans(source = "Include a multiblock controller in the selection.", translations = [Translation(MinecraftLocale.ZH_CN, "选区内需要一台多方块主机。")])
+		private const val MISSING = "missing"
+
+		@field:Trans(source = "Several controllers found. Right-click the intended controller, then select Scan.", translations = [Translation(MinecraftLocale.ZH_CN, "找到多台主机。右键目标主机后切换到选区扫描。")])
+		private const val MULTIPLE = "multiple"
+
+		const val MAX_CELLS: Int = 65536
+		private const val MAX_SIDE = 128
+		private val AXES = StructureDir(
+			RelativeDirection.LEFT,
+			RelativeDirection.UP,
+			RelativeDirection.FRONT,
+		)
+
+		fun capture(level: Level, selection: StructureExporterBehavior.Selection): StructureScan {
+			(val first, val second, val dimension, val marked = controller) = selection
+			if (first == null || second == null || level.dimension().location() != dimension) {
+				throw invalid(DIMENSION)
+			}
+			val min = BlockPos.min(first, second)
+			val max = BlockPos.max(first, second)
+			if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)) throw invalid(UNLOADED)
+			val size = max.subtract(min).offset(1, 1, 1)
+			if (size.x > MAX_SIDE || size.y > MAX_SIDE || size.z > MAX_SIDE || size.x * size.y * size.z > MAX_CELLS) {
+				throw invalid(LIMIT, MAX_CELLS, MAX_SIDE)
+			}
+			for (x in (min.x shr 4)..(max.x shr 4)) {
+				for (z in (min.z shr 4)..(max.z shr 4)) {
+					if (!level.hasChunk(x, z)) throw invalid(UNLOADED)
+				}
+			}
+			val machine = controller(level, min, max, marked)
+			val owner = machine.definition
+			val origin = machine.blockPos.immutable()
+			val front = if (machine.hasFrontFacing()) machine.frontFacing else Direction.SOUTH
+			val up = machine.upwardsFacing
+			val width = RelativeOffset(1, 0, 0, AXES, front, up, false).toBlockPos()
+			val height = RelativeOffset(0, 1, 0, AXES, front, up, false).toBlockPos()
+			val depth = RelativeOffset(0, 0, 1, AXES, front, up, false).toBlockPos()
+
+			// Project both corners into the same local basis the matcher uses, including vertical controllers.
+			val p = project(min.subtract(origin), width, height, depth)
+			val q = project(max.subtract(origin), width, height, depth)
+			val start = BlockPos.min(p, q)
+			val end = BlockPos.max(p, q)
+			val symbols = Reference2CharOpenHashMap<BlockState>()
+			val predicates = Char2ObjectLinkedOpenHashMap<PatternPredicateDefinition>()
+			val slices = ObjectArrayList<ObjectList<String>>(end.z - start.z + 1)
+			var blocks = 0
+			val pos = MutableBlockPos()
+			for (z in start.z..end.z) {
+				val rows = ObjectArrayList<String>(end.y - start.y + 1)
+				for (y in start.y..end.y) {
+					val row = StringBuilder(end.x - start.x + 1)
+					for (x in start.x..end.x) {
+						pos.set(
+							origin.x + width.x * x + height.x * y + depth.x * z,
+							origin.y + width.y * x + height.y * y + depth.y * z,
+							origin.z + width.z * x + height.z * y + depth.z * z,
+						)
+						val state = level.getBlockState(pos)
+						if (state.isAir) {
+							// The built-in space is unrestricted. Only explicitly reserved voids use '#'.
+							row.append(' ')
+						} else if (pos == origin) {
+							row.append('~')
+							blocks++
+						} else {
+							var token = symbols.getChar(state)
+							if (token.code == 0) {
+								token = symbol(symbols.size)
+								symbols.put(state, token)
+								predicates.put(token, predicate(state))
+							}
+							row.append(token)
+							blocks++
+						}
+					}
+					rows.add(row.toString())
+				}
+				slices.add(rows)
+			}
+			val pattern = PatternDefinition(
+				main(owner.id),
+				defaults(),
+				PatternOrientation(owner.isAllowFlip, owner.isAllowExtendedFacing),
+				controller(),
+				Object2ObjectMaps.emptyMap(),
+				Object2ObjectMaps.emptyMap(),
+				predicates,
+				Fixed(slices),
+				ObjectList.of(),
+			)
+			return StructureScan(owner, origin, pattern, front, up, blocks)
+		}
+
+		private fun controller(level: Level, min: BlockPos, max: BlockPos, marked: BlockPos?): MultiblockControllerMachine {
+			if (marked != null && AABB.encapsulatingFullBlocks(min, max).contains(marked.center)) {
+				val explicit = MetaMachine.getMachine(level, marked)
+				if (explicit is MultiblockControllerMachine) return explicit
+			}
+			var selected: MultiblockControllerMachine? = null
+			for (pos in BlockPos.betweenClosed(min, max)) {
+				if (level.getBlockState(pos).block !is MetaMachineBlock) continue
+				val candidate = MetaMachine.getMachine(level, pos) as? MultiblockControllerMachine ?: continue
+				if (selected != null) throw invalid(MULTIPLE)
+				selected = candidate
+			}
+			return selected ?: throw invalid(MISSING)
+		}
+
+		fun project(v: BlockPos, x: BlockPos, y: BlockPos, z: BlockPos): BlockPos = BlockPos(dot(v, x), dot(v, y), dot(v, z))
+
+		private fun dot(a: BlockPos, b: BlockPos): Int = a.x * b.x + a.y * b.y + a.z * b.z
+
+		private fun predicate(state: BlockState): PatternPredicateDefinition {
+			val id = BuiltInRegistries.BLOCK.getKey(state.block).toString()
+			if (state.properties.isEmpty()) {
+				return PatternPredicateDefinition("gtpm:block", "", Object2ObjectMaps.singleton("ids", id), ObjectList.of())
+			}
+			val props = Object2ObjectLinkedOpenHashMap<String, String>(state.properties.size)
+			for (property in state.properties) props[property.name] = propertyName(state, property)
+			val data = Object2ObjectLinkedOpenHashMap<String, Any>(2)
+			data["block"] = id
+			data["properties"] = props
+			return PatternPredicateDefinition("gtpm:block_state", "", data, ObjectList.of())
+		}
+
+		private fun <T : Comparable<T>> propertyName(state: BlockState, property: Property<T>): String = property.getName(state.getValue(property))
+
+		private fun invalid(key: String, vararg args: Any): IllegalArgumentException = IllegalArgumentException(Component.translatable("gtpm.multiblock.scan.$key", *args).string)
+	}
+}

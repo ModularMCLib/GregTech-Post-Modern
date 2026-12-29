@@ -25,7 +25,7 @@ enum class CentralMonitorComponentPredicate : AlternativePredicate {
 		val TYPE: StructurePredicateType<CentralMonitorComponentPredicate> by lazy { REGISTRATE.structurePredicate("central_monitor_components").codec(CODEC).register() }
 		private val PREDICATES = Lazy.of {
 			ObjectList.of(
-				RestrictedPredicate.builder().base(AbilityPredicate(ObjectList.of(PartAbility.INPUT_ENERGY))).minCount(1).maxCount(2).previewCount(1).build(),
+				RestrictedPredicate.builder().base(AbilityPredicate(ObjectList.of(PartAbility.INPUT_ENERGY))).minCount(1).maxCount(2).build(),
 				RestrictedPredicate.builder().base(
 					ConcatenatedPredicate(
 						ObjectList.of(
@@ -34,7 +34,7 @@ enum class CentralMonitorComponentPredicate : AlternativePredicate {
 							BlockPredicate { machineBlocks(GTMachines.BATTERY_BUFFER_16) },
 						),
 					),
-				).maxCount(4).previewCount(1).build(),
+				).maxCount(4).build(),
 				BlockPredicate { machineBlocks(GTMachines.HULL) },
 				BlockPredicate {
 					ObjectList.of(

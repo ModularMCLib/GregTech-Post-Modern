@@ -1,0 +1,40 @@
+{
+	"where": {
+		"X": {
+			"concat": [
+				{
+					"limit": {
+						"of": {
+							"block": "gtpm:steam_machine_casing"
+						},
+						"min": 6
+					}
+				},
+				{
+					"part": ["steam_import_items", "steam_export_items"]
+				}
+			]
+		},
+		"F": {
+			"concat": [
+				{
+					"block": "gtpm:bronze_firebox_casing"
+				},
+				{
+					"part": {
+						"ability": "steam",
+						"count": 1
+					}
+				}
+			]
+		},
+		"#": "air"
+	},
+	"body": {
+		"slices": [
+			["FFF", "XXX", " X "],
+			["FFF", "X#X", " X "],
+			["FFF", "X~X", " X "]
+		]
+	}
+}

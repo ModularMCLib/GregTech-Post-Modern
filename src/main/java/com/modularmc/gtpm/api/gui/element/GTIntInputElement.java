@@ -10,11 +10,15 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.IntBinaryOperator;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
@@ -46,6 +50,9 @@ public class GTIntInputElement extends UIElement {
     private final IntConsumer valueConsumer;
     private final GTTextFieldElement textField;
 
+    @Nullable
+    private IntBinaryOperator stepValue;
+
     private int min;
     private int max = Integer.MAX_VALUE;
 
@@ -59,10 +66,15 @@ public class GTIntInputElement extends UIElement {
         int textFieldWidth = width - 2 * buttonWidth - 4;
 
         addChild(GTButtonElement.numericStep(0, buttonWidth, height, "-", this::currentStep, event -> changeValue(-1)));
-        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height, this::clamp);
+        this.textField = GTTextFieldElement.numeric(buttonWidth + 2, textFieldWidth, height, this::clampInput);
         updateTextFieldRange();
         textField.setTextResponder(this::onTextChanged);
         addChild(textField);
+        addEventListener(UIEvents.MOUSE_WHEEL, event -> {
+            if (stepValue == null || event.target != textField || !textField.isEditable() || event.deltaY == 0) return;
+            changeValue(event.deltaY > 0 ? 1 : -1);
+            event.stopPropagation();
+        }, true);
         addChild(GTButtonElement.numericStep(buttonWidth + textFieldWidth + 4, buttonWidth, height, "+",
                 this::currentStep, event -> changeValue(1)));
         refreshText(false);
@@ -76,6 +88,20 @@ public class GTIntInputElement extends UIElement {
     public GTIntInputElement setFieldTooltip(Component tooltip) {
         textField.getStyle().tooltips(tooltip);
         return this;
+    }
+
+    /** Supplies the next value using the current value and signed step count. */
+    public GTIntInputElement setStepValue(IntBinaryOperator stepValue) {
+        this.stepValue = stepValue;
+        return this;
+    }
+
+    public boolean isEditing() {
+        return textField.isFocused();
+    }
+
+    public boolean hasInvalidInput() {
+        return textField.isError();
     }
 
     public GTIntInputElement setMin(int min) {
@@ -120,8 +146,9 @@ public class GTIntInputElement extends UIElement {
     }
 
     private void changeValue(int direction) {
-        long next = (long) valueSupplier.getAsInt() + (long) currentStep() * direction;
-        setValue(clamp(next));
+        int current = valueSupplier.getAsInt();
+        int step = currentStep() * direction;
+        setValue(stepValue == null ? clamp((long) current + step) : stepValue.applyAsInt(current, step));
     }
 
     private int currentStep() {
@@ -139,6 +166,12 @@ public class GTIntInputElement extends UIElement {
         }
     }
 
+    private long clampInput(long value) {
+        // Keep a partial number editable, e.g. the first digit of 10 in a field ranging from 4 to 14.
+        if (value > 0 && value < min && value <= max / 10) return value;
+        return clamp(value);
+    }
+
     private int clamp(long value) {
         return (int) Math.max(min, Math.min(max, value));
     }
@@ -149,7 +182,7 @@ public class GTIntInputElement extends UIElement {
 
     private void refreshText(boolean notify) {
         String value = Integer.toString(clamp(valueSupplier.getAsInt()));
-        if (!value.equals(textField.getText())) {
+        if (!value.equals(textField.getRawText())) {
             textField.setText(value, notify);
         }
     }

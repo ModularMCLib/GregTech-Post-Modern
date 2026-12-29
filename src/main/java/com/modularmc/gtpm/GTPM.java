@@ -183,6 +183,7 @@ public class GTPM {
 
         EMI(GTValues.MODID_EMI),
         JEI(GTValues.MODID_JEI),
+        JECH(GTValues.MODID_JECH),
 
         SODIUM(GTValues.MODID_SODIUM),
         IRIS(GTValues.MODID_IRIS),
