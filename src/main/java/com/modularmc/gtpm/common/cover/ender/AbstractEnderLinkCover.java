@@ -27,14 +27,17 @@ import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEntry;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualRegistryMap;
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
+import com.modularmc.gtpm.api.sync_system.annotations.ClientFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
 import com.modularmc.gtpm.common.team.MachineAssets;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -181,7 +184,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     @Override
     public boolean canCreateUI(Player player, UICoverHolder holder) {
-        return holder.getCover() == this;
+        return holder.getCover() == this && MachineInteractions.canUseLink(player, this, MachineAction.VIEW);
     }
 
     @Override
@@ -199,7 +202,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     private @Nullable VirtualRegistryMap channels() {
         if (coverHolder instanceof MachineCoverContainer holder) {
-            if (!MachineAssets.canStart(holder.getMachine())) return null;
+            if (!MachineAssets.canStart(holder.getMachine(), permission == Permissions.PRIVATE)) return null;
             return VirtualEnderRegistry.getInstance().channels(permission == Permissions.PUBLIC,
                     holder.getMachine().getOwnerRef());
         }
@@ -323,16 +326,20 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     @Override
     public void pasteConfig(ServerPlayer player, HolderLookup.Provider registries, SyncFieldData config) {
-        setChannelName(ConfigCopyHelper.getString(config, "colorStr"));
-        setPermission(Permissions.values()[ConfigCopyHelper.getInt(config, "permission")]);
+        var requested = Permissions.values()[ConfigCopyHelper.getInt(config, "permission")];
+        if (!MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE, requested)) return;
+        setChannel(ConfigCopyHelper.getString(config, "colorStr"), requested);
         setIo(IO.values()[ConfigCopyHelper.getInt(config, "io")]);
         setManualIOMode(ManualIOMode.values()[ConfigCopyHelper.getInt(config, "manualIO")]);
         super.pasteConfig(player, registries, config);
     }
 
     @RPCMethod
-    public void configureAbstractEnderLink(String channelColor, Permissions permission, IO io,
+    public void configureAbstractEnderLink(RPCSender sender, String channelColor, Permissions permission, IO io,
                                            ManualIOMode manualIOMode, boolean workingEnabled) {
+        var player = sender.asPlayer();
+        if (player == null || !MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE, permission))
+            return;
         setChannel(channelColor, permission);
         setIo(io);
         setManualIOMode(manualIOMode);
@@ -340,12 +347,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     }
 
     @RPCMethod
-    public void setChannelDescription(String channelName, String description) {
+    public void setChannelDescription(RPCSender sender, String channelName, String description) {
+        var player = sender.asPlayer();
+        if (player == null || !MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE)) return;
         VirtualEntry entry = findEnderLinkActionChannel(channelName);
-        if (entry == null) {
-            throw new IllegalStateException("Ender link channel is missing: " + channelName);
-        }
-        setEnderLinkActionChannelDescription(entry, description);
+        if (entry != null) setEnderLinkActionChannelDescription(entry, description);
     }
 
     @RPCMethod
@@ -355,17 +361,13 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     @RPCMethod
     public void clearChannelDescription(RPCSender sender, String channelName) {
-        VirtualEntry entry = findEnderLinkActionChannel(channelName);
-        if (entry == null) {
-            throw new IllegalStateException("Ender link channel is missing: " + channelName);
-        }
-        setEnderLinkActionChannelDescription(entry, "");
+        setChannelDescription(sender, channelName, "");
         sendChannelList(sender);
     }
 
     private void sendChannelList(RPCSender sender) {
         ServerPlayer player = sender.asPlayer();
-        if (player == null) return;
+        if (player == null || !MachineInteractions.canUseLink(player, this, MachineAction.VIEW)) return;
         BlockPos pos = coverHolder.getBlockPos();
         Direction side = attachedSide;
         List<VirtualEntry> entries = getEnderLinkActionChannelNames().stream()
@@ -394,7 +396,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     private void setPermission(Player player, UICoverHolder holder, Permissions permission) {
         if (player.level().isClientSide()) {
-            this.permission = permission;
             holder.getCover().rpcToServer("configureAbstractEnderLink", colorStr, permission, io, manualIOMode,
                     isWorkingEnabled);
         } else {
@@ -530,8 +531,10 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private final UIElement mainGroup;
         private final UIElement mainChannelGroup;
         private final GTScrollerViewElement channelsGroup;
-        @Getter
         private final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
+        // Channel contents belong to this authorized editor, never the block's tracking audience.
+        @SyncToClient
+        private VirtualEntry currentEntry;
         @SyncToClient
         private VirtualEntry[] channelEntries = new VirtualEntry[0];
         private VirtualEntry[] displayedChannels = channelEntries;
@@ -541,6 +544,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             this.player = player;
             this.holder = holder;
             this.cover = cover;
+            this.currentEntry = cover.getEntry();
             this.mainGroup = UITemplate.setBounds(new UIElement(), 0, 0, GROUP_WIDTH, 137);
             // This group overlaps the title bar. Only its controls should intercept title clicks.
             this.mainGroup.setAllowHitTest(false);
@@ -550,6 +554,17 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             UITemplate.setBounds(this, 0, 0, GROUP_WIDTH, 137 + 82);
             style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
             initWidgets();
+        }
+
+        @Override
+        public SyncDataHolder getSyncDataHolder() {
+            if (!player.level().isClientSide()) currentEntry = cover.getEntry();
+            return syncDataHolder;
+        }
+
+        @ClientFieldChangeListener(fieldName = "currentEntry")
+        private void updateEntry() {
+            cover.setEntry(currentEntry);
         }
 
         @Override

@@ -3,19 +3,26 @@
 package com.modularmc.gtpm.common.team.machine
 
 import com.modularmc.gtpm.api.block.MetaMachineBlock
+import com.modularmc.gtpm.api.blockentity.ConfigCopyHelper
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper
 import com.modularmc.gtpm.api.gui.factory.CoverUIHolder
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
 import com.modularmc.gtpm.api.item.tool.GTToolType
+import com.modularmc.gtpm.api.machine.MachineCoverContainer
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
+import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.common.cover.WirelessTransmitterCover
+import com.modularmc.gtpm.common.cover.ender.AbstractEnderLinkCover
+import com.modularmc.gtpm.common.cover.ender.AbstractEnderLinkCover.Permissions
+import com.modularmc.gtpm.common.data.GTCovers
 import com.modularmc.gtpm.common.data.GTDataComponents
+import com.modularmc.gtpm.common.data.datacomponents.CoverConfigCopyData
 import com.modularmc.gtpm.common.machine.electric.ConverterMachine
 import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup
@@ -23,6 +30,8 @@ import com.modularmc.gtpm.common.machine.multiblock.part.DiodePartMachine
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 import com.modularmc.gtpm.common.machine.storage.CreativeTankMachine
 import com.modularmc.gtpm.common.machine.storage.QuantumChestMachine
+import com.modularmc.gtpm.common.team.MachineAssets
+import com.modularmc.gtpm.common.team.TeamDirectory
 import com.modularmc.gtpm.utils.ExtendedUseOnContext
 
 import net.minecraft.core.BlockPos
@@ -51,6 +60,30 @@ fun allowedAt(player: Player, level: Level, pos: BlockPos, action: MachineAction
 fun canUseItem(context: UseOnContext, action: MachineAction): Boolean {
 	val player = context.player ?: return false
 	return allowedAt(player, context.level, context.clickedPos, action)
+}
+
+/** Private channels span the whole owner partition. One device grant cannot authorize that partition. */
+private fun canUsePartition(player: ServerPlayer, machine: MetaMachine, action: MachineAction): Boolean {
+	val owner = machine.ownerRef ?: return false
+	return MachineAssets.canStart(machine, privateChannel = true) && TeamDirectory.get(player.server).canPerformMachineAction(player.uuid, owner, action)
+}
+
+@JvmOverloads
+fun canUseLink(player: Player, link: AbstractEnderLinkCover<*>, action: MachineAction, requested: Permissions = link.permission): Boolean {
+	if (player !is ServerPlayer) return player.level().isClientSide
+	val privateChannel = link.permission == Permissions.PRIVATE || requested == Permissions.PRIVATE
+	val machine = (link.coverHolder as? MachineCoverContainer)?.machine ?: return !privateChannel
+	return allowed(player, machine, action) && (!privateChannel || canUsePartition(player, machine, action))
+}
+
+fun canCopyLinks(player: ServerPlayer, machine: MetaMachine, config: SyncFieldData?): Boolean {
+	val action = if (config == null) MachineAction.VIEW else MachineAction.CONFIGURE
+	if (machine.coverContainer.covers.any { it is AbstractEnderLinkCover<*> && !canUseLink(player, it, action) }) return false
+	val data = config?.read(CoverConfigCopyData.KEY, CoverConfigCopyData.CODEC, player.registryAccess()) ?: return true
+	return data.covers().values.none { (val id, val config) ->
+		(id == GTCovers.ENDER_ITEM_LINK.id || id == GTCovers.ENDER_FLUID_LINK.id || id == GTCovers.ENDER_REDSTONE_LINK.id) &&
+			ConfigCopyHelper.getInt(config, "permission") == Permissions.PRIVATE.ordinal && !canUsePartition(player, machine, action)
+	}
 }
 
 fun canUseDataStick(context: UseOnContext, receiver: Any): Boolean {
@@ -122,7 +155,7 @@ fun canExchangeSlots(player: Player): Boolean = player !is ServerPlayer ||
 
 private fun inReach(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.level().isLoaded(pos) && player.canInteractWithBlock(pos, 0.0)
 
-private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean = inReach(player, holder.interactionAnchor) && holder.cover != null &&
+private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean = inReach(player, holder.interactionAnchor) && holder.isStillValid(player) &&
 	allowedAt(player, player.level(), holder.interactionAnchor, MachineAction.VIEW) &&
 	allowedAt(player, player.level(), holder.pos, action)
 

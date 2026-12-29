@@ -69,7 +69,6 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
     public static final int TRANSFER_RATE = 8000; // mB/t
 
     @SaveField
-    @SyncToClient
     protected VirtualTank visualTank = new VirtualTank();
 
     @Getter

@@ -61,7 +61,6 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
     protected static final int TRANSFER_RATE = 8;
 
     @SaveField
-    @SyncToClient
     protected VirtualItemStorage storage = new VirtualItemStorage();
     protected int itemsLeftToTransferLastSecond;
     @Getter

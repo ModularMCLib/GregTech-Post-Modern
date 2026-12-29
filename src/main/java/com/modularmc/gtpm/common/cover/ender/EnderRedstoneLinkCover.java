@@ -46,7 +46,6 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
     protected final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
 
     @SaveField
-    @SyncToClient
     private VirtualRedstone storage = new VirtualRedstone();
     @SaveField
     @SyncToClient

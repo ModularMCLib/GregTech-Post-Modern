@@ -94,14 +94,15 @@ object MachineAssets {
 	}
 
 	@JvmStatic
-	fun canStart(machine: MetaMachine): Boolean {
+	@JvmOverloads
+	fun canStart(machine: MetaMachine, privateChannel: Boolean = false): Boolean {
 		val level = machine.level as? ServerLevel ?: return true
-		val owner = machine.ownerRef as? OwnerRef.Team ?: return true
+		val owner = machine.ownerRef as? OwnerRef.Team ?: return !privateChannel || machine.ownerRef is OwnerRef.Player
 		val directory = TeamDirectory.get(level.server)
 		val row = directory.data.assets["$machines|${machine.assetInstanceId}"] ?: return false
 		if (row.owner != owner || owner.teamId in directory.isolated || directory.data.locations[row.key] != machine.location()) return false
 		val team = directory.data.teams[owner.teamId] ?: return false
-		return row.status == "PUBLIC" || (row.status == "ACTIVE" && team.status == TeamStatus.ACTIVE)
+		return (!privateChannel && row.status == "PUBLIC") || (row.status == "ACTIVE" && team.status == TeamStatus.ACTIVE)
 	}
 
 	private val publicActions = setOf(MachineAction.VIEW, MachineAction.RUN, MachineAction.CONFIGURE, MachineAction.BREAK)
