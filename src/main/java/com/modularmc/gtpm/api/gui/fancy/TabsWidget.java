@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
+import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
@@ -17,10 +17,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,11 +39,23 @@ import java.util.function.Supplier;
  */
 public class TabsWidget extends UIElement {
 
-    private static final int TAB_SIZE = 24;
-    private static final IGuiTexture SIDE_TAB = new ResourceBorderTexture(Sprite.SIDE_TAB, TAB_SIZE, 1);
-    private static final IGuiTexture SIDE_TAB_HOVER = new ResourceBorderTexture(Sprite.SIDE_TAB_HOVER, TAB_SIZE, 1);
-    private static final IGuiTexture SIDE_TAB_SELECTED = new ResourceBorderTexture(Sprite.SIDE_TAB_SELECTED, TAB_SIZE,
-            1);
+    static final int TAB_SIZE = 24;
+    static final int OVERHANG = 20;
+    private static final IGuiTexture SIDE_TAB = new ResourceTexture(Sprite.SIDE_TAB);
+    private static final IGuiTexture SIDE_TAB_HOVER = new ResourceTexture(Sprite.SIDE_TAB_HOVER);
+    private static final IGuiTexture SIDE_TAB_SELECTED = new ResourceTexture(Sprite.SIDE_TAB_SELECTED) {
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int color, float x, float y,
+                                 float width, float height, float u, float v, float uw, float vh) {
+            // Only the open edge bridges the window rim. Stop both black outlines at the outside corner.
+            float edge = (float) OVERHANG / TAB_SIZE;
+            super.emitQuads(buffer, matrix, color, x, y, OVERHANG, height, 0, 0, edge, 1);
+            super.emitQuads(buffer, matrix, color, x + OVERHANG, y + 1, 2, height - 2,
+                    edge, 1f / TAB_SIZE, 2f / TAB_SIZE, 1 - 2f / TAB_SIZE);
+        }
+    };
 
     private final Consumer<IFancyUIProvider> onTabClick;
     @Getter
