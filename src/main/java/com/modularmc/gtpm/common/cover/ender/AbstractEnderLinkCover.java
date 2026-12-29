@@ -14,8 +14,8 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTEnumSelectorElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
+import com.modularmc.gtpm.api.gui.element.MachineWidgets;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
@@ -53,7 +53,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -73,8 +72,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.regex.Pattern;
 
@@ -112,7 +109,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     private static final int WIDGET_BOARD = 20;
     private static final int GROUP_WIDTH = 176;
     private static final int TOTAL_WIDTH = 156;
-    private static final int BUTTON_SIZE = 16;
+    private static final int BUTTON_SIZE = 18;
+    private static final int CHANNEL_HEIGHT = BUTTON_SIZE + 4;
 
     protected final ConditionalSubscriptionHandler subscriptionHandler;
 
@@ -499,17 +497,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         return normalized.toUpperCase(Locale.ROOT);
     }
 
-    private static boolean isValidColorInput(String color) {
-        return color != null && COLOR_INPUT_PATTERN.matcher(color).matches();
-    }
-
     public enum Permissions implements SelectableEnum {
 
-        PUBLIC("cover.ender_fluid_link.private.tooltip.disabled",
-                GuiTextures.BUTTON_PUBLIC_PRIVATE.getSubTexture(0, 0, 1, 0.5)),
+        PUBLIC("cover.ender_fluid_link.private.tooltip.disabled", GuiTextures.BUTTON_UNLOCK),
 
-        PRIVATE("cover.ender_fluid_link.private.tooltip.enabled",
-                GuiTextures.BUTTON_PUBLIC_PRIVATE.getSubTexture(0, 0.5, 1, 0.5));
+        PRIVATE("cover.ender_fluid_link.private.tooltip.enabled", GuiTextures.BUTTON_LOCK);
 
         @Getter
         private final String tooltip;
@@ -548,7 +540,9 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             this.mainGroup = UITemplate.setBounds(new UIElement(), 0, 0, GROUP_WIDTH, 137);
             // This group overlaps the title bar. Only its controls should intercept title clicks.
             this.mainGroup.setAllowHitTest(false);
-            this.channelsGroup = new GTScrollerViewElement(0, 20, 170, 110);
+            this.channelsGroup = new GTScrollerViewElement(7, 20, 162, 110);
+            channelsGroup.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
+            MachineWidgets.scrollByRow(channelsGroup, CHANNEL_HEIGHT);
             this.mainChannelGroup = UITemplate.setBounds(new UIElement(), 10, 20, 156, 20);
             setId("ender_link_root");
             UITemplate.setBounds(this, 0, 0, GROUP_WIDTH, 137 + 82);
@@ -601,13 +595,12 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             currentX += WIDGET_BOARD + 2;
             mainChannelGroup.addChild(createColorBlockElement(currentX, cover::getColor));
             currentX += WIDGET_BOARD + 2;
-            mainChannelGroup.addChild(createChannelColorInput(currentX));
-
-            mainChannelGroup.addChild(new ConfirmTextInputElement(0, WIDGET_BOARD + 2, GROUP_WIDTH - WIDGET_BOARD,
-                    WIDGET_BOARD, getEntryDescription(), description -> description,
-                    description -> description,
-                    value -> cover.setDescription(player, holder, value))
-                    .setTooltip("cover.ender_fluid_link.tooltip.channel_description"));
+            MachineWidgets.addConfirmedInput(mainChannelGroup, currentX, 0, TOTAL_WIDTH - currentX - WIDGET_BOARD - 2,
+                    WIDGET_BOARD, "cover.ender_fluid_link.tooltip.channel_name", () -> cover.colorStr,
+                    AbstractEnderLinkCover::normalizeColorInput, value -> cover.setChannelColor(player, holder, value));
+            MachineWidgets.addConfirmedInput(mainChannelGroup, 0, WIDGET_BOARD + 2, TOTAL_WIDTH, WIDGET_BOARD,
+                    "cover.ender_fluid_link.tooltip.channel_description", this::getEntryDescription,
+                    value -> value, value -> cover.setDescription(player, holder, value));
 
             mainGroup.addChild(mainChannelGroup);
             mainGroup.addChild(createWorkingEnabledButton());
@@ -651,16 +644,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             return new ColorBlockElement(currentX, 0, WIDGET_BOARD, WIDGET_BOARD, colorSupplier);
         }
 
-        private ConfirmTextInputElement createChannelColorInput(int currentX) {
-            int groupX = 10;
-            int textInputWidth = (GROUP_WIDTH - groupX * 2) - currentX - WIDGET_BOARD - 2;
-            return new ConfirmTextInputElement(currentX, 0, textInputWidth, WIDGET_BOARD, cover.colorStr,
-                    value -> isValidColorInput(value) ? value : VirtualEntry.DEFAULT_COLOR,
-                    AbstractEnderLinkCover::normalizeColorInput,
-                    value -> cover.setChannelColor(player, holder, value))
-                    .setTooltip("cover.ender_fluid_link.tooltip.channel_name");
-        }
-
         @Contract(" -> new")
         private @NotNull GTToggleButtonElement createWorkingEnabledButton() {
             return new GTToggleButtonElement(116, 82, WIDGET_BOARD, WIDGET_BOARD, GuiTextures.BUTTON_POWER,
@@ -677,10 +660,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
         private void addChannelWidgets(List<? extends VirtualEntry> entries) {
             channelsGroup.clearAllScrollViewChildren();
-            int y = 1;
-            for (var entry : entries.stream().sorted(Comparator.comparing(VirtualEntry::getColorStr)).toList()) {
-                channelsGroup.addScrollViewChild(createChannelElement(entry, 10, y));
-                y += 22;
+            channelsGroup.viewContainer.getLayout().height(entries.size() * CHANNEL_HEIGHT).flexShrink(0);
+            int y = 2;
+            for (var entry : entries) {
+                channelsGroup.addScrollViewChild(createChannelElement(entry, 3, y));
+                y += CHANNEL_HEIGHT;
             }
         }
 
@@ -697,7 +681,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
                     () -> VirtualEntry.parseColor(entry.getColorStr())));
             currentX += BUTTON_SIZE + margin;
 
-            GTLabelElement channelName = createLabel(BUTTON_SIZE + margin, !description.isEmpty() ? 0 : 4,
+            GTLabelElement channelName = createLabel(BUTTON_SIZE + margin, !description.isEmpty() ? 1 : 5,
                     availableWidth, 8, Component.literal(entry.getColorStr()));
             channelName.textStyle(style -> style.textAlignHorizontal(Horizontal.CENTER));
             channel.addChild(channelName);
@@ -705,17 +689,18 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
             if (!description.isEmpty()) {
                 GTLabelElement descriptionLabel = createLabel(BUTTON_SIZE + margin, 10, availableWidth, 8,
-                        Component.literal(ChatFormatting.DARK_GRAY + description));
+                        Component.literal(description));
                 descriptionLabel.setFontSize(6.0f);
+                descriptionLabel.setTextAlignHorizontal(Horizontal.CENTER);
                 channel.addChild(descriptionLabel);
             }
 
             channel.addChild(cover.addVirtualEntryElement(entry, currentX, 0, BUTTON_SIZE, BUTTON_SIZE, false));
             currentX += BUTTON_SIZE + margin;
 
-            GTButtonElement clearButton = new GTButtonElement(currentX, 0, BUTTON_SIZE, BUTTON_SIZE,
-                    GuiTextures.BUTTON_CLEAR_GRID, event -> cover.clearDescription(player, holder, entry));
-            clearButton.noText();
+            GTButtonElement clearButton = new GTButtonElement(currentX, 0, BUTTON_SIZE, BUTTON_SIZE)
+                    .setButtonIcon(GuiTextures.CLOSE_ICON, false).noText();
+            clearButton.setOnClick(event -> cover.clearDescription(player, holder, entry));
             clearButton.style(style -> style.tooltips("cover.ender_fluid_link.tooltip.clear_button"));
             channel.addChild(clearButton);
 
@@ -738,51 +723,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private String getEntryDescription() {
             VirtualEntry entry = cover.getEntry();
             return entry == null ? "" : entry.getDescription();
-        }
-    }
-
-    private static final class ConfirmTextInputElement extends UIElement {
-
-        private final GTTextFieldElement textField;
-        private final Function<String, String> validator;
-        private final Function<String, String> returnValidator;
-        private final Consumer<String> textResponder;
-        private String inputText;
-
-        ConfirmTextInputElement(int x, int y, int width, int height, String text,
-                                Function<String, String> validator,
-                                Function<String, String> returnValidator,
-                                Consumer<String> textResponder) {
-            this.validator = validator;
-            this.returnValidator = returnValidator;
-            this.textResponder = textResponder;
-            this.inputText = text == null ? "" : text;
-            UITemplate.setBounds(this, x, y, width, height);
-
-            GTButtonElement button = new GTButtonElement(width - height, 0, height, height,
-                    GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_CHECK), event -> confirm());
-            button.noText();
-            addChild(button);
-
-            textField = new GTTextFieldElement(1, 1, width - height - 4, height - 2);
-            textField.setAnyString();
-            textField.setText(inputText, false);
-            textField.setTextResponder(value -> inputText = validator.apply(value));
-            textField.textFieldStyle(style -> style
-                    .textColor(0x404040)
-                    .textShadow(false));
-            addChild(textField);
-        }
-
-        ConfirmTextInputElement setTooltip(String tooltip) {
-            textField.style(style -> style.tooltips(tooltip));
-            return this;
-        }
-
-        private void confirm() {
-            inputText = returnValidator.apply(inputText);
-            textField.setText(inputText, false);
-            textResponder.accept(inputText);
         }
     }
 
@@ -856,8 +796,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     }
 
     private static void styleLabel(GTLabelElement label) {
-        label.textStyle(style -> style
-                .textColor(0x404040)
+        label.usePaletteTextColor().textStyle(style -> style
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
