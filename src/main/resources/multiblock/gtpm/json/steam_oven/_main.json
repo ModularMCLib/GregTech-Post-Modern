@@ -11,10 +11,7 @@
 					}
 				},
 				{
-					"part": [
-						"steam_import_items",
-						"steam_export_items"
-					]
+					"part": ["steam_import_items", "steam_export_items"]
 				}
 			]
 		},
