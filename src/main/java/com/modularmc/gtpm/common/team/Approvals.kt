@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
 import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -26,14 +27,17 @@ import java.util.UUID
 )
 internal val reviewActions = setOf("approve", "reject", "cancel", "requests", "reviewer", "quorum")
 
-@TransVariants(
-	keyPrefix = TEAM_VALUE,
-	value = [
-		Variant("waiting", "Waiting", [Translation(ZH_CN, "等待执行")]),
-		Variant("cancelled", "Cancelled", [Translation(ZH_CN, "已取消")]),
-	],
-)
-internal enum class Execution { WAITING, APPLIED, FAILED, CANCELLED }
+@TransPrefix(valuePrefix = TEAM_VALUE)
+internal enum class Execution {
+	@Variant("waiting", "Waiting", [Translation(ZH_CN, "等待执行")])
+	WAITING,
+	APPLIED,
+	FAILED,
+
+	@Variant("cancelled", "Cancelled", [Translation(ZH_CN, "已取消")])
+	CANCELLED,
+}
+
 internal enum class Rule { ALLOW, DENY, REVIEW, INHERIT }
 
 internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String, args: List<String>): TeamResult<*> {

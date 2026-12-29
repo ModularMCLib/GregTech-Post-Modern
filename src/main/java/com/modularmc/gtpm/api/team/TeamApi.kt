@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.common.team.*
 
 import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -19,27 +19,36 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import java.util.Optional
 import java.util.UUID
 
-@TransVariants(
-	keyPrefix = TEAM_VALUE,
-	value = [
-		Variant("members", "Share with members", [Translation(ZH_CN, "在队共享")]),
-		Variant("participants", "Permanent for participants", [Translation(ZH_CN, "参与者永久授予")]),
-		Variant("position", "By position", [Translation(ZH_CN, "按岗位授权")]),
-		Variant("project", "By project", [Translation(ZH_CN, "按项目授权")]),
-	],
-)
-enum class ResearchSharing { MEMBERS, PARTICIPANTS, POSITION, PROJECT }
+@TransPrefix(valuePrefix = TEAM_VALUE)
+enum class ResearchSharing {
+	@Variant("members", "Share with members", [Translation(ZH_CN, "在队共享")])
+	MEMBERS,
 
-@TransVariants(
-	keyPrefix = TEAM_VALUE,
-	value = [
-		Variant("continue_current", "Finish current step", [Translation(ZH_CN, "完成本步骤")]),
-		Variant("continue_in_flight", "Finish work in progress", [Translation(ZH_CN, "完成在途任务")]),
-		Variant("pause", "Pause", [Translation(ZH_CN, "暂停")]),
-		Variant("cancel_and_settle", "Cancel and settle", [Translation(ZH_CN, "取消并结算")]),
-	],
-)
-enum class ArchivePolicy { CONTINUE_CURRENT, CONTINUE_IN_FLIGHT, PAUSE, CANCEL_AND_SETTLE }
+	@Variant("participants", "Permanent for participants", [Translation(ZH_CN, "参与者永久授予")])
+	PARTICIPANTS,
+
+	@Variant("position", "By position", [Translation(ZH_CN, "按岗位授权")])
+	POSITION,
+
+	@Variant("project", "By project", [Translation(ZH_CN, "按项目授权")])
+	PROJECT,
+}
+
+@TransPrefix(valuePrefix = TEAM_VALUE)
+enum class ArchivePolicy {
+	@Variant("continue_current", "Finish current step", [Translation(ZH_CN, "完成本步骤")])
+	CONTINUE_CURRENT,
+
+	@Variant("continue_in_flight", "Finish work in progress", [Translation(ZH_CN, "完成在途任务")])
+	CONTINUE_IN_FLIGHT,
+
+	@Variant("pause", "Pause", [Translation(ZH_CN, "暂停")])
+	PAUSE,
+
+	@Variant("cancel_and_settle", "Cancel and settle", [Translation(ZH_CN, "取消并结算")])
+	CANCEL_AND_SETTLE,
+}
+
 enum class DataScope { TEAM, PLAYER, MEMBER, RELATION }
 
 /** Typed fields belong to the registering mod. The factory must create a fresh, independent sync root. */

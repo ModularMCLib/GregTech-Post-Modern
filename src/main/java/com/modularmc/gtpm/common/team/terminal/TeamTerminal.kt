@@ -17,7 +17,7 @@ import com.modularmc.gtpm.common.network.packets.PacketRPCMenu
 import com.modularmc.gtpm.common.team.*
 
 import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -37,6 +37,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import java.util.UUID
 
 /** Each opening has its own filtered page, delta cursor and RPC nonce. */
+@TransPrefix(valuePrefix = TEAM_ACTION)
 class TeamTerminal private constructor(private val window: Int, private val viewer: Player) :
 	IContainerUIHolder,
 	ISyncManaged {
@@ -82,17 +83,12 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	@SyncToClient internal val rows = ObjectArrayList<Row>()
 
-	@field:TransVariants(
-		keyPrefix = TEAM_ACTION,
-		value = [
-			Variant("create", "Create", [Translation(ZH_CN, "创建团队")]),
-			Variant("personal", "Personal", [Translation(ZH_CN, "切回个人")]),
-			Variant("represent", "Work for team", [Translation(ZH_CN, "切换工作身份")]),
-			Variant("accept", "Accept", [Translation(ZH_CN, "接受")]),
-			Variant("decline", "Decline", [Translation(ZH_CN, "拒绝")]),
-			Variant("withdraw", "Withdraw", [Translation(ZH_CN, "撤回邀请或申请")]),
-		],
-	)
+	@field:Variant("create", "Create", [Translation(ZH_CN, "创建团队")])
+	@field:Variant("personal", "Personal", [Translation(ZH_CN, "切回个人")])
+	@field:Variant("represent", "Work for team", [Translation(ZH_CN, "切换工作身份")])
+	@field:Variant("accept", "Accept", [Translation(ZH_CN, "接受")])
+	@field:Variant("decline", "Decline", [Translation(ZH_CN, "拒绝")])
+	@field:Variant("withdraw", "Withdraw", [Translation(ZH_CN, "撤回邀请或申请")])
 	@SyncToClient
 	internal val choices = ObjectArrayList<String>()
 
