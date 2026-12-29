@@ -1144,12 +1144,15 @@ object GTTooltips {
 	}
 
 	@JvmField
-	val CREATIVE_DATA_ACCESS: TipSpec = REGISTRATE.tips("creative_data_access_hatch") { tips, text ->
-		tips
-			.line(TipRole.FEATURE, text.localized("Provides access to all research data", "允许访问所有研究数据"))
-			.include(CREATIVE_MODE)
-			.include(SHARED)
+	val ALL_RESEARCH: TipSpec.Template = REGISTRATE.tipText("creative_data_access_hatch") {
+		it.source("Provides access to all research data").translation(MinecraftLocale.ZH_CN, "允许访问所有研究数据")
 	}
+
+	@JvmField
+	val CREATIVE_DATA_ACCESS: TipSpec = TipSpec.builder()
+		.line(TipRole.FEATURE, ALL_RESEARCH.component())
+		.include(CREATIVE_MODE)
+		.include(SHARED).build()
 
 	@JvmStatic
 	fun dataAccessHatch(tier: Int): TipSpec = TipSpec.builder().include(DATA_ACCESS)
