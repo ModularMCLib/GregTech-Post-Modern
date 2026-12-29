@@ -4,10 +4,11 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.GTValues
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.OwnerRef
+import com.modularmc.gtpm.api.team.TeamExtensions
 import com.modularmc.gtpm.api.team.TeamStatus
 import com.modularmc.gtpm.common.team.TeamDirectory
-import com.modularmc.gtpm.common.team.can
 import com.modularmc.gtpm.common.team.key
+import com.modularmc.gtpm.common.team.permitted
 import com.modularmc.gtpm.common.team.uuidOrNull
 
 import net.minecraft.server.level.ServerLevel
@@ -63,7 +64,7 @@ object TeamQuests {
 		var found = false
 		var missing = false
 		for (player in teamMembers(team.id)) {
-			if (!can(player, team, "quest/contribute", scope)) continue
+			if (!permitted(player, team, TeamExtensions.questContribution, scope)) continue
 			when (query(player)) {
 				true -> return true
 				false -> found = true

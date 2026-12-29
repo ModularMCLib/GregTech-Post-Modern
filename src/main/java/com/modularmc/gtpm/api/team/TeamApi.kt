@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.common.team.*
@@ -61,6 +62,7 @@ data class AssetProvider(val permission: ResourceLocation, val list: (TeamId, UU
 
 /** Register during common setup. Callbacks run on the server thread and must deduplicate writes by request ID. */
 object TeamExtensions {
+	internal val questContribution = GTPM.id("quest/contribute")
 	internal val permissions = Object2ObjectOpenHashMap<ResourceLocation, Component>()
 	internal val fields = Object2ObjectOpenHashMap<ResourceLocation, TeamDataKey<*>>()
 	internal val pages = Object2ObjectOpenHashMap<ResourceLocation, TeamPage>()
@@ -68,6 +70,10 @@ object TeamExtensions {
 	internal val consumers = Object2ObjectOpenHashMap<ResourceLocation, ArchiveConsumer>()
 	internal val assets = Object2ObjectOpenHashMap<ResourceLocation, AssetProvider>()
 	internal val listeners = Object2ObjectOpenHashMap<ResourceLocation, (AuditRecord) -> Unit>()
+
+	init {
+		permission(questContribution, TeamText.QUEST_CONTRIBUTE())
+	}
 
 	private fun <T : Any> MutableMap<ResourceLocation, T>.registerKey(id: ResourceLocation, value: T) {
 		require(putIfAbsent(id, value) == null) { "Duplicate team registration: $id" }

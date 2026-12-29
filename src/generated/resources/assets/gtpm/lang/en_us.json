@@ -4686,6 +4686,7 @@
     "gtpm.tooltip.team.record.permanent": "Never",
     "gtpm.tooltip.team.record.position": "Position  %s",
     "gtpm.tooltip.team.record.project": "Project  %s",
+    "gtpm.tooltip.team.record.quest_contribute": "Contribute quest progress",
     "gtpm.tooltip.team.record.role": "Role  %s  %s",
     "gtpm.tooltip.team.record.status": "%s   %s   #%s",
     "gtpm.tooltip.team.record.team": "%s · %s · revision %s",

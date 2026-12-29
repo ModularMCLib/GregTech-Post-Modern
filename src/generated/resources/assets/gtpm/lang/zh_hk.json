@@ -4686,6 +4686,7 @@
     "gtpm.tooltip.team.record.permanent": "永久",
     "gtpm.tooltip.team.record.position": "崗位  %s",
     "gtpm.tooltip.team.record.project": "項目  %s",
+    "gtpm.tooltip.team.record.quest_contribute": "貢獻任務進度",
     "gtpm.tooltip.team.record.role": "角色  %s  %s",
     "gtpm.tooltip.team.record.status": "%s   %s   #%s",
     "gtpm.tooltip.team.record.team": "%s · %s · 版本 %s",

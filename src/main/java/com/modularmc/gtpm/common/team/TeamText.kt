@@ -51,6 +51,9 @@ internal enum class TeamText {
 	@EnumText("%s · %s · scope %s · expires %s", "%s · %s · 范围 %s · 到期 %s")
 	GRANT,
 
+	@EnumText("Contribute quest progress", "贡献任务进度")
+	QUEST_CONTRIBUTE,
+
 	@EnumText("Never", "永久")
 	PERMANENT,
 
