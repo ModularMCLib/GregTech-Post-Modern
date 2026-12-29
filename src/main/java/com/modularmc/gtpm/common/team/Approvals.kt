@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
+import com.modularmc.gtpm.data.lang.EnumText
 
 import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
 import com.modularmc.registrate.localization.annotation.TransPrefix
@@ -27,14 +28,14 @@ import java.util.UUID
 )
 internal val reviewActions = setOf("approve", "reject", "cancel", "requests", "reviewer", "quorum")
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 internal enum class Execution {
-	@Variant("waiting", "Waiting", [Translation(ZH_CN, "等待执行")])
+	@EnumText("Waiting", "等待执行")
 	WAITING,
 	APPLIED,
 	FAILED,
 
-	@Variant("cancelled", "Cancelled", [Translation(ZH_CN, "已取消")])
+	@EnumText("Cancelled", "已取消")
 	CANCELLED,
 }
 

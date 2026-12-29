@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.team
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
+import com.modularmc.gtpm.data.lang.EnumText
 
 import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
 import com.modularmc.registrate.localization.annotation.TransPrefix
@@ -21,184 +22,184 @@ import java.util.UUID
 // Shared states such as ACTIVE are translated once for enums, audit results and asset records.
 internal const val TEAM_VALUE = "gtpm.tooltip.team.value"
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class TeamStatus {
-	@Variant("active", "Active", [Translation(ZH_CN, "有效")])
+	@EnumText("Active", "有效")
 	ACTIVE,
 
-	@Variant("archived", "Archived", [Translation(ZH_CN, "已归档")])
+	@EnumText("Archived", "已归档")
 	ARCHIVED,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class MembershipKind {
-	@Variant("primary", "Primary", [Translation(ZH_CN, "主职")])
+	@EnumText("Primary", "主职")
 	PRIMARY,
 
-	@Variant("part_time", "Part-time", [Translation(ZH_CN, "兼职")])
+	@EnumText("Part-time", "兼职")
 	PART_TIME,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class MembershipStatus {
 	ACTIVE,
 
-	@Variant("suspended", "Suspended", [Translation(ZH_CN, "暂停")])
+	@EnumText("Suspended", "暂停")
 	SUSPENDED,
 
-	@Variant("ended", "Ended", [Translation(ZH_CN, "已结束")])
+	@EnumText("Ended", "已结束")
 	ENDED,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class JoinPolicy {
-	@Variant("open", "Open", [Translation(ZH_CN, "开放加入")])
+	@EnumText("Open", "开放加入")
 	OPEN,
 
-	@Variant("approval", "Approval required", [Translation(ZH_CN, "需审批")])
+	@EnumText("Approval required", "需审批")
 	APPROVAL,
 
-	@Variant("invite_only", "Invite only", [Translation(ZH_CN, "仅限邀请")])
+	@EnumText("Invite only", "仅限邀请")
 	INVITE_ONLY,
 
-	@Variant("closed", "Closed", [Translation(ZH_CN, "关闭加入")])
+	@EnumText("Closed", "关闭加入")
 	CLOSED,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class TeamVisibility {
-	@Variant("public", "Public", [Translation(ZH_CN, "公开")])
+	@EnumText("Public", "公开")
 	PUBLIC,
 
-	@Variant("discoverable", "Discoverable", [Translation(ZH_CN, "可发现")])
+	@EnumText("Discoverable", "可发现")
 	DISCOVERABLE,
 
-	@Variant("private", "Private", [Translation(ZH_CN, "私有")])
+	@EnumText("Private", "私有")
 	PRIVATE,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class InvitationStatus {
 	PENDING,
 
-	@Variant("accepted", "Accepted", [Translation(ZH_CN, "已接受")])
+	@EnumText("Accepted", "已接受")
 	ACCEPTED,
 
-	@Variant("declined", "Declined", [Translation(ZH_CN, "已拒绝")])
+	@EnumText("Declined", "已拒绝")
 	DECLINED,
 	EXPIRED,
 
-	@Variant("revoked", "Revoked", [Translation(ZH_CN, "已撤销")])
+	@EnumText("Revoked", "已撤销")
 	REVOKED,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class ExternalBindingStatus {
 	ACTIVE,
 
-	@Variant("paused", "Paused", [Translation(ZH_CN, "已暂停")])
+	@EnumText("Paused", "已暂停")
 	PAUSED,
 	ARCHIVED,
 
-	@Variant("unbound", "Unbound", [Translation(ZH_CN, "已解绑")])
+	@EnumText("Unbound", "已解绑")
 	UNBOUND,
 }
 
 internal const val TEAM_ERROR = "gtpm.tooltip.team.error"
 
-@TransPrefix(valuePrefix = TEAM_ERROR)
+@TransPrefix(namePrefix = TEAM_ERROR)
 enum class TeamErrorCode {
-	@Variant("stale_revision", "Data changed. Refresh and try again.", [Translation(ZH_CN, "记录已更新，请刷新后重试")])
+	@EnumText("Data changed. Refresh and try again.", "记录已更新，请刷新后重试")
 	STALE_REVISION,
 
-	@Variant("team_not_found", "Team unavailable", [Translation(ZH_CN, "团队不存在或不可见")])
+	@EnumText("Team unavailable", "团队不存在或不可见")
 	TEAM_NOT_FOUND,
 
-	@Variant("team_archived", "This team is archived", [Translation(ZH_CN, "团队已归档")])
+	@EnumText("This team is archived", "团队已归档")
 	TEAM_ARCHIVED,
 
-	@Variant("invalid_name", "Enter a valid name", [Translation(ZH_CN, "名称无效")])
+	@EnumText("Enter a valid name", "名称无效")
 	INVALID_NAME,
 
-	@Variant("name_already_used", "This team name is taken", [Translation(ZH_CN, "团队名称已被使用")])
+	@EnumText("This team name is taken", "团队名称已被使用")
 	NAME_ALREADY_USED,
 
-	@Variant("already_member", "Already a member or awaiting a decision", [Translation(ZH_CN, "已经加入或正在等待处理")])
+	@EnumText("Already a member or awaiting a decision", "已经加入或正在等待处理")
 	ALREADY_MEMBER,
 
-	@Variant("not_member", "No active membership", [Translation(ZH_CN, "没有有效成员资格")])
+	@EnumText("No active membership", "没有有效成员资格")
 	NOT_MEMBER,
 
-	@Variant("primary_already_assigned", "Leave your current primary team first", [Translation(ZH_CN, "请先退出当前主职团队")])
+	@EnumText("Leave your current primary team first", "请先退出当前主职团队")
 	PRIMARY_ALREADY_ASSIGNED,
 
-	@Variant("primary_required", "Primary membership required", [Translation(ZH_CN, "需要主职资格")])
+	@EnumText("Primary membership required", "需要主职资格")
 	PRIMARY_REQUIRED,
 
-	@Variant("leader_required", "Only the team leader can do this", [Translation(ZH_CN, "需要队长权限")])
+	@EnumText("Only the team leader can do this", "需要队长权限")
 	LEADER_REQUIRED,
 
-	@Variant("leader_cannot_leave", "Transfer leadership before leaving", [Translation(ZH_CN, "请先移交队长")])
+	@EnumText("Transfer leadership before leaving", "请先移交队长")
 	LEADER_CANNOT_LEAVE,
 
-	@Variant("leadership_target_invalid", "The candidate cannot lead this team", [Translation(ZH_CN, "候选人不符合交接条件")])
+	@EnumText("The candidate cannot lead this team", "候选人不符合交接条件")
 	LEADERSHIP_TARGET_INVALID,
 
-	@Variant("invite_not_found", "Invitation or application unavailable", [Translation(ZH_CN, "邀请或申请不存在")])
+	@EnumText("Invitation or application unavailable", "邀请或申请不存在")
 	INVITE_NOT_FOUND,
 
-	@Variant("invite_expired", "Invitation or application expired", [Translation(ZH_CN, "邀请或申请已过期")])
+	@EnumText("Invitation or application expired", "邀请或申请已过期")
 	INVITE_EXPIRED,
 
-	@Variant("invite_revoked", "This request has already been handled", [Translation(ZH_CN, "邀请或申请已处理")])
+	@EnumText("This request has already been handled", "邀请或申请已处理")
 	INVITE_REVOKED,
 
-	@Variant("invalid_work_context", "You cannot build for this owner", [Translation(ZH_CN, "当前无权代表该主体建造")])
+	@EnumText("You cannot build for this owner", "当前无权代表该主体建造")
 	INVALID_WORK_CONTEXT,
 
-	@Variant("access_denied", "Permission denied", [Translation(ZH_CN, "无权执行该操作")])
+	@EnumText("Permission denied", "无权执行该操作")
 	ACCESS_DENIED,
 
-	@Variant("external_binding_conflict", "One of these teams is already bound", [Translation(ZH_CN, "其中一个团队已绑定")])
+	@EnumText("One of these teams is already bound", "其中一个团队已绑定")
 	EXTERNAL_BINDING_CONFLICT,
 
-	@Variant("invalid_argument", "Check the operation arguments", [Translation(ZH_CN, "操作参数无效")])
+	@EnumText("Check the operation arguments", "操作参数无效")
 	INVALID_ARGUMENT,
 
-	@Variant("unknown_operation", "Unknown operation", [Translation(ZH_CN, "未知操作")])
+	@EnumText("Unknown operation", "未知操作")
 	UNKNOWN_OPERATION,
 
-	@Variant("conflict", "This operation conflicts with the current state", [Translation(ZH_CN, "操作与当前状态冲突")])
+	@EnumText("This operation conflicts with the current state", "操作与当前状态冲突")
 	CONFLICT,
 
-	@Variant("provider_unavailable", "The provider is unavailable", [Translation(ZH_CN, "外部来源暂不可用")])
+	@EnumText("The provider is unavailable", "外部来源暂不可用")
 	PROVIDER_UNAVAILABLE,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class MachineAction {
-	@Variant("place", "Place", [Translation(ZH_CN, "建造")])
+	@EnumText("Place", "建造")
 	PLACE,
 
-	@Variant("view", "View", [Translation(ZH_CN, "查看")])
+	@EnumText("View", "查看")
 	VIEW,
 
-	@Variant("run", "Run", [Translation(ZH_CN, "启停")])
+	@EnumText("Run", "启停")
 	RUN,
 
-	@Variant("configure", "Configure", [Translation(ZH_CN, "配置")])
+	@EnumText("Configure", "配置")
 	CONFIGURE,
 
-	@Variant("break", "Break", [Translation(ZH_CN, "拆除")])
+	@EnumText("Break", "拆除")
 	BREAK,
 
-	@Variant("insert", "Insert", [Translation(ZH_CN, "存入")])
+	@EnumText("Insert", "存入")
 	INSERT,
 
-	@Variant("extract", "Extract", [Translation(ZH_CN, "取出")])
+	@EnumText("Extract", "取出")
 	EXTRACT,
 
-	@Variant("transfer", "Transfer ownership", [Translation(ZH_CN, "转让产权")])
+	@EnumText("Transfer ownership", "转让产权")
 	TRANSFER,
 }
 
@@ -601,27 +602,27 @@ data class AssignmentRecord(val id: UUID, val teamId: TeamId, val playerId: UUID
 	}
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class ApprovalStatus {
-	@Variant("pending", "Pending", [Translation(ZH_CN, "待审批")])
+	@EnumText("Pending", "待审批")
 	PENDING,
 
-	@Variant("approved", "Approved", [Translation(ZH_CN, "已批准")])
+	@EnumText("Approved", "已批准")
 	APPROVED,
 
-	@Variant("withdrawn", "Withdrawn", [Translation(ZH_CN, "已撤回")])
+	@EnumText("Withdrawn", "已撤回")
 	WITHDRAWN,
 
-	@Variant("rejected", "Rejected", [Translation(ZH_CN, "已驳回")])
+	@EnumText("Rejected", "已驳回")
 	REJECTED,
 
-	@Variant("applied", "Applied", [Translation(ZH_CN, "已执行")])
+	@EnumText("Applied", "已执行")
 	APPLIED,
 
-	@Variant("failed", "Failed", [Translation(ZH_CN, "执行失败")])
+	@EnumText("Failed", "执行失败")
 	FAILED,
 
-	@Variant("expired", "Expired", [Translation(ZH_CN, "已过期")])
+	@EnumText("Expired", "已过期")
 	EXPIRED,
 }
 

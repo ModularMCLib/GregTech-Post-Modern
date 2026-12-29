@@ -3,11 +3,9 @@ package com.modularmc.gtpm.api.team
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.common.team.*
+import com.modularmc.gtpm.data.lang.EnumText
 
-import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
 
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -19,33 +17,33 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import java.util.Optional
 import java.util.UUID
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class ResearchSharing {
-	@Variant("members", "Share with members", [Translation(ZH_CN, "在队共享")])
+	@EnumText("Share with members", "在队共享")
 	MEMBERS,
 
-	@Variant("participants", "Permanent for participants", [Translation(ZH_CN, "参与者永久授予")])
+	@EnumText("Permanent for participants", "参与者永久授予")
 	PARTICIPANTS,
 
-	@Variant("position", "By position", [Translation(ZH_CN, "按岗位授权")])
+	@EnumText("By position", "按岗位授权")
 	POSITION,
 
-	@Variant("project", "By project", [Translation(ZH_CN, "按项目授权")])
+	@EnumText("By project", "按项目授权")
 	PROJECT,
 }
 
-@TransPrefix(valuePrefix = TEAM_VALUE)
+@TransPrefix(namePrefix = TEAM_VALUE)
 enum class ArchivePolicy {
-	@Variant("continue_current", "Finish current step", [Translation(ZH_CN, "完成本步骤")])
+	@EnumText("Finish current step", "完成本步骤")
 	CONTINUE_CURRENT,
 
-	@Variant("continue_in_flight", "Finish work in progress", [Translation(ZH_CN, "完成在途任务")])
+	@EnumText("Finish work in progress", "完成在途任务")
 	CONTINUE_IN_FLIGHT,
 
-	@Variant("pause", "Pause", [Translation(ZH_CN, "暂停")])
+	@EnumText("Pause", "暂停")
 	PAUSE,
 
-	@Variant("cancel_and_settle", "Cancel and settle", [Translation(ZH_CN, "取消并结算")])
+	@EnumText("Cancel and settle", "取消并结算")
 	CANCEL_AND_SETTLE,
 }
 
