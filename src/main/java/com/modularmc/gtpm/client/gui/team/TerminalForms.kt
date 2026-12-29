@@ -8,6 +8,8 @@ import com.modularmc.gtpm.api.team.JoinPolicy
 import com.modularmc.gtpm.api.team.MembershipKind
 import com.modularmc.gtpm.api.team.ResearchSharing
 import com.modularmc.gtpm.api.team.TeamVisibility
+import com.modularmc.gtpm.common.team.ArchiveBinding
+import com.modularmc.gtpm.common.team.Rule
 import com.modularmc.gtpm.common.team.TeamText
 import com.modularmc.gtpm.common.team.actionLabel
 import com.modularmc.gtpm.common.team.terminal.*
@@ -68,6 +70,8 @@ private class Input(val label: FormLabel, var value: String = "", val source: Lo
 
 private fun options(vararg keys: String) = keys.map { Option(it, valueLabel(it)) }
 
+private fun Enum<*>.option(label: Component = valueLabel(this)) = Option(name, label)
+
 private fun switch(key: FormLabel, enabled: Boolean) = Input(key, enabled.toString(), options = listOf(Option("true", TeamText.ALLOW()), Option("false", TeamText.DENY())))
 
 private fun TeamTerminal.fields(action: String, row: Row?) = buildList {
@@ -88,13 +92,13 @@ private fun TeamTerminal.fields(action: String, row: Row?) = buildList {
 		}
 
 		"admission" -> {
-			choice(ADMISSION, JoinPolicy.entries.map { Option(it.name, valueLabel(it)) }, defaults.admission.name)
-			choice(VISIBILITY, TeamVisibility.entries.map { Option(it.name, valueLabel(it)) }, defaults.visibility.name)
+			choice(ADMISSION, JoinPolicy.entries.map { it.option() }, defaults.admission.name)
+			choice(VISIBILITY, TeamVisibility.entries.map { it.option() }, defaults.visibility.name)
 		}
 
 		"invite" -> {
 			add(Input(PLAYER, source = Lookup.PLAYER, hint = CHOOSE_PLAYER()))
-			choice(MEMBERSHIP, MembershipKind.entries.map { Option(it.name, valueLabel(it)) })
+			choice(MEMBERSHIP, MembershipKind.entries.map { it.option() })
 		}
 
 		"unban" -> add(Input(PLAYER, source = Lookup.BANNED))
@@ -159,7 +163,7 @@ private fun TeamTerminal.fields(action: String, row: Row?) = buildList {
 
 		"rule" -> {
 			permission()
-			choice(RULE, listOf(Option("INHERIT", INHERIT()), Option("ALLOW", TeamText.ALLOW()), Option("DENY", TeamText.DENY()), Option("REVIEW", valueLabel("APPROVAL"))))
+			choice(RULE, listOf(Rule.INHERIT, Rule.ALLOW, Rule.DENY, Rule.REVIEW).map { it.option(it.label()) })
 		}
 
 		"alliance", "sign" -> add(Input(ALLIANCE))
@@ -175,11 +179,11 @@ private fun TeamTerminal.fields(action: String, row: Row?) = buildList {
 			add(Input(EXTERNAL))
 		}
 
-		"binding" -> choice(DECISION, listOf(Option("PAUSE", valueLabel("PAUSE")), Option("TRACK", TRACK()), Option("UNBIND", actionLabel("unbind"))))
+		"binding" -> choice(DECISION, listOf(ArchiveBinding.PAUSE.option(), ArchiveBinding.TRACK.option(TRACK()), ArchiveBinding.UNBIND.option(actionLabel("unbind"))))
 
 		"candidate" -> choice(DECISION, listOf(Option("accept", actionLabel("accept")), Option("decline", actionLabel("decline"))))
 
-		"research" -> choice(RULE, ResearchSharing.entries.map { Option(it.name, valueLabel(it)) })
+		"research" -> choice(RULE, ResearchSharing.entries.map { it.option() })
 
 		"business" -> {
 			add(Input(OPERATION, source = Lookup.OPERATION))
