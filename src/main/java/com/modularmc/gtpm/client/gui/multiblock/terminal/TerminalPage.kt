@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate.setBounds
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
+import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
@@ -58,6 +59,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
 import com.lowdragmc.lowdraglib2.math.Size
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -616,13 +618,20 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 
 	private fun row(machine: MultiblockMachineDefinition): GTButtonElement {
 		val block = machine.block
-		val stack = block.asItem().defaultInstance
 		val button = action(0, 0, COLUMN_WIDTH, block.name) { state.rpcToServer("selectDefinition", machine.id) }
 		button.layout.paddingLeft(STEP.toFloat()).paddingRight(74f)
 		button.textStyle { it.textAlignHorizontal(Horizontal.LEFT) }
-		val item = GTImageElement(2, 1, ROW - 2, ROW - 2, ItemStackTexture(stack))
+		val item = object : GTItemSlotElement() {
+			override fun onMouseDown(event: UIEvent) {
+				// Let the row handle selection while the slot owns item hover and recipe lookup.
+				if (event.button != 0) super.onMouseDown(event)
+			}
+		}
+		setBounds(item, 1, 0, ROW, ROW)
+		item.setBackgroundTexture(IGuiTexture.EMPTY)
+		item.slotStyle { it.hoverOverlay(IGuiTexture.EMPTY).showItemTooltips(true) }
+		item.setItem(block.asItem().defaultInstance, false)
 		val mod = label(COLUMN_WIDTH - 72, 3, 66, Component.literal("@${machine.id.namespace}")).setFontSize(8f).setTextAlignHorizontal(Horizontal.RIGHT)
-		item.setAllowHitTest(false)
 		mod.setAllowHitTest(false)
 		button.addChildren(item, mod)
 		button.style.tooltips(block.name, Component.literal(machine.id.toString()))
