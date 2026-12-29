@@ -21,6 +21,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.oppositeDista
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -49,13 +50,18 @@ class MultiblockOptions : GTScrollerViewElement() {
 	@field:Variant("variant_index", "Variant %s / %s", [Translation(MinecraftLocale.ZH_CN, "样式 %s / %s")])
 	private val controls = ObjectArrayList<UIElement>()
 
-	@field:Variant("measure.left", "Left radius", [Translation(MinecraftLocale.ZH_CN, "左侧距离")])
-	@field:Variant("measure.right", "Right radius", [Translation(MinecraftLocale.ZH_CN, "右侧距离")])
-	@field:Variant("measure.front", "Front radius", [Translation(MinecraftLocale.ZH_CN, "前侧距离")])
-	@field:Variant("measure.back", "Back radius", [Translation(MinecraftLocale.ZH_CN, "后侧距离")])
-	@field:Variant("measure.up", "Ceiling height", [Translation(MinecraftLocale.ZH_CN, "上方距离")])
-	@field:Variant("measure.down", "Floor depth", [Translation(MinecraftLocale.ZH_CN, "下方距离")])
-	@field:Variant("measure.linked", "Adjusts %1\$s only when the difference exceeds %2\$s.", [Translation(MinecraftLocale.ZH_CN, "相差超过 %2\$s 格时，自动调整%1\$s。")])
+	@field:TransVariants(
+		keyPrefix = "measure",
+		value = [
+			Variant("left", "Left radius", [Translation(MinecraftLocale.ZH_CN, "左侧距离")]),
+			Variant("right", "Right radius", [Translation(MinecraftLocale.ZH_CN, "右侧距离")]),
+			Variant("front", "Front radius", [Translation(MinecraftLocale.ZH_CN, "前侧距离")]),
+			Variant("back", "Back radius", [Translation(MinecraftLocale.ZH_CN, "后侧距离")]),
+			Variant("up", "Ceiling height", [Translation(MinecraftLocale.ZH_CN, "上方距离")]),
+			Variant("down", "Floor depth", [Translation(MinecraftLocale.ZH_CN, "下方距离")]),
+			Variant("linked", "Adjusts %1\$s only when the difference exceeds %2\$s.", [Translation(MinecraftLocale.ZH_CN, "相差超过 %2\$s 格时，自动调整%1\$s。")]),
+		],
+	)
 	private val inputs = ObjectArrayList<GTIntInputElement>()
 	private var width = 0
 	private var y = 0
@@ -218,13 +224,21 @@ class MultiblockOptions : GTScrollerViewElement() {
 	}
 
 	@TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
-	@Variant("axis.depth", "Depth", [Translation(MinecraftLocale.ZH_CN, "深度")])
-	@Variant("axis.height", "Height", [Translation(MinecraftLocale.ZH_CN, "高度")])
-	@Variant("axis.width", "Width", [Translation(MinecraftLocale.ZH_CN, "宽度")])
 	@Variant("dimension", "%s: %s", [Translation(MinecraftLocale.ZH_CN, "%s：%s")])
 	@Variant("repeat_axis", "Repeat along %s", [Translation(MinecraftLocale.ZH_CN, "重复方向：%s")])
 	@JvmRecord
-	data class Dimension(val index: Int, val axis: PatternAxis)
+	data class Dimension(
+		val index: Int,
+		@field:TransVariants(
+			keyPrefix = "axis",
+			value = [
+				Variant("depth", "Depth", [Translation(MinecraftLocale.ZH_CN, "深度")]),
+				Variant("height", "Height", [Translation(MinecraftLocale.ZH_CN, "高度")]),
+				Variant("width", "Width", [Translation(MinecraftLocale.ZH_CN, "宽度")]),
+			],
+		)
+		val axis: PatternAxis,
+	)
 
 	/** Resolve steps in repetition space so a two-block section is never stuck between attainable sizes.  */
 	fun parameters(pattern: MultiBlockPattern, repetitions: IntArray, choices: Object2ObjectMap<String, String>, pending: Reference2IntMap<PatternAxis>, resize: ObjIntConsumer<Dimension>, measure: BiConsumer<String, String>, choose: BiConsumer<String, String>, editing: Runnable) {

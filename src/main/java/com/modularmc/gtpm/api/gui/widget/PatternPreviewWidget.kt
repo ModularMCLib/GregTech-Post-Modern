@@ -28,6 +28,7 @@ import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -64,8 +65,13 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 	private val blocks: BlockChoiceList
 
 	@field:Variant("me", "ME", [Translation(MinecraftLocale.ZH_CN, "ME")])
-	@field:Variant("mode.build", "Build", [Translation(MinecraftLocale.ZH_CN, "搭建")])
-	@field:Variant("mode.demolish", "Demolish", [Translation(MinecraftLocale.ZH_CN, "拆除")])
+	@field:TransVariants(
+		keyPrefix = "mode",
+		value = [
+			Variant("build", "Build", [Translation(MinecraftLocale.ZH_CN, "搭建")]),
+			Variant("demolish", "Demolish", [Translation(MinecraftLocale.ZH_CN, "拆除")]),
+		],
+	)
 	@field:Variant("replace", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")])
 	private val options = MultiblockOptions()
 	private var optionsOpen = false
