@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.element.label
 import com.modularmc.gtpm.api.team.JoinPolicy
 import com.modularmc.gtpm.api.team.MembershipKind
 import com.modularmc.gtpm.api.team.ResearchSharing
+import com.modularmc.gtpm.api.team.TeamExtensions
 import com.modularmc.gtpm.api.team.TeamVisibility
 import com.modularmc.gtpm.common.team.ArchiveBinding
 import com.modularmc.gtpm.common.team.Rule
@@ -201,6 +202,17 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 		else -> RecordLabel.ORGANIZATION(menu.organization)
 	}
 	var invalid: Input? = null
+	fun updateScope(field: Input) {
+		if (action != "grant" || field.label != PERMISSION) return
+		val index = fields.indexOfFirst { it.label == SCOPE }
+		val scope = fields[index]
+		val source = if (field.value.trim() == TeamExtensions.questContribution.toString()) null else Lookup.ASSET
+		if (scope.source == source) return
+		// A device ID cannot identify a quest. Never widen an existing restriction to a wildcard.
+		val value = scope.value.takeIf { it == "*" }.orEmpty()
+		fields[index] = Input(SCOPE, value, source, hint = if (source == null) QUEST_SCOPE_HINT() else SCOPE_HINT())
+		redraw()
+	}
 	fun reviewInput() {
 		invalid = fields.firstOrNull { !it.valid() }
 		val arguments = if (action == "retire") fields.drop(1) else fields
@@ -272,6 +284,7 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 			val title = field.label()
 			fun select(choice: Option) {
 				field.select(choice)
+				updateScope(field)
 				if (index == 0 && (action == "research" || action == "retire")) {
 					if (fields.size == 2) fields.removeAt(1)
 					when (choice.key) {
@@ -289,12 +302,17 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 					else -> choose(title, field.options, field.value, ::select)
 				}
 			}
-			panel.label(9, y, 70, 16, title, if (invalid === field) Ink.red else Ink.text)
+			panel.label(9, y, 70, 16, title, if (invalid === field) Ink.red else Ink.text).apply {
+				if (field.label == SCOPE && !field.canPick) style.tooltips(field.hint)
+			}
 			val clear = field.value.isNotEmpty() && (field.optional || (field.manual && field.picked != null))
 			val width = if (clear) 177 else 195
 			if (field.manual && field.picked == null) {
 				val w = if (field.canPick) width - 39 else width
-				panel.field(82, y, w, field.value, field.hint, { field.value = it }, ::reviewInput).apply {
+				panel.field(82, y, w, field.value, field.hint, {
+					field.value = it
+					updateScope(field)
+				}, ::reviewInput).apply {
 					setId("team_input_$index")
 					if (field.canPick) style.tooltips(field.hint)
 				}
@@ -307,6 +325,7 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 				panel.button(261, y, 16, 16, Component.literal("×")) {
 					field.value = ""
 					field.picked = null
+					updateScope(field)
 					redraw()
 				}
 			}

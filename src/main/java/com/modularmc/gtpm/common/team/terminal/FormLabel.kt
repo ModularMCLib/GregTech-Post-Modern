@@ -179,6 +179,9 @@ internal enum class FormLabel {
 	@EnumText("* for all, or pick one machine", "* 为全部，或选择设备")
 	SCOPE_HINT,
 
+	@EnumText("Use * for all quests, ftb/<decimal ID> or heracles/<ID>", "* 为全部任务，也可填 ftb/<十进制编号> 或 heracles/<任务 ID>")
+	QUEST_SCOPE_HINT,
+
 	@EnumText("0 for permanent, or Unix milliseconds", "0 为永久，或输入毫秒时间戳")
 	TIME_HINT,
 

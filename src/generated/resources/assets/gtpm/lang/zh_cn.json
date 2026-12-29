@@ -4618,6 +4618,7 @@
     "gtpm.tooltip.team.form.project_warning": "确认后将撤销整个项目及其参与关系。",
     "gtpm.tooltip.team.form.provider": "提供者",
     "gtpm.tooltip.team.form.public_warning": "公开后任何人均可操作、配置和拆除机器，库存与频道权限不变。",
+    "gtpm.tooltip.team.form.quest_scope_hint": "* 为全部任务，也可填 ftb/<十进制编号> 或 heracles/<任务 ID>",
     "gtpm.tooltip.team.form.quorum": "所需票数",
     "gtpm.tooltip.team.form.recipient_hint": "选择玩家或团队",
     "gtpm.tooltip.team.form.remove": "移除",

@@ -4618,6 +4618,7 @@
     "gtpm.tooltip.team.form.project_warning": "This will remove the project and its participant list.",
     "gtpm.tooltip.team.form.provider": "Provider",
     "gtpm.tooltip.team.form.public_warning": "Everyone can use, configure and dismantle this machine. Inventory and channel access stay restricted.",
+    "gtpm.tooltip.team.form.quest_scope_hint": "Use * for all quests, ftb/<decimal ID> or heracles/<ID>",
     "gtpm.tooltip.team.form.quorum": "Votes needed",
     "gtpm.tooltip.team.form.recipient_hint": "Choose a player or a team",
     "gtpm.tooltip.team.form.remove": "Remove",
