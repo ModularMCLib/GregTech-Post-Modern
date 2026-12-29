@@ -156,7 +156,9 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 		val candidate = MultiblockState(worldState.world, worldState.controllerPos, worldState.structureName)
 		val controller = worldState.controller
 		candidate.lastController = controller
-		val previous = worldState.matchCache?.takeIf { it.pattern === this }
+		val previous = worldState.matchCache?.takeIf {
+			it.pattern === this && it.center == controller?.blockPos && !changedPositions.contains(worldState.controllerPos.asLong())
+		}
 		val check = PatternWork {
 			if (controller == null) {
 				candidate.setError(PatternStringError("no controller found"))

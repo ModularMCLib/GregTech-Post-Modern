@@ -10,6 +10,7 @@ class PatternCheckSession internal constructor(val state: MultiblockState, priva
 	private val initialCache = original.matchCache
 	private val version = original.changeVersion
 	private val controller = state.lastController
+	private val blockState = controller?.blockState
 	private val front = controller?.frontFacing
 	private val up = controller?.upwardsFacing
 
@@ -18,7 +19,14 @@ class PatternCheckSession internal constructor(val state: MultiblockState, priva
 	/** Drives a new explicit check inline; it does not wait for or reuse an automatic task. */
 	fun finish(): Boolean = work.finish()
 	fun matched(): Boolean = work.result()
-	fun isSourceCurrent(): Boolean = original.changeVersion == version && original.facts === initialFacts && original.matchCache === initialCache && controller?.frontFacing == front && controller?.upwardsFacing == up && state.isMatchCurrent
+	fun isSourceCurrent(): Boolean {
+		if (original.changeVersion != version || original.facts !== initialFacts || original.matchCache !== initialCache) return false
+		controller?.let {
+			if (it.level !== state.world || it.blockPos != state.controllerPos || it.blockState !== blockState) return false
+			if (it.frontFacing != front || it.upwardsFacing != up) return false
+		}
+		return state.isMatchCurrent
+	}
 
 	override fun close() {
 		work.cancel()

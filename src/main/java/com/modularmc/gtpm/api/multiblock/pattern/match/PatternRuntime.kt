@@ -149,7 +149,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 				center.z + width * widthOffset.z + height * heightOffset.z + depth * depthOffset.z,
 			)
 			state.addPosCache(position)
-			val cached = reusable?.positions?.get(cellIndex)?.takeIf { predicate.hasPositionDependencies() && reusable.unchanged(it, changed) }
+			val cached = reusable?.positions?.get(cellIndex)?.takeIf { it.pos == position && predicate.hasPositionDependencies() && reusable.unchanged(it, changed) }
 			cellIndex++
 			if (!(if (cached == null) state.update(position, predicate) else state.updateCached(position, predicate, cached.block, cached.entity))) {
 				state.addPosCache(position)

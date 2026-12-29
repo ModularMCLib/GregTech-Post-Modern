@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.multiblock.pattern.match
 
-import com.modularmc.gtpm.api.block.ActiveBlock
 import com.modularmc.gtpm.api.multiblock.MultiblockState
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayout
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternLayoutCell
@@ -24,13 +23,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 class PatternMatchCache internal constructor(
 	val pattern: MultiBlockPattern,
 	internal val layout: PatternLayout,
-	internal val center: BlockPos,
+	center: BlockPos,
 	internal val front: Direction,
 	internal val up: Direction,
 	internal val flipped: Boolean,
 	internal val repetitions: IntArray,
 	internal val selections: Map<String, String>,
 ) {
+	internal val center = center.immutable()
 	internal var preparation: PatternPreparation? = null
 
 	internal data class Position(val cell: PatternLayoutCell, val pos: BlockPos, val block: BlockState, val entity: BlockEntity?, val observation: PatternObservation, val dependencies: LongArray)
@@ -65,7 +65,7 @@ class PatternMatchCache internal constructor(
 			val previous = byDependency.putIfAbsent(dependency, positions.size)
 			if (previous >= 0) overlaps.computeIfAbsent(dependency) { IntArrayList(2).also { it.add(previous) } }.add(positions.size)
 		}
-		positions.add(Position(cell, state.pos, state.blockState, state.blockEntity, observation, dependencies))
+		positions.add(Position(cell, state.pos.immutable(), state.blockState, state.blockEntity, observation, dependencies))
 		eventDriven = eventDriven && cell.predicate.hasPositionDependencies()
 	}
 
@@ -74,7 +74,7 @@ class PatternMatchCache internal constructor(
 		return true
 	}
 
-	/** Equivalent position contributions leave all aggregate counts and metadata unchanged. */
+	/** Formation callbacks also consume the exact block state, even when two states satisfy the same rule. */
 	internal suspend fun checkLocal(work: PatternWork<*>, state: MultiblockState, changed: LongSet): Boolean {
 		val indices = IntOpenHashSet(changed.size)
 		val changes = changed.iterator()
@@ -91,9 +91,8 @@ class PatternMatchCache internal constructor(
 			work.checkpoint()
 			val position = positions[affected.nextInt()]
 			val predicate = position.cell.predicate
-			if (position.entity != null) return false
-			if (!state.update(position.pos, predicate) || state.blockState.hasBlockEntity()) return false
-			if ((state.blockState.block is ActiveBlock) != (position.block.block is ActiveBlock)) return false
+			if (position.entity != null || position.block.hasBlockEntity()) return false
+			if (!state.update(position.pos, predicate) || state.blockState !== position.block) return false
 			if (!predicate.matchesObservation(state, position.observation) || !pattern.matchesDirectionalPredicate(predicate, state, front, up, flipped)) return false
 			dependencyScratch.clear()
 			predicate.collectDependencies(state, dependencyScratch)

@@ -76,7 +76,7 @@ public class MultiblockState {
 
     public MultiblockState(Level world, BlockPos controllerPos, String structureName) {
         this.world = world;
-        this.controllerPos = controllerPos;
+        this.controllerPos = controllerPos.immutable();
         this.structureName = structureName;
         this.error = UNINIT_ERROR;
         this.facts = new PatternFacts();

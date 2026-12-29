@@ -144,6 +144,8 @@ public class MultiblockControllerMachine extends MetaMachine {
             var data = MultiblockWorldSavedData.getOrCreate(serverLevel);
             data.unregisterController(this);
             for (var state : multiblockStates.values()) data.removeMapping(state);
+            // A reused controller must subscribe at its new location, even if it was formed before unload.
+            multiblockStates.clear();
         }
     }
 
@@ -198,6 +200,7 @@ public class MultiblockControllerMachine extends MetaMachine {
         long generation = StructurePatternRegistry.generation();
         var initialFacts = state.getFacts();
         var initialCache = state.getMatchCache();
+        var initialBlock = getBlockState();
         var initialFront = getFrontFacing();
         var initialUp = getUpwardsFacing();
         long version = state.getChangeVersion();
@@ -205,7 +208,9 @@ public class MultiblockControllerMachine extends MetaMachine {
         boolean accepted = validatePatternResult(candidate, matched);
         if (generation != StructurePatternRegistry.generation() || getPattern(structureName) != pattern ||
                 state.getFacts() != initialFacts || state.getMatchCache() != initialCache ||
-                getFrontFacing() != initialFront || getUpwardsFacing() != initialUp ||
+                getBlockState() != initialBlock || candidate.world != getLevel() ||
+                !candidate.controllerPos.equals(getBlockPos()) || getFrontFacing() != initialFront ||
+                getUpwardsFacing() != initialUp ||
                 state.getChangeVersion() != version ||
                 candidate.getController() != this || !candidate.isMatchCurrent()) {
             data.requestPatternCheck(state);
