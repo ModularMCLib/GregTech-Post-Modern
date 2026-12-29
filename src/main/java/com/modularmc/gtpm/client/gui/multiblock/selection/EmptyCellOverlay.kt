@@ -10,7 +10,6 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -22,38 +21,25 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Isolate a scan's voids for picking. The glass markers only exist in the client preview level.  */
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.spaces",
+	value = [
+		Variant("show", "Voids", [Translation(MinecraftLocale.ZH_CN, "空位")]),
+		Variant("hide", "Solid", [Translation(MinecraftLocale.ZH_CN, "实体")]),
+		Variant("legend", "White · Any %s     Blue · Air %s", [Translation(MinecraftLocale.ZH_CN, "白 · 任意 %s    蓝 · 必须空气 %s")]),
+		Variant("hint", "Isolate empty cells for selection. White accepts anything. Blue requires air.", [Translation(MinecraftLocale.ZH_CN, "单独显示空位，可分层框选。白色为任意，蓝色为必须空气。")]),
+		Variant("open", "Show empty cells", [Translation(MinecraftLocale.ZH_CN, "显示空位")]),
+		Variant("close", "Show blocks", [Translation(MinecraftLocale.ZH_CN, "返回实体视图")]),
+		Variant("same", "Select same void rule", [Translation(MinecraftLocale.ZH_CN, "选择相同空位规则")]),
+	],
+)
 class EmptyCellOverlay(private val preview: ClientMultiblockPreviewElement, private var source: ResolvedStructure) {
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.spaces",
-		value = [
-			Variant("show", "Voids", [Translation(MinecraftLocale.ZH_CN, "空位")]),
-			Variant("hide", "Solid", [Translation(MinecraftLocale.ZH_CN, "实体")]),
-		],
-	)
 	private val toggle = MultiblockWidgets.action(82, 4, 28, textFor("show"), Runnable { this.toggle() })
-
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.spaces",
-		value = [
-			Variant("legend", "White · Any %s     Blue · Air %s", [Translation(MinecraftLocale.ZH_CN, "白 · 任意 %s    蓝 · 必须空气 %s")]),
-			Variant("hint", "Isolate empty cells for selection. White accepts anything. Blue requires air.", [Translation(MinecraftLocale.ZH_CN, "单独显示空位，可分层框选。白色为任意，蓝色为必须空气。")]),
-		],
-	)
 	private val legend = MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f)
 	private var spaces: ResolvedStructure? = null
-
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.spaces",
-		value = [
-			Variant("open", "Show empty cells", [Translation(MinecraftLocale.ZH_CN, "显示空位")]),
-			Variant("close", "Show blocks", [Translation(MinecraftLocale.ZH_CN, "返回实体视图")]),
-		],
-	)
 	private var shortcut: GTButtonElement? = null
 	private var active = false
 	private val caption get() = textFor(if (active) "close" else "open")
-
-	@field:Trans(key = "gtpm.multiblock.spaces.same", source = "Select same void rule", translations = [Translation(MinecraftLocale.ZH_CN, "选择相同空位规则")])
 	private var links: TemplateLinks = TemplateLinks.EMPTY
 
 	init {

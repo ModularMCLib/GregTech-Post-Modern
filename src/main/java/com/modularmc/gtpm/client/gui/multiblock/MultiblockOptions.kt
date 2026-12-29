@@ -44,15 +44,15 @@ import java.util.function.ObjIntConsumer
 import kotlin.math.max
 
 /** A scrollable column. Full-width actions follow the viewport as the scrollbar appears and disappears. */
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.configuration",
+	value = [
+		Variant("variant", "Variant", [Translation(MinecraftLocale.ZH_CN, "样式")]),
+		Variant("variant_index", "Variant %s / %s", [Translation(MinecraftLocale.ZH_CN, "样式 %s / %s")]),
+	],
+)
 @TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
 class MultiblockOptions : GTScrollerViewElement() {
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.configuration",
-		value = [
-			Variant("variant", "Variant", [Translation(MinecraftLocale.ZH_CN, "样式")]),
-			Variant("variant_index", "Variant %s / %s", [Translation(MinecraftLocale.ZH_CN, "样式 %s / %s")]),
-		],
-	)
 	private val controls = ObjectArrayList<UIElement>()
 
 	@field:TransVariants(

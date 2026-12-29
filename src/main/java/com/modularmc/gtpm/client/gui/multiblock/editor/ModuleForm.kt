@@ -28,17 +28,17 @@ import java.util.function.BooleanSupplier
 import java.util.function.Function
 import java.util.function.Supplier
 
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.editor",
+	value = [
+		Variant("one", "Required", [Translation(MinecraftLocale.ZH_CN, "必选")]),
+		Variant("optional", "Optional", [Translation(MinecraftLocale.ZH_CN, "可选")]),
+		Variant("chain", "Chain", [Translation(MinecraftLocale.ZH_CN, "链式")]),
+		Variant("ordered_choice", "Ordered choice", [Translation(MinecraftLocale.ZH_CN, "顺序选择")]),
+	],
+)
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object ModuleForm {
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.editor",
-		value = [
-			Variant("one", "Required", [Translation(MinecraftLocale.ZH_CN, "必选")]),
-			Variant("optional", "Optional", [Translation(MinecraftLocale.ZH_CN, "可选")]),
-			Variant("chain", "Chain", [Translation(MinecraftLocale.ZH_CN, "链式")]),
-			Variant("ordered_choice", "Ordered choice", [Translation(MinecraftLocale.ZH_CN, "顺序选择")]),
-		],
-	)
 	private val KINDS = ObjectList.of<PatternModuleDescriptor.Kind>(*PatternModuleDescriptor.Kind.values())
 
 	@field:Trans(source = "Attachment", translations = [Translation(MinecraftLocale.ZH_CN, "连接方式")])

@@ -61,12 +61,31 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.objects.*
 
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.autobuild.terminal",
+	value = [
+		Variant("bound", "Bound to %s at %s.", [Translation(MinecraftLocale.ZH_CN, "已绑定至 %s，坐标：%s。")]),
+		Variant("cleared", "Terminal binding cleared.", [Translation(MinecraftLocale.ZH_CN, "已清除终端绑定。")]),
+		Variant("controller_item_missing", "Keep one controller item in your inventory before placing the whole structure.", [Translation(MinecraftLocale.ZH_CN, "整体放置前，请在物品栏中准备一个主机方块。")]),
+		Variant("preset", "Save plan", [Translation(MinecraftLocale.ZH_CN, "保存方案")]),
+		Variant("saved", "Plan saved. Use the build menu on a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存。绑定同种主机后，可在预览右键菜单中按方案补齐。")]),
+		Variant("reuse", "Fill from saved plan", [Translation(MinecraftLocale.ZH_CN, "按已保存方案补齐")]),
+		Variant("swap", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")]),
+		Variant("keep", "Keep", [Translation(MinecraftLocale.ZH_CN, "保留")]),
+		Variant("me", "ME supply", [Translation(MinecraftLocale.ZH_CN, "ME 取料")]),
+		Variant("favorite", "Default next time", [Translation(MinecraftLocale.ZH_CN, "收藏为下次默认")]),
+		Variant("unfavorite", "Clear default", [Translation(MinecraftLocale.ZH_CN, "取消收藏")]),
+		Variant("hatch_pick", "Assign hatches · %s", [Translation(MinecraftLocale.ZH_CN, "指定仓室 · %s 格")]),
+		Variant("hatch_reset", "Auto-select · %s", [Translation(MinecraftLocale.ZH_CN, "恢复自动选仓 · %s 格")]),
+		Variant("ports", "Hatch selection", [Translation(MinecraftLocale.ZH_CN, "仓室选材")]),
+		Variant("choose", "Choose blocks", [Translation(MinecraftLocale.ZH_CN, "选材")]),
+	],
+)
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
 class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryAccess = RegistryAccess.EMPTY) :
 	ItemSyncHolder(stack, registries),
 	IItemUIFactory,
 	SyncItem {
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.bound", source = "Bound to %s at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "已绑定至 %s，坐标：%s。")])
 	@SaveField
 	var position: BlockPos = BlockPos.ZERO
 		private set
@@ -74,30 +93,19 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField var dimension: ResourceLocation = Level.OVERWORLD.location()
 		private set
 
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.cleared", source = "Terminal binding cleared.", translations = [Translation(MinecraftLocale.ZH_CN, "已清除终端绑定。")])
 	@SaveField
 	internal var worldBound = false
 		private set
 
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.controller_item_missing", source = "Keep one controller item in your inventory before placing the whole structure.", translations = [Translation(MinecraftLocale.ZH_CN, "整体放置前，请在物品栏中准备一个主机方块。")])
 	@SaveField
 	private var definitionId: ResourceLocation? = null
 
-	@field:Trans(key = "gtpm.multiblock.autobuild.invalid_legacy_options", source = "The legacy auto-build options are invalid.", translations = [Translation(MinecraftLocale.ZH_CN, "旧版自动搭建选项无效。")])
 	@SaveField
 	@SyncToClient
 	private var planOwner: ResourceLocation? = null
 
 	internal val canReusePlan get() = worldBound && planOwner == definitionId
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild.terminal",
-		value = [
-			Variant("preset", "Save plan", [Translation(MinecraftLocale.ZH_CN, "保存方案")]),
-			Variant("saved", "Plan saved. Use the build menu on a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存。绑定同种主机后，可在预览右键菜单中按方案补齐。")]),
-			Variant("reuse", "Fill from saved plan", [Translation(MinecraftLocale.ZH_CN, "按已保存方案补齐")]),
-		],
-	)
 	@SaveField
 	private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
 
@@ -118,13 +126,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var placementUp = BatchPlanner.CANONICAL_UP
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild.terminal",
-		value = [
-			Variant("swap", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")]),
-			Variant("keep", "Keep", [Translation(MinecraftLocale.ZH_CN, "保留")]),
-		],
-	)
 	@SaveField
 	@SyncBoth
 	internal var replaceMode = false
@@ -145,44 +146,20 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var flipMode = false
 
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.me", source = "ME supply", translations = [Translation(MinecraftLocale.ZH_CN, "ME 取料")])
 	@SaveField
 	@SyncBoth
 	internal var wireless = false
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild.terminal",
-		value = [
-			Variant("favorite", "Default next time", [Translation(MinecraftLocale.ZH_CN, "收藏为下次默认")]),
-			Variant("unfavorite", "Clear default", [Translation(MinecraftLocale.ZH_CN, "取消收藏")]),
-		],
-	)
 	@SaveField
 	@SyncBoth
 	internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild.terminal",
-		value = [
-			Variant("hatch_pick", "Assign hatches · %s", [Translation(MinecraftLocale.ZH_CN, "指定仓室 · %s 格")]),
-			Variant("hatch_reset", "Auto-select · %s", [Translation(MinecraftLocale.ZH_CN, "恢复自动选仓 · %s 格")]),
-			Variant("ports", "Hatch selection", [Translation(MinecraftLocale.ZH_CN, "仓室选材")]),
-		],
-	)
 	@SyncBoth
 	internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant("invalid_tier", "Invalid tier %2\$d for category %1\$s.", [Translation(MinecraftLocale.ZH_CN, "类别 %1\$s 的等级 %2\$d 无效。")]),
-			Variant("unknown_tier_category", "Unknown tier block category: %s.", [Translation(MinecraftLocale.ZH_CN, "未知等级方块类别：%s。")]),
-		],
-	)
 	@SyncBoth
 	internal val tierChoices: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
-	@field:Trans(key = "gtpm.multiblock.autobuild.invalid_repeat", source = "Invalid repeat count: %d.", translations = [Translation(MinecraftLocale.ZH_CN, "无效重复次数：%d。")])
 	@SaveField
 	@SyncBoth
 	internal val dimensions: Reference2IntMap<PatternAxis> = Enum2IntMap(PatternAxis::class.java)
@@ -193,21 +170,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField
 	@SyncBoth
 	internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
-
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.choose", source = "Choose blocks", translations = [Translation(MinecraftLocale.ZH_CN, "选材")])
 	internal val gradeOptions = Object2ObjectLinkedOpenHashMap<String, Object2ObjectMap<String, ObjectList<ResourceLocation>>>()
 
 	@SyncToClient internal val structures: Object2ObjectMap<String, StructureRequest> = Object2ObjectLinkedOpenHashMap()
 
 	@SyncToClient internal val included: ObjectSet<String> = ObjectLinkedOpenHashSet()
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant("pattern_unavailable", "Multiblock structure pattern is not available: %s.", [Translation(MinecraftLocale.ZH_CN, "多方块结构样式不可用：%s。")]),
-			Variant("pattern_reloaded_incompatible", "The multiblock pattern changed incompatibly. Reopen the terminal.", [Translation(MinecraftLocale.ZH_CN, "多方块结构样式发生了不兼容变更，请重新打开终端。")]),
-		],
-	)
 	@SyncToClient
 	internal var preview: ResolvedStructure? = null
 
@@ -225,20 +193,22 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.autobuild",
 		value = [
+			Variant("invalid_legacy_options", "The legacy auto-build options are invalid.", [Translation(MinecraftLocale.ZH_CN, "旧版自动搭建选项无效。")]),
+			Variant("invalid_tier", "Invalid tier %2\$d for category %1\$s.", [Translation(MinecraftLocale.ZH_CN, "类别 %1\$s 的等级 %2\$d 无效。")]),
+			Variant("unknown_tier_category", "Unknown tier block category: %s.", [Translation(MinecraftLocale.ZH_CN, "未知等级方块类别：%s。")]),
+			Variant("invalid_repeat", "Invalid repeat count: %d.", [Translation(MinecraftLocale.ZH_CN, "无效重复次数：%d。")]),
+			Variant("pattern_unavailable", "Multiblock structure pattern is not available: %s.", [Translation(MinecraftLocale.ZH_CN, "多方块结构样式不可用：%s。")]),
+			Variant("pattern_reloaded_incompatible", "The multiblock pattern changed incompatibly. Reopen the terminal.", [Translation(MinecraftLocale.ZH_CN, "多方块结构样式发生了不兼容变更，请重新打开终端。")]),
 			Variant("execution_failed", "Automatic building failed; the bound terminal session was closed.", [Translation(MinecraftLocale.ZH_CN, "自动搭建失败，已关闭绑定的终端会话。")]),
 			Variant("failed", "Auto-build failed.", [Translation(MinecraftLocale.ZH_CN, "自动搭建失败。")]),
+			Variant("execution_result", "Auto-build %s: %s placed, %s removed", [Translation(MinecraftLocale.ZH_CN, "自动搭建%s：放置%s，拆除%s")]),
+			Variant("success", "Auto-build completed: placed %d, removed %d, stages %d.", [Translation(MinecraftLocale.ZH_CN, "自动搭建完成：放置 %d，拆除 %d，阶段 %d。")]),
+			Variant("player_inventory_unavailable", "The player's inventory is unavailable.", [Translation(MinecraftLocale.ZH_CN, "玩家物品栏不可用。")]),
 		],
 	)
 	@SyncToClient
 	internal var firstProblem: Component? = null
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant("execution_result", "Auto-build %s: %s placed, %s removed", [Translation(MinecraftLocale.ZH_CN, "自动搭建%s：放置%s，拆除%s")]),
-			Variant("success", "Auto-build completed: placed %d, removed %d, stages %d.", [Translation(MinecraftLocale.ZH_CN, "自动搭建完成：放置 %d，拆除 %d，阶段 %d。")]),
-		],
-	)
 	@SyncToClient
 	internal var placed = 0
 
@@ -251,8 +221,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	private var openedController: MultiblockControllerMachine? = null
 	private var openedPlayer: ServerPlayer? = null
-
-	@field:Trans(key = "gtpm.multiblock.autobuild.player_inventory_unavailable", source = "The player's inventory is unavailable.", translations = [Translation(MinecraftLocale.ZH_CN, "玩家物品栏不可用。")])
 	private var boundSources: ObjectList<MaterialRequest.Result> = ObjectList.of()
 	private var patternGeneration = 0L
 

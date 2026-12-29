@@ -13,7 +13,6 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -28,15 +27,18 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 internal fun terminal(key: String, vararg values: Any): Component = Component.translatable("gtpm.multiblock.autobuild.terminal.$key", *values)
 
 /** Use the same classification for the whole plan and a single visible layer. */
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.autobuild.terminal",
+	value = [
+		Variant("added", "Fill %s · Replace %s · Skip %s", [Translation(MinecraftLocale.ZH_CN, "补 %s · 换 %s · 跳过 %s")]),
+		Variant("no_changes", "No changes", [Translation(MinecraftLocale.ZH_CN, "无需更改")]),
+		Variant("targets", "Remove %s blocks", [Translation(MinecraftLocale.ZH_CN, "待拆 %s 个方块")]),
+	],
+)
 internal class ActionCounts {
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.added", source = "Fill %s · Replace %s · Skip %s", translations = [Translation(MinecraftLocale.ZH_CN, "补 %s · 换 %s · 跳过 %s")])
 	private var fills = 0
 	private var changes = 0
-
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.no_changes", source = "No changes", translations = [Translation(MinecraftLocale.ZH_CN, "无需更改")])
 	private var skipped = 0
-
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.targets", source = "Remove %s blocks", translations = [Translation(MinecraftLocale.ZH_CN, "待拆 %s 个方块")])
 	private var removals = 0
 	val hasWork get() = fills + changes + removals > 0
 
@@ -58,26 +60,23 @@ internal class ActionCounts {
 }
 
 /** Summarize a single server snapshot once. Controls never read the potentially stale client world. */
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.autobuild.terminal",
+	value = [
+		Variant("materials", "Need %s · Short %s", [Translation(MinecraftLocale.ZH_CN, "需 %s · 缺 %s")]),
+		Variant("items", "%s × %s", [Translation(MinecraftLocale.ZH_CN, "%s × %s")]),
+		Variant("protect", "Protected", [Translation(MinecraftLocale.ZH_CN, "已保护")]),
+		Variant("demand", "%s needed · %s available · %s missing", [Translation(MinecraftLocale.ZH_CN, "需要 %s · 可用 %s · 缺 %s")]),
+	],
+)
 internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavior) {
 	private class Group(val from: BlockState, val to: BlockState, var count: Int = 0)
 
 	private val groups = Object2ObjectLinkedOpenHashMap<String, Group>()
-
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild.terminal",
-		value = [
-			Variant("materials", "Need %s · Short %s", [Translation(MinecraftLocale.ZH_CN, "需 %s · 缺 %s")]),
-			Variant("items", "%s × %s", [Translation(MinecraftLocale.ZH_CN, "%s × %s")]),
-		],
-	)
 	private val totals = Reference2IntOpenHashMap<Block>()
 	private val counts = ActionCounts()
-
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.protect", source = "Protected", translations = [Translation(MinecraftLocale.ZH_CN, "已保护")])
 	private var protectedCount = 0
 	val missing = plan.materials.sumOf { it.missing }
-
-	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.demand", source = "%s needed · %s available · %s missing", translations = [Translation(MinecraftLocale.ZH_CN, "需要 %s · 可用 %s · 缺 %s")])
 	val required = plan.materials.sumOf { it.required }
 	val hasWork get() = counts.hasWork
 

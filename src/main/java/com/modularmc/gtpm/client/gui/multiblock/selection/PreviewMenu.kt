@@ -8,7 +8,6 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
@@ -32,6 +31,16 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A floating menu owned by the UI root, so the 3D viewport and scrolling panels cannot clip it.  */
+@TransVariants(
+	keyPrefix = "gtpm.multiblock.menu",
+	value = [
+		Variant("actions", "Actions", [Translation(MinecraftLocale.ZH_CN, "操作")]),
+		Variant("select", "Selection", [Translation(MinecraftLocale.ZH_CN, "选区操作")]),
+		Variant("inspect", "Inspect alternatives", [Translation(MinecraftLocale.ZH_CN, "查看候选方块")]),
+		Variant("edit", "Edit selected blocks", [Translation(MinecraftLocale.ZH_CN, "编辑所选方块")]),
+		Variant("help", "Drag to select. Right-click for actions.", [Translation(MinecraftLocale.ZH_CN, "左键框选，右键打开操作菜单。")]),
+	],
+)
 class PreviewMenu : UIElement() {
 	@JvmRecord
 	private data class Page(val title: Component, val fill: Consumer<PreviewMenu>, val parentPage: Int)
@@ -40,25 +49,8 @@ class PreviewMenu : UIElement() {
 
 	private class Command(val text: Component, val block: ResourceLocation?, val current: Boolean, val submenu: Boolean, val run: Runnable, val favorite: Favorite? = null)
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.menu",
-		value = [
-			Variant("actions", "Actions", [Translation(MinecraftLocale.ZH_CN, "操作")]),
-			Variant("select", "Selection", [Translation(MinecraftLocale.ZH_CN, "选区操作")]),
-		],
-	)
 	private val history = ObjectArrayList<Page>()
-
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.menu",
-		value = [
-			Variant("inspect", "Inspect alternatives", [Translation(MinecraftLocale.ZH_CN, "查看候选方块")]),
-			Variant("edit", "Edit selected blocks", [Translation(MinecraftLocale.ZH_CN, "编辑所选方块")]),
-		],
-	)
 	private val commands = ObjectArrayList<Command>()
-
-	@field:Trans(key = "gtpm.multiblock.menu.help", source = "Drag to select. Right-click for actions.", translations = [Translation(MinecraftLocale.ZH_CN, "左键框选，右键打开操作菜单。")])
 	private val panel = UIElement()
 	private var anchorX = 0
 	private var anchorY = 0
