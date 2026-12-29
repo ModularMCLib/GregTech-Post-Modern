@@ -18,7 +18,7 @@ import com.modularmc.gtpm.common.gui.creative.CreativeEnergyPage;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
@@ -27,47 +27,45 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
-@TransVariants(keyPrefix = "gtpm.creative.energy",
-               value = {
-                       @Variant(id = "amperage",
-                                source = "Amperage (A)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电流（A）")),
-                       @Variant(id = "sink",
-                                source = "Sink",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸收")),
-                       @Variant(id = "source",
-                                source = "Source",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出")),
-                       @Variant(id = "voltage",
-                                source = "Voltage (EU)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压（EU）")),
-                       @Variant(id = "tier",
-                                source = "Voltage Tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择电压等级")),
-                       @Variant(id = "average",
-                                source = "Average Power",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均功率")),
-               })
+@TransPrefix(valuePrefix = "gtpm.creative.energy")
 public class CreativeEnergyContainerMachine extends MetaMachine
                                             implements ITieredMachine, ILaserContainer, IFancyUIMachine {
 
+    @Variant(id = "voltage",
+             source = "Voltage (EU)",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压（EU）"))
     @SaveField
     @SyncToClient
     private long voltage = 0;
+    @Variant(id = "amperage",
+             source = "Amperage (A)",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电流（A）"))
     @SaveField
     @SyncBoth
     private int amps = 1;
+    @Variant(id = "tier",
+             source = "Voltage Tier",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择电压等级"))
     @SaveField
     @SyncToClient
     private int setTier = 0;
     @SaveField
     @SyncBoth
     private boolean active = false;
+    @Variant(id = "source",
+             source = "Source",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出"))
+    @Variant(id = "sink",
+             source = "Sink",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸收"))
     @SaveField
     @SyncBoth
     private boolean source = true;
     @SaveField
     private long energyIOPerSec = 0;
+    @Variant(id = "average",
+             source = "Average Power",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均功率"))
     @SyncToClient
     private long lastAverageEnergyIOPerTick = 0;
     private long ampsReceived = 0;
@@ -203,7 +201,7 @@ public class CreativeEnergyContainerMachine extends MetaMachine
     @RPCMethod
     public void setCreativeEnergyVoltage(long voltage) {
         this.voltage = voltage;
-        this.setTier = GTUtil.getTierByVoltage(voltage);
+        this.setTier = GTUtil.getFloorTierByVoltage(voltage);
         syncDataHolder.markClientSyncFieldDirty("voltage");
         syncDataHolder.markClientSyncFieldDirty("setTier");
     }

@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.multiblock.pattern.dsl.PatternBuilder;
 import com.modularmc.gtpm.api.registry.registrate.MachineBuilder;
 import com.modularmc.gtpm.api.tooltip.TipRole;
+import com.modularmc.gtpm.common.data.GTCreativeModeTabs;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
@@ -256,6 +257,10 @@ public class GTResearchMachines {
             .overlayTieredHullModel("data_access_hatch")
             .register();
 
+    static {
+        REGISTRATE.creativeModeTab(GTCreativeModeTabs.CREATIVE);
+    }
+
     public static final MachineDefinition CREATIVE_DATA_ACCESS_HATCH = REGISTRATE
             .machine("creative_data_access_hatch", (holder) -> new DataAccessHatchMachine(holder, true))
             .localization(text -> text
@@ -268,6 +273,10 @@ public class GTResearchMachines {
             .tips(GTTooltips.CREATIVE_DATA_ACCESS)
             .overlayTieredHullModel("data_access_hatch_creative")
             .register();
+
+    static {
+        REGISTRATE.creativeModeTab(GTCreativeModeTabs.MACHINE);
+    }
 
     //////////////////////////////////////
     // *********** HPCA ***********//

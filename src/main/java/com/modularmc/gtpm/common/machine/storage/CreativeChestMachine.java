@@ -17,7 +17,7 @@ import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
@@ -34,24 +34,22 @@ import lombok.Getter;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm.creative.chest",
-               value = {
-                       @Variant(id = "ipc",
-                                source = "Items per Cycle",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次输出物品数")),
-                       @Variant(id = "tpc",
-                                source = "Ticks per Cycle",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出间隔（tick）")),
-                       @Variant(id = "item",
-                                source = "Item",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品")),
-               })
+@TransPrefix(valuePrefix = "gtpm.creative.chest")
 public class CreativeChestMachine extends QuantumChestMachine {
 
+    @Variant(id = "ipc",
+             source = "Items per Cycle",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次输出物品数"))
+    @Variant(id = "item",
+             source = "Item",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品"))
     @Getter
     @SaveField
     @SyncBoth
     private int itemsPerCycle;
+    @Variant(id = "tpc",
+             source = "Ticks per Cycle",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出间隔（tick）"))
     @Getter
     @SaveField
     @SyncBoth
