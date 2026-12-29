@@ -198,8 +198,9 @@ public final class GTDynamicItemSlotSessionElement extends UIElement {
     public void serverTick() {
         super.serverTick();
         ModularUI modularUI = getModularUI();
+        // Vanilla broadcasts once while registering slot listeners, before installing the new menu.
         if (modularUI != null && modularUI.player instanceof ServerPlayer player &&
-                modularUI.getMenu() instanceof GTDynamicItemSlotContainerMenu menu) {
+                modularUI.getMenu() instanceof GTDynamicItemSlotContainerMenu menu && player.containerMenu == menu) {
             menu.refreshManifest(player);
         }
     }
