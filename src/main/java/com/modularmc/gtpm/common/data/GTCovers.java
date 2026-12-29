@@ -39,6 +39,8 @@ public class GTCovers {
 
     public final static CoverDefinition INFINITE_WATER = REGISTRATE.cover("infinite_water")
             .behavior(InfiniteWaterCover::new).defaultRenderer().register();
+    public final static CoverDefinition CREATIVE_ENERGY = REGISTRATE.cover("creative_energy")
+            .behavior(CreativeEnergyCover::new).defaultRenderer().register();
     public final static CoverDefinition ENDER_FLUID_LINK = REGISTRATE.cover("ender_fluid_link")
             .behavior(EnderFluidLinkCover::new).defaultRenderer().register();
     public final static CoverDefinition ENDER_ITEM_LINK = REGISTRATE.cover("ender_item_link")
