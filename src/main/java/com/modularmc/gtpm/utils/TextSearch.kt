@@ -1,17 +1,13 @@
-package com.modularmc.gtpm.client.util
+package com.modularmc.gtpm.utils
 
 import com.modularmc.gtpm.GTPM
-
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import me.towdium.jecharacters.utils.Match
 
 import java.util.function.Predicate
 
-/** Client-side text search. Each caller supplies its own keywords and how to read the corresponding text. */
-@OnlyIn(Dist.CLIENT)
+/** Each caller supplies its own keywords and how to read the corresponding text. */
 class TextSearch<T> {
 	private val fields = ObjectArrayList<Pair<String, (T) -> String>>()
 

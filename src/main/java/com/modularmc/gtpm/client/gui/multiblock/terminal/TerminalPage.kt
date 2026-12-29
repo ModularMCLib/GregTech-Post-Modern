@@ -33,9 +33,9 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer
-import com.modularmc.gtpm.client.util.TextSearch
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 import com.modularmc.gtpm.config.GTPMConfigHolder
+import com.modularmc.gtpm.utils.TextSearch
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
 import com.modularmc.registrate.localization.MinecraftLocale
