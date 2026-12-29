@@ -1,13 +1,25 @@
 package com.modularmc.gtpm.common.gui.creative;
 
 import com.modularmc.gtpm.api.GTValues;
+import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
+import com.modularmc.gtpm.api.gui.element.GTLabelElement;
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
+import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
-import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.modularmc.mmclutils.utils.NumberUtils;
+
+import com.lowdragmc.lowdraglib2.gui.ui.Style;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
@@ -25,10 +37,25 @@ import java.util.function.LongSupplier;
 public final class CreativeEnergyPage extends CreativeMachinePage {
 
     public static final int HEIGHT = 148;
+    public static final int HATCH_HEIGHT = 88;
+    private static final int TIER_ROW_HEIGHT = 18;
+    private static final int TIER_ROW_STEP = 19;
+    private static final int TIER_VISIBLE_ROWS = 7;
+    private static final int TIER_EDITOR_WIDTH = LONG_WIDTH - 2;
+    private static final int TIER_EDITOR_HEIGHT = TIER_VISIBLE_ROWS * TIER_ROW_STEP - 1;
+    private static final int TIER_SCROLLBAR_SPACE = 7;
+    private static final int TIER_LIST_WIDTH = TIER_EDITOR_WIDTH - TIER_SCROLLBAR_SPACE;
+
+    private final int voltageHeaderY;
+    private final int voltageInputY;
+    private final int amperageHeaderY;
 
     public CreativeEnergyPage(BooleanSupplier enabled, Consumer<Boolean> toggle, BooleanSupplier source,
                               Consumer<Boolean> setSource) {
         super(LONG_WIDTH, HEIGHT);
+        this.voltageHeaderY = 28;
+        this.voltageInputY = 50;
+        this.amperageHeaderY = 74;
         var output = Component.translatable("gtpm.creative.energy.source");
         var sink = Component.translatable("gtpm.creative.energy.sink");
         stateButton(4, 68, source, output, output, () -> setSource.accept(true));
@@ -36,13 +63,24 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
         activity(enabled, toggle);
     }
 
-    public void voltage(LongSupplier value, LongConsumer update) {
-        label(4, 28, 138, 18, "gtpm.creative.energy.voltage");
-        longInput(50, value, update);
+    private CreativeEnergyPage() {
+        super(LONG_WIDTH, HATCH_HEIGHT);
+        this.voltageHeaderY = 4;
+        this.voltageInputY = 26;
+        this.amperageHeaderY = 52;
     }
 
-    public void amperage(IntSupplier value, IntConsumer update) {
-        integer(74, "gtpm.creative.energy.amperage", value, update);
+    public static CreativeEnergyPage hatch() {
+        return new CreativeEnergyPage();
+    }
+
+    public GTLongInputElement voltage(LongSupplier value, LongConsumer update) {
+        label(4, voltageHeaderY, 138, 18, "gtpm.creative.energy.voltage");
+        return longInput(voltageInputY, value, update);
+    }
+
+    public GTIntInputElement amperage(IntSupplier value, IntConsumer update) {
+        return integer(amperageHeaderY, "gtpm.creative.energy.amperage", value, update);
     }
 
     public void average(LongSupplier power) {
@@ -51,52 +89,113 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
     }
 
     public void tiers(FancyMachineUIWidget shell, IntSupplier tier, IntConsumer choose) {
-        var button = new PageButton(146, 28, 70) {
+        tiers(shell, 0, tier, choose);
+    }
+
+    public void tiers(FancyMachineUIWidget shell, int minTier, IntSupplier tier, IntConsumer choose) {
+        int clampedMin = Mth.clamp(minTier, 0, GTValues.VNF.length - 1);
+        var button = new PageButton(146, voltageHeaderY, 70) {
 
             private int shown = tier.getAsInt();
+
+            private void updateTier(int current) {
+                setText(tierButtonLabel(current));
+                textStyle(style -> style.textShadow(current > GTValues.MAX));
+            }
 
             @Override
             public void screenTick() {
                 int current = tier.getAsInt();
                 if (shown != current) {
                     shown = current;
-                    setText(tierName(current), false);
+                    updateTier(current);
                 }
                 super.screenTick();
             }
         };
-        button.setText(tierName(tier.getAsInt()), false);
-        button.setOnClick(event -> openTiers(shell, tier.getAsInt(), choose));
+        button.setText(tierButtonLabel(tier.getAsInt()));
+        button.textStyle(style -> style.textShadow(tier.getAsInt() > GTValues.MAX));
+        button.setOnClick(event -> openTiers(shell, clampedMin, tier.getAsInt(), choose));
         button.getStyle().tooltips(Component.translatable("gtpm.creative.energy.tier"));
         addChild(button);
     }
 
-    private static String tierName(int tier) {
-        return tier <= GTValues.MAX ? GTValues.VN[tier] : "MAX+" + (tier - GTValues.MAX);
+    private static Component tierButtonLabel(int tier) {
+        int clamped = Mth.clamp(tier, 0, GTValues.VNF.length - 1);
+        return clamped > GTValues.MAX ? Component.literal(GTValues.VNF[clamped]) :
+                Component.literal(GTValues.VN[clamped]);
     }
 
-    private static void openTiers(FancyMachineUIWidget shell, int selected, IntConsumer choose) {
-        var grid = new UIElement();
-        for (int tier = 0; tier < GTValues.VNF.length; tier++) {
+    private static void openTiers(FancyMachineUIWidget shell, int minTier, int selected, IntConsumer choose) {
+        var scroller = new GTScrollerViewElement(0, 0, TIER_EDITOR_WIDTH, TIER_EDITOR_HEIGHT);
+        scroller.scrollerStyle(style -> style
+                .mode(ScrollerMode.VERTICAL)
+                .verticalScrollDisplay(ScrollDisplay.AUTO)
+                .horizontalScrollDisplay(ScrollDisplay.NEVER)
+                .minScrollPixel(TIER_ROW_STEP)
+                .maxScrollPixel(TIER_ROW_STEP));
+        scroller.viewPort(port -> {
+            port.layout(layout -> layout.paddingAll(0));
+            UITemplate.setBackgroundTexture(port, IGuiTexture.EMPTY);
+        });
+        GTScrollerViewElement.styleCompactVerticalScrollbar(scroller,
+                Component.translatable("gtpm.creative.energy.tier"));
+
+        var palette = MachineUIStyles.palette();
+        int count = GTValues.VNF.length - minTier;
+        for (int tier = minTier; tier < GTValues.VNF.length; tier++) {
             int index = tier;
-            boolean extended = tier > GTValues.MAX;
-            int n = extended ? tier - GTValues.MAX - 1 : tier;
-            int columns = extended ? 4 : 5;
-            int stride = LONG_WIDTH / columns;
-            int y = (extended ? 62 : 0) + n / columns * 20;
-            var button = new PageButton(n % columns * stride, y, stride - 2)
-                    .setText(tierName(tier), false).setButtonIcon(IGuiTexture.EMPTY, tier == selected);
-            if (tier != selected) {
-                int color = MachineUIStyles.palette().tierColor(Math.min(tier, GTValues.MAX));
-                button.textStyle(style -> style.textColor(color));
-            }
-            button.getStyle().tooltips(Component.literal(GTValues.VEX[tier] + " EU"));
+            int row = tier - minTier;
+            boolean isSelected = tier == selected;
+            String voltageText = NumberUtils.formatGrouped(GTValues.VEX[tier]) + " EU";
+
+            var button = new PageButton(0, row * TIER_ROW_STEP, TIER_LIST_WIDTH);
+            button.noText().setButtonIcon(IGuiTexture.EMPTY, isSelected);
+
+            Component tierText = tier > GTValues.MAX ?
+                    Component.literal(GTValues.VNF[tier]) :
+                    isSelected ? Component.literal(GTValues.VN[tier]) :
+                            Component.literal(GTValues.VN[tier]).withColor(palette.tierColor(tier));
+            int voltageColor = isSelected ? -1 : palette.textColor();
+
+            var nameLabel = new GTLabelElement(6, 0, 56, TIER_ROW_HEIGHT, tierText)
+                    .setTextColor(isSelected ? -1 : palette.textColor())
+                    .setTextShadow(tier > GTValues.MAX)
+                    .setTextAlignHorizontal(Horizontal.LEFT)
+                    .setTextAlignVertical(Vertical.CENTER);
+            nameLabel.setAllowHitTest(false);
+
+            var voltageLabel = new GTLabelElement(62, 0, TIER_LIST_WIDTH - 68, TIER_ROW_HEIGHT,
+                    Component.literal(voltageText))
+                    .setTextColor(voltageColor)
+                    .setTextShadow(false)
+                    .setTextAlignHorizontal(Horizontal.RIGHT)
+                    .setTextAlignVertical(Vertical.CENTER);
+            voltageLabel.setAllowHitTest(false);
+
+            button.addChildren(nameLabel, voltageLabel);
+            button.getStyle().tooltips(Component.literal(voltageText));
             button.setOnClick(event -> {
                 choose.accept(index);
-                shell.closeLocalEditor(grid);
+                shell.closeLocalEditor(scroller);
             });
-            grid.addChild(button);
+            scroller.addScrollViewChild(button);
         }
-        shell.openLocalEditor(Component.translatable("gtpm.creative.energy.tier"), LONG_WIDTH - 2, 140, grid);
+
+        int totalHeight = Math.max(TIER_ROW_HEIGHT, count * TIER_ROW_STEP - 1);
+        scroller.viewContainer.getLayout().width(TIER_LIST_WIDTH).height(totalHeight);
+        if (totalHeight > TIER_EDITOR_HEIGHT) {
+            float ratio = 100f * Math.max((float) TIER_ROW_HEIGHT / TIER_EDITOR_HEIGHT,
+                    (float) TIER_EDITOR_HEIGHT / totalHeight);
+            Style.importantPipeline(scroller.verticalScroller.getScrollerStyle(),
+                    style -> style.scrollBarSize(ratio));
+            int selectedRow = Mth.clamp(selected - minTier, 0, count - 1);
+            float target = (selectedRow * TIER_ROW_STEP - (TIER_EDITOR_HEIGHT - TIER_ROW_HEIGHT) / 2f) /
+                    (totalHeight - TIER_EDITOR_HEIGHT);
+            scroller.verticalScroller.setNormalizedValue(Mth.clamp(target, 0f, 1f));
+        }
+
+        shell.openLocalEditor(Component.translatable("gtpm.creative.energy.tier"),
+                TIER_EDITOR_WIDTH, TIER_EDITOR_HEIGHT, scroller);
     }
 }

@@ -3,10 +3,12 @@ package com.modularmc.gtpm.common.gui.creative;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -35,6 +37,7 @@ public class CreativeMachinePage extends UIElement {
     public static final int STORAGE_WIDTH = 170;
     public static final int STORAGE_HEIGHT = 94;
     public static final int COMPUTATION_HEIGHT = 92;
+    public static final int DATA_ACCESS_HEIGHT = 78;
     // Leave room for all 19 decimal digits between the two step buttons.
     public static final int LONG_WIDTH = 220;
     private static final int INSET = 4;
@@ -66,6 +69,16 @@ public class CreativeMachinePage extends UIElement {
         return page;
     }
 
+    public static UIElement dataAccess(IGuiTexture icon) {
+        var page = new CreativeMachinePage(LONG_WIDTH, DATA_ACCESS_HEIGHT);
+        UITemplate.setBackgroundTexture(page, GuiTextures.BACKGROUND_INVERSE);
+        page.addChild(new GTImageElement((LONG_WIDTH - 32) / 2, 10, 32, 32, icon));
+        page.addChild(new GTLabelElement(INSET, 46, page.rowWidth, 22, GTTooltips.ALL_RESEARCH.component())
+                .usePaletteTextColor().setTextShadow(false)
+                .setTextAlignHorizontal(Horizontal.CENTER).setTextAlignVertical(Vertical.CENTER));
+        return page;
+    }
+
     public void output(String key, IntSupplier amount, IntConsumer update) {
         // A new chest may still have a zero output. Opening its UI must not write a new value.
         integer(26, key, amount, value -> update.accept(Math.max(1, value)));
@@ -75,13 +88,17 @@ public class CreativeMachinePage extends UIElement {
         integer(60, key, ticks, value -> update.accept(Math.max(1, value)));
     }
 
-    void integer(int y, String key, IntSupplier value, IntConsumer update) {
+    GTIntInputElement integer(int y, String key, IntSupplier value, IntConsumer update) {
         label(INSET, y, rowWidth, 10, key);
-        addChild(new GTIntInputElement(INSET, y + 12, rowWidth, ROW_HEIGHT, value, update));
+        var input = new GTIntInputElement(INSET, y + 12, rowWidth, ROW_HEIGHT, value, update);
+        addChild(input);
+        return input;
     }
 
-    void longInput(int y, LongSupplier value, LongConsumer update) {
-        addChild(new GTLongInputElement(INSET, y, rowWidth, ROW_HEIGHT, value, update));
+    GTLongInputElement longInput(int y, LongSupplier value, LongConsumer update) {
+        var input = new GTLongInputElement(INSET, y, rowWidth, ROW_HEIGHT, value, update);
+        addChild(input);
+        return input;
     }
 
     void label(int x, int y, int width, int height, String key) {

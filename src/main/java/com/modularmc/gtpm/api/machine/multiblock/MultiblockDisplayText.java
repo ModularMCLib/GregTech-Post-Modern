@@ -221,7 +221,7 @@ public class MultiblockDisplayText {
         public Builder addEnergyTierLine(int tier) {
             if (!isStructureFormed)
                 return this;
-            if (tier < GTValues.ULV || tier > GTValues.MAX)
+            if (tier < GTValues.ULV || tier >= GTValues.VNF.length)
                 return this;
 
             Component voltageName = Component.literal(GTValues.VNF[tier]);
@@ -251,7 +251,7 @@ public class MultiblockDisplayText {
                 String energyFormatted = NumberUtils.formatGrouped(energyUsage);
                 // wrap in text component to keep it from being formatted
                 Component voltageName = Component.literal(
-                        GTValues.VNF[GTUtil.getTierByVoltage(energyUsage)]);
+                        GTValues.VNF[GTUtil.getFloorTierByVoltage(energyUsage)]);
 
                 textList.add(Component.translatable(ENERGY_CONSUMPTION_KEY,
                         energyFormatted, voltageName).withStyle(ChatFormatting.GRAY));
