@@ -36,6 +36,7 @@ import com.modularmc.gtpm.common.item.modules.TextModuleBehaviour;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMonitorGroupItemHandler;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMonitorGroupTargetState;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -76,6 +77,9 @@ import java.util.function.Supplier;
  */
 @TransVariants(keyPrefix = "gtpm",
                value = {
+                       @Variant(id = "central_monitor.gui.clear_target",
+                                source = "Unlink target",
+                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "解除绑定")),
                        @Variant(id = "central_monitor.gui.create_group",
                                 source = "Create group",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "创建组")),
@@ -276,7 +280,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                 .definitionSource(this::createSlotDefinitions)
                 .bindingAppender(this::appendBinding)
                 .bindingResolved(this::isBindingResolved)
-                .bindingSelectable(this::isBindingResolved)
+                .bindingSelectable(this::isBindingSelectable)
                 .selectionListener(this::applyAcknowledgedSelection)
                 .build();
         UITemplate.setBounds(sessionElement, 0, 0, 0, 0);
@@ -514,7 +518,11 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private @Nullable CentralMonitorGroupItemHandler resolveGroupItemHandler(UUID groupIdentity,
                                                                              UUID groupIncarnation) {
         MonitorGroup group = resolveGroup(groupIdentity, groupIncarnation);
-        return group == null ? null : new CentralMonitorGroupItemHandler(group);
+        // The client routes into its filtered copy. Vanilla slot updates can precede the new group state.
+        if (group == null ||
+                (!player.level().isClientSide() && !MachineInteractions.canViewGroup(player, machine, group)))
+            return null;
+        return new CentralMonitorGroupItemHandler(group);
     }
 
     private @Nullable MonitorGroup resolveGroup(UUID groupIdentity, UUID groupIncarnation) {
@@ -528,6 +536,12 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private boolean isBindingResolved(DynamicItemSlotBinding binding) {
         return binding.slotCount() == GROUP_SLOT_COUNT &&
                 resolveGroup(binding.targetId(), binding.targetIncarnation()) != null;
+    }
+
+    private boolean isBindingSelectable(DynamicItemSlotBinding binding) {
+        MonitorGroup group = resolveGroup(binding.targetId(), binding.targetIncarnation());
+        return binding.slotCount() == GROUP_SLOT_COUNT && group != null &&
+                MachineInteractions.canViewGroup(player, machine, group);
     }
 
     private void applyAcknowledgedSelection(Optional<DynamicItemSlotBinding> selectedBinding) {
@@ -668,6 +682,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                         }
                     });
             gear.noText();
+            gear.setActive(MachineInteractions.canViewGroup(player, machine, group));
             gear.style(style -> style.tooltips(
                     Component.translatable("gtpm.central_monitor.gui.currently_editing", group.getName())));
             groupList.addScrollViewChild(label);
@@ -710,10 +725,16 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         setDisplayed(createGroupButton, allUngrouped);
         setDisplayed(removeMembersButton, allGrouped);
         setDisplayed(setTargetButton, allGrouped);
+        MonitorGroup selected = allGrouped ? firstSelectedGroup() : null;
+        boolean hidden = selected != null && !MachineInteractions.canViewGroup(player, machine, selected);
+        if (allGrouped) {
+            setTargetButton.setText(Component.translatable(hidden ? "gtpm.central_monitor.gui.clear_target" :
+                    "gtpm.central_monitor.gui.set_target"));
+        }
 
         IMonitorComponent target = selectedTargetPosition == null ? null : components.get(selectedTargetPosition);
         IItemHandler dataItems = target == null ? null : target.getDataItems();
-        boolean showDataSlot = dataItems != null;
+        boolean showDataSlot = !hidden && dataItems != null;
         if (showDataSlot) {
             dataSlotCount = Math.max(1, dataItems.getSlots());
             dataSlotInput.setMax(dataSlotCount);
@@ -727,7 +748,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
             return;
         }
         MonitorGroup group = machine.resolveCentralMonitorGroup(configuredGroupIdentity);
-        if (group == null) {
+        if (group == null || !MachineInteractions.canViewGroup(player, machine, group)) {
             configuredGroupIdentity = null;
             selectedBindingIdentity = null;
             renderedModuleState = null;
@@ -870,6 +891,13 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         }
         MonitorGroup group = firstSelectedGroup();
         if (group == null) {
+            return;
+        }
+        UUID hidden = group.getHiddenTarget();
+        if (hidden != null) {
+            UUID incarnation = machine.getCentralMonitorActionIncarnation();
+            UUID identity = group.getIdentity();
+            actionSender.accept(() -> machine.rpcToServer("clearHiddenMonitorTarget", incarnation, identity, hidden));
             return;
         }
         CentralMonitorGroupTargetState expected = new CentralMonitorGroupTargetState(
@@ -1022,12 +1050,12 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
 
     private record GroupState(UUID identity, UUID dynamicItemSlotIncarnation, String name,
                               Set<BlockPos> positions, @Nullable BlockPos target, int dataSlot,
-                              UUID moduleSlotIncarnation) {
+                              UUID moduleSlotIncarnation, @Nullable UUID hiddenTarget) {
 
         private static GroupState capture(MonitorGroup group) {
             return new GroupState(group.getIdentity(), group.getDynamicItemSlotIncarnation(), group.getName(),
                     Set.copyOf(group.getMonitorPositions()), group.getTargetRaw(), group.getDataSlot(),
-                    group.getModuleSlotIncarnation());
+                    group.getModuleSlotIncarnation(), group.getHiddenTarget());
         }
     }
 }

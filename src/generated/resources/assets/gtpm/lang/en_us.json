@@ -2238,6 +2238,7 @@
     "gtpm.cable.loss_per_block": "§cLoss/Meter/Ampere:§r §c%d§7 EU-Volt",
     "gtpm.cable.superconductor": "%s §dSuperconductor",
     "gtpm.cable.voltage": "§aMax Voltage:§r §a%d §a(%s§a)",
+    "gtpm.central_monitor.gui.clear_target": "Unlink target",
     "gtpm.central_monitor.gui.create_group": "Create group",
     "gtpm.central_monitor.gui.currently_editing": "Currently editing: %s",
     "gtpm.central_monitor.gui.data_slot": "Data slot",

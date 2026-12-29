@@ -141,7 +141,7 @@ fun canUseMenu(player: ServerPlayer, action: MachineAction): Boolean {
 		is MachineUIHolder -> {
 			val machine = holder.machine ?: return false
 			inReach(player, holder.pos) && player.level().getBlockEntity(holder.pos) === machine &&
-				allowed(player, machine, action) && (machine !is CentralMonitorMachine || canViewTargets(player, machine))
+				allowed(player, machine, action)
 		}
 
 		is CoverUIHolder -> canUseCover(player, holder, action)
@@ -220,9 +220,13 @@ private fun canInvoke(player: ServerPlayer, machine: MetaMachine, name: String):
 	else -> allowed(player, machine, MachineAction.CONFIGURE)
 }
 
-fun canViewTargets(player: Player, monitor: CentralMonitorMachine): Boolean = player.level().isClientSide || monitor.monitorGroups.all { canViewGroup(player, monitor, it) }
+fun canViewGroup(player: Player, monitor: CentralMonitorMachine, group: MonitorGroup): Boolean = group.hiddenTarget == null &&
+	(player.level().isClientSide || canViewTarget(player, monitor, group.targetRaw, group.dataSlot))
 
-fun canViewGroup(player: Player, monitor: CentralMonitorMachine, group: MonitorGroup): Boolean = canViewTarget(player, monitor, group.targetRaw, group.dataSlot)
+fun canEditModule(sender: RPCSender, monitor: CentralMonitorMachine, group: MonitorGroup?): Boolean {
+	val player = sender.asPlayer() ?: return false
+	return group != null && allowed(player, monitor, MachineAction.CONFIGURE) && canViewGroup(player, monitor, group)
+}
 
 private fun canViewTarget(player: Player, monitor: CentralMonitorMachine, pos: BlockPos?, slot: Int): Boolean {
 	if (pos == null) return true
@@ -233,7 +237,7 @@ private fun canViewTarget(player: Player, monitor: CentralMonitorMachine, pos: B
 	if (slot !in 0 until items.slots) return false
 	val link = items.getStackInSlot(slot).get(GTDataComponents.MONITOR_TARGET) ?: return true
 	val remote = level.server?.getLevel(link.dimension()) ?: return false
-	return allowedAt(player, remote, link.pos(), MachineAction.VIEW)
+	return allowedAt(player, remote, link.pos(), MachineAction.VIEW) && !remote.isEmptyBlock(link.pos())
 }
 
 fun canSelectTarget(sender: RPCSender, monitor: CentralMonitorMachine, pos: BlockPos?, slot: Int): Boolean {

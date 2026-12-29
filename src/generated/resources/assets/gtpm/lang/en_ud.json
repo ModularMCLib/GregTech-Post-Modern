@@ -2238,6 +2238,7 @@
     "gtpm.cable.loss_per_block": "§c:ǝɹǝdɯⱯ\\ɹǝʇǝW\\ssoꞀ§r §cp%§7ʇןoΛ-∩Ǝ ",
     "gtpm.cable.superconductor": " %1$s§dɹoʇɔnpuoɔɹǝdnS",
     "gtpm.cable.voltage": "§a:ǝbɐʇןoΛ xɐW§r §a p%§a%1$s)§a(",
+    "gtpm.central_monitor.gui.clear_target": "ʇǝbɹɐʇ ʞuıןu∩",
     "gtpm.central_monitor.gui.create_group": "dnoɹb ǝʇɐǝɹƆ",
     "gtpm.central_monitor.gui.currently_editing": "%1$s :buıʇıpǝ ʎןʇuǝɹɹnƆ",
     "gtpm.central_monitor.gui.data_slot": "ʇoןs ɐʇɐᗡ",

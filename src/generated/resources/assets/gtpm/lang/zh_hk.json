@@ -2238,6 +2238,7 @@
     "gtpm.cable.loss_per_block": "§c線損/米/安：§r§c%d§7 伏",
     "gtpm.cable.superconductor": "%s§d超導體",
     "gtpm.cable.voltage": "§a最大電壓：§r§a%d§a（%s§a）",
+    "gtpm.central_monitor.gui.clear_target": "解除綁定",
     "gtpm.central_monitor.gui.create_group": "創建組",
     "gtpm.central_monitor.gui.currently_editing": "當前編輯：%s",
     "gtpm.central_monitor.gui.data_slot": "數據槽位",

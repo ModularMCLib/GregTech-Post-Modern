@@ -25,6 +25,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
+import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
@@ -42,6 +43,7 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMoni
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 import com.modularmc.gtpm.common.network.packets.SCPacketMonitorGroupDataChange;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
+import com.modularmc.gtpm.common.team.machine.MonitorViews;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
 
@@ -104,6 +106,10 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                                    implements IMonitorComponent, IDataInfoProvider,
                                    DynamicItemSlotMachineUIProvider {
 
+    static {
+        FieldCodecs.registerFactory(MonitorGroup.class, MonitorGroup::new);
+    }
+
     private static final String MONITOR_GROUPS_SYNC_FIELD = "monitorGroups";
     private static final String MONITOR_GROUP_MEMBERSHIP_REVISION_SYNC_FIELD = "monitorGroupMembershipRevision";
 
@@ -122,6 +128,9 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     @SaveField
     @SyncToClient
     private long monitorGroupMembershipRevision;
+
+    @Getter
+    private final MonitorViews monitorViews = new MonitorViews(this);
 
     private @Nullable MultiblockState patternFindingState;
 
@@ -192,6 +201,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     public void onLoad() {
         super.onLoad();
         monitorGroups.forEach(this::bindMonitorGroupModuleHandler);
+        if (getLevel() instanceof ServerLevel) subscribeServerTick(monitorViews::refresh);
     }
 
     @Override
@@ -635,6 +645,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                                              Optional<BlockPos> expectedPosition, int expectedSlot,
                                              Optional<BlockPos> requestedPosition, int requestedSlot) {
         if (centralMonitorActionIncarnation.equals(holderIncarnation) &&
+                MachineInteractions.canEditModule(sender, this, resolveCentralMonitorGroup(groupIdentity)) &&
                 MachineInteractions.canSelectTarget(sender, this, requestedPosition.orElse(null), requestedSlot)) {
             setCentralMonitorGroupTarget(groupIdentity,
                     new CentralMonitorGroupTargetState(expectedPosition.orElse(null), expectedSlot),
@@ -643,8 +654,23 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     }
 
     @RPCMethod
-    public void setCentralMonitorImageModuleUrl(UUID holderIncarnation, UUID groupIdentity, UUID moduleSlotIncarnation,
-                                                ItemStack expectedModule, String requestedUrl) {
+    public void clearHiddenMonitorTarget(RPCSender sender, UUID holderIncarnation, UUID groupIdentity, UUID binding) {
+        var player = sender.asPlayer();
+        var group = resolveCentralMonitorGroup(groupIdentity);
+        if (player == null || !centralMonitorActionIncarnation.equals(holderIncarnation) ||
+                group == null || !group.matchesHiddenTarget(binding) ||
+                !MachineInteractions.allowed(player, this, MachineAction.CONFIGURE) ||
+                MachineInteractions.canViewGroup(player, this, group))
+            return;
+        setCentralMonitorGroupTarget(groupIdentity, readMonitorGroupTargetState(group),
+                new CentralMonitorGroupTargetState(null, 0));
+    }
+
+    @RPCMethod
+    public void setCentralMonitorImageModuleUrl(RPCSender sender, UUID holderIncarnation, UUID groupIdentity,
+                                                UUID moduleSlotIncarnation, ItemStack expectedModule,
+                                                String requestedUrl) {
+        if (!MachineInteractions.canEditModule(sender, this, resolveCentralMonitorGroup(groupIdentity))) return;
         if (!centralMonitorActionIncarnation.equals(holderIncarnation) ||
                 !setCentralMonitorImageModuleUrl(groupIdentity, moduleSlotIncarnation, expectedModule,
                         expectedModule.get(GTDataComponents.IMAGE_MODULE_URL.get()), requestedUrl)) {
@@ -653,9 +679,10 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     }
 
     @RPCMethod
-    public void setCentralMonitorTextModuleConfiguration(UUID holderIncarnation, UUID groupIdentity,
+    public void setCentralMonitorTextModuleConfiguration(RPCSender sender, UUID holderIncarnation, UUID groupIdentity,
                                                          UUID moduleSlotIncarnation, long expectedConfigurationRevision,
                                                          ItemStack expectedModule, List<String> lines, float scale) {
+        if (!MachineInteractions.canEditModule(sender, this, resolveCentralMonitorGroup(groupIdentity))) return;
         if (!centralMonitorActionIncarnation.equals(holderIncarnation) ||
                 !setCentralMonitorTextModuleConfiguration(groupIdentity, moduleSlotIncarnation,
                         expectedConfigurationRevision, expectedModule,
@@ -759,8 +786,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     public boolean canCreateUI(Player player, MachineUIHolder holder) {
         return holder instanceof DynamicItemSlotMachineUIHolder && holder.getMachine() == this &&
                 holder.getMachineDefinitionId().equals(getDefinition().getId()) && isFormed() &&
-                MachineInteractions.allowed(player, this, MachineAction.VIEW) &&
-                MachineInteractions.canViewTargets(player, this);
+                MachineInteractions.allowed(player, this, MachineAction.VIEW);
     }
 
     @Override
