@@ -1,5 +1,9 @@
 package com.modularmc.gtpm.client.gui.team
 
+import com.modularmc.gtpm.api.gui.element.Ink
+import com.modularmc.gtpm.api.gui.element.button
+import com.modularmc.gtpm.api.gui.element.field
+import com.modularmc.gtpm.api.gui.element.label
 import com.modularmc.gtpm.api.team.JoinPolicy
 import com.modularmc.gtpm.api.team.MembershipKind
 import com.modularmc.gtpm.api.team.ResearchSharing
