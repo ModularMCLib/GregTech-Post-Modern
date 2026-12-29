@@ -31,14 +31,8 @@
 				},
 				{
 					"part": [
-						{
-							"ability": "import_fluids",
-							"preview": 1
-						},
-						{
-							"ability": "export_fluids",
-							"preview": 1
-						},
+						"import_fluids",
+						"export_fluids",
 						{
 							"ability": "maintenance",
 							"count": 1

@@ -12,18 +12,9 @@
 				},
 				{
 					"part": [
-						{
-							"ability": "import_items",
-							"preview": 1
-						},
-						{
-							"ability": "export_items",
-							"preview": 1
-						},
-						{
-							"ability": "import_fluids",
-							"preview": 1
-						},
+						"import_items",
+						"export_items",
+						"import_fluids",
 						{
 							"ability": "input_energy",
 							"count": 1
@@ -34,8 +25,7 @@
 						},
 						{
 							"ability": "parallel_hatch",
-							"max": 1,
-							"preview": 1
+							"max": 1
 						}
 					]
 				}

@@ -15,13 +15,11 @@
 						{
 							"ability": "input_energy",
 							"min": 1,
-							"max": 2,
-							"preview": 1
+							"max": 2
 						},
 						{
 							"ability": "export_fluids",
-							"max": 1,
-							"preview": 1
+							"max": 1
 						}
 					]
 				}

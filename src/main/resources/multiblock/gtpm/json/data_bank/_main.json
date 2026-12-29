@@ -15,19 +15,12 @@
 				},
 				{
 					"part": [
-						{
-							"ability": "data_access",
-							"preview": 3
-						},
+						"data_access",
 						{
 							"ability": "optical_data_transmission",
-							"min": 1,
-							"preview": 1
+							"min": 1
 						},
-						{
-							"ability": "optical_data_reception",
-							"preview": 1
-						}
+						"optical_data_reception"
 					]
 				}
 			]
@@ -50,8 +43,7 @@
 						{
 							"ability": "input_energy",
 							"min": 1,
-							"max": 2,
-							"preview": 1
+							"max": 2
 						},
 						{
 							"ability": "maintenance",

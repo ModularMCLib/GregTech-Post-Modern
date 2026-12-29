@@ -18,18 +18,15 @@
 						{
 							"ability": "input_energy",
 							"min": 1,
-							"max": 2,
-							"preview": 1
+							"max": 2
 						},
 						{
 							"ability": "computation_data_transmission",
-							"min": 1,
-							"preview": 1
+							"min": 1
 						},
 						{
 							"ability": "computation_data_reception",
-							"min": 1,
-							"preview": 2
+							"min": 1
 						},
 						{
 							"ability": "maintenance",

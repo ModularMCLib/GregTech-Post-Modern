@@ -15,17 +15,10 @@
 						{
 							"ability": "input_energy",
 							"min": 1,
-							"max": 2,
-							"preview": 1
+							"max": 2
 						},
-						{
-							"ability": "import_items",
-							"preview": 1
-						},
-						{
-							"ability": "export_items",
-							"preview": 1
-						},
+						"import_items",
+						"export_items",
 						{
 							"ability": "maintenance",
 							"count": 1

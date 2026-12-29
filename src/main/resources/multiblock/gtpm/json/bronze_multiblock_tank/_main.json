@@ -10,8 +10,7 @@
 						"of": {
 							"block": "gtpm:bronze_tank_valve"
 						},
-						"max": 2,
-						"preview": 0
+						"max": 2
 					}
 				}
 			]

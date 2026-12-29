@@ -38,8 +38,7 @@
 					"part": [
 						{
 							"ability": "export_fluids_1x",
-							"layerMax": 1,
-							"preview": 1
+							"layerMax": 1
 						},
 						{
 							"ability": "maintenance",

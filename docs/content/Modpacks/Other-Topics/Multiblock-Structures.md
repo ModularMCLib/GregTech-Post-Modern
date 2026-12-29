@@ -119,7 +119,7 @@ title: 多方块结构文件
   "concat": [
     { "limit": { "of": { "block": "gtpm:clean_machine_casing" }, "min": 9 } },
     { "part": [
-      { "ability": "input_energy", "min": 1, "max": 2, "preview": 1 },
+      { "ability": "input_energy", "min": 1, "max": 2 },
       "import_items",
       { "ability": "maintenance", "count": 1 }
     ] }
@@ -127,7 +127,7 @@ title: 多方块结构文件
 }
 ```
 
-`part` 的单个能力可直接写成 `{"part":"muffler"}`。数组中的各项分别计数。要让多个能力共用计数，在一项的 `ability` 中填写能力数组。`min` 和 `max` 是全局限制，`count` 代表相同的上下限，不能与二者并用。`layerMin` 和 `layerMax` 限制每层数量，`preview` 设置预览数量。
+`part` 的单个能力可直接写成 `{"part":"muffler"}`。数组中的各项分别计数。要让多个能力共用计数，在一项的 `ability` 中填写能力数组。`min` 和 `max` 是全局限制，`count` 代表相同的上下限，不能与二者并用。`layerMin` 和 `layerMax` 限制每层数量。预览和搭建共用这些数量限制。
 
 通过 `{"is":"cleanroom_inner","facts":"cleanroom.interior"}` 为成功匹配添加事实。`facts` 也可写成数组，`name` 可选。顶层 `constraints` 按 `fact` 统计次数，`min` 默认 0，`max` 默认 `2147483647`，可用 `message` 说明失败原因。`scope` 默认为 `all`，也可用 `fragment:<id>`、`node:<id>` 或 `repeat:<id>`。
 
