@@ -3515,7 +3515,6 @@
     "gtpm.multiblock.editor.parameter_missing": "找不到測量引數 [%s]，請檢查尺寸約束。",
     "gtpm.multiblock.editor.part": "部件能力",
     "gtpm.multiblock.editor.part_counts": "請檢查每層數量和總數上限。",
-    "gtpm.multiblock.editor.part_preview": "預覽數量（0 為自動）",
     "gtpm.multiblock.editor.pick": "左鍵選擇方塊，右鍵編輯。",
     "gtpm.multiblock.editor.port": "埠偏移 · 寬 / 高 / 深",
     "gtpm.multiblock.editor.port_tip": "以所選面第一格為原點。尺寸變化時，埠跟隨該面移動。",

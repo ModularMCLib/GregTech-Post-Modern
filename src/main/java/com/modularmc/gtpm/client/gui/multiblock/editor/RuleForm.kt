@@ -225,12 +225,6 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		return bounds
 	}
 
-	fun integerField(caption: Component, value: Int, min: Int, max: Int): GTTextFieldElement {
-		val input = integerInput(caption, value, min, max)
-		line(caption, input)
-		return input
-	}
-
 	private fun integerInput(caption: Component, value: Int, min: Int, max: Int): GTTextFieldElement {
 		val input = GTTextFieldElement.numeric(0, 60, MultiblockLayout.ROW) { it.coerceIn(min.toLong(), max.toLong()) }
 		input.setNumbersOnlyInt(min, max)

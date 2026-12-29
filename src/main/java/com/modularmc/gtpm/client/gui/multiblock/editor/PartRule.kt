@@ -20,7 +20,7 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 @JvmRecord
-internal data class PartRule(val ability: String, val casings: ObjectList<String>, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int, val preview: Int) {
+internal data class PartRule(val ability: String, val casings: ObjectList<String>, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int) {
 	fun predicate(): PatternPredicateDefinition {
 		val fields = Object2ObjectLinkedOpenHashMap<String, Any>()
 		fields.put("abilities", ability)
@@ -28,7 +28,6 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 		if (max < LIMIT) fields.put("maxCount", max)
 		if (layerMin > 0) fields.put("minCountByLayer", layerMin)
 		if (layerMax < LIMIT) fields.put("maxCountByLayer", layerMax)
-		if (preview > 0) fields.put("previewCount", preview)
 		if (casings.isEmpty()) return PatternPredicateDefinition("gtpm:part", "", fields, ObjectList.of<String>())
 		val block = Object2ObjectLinkedOpenHashMap<String, Any>()
 		block.put("type", "gtpm:block")
@@ -51,9 +50,6 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 
 		@field:Trans(source = "Min / max per layer", translations = [Translation(MinecraftLocale.ZH_CN, "每层最少 / 最多")])
 		private const val LAYER_AMOUNT = "layer_amount"
-
-		@field:Trans(source = "Preview count (0 for automatic)", translations = [Translation(MinecraftLocale.ZH_CN, "预览数量（0 为自动）")])
-		private const val PART_PREVIEW = "part_preview"
 
 		@field:Trans(source = "Check the per-layer and total limits.", translations = [Translation(MinecraftLocale.ZH_CN, "请检查每层数量和总数上限。")])
 		private const val PART_COUNTS = "part_counts"
@@ -83,7 +79,6 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 				count(part, "maxCount", LIMIT),
 				count(part, "minCountByLayer", 0),
 				count(part, "maxCountByLayer", LIMIT),
-				count(part, "previewCount", 0),
 			)
 		}
 
@@ -94,32 +89,18 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 			for (ability in PartAbility.values()) {
 				if (!ability.getAllBlocks().isEmpty()) abilities.add(ability.name)
 			}
-			val initial: PartRule? = if (current == null) {
-				PartRule(
-					abilities.first(),
-					ObjectList.of<String>(),
-					0,
-					LIMIT,
-					0,
-					LIMIT,
-					0,
-				)
-			} else {
-				current
-			}
+			val initial = current ?: PartRule(abilities.first(), ObjectList.of(), 0, LIMIT, 0, LIMIT)
 			val visible = BooleanSupplier { mode.getValue() == "part" || mode.getValue() == CASING_PART }
 			val part: Selector<String> = form.choice<String>(
 				RuleForm.tr("part"),
 				abilities,
-				initial!!.ability,
+				initial.ability,
 				Function { id: String -> Component.translatableWithFallback("gtpm.multiblock.ability." + id, id) },
 			)
 			form.visibleWhen(visible)
 			val total = form.bounds(RuleForm.tr("amount"), initial.min, initial.max, 0, LIMIT)
 			form.visibleWhen(visible)
 			val layer = form.bounds(RuleForm.tr(LAYER_AMOUNT), initial.layerMin, initial.layerMax, 0, LIMIT)
-			form.visibleWhen(visible)
-			val preview = form.integerField(RuleForm.tr(PART_PREVIEW), initial.preview, 0, LIMIT)
 			form.visibleWhen(visible)
 			return Supplier {
 				val ids =
@@ -136,7 +117,6 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 					counts[1],
 					slice[0],
 					slice[1],
-					RuleForm.integer(preview, 0, counts[1]),
 				).predicate()
 			}
 		}

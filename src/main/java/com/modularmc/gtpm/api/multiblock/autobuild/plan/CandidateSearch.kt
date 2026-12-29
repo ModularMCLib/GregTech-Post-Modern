@@ -398,11 +398,6 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 					if (willPlace(cell, second)) budget.rank(second.materialKey) else 0,
 				)
 				if (order != 0) return@IntComparator order
-				order = Integer.compare(
-					if (canonical) previewPriority(first) else 0,
-					if (canonical) previewPriority(second) else 0,
-				)
-				if (order != 0) return@IntComparator order
 				order = Integer.compare(first.order, second.order)
 				if (order != 0) {
 					order
@@ -419,7 +414,6 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 		if (count == 0) {
 			return AppliedCandidate(candidate, 0, BudgetUse.EMPTY, SelectionScore.ZERO)
 		}
-		val previewPenalty = previewPenalty(candidate, count)
 		increment(cell.layer, candidate, count)
 		properties.add(candidate.observation.properties, count)
 		val budgetUse =
@@ -427,7 +421,6 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 		val score = SelectionScore(
 			SelectionScore.saturatedMultiply(modificationCost(cell, candidate), count),
 			budgetUse.sourceCost,
-			previewPenalty,
 			SelectionScore.saturatedMultiply(candidate.order.toLong(), count),
 		)
 		return AppliedCandidate(candidate, count, budgetUse, score)
@@ -447,15 +440,6 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 			counts[candidateIndex]--
 			undoCandidate(cell, candidate, budget)
 		}
-	}
-
-	private fun previewPenalty(candidate: ResolvedCandidate, count: Int): Long {
-		if (!canonical) return 0
-		var desired = 0
-		for (limit in candidate.limits) {
-			if (limit.previewCount > 0) desired = max(desired, limit.previewCount - globalCounts.getInt(limit.key))
-		}
-		return max(0, count - desired).toLong()
 	}
 
 	private fun canBeatBest(groups: ObjectList<VariableGroup>, groupIndex: Int, budget: SearchBudget, score: SelectionScore): Boolean {
@@ -482,7 +466,6 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 		return SelectionScore(
 			modificationCost(cell, candidate),
 			sourceCost,
-			(if (canonical) previewPriority(candidate) else 0).toLong(),
 			candidate.order.toLong(),
 		)
 	}
@@ -509,13 +492,6 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 			}
 		}
 		return if (contributes) 0 else 1
-	}
-
-	private fun previewPriority(candidate: ResolvedCandidate): Int {
-		for (limit in candidate.limits) {
-			if (limit.previewCount >= 0 && globalCounts.getInt(limit.key) < limit.previewCount) return 0
-		}
-		return 1
 	}
 
 	private fun exactObserved(cell: UnresolvedCell, candidate: ResolvedCandidate): Boolean = cell.observedState != null && matchesCandidateDomain(cell, candidate, cell.observedState)
@@ -637,7 +613,7 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 		val global = IntArray(orderedLimits.size) { i ->
 			val limit = orderedLimits[i]
 			val actual = globalCounts.getInt(limit.key)
-			if (limit.max >= 0) actual else min(actual, maxOf(0, limit.min, limit.previewCount))
+			if (limit.max >= 0) actual else limit.min.coerceIn(0, actual)
 		}
 		val layers = IntArray(orderedLayerLimits.size) { i ->
 			val entry = orderedLayerLimits[i]
@@ -701,32 +677,28 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 	private data class AppliedCandidate(val candidate: ResolvedCandidate, val count: Int, val budgetUse: BudgetUse, val score: SelectionScore)
 
 	@JvmRecord
-	private data class SelectionScore(val modifications: Long, val sourcePriority: Long, val previewPenalty: Long, val declarationOrder: Long) : Comparable<SelectionScore> {
+	private data class SelectionScore(val modifications: Long, val sourcePriority: Long, val declarationOrder: Long) : Comparable<SelectionScore> {
 		fun add(other: SelectionScore): SelectionScore = SelectionScore(
 			saturatedAdd(modifications, other.modifications),
 			saturatedAdd(sourcePriority, other.sourcePriority),
-			saturatedAdd(previewPenalty, other.previewPenalty),
 			saturatedAdd(declarationOrder, other.declarationOrder),
 		)
 
 		fun times(count: Int): SelectionScore = SelectionScore(
 			saturatedMultiply(modifications, count),
 			saturatedMultiply(sourcePriority, count),
-			saturatedMultiply(previewPenalty, count),
 			saturatedMultiply(declarationOrder, count),
 		)
 
 		override fun compareTo(other: SelectionScore): Int {
-			var comparison = modifications.compareTo(other.modifications)
-			if (comparison != 0) return comparison
-			comparison = sourcePriority.compareTo(other.sourcePriority)
-			if (comparison != 0) return comparison
-			comparison = previewPenalty.compareTo(other.previewPenalty)
-			return if (comparison != 0) comparison else declarationOrder.compareTo(other.declarationOrder)
+			val cost = modifications.compareTo(other.modifications)
+			if (cost != 0) return cost
+			val source = sourcePriority.compareTo(other.sourcePriority)
+			return if (source != 0) source else declarationOrder.compareTo(other.declarationOrder)
 		}
 
 		companion object {
-			val ZERO = SelectionScore(0, 0, 0, 0)
+			val ZERO = SelectionScore(0, 0, 0)
 
 			private fun saturatedAdd(first: Long, second: Long): Long = if (first > Long.MAX_VALUE - second) Long.MAX_VALUE else first + second
 

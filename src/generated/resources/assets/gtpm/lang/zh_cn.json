@@ -3515,7 +3515,6 @@
     "gtpm.multiblock.editor.parameter_missing": "找不到测量参数 [%s]，请检查尺寸约束。",
     "gtpm.multiblock.editor.part": "部件能力",
     "gtpm.multiblock.editor.part_counts": "请检查每层数量和总数上限。",
-    "gtpm.multiblock.editor.part_preview": "预览数量（0 为自动）",
     "gtpm.multiblock.editor.pick": "左键选择方块，右键编辑。",
     "gtpm.multiblock.editor.port": "端口偏移 · 宽 / 高 / 深",
     "gtpm.multiblock.editor.port_tip": "以所选面第一格为原点。尺寸变化时，端口跟随该面移动。",

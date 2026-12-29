@@ -3515,7 +3515,6 @@
     "gtpm.multiblock.editor.parameter_missing": "Unknown measurement [%s]. Check the size constraint.",
     "gtpm.multiblock.editor.part": "Part ability",
     "gtpm.multiblock.editor.part_counts": "Check the per-layer and total limits.",
-    "gtpm.multiblock.editor.part_preview": "Preview count (0 for automatic)",
     "gtpm.multiblock.editor.pick": "Select blocks and right-click to edit.",
     "gtpm.multiblock.editor.port": "Port offset · W / H / D",
     "gtpm.multiblock.editor.port_tip": "Relative to the first cell of the selected face. The port follows the face when resized.",

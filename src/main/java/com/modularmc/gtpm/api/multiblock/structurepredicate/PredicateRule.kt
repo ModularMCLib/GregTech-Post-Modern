@@ -131,9 +131,6 @@ open class PredicateRule {
 	var maxLayerCount: Int = -1
 
 	@JvmField
-	var previewCount: Int = -1
-
-	@JvmField
 	var disableRenderFormed: Boolean = false
 
 	@JvmField

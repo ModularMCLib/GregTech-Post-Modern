@@ -17,7 +17,7 @@ import it.unimi.dsi.fastutil.objects.ObjectLists
 /** Only the built-in shorthand is translated here. Addon payloads are the original MapCodec fields. */
 internal object PatternPredicateJson {
 	private val singleFields = mapOf("block" to "ids", "frame" to "materials", "fluids" to "fluids", "block_tag" to "tag", "fluid_tag" to "tag", "rotor_holder" to "tier", "controller" to "machine", "parameter" to "parameter")
-	private val limits = mapOf("min" to "minCount", "max" to "maxCount", "layerMin" to "minCountByLayer", "layerMax" to "maxCountByLayer", "preview" to "previewCount")
+	private val limits = mapOf("min" to "minCount", "max" to "maxCount", "layerMin" to "minCountByLayer", "layerMax" to "maxCountByLayer")
 	private val limitKeys = limits.entries.associate { (key, value) -> value to key }
 
 	fun predicates(element: JsonElement?, path: String): Char2ObjectMap<PatternPredicateDefinition> {

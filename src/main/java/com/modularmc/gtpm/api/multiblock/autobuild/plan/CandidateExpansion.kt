@@ -104,7 +104,7 @@ object CandidateExpansion {
 		val dismantling = !context.canonical && options.mode == StructureOperation.DEMOLISH
 		if (!dismantling) {
 			for (rule in PatternConstraintEvaluator.requirements(pattern.getSourceDefinition(), layout)) {
-				requirements.add(ConstraintLimit(rule, ids.id(rule), rule.minimum, rule.maximum, -1, -1, -1))
+				requirements.add(ConstraintLimit(rule, ids.id(rule), rule.minimum, rule.maximum, -1, -1))
 			}
 		}
 		val cells = ObjectArrayList<UnresolvedCell>(layout.cells.size)
@@ -177,7 +177,7 @@ object CandidateExpansion {
 			if (simple.isAny()) return
 			val limits = ObjectArrayList<ConstraintLimit>(inherited.size + 1)
 			limits.addAll(inherited)
-			limits.add(ConstraintLimit(simple, ids.id(simple), simple.minCount, simple.maxCount, simple.minLayerCount, simple.maxLayerCount, simple.previewCount))
+			limits.add(ConstraintLimit(simple, ids.id(simple), simple.minCount, simple.maxCount, simple.minLayerCount, simple.maxLayerCount))
 			val alternatives = simple.alternatives
 			if (alternatives != null) {
 				for (child in alternatives.limited) rule(child, limits)
@@ -212,7 +212,6 @@ object CandidateExpansion {
 						predicate.maxCount,
 						predicate.minCountByLayer,
 						predicate.maxCountByLayer,
-						predicate.previewCount,
 					)
 					val limits = ObjectArrayList<ConstraintLimit>(inherited.size + 1)
 					limits.add(ids.limit(constraint))
@@ -360,7 +359,7 @@ object CandidateExpansion {
 	private class Candidate(val info: PlannedBlockInfo, val limits: ObjectList<ConstraintLimit>, val hatch: Boolean, val groups: ObjectList<String>, val priority: Int, val order: Int, val observation: PatternObservation)
 
 	@JvmRecord
-	data class ConstraintLimit(val key: Any, val id: String, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int, val previewCount: Int)
+	data class ConstraintLimit(val key: Any, val id: String, val min: Int, val max: Int, val layerMin: Int, val layerMax: Int)
 
 	class ConstraintIds {
 		private val ids = Reference2ObjectOpenHashMap<Any, String>()
@@ -379,7 +378,6 @@ object CandidateExpansion {
 				constraint.maxCount.orElse(-1),
 				constraint.minCountByLayer.orElse(-1),
 				constraint.maxCountByLayer.orElse(-1),
-				constraint.previewCount.orElse(-1),
 			)
 		}
 	}
