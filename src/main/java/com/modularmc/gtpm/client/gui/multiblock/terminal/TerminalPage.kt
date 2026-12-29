@@ -5,11 +5,9 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate.setBounds
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
-import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
-import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureOperation
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
@@ -27,6 +25,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.displayName
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.itemIcon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.parameterButton
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
@@ -59,7 +58,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
 import com.lowdragmc.lowdraglib2.math.Size
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -72,7 +70,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val options = MultiblockOptions()
 	private val reviewUpdates = ObjectArrayList<() -> Unit>()
 	private val title = label(24, 7, 120, definition.block.name)
-	private val machine = GTImageElement(GAP, GAP, ROW, ROW, ItemStackTexture(definition.block.asItem().defaultInstance))
+	private val machine = itemIcon(definition.block.asItem().defaultInstance, GAP, GAP)
 
 	@field:Trans(key = "gtpm.multiblock.autobuild.terminal.more", source = "More options", translations = [Translation(MinecraftLocale.ZH_CN, "更多设置")])
 	private val panel = action(0, 0, 44, text("parameters")) { togglePanel() }
@@ -363,12 +361,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 						view.openActions(button, heading.value) { menu -> choices(menu, key, values, chosen) }
 					}
 					button.layout.paddingLeft(STEP.toFloat())
-					val icon = GTImageElement(1, 1, ROW - 2, ROW - 2, ItemStackTexture(block.asItem().defaultInstance))
-					icon.setAllowHitTest(false)
+					val icon = itemIcon(block.asItem().defaultInstance, inset = 1)
 					button.addChild(icon)
 					fun updateCount() {
 						val count = review?.count(block) ?: 0
 						heading.setValue(if (count > 0) category.copy().append(" × $count") else category)
+						icon.style.tooltips(heading.value)
 						button.style.tooltips(heading.value, block.name)
 					}
 					updateCount()
@@ -621,16 +619,7 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 		val button = action(0, 0, COLUMN_WIDTH, block.name) { state.rpcToServer("selectDefinition", machine.id) }
 		button.layout.paddingLeft(STEP.toFloat()).paddingRight(74f)
 		button.textStyle { it.textAlignHorizontal(Horizontal.LEFT) }
-		val item = object : GTItemSlotElement() {
-			override fun onMouseDown(event: UIEvent) {
-				// Let the row handle selection while the slot owns item hover and recipe lookup.
-				if (event.button != 0) super.onMouseDown(event)
-			}
-		}
-		setBounds(item, 1, 0, ROW, ROW)
-		item.setBackgroundTexture(IGuiTexture.EMPTY)
-		item.slotStyle { it.hoverOverlay(IGuiTexture.EMPTY).showItemTooltips(true) }
-		item.setItem(block.asItem().defaultInstance, false)
+		val item = itemIcon(block.asItem().defaultInstance, x = 1, inset = 1)
 		val mod = label(COLUMN_WIDTH - 72, 3, 66, Component.literal("@${machine.id.namespace}")).setFontSize(8f).setTextAlignHorizontal(Horizontal.RIGHT)
 		mod.setAllowHitTest(false)
 		button.addChildren(item, mod)

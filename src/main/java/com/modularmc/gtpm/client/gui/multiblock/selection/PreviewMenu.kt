@@ -4,7 +4,6 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTImageElement
-import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 
@@ -306,15 +305,7 @@ class PreviewMenu : UIElement() {
 					.paddingRight(MultiblockLayout.STEP.toFloat())
 				button.textStyle(Consumer { style: TextElement.TextStyle -> style.textAlignHorizontal(Horizontal.LEFT) })
 				button.getStyle().tooltips(block.getName(), Component.literal(entry.block.toString()))
-				val item = GTImageElement(
-					1,
-					1,
-					MultiblockLayout.ROW - 2,
-					MultiblockLayout.ROW - 2,
-					ItemStackTexture(block.asItem().getDefaultInstance()),
-				)
-				item.setAllowHitTest(false)
-				button.addChild(item)
+				button.addChild(MultiblockWidgets.itemIcon(block.asItem().defaultInstance, inset = 1))
 				if (entry.current) {
 					val check = GTImageElement(
 						rowWidth - MultiblockLayout.ROW,

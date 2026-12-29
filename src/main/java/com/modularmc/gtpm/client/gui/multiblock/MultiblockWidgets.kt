@@ -2,6 +2,7 @@ package com.modularmc.gtpm.client.gui.multiblock
 
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles
@@ -16,6 +17,7 @@ import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 
 import com.lowdragmc.lowdraglib2.gui.ui.Style
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -116,6 +118,21 @@ object MultiblockWidgets {
 
 	@JvmStatic
 	fun icon(button: GTButtonElement, icon: IGuiTexture): GTButtonElement = button.noText().setButtonIcon(icon, false)
+
+	/** Display a local stack with native tooltips, leaving selection to the enclosing row. */
+	internal fun itemIcon(stack: ItemStack, x: Int = 0, y: Int = 0, inset: Int = 0): GTItemSlotElement {
+		val slot = object : GTItemSlotElement() {
+			override fun onMouseDown(event: UIEvent) {
+				if (event.button != 0 || parent !is GTButtonElement) super.onMouseDown(event)
+			}
+		}
+		UITemplate.setBounds(slot, x, y, MultiblockLayout.ROW, MultiblockLayout.ROW)
+		slot.layout.paddingAll(inset.toFloat())
+		slot.setBackgroundTexture(IGuiTexture.EMPTY)
+		slot.slotStyle { it.hoverOverlay(IGuiTexture.EMPTY).showItemTooltips(true) }
+		slot.setItem(stack, false)
+		return slot
+	}
 
 	@field:Trans(source = "%s: %s", translations = [Translation(MinecraftLocale.ZH_CN, "%s：%s")])
 	private const val TOGGLE = "toggle"

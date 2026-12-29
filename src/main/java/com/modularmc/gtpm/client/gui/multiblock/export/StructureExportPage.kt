@@ -3,9 +3,7 @@ package com.modularmc.gtpm.client.gui.multiblock.export
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
-import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
-import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.StructureRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
@@ -23,6 +21,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.displayName
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.itemIcon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.parameterButton
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.selected
@@ -96,9 +95,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	@field:Trans(key = "gtpm.multiblock.export.definition", source = "Definition", translations = [Translation(MinecraftLocale.ZH_CN, "主机定义")])
 	private val definitionTab = action(0, 0, 56, tr("definition")) { switchTab(scanMode = false) }
 	private val guide = UIElement()
-	private val exporter = GTImageElement(
-		ItemStackTexture(GTItems.STRUCTURE_EXPORTER.asStack()),
-	)
+	private val exporter = itemIcon(GTItems.STRUCTURE_EXPORTER.asStack())
 
 	@field:TransVariants(
 		keyPrefix = "gtpm.multiblock.export",
@@ -193,7 +190,6 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 		}
 		guide.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
 		guide.setAllowHitTest(false)
-		exporter.setAllowHitTest(false)
 		instructions.setAllowHitTest(false)
 		guide.addChildren(exporter, instructions)
 		options.setDisplay(false)

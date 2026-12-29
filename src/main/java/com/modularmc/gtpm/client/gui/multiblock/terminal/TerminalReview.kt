@@ -1,7 +1,5 @@
 package com.modularmc.gtpm.client.gui.multiblock.terminal
 
-import com.modularmc.gtpm.api.gui.element.GTImageElement
-import com.modularmc.gtpm.api.gui.texture.ItemStackTexture
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
@@ -10,6 +8,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.ROW
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout.Companion.STEP
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.itemIcon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 
@@ -140,7 +139,7 @@ internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavi
 			val stack = material.displayStack()
 			val amount = if (unlimited) "∞" else material.available.toString()
 			val demand = terminal("demand", required, amount, missing)
-			val icon = GTImageElement(x, top + (if (compact) 0 else 2), ROW, ROW, ItemStackTexture(stack.copyWithCount(1)))
+			val icon = itemIcon(stack.copyWithCount(1), x, if (compact) top else top + 2)
 			val counts = Component.literal("$amount / $required")
 			if (!compact) {
 				val name = label(x + STEP, top, width - STEP, stack.hoverName).setFontSize(8f)
@@ -150,7 +149,7 @@ internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavi
 			}
 			val line = label(x + STEP, top + (if (compact) 3 else 10), width - STEP, counts).setFontSize(8f)
 			if (missing > 0) line.setTextColor(danger())
-			icon.style.tooltips(stack.hoverName, demand)
+			icon.style.tooltips(demand)
 			line.style.tooltips(stack.hoverName, demand)
 			options.addScrollViewChild(icon)
 			options.addScrollViewChild(line)
