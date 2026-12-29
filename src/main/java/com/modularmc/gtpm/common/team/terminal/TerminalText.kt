@@ -56,6 +56,9 @@ internal enum class TerminalText {
 	@EnumText("Search", "搜索")
 	SEARCH,
 
+	@EnumText("Separate terms with spaces to match all. Use name: for names and id: for IDs.", "空格分隔的条件需全部匹配。用 name: 搜名称，id: 搜编号或标识。")
+	SEARCH_HELP,
+
 	@EnumText("Clear", "清空")
 	CLEAR,
 

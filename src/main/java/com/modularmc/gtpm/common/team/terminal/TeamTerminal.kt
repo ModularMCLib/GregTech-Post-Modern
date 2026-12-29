@@ -46,6 +46,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	private var lastSequence = -1L
 	private var teamRevision = -1L
 	private var workRevision = -1L
+	private var candidates: List<Option> = emptyList()
+	private var indices = IntArray(0)
 
 	@SyncToClient internal var nonce = UUID.randomUUID()
 
@@ -57,7 +59,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	@SyncToClient internal var total = 0
 
-	@SyncToClient internal var query = ""
+	@SyncToClient internal var searchId = 0L
 
 	@SyncToClient internal var filter = ""
 
@@ -112,7 +114,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		tab = target
 		offset = 0
 		filter = ""
-		query = ""
+		searchId = 0L
 		status = Component.empty()
 		failed = false
 	}
@@ -127,6 +129,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			selected = directory.roster.primary(actor) ?: directory.memberships(actor).firstOrNull()?.teamId
 			if (selected != null) show(TerminalTab.OVERVIEW)
 		}
+		val changed = lastSequence != data.sequence
 		lastSequence = data.sequence
 		val team = selected?.let(data.teams::get)?.takeIf { directory.visible(actor, it) }
 		if (selected != null && team == null) {
@@ -154,10 +157,19 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			}
 		}
 		(val records = rows, val actions) = page
-		val visible = if (query.isEmpty() && filter.isEmpty()) records else records.filter { it.matches(query, filter) }
+		val visible = if (filter.isEmpty()) records else records.filter { it.included(filter) }
+		val invalidate = (changed || teamRevision != (team?.revision ?: -1L) || visible.size != total) && (searchId != 0L || suggestions.request != 0L)
+		if (invalidate) {
+			if (searchId != 0L) offset = 0
+			searchId = 0L
+		}
 		val start = offset.coerceAtMost(lastOffset(visible.size))
-		// Audit and approval rows are lazy views. Keep each displayed row for its details and later RPC routing.
-		val next = visible.subList(start, minOf(start + pageSize, visible.size)).toList()
+		// Keep the server's own row references for actions. A search can only select positions in this authorized list.
+		val next = if (searchId == 0L) {
+			visible.subList(start, minOf(start + pageSize, visible.size)).toList()
+		} else {
+			indices.map(visible::get)
+		}
 		for (row in next) {
 			if (team != null && row.type == RowType.MEMBER) directory.memberDetails(actor, team, row)
 			if (row.type == RowType.MACHINE) directory.machineDetails(row)
@@ -182,7 +194,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		val insufficient = team != null && toReview.isNotEmpty() && team.leader.orElse(null) == actor && team.status == TeamStatus.ACTIVE &&
 			directory.roster.rows(team.id).count { (val playerId) -> playerId != actor && directory.canReview(playerId, team) } < (data.quorum[team.id] ?: 1)
 		val revision = team?.revision ?: -1L
-		if (force || next != rows || choices != allowed || reviewed != toReview || total != visible.size || offset != start || pending != count ||
+		if (force || invalidate || next != rows || choices != allowed || reviewed != toReview || total != visible.size || offset != start || pending != count ||
 			missingReviewers != insufficient || teamRevision != revision || workRevision != context.revision || work != current
 		) {
 			offset = start
@@ -199,6 +211,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			teamRevision = revision
 			workRevision = context.revision
 			work = current
+			candidates = emptyList()
 			suggestions = Suggestions()
 			rows.clear()
 			rows.addAll(next)
@@ -224,13 +237,37 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	}
 
 	@RPCMethod
-	fun find(sender: RPCSender, opening: UUID, expected: Long, request: Long, kind: String, search: String, start: Int) {
+	fun find(sender: RPCSender, opening: UUID, expected: Long, request: Long, kind: String, start: Int) {
 		val player = ready(sender, opening, expected) ?: return
-		if (search.length > 64 || search.any(Char::isISOControl)) return
+		if (request <= 0 || start < 0) return
 		val source = kind.enumOrNull<Lookup>() ?: return
-		val directory = TeamDirectory.get(player.server)
-		val team = selected?.let(directory.data.teams::get)?.takeIf { directory.visible(player.uuid, it) }
-		suggestions = directory.suggest(player, team, source, search, start, request)
+		if (start == 0) {
+			val directory = TeamDirectory.get(player.server)
+			val team = selected?.let(directory.data.teams::get)?.takeIf { directory.visible(player.uuid, it) }
+			candidates = directory.suggest(player, team, source, tab, filter)
+		} else if (suggestions.request != request || suggestions.source != source.name || start != suggestions.offset + suggestions.values.size || start >= candidates.size) {
+			return
+		}
+		val end = minOf(start + Suggestions.BATCH, candidates.size)
+		suggestions = Suggestions(request, source.name, start, candidates.size, ObjectArrayList(candidates.subList(start, end)))
+		if (end == candidates.size) candidates = emptyList()
+	}
+
+	/** The search text stays on the client. Only the current window of matching indices comes back. */
+	@RPCMethod
+	fun display(sender: RPCSender, opening: UUID, expected: Long, request: Long, first: Int, positions: IntArray) {
+		if (ready(sender, opening, expected) == null || request <= 0) return
+		if (request != searchId && (request != suggestions.request || suggestions.source != Lookup.PAGE.name || candidates.isNotEmpty())) return
+		if (positions.size > pageSize || first !in 0..lastOffset(total) || first % columns != 0) return
+		var previous = first - 1
+		for (index in positions) {
+			if (index <= previous || index >= total) return
+			previous = index
+		}
+		searchId = request
+		indices = positions
+		offset = first
+		refresh(true)
 	}
 
 	@RPCMethod
@@ -245,15 +282,17 @@ class TeamTerminal private constructor(private val window: Int, private val view
 				show(if (selected == null) TerminalTab.TEAMS else argument)
 			}
 
-			"search", "filter" -> {
+			"filter" -> {
 				if (argument.length > 64) return
-				if (event == "search") query = argument.trim() else filter = argument
+				filter = argument
+				searchId = 0L
 				offset = 0
 			}
 
 			"scroll" -> {
 				val first = argument.toIntOrNull() ?: return
 				if (first !in 0..lastOffset(total) || first % columns != 0) return
+				searchId = 0L
 				offset = first
 			}
 

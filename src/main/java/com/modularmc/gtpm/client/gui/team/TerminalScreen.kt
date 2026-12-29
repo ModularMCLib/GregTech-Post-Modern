@@ -31,9 +31,13 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	private var requestId = 0L
 	private var modalBack: () -> Unit = ::dismiss
 	private var popup: (TerminalScreen.() -> Unit)? = null
-	private var lookup: Lookup? = null
-	private var results = Suggestions()
+	private var loading: SearchEntries? = null
+	private var results: SearchEntries? = null
+	private var pickerSearch = ""
+	private var page: SearchEntries? = null
 	private var pageSearch = ""
+	private var appliedSearch = ""
+	internal val total get() = page?.takeIf { it.request == menu.searchId }?.size ?: menu.total
 	private var palette = MachineUIStyles.palette()
 	internal val selectedIndex get() = menu.rows.indexOfFirst { it === selectedRow }.coerceAtLeast(0)
 	internal val selected get() = menu.rows.getOrNull(selectedIndex)
@@ -68,32 +72,50 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 				null
 			}
 			sentAt = -1
+			if (lastTab != menu.tab) {
+				appliedSearch = ""
+				pageSearch = ""
+			}
 			lastTab = menu.tab
 			shown = menu.version
 			selectedRow = selected
-			if (scrollTarget == null) pageSearch = menu.query
 			dismiss()
+			if (page?.request != menu.searchId) {
+				page = null
+				if (appliedSearch.isNotEmpty()) searchPage()
+			}
 		}
 		if (sentAt >= 0 && player.tickCount - sentAt > 100) {
 			sentAt = -1
 			scrollTarget = null
+			loading = null
 			dirty = true
 		}
 		// Coalesce wheel input while the server is still returning the previous row window.
 		if (sentAt < 0) {
 			scrollTarget?.let { target ->
-				val first = target.coerceAtMost(menu.lastOffset(menu.total))
+				val first = target.coerceAtMost(menu.lastOffset(total))
 				if (first == menu.offset) {
 					scrollTarget = null
 				} else {
-					menu.rpcToServer("navigate", menu.nonce, shown, "scroll", first.toString())
+					val filtered = page
+					if (filtered == null) menu.rpcToServer("navigate", menu.nonce, shown, "scroll", first.toString()) else filtered.display(menu, first)
 					sentAt = player.tickCount
 				}
 			}
 		}
-		if (lookup != null && results != menu.suggestions && menu.suggestions.request == requestId) {
-			results = menu.suggestions
-			dirty = true
+		loading?.let { batch ->
+			if (batch.receive(menu) { if (batch.source == Lookup.PAGE) sentAt = player.tickCount }) {
+				loading = null
+				if (batch.source == Lookup.PAGE) {
+					page = batch
+					searchPage()
+				} else {
+					batch.filter(pickerSearch)
+					results = batch
+					dirty = true
+				}
+			}
 		}
 		if (palette != MachineUIStyles.palette()) {
 			palette = MachineUIStyles.palette()
@@ -107,12 +129,16 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	fun scroll(direction: Int) {
 		if (popup != null || shown != menu.version || (sentAt >= 0 && scrollTarget == null)) return
 		val target = (scrollTarget ?: menu.offset) + direction * menu.columns
-		scrollTarget = target.coerceIn(0, menu.lastOffset(menu.total))
+		scrollTarget = target.coerceIn(0, menu.lastOffset(total))
 	}
 
 	fun navigate(event: String, argument: String = "") {
 		if (sentAt >= 0 || shown <= 0 || shown != menu.version) return
 		scrollTarget = null
+		if (event == "tab" || event == "browse" || event == "row") {
+			pageSearch = ""
+			appliedSearch = ""
+		}
 		menu.rpcToServer("navigate", menu.nonce, shown, event, argument)
 		sentAt = player.tickCount
 		dirty = true
@@ -214,11 +240,28 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		popup?.invoke(this)
 	}
 
+	private fun searchPage() {
+		scrollTarget = null
+		val entries = page
+		if (entries == null) {
+			loading = SearchEntries(Lookup.PAGE, ++requestId).also { it.fetch(menu) }
+		} else {
+			entries.filter(appliedSearch)
+			entries.display(menu, 0)
+		}
+		sentAt = player.tickCount
+		dirty = true
+	}
+
 	fun search(parent: UIElement, x: Int, y: Int, w: Int) {
-		fun apply() = navigate("search", pageSearch.take(64))
+		fun apply() {
+			if (shown != menu.version || sentAt >= 0) return
+			appliedSearch = pageSearch.trim().take(64)
+			if (appliedSearch.isEmpty()) navigate("scroll", "0") else searchPage()
+		}
 		val caption = SEARCH()
 		val size = (textWidth(caption, 7) + 7).coerceIn(30, minOf(52, w - 32))
-		parent.field(x, y, w - size - 2, pageSearch, caption, { pageSearch = it }, ::apply)
+		parent.field(x, y, w - size - 2, pageSearch, caption, { pageSearch = it }, ::apply).style.tooltips(SEARCH_HELP())
 		parent.button(x + w - size, y, size, 16, caption, click = ::apply)
 	}
 
@@ -234,8 +277,8 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	fun dismiss() {
 		popup = null
 		modalBack = ::dismiss
-		lookup = null
-		results = Suggestions()
+		loading = null
+		results = null
 		dirty = true
 	}
 
@@ -243,7 +286,8 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		if (sentAt >= 0) return
 		scrollTarget = null
 		popup = draw
-		lookup = null
+		loading = null
+		results = null
 		dirty = true
 	}
 
@@ -279,46 +323,40 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		if (sentAt >= 0 || shown != menu.version) return
 		val back = returnToCurrent()
 		var term = ""
-		var requested = ""
 		var first = 0
-		var requestedOffset = 0
-		fun fetch(start: Int) {
-			if (shown != menu.version) return
-			requestedOffset = start
-			menu.rpcToServer("find", menu.nonce, shown, ++requestId, source.name, requested, start)
-		}
+		pickerSearch = ""
 		fun search() {
-			requested = term.trim().take(64)
+			pickerSearch = term.trim().take(64)
 			first = 0
-			results = Suggestions()
-			fetch(0)
+			results?.filter(pickerSearch)
 			redraw()
 		}
 		open {
 			val panel = modal(title, 246, 200, back)
-			panel.field(9, 31, 184, term, SEARCH(), { term = it }, ::search).setId("team_lookup_search")
+			panel.field(9, 31, 184, term, SEARCH(), { term = it }, ::search).apply {
+				setId("team_lookup_search")
+				style.tooltips(SEARCH_HELP())
+			}
 			panel.button(195, 31, 42, 16, SEARCH(), click = ::search).setId("team_lookup_submit")
-			(val responseId = request, val kind = source, val query = search, val offset, val total, val values) = results
+			val entries = results
 			when {
-				kind != source.name || query != requested -> panel.label(10, 52, 226, 16, LOADING())
+				entries == null -> panel.label(10, 52, 226, 16, LOADING())
 
-				total == 0 -> panel.label(10, 52, 226, 16, EMPTY())
+				entries.size == 0 -> panel.label(10, 52, 226, 16, EMPTY())
 
 				else -> {
+					val total = entries.size
 					val visible = Suggestions.SIZE
-					if (responseId == requestId) requestedOffset = offset
-					first = first.coerceIn(offset, offset + (values.size - visible).coerceAtLeast(0))
 					val range = if (total > visible) panel.label(104, 172, 133, 17, scrollRange(first, visible, total), Ink.muted, 7, Horizontal.RIGHT) else null
-					val list = panel.scrollRows("team_candidates", 9, 51, 228, 19, visible, values.size, first - offset) { row ->
-						first = offset + row
+					val start = (first - visible).coerceAtLeast(0)
+					val end = minOf(first + visible * 2, total)
+					val list = panel.scrollRows("team_candidates", 9, 51, 228, 19, visible, total, first) { row ->
+						first = row
 						range?.setText(scrollRange(first, visible, total))
-						// A wheel reversal can supersede a prefetch before it arrives.
-						val end = requestedOffset + Suggestions.BATCH
-						val nearStart = requestedOffset > 0 && first <= requestedOffset + 2
-						val nearEnd = end < total && first + visible + 2 >= end
-						if (nearStart || nearEnd) fetch((first - visible).coerceIn(0, total - Suggestions.BATCH))
+						if (first < start || first + visible > end) redraw()
 					}
-					values.forEachIndexed { i, option ->
+					for (i in start until end) {
+						val option = entries[i]
 						(val label, val enabled) = option
 						val row = list.lineButton(0, i * 19, 228, 19, false) {
 							if (enabled) {
@@ -326,7 +364,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 								select(option)
 							}
 						}
-						row.setId("team_result_${offset + i}")
+						row.setId("team_result_$i")
 						row.setActive(enabled)
 						row.label(5, 1, 216, 16, label, if (enabled) Ink.text else Ink.muted)
 					}
@@ -339,7 +377,6 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 				}
 			}
 		}
-		lookup = source
-		search()
+		loading = SearchEntries(source, ++requestId).also { it.fetch(menu) }
 	}
 }

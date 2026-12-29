@@ -26,7 +26,7 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 	val row = screen.selected
 	val assets = tab == TerminalTab.ASSETS
 	val approvals = tab == TerminalTab.APPROVAL
-	val count = if (approvals) RecordLabel.PENDING(menu.pending) else Component.literal(menu.total.toString())
+	val count = if (approvals) RecordLabel.PENDING(menu.pending) else Component.literal(screen.total.toString())
 	val title = TeamText.ITEM(TerminalTab.label(tab), count)
 	label(0, 0, w - 135, 17, title, size = 9)
 	if (actions.isNotEmpty()) {
@@ -72,7 +72,7 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 	}
 	val listHeight = h - 59
 	val content = box(0, 39, left, listHeight, ColorRectTexture(Ink.line))
-	if (menu.total > menu.pageSize) {
+	if (screen.total > menu.pageSize) {
 		content.addEventListener(UIEvents.MOUSE_WHEEL, { event ->
 			if (event.deltaY != 0f) {
 				event.hasHandler = true
@@ -80,7 +80,7 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 				screen.scroll(if (event.deltaY > 0) -1 else 1)
 			}
 		}, true)
-		label(0, h - 17, left, 16, scrollRange(menu.offset, menu.pageSize, menu.total), Ink.muted, 7, Horizontal.CENTER)
+		label(0, h - 17, left, 16, scrollRange(menu.offset, menu.pageSize, screen.total), Ink.muted, 7, Horizontal.CENTER)
 	}
 	if (menu.rows.isEmpty) content.label(2, 1, left - 4, listHeight - 2, EMPTY(), align = Horizontal.CENTER)
 	menu.rows.forEachIndexed { index, item ->

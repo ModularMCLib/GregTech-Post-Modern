@@ -4711,6 +4711,7 @@
     "gtpm.tooltip.team.terminal.placement": "新放置的机器归属 · %s",
     "gtpm.tooltip.team.terminal.scroll": "滚轮浏览 · %s–%s / %s",
     "gtpm.tooltip.team.terminal.search": "搜索",
+    "gtpm.tooltip.team.terminal.search_help": "空格分隔的条件需全部匹配。用 name: 搜名称，id: 搜编号或标识。",
     "gtpm.tooltip.team.terminal.select": "请选择记录",
     "gtpm.tooltip.team.terminal.synced": "已同步",
     "gtpm.tooltip.team.terminal.title": "团队终端",

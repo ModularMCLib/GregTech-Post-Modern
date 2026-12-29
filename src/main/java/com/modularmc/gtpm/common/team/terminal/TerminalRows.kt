@@ -37,19 +37,21 @@ internal data class Row(
 	@SaveField val actions: ObjectArrayList<String> = ObjectArrayList(),
 	@SaveField val permissions: ObjectArrayList<MachineAction> = ObjectArrayList(),
 ) : ISyncAnnotated {
-	fun matches(text: String, filter: String): Boolean {
-		val included = when (filter) {
-			"" -> true
-			"online" -> type == RowType.MEMBER && online
-			"invites" -> type == RowType.INVITATION
-			"loaded" -> type == RowType.MACHINE && online
-			"unloaded" -> type == RowType.MACHINE && !online
-			"offers" -> type == RowType.OFFER
-			else -> category == filter
-		}
-		if (!included || text.isEmpty()) return included
-		return key.contains(text, true) || code.contains(text, true) || label.string.contains(text, true) ||
-			subtitle.string.contains(text, true) || state.string.contains(text, true) || details.any { it.string.contains(text, true) }
+	fun included(filter: String) = when (filter) {
+		"" -> true
+		"online" -> type == RowType.MEMBER && online
+		"invites" -> type == RowType.INVITATION
+		"loaded" -> type == RowType.MACHINE && online
+		"unloaded" -> type == RowType.MACHINE && !online
+		"offers" -> type == RowType.OFFER
+		else -> category == filter
+	}
+
+	/** Keep components translatable until the client searches them in the player's language. */
+	fun searchEntry(): Option {
+		val context = Component.empty().append(subtitle).append(" ").append(state)
+		for (line in details) context.append(" ").append(line)
+		return Option(key, label, code = code, context = context)
 	}
 }
 
@@ -78,11 +80,11 @@ internal data class EditorDefaults(
 	@SaveField var quorum: Int = 1,
 ) : ISyncAnnotated
 
-internal data class Option(@SaveField var key: String = "", @SaveField var label: Component = Component.empty(), @SaveField var enabled: Boolean = true) : ISyncAnnotated
+internal data class Option(@SaveField var key: String = "", @SaveField var label: Component = Component.empty(), @SaveField var enabled: Boolean = true, @SaveField var code: String = "", @SaveField var context: Component = Component.empty()) : ISyncAnnotated
 
-internal data class Suggestions(@SaveField var request: Long = 0, @SaveField var source: String = "", @SaveField var search: String = "", @SaveField var offset: Int = 0, @SaveField var total: Int = 0, @SaveField val values: ObjectArrayList<Option> = ObjectArrayList()) : ISyncAnnotated {
+internal data class Suggestions(@SaveField var request: Long = 0, @SaveField var source: String = "", @SaveField var offset: Int = 0, @SaveField var total: Int = 0, @SaveField val values: ObjectArrayList<Option> = ObjectArrayList()) : ISyncAnnotated {
 	companion object {
 		const val SIZE = 6
-		const val BATCH = SIZE * 3
+		const val BATCH = 64
 	}
 }

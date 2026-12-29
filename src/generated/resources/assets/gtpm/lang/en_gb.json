@@ -4711,6 +4711,7 @@
     "gtpm.tooltip.team.terminal.placement": "New machines will belong to %s",
     "gtpm.tooltip.team.terminal.scroll": "Scroll · %s–%s / %s",
     "gtpm.tooltip.team.terminal.search": "Search",
+    "gtpm.tooltip.team.terminal.search_help": "Separate terms with spaces to match all. Use name: for names and id: for IDs.",
     "gtpm.tooltip.team.terminal.select": "Select a record",
     "gtpm.tooltip.team.terminal.synced": "Synced",
     "gtpm.tooltip.team.terminal.title": "Team terminal",

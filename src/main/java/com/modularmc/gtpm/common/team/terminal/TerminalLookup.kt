@@ -8,11 +8,12 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 
+import com.google.common.collect.Lists
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
 import java.util.UUID
 
-internal enum class Lookup { VIEW, WORK, PLAYER, MEMBER, TEAM, DEPARTMENT, POSITION, PROJECT, ROLE, PROVIDER, OPERATION, ASSET, BANNED, PERMISSION, RECIPIENT }
+internal enum class Lookup { PAGE, VIEW, WORK, PLAYER, MEMBER, TEAM, DEPARTMENT, POSITION, PROJECT, ROLE, PROVIDER, OPERATION, ASSET, BANNED, PERMISSION, RECIPIENT }
 
 internal fun MinecraftServer.playerName(id: UUID): String = playerList.getPlayer(id)?.gameProfile?.name ?: profileCache?.get(id)?.orElse(null)?.name ?: id.toString()
 
@@ -28,18 +29,23 @@ internal fun permissionLabel(key: String): Component = when (key) {
 }
 
 /** Pickers share the page's visibility rules. A result is a display choice, never an authorization. */
-internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, source: Lookup, query: String, start: Int, request: Long): Suggestions {
+internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, source: Lookup, tab: String, filter: String): List<Option> {
 	val actor = player.uuid
 	val server = player.server
 	val entries = ObjectArrayList<Option>()
 	fun suggest(key: Any, label: Component, enabled: Boolean = true) {
-		val name = key.toString()
-		if (query.isEmpty() || name.contains(query, true) || label.string.contains(query, true)) entries.add(Option(name, label, enabled))
+		entries.add(Option(key.toString(), label, enabled))
 	}
 	fun option(key: Any, name: String) = suggest(key, Component.literal(name))
 	val id = team?.id
 	val leader = team != null && team.leader.orElse(null) == actor
 	when (source) {
+		Lookup.PAGE -> {
+			val records = page(actor, team, tab, server)?.rows.orEmpty()
+			val visible = if (filter.isEmpty()) records else records.filter { it.included(filter) }
+			return Lists.transform(visible) { it.searchEntry() }
+		}
+
 		Lookup.WORK -> {
 			suggest("personal", TerminalText.PERSONAL())
 			for ((val teamId, val kind) in memberships(actor).sortedBy { it.kind }) {
@@ -119,6 +125,5 @@ internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, sour
 		}
 	}
 	if (source != Lookup.WORK) entries.sortWith(compareBy({ it.label.string }, { it.key }))
-	val offset = start.coerceIn(0, (entries.size - Suggestions.BATCH).coerceAtLeast(0))
-	return Suggestions(request, source.name, query, offset, entries.size, ObjectArrayList(entries.subList(offset, minOf(offset + Suggestions.BATCH, entries.size))))
+	return entries
 }
