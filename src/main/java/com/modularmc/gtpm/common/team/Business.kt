@@ -31,8 +31,11 @@ internal fun TeamDirectory.readableResearch(actor: UUID): Set<OwnerRef> = with(d
 		}
 		if (include) result.add(OwnerRef.Team(id))
 	}
-	for (link in allianceMembers.values) {
-		if (link.active && shares(link.teamId, actor, GTPM.id("research/read"), "shared")) result.add(OwnerRef.Team(link.teamId))
+	val read = GTPM.id("research/read")
+	for ((val teamId, val active) in allianceMembers.values) {
+		if (!active || !shares(teamId, actor, read, "shared")) continue
+		val team = teams[teamId] ?: continue
+		if (permitted(actor, team, read, "shared")) result.add(OwnerRef.Team(teamId))
 	}
 	result.toSet()
 }
