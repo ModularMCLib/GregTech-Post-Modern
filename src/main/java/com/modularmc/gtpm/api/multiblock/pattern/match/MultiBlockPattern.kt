@@ -38,13 +38,13 @@ import it.unimi.dsi.fastutil.longs.LongSet
 import it.unimi.dsi.fastutil.longs.LongSets
 import it.unimi.dsi.fastutil.objects.Object2IntMap
 import it.unimi.dsi.fastutil.objects.Object2IntMaps
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.util.function.BiPredicate
 import java.util.function.Consumer
+import kotlin.jvm.optionals.getOrNull
 
 /** Runtime matcher for a compiled multiblock AST. */
 open class MultiBlockPattern private constructor(private val sourceDefinition: PatternDefinition) {
@@ -60,8 +60,8 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	private val minimumWidth = compiledPattern.cells.minOf { it.width }
 
 	@JvmField
-	val structureDir: StructureDir = sourceDefinition.axes.let {
-		StructureDir(RelativeDirection.valueOf(it.width.name), RelativeDirection.valueOf(it.height.name), RelativeDirection.valueOf(it.depth.name))
+	val structureDir: StructureDir = sourceDefinition.axes.let { [depth, height, width] ->
+		StructureDir(RelativeDirection.valueOf(width.name), RelativeDirection.valueOf(height.name), RelativeDirection.valueOf(depth.name))
 	}
 
 	@JvmField
@@ -108,13 +108,7 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	fun expandLayout(repetitions: IntArray, choices: Map<String, String>): PatternLayout = layoutResolver.expand(repetitions, choices, Object2IntMaps.emptyMap(), getMeasurementValues(choices))
 
 	/** User selections are checked once before expansion; measured matching values come from world probes. */
-	fun getMeasurementValues(choices: Map<String, String>): Object2IntMap<String> = Object2IntOpenHashMap<String>().also { values ->
-		for (measurement in getMeasurements()) {
-			val selected = choices["@measure:${measurement.parameter}"]
-			val value = selected?.toInt() ?: measurement.minimum
-			values[measurement.parameter] = value
-		}
-	}
+	fun getMeasurementValues(choices: Map<String, String>): Object2IntMap<String> = layoutResolver.measurementValues(choices)
 
 	/** Expands an exact interpretation, with explicitly supplied measured parameter values. */
 	fun expandLayout(repetitions: IntArray, choices: Map<String, String>, instanceRepetitions: Object2IntMap<String>, parameters: Object2IntMap<String>): PatternLayout = layoutResolver.expand(repetitions, choices, instanceRepetitions, parameters)
@@ -162,14 +156,17 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 		val candidate = MultiblockState(worldState.world, worldState.controllerPos, worldState.structureName)
 		val controller = worldState.controller
 		candidate.lastController = controller
-		val previous = worldState.matchCache?.takeIf { it.pattern === this }
+		val previous = worldState.matchCache?.takeIf {
+			it.pattern === this && it.center == controller?.blockPos && !changedPositions.contains(worldState.controllerPos.asLong())
+		}
 		val check = PatternWork {
 			if (controller == null) {
 				candidate.setError(PatternStringError("no controller found"))
 				false
 			} else {
 				candidate.clean()
-				if (previous != null && getMeasurements().isEmpty() && getChoiceDescriptors().isEmpty() && getRepeatDescriptors().all { it.minimum == it.maximum } && previous.eventDriven && !worldState.hasError() && changedPositions.isNotEmpty() &&
+				if (previous != null && getMeasurements().isEmpty() && getChoiceDescriptors().isEmpty() &&
+					getRepeatDescriptors().all { (val minimum, val maximum) -> minimum == maximum } && previous.eventDriven && !worldState.hasError() && changedPositions.isNotEmpty() &&
 					previous.front == (if (controller.hasFrontFacing()) controller.frontFacing else Direction.SOUTH) && previous.up == controller.upwardsFacing && !previous.flipped &&
 					previous.checkLocal(this, candidate, changedPositions)
 				) {
@@ -183,12 +180,12 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 				var matched = false
 				val failures = PatternFailureSelection()
 				for (facing in facings) {
-					if (matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, false, false)) {
+					if (matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, flipped = false, save = false)) {
 						matched = true
 						break
 					}
 					failures.include(candidate)
-					if (allowFlip && matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, true, false)) {
+					if (allowFlip && matcher.search(this, candidate, controller.blockPos, facing, upwardsFacing, flipped = true, save = false)) {
 						matched = true
 						break
 					}
@@ -272,18 +269,17 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	}
 
 	internal fun checkLayerMinimums(worldState: MultiblockState, layerCount: Object2IntMap<PredicateRule>, structureLayerCount: Object2IntMap<StructurePredicate>): Boolean {
-		for (entry in layerCount.object2IntEntrySet()) {
-			if (entry.intValue < entry.key.minLayerCount) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.LAYER_MINIMUM, entry.key.description(worldState), entry.key.minLayerCount, entry.intValue))
+		for ((val rule = key, val actual = intValue) in Object2IntMaps.fastIterator(layerCount)) {
+			if (actual < rule.minLayerCount) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, rule.description(worldState), rule.minLayerCount, actual, rule::candidateStates))
 				return false
 			}
 		}
-		for (entry in structureLayerCount.object2IntEntrySet()) {
-			val predicate = entry.key
-			if (predicate is RestrictedPredicate && predicate.minCountByLayer.isPresent &&
-				entry.intValue < predicate.minCountByLayer.get()
-			) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.LAYER_MINIMUM, predicate.description(worldState), predicate.minCountByLayer.get(), entry.intValue))
+		for ((val predicate = key, val actual = intValue) in Object2IntMaps.fastIterator(structureLayerCount)) {
+			if (predicate !is RestrictedPredicate) continue
+			val minimum = predicate.minCountByLayer.getOrNull() ?: continue
+			if (actual < minimum) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.LAYER_MINIMUM, predicate.description(worldState), minimum, actual, predicate::candidateStates))
 				return false
 			}
 		}
@@ -291,18 +287,17 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 	}
 
 	internal fun checkGlobalMinimums(worldState: MultiblockState, globalCount: Object2IntMap<PredicateRule>, structureGlobalCount: Object2IntMap<StructurePredicate>): Boolean {
-		for (entry in globalCount.object2IntEntrySet()) {
-			if (entry.intValue < entry.key.minCount) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.MINIMUM, entry.key.description(worldState), entry.key.minCount, entry.intValue))
+		for ((val rule = key, val actual = intValue) in Object2IntMaps.fastIterator(globalCount)) {
+			if (actual < rule.minCount) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, rule.description(worldState), rule.minCount, actual, rule::candidateStates))
 				return false
 			}
 		}
-		for (entry in structureGlobalCount.object2IntEntrySet()) {
-			val predicate = entry.key
-			if (predicate is RestrictedPredicate && predicate.minCount.isPresent &&
-				entry.intValue < predicate.minCount.get()
-			) {
-				worldState.setError(StructureIssue.count(null, StructureIssue.Count.MINIMUM, predicate.description(worldState), predicate.minCount.get(), entry.intValue))
+		for ((val predicate = key, val actual = intValue) in Object2IntMaps.fastIterator(structureGlobalCount)) {
+			if (predicate !is RestrictedPredicate) continue
+			val minimum = predicate.minCount.getOrNull() ?: continue
+			if (actual < minimum) {
+				worldState.setError(StructureIssue.minimum(StructureIssue.Count.MINIMUM, predicate.description(worldState), minimum, actual, predicate::candidateStates))
 				return false
 			}
 		}

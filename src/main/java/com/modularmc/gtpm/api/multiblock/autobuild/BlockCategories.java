@@ -10,6 +10,10 @@ import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTMachines;
 
+import com.modularmc.registrate.localization.MinecraftLocale;
+import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.util.entry.RegistryEntry;
 
 import net.minecraft.world.level.block.Block;
@@ -28,20 +32,47 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /** Setup-time category arrays preserve tier or declaration order and support identity-based block lookup. */
+@TransPrefix(valuePrefix = "gtpm.multiblock.category")
 public final class BlockCategories {
 
+    @Trans(source = "Heating coils",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "加热线圈"))
     public static final String HEATING_COILS = "heating_coils";
+    @Trans(source = "Cleanroom filters",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超净间过滤器"))
     public static final String CLEANROOM_FILTERS = "cleanroom_filters";
+    @Trans(source = "Substation batteries",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "变电站电池"))
     public static final String POWER_SUBSTATION_BATTERIES = "power_substation_batteries";
+    @Trans(source = "Lamps",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "灯"))
     public static final String LAMPS = "lamps";
+    @Trans(source = "Borderless lamps",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无框灯"))
     public static final String BORDERLESS_LAMPS = "borderless_lamps";
+    @Trans(source = "Muffler hatches",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消声仓"))
     public static final String MUFFLER_HATCHES = "muffler_hatches";
+    @Trans(source = "Rotor holders",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "转子座"))
     public static final String ROTOR_HOLDER = "rotor_holder";
+    @Trans(source = "Glass",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玻璃"))
     public static final String GLASS = "glass";
+    @Trans(source = "Machine casings",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器外壳"))
     public static final String MACHINE_CASINGS = "machine_casings";
+    @Trans(source = "Hermetic casings",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "气密机械方块"))
     public static final String HERMETIC_CASINGS = "hermetic_casings";
+    @Trans(source = "Machine hulls",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器方块"))
     public static final String MACHINE_HULLS = "machine_hulls";
+    @Trans(source = "Computer casings",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "计算机机壳"))
     public static final String COMPUTER_CASINGS = "computer_casings";
+    @Trans(source = "Computer heat vents",
+           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "计算机散热组件"))
     public static final String COMPUTER_HEAT_VENTS = "computer_heat_vents";
 
     public static final Object2ObjectMap<String, Block[]> MAP = new Object2ObjectLinkedOpenHashMap<>();

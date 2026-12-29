@@ -11,6 +11,7 @@ plugins {
     alias libs.plugins.lombok
     alias libs.plugins.kotlin.jvm
     alias libs.plugins.kotlin.lombok
+    alias libs.plugins.ktlint
 }
 
 group = maven_group
@@ -28,6 +29,10 @@ kotlin {
     compilerOptions {
         jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
     }
+}
+
+ktlint {
+    version = libs.versions.ktlint
 }
 
 sourceSets {

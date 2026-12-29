@@ -44,9 +44,9 @@ title: 自定义机器
                             .aisle("XXX", "X#X", "XXX")
                             .where('X', PatternPredicate.blocks(GTBlocks.CASING_STEEL_SOLID.get())
                                     .or(PatternPredicate.abilities(PartAbility.INPUT_ENERGY)
-                                            .setMinGlobalLimited(1).setMaxGlobalLimited(2).setPreviewCount(1))
-                                    .or(PatternPredicate.abilities(PartAbility.IMPORT_ITEMS).setPreviewCount(1))
-                                    .or(PatternPredicate.abilities(PartAbility.EXPORT_ITEMS).setPreviewCount(1)))
+                                            .setMinGlobalLimited(1).setMaxGlobalLimited(2))
+                                    .or(PatternPredicate.abilities(PartAbility.IMPORT_ITEMS))
+                                    .or(PatternPredicate.abilities(PartAbility.EXPORT_ITEMS)))
                             .where('#', PatternPredicate.air())
                             .build())
             .workableCasingModel(

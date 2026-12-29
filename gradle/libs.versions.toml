@@ -5,6 +5,8 @@ loader = "4"
 parchment = "2024.11.17" # https://parchmentmc.org/docs/getting-started
 shadow = "9.6.1"
 spotless = "8.12.0"
+ktlintGradle = "15.0.1"
+ktlint = "2.0.0"
 modDevGradle = "2.0.151"
 lombok = "9.8.3"
 kotlin = "2.5.0"
@@ -30,6 +32,7 @@ jspecify                = { module = "org.jspecify:jspecify", version.ref = "jsp
 modDevGradle            = { id = "net.neoforged.moddev", version.ref = "modDevGradle" }
 shadow                  = { id = "com.gradleup.shadow", version.ref = "shadow" }
 spotless                = { id = "com.diffplug.spotless", version.ref = "spotless" }
+ktlint                  = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
 lombok                  = { id = "io.freefair.lombok", version.ref = "lombok" }
 kotlin-jvm              = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-lombok           = { id = "org.jetbrains.kotlin.plugin.lombok", version.ref = "kotlin" }

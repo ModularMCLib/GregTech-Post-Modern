@@ -33,7 +33,7 @@ data class BlockStatePredicate(val block: Block, val properties: Map<String, Str
 	override fun observeCandidate(candidateState: BlockState): PatternObservation = PatternObservation.of(
 		candidateState.block == block && properties.all { (name, value) ->
 			val property = block.stateDefinition.getProperty(name)
-			property != null && candidateState.getValue(property).toString().equals(value, true)
+			property != null && property.getValue(value).orElse(null) == candidateState.getValue(property)
 		},
 	)
 	override fun candidates(): ObjectList<MultiblockBlockInfo> = ObjectList.of(MultiblockBlockInfo(preview()))

@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.cosmetics.CapeRegistry;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.client.renderer.BlockHighlightRenderer;
-import com.modularmc.gtpm.client.renderer.MultiblockInWorldPreviewRenderer;
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
 import com.modularmc.gtpm.client.renderer.cover.FacadeCoverRenderer;
 import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.commands.GTClientCommands;
@@ -68,7 +68,7 @@ public class ClientEventListener {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             // to render the preview after block entities, before the translucent. so it can be seen through the
             // transparent blocks.
-            MultiblockInWorldPreviewRenderer.renderInWorldPreview(event.getPoseStack(), event.getCamera(),
+            MultiblockInWorldRenderer.renderInWorldPreview(event.getPoseStack(), event.getCamera(),
                     event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
     }
@@ -165,7 +165,7 @@ public class ClientEventListener {
     @SubscribeEvent
     public static void onClientTickEvent(ClientTickEvent.Post event) {
         TooltipHelper.onClientTick();
-        MultiblockInWorldPreviewRenderer.onClientTick();
+        MultiblockInWorldRenderer.onClientTick();
         EnvironmentalHazardClientHandler.INSTANCE.onClientTick();
         GTValues.CLIENT_TIME++;
     }

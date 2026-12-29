@@ -1,0 +1,261 @@
+{
+	"params": {
+		"left": [1, 9],
+		"right": [1, 9],
+		"front": [1, 9],
+		"back": [1, 9],
+		"down": [2, 5]
+	},
+	"measure": [
+		{
+			"id": "left_edge",
+			"param": "left",
+			"at": [0, -1, 0],
+			"dir": "left",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "right_edge",
+			"param": "right",
+			"at": [0, -1, 0],
+			"dir": "right",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "front_edge",
+			"param": "front",
+			"at": [0, -1, 0],
+			"dir": "front",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "back_edge",
+			"param": "back",
+			"at": [0, -1, 0],
+			"dir": "back",
+			"until": {
+				"block_tag": "gtpm:charcoal_pile_igniter_walls"
+			}
+		},
+		{
+			"id": "floor",
+			"param": "down",
+			"dir": "down",
+			"until": {
+				"block": "minecraft:bricks"
+			}
+		}
+	],
+	"size": [
+		{
+			"<=": [
+				{
+					"+": ["$left", "$right"]
+				},
+				10
+			],
+			"message": "Charcoal pile width exceeds 11 blocks"
+		},
+		{
+			"<=": [
+				{
+					"+": ["$front", "$back"]
+				},
+				10
+			],
+			"message": "Charcoal pile depth exceeds 11 blocks"
+		}
+	],
+	"fragments": {
+		"row": {
+			"params": {
+				"B": "token",
+				"I": "token",
+				"C": "token"
+			},
+			"body": {
+				"left": [
+					{
+						"fixed": [["B"]]
+					},
+					{
+						"repeat": {
+							"id": "left_interior",
+							"axis": "left",
+							"max": 8,
+							"count": {
+								"-": ["$right", 1]
+							},
+							"body": {
+								"fixed": [["I"]]
+							}
+						}
+					},
+					{
+						"fixed": [["C"]]
+					},
+					{
+						"repeat": {
+							"id": "right_interior",
+							"axis": "left",
+							"max": 8,
+							"count": {
+								"-": ["$left", 1]
+							},
+							"body": {
+								"fixed": [["I"]]
+							}
+						}
+					},
+					{
+						"fixed": [["B"]]
+					}
+				]
+			}
+		},
+		"plane": {
+			"params": {
+				"B": "token",
+				"E": "token",
+				"I": "token",
+				"C": "token"
+			},
+			"body": [
+				{
+					"use": {
+						"row": {
+							"B": "B",
+							"I": "E",
+							"C": "E"
+						}
+					}
+				},
+				{
+					"repeat": {
+						"id": "front_interior",
+						"max": 8,
+						"count": {
+							"-": ["$back", 1]
+						},
+						"body": {
+							"use": {
+								"row": {
+									"B": "E",
+									"I": "I",
+									"C": "I"
+								}
+							}
+						}
+					}
+				},
+				{
+					"use": {
+						"row": {
+							"B": "E",
+							"I": "I",
+							"C": "C"
+						}
+					}
+				},
+				{
+					"repeat": {
+						"id": "back_interior",
+						"max": 8,
+						"count": {
+							"-": ["$front", 1]
+						},
+						"body": {
+							"use": {
+								"row": {
+									"B": "E",
+									"I": "I",
+									"C": "I"
+								}
+							}
+						}
+					}
+				},
+				{
+					"use": {
+						"row": {
+							"B": "B",
+							"I": "E",
+							"C": "E"
+						}
+					}
+				}
+			]
+		}
+	},
+	"where": {
+		"A": "any",
+		"B": {
+			"block": "minecraft:bricks"
+		},
+		"W": {
+			"block_tag": "gtpm:charcoal_pile_igniter_walls"
+		},
+		"L": {
+			"is": {
+				"concat": [
+					{
+						"block_tag": "minecraft:logs_that_burn"
+					},
+					"air"
+				]
+			},
+			"facts": "charcoal.interior"
+		}
+	},
+	"body": {
+		"up": [
+			{
+				"use": {
+					"plane": {
+						"B": "A",
+						"E": "A",
+						"I": "B",
+						"C": "B"
+					}
+				}
+			},
+			{
+				"repeat": {
+					"id": "walls",
+					"axis": "up",
+					"min": 1,
+					"max": 4,
+					"count": {
+						"-": ["$down", 1]
+					},
+					"body": {
+						"use": {
+							"plane": {
+								"B": "A",
+								"E": "W",
+								"I": "L",
+								"C": "L"
+							}
+						}
+					}
+				}
+			},
+			{
+				"use": {
+					"plane": {
+						"B": "A",
+						"E": "A",
+						"I": "W",
+						"C": "~"
+					}
+				}
+			}
+		]
+	}
+}

@@ -1,0 +1,131 @@
+package com.modularmc.gtpm.client.gui.multiblock.selection
+
+import com.modularmc.gtpm.api.gui.UITemplate
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
+import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
+import com.modularmc.gtpm.client.gui.ClientMultiblockPreviewElement
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockOptions
+import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
+
+import com.modularmc.registrate.localization.MinecraftLocale
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.Variant
+
+import net.minecraft.network.chat.Component
+import net.minecraft.world.level.block.Blocks
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectList
+
+/** Isolate a scan's voids for picking. The glass markers only exist in the client preview level.  */
+@TransPrefix(valuePrefix = "gtpm.multiblock.spaces")
+class EmptyCellOverlay(private val preview: ClientMultiblockPreviewElement, private var source: ResolvedStructure) {
+	@field:Variant("show", "Voids", [Translation(MinecraftLocale.ZH_CN, "空位")])
+	@field:Variant("hide", "Solid", [Translation(MinecraftLocale.ZH_CN, "实体")])
+	private val toggle = MultiblockWidgets.action(82, 4, 28, textFor("show"), Runnable { this.toggle() })
+
+	@field:Variant("legend", "White · Any %s     Blue · Air %s", [Translation(MinecraftLocale.ZH_CN, "白 · 任意 %s    蓝 · 必须空气 %s")])
+	@field:Variant("hint", "Isolate empty cells for selection. White accepts anything. Blue requires air.", [Translation(MinecraftLocale.ZH_CN, "单独显示空位，可分层框选。白色为任意，蓝色为必须空气。")])
+	private val legend = MultiblockWidgets.label(0, 0, 1, Component.empty()).setFontSize(8f)
+	private var spaces: ResolvedStructure? = null
+
+	@field:Variant("open", "Show empty cells", [Translation(MinecraftLocale.ZH_CN, "显示空位")])
+	@field:Variant("close", "Show blocks", [Translation(MinecraftLocale.ZH_CN, "返回实体视图")])
+	private var shortcut: GTButtonElement? = null
+	private var active = false
+	private val caption get() = textFor(if (active) "close" else "open")
+
+	@field:Variant("same", "Select same void rule", [Translation(MinecraftLocale.ZH_CN, "选择相同空位规则")])
+	private var links: TemplateLinks = TemplateLinks.EMPTY
+
+	init {
+		toggle.setDisplay(false)
+		legend.setDisplay(false)
+		preview.addChildren(toggle, legend)
+	}
+
+	fun resize(width: Int, height: Int) {
+		UITemplate.setBounds(legend, 7, height - 17, width - 14, 10)
+		// A scan contains one structure, so its hidden focus control leaves room next to the layer controls.
+		UITemplate.setBounds(toggle, 80, 4, (width - 150).coerceIn(22, 28), 16)
+	}
+
+	fun show(resolved: ResolvedStructure, scanning: Boolean, links: TemplateLinks) {
+		if (source === resolved && this.links == links) return
+		this.links = links
+		source = resolved
+		spaces = null
+		if (scanning) {
+			var any = 0
+			val cells = ObjectArrayList<ResolvedStructure.Cell>()
+			for (cell in resolved.cells) {
+				if (!cell.renderState().isAir()) continue
+				cells.add(cell)
+				if (unrestricted(cell)) any++
+			}
+			if (!cells.isEmpty()) {
+				spaces = ResolvedStructure(
+					resolved.definitionId,
+					resolved.fingerprint,
+					false,
+					resolved.structures,
+					cells,
+					ObjectList.of<ResolvedStructure.Material>(),
+				)
+				val counts: Component = textFor("legend", any, cells.size - any)
+				legend.setValue(counts)
+				legend.getStyle().tooltips(counts, textFor("hint"))
+				toggle.getStyle().tooltips(textFor("hint"), counts)
+			}
+		}
+		toggle.setDisplay(spaces != null)
+		display(if (active) spaces else null)
+	}
+
+	fun addShortcut(options: MultiblockOptions) {
+		shortcut = if (spaces == null) {
+			null
+		} else {
+			options.row(caption, ::toggle).also {
+				it.style.tooltips(textFor("hint"))
+			}
+		}
+	}
+
+	fun actions(menu: PreviewMenu) {
+		if (spaces != null && toggle.isActive) menu.item(caption, ::toggle)
+	}
+
+	private fun toggle() {
+		display(if (active) null else spaces)
+	}
+
+	private fun display(markers: ResolvedStructure?) {
+		active = markers != null
+		toggle.setText(textFor(if (active) "hide" else "show"))
+		shortcut?.setText(caption)
+		MultiblockWidgets.selected(toggle, active)
+		legend.setDisplay(active)
+		preview.setPreview(if (markers != null) markers else source, active, links)
+	}
+
+	companion object {
+		private val ANY = MultiblockBlockInfo(Blocks.WHITE_STAINED_GLASS)
+		private val AIR = MultiblockBlockInfo(Blocks.LIGHT_BLUE_STAINED_GLASS)
+
+		@JvmStatic
+		fun unrestricted(cell: ResolvedStructure.Cell): Boolean = cell.representative().action == CellAction.IGNORE_ANY
+
+		@JvmStatic
+		fun marker(cell: ResolvedStructure.Cell): MultiblockBlockInfo = if (unrestricted(cell)) ANY else AIR
+
+		@JvmStatic
+		fun labelFor(cell: ResolvedStructure.Cell): Component = Component.translatable(if (unrestricted(cell)) "gtpm.multiblock.editor.any" else "gtpm.multiblock.editor.air")
+
+		@JvmStatic
+		fun textFor(key: String, vararg args: Any): Component = Component.translatable("gtpm.multiblock.spaces." + key, *args)
+	}
+}

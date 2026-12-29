@@ -1,0 +1,46 @@
+{
+	"where": {
+		"X": {
+			"concat": [
+				{
+					"limit": {
+						"of": {
+							"block": "gtpm:stress_proof_casing"
+						},
+						"min": 25
+					}
+				},
+				{
+					"part": [
+						{
+							"ability": "input_energy",
+							"min": 1,
+							"max": 2
+						},
+						"import_items",
+						"export_items",
+						{
+							"ability": "maintenance",
+							"count": 1
+						},
+						{
+							"ability": "parallel_hatch",
+							"max": 1
+						}
+					]
+				}
+			]
+		},
+		"C": {
+			"block": "gtpm:titanium_gearbox"
+		},
+		"#": "any"
+	},
+	"body": {
+		"slices": [
+			["XXXXX", "XXXXX", "XXX##"],
+			["XXXXX", "X#CCX", "XXXXX"],
+			["XXXXX", "X~XXX", "XXX##"]
+		]
+	}
+}

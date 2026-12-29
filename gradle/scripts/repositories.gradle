@@ -8,6 +8,10 @@ repositories {
             includeGroup("it.unimi.dsi")
             includeGroup("org.lwjgl")
             includeGroup("com.google.guava")
+            includeGroup("io.github.ktlint.core")
+            includeGroup("org.antlr")
+            includeGroup("javax.inject")
+            includeGroup("ch.qos.logback")
             includeGroupAndSubgroups("io.netty")
             includeGroupAndSubgroups("org.jetbrains")
         }

@@ -5,7 +5,11 @@ import com.modularmc.gtpm.api.multiblock.pattern.fragment.FragmentRegistry
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternWork
 import com.modularmc.gtpm.api.multiblock.pattern.model.*
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Argument
+import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Repeat.Count
 import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.PatternMeasurement
+import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.distanceSum
+import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.oppositeDistance
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModule
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternPortBoundary
@@ -42,11 +46,23 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		override fun equals(other: Any?): Boolean = other is LayoutKey && hash == other.hash && repetitions.contentEquals(other.repetitions) && choiceKeys.contentEquals(other.choiceKeys) && choiceValues.contentEquals(other.choiceValues) && parameterValues.contentEquals(other.parameterValues)
 	}
 	private val layouts = Object2ObjectLinkedOpenHashMap<LayoutKey, PatternLayout>()
+	private val defaults = if (definition.measurements.isEmpty()) Object2IntMaps.emptyMap<String>() else Object2IntOpenHashMap<String>(definition.measurements.size)
 	private var cachedCellCount = 0
 	var maximumDepth: Int = 0
 		private set
 
 	init {
+		// Split the minimum span only for the initial layout. Explicit and measured sides stay independent.
+		for ([index, measurement] in definition.measurements.withIndex()) {
+			val other = definition.oppositeDistance(index)
+			val sum = other?.let { definition.distanceSum(index, it) }
+			val initial = when {
+				sum == null -> measurement.minimum
+				index < other -> sum.first / 2
+				else -> Math.ceilDiv(sum.first, 2)
+			}
+			defaults[measurement.parameter] = initial.coerceIn(measurement.minimum, measurement.maximum)
+		}
 		val initial = bind(definition.body, rootBindings(Object2IntMaps.emptyMap()))
 		describe(initial, "$", false, ObjectOpenHashSet(), 0)
 	}
@@ -55,8 +71,18 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 	fun choiceDescriptors(): ObjectList<PatternChoiceDescriptor> = ObjectLists.unmodifiable(choices)
 	fun measurements(): ObjectList<PatternMeasurement> = ObjectLists.unmodifiable(definition.measurements)
 
+	internal fun defaultMeasurement(parameter: String): Int = defaults.getInt(parameter)
+
+	internal fun measurementValues(choices: Map<String, String>): Object2IntMap<String> = Object2IntOpenHashMap<String>(defaults.size).also { values ->
+		for ((val parameter) in definition.measurements) {
+			values[parameter] = choices["@measure:$parameter"]?.toInt() ?: defaultMeasurement(parameter)
+		}
+	}
+
 	private fun rootBindings(values: Object2IntMap<String>): Object2ObjectMap<String, PatternBinding> = Object2ObjectLinkedOpenHashMap<String, PatternBinding>().also { out ->
-		definition.parameters.forEach { (name, parameter) -> if (parameter is PatternParameter.IntegerRange) out[name] = PatternBinding.IntegerValue(if (values.containsKey(name)) values.getInt(name) else parameter.minimum) }
+		for ([name, parameter] in definition.parameters) {
+			if (parameter is PatternParameter.IntegerRange) out[name] = PatternBinding.IntegerValue(values.getOrDefault(name, defaults.getOrDefault(name, parameter.minimum)))
+		}
 	}
 
 	private fun integerValues(bindings: Map<String, PatternBinding>): Object2IntMap<String> = PatternBindingContext.integers(bindings)
@@ -80,7 +106,10 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 
 			is PatternNode.Sequence -> LongArray(3).also { out -> node.children.forEach { child -> extent(child).forEachIndexed { axis, value -> out[axis] = Math.addExact(out[axis], value) } } }
 
-			is PatternNode.Repeat -> extent(node.body).also { out -> out[PatternAxis.of(node.axis).ordinal] = Math.multiplyExact(out[PatternAxis.of(node.axis).ordinal], node.maximum.toLong()) }
+			is PatternNode.Repeat -> extent(node.body).also { out ->
+				val axis = PatternAxis.of(node.axis.bound()).ordinal
+				out[axis] = Math.multiplyExact(out[axis], node.maximum.bound().toLong())
+			}
 
 			is PatternNode.Choice -> LongArray(3).also { out -> node.alternatives.forEach { branch -> extent(branch.node).forEachIndexed { axis, value -> out[axis] = maxOf(out[axis], value) } } }
 
@@ -202,7 +231,7 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 				} else {
 					val properties = Object2ObjectLinkedOpenHashMap<String, Any>()
 					for ((key, value) in source.properties) properties[key] = bound(value)
-					compileSymbol(symbol, source.copy(properties = properties), "${definition.structure}#${reference.id}")
+					compileSymbol(symbol, source.copy(properties = properties), "${definition.key}#${reference.id}")
 				}
 		}
 		return local
@@ -341,11 +370,11 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 
 			is PatternNode.Repeat -> {
 				val count = node.count
-				if (count == null && node.countExpression == null) {
-					repeats.add(PatternRepeatDescriptor(repeats.size, node.id, path, PatternAxis.of(node.axis), node.minimum, node.maximum))
-				} else if (count != null && definition.measurements.none { it.parameter == count.parameter } && repeats.none { it.parameter == count.parameter }) {
-					val parameter = definition.parameters[count.parameter] as PatternParameter.IntegerRange
-					repeats.add(PatternRepeatDescriptor(repeats.size, count.parameter, path, PatternAxis.of(node.axis), parameter.minimum, parameter.maximum, count.parameter))
+				if (count == Count.Auto) {
+					repeats.add(PatternRepeatDescriptor(repeats.size, node.id, path, PatternAxis.of(node.axis.bound()), node.minimum.bound(), node.maximum.bound()))
+				} else if (count is Count.Dimension && definition.measurements.none { it.parameter == count.parameter } && repeats.none { it.parameter == count.parameter }) {
+					val parameter = definition.parameters[count.parameter] as? PatternParameter.IntegerRange ?: error("Missing integer dimension ${count.parameter} at $path")
+					repeats.add(PatternRepeatDescriptor(repeats.size, count.parameter, path, PatternAxis.of(node.axis.bound()), parameter.minimum, parameter.maximum, count.parameter))
 				}
 				describe(node.body, "$path/repeat:${node.id}", true, stack, level + 1)
 			}
@@ -372,8 +401,8 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		val result = Char2ObjectLinkedOpenHashMap<PatternPredicate>()
 		result[' '] = PatternPredicate.any()
 		result['#'] = PatternPredicate.air()
-		result['@'] = PatternPredicateCompiler.controller(definition.machine)
-		source.forEach { (symbol, value) -> result[symbol] = compileSymbol(symbol, value, definition.structure.toString()) }
+		result['@'] = PatternPredicateCompiler.controller(definition.key.machineId)
+		source.forEach { (symbol, value) -> result[symbol] = compileSymbol(symbol, value, definition.key.toString()) }
 		return result
 	}
 
@@ -381,6 +410,16 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		PatternPredicateCompiler.compile(predicate)
 	} catch (exception: IllegalArgumentException) {
 		throw IllegalArgumentException("Invalid predicate for token '$symbol' in '$declaration': ${exception.message}", exception)
+	}
+
+	private inline fun <T> Argument<T>.bind(resolve: (String) -> T): Argument.Constant<T> = when (this) {
+		is Argument.Constant -> this
+		is Argument.Reference -> Argument.Constant(resolve(name))
+	}
+
+	private fun <T> Argument<T>.bound(): T = when (this) {
+		is Argument.Constant -> value
+		is Argument.Reference -> error("Unbound repeat argument $name")
 	}
 
 	private fun bind(node: PatternNode, values: Map<String, PatternBinding>): PatternNode = when (node) {
@@ -395,13 +434,10 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		is PatternNode.Sequence -> node.copy(children = ObjectArrayList<PatternNode>().also { out -> node.children.forEach { out.add(bind(it, values)) } })
 
 		is PatternNode.Repeat -> node.copy(
-			minimum = if (node.minimumParameter.isEmpty()) node.minimum else (values[node.minimumParameter] as? PatternBinding.IntegerValue)?.value ?: error("Missing integer ${node.minimumParameter}"),
-			maximum = if (node.maximumParameter.isEmpty()) node.maximum else (values[node.maximumParameter] as? PatternBinding.IntegerValue)?.value ?: error("Missing integer ${node.maximumParameter}"),
-			axis = if (node.axisParameter.isEmpty()) node.axis else (values[node.axisParameter] as? PatternBinding.Direction)?.value ?: error("Missing direction ${node.axisParameter}"),
+			minimum = node.minimum.bind { (values[it] as? PatternBinding.IntegerValue)?.value ?: error("Missing integer $it") },
+			maximum = node.maximum.bind { (values[it] as? PatternBinding.IntegerValue)?.value ?: error("Missing integer $it") },
+			axis = node.axis.bind { (values[it] as? PatternBinding.Direction)?.value ?: error("Missing direction $it") },
 			body = bind(node.body, values),
-			minimumParameter = "",
-			maximumParameter = "",
-			axisParameter = "",
 		)
 
 		is PatternNode.Choice -> node.copy(alternatives = ObjectArrayList<PatternNode.Choice.Alternative>().also { out -> node.alternatives.forEach { out.add(it.copy(node = bind(it.node, values))) } })
@@ -445,7 +481,8 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 		boundsOnly: Boolean = false,
 	): Box {
 		work.checkpoint()
-		val descriptor = if (node is PatternNode.Repeat && node.count != null) repeats.firstOrNull { it.parameter == node.count.parameter } else repeats.firstOrNull { it.path == declaration }
+		val dimension = (node as? PatternNode.Repeat)?.count as? Count.Dimension
+		val descriptor = if (dimension != null) repeats.firstOrNull { it.parameter == dimension.parameter } else repeats.firstOrNull { it.path == declaration }
 		val currentUnit = if (unit < 0 && descriptor != null) descriptor.index else unit
 		return when (node) {
 			is PatternNode.Assembly -> {
@@ -483,19 +520,21 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 
 			is PatternNode.Repeat -> {
 				val declared = descriptor
-				val count = node.countExpression?.evaluate(integerValues(bindings)) ?: node.count?.let { count ->
-					val value = if (definition.measurements.any { it.parameter == count.parameter }) {
-						(bindings[count.parameter] as PatternBinding.IntegerValue).value
-					} else {
-						repetitions[declared!!.index]
+				val count = when (val rule = node.count) {
+					Count.Auto -> selected["$path#repeat"]?.toInt() ?: repetitions[declared!!.index]
+
+					is Count.Expression -> rule.expression.evaluate(integerValues(bindings))
+
+					is Count.Dimension -> {
+						val value = if (declared != null) repetitions[declared.index] else (bindings[rule.parameter] as PatternBinding.IntegerValue).value
+						rule.resolve(value)
 					}
-					count.resolve(value)
-				} ?: selected["$path#repeat"]?.toInt() ?: repetitions[declared!!.index]
+				}
 				if (boundsOnly && selected.keys.none { it.startsWith("$path/repeat:${node.id}[") }) {
 					if (count == 0) return Box(ObjectArrayList(), IntArray(3), IntArray(3))
 					val child = expandNode(work, node.body, "$declaration/repeat:${node.id}", "$path/repeat:${node.id}[0]", symbols, bindings, repetitions, selected, scopes, repeatPath, currentUnit, 0, level + 1, true)
 					if (child.placed) return child.copy(placed = false)
-					val axis = PatternAxis.of(node.axis).ordinal
+					val axis = PatternAxis.of(node.axis.bound()).ordinal
 					val length = Math.multiplyExact(child.size(axis), count)
 					val minimum = IntArray(3) { if (it != axis && !child.occupied) child.minimum[it] else 0 }
 					val maximum = IntArray(3) {
@@ -521,7 +560,7 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 					childScopes.add("repeat:${node.id}@$path")
 					children.add(expandNode(work, node.body, "$declaration/repeat:${node.id}", instance, symbols, bindings, repetitions, selected, childScopes, instance, currentUnit, i, level + 1, boundsOnly))
 				}
-				join(work, children, PatternAxis.of(node.axis).ordinal, node.direction == PatternRepeatDirection.NEGATIVE).also { if (declared != null) it.repeats.add(PatternRepeatInstance(path, declared)) }
+				join(work, children, PatternAxis.of(node.axis.bound()).ordinal, node.direction == PatternRepeatDirection.NEGATIVE).also { if (declared != null) it.repeats.add(PatternRepeatInstance(path, declared)) }
 			}
 
 			is PatternNode.Choice -> {

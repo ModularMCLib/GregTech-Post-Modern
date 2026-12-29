@@ -24,7 +24,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import java.util.Optional
 
 @JvmRecord
-data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: Optional<Int>, val maxCount: Optional<Int>, val minCountByLayer: Optional<Int>, val maxCountByLayer: Optional<Int>, val previewCount: Optional<Int>, val tooltips: Optional<ObjectList<Component>>) : StructurePredicate {
+data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: Optional<Int>, val maxCount: Optional<Int>, val minCountByLayer: Optional<Int>, val maxCountByLayer: Optional<Int>, val tooltips: Optional<ObjectList<Component>>) : StructurePredicate {
 	override fun hasPositionDependencies(): Boolean = predicate.hasPositionDependencies()
 	override fun collectDependencies(state: MultiblockState, positions: LongSet) = predicate.collectDependencies(state, positions)
 	override fun type(): StructurePredicateType<*> = TYPE
@@ -57,7 +57,7 @@ data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: 
 	override fun candidates(): ObjectList<MultiblockBlockInfo> = predicate.candidates()
 	override fun blockCandidates(): ObjectList<Block> = predicate.blockCandidates()
 	override fun previewChoices(definition: MultiblockMachineDefinition): ObjectList<StructurePreviewChoice> {
-		val constraint = StructurePreviewConstraint(this, minCount, maxCount, minCountByLayer, maxCountByLayer, previewCount)
+		val constraint = StructurePreviewConstraint(this, minCount, maxCount, minCountByLayer, maxCountByLayer)
 		val tips = tooltips.orElse(ObjectList.of())
 		return predicate.previewChoices(definition).stream().map { it.restrictedBy(constraint, tips) }.collect(ObjectImmutableList.toList())
 	}
@@ -89,20 +89,19 @@ data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: 
 	}
 	override fun hasAir(): Boolean = predicate.hasAir()
 
-	internal fun limits(): Limits = Limits(minCount, maxCount, minCountByLayer, maxCountByLayer, previewCount)
+	internal fun limits(): Limits = Limits(minCount, maxCount, minCountByLayer, maxCountByLayer)
 
-	internal data class Limits(val minCount: Optional<Int>, val maxCount: Optional<Int>, val minCountByLayer: Optional<Int>, val maxCountByLayer: Optional<Int>, val previewCount: Optional<Int>) {
-		fun restrict(predicate: StructurePredicate, tooltips: Optional<ObjectList<Component>> = Optional.empty()): RestrictedPredicate = RestrictedPredicate(predicate, minCount, maxCount, minCountByLayer, maxCountByLayer, previewCount, tooltips)
+	internal data class Limits(val minCount: Optional<Int>, val maxCount: Optional<Int>, val minCountByLayer: Optional<Int>, val maxCountByLayer: Optional<Int>) {
+		fun restrict(predicate: StructurePredicate, tooltips: Optional<ObjectList<Component>> = Optional.empty()): RestrictedPredicate = RestrictedPredicate(predicate, minCount, maxCount, minCountByLayer, maxCountByLayer, tooltips)
 
 		companion object {
-			val EMPTY = Limits(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty())
+			val EMPTY = Limits(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty())
 			val CODEC: MapCodec<Limits> = RecordCodecBuilder.mapCodec { instance ->
 				instance.group(
 					Codec.INT.optionalFieldOf("minCount").forGetter(Limits::minCount),
 					Codec.INT.optionalFieldOf("maxCount").forGetter(Limits::maxCount),
 					Codec.INT.optionalFieldOf("minCountByLayer").forGetter(Limits::minCountByLayer),
 					Codec.INT.optionalFieldOf("maxCountByLayer").forGetter(Limits::maxCountByLayer),
-					Codec.INT.optionalFieldOf("previewCount").forGetter(Limits::previewCount),
 				).apply(instance, ::Limits)
 			}
 		}
@@ -114,7 +113,6 @@ data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: 
 		var maxCount: Int? = null
 		var minCountByLayer: Int? = null
 		var maxCountByLayer: Int? = null
-		var previewCount: Int? = null
 		var tooltips: ObjectList<Component>? = null
 
 		fun base(value: StructurePredicate): Builder = apply { base = value }
@@ -122,7 +120,6 @@ data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: 
 		fun maxCount(value: Int?): Builder = apply { maxCount = value }
 		fun minCountByLayer(value: Int?): Builder = apply { minCountByLayer = value }
 		fun maxCountByLayer(value: Int?): Builder = apply { maxCountByLayer = value }
-		fun previewCount(value: Int?): Builder = apply { previewCount = value }
 		fun tooltips(value: ObjectList<Component>?): Builder = apply { tooltips = value }
 		fun exactCount(count: Int): Builder = minCount(count).maxCount(count)
 		fun exactCountByLayer(count: Int): Builder = minCountByLayer(count).maxCountByLayer(count)
@@ -132,7 +129,6 @@ data class RestrictedPredicate(val predicate: StructurePredicate, val minCount: 
 			Optional.ofNullable(maxCount),
 			Optional.ofNullable(minCountByLayer),
 			Optional.ofNullable(maxCountByLayer),
-			Optional.ofNullable(previewCount),
 			Optional.ofNullable(tooltips),
 		)
 	}

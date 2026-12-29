@@ -376,27 +376,13 @@ open class PatternPredicate {
 
 	fun setMinGlobalLimited(min: Int): PatternPredicate = limit { minCount = min }
 
-	fun setMinGlobalLimited(min: Int, previewCount: Int): PatternPredicate = setMinGlobalLimited(min).setPreviewCount(previewCount)
-
 	fun setMaxGlobalLimited(max: Int): PatternPredicate = limit { maxCount = max }
-
-	fun setMaxGlobalLimited(max: Int, previewCount: Int): PatternPredicate = setMaxGlobalLimited(max).setPreviewCount(previewCount)
 
 	fun setMinLayerLimited(min: Int): PatternPredicate = limit { minLayerCount = min }
 
-	fun setMinLayerLimited(min: Int, previewCount: Int): PatternPredicate = setMinLayerLimited(min).setPreviewCount(previewCount)
-
 	fun setMaxLayerLimited(max: Int): PatternPredicate = limit { maxLayerCount = max }
 
-	fun setMaxLayerLimited(max: Int, previewCount: Int): PatternPredicate = setMaxLayerLimited(max).setPreviewCount(previewCount)
-
 	fun setExactLimit(limit: Int): PatternPredicate = setMinGlobalLimited(limit).setMaxGlobalLimited(limit)
-
-	fun setPreviewCount(count: Int): PatternPredicate {
-		common.forEach { it.previewCount = count }
-		limited.forEach { it.previewCount = count }
-		return this
-	}
 
 	fun disableRenderFormed(): PatternPredicate {
 		common.forEach { it.disableRenderFormed = true }
