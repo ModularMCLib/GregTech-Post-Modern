@@ -1873,8 +1873,6 @@
     "config.gtpm.option.nativeEUToFE": "nativeEUToFE",
     "config.gtpm.option.nerfPaperCrafting": "nerfPaperCrafting",
     "config.gtpm.option.nerfWoodCrafting": "nerfWoodCrafting",
-    "config.gtpm.option.onlyOwnerBreak": "onlyOwnerBreak",
-    "config.gtpm.option.onlyOwnerGUI": "onlyOwnerGUI",
     "config.gtpm.option.orderedAssemblyLineFluids": "orderedAssemblyLineFluids",
     "config.gtpm.option.orderedAssemblyLineItems": "orderedAssemblyLineItems",
     "config.gtpm.option.oreBlockProspectRange": "oreBlockProspectRange",

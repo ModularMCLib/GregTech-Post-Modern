@@ -1873,8 +1873,6 @@
     "config.gtpm.option.nativeEUToFE": "线缆直接给FE机器供能",
     "config.gtpm.option.nerfPaperCrafting": "削弱纸配方",
     "config.gtpm.option.nerfWoodCrafting": "削弱木板木棍合成",
-    "config.gtpm.option.onlyOwnerBreak": "仅所有者可破坏",
-    "config.gtpm.option.onlyOwnerGUI": "仅所有者可开启GUI",
     "config.gtpm.option.orderedAssemblyLineFluids": "有序的装配线-流体",
     "config.gtpm.option.orderedAssemblyLineItems": "有序的装配线-物品",
     "config.gtpm.option.oreBlockProspectRange": "矿石方块探测半径",
