@@ -14,7 +14,7 @@ import com.modularmc.gtpm.data.pattern.StructureDefinitionType
 import com.modularmc.gtpm.data.pattern.StructurePatternKey
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -27,18 +27,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import java.nio.file.Path
 
 /** Keep the chosen encoding, file destination and write action in view while the scene is expanded. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.export",
-	value = [
-		Variant("binary", "Binary", [Translation(MinecraftLocale.ZH_CN, "二进制")]),
-		Variant("saving", "Saving…", [Translation(MinecraftLocale.ZH_CN, "正在写入…")]),
-		Variant("saved", "Saved %s file(s)", [Translation(MinecraftLocale.ZH_CN, "已保存 %s 个文件")]),
-		Variant("path", "Path inside the export folder", [Translation(MinecraftLocale.ZH_CN, "导出目录下的相对路径")]),
-		Variant("folder", "Folder", [Translation(MinecraftLocale.ZH_CN, "打开目录")]),
-		Variant("write", "Export", [Translation(MinecraftLocale.ZH_CN, "导出")]),
-		Variant("format", "File format", [Translation(MinecraftLocale.ZH_CN, "导出格式")]),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.export")
 internal class ExportBar(write: Runnable) : UIElement() {
 	private val json = action(
 		0,
@@ -48,6 +37,7 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		Runnable { choose(StructureDefinitionType.JSON) },
 	)
 
+	@field:Variant("binary", "Binary", [Translation(MinecraftLocale.ZH_CN, "二进制")])
 	private val binary = action(
 		0,
 		0,
@@ -56,9 +46,18 @@ internal class ExportBar(write: Runnable) : UIElement() {
 		Runnable { choose(StructureDefinitionType.BINARY_ZSTD) },
 	)
 
+	@field:Variant("saving", "Saving…", [Translation(MinecraftLocale.ZH_CN, "正在写入…")])
+	@field:Variant("saved", "Saved %s file(s)", [Translation(MinecraftLocale.ZH_CN, "已保存 %s 个文件")])
+	@field:Variant("path", "Path inside the export folder", [Translation(MinecraftLocale.ZH_CN, "导出目录下的相对路径")])
 	private val status: GTLabelElement = label(0, 0, 180, Component.empty()).setFontSize(8f)
+
+	@field:Variant("folder", "Folder", [Translation(MinecraftLocale.ZH_CN, "打开目录")])
 	private val folder = action(0, 0, 56, StructureExportPage.tr("folder"), Runnable { this.openFolder() })
+
+	@field:Variant("write", "Export", [Translation(MinecraftLocale.ZH_CN, "导出")])
 	private val export: GTButtonElement
+
+	@field:Variant("format", "File format", [Translation(MinecraftLocale.ZH_CN, "导出格式")])
 	private var format = StructureDefinitionType.BINARY_ZSTD
 	private var saved: Path? = null
 	private var key: StructurePatternKey? = null

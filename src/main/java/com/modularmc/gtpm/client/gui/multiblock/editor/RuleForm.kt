@@ -18,7 +18,6 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -41,20 +40,6 @@ import java.util.function.IntConsumer
 import java.util.function.Supplier
 import java.util.regex.Pattern
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant("front", "Front", [Translation(MinecraftLocale.ZH_CN, "前")]),
-		Variant("back_dir", "Back", [Translation(MinecraftLocale.ZH_CN, "后")]),
-		Variant("up", "Up", [Translation(MinecraftLocale.ZH_CN, "上")]),
-		Variant("down", "Down", [Translation(MinecraftLocale.ZH_CN, "下")]),
-		Variant("left", "Left", [Translation(MinecraftLocale.ZH_CN, "左")]),
-		Variant("right", "Right", [Translation(MinecraftLocale.ZH_CN, "右")]),
-		Variant("name", "Rule ID", [Translation(MinecraftLocale.ZH_CN, "规则 ID")]),
-		Variant("invalid_name", "Use letters, numbers, dots, underscores or hyphens.", [Translation(MinecraftLocale.ZH_CN, "请用字母、数字、点、下划线或短横线填写 ID。")]),
-		Variant("duplicate", "Duplicate rule ID %s", [Translation(MinecraftLocale.ZH_CN, "规则 ID 重复，%s")]),
-	],
-)
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal class RuleForm(private val panel: MultiblockOptions, private val changed: Runnable, private val focus: IntConsumer, private val remove: Consumer<Supplier<PatternDefinition>>, private val layout: Supplier<MultiblockLayout>) {
 	@JvmRecord
@@ -359,7 +344,17 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		private const val VISIBLE_CHOICES = 5
 		private const val CHOICE_HEIGHT = MultiblockLayout.ROW - 2
 
+		@field:Variant("front", "Front", [Translation(MinecraftLocale.ZH_CN, "前")])
+		@field:Variant("back_dir", "Back", [Translation(MinecraftLocale.ZH_CN, "后")])
+		@field:Variant("up", "Up", [Translation(MinecraftLocale.ZH_CN, "上")])
+		@field:Variant("down", "Down", [Translation(MinecraftLocale.ZH_CN, "下")])
+		@field:Variant("left", "Left", [Translation(MinecraftLocale.ZH_CN, "左")])
+		@field:Variant("right", "Right", [Translation(MinecraftLocale.ZH_CN, "右")])
 		private val DIRECTIONS = ObjectList.of<PatternDirection>(*PatternDirection.values())
+
+		@field:Variant("name", "Rule ID", [Translation(MinecraftLocale.ZH_CN, "规则 ID")])
+		@field:Variant("invalid_name", "Use letters, numbers, dots, underscores or hyphens.", [Translation(MinecraftLocale.ZH_CN, "请用字母、数字、点、下划线或短横线填写 ID。")])
+		@field:Variant("duplicate", "Duplicate rule ID %s", [Translation(MinecraftLocale.ZH_CN, "规则 ID 重复，%s")])
 		private val IDENTIFIER: Pattern = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}")
 
 		fun identifier(input: GTTextFieldElement): String {

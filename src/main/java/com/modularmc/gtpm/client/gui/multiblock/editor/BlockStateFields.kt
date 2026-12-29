@@ -4,7 +4,7 @@ import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -23,19 +23,15 @@ import java.util.function.Consumer
 import java.util.function.Function
 
 /** Only expose values from the selected block's state definition. An empty selection leaves the property free. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.editor",
-	value = [
-		Variant("block_state", "Block state", [Translation(MinecraftLocale.ZH_CN, "方块状态")]),
-		Variant("any_value", "Any value", [Translation(MinecraftLocale.ZH_CN, "不限")]),
-		Variant("missing_block", "Unknown block ID", [Translation(MinecraftLocale.ZH_CN, "未找到该方块 ID")]),
-		Variant("no_properties", "No state properties", [Translation(MinecraftLocale.ZH_CN, "该方块没有可选状态")]),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal class BlockStateFields(form: RuleForm, current: PatternPredicateDefinition, mode: Selector<String>, id: GTTextFieldElement) {
+	@field:Variant("block_state", "Block state", [Translation(MinecraftLocale.ZH_CN, "方块状态")])
+	@field:Variant("any_value", "Any value", [Translation(MinecraftLocale.ZH_CN, "不限")])
 	private val fields: Object2ObjectMap<String, Selector<String>> =
 		Object2ObjectLinkedOpenHashMap<String, Selector<String>>()
 
+	@field:Variant("missing_block", "Unknown block ID", [Translation(MinecraftLocale.ZH_CN, "未找到该方块 ID")])
+	@field:Variant("no_properties", "No state properties", [Translation(MinecraftLocale.ZH_CN, "该方块没有可选状态")])
 	private var block: ResourceLocation? = null
 
 	init {

@@ -12,7 +12,7 @@ import com.modularmc.gtpm.api.sync_system.managed.SyncItem
 import com.modularmc.gtpm.client.gui.multiblock.export.StructureExportPage
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -35,36 +35,32 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import kotlin.math.abs
 
 /** The held stack remembers the selected source. Resource files are written only by the local player's UI.  */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.export",
-	value = [
-		Variant("open", "Right-click in the air to open the exporter.", [Translation(MinecraftLocale.ZH_CN, "对空右键打开导出器。")]),
-		Variant("bind", "Right-click a controller to inspect its definition.", [Translation(MinecraftLocale.ZH_CN, "右键多方块主机查看结构定义。")]),
-		Variant("corners", "Sneak-right-click two opposite corners to select a region.", [Translation(MinecraftLocale.ZH_CN, "潜行右键两个对角方块选定区域。")]),
-		Variant("first", "A  %s  ·  Sneak-right-click the opposite corner.", [Translation(MinecraftLocale.ZH_CN, "已选 A 点 %s，潜行右键另一角。")]),
-		Variant("second", "B  %s  ·  %s × %s × %s  ·  Right-click in the air to inspect.", [Translation(MinecraftLocale.ZH_CN, "已选 B 点 %s，范围 %s × %s × %s，对空右键查看。")]),
-		Variant("clear", "Sneak-right-click in the air to clear the selection.", [Translation(MinecraftLocale.ZH_CN, "潜行对空右键清除选区。")]),
-		Variant("cleared", "Selection cleared.", [Translation(MinecraftLocale.ZH_CN, "已清除选区。")]),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.export")
 class StructureExporterBehavior private constructor(stack: ItemStack, registries: RegistryAccess) :
 	ItemSyncHolder(stack, registries),
 	IItemUIFactory,
 	SyncItem {
+	@field:Variant("open", "Right-click in the air to open the exporter.", [Translation(MinecraftLocale.ZH_CN, "对空右键打开导出器。")])
 	@SaveField
 	private var machineId: ResourceLocation? = null
 
 	@SaveField private var dimension: ResourceLocation? = null
 
+	@field:Variant("bind", "Right-click a controller to inspect its definition.", [Translation(MinecraftLocale.ZH_CN, "右键多方块主机查看结构定义。")])
 	@SaveField
 	private var controller: BlockPos? = null
 
+	@field:Variant("corners", "Sneak-right-click two opposite corners to select a region.", [Translation(MinecraftLocale.ZH_CN, "潜行右键两个对角方块选定区域。")])
+	@field:Variant("first", "A  %s  ·  Sneak-right-click the opposite corner.", [Translation(MinecraftLocale.ZH_CN, "已选 A 点 %s，潜行右键另一角。")])
 	@SaveField
 	private var first: BlockPos? = null
 
+	@field:Variant("second", "B  %s  ·  %s × %s × %s  ·  Right-click in the air to inspect.", [Translation(MinecraftLocale.ZH_CN, "已选 B 点 %s，范围 %s × %s × %s，对空右键查看。")])
 	@SaveField
 	private var second: BlockPos? = null
 
+	@field:Variant("clear", "Sneak-right-click in the air to clear the selection.", [Translation(MinecraftLocale.ZH_CN, "潜行对空右键清除选区。")])
+	@field:Variant("cleared", "Selection cleared.", [Translation(MinecraftLocale.ZH_CN, "已清除选区。")])
 	@SaveField
 	private var scanSelected = false
 
