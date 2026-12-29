@@ -27,7 +27,7 @@ import com.modularmc.gtpm.api.multiblock.structurepredicate.StructurePreviewCons
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -321,13 +321,9 @@ object CandidateExpansion {
 		}
 	}
 
-	@TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant("outside_build_height", "Target position is outside the world's build height: %s.", [Translation(MinecraftLocale.ZH_CN, "目标位置超出世界可建造高度：%s。")]),
-			Variant("unsupported_liquid_candidate", "Liquid candidate is not supported: %s.", [Translation(MinecraftLocale.ZH_CN, "暂不支持流体候选：%s。")]),
-		],
-	)
+	@TransPrefix(valuePrefix = "gtpm.multiblock.autobuild")
+	@Variant("outside_build_height", "Target position is outside the world's build height: %s.", [Translation(MinecraftLocale.ZH_CN, "目标位置超出世界可建造高度：%s。")])
+	@Variant("unsupported_liquid_candidate", "Liquid candidate is not supported: %s.", [Translation(MinecraftLocale.ZH_CN, "暂不支持流体候选：%s。")])
 	@JvmRecord
 	data class UnresolvedCell(
 		val structureName: String,

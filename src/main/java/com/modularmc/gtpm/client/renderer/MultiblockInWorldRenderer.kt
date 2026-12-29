@@ -22,7 +22,7 @@ import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -56,25 +56,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import org.joml.Matrix4f
 
 /** Owns one world overlay on the render thread. The terminal supplies an already resolved server snapshot. */
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.autobuild.terminal",
-	value = [
-		Variant("placement_moving", "Adjusting", [Translation(MinecraftLocale.ZH_CN, "调整中")]),
-		Variant("placement_locked", "Locked", [Translation(MinecraftLocale.ZH_CN, "已固定")]),
-		Variant("placement_wheel", "Wheel", [Translation(MinecraftLocale.ZH_CN, "滚轮")]),
-		Variant("placement_forward", "Forward / back", [Translation(MinecraftLocale.ZH_CN, "前后移动")]),
-		Variant("placement_side", "Left / right", [Translation(MinecraftLocale.ZH_CN, "左右移动")]),
-		Variant("placement_vertical", "Up / down", [Translation(MinecraftLocale.ZH_CN, "上下移动")]),
-		Variant("placement_rotate", "Rotate 90°", [Translation(MinecraftLocale.ZH_CN, "旋转 90°")]),
-		Variant("placement_left", "LMB", [Translation(MinecraftLocale.ZH_CN, "左键")]),
-		Variant("placement_right", "RMB", [Translation(MinecraftLocale.ZH_CN, "右键")]),
-		Variant("placement_middle", "MMB", [Translation(MinecraftLocale.ZH_CN, "中键")]),
-		Variant("placement_lock", "Lock", [Translation(MinecraftLocale.ZH_CN, "固定")]),
-		Variant("placement_unlock", "Unlock", [Translation(MinecraftLocale.ZH_CN, "解锁")]),
-		Variant("placement_place", "Place", [Translation(MinecraftLocale.ZH_CN, "放置")]),
-		Variant("placement_cancel", "Cancel", [Translation(MinecraftLocale.ZH_CN, "取消")]),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
 @OnlyIn(Dist.CLIENT)
 object MultiblockInWorldRenderer {
 	private const val MAX_PATTERN_PUBLICATION_ATTEMPTS = 8
@@ -89,6 +71,9 @@ object MultiblockInWorldRenderer {
 	private var remainingTicks = -1
 	private var previewDuration = 0
 	private var terminalFingerprint: String? = null
+
+	@field:Variant("placement_moving", "Adjusting", [Translation(MinecraftLocale.ZH_CN, "调整中")])
+	@field:Variant("placement_locked", "Locked", [Translation(MinecraftLocale.ZH_CN, "已固定")])
 	private var placement: PlacementState? = null
 
 	private class PlacementState(val preview: ResolvedStructure, var anchor: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
@@ -180,6 +165,11 @@ object MultiblockInWorldRenderer {
 		cleanPreview()
 	}
 
+	@field:Variant("placement_wheel", "Wheel", [Translation(MinecraftLocale.ZH_CN, "滚轮")])
+	@field:Variant("placement_forward", "Forward / back", [Translation(MinecraftLocale.ZH_CN, "前后移动")])
+	@field:Variant("placement_side", "Left / right", [Translation(MinecraftLocale.ZH_CN, "左右移动")])
+	@field:Variant("placement_vertical", "Up / down", [Translation(MinecraftLocale.ZH_CN, "上下移动")])
+	@field:Variant("placement_rotate", "Rotate 90°", [Translation(MinecraftLocale.ZH_CN, "旋转 90°")])
 	private val wheelActions = arrayOf(
 		"" to terminal("placement_forward"),
 		"Shift + " to terminal("placement_side"),
@@ -412,9 +402,19 @@ object MultiblockInWorldRenderer {
 		buffer.endBatch(RenderType.lines())
 	}
 
+	@field:Variant("placement_left", "LMB", [Translation(MinecraftLocale.ZH_CN, "左键")])
+	@field:Variant("placement_lock", "Lock", [Translation(MinecraftLocale.ZH_CN, "固定")])
 	private val lockHint = terminal("placement_left") to terminal("placement_lock")
+
+	@field:Variant("placement_right", "RMB", [Translation(MinecraftLocale.ZH_CN, "右键")])
+	@field:Variant("placement_unlock", "Unlock", [Translation(MinecraftLocale.ZH_CN, "解锁")])
 	private val unlockHint = terminal("placement_right") to terminal("placement_unlock")
+
+	@field:Variant("placement_middle", "MMB", [Translation(MinecraftLocale.ZH_CN, "中键")])
+	@field:Variant("placement_place", "Place", [Translation(MinecraftLocale.ZH_CN, "放置")])
 	private val placeHint = terminal("placement_middle") to terminal("placement_place")
+
+	@field:Variant("placement_cancel", "Cancel", [Translation(MinecraftLocale.ZH_CN, "取消")])
 	private val cancelHint = Component.literal("Esc") to terminal("placement_cancel")
 	private val movingLabel = terminal("placement_moving")
 	private val lockedLabel = terminal("placement_locked")

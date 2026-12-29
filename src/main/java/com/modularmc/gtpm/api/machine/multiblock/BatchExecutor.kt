@@ -16,7 +16,7 @@ import com.modularmc.gtpm.common.machine.owner.MachineOwner
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -775,13 +775,9 @@ internal object BatchExecutor {
 
 	private fun failed(structure: StructurePlan, problems: ObjectList<BuildProblem>) = StructureResult(structure.structureName, structure.mode, false, 0, 0, problems)
 
-	@TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant("commit_material_failed", "Could not commit material for %s.", [Translation(MinecraftLocale.ZH_CN, "无法提交位置 %s 的材料。")]),
-			Variant("invalid_reservation", "The material source returned an invalid reservation.", [Translation(MinecraftLocale.ZH_CN, "材料来源返回了无效预留。")]),
-		],
-	)
+	@TransPrefix(valuePrefix = "gtpm.multiblock.autobuild")
+	@Variant("commit_material_failed", "Could not commit material for %s.", [Translation(MinecraftLocale.ZH_CN, "无法提交位置 %s 的材料。")])
+	@Variant("invalid_reservation", "The material source returned an invalid reservation.", [Translation(MinecraftLocale.ZH_CN, "材料来源返回了无效预留。")])
 	private class StructureWork(val player: ServerPlayer, val sessions: ObjectList<MaterialSource.Session>) {
 		val clears = ObjectArrayList<PlannedCell>()
 		val stateCorrections = ObjectArrayList<StateCorrection>()

@@ -61,31 +61,12 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.objects.*
 
-@TransVariants(
-	keyPrefix = "gtpm.multiblock.autobuild.terminal",
-	value = [
-		Variant("bound", "Bound to %s at %s.", [Translation(MinecraftLocale.ZH_CN, "已绑定至 %s，坐标：%s。")]),
-		Variant("cleared", "Terminal binding cleared.", [Translation(MinecraftLocale.ZH_CN, "已清除终端绑定。")]),
-		Variant("controller_item_missing", "Keep one controller item in your inventory before placing the whole structure.", [Translation(MinecraftLocale.ZH_CN, "整体放置前，请在物品栏中准备一个主机方块。")]),
-		Variant("preset", "Save plan", [Translation(MinecraftLocale.ZH_CN, "保存方案")]),
-		Variant("saved", "Plan saved. Use the build menu on a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存。绑定同种主机后，可在预览右键菜单中按方案补齐。")]),
-		Variant("reuse", "Fill from saved plan", [Translation(MinecraftLocale.ZH_CN, "按已保存方案补齐")]),
-		Variant("swap", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")]),
-		Variant("keep", "Keep", [Translation(MinecraftLocale.ZH_CN, "保留")]),
-		Variant("me", "ME supply", [Translation(MinecraftLocale.ZH_CN, "ME 取料")]),
-		Variant("favorite", "Default next time", [Translation(MinecraftLocale.ZH_CN, "收藏为下次默认")]),
-		Variant("unfavorite", "Clear default", [Translation(MinecraftLocale.ZH_CN, "取消收藏")]),
-		Variant("hatch_pick", "Assign hatches · %s", [Translation(MinecraftLocale.ZH_CN, "指定仓室 · %s 格")]),
-		Variant("hatch_reset", "Auto-select · %s", [Translation(MinecraftLocale.ZH_CN, "恢复自动选仓 · %s 格")]),
-		Variant("ports", "Hatch selection", [Translation(MinecraftLocale.ZH_CN, "仓室选材")]),
-		Variant("choose", "Choose blocks", [Translation(MinecraftLocale.ZH_CN, "选材")]),
-	],
-)
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
 class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryAccess = RegistryAccess.EMPTY) :
 	ItemSyncHolder(stack, registries),
 	IItemUIFactory,
 	SyncItem {
+	@field:Variant("bound", "Bound to %s at %s.", [Translation(MinecraftLocale.ZH_CN, "已绑定至 %s，坐标：%s。")])
 	@SaveField
 	var position: BlockPos = BlockPos.ZERO
 		private set
@@ -93,10 +74,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField var dimension: ResourceLocation = Level.OVERWORLD.location()
 		private set
 
+	@field:Variant("cleared", "Terminal binding cleared.", [Translation(MinecraftLocale.ZH_CN, "已清除终端绑定。")])
 	@SaveField
 	internal var worldBound = false
 		private set
 
+	@field:Variant("controller_item_missing", "Keep one controller item in your inventory before placing the whole structure.", [Translation(MinecraftLocale.ZH_CN, "整体放置前，请在物品栏中准备一个主机方块。")])
 	@SaveField
 	private var definitionId: ResourceLocation? = null
 
@@ -106,6 +89,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	internal val canReusePlan get() = worldBound && planOwner == definitionId
 
+	@field:Variant("preset", "Save plan", [Translation(MinecraftLocale.ZH_CN, "保存方案")])
+	@field:Variant("saved", "Plan saved. Use the build menu on a matching controller to fill gaps.", [Translation(MinecraftLocale.ZH_CN, "方案已保存。绑定同种主机后，可在预览右键菜单中按方案补齐。")])
+	@field:Variant("reuse", "Fill from saved plan", [Translation(MinecraftLocale.ZH_CN, "按已保存方案补齐")])
 	@SaveField
 	private val savedPlan: ObjectList<StructureRequest> = ObjectArrayList()
 
@@ -126,6 +112,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var placementUp = BatchPlanner.CANONICAL_UP
 
+	@field:Variant("swap", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")])
+	@field:Variant("keep", "Keep", [Translation(MinecraftLocale.ZH_CN, "保留")])
 	@SaveField
 	@SyncBoth
 	internal var replaceMode = false
@@ -146,14 +134,20 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField @SyncBoth
 	internal var flipMode = false
 
+	@field:Variant("me", "ME supply", [Translation(MinecraftLocale.ZH_CN, "ME 取料")])
 	@SaveField
 	@SyncBoth
 	internal var wireless = false
 
+	@field:Variant("favorite", "Default next time", [Translation(MinecraftLocale.ZH_CN, "收藏为下次默认")])
+	@field:Variant("unfavorite", "Clear default", [Translation(MinecraftLocale.ZH_CN, "取消收藏")])
 	@SaveField
 	@SyncBoth
 	internal val favorites: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
+	@field:Variant("hatch_pick", "Assign hatches · %s", [Translation(MinecraftLocale.ZH_CN, "指定仓室 · %s 格")])
+	@field:Variant("hatch_reset", "Auto-select · %s", [Translation(MinecraftLocale.ZH_CN, "恢复自动选仓 · %s 格")])
+	@field:Variant("ports", "Hatch selection", [Translation(MinecraftLocale.ZH_CN, "仓室选材")])
 	@SyncBoth
 	internal val hatches: Object2ObjectMap<String, ResourceLocation> = Object2ObjectLinkedOpenHashMap()
 
@@ -170,6 +164,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SaveField
 	@SyncBoth
 	internal val selectedStructures: ObjectSet<String> = ObjectLinkedOpenHashSet(ObjectList.of(MultiblockControllerMachine.DEFAULT_STRUCTURE))
+
+	@field:Variant("choose", "Choose blocks", [Translation(MinecraftLocale.ZH_CN, "选材")])
 	internal val gradeOptions = Object2ObjectLinkedOpenHashMap<String, Object2ObjectMap<String, ObjectList<ResourceLocation>>>()
 
 	@SyncToClient internal val structures: Object2ObjectMap<String, StructureRequest> = Object2ObjectLinkedOpenHashMap()

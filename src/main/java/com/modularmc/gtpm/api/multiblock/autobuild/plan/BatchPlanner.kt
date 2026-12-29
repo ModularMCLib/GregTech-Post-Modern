@@ -18,7 +18,7 @@ import com.modularmc.gtpm.data.pattern.StructurePatternRegistry
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.TransVariants
+import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
@@ -249,13 +249,9 @@ class BatchPlanner {
 
 	private data class CanonicalKey(val definition: MultiblockMachineDefinition, val structures: ObjectList<StructureRequest>, val noHatchMode: Boolean, val generation: Long)
 
-	@TransVariants(
-		keyPrefix = "gtpm.multiblock.autobuild",
-		value = [
-			Variant("repetition_count_mismatch", "Structure %1\$s requires %2\$d repetition counts, but received %3\$d.", [Translation(MinecraftLocale.ZH_CN, "结构 %1\$s 需要 %2\$d 个重复段数值，但收到了 %3\$d 个。")]),
-			Variant("repetition_out_of_range", "Repetition count %2\$d for section %1\$d is outside [%3\$d, %4\$d].", [Translation(MinecraftLocale.ZH_CN, "重复段 %1\$d 的数值 %2\$d 超出范围 [%3\$d, %4\$d]。")]),
-		],
-	)
+	@TransPrefix(valuePrefix = "gtpm.multiblock.autobuild")
+	@Variant("repetition_count_mismatch", "Structure %1\$s requires %2\$d repetition counts, but received %3\$d.", [Translation(MinecraftLocale.ZH_CN, "结构 %1\$s 需要 %2\$d 个重复段数值，但收到了 %3\$d 个。")])
+	@Variant("repetition_out_of_range", "Repetition count %2\$d for section %1\$d is outside [%3\$d, %4\$d].", [Translation(MinecraftLocale.ZH_CN, "重复段 %1\$d 的数值 %2\$d 超出范围 [%3\$d, %4\$d]。")])
 	@JvmRecord
 	data class PendingStructure(val options: StructureRequest, val repetitions: IntList, val cells: ObjectList<UnresolvedCell>, val requirements: ObjectList<ConstraintLimit>, val problems: ObjectList<BuildProblem>)
 
