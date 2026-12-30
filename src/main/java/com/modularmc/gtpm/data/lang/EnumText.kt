@@ -16,13 +16,14 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import org.objectweb.asm.Type
 
 import java.lang.annotation.ElementType
+import java.util.Locale
 
 /** Declares text for an enum entry under its class's [TransPrefix.namePrefix]. */
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.FIELD)
 internal annotation class EnumText(val source: String, val zhCN: String)
 
-internal fun enumKey(prefix: String, name: String) = "$prefix.${name.lowercase()}"
+internal fun enumKey(prefix: String, name: String) = "$prefix.${name.lowercase(Locale.ROOT)}"
 
 @EventBusSubscriber(modid = GTPM.MOD_ID)
 internal object EnumTranslations {
