@@ -31,7 +31,6 @@
 		"client.bloom.normal.RenderTypeMixin",
 		"client.bloom.normal.sodium.AbstractBlockRenderContextAccessor",
 		"client.bloom.normal.sodium.BlockRendererMixin",
-		"client.bloom.normal.sodium.DefaultMaterialsMixin",
 		"client.bloom.normal.sodium.DefaultTerrainRenderPassesMixin",
 		"client.bloom.normal.sodium.SodiumWorldRendererMixin",
 		"dev.client.KeyboardHandlerMixin",

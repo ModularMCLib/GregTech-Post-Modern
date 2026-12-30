@@ -36,6 +36,13 @@ public class GTRenderTypes extends RenderType {
     protected static final RenderStateShard.ShaderStateShard RENDERTYPE_ENTITY_BLOOM_SHADER = new RenderStateShard.ShaderStateShard(
             BloomShaderManager::getRendertypeEntityBloomShader);
 
+    public static final RenderType HOT_CABLE = RenderType.create("gtpm:hot_cable", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS, RenderType.SMALL_BUFFER_SIZE, false, false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .createCompositeState(false));
+
     private static final RenderType LIGHT_RING = RenderType.create("light_ring", DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.TRIANGLE_STRIP, RenderType.SMALL_BUFFER_SIZE, false, false,
             RenderType.CompositeState.builder()
