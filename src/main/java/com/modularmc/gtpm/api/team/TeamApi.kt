@@ -13,10 +13,9 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
-
 import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 @TransPrefix(namePrefix = TEAM_VALUE)
 enum class ResearchSharing {
@@ -63,13 +62,13 @@ data class AssetProvider(val permission: ResourceLocation, val list: (TeamId, UU
 /** Register during common setup. Callbacks run on the server thread and must deduplicate writes by request ID. */
 object TeamExtensions {
 	internal val questContribution = GTPM.id("quest/contribute")
-	internal val permissions = Object2ObjectOpenHashMap<ResourceLocation, Component>()
-	internal val fields = Object2ObjectOpenHashMap<ResourceLocation, TeamDataKey<*>>()
-	internal val pages = Object2ObjectOpenHashMap<ResourceLocation, TeamPage>()
-	internal val operations = Object2ObjectOpenHashMap<ResourceLocation, TeamOperation>()
-	internal val consumers = Object2ObjectOpenHashMap<ResourceLocation, ArchiveConsumer>()
-	internal val assets = Object2ObjectOpenHashMap<ResourceLocation, AssetProvider>()
-	internal val listeners = Object2ObjectOpenHashMap<ResourceLocation, (AuditRecord) -> Unit>()
+	internal val permissions: MutableMap<ResourceLocation, Component> = ConcurrentHashMap()
+	internal val fields: MutableMap<ResourceLocation, TeamDataKey<*>> = ConcurrentHashMap()
+	internal val pages: MutableMap<ResourceLocation, TeamPage> = ConcurrentHashMap()
+	internal val operations: MutableMap<ResourceLocation, TeamOperation> = ConcurrentHashMap()
+	internal val consumers: MutableMap<ResourceLocation, ArchiveConsumer> = ConcurrentHashMap()
+	internal val assets: MutableMap<ResourceLocation, AssetProvider> = ConcurrentHashMap()
+	internal val listeners: MutableMap<ResourceLocation, (AuditRecord) -> Unit> = ConcurrentHashMap()
 
 	init {
 		permission(questContribution, TeamText.QUEST_CONTRIBUTE())
@@ -98,7 +97,11 @@ class TeamApi private constructor(private val server: MinecraftServer) {
 
 	fun player(actor: UUID) = directory.snapshot(actor)
 	fun visibleTo(actor: UUID) = directory.data.teams.values.filter { directory.visible(actor, it) }.map {
-		if (directory.roster.active(actor, it.id) != null) it else it.copy(leader = Optional.empty(), creator = Optional.empty())
+		if (directory.roster.active(actor, it.id) != null || it.leader.orElse(null) == actor) {
+			it
+		} else {
+			it.copy(leader = Optional.empty(), creator = Optional.empty())
+		}
 	}
 	fun can(actor: UUID, team: TeamId, permission: ResourceLocation, scope: String = ""): Boolean {
 		val record = directory.data.teams[team] ?: return false

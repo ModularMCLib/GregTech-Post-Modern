@@ -174,13 +174,12 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 			FieldCodecs.register(AuditRecord::class.java, AuditRecord.CODEC)
 		}
 
-		@JvmStatic
-		fun getOrCreate(level: ServerLevel): TeamSavedData = level.dataStorage.computeIfAbsent(
-			SavedData.Factory(
-				::TeamSavedData,
-				{ tag, provider -> TeamSavedData().apply { loadFields(tag, provider) } },
-			),
-			DATA_NAME,
+		private val FACTORY = SavedData.Factory(
+			::TeamSavedData,
+			{ tag, provider -> TeamSavedData().apply { loadFields(tag, provider) } },
 		)
+
+		@JvmStatic
+		fun getOrCreate(level: ServerLevel): TeamSavedData = level.server.overworld().dataStorage.computeIfAbsent(FACTORY, DATA_NAME)
 	}
 }

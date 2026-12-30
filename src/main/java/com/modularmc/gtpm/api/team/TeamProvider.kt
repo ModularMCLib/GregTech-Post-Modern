@@ -3,10 +3,9 @@ package com.modularmc.gtpm.api.team
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
-
 import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class ExternalMember(val playerId: UUID, val role: String, val formal: Boolean)
 
@@ -32,7 +31,7 @@ interface TeamProvider {
  * when its dependency is present, so a missing third-party mod leaves native teams available.
  */
 object TeamProviderRegistry {
-	private val providers = Object2ObjectOpenHashMap<ResourceLocation, TeamProvider>()
+	private val providers: MutableMap<ResourceLocation, TeamProvider> = ConcurrentHashMap()
 
 	@JvmStatic
 	fun register(provider: TeamProvider) {

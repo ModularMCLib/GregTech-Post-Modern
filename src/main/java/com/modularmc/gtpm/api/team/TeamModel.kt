@@ -19,6 +19,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder
 import java.util.Optional
 import java.util.UUID
 
+private inline fun <reified E : Enum<E>> enumCodec(): Codec<E> = Codec.STRING.comapFlatMap(
+	{ value ->
+		try {
+			DataResult.success(enumValueOf<E>(value))
+		} catch (_: IllegalArgumentException) {
+			DataResult.error { "Unknown ${E::class.java.simpleName}: $value" }
+		}
+	},
+	Enum<E>::name,
+)
+
 // Shared states such as ACTIVE are translated once for enums, audit results and asset records.
 internal const val TEAM_VALUE = "gtpm.tooltip.team.value"
 
@@ -319,7 +330,7 @@ data class TeamRecord(
 			instance.group(
 				TeamId.CODEC.fieldOf("id").forGetter(TeamRecord::id),
 				Codec.STRING.fieldOf("name").forGetter(TeamRecord::name),
-				Codec.STRING.xmap(TeamStatus::valueOf, { it.name })
+				enumCodec<TeamStatus>()
 					.fieldOf("status").forGetter(TeamRecord::status),
 				UUIDUtil.CODEC.optionalFieldOf("leader").forGetter(TeamRecord::leader),
 				Codec.LONG.fieldOf("created_at").forGetter(TeamRecord::createdAt),
@@ -331,10 +342,10 @@ data class TeamRecord(
 				UUIDUtil.CODEC.optionalFieldOf("creator").forGetter(TeamRecord::creator),
 				Codec.STRING.optionalFieldOf("short_name", "").forGetter(TeamRecord::shortName),
 				Codec.STRING.optionalFieldOf("description", "").forGetter(TeamRecord::description),
-				Codec.STRING.optionalFieldOf("join_policy", JoinPolicy.INVITE_ONLY.name)
-					.xmap(JoinPolicy::valueOf, { it.name }).forGetter(TeamRecord::joinPolicy),
-				Codec.STRING.optionalFieldOf("visibility", TeamVisibility.DISCOVERABLE.name)
-					.xmap(TeamVisibility::valueOf, { it.name }).forGetter(TeamRecord::visibility),
+				enumCodec<JoinPolicy>().optionalFieldOf("join_policy", JoinPolicy.INVITE_ONLY)
+					.forGetter(TeamRecord::joinPolicy),
+				enumCodec<TeamVisibility>().optionalFieldOf("visibility", TeamVisibility.DISCOVERABLE)
+					.forGetter(TeamRecord::visibility),
 			).apply(instance, ::TeamRecord)
 		}
 
@@ -361,10 +372,10 @@ data class MembershipRecord(val id: UUID, val playerId: UUID, val teamId: TeamId
 				UUIDUtil.CODEC.fieldOf("id").forGetter(MembershipRecord::id),
 				UUIDUtil.CODEC.fieldOf("player").forGetter(MembershipRecord::playerId),
 				TeamId.CODEC.fieldOf("team").forGetter(MembershipRecord::teamId),
-				Codec.STRING.xmap(MembershipKind::valueOf, { it.name })
+				enumCodec<MembershipKind>()
 					.fieldOf("kind").forGetter(MembershipRecord::kind),
-				Codec.STRING.optionalFieldOf("status", MembershipStatus.ACTIVE.name)
-					.xmap(MembershipStatus::valueOf, { it.name }).forGetter(MembershipRecord::status),
+				enumCodec<MembershipStatus>().optionalFieldOf("status", MembershipStatus.ACTIVE)
+					.forGetter(MembershipRecord::status),
 				Codec.LONG.fieldOf("joined_at").forGetter(MembershipRecord::joinedAt),
 				Codec.LONG.optionalFieldOf("ended_at", 0L).forGetter(MembershipRecord::endedAt),
 				ResourceLocation.CODEC.optionalFieldOf("source", TeamId.NATIVE_PROVIDER)
@@ -400,12 +411,12 @@ data class InvitationRecord(val id: UUID, val teamId: TeamId, val playerId: UUID
 				UUIDUtil.CODEC.fieldOf("id").forGetter(InvitationRecord::id),
 				TeamId.CODEC.fieldOf("team").forGetter(InvitationRecord::teamId),
 				UUIDUtil.CODEC.fieldOf("player").forGetter(InvitationRecord::playerId),
-				Codec.STRING.xmap(MembershipKind::valueOf, { it.name })
+				enumCodec<MembershipKind>()
 					.fieldOf("requested_kind").forGetter(InvitationRecord::requestedKind),
 				UUIDUtil.CODEC.fieldOf("inviter").forGetter(InvitationRecord::inviterId),
 				Codec.LONG.fieldOf("created_at").forGetter(InvitationRecord::createdAt),
 				Codec.LONG.fieldOf("expires_at").forGetter(InvitationRecord::expiresAt),
-				Codec.STRING.xmap(InvitationStatus::valueOf, { it.name })
+				enumCodec<InvitationStatus>()
 					.optionalFieldOf("status", InvitationStatus.PENDING).forGetter(InvitationRecord::status),
 			).apply(instance, ::InvitationRecord)
 		}
@@ -446,7 +457,7 @@ data class ExternalBinding(val provider: ResourceLocation, val externalId: Strin
 				ResourceLocation.CODEC.fieldOf("provider").forGetter(ExternalBinding::provider),
 				Codec.STRING.fieldOf("external_id").forGetter(ExternalBinding::externalId),
 				TeamId.CODEC.fieldOf("team").forGetter(ExternalBinding::teamId),
-				Codec.STRING.xmap(ExternalBindingStatus::valueOf, { it.name })
+				enumCodec<ExternalBindingStatus>()
 					.fieldOf("status").forGetter(ExternalBinding::status),
 				Codec.LONG.fieldOf("revision").forGetter(ExternalBinding::revision),
 				Codec.LONG.optionalFieldOf("last_success", 0L).forGetter(ExternalBinding::lastSuccess),
@@ -543,7 +554,7 @@ data class RoleBinding(val id: UUID, val teamId: TeamId, val playerId: UUID, val
 				TeamId.CODEC.fieldOf("team").forGetter(RoleBinding::teamId),
 				UUIDUtil.CODEC.fieldOf("player").forGetter(RoleBinding::playerId),
 				ResourceLocation.CODEC.fieldOf("role").forGetter(RoleBinding::role),
-				Codec.STRING.optionalFieldOf("scope", "team").forGetter(RoleBinding::scope),
+				Codec.STRING.optionalFieldOf("scope", "*").forGetter(RoleBinding::scope),
 				Codec.LONG.optionalFieldOf("expires_at", 0L).forGetter(RoleBinding::expiresAt),
 				Codec.BOOL.optionalFieldOf("active", true).forGetter(RoleBinding::active),
 			).apply(instance, ::RoleBinding)
@@ -637,7 +648,7 @@ data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requester
 				ResourceLocation.CODEC.fieldOf("request_type").forGetter(ApprovalRequestRecord::requestType),
 				Codec.STRING.optionalFieldOf("payload", "").forGetter(ApprovalRequestRecord::payload),
 				Codec.LONG.fieldOf("expected_revision").forGetter(ApprovalRequestRecord::expectedRevision),
-				Codec.STRING.xmap(ApprovalStatus::valueOf, { it.name })
+				enumCodec<ApprovalStatus>()
 					.optionalFieldOf("status", ApprovalStatus.PENDING).forGetter(ApprovalRequestRecord::status),
 				UUIDUtil.CODEC.optionalFieldOf("reviewer").forGetter(ApprovalRequestRecord::reviewerId),
 				Codec.LONG.fieldOf("created_at").forGetter(ApprovalRequestRecord::createdAt),

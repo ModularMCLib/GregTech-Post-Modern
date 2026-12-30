@@ -17,14 +17,17 @@ internal fun TeamSavedData.quarantine(): Set<TeamId> {
 	for ([key, row] in memberships) {
 		if (row.status == MembershipStatus.ENDED) continue
 		val team = teams[row.teamId]
-		if (key != row.id || team == null || !membership.add(row.teamId to row.playerId)) invalid.add(row.teamId)
+		if (key != row.id || team == null || team.status != TeamStatus.ACTIVE || !membership.add(row.teamId to row.playerId)) {
+			invalid.add(row.teamId)
+			continue
+		}
 		if (row.kind == MembershipKind.PRIMARY) {
 			val old = primary.putIfAbsent(row.playerId, row.teamId)
 			if (old != null) {
 				invalid.add(old)
 				invalid.add(row.teamId)
 			}
-			if (team?.leader?.orElse(null) == row.playerId && row.status == MembershipStatus.ACTIVE &&
+			if (team.leader.orElse(null) == row.playerId && row.status == MembershipStatus.ACTIVE &&
 				row.source == TeamId.NATIVE_PROVIDER
 			) {
 				leaders.add(row.teamId)
@@ -33,6 +36,22 @@ internal fun TeamSavedData.quarantine(): Set<TeamId> {
 	}
 	for ([key, team] in teams) {
 		if (team.id != key || (team.status == TeamStatus.ACTIVE && key !in leaders)) invalid.add(key)
+	}
+	for (department in departments.values) {
+		val seen = ObjectOpenHashSet<UUID>()
+		var cursor: UUID? = department.id
+		while (cursor != null) {
+			if (!seen.add(cursor)) {
+				invalid.add(department.teamId)
+				break
+			}
+			val node = departments[cursor] ?: break
+			if (node.teamId != department.teamId) {
+				invalid.add(department.teamId)
+				break
+			}
+			cursor = node.parentId.orElse(null)
+		}
 	}
 	val bound = ObjectOpenHashSet<TeamId>()
 	for ([key, link] in externalBindings) {
