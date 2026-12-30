@@ -1,7 +1,9 @@
 package com.modularmc.gtpm.api.gui.texture;
 
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 
+import net.minecraft.util.FastColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -22,7 +24,8 @@ public final class SlotGridTexture extends ResourceTexture {
     @OnlyIn(Dist.CLIENT)
     protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int color, float x, float y,
                              float width, float height, float u, float v, float uw, float vh) {
-        super.emitQuads(buffer, matrix, color, x, y, width, height, 0.5f, 1 - 0.5f * PIXEL, 0, 0);
+        int rim = FastColor.ARGB32.multiply(color, MachineUIStyles.palette().slotBorderTint());
+        super.emitQuads(buffer, matrix, rim, x, y, width, height, 0.5f, 1 - 0.5f * PIXEL, 0, 0);
         // The next cell owns each separator. Leave the far edge of the viewport visible even when scrolled.
         for (int top = 0; top < height; top += SIZE) {
             float h = Math.min(SIZE - 1, height - top - 2);

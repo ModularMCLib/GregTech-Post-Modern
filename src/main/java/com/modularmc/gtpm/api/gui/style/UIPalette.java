@@ -16,13 +16,14 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 @Builder(toBuilder = true, builderMethodName = "")
 public record UIPalette(ResourceLocation textureRoot, int surfaceTint, int accentTint, int textColor,
-                        int recipeBackground, int sceneBackground, int recessTint, int hoverColor,
-                        int selectionBorder, int gearTint, int itemLabel, int fluidLabel,
+                        int frameTint, int slotBorderTint, int recipeBackground, int sceneBackground, int recessTint,
+                        int hoverColor, int selectionBorder, int gearTint, int itemLabel, int fluidLabel,
                         int successColor, int dangerColor, int errorColor, ImmutableIntArray tierColors) {
 
     public static final UIPalette LIGHT = new UIPaletteBuilder()
             .textureRoot(ResourceLocation.parse("gtpm:textures/gui/ore/light"))
             .surfaceTint(-1).accentTint(-1).textColor(0xFF202020)
+            .frameTint(-1).slotBorderTint(-1)
             .recipeBackground(0xFFC6C6C6).sceneBackground(0xFFB4B4B4).recessTint(-1)
             .hoverColor(0x80FFFFFF).selectionBorder(0xFF116FB5).gearTint(0xFF65737C)
             .itemLabel(0xFF904300).fluidLabel(0xFF07557D)
@@ -34,6 +35,7 @@ public record UIPalette(ResourceLocation textureRoot, int surfaceTint, int accen
     public static final UIPalette DARK = new UIPaletteBuilder()
             .textureRoot(ResourceLocation.parse("gtpm:textures/gui/ore/dark"))
             .surfaceTint(-1).accentTint(-1).textColor(0xFFE4E8EB)
+            .frameTint(0xFF68737E).slotBorderTint(0xFFADB9C0)
             .recipeBackground(0xFF282F3C).sceneBackground(0xFF202A30).recessTint(0xFF8195A8)
             .hoverColor(0x609DCFFF).selectionBorder(0xFF86CFFF).gearTint(-1)
             .itemLabel(0xFFFFCC80).fluidLabel(0xFF7ADEFF)

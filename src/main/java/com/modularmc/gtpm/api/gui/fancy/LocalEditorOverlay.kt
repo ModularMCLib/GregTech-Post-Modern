@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import org.lwjgl.glfw.GLFW
 
 import kotlin.math.roundToInt
@@ -24,7 +25,18 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 
 	// 较高的编辑器初次显示时向上浮出，给物品栏留出空间。
 	private var top = minOf((area.height() - frameHeight) / 2, area.height() - frameHeight).toFloat()
-	private val frame = UITemplate.setBounds(UIElement(), left.roundToInt(), top.roundToInt(), frameWidth, frameHeight)
+	private val background = GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint())
+	private val face = background.getSubTexture(2f / 16, 2f / 16, 12f / 16, 11f / 16)
+	private val frame = object : UIElement() {
+		override fun drawBackgroundTexture(context: GUIContext) {
+			// 与机器窗口重合时保留标题栏和侧签的连接处，拖开后再画弹窗自己的外框。
+			if (left.roundToInt() == 0 && top.roundToInt() == 0 && frameWidth == area.width() && frameHeight == area.height()) {
+				context.drawTexture(face, getPositionX() + 2, getPositionY() + 2, frameWidth - 4f, frameHeight - 4f)
+			} else {
+				context.drawTexture(background, getPositionX(), getPositionY(), frameWidth.toFloat(), frameHeight.toFloat())
+			}
+		}
+	}
 
 	init {
 		UITemplate.setBounds(this, 0, 0, area.width(), area.height())
@@ -32,7 +44,7 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 		getStyle().zIndex(EDITOR_LAYER)
 		stopInteractionEventsPropagation()
 
-		UITemplate.setBackgroundTexture(frame, GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint()))
+		UITemplate.setBounds(frame, left.roundToInt(), top.roundToInt(), frameWidth, frameHeight)
 		val header = UITemplate.setBounds(UIElement(), 0, 0, frameWidth, HEADER_HEIGHT)
 		val closeX = frameWidth - CLOSE_SIZE - INSET
 		val heading = GTLabelElement(INSET, 0, closeX - 2 * INSET, HEADER_HEIGHT, title)

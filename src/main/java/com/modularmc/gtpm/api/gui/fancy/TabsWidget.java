@@ -3,6 +3,7 @@ package com.modularmc.gtpm.api.gui.fancy;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
@@ -17,6 +18,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -74,17 +76,10 @@ public class TabsWidget extends UIElement {
         protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int color, float x, float y,
                                  float width, float height, float u, float v, float uw, float vh) {
             // Carry the window's left highlight around the open tab. The next tab owns the shared outline.
-            float span = selected ? width + 1 : width - 1;
-            super.emitQuads(buffer, matrix, color, x, y, width, 1, 0.5f, 0, 0, PIXEL);
-            super.emitQuads(buffer, matrix, color, x, y + 1, 2, TAB_SIZE - 2, 0, 0.5f, 2 * PIXEL, 0);
-            super.emitQuads(buffer, matrix, color, x + 1, y + 1, span, 1, PIXEL, 0.5f, PIXEL, 0);
-            super.emitQuads(buffer, matrix, color, x + 1, y + TAB_SIZE - 2, span, 1, PIXEL, 0.5f, PIXEL, 0);
-            if (!selected) {
-                super.emitQuads(buffer, matrix, color, x + width - 1, y + 2, 1, TAB_SIZE - 4, PIXEL, 0.5f, PIXEL, 0);
-            }
-            if (height == TAB_SIZE) {
-                super.emitQuads(buffer, matrix, color, x, y + height - 1, width, 1, 0.5f, 1 - PIXEL, 0, PIXEL);
-            }
+            int rim = FastColor.ARGB32.multiply(color, MachineUIStyles.palette().frameTint());
+            super.emitQuads(buffer, matrix, color, x, y, width, height, 0.5f, 0.5f * PIXEL, 0, 0);
+            super.emitQuads(buffer, matrix, rim, x + 1, y + 1, selected ? width + 1 : width - 1, TAB_SIZE - 2,
+                    1.5f * PIXEL, 0.5f, 0, 0);
         }
     }
 
@@ -234,7 +229,11 @@ public class TabsWidget extends UIElement {
         }
         button.setOnClick(event -> onTabClicked(tab));
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> applyTabTooltips(event, tab));
-        button.setIcon(tab.getTabIcon());
+        if (side) {
+            button.addChild(new GTImageElement(2, 4, 16, 16, tab.getTabIcon()).setAllowHitTest(false));
+        } else {
+            button.setIcon(tab.getTabIcon());
+        }
         addChild(button);
     }
 
