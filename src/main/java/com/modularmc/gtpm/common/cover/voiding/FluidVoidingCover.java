@@ -9,10 +9,12 @@ import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.GridHighlightTexture;
+import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.cover.PumpCover;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
+import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -66,7 +68,10 @@ public class FluidVoidingCover extends PumpCover {
         if (coverHolder.getOffsetTimer() % 5 != 0)
             return;
 
-        doVoidFluids();
+        if (!(coverHolder instanceof MachineCoverContainer holder) ||
+                MachinePort.permits(holder.getMachine(), attachedSide, "fluid", false)) {
+            doVoidFluids();
+        }
         subscriptionHandler.updateSubscription();
     }
 

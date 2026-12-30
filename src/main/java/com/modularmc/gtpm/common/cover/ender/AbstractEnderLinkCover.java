@@ -133,6 +133,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     @SyncToClient
     @RerenderOnChanged
     protected IO io = IO.OUT;
+    private @Nullable VirtualRegistryMap boundChannels;
+    private @Nullable String boundChannelName;
 
     public AbstractEnderLinkCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {
         super(definition, coverHolder, attachedSide);
@@ -159,7 +161,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         super.onRemoved();
         subscriptionHandler.unsubscribe();
         if (!coverHolder.isRemote()) {
-            releaseEmpty(channels(), getChannelName());
+            releaseBoundChannel();
         }
     }
 
@@ -168,7 +170,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         super.onUnload();
         subscriptionHandler.unsubscribe();
         if (!coverHolder.isRemote()) {
-            releaseEmpty(channels(), getChannelName());
+            releaseBoundChannel();
         }
     }
 
@@ -212,6 +214,16 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         var entry = channels.getEntry(getEntryType(), name);
         if (entry != null && entry.canRemove()) channels.deleteEntry(getEntryType(), name);
     }
+
+    private void releaseBoundChannel() {
+        var previousChannels = boundChannels != null ? boundChannels : channels();
+        var previousName = boundChannelName != null ? boundChannelName : getChannelName();
+        boundChannels = null;
+        boundChannelName = null;
+        releaseEmpty(previousChannels, previousName);
+    }
+
+    protected void onChannelUnavailable() {}
 
     public final void refreshPartition() {
         if (!coverHolder.isRemote()) setVirtualEntry();
@@ -261,17 +273,32 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     protected void setVirtualEntry() {
         var channels = channels();
+        var channelName = getChannelName();
+        var previousChannels = boundChannels;
+        var previousName = boundChannelName;
         if (channels == null) {
+            boundChannels = null;
+            boundChannelName = null;
+            onChannelUnavailable();
             setEntry(getEntryType().createInstance());
+            if (previousChannels != null && previousName != null) {
+                releaseEmpty(previousChannels, previousName);
+            }
             return;
         }
-        var entry = channels.getEntry(getEntryType(), getChannelName());
+        var entry = channels.getEntry(getEntryType(), channelName);
         if (entry == null) {
             entry = getEntryType().createInstance();
-            channels.addEntry(getChannelName(), entry);
+            channels.addEntry(channelName, entry);
         }
         if (!entry.getColorStr().equals(colorStr)) entry.setColor(colorStr);
         if (getEntry() != entry) setEntry(entry);
+        boundChannels = channels;
+        boundChannelName = channelName;
+        if (previousChannels != null && previousName != null &&
+                (previousChannels != channels || !previousName.equals(channelName))) {
+            releaseEmpty(previousChannels, previousName);
+        }
     }
 
     protected abstract EntryTypes<T> getEntryType();
@@ -322,10 +349,17 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
                         getManualIOMode().ordinal()));
     }
 
+    protected boolean canPasteConfig(ServerPlayer player, SyncFieldData config) {
+        int permissionIndex = ConfigCopyHelper.getInt(config, "permission");
+        if (permissionIndex < 0 || permissionIndex >= Permissions.values().length) return false;
+        var requested = Permissions.values()[permissionIndex];
+        return MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE, requested);
+    }
+
     @Override
     public void pasteConfig(ServerPlayer player, HolderLookup.Provider registries, SyncFieldData config) {
+        if (!canPasteConfig(player, config)) return;
         var requested = Permissions.values()[ConfigCopyHelper.getInt(config, "permission")];
-        if (!MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE, requested)) return;
         setChannel(ConfigCopyHelper.getString(config, "colorStr"), requested);
         setIo(IO.values()[ConfigCopyHelper.getInt(config, "io")]);
         setManualIOMode(ManualIOMode.values()[ConfigCopyHelper.getInt(config, "manualIO")]);

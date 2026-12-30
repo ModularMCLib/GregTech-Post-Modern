@@ -132,9 +132,10 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
 
     @Override
     public void pasteConfig(ServerPlayer player, HolderLookup.Provider registries, SyncFieldData config) {
+        if (!canPasteConfig(player, config)) return;
+        super.pasteConfig(player, registries, config);
         filterHandler
                 .setFilterItem(ConfigCopyHelper.getItem(registries, config, "filter"));
-        super.pasteConfig(player, registries, config);
     }
 
     @Override

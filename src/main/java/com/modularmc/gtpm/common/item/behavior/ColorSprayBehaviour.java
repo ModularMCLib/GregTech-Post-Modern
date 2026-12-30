@@ -337,15 +337,16 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
     }
 
     private <T extends IPaintable> void paintPaintables(Set<T> paintables, UseOnContext context) {
+        var player = context.getPlayer();
+        if (player == null) return;
         for (var c : paintables) {
             if (c instanceof MetaMachine machine &&
-                    !MachineInteractions.allowed(context.getPlayer(), machine, MachineAction.CONFIGURE))
+                    !MachineInteractions.allowed(player, machine, MachineAction.CONFIGURE))
                 continue;
             if (!paintPaintable(c, color)) {
                 continue;
             }
-            // noinspection DataFlowIssue
-            if (!useItemDurability(context.getPlayer(), context.getHand(), context.getItemInHand(), ItemStack.EMPTY)) {
+            if (!useItemDurability(player, context.getHand(), context.getItemInHand(), ItemStack.EMPTY)) {
                 break;
             }
         }

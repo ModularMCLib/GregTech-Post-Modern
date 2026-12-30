@@ -57,18 +57,28 @@ class MachinePort(private val machine: MetaMachine, side: Direction?, medium: St
 		val directory = TeamDirectory.get(level.server)
 		val data = directory.data
 		val asset = data.assets[key] ?: return false
-		if (asset.owner != owner || asset.status != "ACTIVE") return false
+		if (asset.owner != owner || data.locations[key] != machine.location()) return false
+		val isPublic = asset.status == "PUBLIC"
+		if (!isPublic && asset.status != "ACTIVE") return false
+		var teamRule = Rule.INHERIT
 		if (owner is OwnerRef.Team) {
-			if (owner.teamId in directory.isolated || data.teams[owner.teamId]?.status != TeamStatus.ACTIVE) return false
-			when (directory.rule(owner.teamId, if (insert) incoming else outgoing)) {
-				Rule.DENY, Rule.REVIEW -> return false
-				Rule.ALLOW -> return true
-				Rule.INHERIT -> Unit
+			if (owner.teamId in directory.isolated) return false
+			if (!isPublic && data.teams[owner.teamId]?.status != TeamStatus.ACTIVE) return false
+			if (!isPublic) {
+				teamRule = directory.rule(owner.teamId, if (insert) incoming else outgoing)
+				if (teamRule == Rule.DENY || teamRule == Rule.REVIEW) return false
 			}
 		}
 		val rules = data.portRules[key]
-		return rules?.get(if (insert) input else output) ?: rules?.get(if (insert) anyInput else anyOutput)
-			?: GTPMConfigHolder.INSTANCE.machines.allowUnidentifiedAutomation
+		val explicit = rules?.get(if (insert) input else output) ?: rules?.get(if (insert) anyInput else anyOutput)
+		if (explicit != null) return explicit
+		if (teamRule == Rule.ALLOW) return true
+		return GTPMConfigHolder.INSTANCE.machines.allowUnidentifiedAutomation
+	}
+
+	companion object {
+		@JvmStatic
+		fun permits(machine: MetaMachine, side: Direction?, medium: String, insert: Boolean): Boolean = MachinePort(machine, side, medium).permits(insert)
 	}
 
 	fun items(source: IItemHandler?): IItemHandler? = source?.let { handler ->

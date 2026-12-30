@@ -25,6 +25,7 @@ import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTSoundEntries;
 import com.modularmc.gtpm.common.network.packets.prospecting.SPacketProspectBedrockFluid;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
+import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
@@ -612,6 +613,7 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
         }
 
         if (mode == DisplayMode.SHOW_INTERNAL_JAVA_INFO &&
+                player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass) &&
                 tileEntity instanceof ManagedSyncBlockEntity syncBlockEntity) {
             MetaMachine machine = (syncBlockEntity instanceof MetaMachine m) ? m : null;
             PipeBlockEntity<?, ?> pipe = (syncBlockEntity instanceof PipeBlockEntity<?, ?> p) ? p : null;

@@ -51,18 +51,19 @@ class MonitorViews(private val monitor: CentralMonitorMachine) {
 	}
 
 	/** Replace only the groups field on this viewer's copy. Never modify the shared tracking packet. */
-	fun forPlayer(player: ServerPlayer, data: SyncFieldData): SyncFieldData? {
+	fun forPlayer(player: ServerPlayer, data: SyncFieldData): SyncFieldData {
 		val visible = allowed(player, monitor, MachineAction.VIEW)
 		val denied = if (visible) restricted(player) else emptySet()
-		val previous = if (visible) hidden.put(player.uuid, denied) else hidden.remove(player.uuid) ?: return null
-		if (visible && denied.isEmpty() && previous.isNullOrEmpty()) return data
+		val previous = if (visible) hidden.put(player.uuid, denied) else hidden.remove(player.uuid)
 		val key = groups.componentKey
+		if (visible && denied.isEmpty() && previous.isNullOrEmpty()) return data
 		if (visible && previous == denied && key !in data) return data
+		if (!visible && previous == null && key !in data) return data
 		val rows = monitor.monitorGroups
 		val filtered = if (visible) rows.mapTo(ObjectArrayList(rows.size)) { if (it.identity in denied) it.withoutTarget() else it } else emptyList()
-		val fields = if (visible) PackedFields(requireNotNull(data.network)) else PackedFields(1)
+		val fields = data.network?.let(::PackedFields) ?: PackedFields(1)
 		fields[key] = Optional.of(FieldSyncHandler.encodeNetwork(player.registryAccess(), monitor, groups, filtered, full = true, readOnly = true))
-		return SyncFieldData.packed(fields, if (visible) data.patches?.minus(key) else null)
+		return SyncFieldData.packed(fields, data.patches?.minus(key))
 	}
 
 	private companion object {

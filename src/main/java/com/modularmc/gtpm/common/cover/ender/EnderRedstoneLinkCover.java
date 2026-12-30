@@ -108,6 +108,14 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
     }
 
     @Override
+    protected void onChannelUnavailable() {
+        if (!coverHolder.isRemote()) {
+            storage.removeMember(uuid);
+            setRedstoneSignalOutput(0);
+        }
+    }
+
+    @Override
     public void onRemoved() {
         if (!coverHolder.isRemote()) storage.removeMember(uuid);
         super.onRemoved();
