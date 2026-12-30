@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.recipe.condition;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
@@ -16,6 +17,7 @@ import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
 import dev.ftb.mods.ftbquests.quest.QuestObject;
 import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @NoArgsConstructor
 public class FTBQuestCondition extends RecipeCondition<FTBQuestCondition> {
@@ -37,8 +39,9 @@ public class FTBQuestCondition extends RecipeCondition<FTBQuestCondition> {
         this.parsedQuestId = questId;
     }
 
-    private QuestObject getQuest() {
-        return FTBQuestsAPI.api().getQuestFile(false).get(parsedQuestId);
+    private @Nullable QuestObject getQuest() {
+        var file = FTBQuestsAPI.api().getQuestFile(GTPM.isClientThread());
+        return file == null ? null : file.get(parsedQuestId);
     }
 
     @Override
@@ -48,7 +51,8 @@ public class FTBQuestCondition extends RecipeCondition<FTBQuestCondition> {
 
     @Override
     public Component getTooltips() {
-        Component questTitle = getQuest().getTitle();
+        var quest = getQuest();
+        Component questTitle = quest != null ? quest.getTitle() : Component.literal(Long.toHexString(parsedQuestId));
 
         if (isReverse) {
             return Component.translatable("recipe.condition.quest.not_completed.tooltip", questTitle);

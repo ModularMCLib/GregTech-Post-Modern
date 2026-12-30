@@ -23,6 +23,7 @@ import earth.terrarium.argonauts.api.teams.guild.Guild
 import earth.terrarium.argonauts.api.teams.guild.GuildApi
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
+import java.util.Locale
 import java.util.Optional
 import java.util.UUID
 
@@ -74,21 +75,21 @@ object ExternalTeams {
 
 			val roster = team.members
 			val owner = team.owner
-			if (owner !in roster) return null
+			if (owner !in roster || !server.isRealMember(owner)) return null
 			val members = ObjectArrayList<ExternalMember>(roster.size)
 			for (playerId in roster) {
 				val rank = team.getRankForPlayer(playerId)
 				if (!rank.isMemberOrBetter || rank.isOwner != (playerId == owner)) return null
 				// During load or a team switch the two sides of the same membership can disagree.
 				if (manager.getTeamForPlayerID(playerId).orElse(null)?.teamId != teamId) return null
-				if (!server.isRealMember(playerId)) return null
+				if (!server.isRealMember(playerId)) continue
 				// Officer permissions stay with FTB. Only the verified owner is a leadership candidate.
-				members.add(ExternalMember(playerId, rank.name.lowercase(), formal = true))
+				members.add(ExternalMember(playerId, rank.name.lowercase(Locale.ROOT), formal = true))
 			}
 			for (rank in listOf(TeamRank.INVITED, TeamRank.ALLY)) {
 				for ((playerId, actual) in team.getPlayersByRank(rank)) {
 					if (actual == rank && playerId !in roster && server.isRealMember(playerId)) {
-						members.add(ExternalMember(playerId, rank.name.lowercase(), formal = false))
+						members.add(ExternalMember(playerId, rank.name.lowercase(Locale.ROOT), formal = false))
 					}
 				}
 			}
@@ -124,16 +125,19 @@ object ExternalTeams {
 			for (entry in roster.entries) {
 				val status = entry.value.status()
 				if (!status.isMember) {
-					members.add(ExternalMember(entry.key, status.name.lowercase(), formal = false))
+					members.add(ExternalMember(entry.key, status.name.lowercase(Locale.ROOT), formal = false))
 					continue
 				}
 				val playerId = entry.key
-				if (!server.isRealMember(playerId)) return null
+				if (!server.isRealMember(playerId)) {
+					if (status.isOwner) return null
+					continue
+				}
 				if (status.isOwner) {
 					if (owner != null) return null
 					owner = playerId
 				}
-				members.add(ExternalMember(playerId, status.name.lowercase(), formal = true))
+				members.add(ExternalMember(playerId, status.name.lowercase(Locale.ROOT), formal = true))
 			}
 			// Guild.getOwner() throws for an incomplete guild and accepts the first of multiple owners.
 			if (owner == null) return null
