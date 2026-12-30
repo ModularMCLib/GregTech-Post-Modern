@@ -5,11 +5,7 @@ import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,7 +13,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterNamedRenderTypesEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import lombok.experimental.UtilityClass;
@@ -53,27 +48,6 @@ public class BloomEventListeners {
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         BloomHandler.invalidateLevelData(event.getLevel());
-
-        if (BloomRenderer.SafeMode.enabled()) {
-            BloomRenderer.SafeMode.invalidateLevelData();
-        }
-    }
-
-    @SubscribeEvent
-    public static void onChunkUnload(ChunkEvent.Unload event) {
-        if (!BloomShaderManager.isBloomActive()) return;
-
-        ChunkAccess chunk = event.getChunk();
-        LevelAccessor level = chunk.getLevel();
-        if (level == null) return;
-
-        if (!BloomRenderer.SafeMode.enabled()) return;
-
-        ChunkPos chunkPos = chunk.getPos();
-        int minSection = level.getMinSection(), maxSection = level.getMaxSection();
-        for (int y = minSection; y < maxSection; y++) {
-            BloomRenderer.SafeMode.invalidateSectionData(SectionPos.of(chunkPos.x, y, chunkPos.z));
-        }
     }
 
     // Merge into parent class in 1.21, event listener discovery is smarter there
@@ -84,11 +58,10 @@ public class BloomEventListeners {
         @SubscribeEvent
         public static void registerNamedRenderTypes(RegisterNamedRenderTypesEvent event) {
             RenderType block, entity;
-            if (!BloomRenderer.SafeMode.enabled() && BloomShaderManager.isBloomAvailable()) {
+            if (BloomShaderManager.isBloomAvailable()) {
                 block = GTRenderTypes.bloom();
                 entity = GTRenderTypes.entityBloomBlockSheet();
             } else {
-                // if safe mode is enabled, register the named render type as a copy of the vanilla cutout type
                 block = RenderType.cutoutMipped();
                 entity = RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS);
             }

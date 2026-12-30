@@ -17,8 +17,6 @@ import java.util.*;
  */
 public class GTEarlyConfig {
 
-    public static final String SAFE_MODE = "client.bloom.safe_mode.";
-
     private static final Logger LOGGER = LogManager.getLogger("GTEarlyConfig");
 
     private final Map<String, Option> options = new HashMap<>();
@@ -30,14 +28,8 @@ public class GTEarlyConfig {
         // Defines the default rules which can be configured by the user or other mods.
         // You must manually add a rule for any new mixins not covered by an existing package rule.
 
-        Option option = addMixinRule(SAFE_MODE, false);
-        option.addComment(
-                "Whether to use a 'safe mode' for bloom rendering",
-                "NOTE: considerably slower than the normal logic, but likely fixes compatibility issues with other mods.",
-                "Requires restarting the client to take effect.");
-
-        addDelegateRule("client.bloom.safemode", SAFE_MODE, false);
-        addDelegateRule("client.bloom.normal", SAFE_MODE, true);
+        addMixinRule("client.bloom", true).addComment(
+                "Capture and composite world bloom. Requires restarting the client to take effect.");
 
         // hidden rules for dev-only mixins
         addHiddenRule("dev", !FMLLoader.isProduction());
@@ -53,8 +45,6 @@ public class GTEarlyConfig {
         enableIfModPresent("embeddium", EMBEDDIUM_MOD_IDS);
         enableIfModPresent("oculus", OCULUS_MOD_IDS);
         enableIfModPresent("client.bloom.normal.sodium", SODIUM_MOD_IDS);
-        enableIfModPresent("client.bloom.normal.oculus", OCULUS_MOD_IDS);
-        enableIfModPresent("client.bloom.safemode.embeddium", EMBEDDIUM_MOD_IDS);
 
         enableIfModPresent("top", "top");
 
@@ -134,31 +124,6 @@ public class GTEarlyConfig {
     private Option addHiddenRule(String configName, boolean enabled) {
         Option option = addMixinRule(configName, enabled);
         option.setHidden(true);
-        return option;
-    }
-
-    /**
-     * Defines a Mixin rule which directly relegates to another (existing) mixin rule.
-     *
-     * @param configName   The name of the mixin package which will be controlled by this rule
-     * @param delegateName The name of the (existing) rule which this rule delegates to
-     * @param invert       Whether to invert {@code delegateName}'s enabled state
-     *
-     * @throws IllegalStateException    If a rule with that name already exists
-     * @throws IllegalArgumentException If a rule named {@code delegateName} doesn't already exist
-     */
-    private Option addDelegateRule(String configName, String delegateName, boolean invert) {
-        if (delegateName.endsWith(".")) delegateName = delegateName.substring(0, delegateName.length() - 1);
-
-        Option delegateOption = this.options.get(delegateName);
-        if (delegateOption == null) {
-            throw new IllegalArgumentException("Delegate rule not defined: " + delegateName);
-        }
-
-        Option option = addHiddenRule(configName, delegateOption.isEnabled() != invert);
-        option.setParent(delegateOption);
-        option.setParentValueInverted(invert);
-
         return option;
     }
 
@@ -269,7 +234,7 @@ public class GTEarlyConfig {
             writer.write(
                     "# Add a line with your option name and =true or =false at the bottom of the file to enable\n");
             writer.write("# or disable a rule. For example:\n");
-            writer.write("#   client.bloom.safe_mode=true\n");
+            writer.write("#   client.bloom=false\n");
             writer.write("# Do not include the #. You may reset to defaults by deleting this file.\n");
             writer.write("#\n");
             writer.write("# Available options:\n");

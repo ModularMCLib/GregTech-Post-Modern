@@ -2,7 +2,7 @@ package com.modularmc.gtpm.client.util;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.client.model.ctm.GTTextureMetadata;
-import com.modularmc.gtpm.client.util.quad.transformers.GTQuadTransformers;
+import com.modularmc.gtpm.common.block.LampBlock;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.mmclutils.api.data.TriState;
@@ -10,10 +10,10 @@ import com.modularmc.mmclutils.client.texture.TextureMetadata;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
 
 import lombok.experimental.UtilityClass;
 
@@ -27,98 +27,41 @@ public class TextureMetadataHelper {
 
     private static final Map<ResourceLocation, Optional<GTTextureMetadata>> metadataCache = new ConcurrentHashMap<>();
 
-    public static Optional<GTTextureMetadata> getMetadata(ResourceLocation res) {
-        return metadataCache.computeIfAbsent(res, loc -> {
+    public static Optional<GTTextureMetadata> getMetadata(Material material) {
+        return getMetadataFromRelativeLocation(material.texture());
+    }
+
+    public static Optional<GTTextureMetadata> getMetadataFromRelativeLocation(ResourceLocation sprite) {
+        // 缓存键直接使用图集中的精灵标识，只在首次加载时构造资源文件路径。
+        return metadataCache.computeIfAbsent(sprite, id -> {
             try {
-                return TextureMetadata.read(Minecraft.getInstance().getResourceManager(), loc,
+                return TextureMetadata.read(Minecraft.getInstance().getResourceManager(),
+                        TextureMetadata.textureFile(id),
                         GTTextureMetadata.SERIALIZER);
             } catch (IOException | RuntimeException e) {
-                GTPM.LOGGER.error("Error loading metadata for location {}", loc, e);
-
+                GTPM.LOGGER.error("Error loading texture metadata for {}", id, e);
                 return Optional.empty();
             }
         });
     }
 
-    public static Optional<GTTextureMetadata> getMetadata(TextureAtlasSprite sprite) {
-        return getMetadata(spriteToAbsolute(sprite.contents().name()));
+    /** 按模型原有的顶点顺序比较两组光照，不能把混入的环境光当作自发光。 */
+    public static boolean hasBloom(TextureAtlasSprite sprite, BlockState state, int[] ambient,
+                                   int first, int second, int third, int fourth) {
+        var override = getMetadataFromRelativeLocation(sprite.contents().name()).orElse(GTTextureMetadata.EMPTY)
+                .bloom();
+        if (override != TriState.DEFAULT) return override == TriState.TRUE;
+        if (!GTPMConfigHolder.INSTANCE.client.bloom.emissiveTexturesHaveBloom) return false;
+        // 不带泛光的灯也用满亮面显示点亮状态，不能从这个满亮面重新推断出泛光。
+        if (state.getBlock() instanceof LampBlock && !LampBlock.isBloomEnabled(state)) return false;
+        return isEmissive(first, ambient[0]) || isEmissive(second, ambient[1]) ||
+                isEmissive(third, ambient[2]) || isEmissive(fourth, ambient[3]);
     }
 
-    public static Optional<GTTextureMetadata> getMetadata(Material material) {
-        return getMetadata(spriteToAbsolute(material.texture()));
-    }
-
-    public static Optional<GTTextureMetadata> getMetadataFromRelativeLocation(ResourceLocation relativeLocation) {
-        return getMetadata(spriteToAbsolute(relativeLocation));
-    }
-
-    public static ResourceLocation spriteToAbsolute(ResourceLocation sprite) {
-        if (!sprite.getPath().startsWith("textures/")) {
-            sprite = sprite.withPrefix("textures/");
-        }
-        if (!sprite.getPath().endsWith(".png")) {
-            sprite = sprite.withSuffix(".png");
-        }
-        return sprite;
-    }
-
-    public static boolean hasBloom(BakedQuad quad, int[] ambientPackedLights) {
-        var metadata = getMetadata(quad.getSprite());
-        if (metadata.isPresent()) {
-            TriState bloomValue = metadata.get().bloom();
-            if (bloomValue == TriState.TRUE) return true;
-            // Explicitly disable bloom if it's set to FALSE in the metadata
-            else if (bloomValue == TriState.FALSE) return false;
-
-            // fall through to emissivity config check if default
-        }
-
-        if (GTPMConfigHolder.INSTANCE.client.bloom.emissiveTexturesHaveBloom) {
-            return isEmissive(quad, ambientPackedLights);
-        }
-
-        return false;
-    }
-
-    public static boolean hasBloom(TextureAtlasSprite sprite, int[] quadPackedLights, int[] ambientPackedLights) {
-        var metadata = getMetadata(sprite);
-        if (metadata.isPresent()) {
-            TriState bloomValue = metadata.get().bloom();
-            if (bloomValue == TriState.TRUE) return true;
-            else if (bloomValue == TriState.FALSE) return false;
-        }
-
-        if (GTPMConfigHolder.INSTANCE.client.bloom.emissiveTexturesHaveBloom) {
-            return isEmissive(quadPackedLights, ambientPackedLights);
-        }
-
-        return false;
-    }
-
-    public static boolean hasBloom(TextureAtlasSprite sprite) {
-        return getMetadata(sprite)
-                .map(GTTextureMetadata::bloom)
-                .map(bloom -> bloom == TriState.TRUE)
-                .orElse(false);
-    }
-
-    public static boolean isEmissive(BakedQuad quad, int[] ambientPackedLights) {
-        return isEmissive(GTQuadTransformers.getPackedLights(quad), ambientPackedLights);
-    }
-
-    private static boolean isEmissive(int[] quadPackedLights, int[] ambientPackedLights) {
-        for (int i = 0; i < 4; i++) {
-            int quadLight = quadPackedLights[i];
-            int qBlock = LightTexture.block(quadLight), qSky = LightTexture.sky(quadLight);
-
-            int ambientLight = ambientPackedLights[i];
-            int aBlock = LightTexture.block(ambientLight), aSky = LightTexture.sky(ambientLight);
-
-            if (qBlock > aBlock || qSky > aSky) {
-                return true;
-            }
-        }
-        return false;
+    private static boolean isEmissive(int baked, int ambient) {
+        // 满亮取自合并前的模型数据，即使白天环境的两个通道都已满，也要保留显式自发光。
+        return baked == LightTexture.FULL_BRIGHT || LightTexture.block(baked) > LightTexture.block(ambient) ||
+                LightTexture.sky(baked) > LightTexture.sky(ambient);
     }
 
     static void invalidateCaches() {
