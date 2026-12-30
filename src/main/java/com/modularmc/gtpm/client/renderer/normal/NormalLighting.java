@@ -54,14 +54,17 @@ public final class NormalLighting {
         return Math.max(0, GlStateManager.TEXTURES[SAMPLER].binding);
     }
 
-    public static void bind(int texture) {
-        int unit = GlStateManager._getActiveTexture();
+    /** 使用进入地形层前保存的活动单元，避免沿用绘制过程中切换的光照图单元。 */
+    public static void bind(int texture, int unit) {
         GlStateManager._activeTexture(GL_TEXTURE0 + SAMPLER);
-        GlStateManager._bindTexture(texture);
-        GlStateManager._activeTexture(unit);
+        try {
+            GlStateManager._bindTexture(texture);
+        } finally {
+            GlStateManager._activeTexture(unit);
+        }
     }
 
-    public static ShaderInstance shader(float cutoff, boolean mipmap) {
+    public static @Nullable ShaderInstance shader(float cutoff, boolean mipmap) {
         // 异步重编译完成前，旧网格按原材质绘制，不再依赖已释放的法线图集。
         if (NormalAtlas.texture() == 0) {
             if (!mipmap) return GameRenderer.getRendertypeCutoutShader();

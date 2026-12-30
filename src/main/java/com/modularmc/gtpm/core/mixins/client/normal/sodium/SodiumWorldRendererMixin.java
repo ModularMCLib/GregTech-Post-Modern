@@ -9,6 +9,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
 import net.minecraft.client.renderer.RenderType;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import org.jspecify.annotations.NullMarked;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -28,12 +29,14 @@ public abstract class SodiumWorldRendererMixin {
                                     CallbackInfo ci) {
         if (layer != RenderType.solid() || !NormalAtlas.drawLayers()) return;
         int texture = NormalAtlas.texture();
+        int unit = GlStateManager._getActiveTexture();
         int previous = NormalLighting.binding();
         try {
-            if (texture != 0) NormalLighting.bind(texture);
+            if (texture != 0) NormalLighting.bind(texture, unit);
             renderSectionManager.renderLayer(matrices, GTSodiumCompat.NORMAL_RENDER_PASS, x, y, z);
         } finally {
-            if (texture != 0) NormalLighting.bind(previous);
+            if (texture != 0) NormalLighting.bind(previous, unit);
+            else GlStateManager._activeTexture(unit);
         }
     }
 }

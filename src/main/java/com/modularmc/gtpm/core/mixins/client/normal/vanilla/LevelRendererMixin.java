@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderType;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mojang.blaze3d.platform.GlStateManager;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.NullMarked;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,11 +26,12 @@ public abstract class LevelRendererMixin {
         if (normal == null || !NormalAtlas.drawLayers()) return;
 
         // ShaderInstance 清理采样器时会解绑第三个纹理单元，绘制后恢复调用方的绑定。
+        int unit = GlStateManager._getActiveTexture();
         int previous = NormalLighting.binding();
         try {
             original.call(normal, x, y, z, view, projection);
         } finally {
-            NormalLighting.bind(previous);
+            NormalLighting.bind(previous, unit);
         }
     }
 }
