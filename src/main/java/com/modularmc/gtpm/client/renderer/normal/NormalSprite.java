@@ -1,16 +1,24 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
+import com.modularmc.gtpm.GTPM;
+
+import net.minecraft.Util;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.IntBuffer;
+import java.util.concurrent.CompletableFuture;
 
 import static org.lwjgl.opengl.GL12C.*;
 
@@ -19,6 +27,12 @@ import static org.lwjgl.opengl.GL12C.*;
 public final class NormalSprite {
 
     private record Frame(int offset, long end) {}
+
+    public record Preparation(TextureAtlasSprite sprite, int pixels, CompletableFuture<NormalSprite> result) {}
+
+    private record Sheet(int width, int height, int @Nullable [] pixels) {}
+
+    private record Source(ResourceLocation id, int x, int y, FrameSize size, AnimationMetadataSection animation) {}
 
     private final int x;
     private final int y;
@@ -33,15 +47,46 @@ public final class NormalSprite {
     private int next;
     private int mix;
 
-    public static NormalSprite load(TextureAtlasSprite sprite, ResourceManager resources) throws IOException {
+    /** 只在渲染线程复制原图。后台任务不引用图集、精灵或可被重载关闭的原生图像。 */
+    public static Preparation prepare(TextureAtlasSprite sprite, ResourceManager resources) {
         var contents = sprite.contents();
-        var id = contents.name();
+        var source = new Source(contents.name(), sprite.getX(), sprite.getY(),
+                new FrameSize(contents.width(), contents.height()),
+                contents.metadata().getSection(AnimationMetadataSection.SERIALIZER)
+                        .orElse(AnimationMetadataSection.EMPTY));
+        var base = snapshot(contents);
+        var result = CompletableFuture.supplyAsync(() -> {
+            try {
+                return load(source, base, resources);
+            } catch (IOException error) {
+                throw new UncheckedIOException(error);
+            }
+        }, Util.backgroundExecutor());
+        return new Preparation(sprite, base.width * base.height, result);
+    }
+
+    private static Sheet snapshot(SpriteContents contents) {
+        int width = contents.width(), height = contents.height();
+        try {
+            // 有些优化模组在上传后会直接清除原图引用，另一些则只释放像素内存。
+            var image = contents.getOriginalImage();
+            if (image != null) {
+                width = image.getWidth();
+                height = image.getHeight();
+                return new Sheet(width, height, image.getPixelsRGBA());
+            }
+        } catch (IllegalStateException | IllegalArgumentException error) {
+            GTPM.LOGGER.debug("Reopening released block image {}", contents.name(), error);
+        }
+        return new Sheet(width, height, null);
+    }
+
+    private static NormalSprite load(Source source, Sheet base, ResourceManager resources) throws IOException {
+        var id = source.id;
         var manual = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
-        var base = contents.getOriginalImage();
-        int w = base.getWidth(), h = base.getHeight();
-        var size = new FrameSize(contents.width(), contents.height());
-        var animation = contents.metadata().getSection(AnimationMetadataSection.SERIALIZER)
-                .orElse(AnimationMetadataSection.EMPTY);
+        var size = source.size;
+        var animation = source.animation;
+        int w = base.width, h = base.height;
         int[] pixels;
         if (manual.isPresent()) {
             var resource = manual.get();
@@ -65,9 +110,19 @@ public final class NormalSprite {
                 pixels = resize(image, w, h);
             }
         } else {
-            pixels = BlockNormals.generate(id.getPath(), base, size.width(), size.height());
+            if (base.pixels != null) {
+                pixels = base.pixels;
+            } else {
+                var file = id.withPath("textures/" + id.getPath() + ".png");
+                try (var stream = resources.open(file); var image = NativeImage.read(stream)) {
+                    w = image.getWidth();
+                    h = image.getHeight();
+                    pixels = image.getPixelsRGBA();
+                }
+            }
+            NormalMap.generate(id.getPath(), pixels, w, h, size.width(), size.height());
         }
-        return new NormalSprite(sprite, pixels, w, h, animation);
+        return new NormalSprite(source, pixels, w, h, animation);
     }
 
     private static int[] resize(NativeImage image, int width, int height) {
@@ -82,17 +137,18 @@ public final class NormalSprite {
         return result;
     }
 
-    private NormalSprite(TextureAtlasSprite sprite, int[] pixels, int w, int h, AnimationMetadataSection animation) {
-        x = sprite.getX();
-        y = sprite.getY();
-        width = sprite.contents().width();
-        height = sprite.contents().height();
+    private NormalSprite(Source source, int[] pixels, int w, int h, AnimationMetadataSection animation) {
+        x = source.x;
+        y = source.y;
+        width = source.size.width();
+        height = source.size.height();
         stride = w;
         this.pixels = pixels;
         if (w == width && h == height) {
             interpolate = false;
             return;
         }
+        if (w % width != 0 || h % height != 0) throw new IllegalArgumentException("Invalid sheet for " + source.id);
         int columns = w / width;
         int count = columns * (h / height);
         animation.forEachFrame((index, time) -> {
@@ -105,6 +161,7 @@ public final class NormalSprite {
     }
 
     private void addFrame(int index, int time, int columns) {
+        if (time <= 0) throw new IllegalArgumentException("Invalid normal animation frame duration");
         duration += time;
         sequence.add(new Frame(index / columns * height * stride + index % columns * width, duration));
     }

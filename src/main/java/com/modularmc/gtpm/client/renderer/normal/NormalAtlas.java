@@ -25,13 +25,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.io.IOException;
-
 /** 渲染线程独占纹理与动画。区段编译线程只读取分流开关，不持有图集或旧精灵。 */
 @NullMarked
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class NormalAtlas {
 
+    private static final int MAX_PENDING = 64;
+    private static final int MAX_PENDING_PIXELS = 1024 * 1024;
     private static @Nullable NormalAtlas current;
     private static volatile boolean routing;
     private static boolean hasNormalLayers;
@@ -46,37 +46,62 @@ public final class NormalAtlas {
     private record Animation(TextureAtlasSprite sprite, NormalSprite normal) {}
 
     private final NormalTexture texture;
+    private final ObjectArrayList<TextureAtlasSprite> waiting = new ObjectArrayList<>();
+    private final ObjectArrayList<TextureAtlasSprite> hidden = new ObjectArrayList<>();
+    private final ObjectArrayList<NormalSprite.Preparation> pending = new ObjectArrayList<>();
     private final ObjectArrayList<Animation> animations = new ObjectArrayList<>();
     private final ObjectArrayList<NormalSprite> changes = new ObjectArrayList<>();
 
     private NormalAtlas(TextureAtlas blocks) {
+        for (var sprite : blocks.getTextures().values()) {
+            if (!BlockNormals.accepts(sprite.contents().name())) continue;
+            if (!visible(sprite)) hidden.add(sprite);
+            else waiting.add(sprite);
+        }
         texture = new NormalTexture(width, height, levels);
-        try {
-            var resources = Minecraft.getInstance().getResourceManager();
-            for (var sprite : blocks.getTextures().values()) {
-                var id = sprite.contents().name();
-                if (!BlockNormals.accepts(id)) continue;
-                try {
-                    var normal = NormalSprite.load(sprite, resources);
-                    if (normal.animated()) {
-                        animations.add(new Animation(sprite, normal));
-                        if (!visible(sprite)) continue;
-                    }
-                    if (normal.select(ticks)) changes.add(normal);
-                } catch (IOException | RuntimeException error) {
-                    GTPM.LOGGER.warn("Using flat normals for invalid block texture {}", id, error);
-                }
-                if (changes.size() >= 64) texture.write(changes);
+    }
+
+    /** 只轮询本图集的任务。限制在途像素副本和每帧提交量，不等待后台线程。 */
+    private void prepare(Minecraft client) {
+        if (waiting.isEmpty() && pending.isEmpty()) return;
+        long pixels = 0;
+        for (int i = pending.size() - 1; i >= 0; i--) {
+            var job = pending.get(i);
+            if (!job.result().isDone()) {
+                pixels += job.pixels();
+                continue;
             }
-            texture.write(changes);
-        } catch (RuntimeException | Error failure) {
-            texture.close();
-            throw failure;
+            pending.remove(i);
+            if (job.result().isCompletedExceptionally()) {
+                var error = job.result().exceptionNow();
+                if (error instanceof OutOfMemoryError memory) throw memory;
+                GTPM.LOGGER.warn("Using flat normals for block texture {}", job.sprite().contents().name(), error);
+                continue;
+            }
+            var normal = job.result().resultNow();
+            if (normal.animated()) {
+                animations.add(new Animation(job.sprite(), normal));
+                if (!visible(job.sprite())) continue;
+            }
+            if (normal.select(ticks)) changes.add(normal);
+        }
+        texture.write(changes);
+
+        // 按整张动画条的像素数控制后续提交，允许单张大图超过预算。
+        while (!waiting.isEmpty() && pending.size() < MAX_PENDING && pixels < MAX_PENDING_PIXELS) {
+            var sprite = waiting.pop();
+            try {
+                var job = NormalSprite.prepare(sprite, client.getResourceManager());
+                pending.add(job);
+                pixels += job.pixels();
+            } catch (RuntimeException error) {
+                GTPM.LOGGER.warn("Could not prepare block texture {}", sprite.contents().name(), error);
+            }
         }
     }
 
     private static boolean visible(TextureAtlasSprite sprite) {
-        return !GTPM.MODS.SODIUM.isLoaded() || GTSodiumCompat.animationVisible(sprite);
+        return !GTPM.MODS.SODIUM.isLoaded() || !GTSodiumCompat.hiddenAnimation(sprite);
     }
 
     public static boolean contains(TextureAtlasSprite sprite) {
@@ -125,11 +150,29 @@ public final class NormalAtlas {
         ticks++;
         var atlas = current;
         if (atlas == null) return;
+        // 从未可见的动画只保留精灵引用，首次激活才生成像素。重现时按绝对时钟直接选帧。
+        for (int i = atlas.hidden.size() - 1; i >= 0; i--) {
+            var sprite = atlas.hidden.get(i);
+            if (!visible(sprite)) continue;
+            atlas.waiting.add(sprite);
+            atlas.hidden.set(i, atlas.hidden.getLast());
+            atlas.hidden.pop();
+        }
         for (int i = 0; i < atlas.animations.size(); i++) {
             var animation = atlas.animations.get(i);
             if (visible(animation.sprite) && animation.normal.select(ticks)) atlas.changes.add(animation.normal);
         }
-        atlas.texture.write(atlas.changes);
+        try {
+            atlas.texture.write(atlas.changes);
+        } catch (RuntimeException | OutOfMemoryError error) {
+            disable(error);
+        }
+    }
+
+    private static void disable(Throwable error) {
+        failed = true;
+        release();
+        GTPM.LOGGER.error("Block normal atlas disabled until reload or settings change", error);
     }
 
     private static boolean provideNormals() {
@@ -156,19 +199,21 @@ public final class NormalAtlas {
         }
 
         boolean previous = routing;
-        if (!enabled) {
+        if (!enabled || failed) {
             routing = false;
-            release();
-        } else if (current == null && !failed) {
+            if (current != null) release();
+        } else {
             try {
-                release();
-                current = new NormalAtlas(client.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS));
-                routing = true;
-                hasNormalLayers = true;
-            } catch (RuntimeException error) {
+                if (current == null) {
+                    release();
+                    current = new NormalAtlas(client.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS));
+                    routing = true;
+                    hasNormalLayers = true;
+                }
+                current.prepare(client);
+            } catch (RuntimeException | OutOfMemoryError error) {
                 routing = false;
-                failed = true;
-                GTPM.LOGGER.error("Block normal atlas disabled until reload or settings change", error);
+                disable(error);
             }
         }
         if (previous != routing) {
@@ -204,6 +249,10 @@ public final class NormalAtlas {
         var atlas = current;
         current = null;
         if (atlas != null) {
+            for (var job : atlas.pending) job.result().cancel(false);
+            atlas.pending.clear();
+            atlas.waiting.clear();
+            atlas.hidden.clear();
             atlas.animations.clear();
             atlas.changes.clear();
             atlas.texture.close();

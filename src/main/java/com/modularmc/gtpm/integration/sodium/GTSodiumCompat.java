@@ -21,10 +21,11 @@ public class GTSodiumCompat {
             true);
     public static final TerrainRenderPass BLOOM_RENDER_PASS = new TerrainRenderPass(GTRenderTypes.bloom(), false, true);
 
-    /** 在漫反射动画清除激活位之前读取。关闭可见性优化或缺少追踪注入时跟随原版时钟。 */
-    public static boolean animationVisible(TextureAtlasSprite sprite) {
-        return !SodiumClientMod.options().performance.animateOnlyVisibleTextures ||
-                !(sprite.contents() instanceof SpriteContentsExtension tracked) || tracked.sodium$isActive();
+    /** 原版时钟负责未被 Sodium 跟踪的贴图，例如静态漫反射上的手工动画法线。 */
+    public static boolean hiddenAnimation(TextureAtlasSprite sprite) {
+        return SodiumClientMod.options().performance.animateOnlyVisibleTextures &&
+                sprite.contents() instanceof SpriteContentsExtension tracked &&
+                tracked.sodium$hasAnimation() && !tracked.sodium$isActive();
     }
 
     /** 在客户端线程重编译已就绪的区段。重建整个渲染器会丢失同一刻到达的方块更新。 */
