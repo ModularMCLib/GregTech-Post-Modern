@@ -68,11 +68,11 @@ public final class NormalAtlas {
                 for (var sprite : blocks.getTextures().values()) {
                     var id = sprite.contents().name();
                     if (!BlockNormals.accepts(id)) continue;
-                    // 平法线的发光层与本体共用原来的面顺序，避免共面覆层被后画的底图遮住。
+                    // 发光层与本体共用原来的面顺序，避免共面覆层被后画的底图遮住。
                     sprites.add(sprite);
                     try {
                         var normal = NormalSprite.load(sprite, resources, levels);
-                        if (normal != null && normal.upload(ticks)) animations.add(normal);
+                        if (normal.upload(ticks)) animations.add(normal);
                     } catch (IOException | IllegalArgumentException | JsonParseException | ArithmeticException error) {
                         GTPM.LOGGER.warn("Using flat normals for invalid block texture {}", id, error);
                     }

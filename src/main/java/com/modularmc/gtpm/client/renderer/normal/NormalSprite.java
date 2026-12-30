@@ -8,7 +8,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 
@@ -32,8 +31,8 @@ public final class NormalSprite {
     private int cursor;
     private long elapsed;
 
-    public static @Nullable NormalSprite load(TextureAtlasSprite sprite, ResourceManager resources,
-                                              int levels) throws IOException {
+    public static NormalSprite load(TextureAtlasSprite sprite, ResourceManager resources,
+                                    int levels) throws IOException {
         var contents = sprite.contents();
         var id = contents.name();
         var manual = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
@@ -65,7 +64,6 @@ public final class NormalSprite {
                 pixels = resize(image, w, h);
             }
         } else {
-            if (NormalMap.skip(id.getPath())) return null;
             pixels = BlockNormals.generate(id.getPath(), base, size.width(), size.height());
         }
         return new NormalSprite(sprite, pixels, w, h, levels, animation);
