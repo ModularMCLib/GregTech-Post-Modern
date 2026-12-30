@@ -101,6 +101,14 @@ public class GTCreativeModeTabs {
                                     .translation(MinecraftLocale.ZH_CN, "格雷科技 | 物品")))
                     .build())
             .register();
+    public static RegistryEntry<CreativeModeTab, CreativeModeTab> CREATIVE = REGISTRATE.defaultCreativeTab("creative",
+            builder -> builder.displayItems(new RegistrateDisplayItemsGenerator("creative", REGISTRATE))
+                    .icon(() -> GTMachines.CREATIVE_ENERGY.asStack())
+                    .title(REGISTRATE.addLocalization(new TranslationKey(GTPM.MOD_ID, "itemGroup.gtpm.creative"),
+                            text -> text.source(GTPM.MOD_NAME + " Creative")
+                                    .translation(MinecraftLocale.ZH_CN, "格雷科技 | 创造物品")))
+                    .build())
+            .register();
 
     public static void init() {}
 

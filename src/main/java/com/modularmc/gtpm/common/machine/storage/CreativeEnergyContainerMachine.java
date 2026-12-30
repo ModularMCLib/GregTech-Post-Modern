@@ -5,75 +5,67 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
 import com.modularmc.gtpm.api.capability.ILaserContainer;
-import com.modularmc.gtpm.api.gui.GuiTextures;
-import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.element.GTButtonElement;
-import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.gui.element.GTStringSelectorElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
-import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
-import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
+import com.modularmc.gtpm.common.gui.creative.CreativeEnergyPage;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
-import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-import java.util.Arrays;
+@TransPrefix(valuePrefix = "gtpm.creative.energy")
+public class CreativeEnergyContainerMachine extends MetaMachine
+                                            implements ITieredMachine, ILaserContainer, IFancyUIMachine {
 
-@TransVariants(keyPrefix = "gtpm.creative.energy",
-               value = {
-                       @Variant(id = "amperage",
-                                source = "Amperage",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电流")),
-                       @Variant(id = "sink",
-                                source = "Sink",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "归零")),
-                       @Variant(id = "source",
-                                source = "Source",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大值")),
-                       @Variant(id = "voltage",
-                                source = "Voltage",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压")),
-               })
-public class CreativeEnergyContainerMachine extends MetaMachine implements ITieredMachine, ILaserContainer, IUIMachine {
-
+    @Variant(id = "voltage",
+             source = "Voltage (EU)",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压（EU）"))
     @SaveField
     @SyncToClient
     private long voltage = 0;
+    @Variant(id = "amperage",
+             source = "Amperage (A)",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电流（A）"))
     @SaveField
     @SyncBoth
     private int amps = 1;
+    @Variant(id = "tier",
+             source = "Voltage Tier",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择电压等级"))
     @SaveField
     @SyncToClient
     private int setTier = 0;
     @SaveField
     @SyncBoth
     private boolean active = false;
+    @Variant(id = "source",
+             source = "Source",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出"))
+    @Variant(id = "sink",
+             source = "Sink",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸收"))
     @SaveField
     @SyncBoth
     private boolean source = true;
     @SaveField
     private long energyIOPerSec = 0;
+    @Variant(id = "average",
+             source = "Average Power",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均功率"))
     @SyncToClient
     private long lastAverageEnergyIOPerTick = 0;
     private long ampsReceived = 0;
@@ -209,7 +201,7 @@ public class CreativeEnergyContainerMachine extends MetaMachine implements ITier
     @RPCMethod
     public void setCreativeEnergyVoltage(long voltage) {
         this.voltage = voltage;
-        this.setTier = GTUtil.getTierByVoltage(voltage);
+        this.setTier = GTUtil.getFloorTierByVoltage(voltage);
         syncDataHolder.markClientSyncFieldDirty("voltage");
         syncDataHolder.markClientSyncFieldDirty("setTier");
     }
@@ -248,177 +240,33 @@ public class CreativeEnergyContainerMachine extends MetaMachine implements ITier
     //////////////////////////////////////
 
     @Override
-    public UI createUI(Player player, MachineUIHolder holder) {
-        UIElement root = new UIElement();
-        UITemplate.setBounds(root, 0, 0, 176, 166);
-        root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-        root.addChild(createTierSelector(player, holder));
-        root.addChild(createLabel(7, 32, 162, 10, Component.translatable("gtpm.creative.energy.voltage")));
-        root.addChild(createVoltageField(player, holder));
-        root.addChild(createLabel(7, 74, 162, 10, Component.translatable("gtpm.creative.energy.amperage")));
-        root.addChild(createAmpsDecreaseButton());
-        root.addChild(createAmpsField());
-        root.addChild(createAmpsIncreaseButton());
-        root.addChild(createAverageIOLabel());
-        root.addChild(createActiveButton());
-        root.addChild(createSourceButton());
-        return UI.of(root);
-    }
-
-    private GTStringSelectorElement createTierSelector(Player player, MachineUIHolder holder) {
-        return new GTStringSelectorElement(7, 7, 50, 20, Arrays.asList(GTValues.VNF),
-                () -> GTValues.VNF[setTier], tierName -> setTier(player, holder, tierName));
-    }
-
-    private GTLabelElement createLabel(int x, int y, int width, int height, Component text) {
-        GTLabelElement label = new GTLabelElement(x, y, width, height, text);
-        label.textStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
-                .textAlignVertical(Vertical.CENTER));
-        return label;
-    }
-
-    private GTTextFieldElement createVoltageField(Player player, MachineUIHolder holder) {
-        GTTextFieldElement field = new GTTextFieldElement(9, 47, 152, 16) {
-
-            @Override
-            public void screenTick() {
-                if (!isFocused()) {
-                    setText(Long.toString(voltage), false);
-                }
-                super.screenTick();
-            }
-        };
-        field.setNumbersOnlyLong(0L, Long.MAX_VALUE);
-        field.setText(Long.toString(voltage), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
-        field.setTextResponder(value -> setVoltage(player, holder, value));
-        return field;
-    }
-
-    private GTTextFieldElement createAmpsField() {
-        GTTextFieldElement field = new GTTextFieldElement(31, 89, 114, 16) {
-
-            @Override
-            public void screenTick() {
-                if (!isFocused()) {
-                    setText(Integer.toString(amps), false);
-                }
-                super.screenTick();
-            }
-        };
-        field.setNumbersOnlyInt(0, Integer.MAX_VALUE);
-        field.setText(Integer.toString(amps), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
-        field.setTextResponder(value -> {
-            if (!value.isEmpty()) amps = Integer.parseInt(value);
+    public UIElement createUIWidget(FancyMachineUIWidget shell) {
+        var page = new CreativeEnergyPage(() -> active, value -> active = value, () -> source, this::setSource);
+        page.voltage(() -> voltage, value -> {
+            setCreativeEnergyVoltage(value);
+            shell.getHolder(this).getMachine().rpcToServer("setCreativeEnergyVoltage", value);
         });
-        return field;
+        page.tiers(shell, () -> setTier, tier -> {
+            setCreativeEnergyTier(tier);
+            shell.getHolder(this).getMachine().rpcToServer("setCreativeEnergyTier", tier);
+        });
+        page.amperage(() -> amps, value -> amps = value);
+        page.average(() -> lastAverageEnergyIOPerTick);
+        return page;
     }
 
-    private GTButtonElement createAmpsDecreaseButton() {
-        return new GTButtonElement(7, 87, 20, 20,
-                GuiTextures.group(GuiTextures.BUTTON, GuiTextures.text("-")),
-                event -> amps = Math.max(0, amps - 1));
+    @Override
+    public int getPageWidth() {
+        return CreativeEnergyPage.LONG_WIDTH;
     }
 
-    private GTButtonElement createAmpsIncreaseButton() {
-        return new GTButtonElement(149, 87, 20, 20,
-                GuiTextures.group(GuiTextures.BUTTON, GuiTextures.text("+")),
-                event -> {
-                    if (amps < Integer.MAX_VALUE) {
-                        amps++;
-                    }
-                });
+    @Override
+    public int getPageHeight() {
+        return CreativeEnergyPage.HEIGHT;
     }
 
-    private GTLabelElement createAverageIOLabel() {
-        GTLabelElement label = new GTLabelElement(7, 110, 162, 10) {
-
-            @Override
-            public void screenTick() {
-                setValue(createAverageIOText());
-                super.screenTick();
-            }
-        };
-        label.setValue(createAverageIOText());
-        label.textStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
-                .textAlignVertical(Vertical.CENTER));
-        return label;
-    }
-
-    private Component createAverageIOText() {
-        return Component.literal("Average Energy I/O per tick: " + lastAverageEnergyIOPerTick);
-    }
-
-    private GTButtonElement createActiveButton() {
-        return new GTButtonElement(7, 139, 77, 20, createActiveButtonTexture(),
-                event -> active = !active) {
-
-            @Override
-            public void screenTick() {
-                setButtonTexture(createActiveButtonTexture());
-                super.screenTick();
-            }
-        };
-    }
-
-    private GTButtonElement createSourceButton() {
-        return new GTButtonElement(85, 139, 77, 20, createSourceButtonTexture(),
-                event -> setSource(!source)) {
-
-            @Override
-            public void screenTick() {
-                setButtonTexture(createSourceButtonTexture());
-                super.screenTick();
-            }
-        };
-    }
-
-    private IGuiTexture createActiveButtonTexture() {
-        return GuiTextures.group(GuiTextures.BUTTON,
-                GuiTextures.text(active ? "gtpm.creative.activity.on" : "gtpm.creative.activity.off"));
-    }
-
-    private IGuiTexture createSourceButtonTexture() {
-        return GuiTextures.group(GuiTextures.BUTTON,
-                GuiTextures.text(source ? "gtpm.creative.energy.source" : "gtpm.creative.energy.sink"));
-    }
-
-    private void setVoltage(Player player, MachineUIHolder holder, String value) {
-        if (value.isEmpty()) {
-            return;
-        }
-        long parsedValue = Long.parseLong(value);
-        setCreativeEnergyVoltage(parsedValue);
-        if (player.level().isClientSide()) {
-            holder.getMachine().rpcToServer("setCreativeEnergyVoltage", parsedValue);
-        }
-    }
-
-    private void setTier(Player player, MachineUIHolder holder, String tierName) {
-        int tierIndex = getTierIndex(tierName);
-        setCreativeEnergyTier(tierIndex);
-        if (player.level().isClientSide()) {
-            holder.getMachine().rpcToServer("setCreativeEnergyTier", tierIndex);
-        }
-    }
-
-    private static int getTierIndex(String tierName) {
-        for (int index = 0; index < GTValues.VNF.length; index++) {
-            if (GTValues.VNF[index].equals(tierName)) {
-                return index;
-            }
-        }
-        throw new IllegalArgumentException("Unknown creative energy voltage tier: " + tierName);
+    @Override
+    public boolean hasPlayerInventory() {
+        return false;
     }
 }

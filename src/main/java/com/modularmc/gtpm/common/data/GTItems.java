@@ -82,6 +82,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import java.util.function.Supplier;
 
+import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.CREATIVE;
 import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.ITEM;
 import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.TOOL;
 import static com.modularmc.gtpm.common.data.models.GTModels.createTextureModel;
@@ -4498,6 +4499,34 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "图像模块"))
             .onRegister(attach(new ImageModuleBehaviour()))
             .register();
+
+    static {
+        REGISTRATE.creativeModeTab(CREATIVE);
+    }
+
+    public static ItemEntry<ComponentItem> CREATIVE_ENERGY_COVER = REGISTRATE
+            .item("creative_energy_cover", ComponentItem::new)
+            .tips(GTTooltips.CREATIVE_MODE)
+            .localization(text -> text
+                    .source("Creative Energy Cover")
+                    .translation(MinecraftLocale.ZH_CN, "创造能源覆盖板"))
+            .onRegister(attach(new CoverPlaceBehavior(GTCovers.CREATIVE_ENERGY)))
+            .register();
+
+    public static ItemEntry<ComponentItem> CREATIVE_FLUID_CELL = REGISTRATE
+            .item("creative_fluid_cell", ComponentItem::new)
+            .tips(GTTooltips.CREATIVE_MODE)
+            .localization(text -> text
+                    .source("%s Creative Fluid Cell")
+                    .translation(MinecraftLocale.ZH_CN, "%s创造流体单元"))
+            .color(() -> GTItems::cellColor)
+            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .onRegister(attach(cellName(), new CreativeFluidStats(), new ItemFluidContainer()))
+            .register();
+
+    static {
+        REGISTRATE.creativeModeTab(ITEM);
+    }
 
     public static void init() {
         // GTMaterialItems.generateMaterialItems();

@@ -403,6 +403,9 @@ public final class GTRecipeUI {
     private record OverclockPreview(int duration, long eut) {}
 
     private static Component tierText(int tier) {
+        if (tier > GTValues.MAX && tier < GTValues.VNF.length) {
+            return Component.literal(GTValues.VNF[tier]);
+        }
         int color = MachineUIStyles.palette().tierColor(tier);
         return Component.literal(GTValues.VN[tier]).withColor(color);
     }

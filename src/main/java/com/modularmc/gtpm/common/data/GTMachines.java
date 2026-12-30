@@ -61,6 +61,7 @@ import java.util.function.IntFunction;
 import static com.modularmc.gtpm.api.GTValues.*;
 import static com.modularmc.gtpm.api.capability.recipe.IO.*;
 import static com.modularmc.gtpm.api.machine.property.GTMachineModelProperties.*;
+import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.CREATIVE;
 import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.MACHINE;
 import static com.modularmc.gtpm.common.data.GTRecipeTypes.DUMMY_RECIPES;
 import static com.modularmc.gtpm.common.data.GTRecipeTypes.STEAM_BOILER_RECIPES;
@@ -792,6 +793,10 @@ public class GTMachines {
 
     public static final TipSpec CREATIVE_TOOLTIPS = GTTooltips.CREATIVE_MODE;
 
+    static {
+        REGISTRATE.creativeModeTab(CREATIVE);
+    }
+
     public static final MachineDefinition CREATIVE_ENERGY = REGISTRATE
             .machine("creative_energy", CreativeEnergyContainerMachine::new)
             .localization(text -> text
@@ -860,6 +865,64 @@ public class GTMachines {
                     .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::createQuantumChestRender)))
             .hasBER(true)
             .register();
+
+    public static final MachineDefinition CREATIVE_FLUID_INPUT_HATCH = REGISTRATE
+            .machine("creative_fluid_input_hatch", CreativeInputHatchPartMachine::new)
+            .localization(text -> text
+                    .source("Creative Input Hatch")
+                    .translation(MinecraftLocale.ZH_CN, "创造模式输入仓"))
+            .rotationState(RotationState.ALL)
+            .modelProperty(IS_FORMED, false)
+            .colorOverlayTieredHullModel(OVERLAY_FLUID_HATCH_INPUT, "overlay_pipe_9x", "overlay_pipe_in_emissive")
+            .abilities(PartAbility.IMPORT_FLUIDS, PartAbility.IMPORT_FLUIDS_9X)
+            .tips(CREATIVE_TOOLTIPS)
+            .allowCoverOnFront(true)
+            .tier(MAX)
+            .register();
+
+    public static final MachineDefinition CREATIVE_ITEM_INPUT_BUS = REGISTRATE
+            .machine("creative_item_input_bus", CreativeInputBusPartMachine::new)
+            .localization(text -> text
+                    .source("Creative Input Bus")
+                    .translation(MinecraftLocale.ZH_CN, "创造模式输入总线"))
+            .rotationState(RotationState.ALL)
+            .modelProperty(IS_FORMED, false)
+            .colorOverlayTieredHullModel(OVERLAY_ITEM_HATCH_INPUT, "overlay_pipe", "overlay_pipe_in_emissive")
+            .abilities(PartAbility.IMPORT_ITEMS)
+            .tips(CREATIVE_TOOLTIPS)
+            .allowCoverOnFront(true)
+            .tier(MAX)
+            .register();
+
+    public static final MachineDefinition CREATIVE_ENERGY_INPUT_HATCH = REGISTRATE
+            .machine("creative_energy_hatch", CreativeEnergyHatchPartMachine::new)
+            .localization(text -> text
+                    .source("Creative Energy Hatch")
+                    .translation(MinecraftLocale.ZH_CN, "创造模式能源仓"))
+            .rotationState(RotationState.ALL)
+            .modelProperty(IS_FORMED, false)
+            .overlayTieredHullModel("energy_input_hatch")
+            .abilities(PartAbility.INPUT_ENERGY)
+            .tips(CREATIVE_TOOLTIPS)
+            .tier(MAX)
+            .register();
+
+    public static final MachineDefinition CREATIVE_LASER_INPUT_HATCH = REGISTRATE
+            .machine("creative_laser_hatch", CreativeLaserHatchPartMachine::new)
+            .localization(text -> text
+                    .source("Creative Laser Target Hatch")
+                    .translation(MinecraftLocale.ZH_CN, "创造模式激光靶仓"))
+            .rotationState(RotationState.ALL)
+            .modelProperty(IS_FORMED, false)
+            .overlayTieredHullModel("laser_target_hatch")
+            .abilities(PartAbility.INPUT_LASER)
+            .tips(CREATIVE_TOOLTIPS)
+            .tier(MAX)
+            .register();
+
+    static {
+        REGISTRATE.creativeModeTab(MACHINE);
+    }
 
     public static final MachineDefinition[] SUPER_CHEST = registerQuantumChests("super_chest", LOW_TIERS);
     public static final MachineDefinition[] QUANTUM_CHEST = registerQuantumChests("quantum_chest", HIGH_TIERS);

@@ -2,17 +2,11 @@ package com.modularmc.gtpm.common.machine.storage;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.gui.GuiTextures;
-import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.element.GTButtonElement;
-import com.modularmc.gtpm.api.gui.element.GTImageElement;
-import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTPhantomFluidSlotElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.item.datacomponents.CreativeMachineInfo;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
@@ -20,16 +14,15 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
 import com.modularmc.gtpm.common.data.GTDataComponents;
+import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.core.component.DataComponentMap;
@@ -47,26 +40,22 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm.creative.tank",
-               value = {
-                       @Variant(id = "mbpc",
-                                source = "mB per Cycle",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次输出流体量")),
-                       @Variant(id = "tpc",
-                                source = "Ticks per Cycle",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次输出间隔Tick")),
-                       @Variant(id = "fluid",
-                                source = "Fluid",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体")),
-               })
+@TransPrefix(valuePrefix = "gtpm.creative.tank")
 public class CreativeTankMachine extends QuantumTankMachine {
 
-    private static final int PAGE_WIDTH = 176;
-    private static final int PAGE_HEIGHT = 131;
+    @Variant(id = "mbpc",
+             source = "mB per Cycle",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次输出量（mB）"))
+    @Variant(id = "fluid",
+             source = "Fluid",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体"))
     @Getter
     @SaveField
     @SyncBoth
     private int mBPerCycle = 1000;
+    @Variant(id = "tpc",
+             source = "Ticks per Cycle",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出间隔（tick）"))
     @Getter
     @SaveField
     @SyncBoth
@@ -164,7 +153,6 @@ public class CreativeTankMachine extends QuantumTankMachine {
         };
         slot.setBackgroundTexture(GuiTextures.FLUID_SLOT);
         slot.setShowAmount(false);
-        UITemplate.setBounds(slot, 36, 6, 18, 18);
         slot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             if (!player.level().isClientSide()) {
                 return;
@@ -179,77 +167,6 @@ public class CreativeTankMachine extends QuantumTankMachine {
             }
         });
         return slot;
-    }
-
-    private GTLabelElement createLabel(int x, int y, int width, int height, String translationKey) {
-        GTLabelElement label = new GTLabelElement(x, y, width, height, translationKey, true);
-        label.textStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
-                .textAlignVertical(Vertical.CENTER));
-        return label;
-    }
-
-    GTTextFieldElement createMillibucketsPerCycleField() {
-        GTTextFieldElement field = new GTTextFieldElement(9, 47, 152, 10) {
-
-            @Override
-            public void screenTick() {
-                if (!isFocused()) {
-                    setText(Integer.toString(mBPerCycle), false);
-                }
-                super.screenTick();
-            }
-        };
-        field.setNumbersOnlyInt(1, Integer.MAX_VALUE);
-        field.setText(Integer.toString(mBPerCycle), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
-        field.setTextResponder(value -> {
-            if (!value.isEmpty()) mBPerCycle = Integer.parseInt(value);
-        });
-        return field;
-    }
-
-    GTTextFieldElement createTicksPerCycleField() {
-        GTTextFieldElement field = new GTTextFieldElement(9, 84, 152, 10) {
-
-            @Override
-            public void screenTick() {
-                if (!isFocused()) {
-                    setText(Integer.toString(ticksPerCycle), false);
-                }
-                super.screenTick();
-            }
-        };
-        field.setNumbersOnlyInt(1, Integer.MAX_VALUE);
-        field.setText(Integer.toString(ticksPerCycle), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
-        field.setTextResponder(value -> {
-            if (!value.isEmpty()) ticksPerCycle = Integer.parseInt(value);
-        });
-        return field;
-    }
-
-    private GTButtonElement createActivityButton() {
-        return new GTButtonElement(7, 101, 162, 20, createActivityButtonTexture(),
-                event -> setWorkingEnabled(!isWorkingEnabled())) {
-
-            @Override
-            public void screenTick() {
-                setButtonTexture(createActivityButtonTexture());
-                super.screenTick();
-            }
-        };
-    }
-
-    private IGuiTexture createActivityButtonTexture() {
-        return GuiTextures.group(GuiTextures.BUTTON,
-                GuiTextures.text(isWorkingEnabled() ? "gtpm.creative.activity.on" : "gtpm.creative.activity.off"));
     }
 
     IFancyConfiguratorButton.Toggle createWorkingEnabledConfigurator() {
@@ -338,29 +255,22 @@ public class CreativeTankMachine extends QuantumTankMachine {
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        Player player = shell.getOpeningPlayer();
-        MachineUIHolder holder = shell.getHolder(this);
-        UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, PAGE_WIDTH, PAGE_HEIGHT);
-        root.addChild(createStoredFluidSlot(player, holder));
-        root.addChild(createLabel(7, 9, 162, 10, "gtpm.creative.tank.fluid"));
-        root.addChild(new GTImageElement(7, 45, 154, 14, GuiTextures.DISPLAY));
-        root.addChild(createMillibucketsPerCycleField());
-        root.addChild(createLabel(7, 28, 162, 10, "gtpm.creative.tank.mbpc"));
-        root.addChild(new GTImageElement(7, 82, 154, 14, GuiTextures.DISPLAY));
-        root.addChild(createTicksPerCycleField());
-        root.addChild(createLabel(7, 65, 162, 10, "gtpm.creative.tank.tpc"));
-        root.addChild(createActivityButton());
-        return root;
+        var slot = createStoredFluidSlot(shell.getOpeningPlayer(), shell.getHolder(this));
+        var page = CreativeMachinePage.storage(slot, "gtpm.creative.tank.fluid",
+                this::isWorkingEnabled, this::setWorkingEnabled);
+        page.output("gtpm.creative.tank.mbpc", () -> mBPerCycle, value -> mBPerCycle = value);
+        page.interval("gtpm.creative.tank.tpc", this::getTicksPerCycle, value -> ticksPerCycle = value);
+        return page;
     }
 
     @Override
     public int getPageWidth() {
-        return PAGE_WIDTH;
+        return CreativeMachinePage.STORAGE_WIDTH;
     }
 
     @Override
     public int getPageHeight() {
-        return PAGE_HEIGHT;
+        return CreativeMachinePage.STORAGE_HEIGHT;
     }
 
     @Override
