@@ -163,9 +163,8 @@ public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvi
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget shell) {
-        var frame = shell.getPageBounds();
-        pageWidth = frame.width() - 2 * SCENE_MARGIN;
-        pageHeight = frame.height();
+        pageWidth = shell.getSidePageWidth();
+        pageHeight = shell.getPageBounds().height();
         int sceneWidth = pageWidth - 2 * SCENE_MARGIN;
         int sceneHeight = pageHeight - 2 * SCENE_MARGIN;
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, pageWidth, pageHeight);

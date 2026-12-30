@@ -64,7 +64,8 @@ public class TitleBarWidget extends UIElement {
         buttonGroup.addChildren(backButton, menuButton);
 
         this.mainSection = UITemplate.setBounds(new UIElement(), BUTTON_WIDTH, 0, width, HEIGHT);
-        UITemplate.setBackgroundTexture(mainSection, GuiTextures.TITLE_BAR_BACKGROUND);
+        UITemplate.setBackgroundTexture(mainSection,
+                GuiTextures.TITLE_BAR_BACKGROUND.copy().setColor(MachineUIStyles.windowTint()));
         addChild(mainSection);
 
         this.tabIcon = new GTImageElement(BORDER_SIZE + 1, BORDER_SIZE + 1,

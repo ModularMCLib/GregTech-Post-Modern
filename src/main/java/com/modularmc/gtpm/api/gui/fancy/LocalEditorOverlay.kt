@@ -3,8 +3,8 @@ package com.modularmc.gtpm.api.gui.fancy
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 
 import net.minecraft.network.chat.Component
 
@@ -32,15 +32,14 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 		getStyle().zIndex(EDITOR_LAYER)
 		stopInteractionEventsPropagation()
 
-		UITemplate.setBackgroundTexture(frame, GuiTextures.BACKGROUND)
+		UITemplate.setBackgroundTexture(frame, GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint()))
 		val header = UITemplate.setBounds(UIElement(), 0, 0, frameWidth, HEADER_HEIGHT)
-		UITemplate.setBackgroundTexture(header, GuiTextures.TITLE_BAR_BACKGROUND)
 		val closeX = frameWidth - CLOSE_SIZE - INSET
-		val heading = GTLabelElement(5, 0, closeX - 7, HEADER_HEIGHT, title)
+		val heading = GTLabelElement(INSET, 0, closeX - 2 * INSET, HEADER_HEIGHT, title)
 			.usePaletteTextColor().setTextAlignVertical(Vertical.CENTER)
 		heading.setAllowHitTest(false)
-		val close = GTButtonElement(closeX, 1, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.BUTTON) { shell.closeLocalEditor(content) }.noText().apply {
-			addChild(GTImageElement(0, 0, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.CLOSE_ICON).setAllowHitTest(false))
+		val close = GTButtonElement(closeX, INSET, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.BUTTON) { shell.closeLocalEditor(content) }.noText().apply {
+			setIcon(GuiTextures.CLOSE_ICON.getSubTexture(0.25f, 0.25f, 0.5f, 0.5f))
 			getStyle().tooltips(Component.translatable("gui.done"))
 		}
 		header.addEventListener(UIEvents.MOUSE_DOWN) { event ->
@@ -88,9 +87,9 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 	}
 
 	private companion object {
-		const val HEADER_HEIGHT = 13
-		const val CLOSE_SIZE = 11
-		const val INSET = 2
+		const val CLOSE_SIZE = 12
+		const val INSET = 4
+		const val HEADER_HEIGHT = CLOSE_SIZE + 2 * INSET
 		const val EDITOR_LAYER = 400
 	}
 }

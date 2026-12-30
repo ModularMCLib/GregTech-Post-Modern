@@ -72,14 +72,42 @@ public class ResourceBorderTexture extends ResourceTexture {
     protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int drawColor, float x, float y,
                              float width, float height, float drawnU, float drawnV, float drawnWidth,
                              float drawnHeight) {
-        int borderWidth = borderSize.width();
-        int borderHeight = borderSize.height();
-        // Native-size slots need just one quad. Tiny controls cannot fit two full borders.
-        if ((width == imageSize.width() && height == imageSize.height()) ||
-                width < 2 * borderWidth || height < 2 * borderHeight) {
+        if (width < 2 || height < 2) {
             super.emitQuads(buffer, matrix, drawColor, x, y, width, height, 0, 0, 1, 1);
             return;
         }
+        var role = sprite();
+        if ((role == Sprite.BACKGROUND || role == Sprite.TITLE) && width >= 4 && height >= 4) {
+            // The title shares its bottom outline with the window. Use the same bright texel on all four sides.
+            int bottom = role == Sprite.TITLE ? 0 : 1;
+            float pixel = 1f / imageSize.height();
+            super.emitQuads(buffer, matrix, drawColor, x, y, width, height, 0.5f, 0.5f * pixel, 0, 0);
+            super.emitQuads(buffer, matrix, drawColor, x + 1, y + 1, width - 2, height - 1 - bottom,
+                    1.5f / imageSize.width(), 0.5f, 0, 0);
+            super.emitQuads(buffer, matrix, drawColor, x + 2, y + 2, width - 4, height - 3 - bottom,
+                    2f / imageSize.width(), 2 * pixel, 1 - 4f / imageSize.width(), 1 - 5 * pixel);
+            return;
+        }
+        if (role == Sprite.INSET || role == Sprite.SLOT || role == Sprite.FLUID_SLOT || role == Sprite.SLOT_DARK) {
+            float u = 1f / imageSize.width();
+            float v = 1f / imageSize.height();
+            super.emitQuads(buffer, matrix, drawColor, x, y, width, height, 0.5f, 1 - 0.5f * v, 0, 0);
+            super.emitQuads(buffer, matrix, drawColor, x + 1, y + 1, width - 2, height - 2,
+                    u, v, 1 - 2 * u, 1 - 2 * v);
+            return;
+        }
+        if (role == Sprite.SCREEN_FRAME) {
+            // Fill transparent corner texels behind the screen's own decorative border.
+            super.emitQuads(buffer, matrix, drawColor, x, y, width, 1, 0.5f, 0, 0, 0);
+            super.emitQuads(buffer, matrix, drawColor, x, y + height - 1, width, 1, 0.5f, 0, 0, 0);
+        }
+        if (width == imageSize.width() && height == imageSize.height()) {
+            super.emitQuads(buffer, matrix, drawColor, x, y, width, height, 0, 0, 1, 1);
+            return;
+        }
+        // Keep the outer pixels at 1:1 on narrow controls without shrinking the other axis.
+        int borderWidth = Math.min(borderSize.width(), (int) width / 2);
+        int borderHeight = Math.min(borderSize.height(), (int) height / 2);
         float cornerWidth = (float) borderWidth / imageSize.width();
         float cornerHeight = (float) borderHeight / imageSize.height();
 

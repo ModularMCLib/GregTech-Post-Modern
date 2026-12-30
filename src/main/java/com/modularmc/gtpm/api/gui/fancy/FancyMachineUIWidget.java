@@ -6,9 +6,9 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolderContext;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CombinedDirectionalFancyConfigurator;
-import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
@@ -103,8 +103,7 @@ public class FancyMachineUIWidget extends UIElement {
         this.holder = holder;
         this.contextualSubTabs = List.copyOf(contextualSubTabs);
         UITemplate.setBounds(this, 0, 0, width, height);
-        int color = Long.decode(GTPMConfigHolder.INSTANCE.client.defaultUIColor).intValue() | 0xFF000000;
-        UITemplate.setBackgroundTexture(this, GuiTextures.BACKGROUND.copy().setColor(color));
+        UITemplate.setBackgroundTexture(this, GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint()));
         style(style -> style.overflowVisible(true));
 
         this.pageContainer = UITemplate.setBounds(new UIElement(), 0, 0, width, height);
@@ -119,7 +118,7 @@ public class FancyMachineUIWidget extends UIElement {
 
         this.titleBar = new TitleBarWidget(width, event -> navigateBack(), event -> openPageSwitcher());
         this.sideTabsElement = new TabsWidget(this::navigate, inventory.player, holder,
-                -TabsWidget.OVERHANG, 0, TabsWidget.TAB_SIZE, height, true);
+                -TabsWidget.OVERHANG, 0, TabsWidget.OVERHANG, height, true);
         this.tooltipsPanel = new TooltipsPanel(width + 2, 2);
         this.pageSwitcher = new PageSwitcher(this::switchPage);
         addChildren(titleBar, sideTabsElement, tooltipsPanel);
@@ -169,6 +168,14 @@ public class FancyMachineUIWidget extends UIElement {
     /** Returns the current upper frame, excluding the player inventory, before a side page is built. */
     public UITemplate.Bounds getPageBounds() {
         return UITemplate.getBounds(pageContainer);
+    }
+
+    /** Keep side pages aligned with the inventory when the shell is at its minimum width. */
+    public int getSidePageWidth() {
+        int width = getPageBounds().width();
+        int available = width - 2 * border;
+        return width == MIN_PAGE_WIDTH && playerInventory != null ? Math.min(available, PLAYER_INVENTORY_WIDTH) :
+                available;
     }
 
     /** 在客户端将编辑器叠加在机器界面上，沿用当前菜单和玩家物品栏。编辑器不能绑定新的菜单槽位。 */
@@ -305,7 +312,7 @@ public class FancyMachineUIWidget extends UIElement {
         // The machine screen owns root positioning; page rebuilds only update the shell dimensions.
         getLayout().width(contentWidth).height(rootHeight);
         UITemplate.setBounds(pageContainer, 0, 0, contentWidth, contentHeight);
-        UITemplate.setBounds(sideTabsElement, -TabsWidget.OVERHANG, 0, TabsWidget.TAB_SIZE, contentHeight);
+        UITemplate.setBounds(sideTabsElement, -TabsWidget.OVERHANG, 0, TabsWidget.OVERHANG, contentHeight);
         tooltipsPanel.moveTo(contentWidth + 2, 2);
         titleBar.resize(contentWidth);
 
