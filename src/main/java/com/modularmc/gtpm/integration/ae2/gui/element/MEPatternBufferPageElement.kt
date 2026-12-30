@@ -21,8 +21,6 @@ import net.minecraft.world.item.ItemStack
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
@@ -56,11 +54,13 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		val inventory = machine.patternInventory
 		val rows = Math.ceilDiv(inventory.slots, COLUMNS)
 		val grid = UIElement()
+		val fullRows = inventory.slots % COLUMNS == 0
 		val slots = ObjectArrayList<AEPatternViewSlotElement>(inventory.slots)
 		val configureHint = MEPatternSlotEditor.label("edit")
 		repeat(inventory.slots) { index ->
 			val slot = AEPatternViewSlotElement(inventory, index, level, { machine.onPatternChange(index) })
 			grid.place(slot, index % COLUMNS * SLOT_SIZE, index / COLUMNS * SLOT_SIZE, SLOT_SIZE, SLOT_SIZE) {
+				if (fullRows) setBackgroundTexture(IGuiTexture.EMPTY)
 				getStyle().tooltips(configureHint)
 				setOnAddedTooltips { _, lines ->
 					val id = machine.recipeId(index)
@@ -81,10 +81,13 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		}
 		patternSlots = ObjectLists.unmodifiable(slots)
 		if (rows <= VISIBLE_ROWS) {
+			if (fullRows) UITemplate.setBackgroundTexture(grid, GuiTextures.SLOT_GRID)
 			place(grid, INSET, GRID_TOP, GRID_WIDTH, rows * SLOT_SIZE)
 		} else {
 			grid.getLayout().width(GRID_WIDTH.toFloat()).height((rows * SLOT_SIZE).toFloat()).flexShrink(0f)
-			addChild(scrollingGrid(grid))
+			val scroller = scrollingGrid(grid)
+			if (fullRows) UITemplate.setBackgroundTexture(scroller.viewPort, GuiTextures.SLOT_GRID)
+			addChild(scroller)
 		}
 		if (machine is MEWildcardPatternBufferPartMachine) addMaterials(machine)
 		networkStatusLabel = object : GTLabelElement(INSET, 2, statusWidth(), 10, networkStatus(machine)) {
@@ -162,24 +165,14 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		private const val VISIBLE_ROWS = 6
 		private const val SLOT_SIZE = 18
 		private const val GRID_WIDTH = COLUMNS * SLOT_SIZE
-		private const val SCROLLBAR_WIDTH = 6
 		private const val EDITOR_X = WIDTH - INSET - MEPatternBufferNameEditorElement.WIDTH
 
 		@JvmStatic
 		fun height(count: Int): Int = GRID_TOP + SLOT_SIZE * minOf(VISIBLE_ROWS, Math.ceilDiv(count, COLUMNS)) + 2
 
-		private fun scrollingGrid(grid: UIElement): GTScrollerViewElement = GTScrollerViewElement(INSET, GRID_TOP, GRID_WIDTH + SCROLLBAR_WIDTH + 1, VISIBLE_ROWS * SLOT_SIZE).apply {
-			scrollerStyle {
-				it.mode(ScrollerMode.VERTICAL)
-					.verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
-					.minScrollPixel(SLOT_SIZE.toFloat()).maxScrollPixel(SLOT_SIZE.toFloat()).scrollerViewStyle(0f)
-			}
+		private fun scrollingGrid(grid: UIElement): GTScrollerViewElement = GTScrollerViewElement(INSET, GRID_TOP, GRID_WIDTH, VISIBLE_ROWS * SLOT_SIZE).apply {
+			GTScrollerViewElement.scrollByRow(this, SLOT_SIZE)
 			verticalContainer { it.getLayout().minHeight(0f) }
-			viewPort {
-				it.getLayout().paddingAll(0f).minWidth(0f).minHeight(0f)
-				UITemplate.setBackgroundTexture(it, IGuiTexture.EMPTY)
-			}
-			GTScrollerViewElement.styleCompactVerticalScrollbar(this, MEPatternSlotEditor.label("scroll"))
 			addScrollViewChild(grid)
 		}
 

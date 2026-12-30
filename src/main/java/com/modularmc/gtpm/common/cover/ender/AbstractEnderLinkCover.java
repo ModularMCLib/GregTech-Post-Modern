@@ -18,6 +18,7 @@ import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.ConditionalSubscriptionHandler;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
@@ -107,6 +108,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     public static final Pattern COLOR_INPUT_PATTERN = Pattern.compile("^[0-9a-fA-F]{0,8}$");
 
     private static final int WIDGET_BOARD = 20;
+    private static final int CHANNEL_HEIGHT = 22;
     private static final int GROUP_WIDTH = 176;
     private static final int TOTAL_WIDTH = 156;
     private static final int BUTTON_SIZE = 16;
@@ -526,7 +528,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             this.mainGroup = UITemplate.setBounds(new UIElement(), 0, 0, GROUP_WIDTH, 137);
             // This group overlaps the title bar. Only its controls should intercept title clicks.
             this.mainGroup.setAllowHitTest(false);
-            this.channelsGroup = new GTScrollerViewElement(0, 20, 170, 110);
+            this.channelsGroup = new GTScrollerViewElement(7, 20, 162, 5 * CHANNEL_HEIGHT);
+            GTScrollerViewElement.scrollByRow(channelsGroup, CHANNEL_HEIGHT);
             this.mainChannelGroup = UITemplate.setBounds(new UIElement(), 10, 20, 156, 20);
             setId("ender_link_root");
             UITemplate.setBounds(this, 0, 0, GROUP_WIDTH, 137 + 82);
@@ -644,10 +647,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
         private void addChannelWidgets(List<? extends VirtualEntry> entries) {
             channelsGroup.clearAllScrollViewChildren();
-            int y = 1;
+            channelsGroup.viewContainer.getLayout().height(entries.size() * CHANNEL_HEIGHT).flexShrink(0);
+            int y = (CHANNEL_HEIGHT - BUTTON_SIZE) / 2;
             for (var entry : entries.stream().sorted(Comparator.comparing(VirtualEntry::getColorStr)).toList()) {
-                channelsGroup.addScrollViewChild(createChannelElement(entry, 10, y));
-                y += 22;
+                channelsGroup.addScrollViewChild(createChannelElement(entry, 3, y));
+                y += CHANNEL_HEIGHT;
             }
         }
 
@@ -804,7 +808,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             if (selectedSupplier.getAsBoolean()) {
                 DrawerHelper.drawBorder(guiContext.graphics, Math.round(getPositionX()) - 1,
                         Math.round(getPositionY()) - 1, Math.round(getSizeWidth()) + 2,
-                        Math.round(getSizeHeight()) + 2, 0xFFFFFFFF, 1);
+                        Math.round(getSizeHeight()) + 2, MachineUIStyles.palette().selectionBorder(), 1);
             }
         }
     }

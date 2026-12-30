@@ -32,6 +32,7 @@ public class TitleBarWidget extends UIElement {
     private static final int BORDER_SIZE = 3;
     private static final int HORIZONTAL_MARGIN = 8;
     private static final int HEIGHT = 16;
+    private static final int FRAME_HEIGHT = HEIGHT + 2;
     private static final int BUTTON_WIDTH = 18;
     private static final float ROLL_SPEED = 0.7f;
 
@@ -63,8 +64,10 @@ public class TitleBarWidget extends UIElement {
                 Component.translatable("gtpm.gui.title_bar.page_switcher"));
         buttonGroup.addChildren(backButton, menuButton);
 
-        this.mainSection = UITemplate.setBounds(new UIElement(), BUTTON_WIDTH, 0, width, HEIGHT);
-        UITemplate.setBackgroundTexture(mainSection, GuiTextures.TITLE_BAR_BACKGROUND);
+        this.mainSection = UITemplate.setBounds(new UIElement(), BUTTON_WIDTH, 0, width, FRAME_HEIGHT);
+        mainSection.setAllowHitTest(false);
+        UITemplate.setBackgroundTexture(mainSection,
+                GuiTextures.TITLE_BAR_BACKGROUND.copy().setColor(MachineUIStyles.windowTint()));
         addChild(mainSection);
 
         this.tabIcon = new GTImageElement(BORDER_SIZE + 1, BORDER_SIZE + 1,
@@ -116,7 +119,7 @@ public class TitleBarWidget extends UIElement {
 
         int mainSectionWidth = this.width - BUTTON_WIDTH * 2;
         int titleWidth = mainSectionWidth - 2 * BORDER_SIZE - innerHeight;
-        UITemplate.setBounds(mainSection, BUTTON_WIDTH, 0, mainSectionWidth, HEIGHT);
+        UITemplate.setBounds(mainSection, BUTTON_WIDTH, 0, mainSectionWidth, FRAME_HEIGHT);
         UITemplate.setBounds(tabTitle, BORDER_SIZE + innerHeight, BORDER_SIZE, titleWidth,
                 HEIGHT - BORDER_SIZE);
         titleText.setWidth(titleWidth);

@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.fluids.GTFluid;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
@@ -77,7 +78,7 @@ public class GTFluidSlotElement extends FluidSlot {
     private IGuiTexture background = IGuiTexture.EMPTY;
     private IGuiTexture overlay = IGuiTexture.EMPTY;
     private IGuiTexture contentOverlay = IGuiTexture.EMPTY;
-    private IGuiTexture hoverOverlay = GuiTextures.colorRect(0x80FFFFFF);
+    private IGuiTexture hoverOverlay = GuiTextures.colorRect(MachineUIStyles.palette().hoverColor());
     private boolean showAmount;
     private IngredientIO ingredientIO = IngredientIO.NONE;
     private float xeiChance = 1.0f;

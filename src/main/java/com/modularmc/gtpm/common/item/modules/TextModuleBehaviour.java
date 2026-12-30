@@ -28,8 +28,6 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.codeeditor.CodeEditor;
 
@@ -226,26 +224,23 @@ public class TextModuleBehaviour implements IMonitorModuleItem, IAddInformation 
 
         GTScrollerViewElement placeholderReference = new GTScrollerViewElement(0, 15, PLACEHOLDER_REFERENCE_WIDTH,
                 CONFIGURATION_HEIGHT - 15);
-        placeholderReference.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(0)));
-        placeholderReference.scrollerStyle(style -> style
-                .mode(ScrollerMode.VERTICAL)
-                .verticalScrollDisplay(ScrollDisplay.AUTO)
-                .horizontalScrollDisplay(ScrollDisplay.NEVER));
-        int y = 2;
+        GTScrollerViewElement.scrollByRow(placeholderReference, 14);
+        placeholderReference.viewPort.getLayout().paddingTop(2).paddingBottom(3);
+        int y = 0;
         List<String> placeholders = new ArrayList<>(PlaceholderHandler.getAllPlaceholderNames());
         placeholders.sort(Comparator.naturalOrder());
         for (String placeholder : placeholders) {
             GTLabelElement placeholderName = createLabel(y, Component.literal(placeholder));
             placeholderName.style(style -> style.tooltips(ComputerMonitorCover.placeholderTooltips(placeholder)));
             placeholderReference.addScrollViewChild(placeholderName);
-            y += 15;
+            y += 14;
         }
         root.addChild(placeholderReference);
         return root;
     }
 
     private static GTLabelElement createLabel(int y, Component text) {
-        GTLabelElement label = new GTLabelElement(0, y, PLACEHOLDER_REFERENCE_WIDTH, 15, text);
+        GTLabelElement label = new GTLabelElement(0, y, PLACEHOLDER_REFERENCE_WIDTH, 14, text);
         label.textStyle(style -> style
                 .textColor(0x404040)
                 .textShadow(false)

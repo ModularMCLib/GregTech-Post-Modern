@@ -109,7 +109,8 @@ public final class GuiTextureMetadata {
             case BACKGROUND, SCREEN_FRAME -> new ResourceBorderTexture(sprite, 16, 4);
             case INSET -> new ResourceBorderTexture(sprite, 16, 1);
             case TITLE -> new ResourceBorderTexture(sprite, 16, 3);
-            case SLOT, FLUID_SLOT -> new ResourceBorderTexture(sprite, 18, 1);
+            case SLOT, FLUID_SLOT, SLOT_DARK -> new ResourceBorderTexture(sprite, 18, 1);
+            case NUMBER_BACKGROUND -> GuiTextures.NUMBER_BACKGROUND.copy();
             case BUTTON, BUTTON_HOVER, BUTTON_DOWN, SELECTED, SELECTED_HOVER, SELECTED_DOWN -> new ResourceBorderTexture(
                     sprite, 16, 5);
             case SIDE_TAB, SIDE_TAB_HOVER, SIDE_TAB_SELECTED -> new ResourceBorderTexture(sprite, 24, 1);
