@@ -18,16 +18,19 @@ internal fun TeamDirectory.readableResearch(actor: UUID): Set<OwnerRef> = with(d
 		val team = teams.getValue(id)
 		val mode = researchPolicy[id] ?: ResearchSharing.MEMBERS
 		val target = researchScope[id]
-		if (member.kind == MembershipKind.PART_TIME && benefits["${id.asString()}|gtpm:research/read"] != true) continue
 		if (!can(actor, team, "research/read", target?.toString().orEmpty())) continue
 		val include = when (mode) {
 			ResearchSharing.MEMBERS, ResearchSharing.PARTICIPANTS -> true
 
-			ResearchSharing.POSITION -> target != null && assignments.values.any { (val teamId, val playerId, val active, val positionId) ->
-				teamId == id && playerId == actor && active && positionId.orElse(null) == target
-			}
+			ResearchSharing.POSITION -> team.leader.orElse(null) == actor || (
+				target != null && assignments.values.any { (val teamId, val playerId, val active, val positionId) ->
+					teamId == id && playerId == actor && active && positionId.orElse(null) == target
+				}
+				)
 
-			ResearchSharing.PROJECT -> target != null && projects[target] == id && actor in participants[target].orEmpty()
+			ResearchSharing.PROJECT -> team.leader.orElse(null) == actor || (
+				target != null && projects[target] == id && actor in participants[target].orEmpty()
+				)
 		}
 		if (include) result.add(OwnerRef.Team(id))
 	}
@@ -41,6 +44,7 @@ internal fun TeamDirectory.readableResearch(actor: UUID): Set<OwnerRef> = with(d
 }
 
 internal fun TeamDirectory.completeResearch(id: TeamId, key: UUID, participants: Set<UUID>, result: ResourceLocation): TeamResult<Set<UUID>> {
+	if (id in isolated) return failure(TEAM_NOT_FOUND)
 	val team = data.teams[id] ?: return failure(TEAM_NOT_FOUND)
 	val signature = "${id.asString()}|$result"
 	val previous = data.researchReceipts[key]
@@ -74,7 +78,7 @@ internal fun TeamDirectory.operation(actor: UUID, team: TeamRecord, action: Stri
 	}
 	val type = ResourceLocation.tryParse(input.substringBefore(' ')) ?: return failure(INVALID_ARGUMENT)
 	val operation = TeamExtensions.operations[type] ?: return failure(PROVIDER_UNAVAILABLE)
-	if (!permitted(actor, team, operation.permission)) return failure(ACCESS_DENIED)
+	if (!permitted(actor, team, operation.permission, allowReviewed = true)) return failure(ACCESS_DENIED)
 	val request = BusinessRequest(key, team.id, actor, team.revision, input.substringAfter(' ', ""))
 	val result = try {
 		operation.execute(request)
@@ -98,7 +102,9 @@ internal fun TeamDirectory.archiveConsumers(team: TeamId) {
 
 internal fun TeamDirectory.finishArchiveJobs() {
 	for ([job, team] in data.archiveJobs.toMap()) {
-		if (job in data.jobResults) continue
+		if (job in data.jobResults || team in isolated) continue
+		val record = data.teams[team] ?: continue
+		if (record.status != TeamStatus.ARCHIVED) continue
 		val provider = data.jobProviders.getValue(job)
 		val handler = TeamExtensions.consumers[provider] ?: continue
 		val policy = data.jobPolicies.getValue(job)
@@ -108,6 +114,7 @@ internal fun TeamDirectory.finishArchiveJobs() {
 			GTPM.LOGGER.error("Archive job {} for team {} failed in {}", job, team, provider, error)
 			failure(PROVIDER_UNAVAILABLE)
 		}
+		if (result is TeamResult.Failure && result.code == PROVIDER_UNAVAILABLE) continue
 		data.jobResults[job] = when (result) {
 			is TeamResult.Success -> result.value.take(512)
 			is TeamResult.Failure -> result.code.name
@@ -117,7 +124,7 @@ internal fun TeamDirectory.finishArchiveJobs() {
 			team.asString(),
 			"archive/business",
 			"$job $provider $policy ${data.jobResults[job]}",
-			data.teams.getValue(team).revision,
+			record.revision,
 			if (result is TeamResult.Success) "APPLIED" else "FAILED",
 		)
 	}

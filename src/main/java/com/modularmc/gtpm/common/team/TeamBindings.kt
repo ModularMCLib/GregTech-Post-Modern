@@ -56,12 +56,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 	}
 
 	fun start(serverInstance: MinecraftServer) {
-		ExternalTeams.register { provider, externalId ->
-			val server = ServerLifecycleHooks.getCurrentServer() ?: return@register
-			server.execute {
-				if (server.isRunning) TeamDirectory.get(server).bindings.pending.add("$provider|$externalId")
-			}
-		}
+		registerProviders()
 		for (binding in data.externalBindings.values) {
 			if (binding.teamId !in directory.isolated && binding.status == ExternalBindingStatus.ACTIVE) {
 				refresh(serverInstance, binding)
@@ -118,13 +113,18 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 
 	private fun record(binding: ExternalBinding, reason: String) {
 		val team = data.teams.getValue(binding.teamId)
-		directory.changed(SYSTEM, team, "binding/$reason", binding.key)
+		if (team.status == TeamStatus.ARCHIVED) {
+			directory.audit(SYSTEM, team.id.asString(), "binding/$reason", binding.key, team.revision)
+		} else {
+			directory.changed(SYSTEM, team, "binding/$reason", binding.key)
+		}
 	}
 
 	private fun reconcile(binding: ExternalBinding, snapshot: ExternalRoster) {
 		val key = binding.key
-		if (snapshot.revision > 0 && snapshot.revision < (data.externalRevisions[key] ?: 0L)) {
-			if (key !in data.verified) suspendSource(binding)
+		val old = data.externalRevisions[key] ?: 0L
+		if (old > 0L && snapshot.revision < old) {
+			if (suspendSource(binding) || key !in data.verified) record(binding, "revision_rollback")
 			return
 		}
 		val team = data.teams.getValue(binding.teamId)
@@ -157,7 +157,8 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			}
 			for (member in snapshot.members) {
 				val player = member.playerId
-				if (!member.formal || directory.blocked(team.id, player) || team.memberKey(player) in data.exclusions) continue
+				val memberKey = team.memberKey(player)
+				if (!member.formal || directory.blocked(team.id, player) || memberKey in data.exclusions || "$memberKey|kicked" in data.exclusions) continue
 				if (roster.relation(player, team.id) != null) continue
 				val kind = if (roster.primary(player) == null) MembershipKind.PRIMARY else MembershipKind.PART_TIME
 				roster.add(MembershipRecord.active(player, team.id, kind, now()).copy(source = binding.provider, role = member.role))
@@ -229,8 +230,10 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			}
 
 			"unbind" -> {
-				val snapshot = read(server, binding.provider, binding.externalId) ?: return failure(PROVIDER_UNAVAILABLE)
-				if (snapshot.preferredLeader.orElse(null) != actor) return failure(ACCESS_DENIED)
+				val snapshot = read(server, binding.provider, binding.externalId)
+				if (snapshot != null && binding.status != ExternalBindingStatus.PAUSED && snapshot.preferredLeader.orElse(null) != actor) {
+					return failure(ACCESS_DENIED)
+				}
 				unlink(binding)
 			}
 
@@ -261,8 +264,17 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 			data.teams[binding.teamId]?.leader?.orElse(null) != it && roster.active(it, binding.teamId)?.kind == MembershipKind.PRIMARY
 	}
 
-	private companion object {
-		val SYSTEM = UUID(0L, 0L)
-		val LOGGER = LoggerFactory.getLogger(TeamBindings::class.java)
+	companion object {
+		private val SYSTEM = UUID(0L, 0L)
+		private val LOGGER = LoggerFactory.getLogger(TeamBindings::class.java)
+
+		internal fun registerProviders() {
+			ExternalTeams.register { provider, externalId ->
+				val server = ServerLifecycleHooks.getCurrentServer() ?: return@register
+				server.execute {
+					if (server.isRunning) TeamDirectory.get(server).bindings.pending.add("$provider|$externalId")
+				}
+			}
+		}
 	}
 }

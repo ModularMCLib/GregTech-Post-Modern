@@ -10,10 +10,16 @@ import com.modularmc.registrate.localization.annotation.TransVariants
 import com.modularmc.registrate.localization.annotation.Translation
 import com.modularmc.registrate.localization.annotation.Variant
 
+import net.minecraft.core.BlockPos
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 
+import java.util.Locale
 import java.util.UUID
 
 @field:TransVariants(
@@ -33,7 +39,19 @@ internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offe
 internal val machines = GTPM.id("machines")
 internal val AssetSummary.key get() = "$provider|$instanceId"
 
-private fun MetaMachine.location() = "${requireNotNull(level).dimension().location()}|${blockPos.asLong()}"
+internal fun MetaMachine.location() = "${requireNotNull(level).dimension().location()}|${blockPos.asLong()}"
+
+private fun locationOccupiedBySameInstance(server: MinecraftServer, encoded: String, instanceId: UUID): Boolean {
+	val sep = encoded.lastIndexOf('|')
+	if (sep <= 0) return true
+	val dimId = ResourceLocation.tryParse(encoded.substring(0, sep)) ?: return true
+	val posLong = encoded.substring(sep + 1).toLongOrNull() ?: return true
+	val level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimId)) ?: return true
+	val pos = BlockPos.of(posLong)
+	if (!level.isLoaded(pos)) return true
+	val existing = level.getBlockEntity(pos) as? MetaMachine
+	return existing != null && !existing.isRemoved && existing.assetInstanceId == instanceId
+}
 
 /** The directory owns transfer decisions even while the corresponding chunk is unloaded. */
 object MachineAssets {
@@ -47,12 +65,15 @@ object MachineAssets {
 		val key = "$machines|$id"
 		val location = machine.location()
 		val previous = data.locations.putIfAbsent(key, location)
-		if (previous != null && previous != location) return null
+		if (previous != null && previous != location) {
+			if (locationOccupiedBySameInstance(server, previous, machine.assetInstanceId)) return null
+			data.locations[key] = location
+		}
 		val asset = data.assets[key]
 		if (asset == null) {
 			data.number("EQ", key)
 			data.assets[key] = AssetSummary(machines, id, original, machine.definition.descriptionId, "ACTIVE", 1)
-			directory.touchOwner(original, "asset/register", id)
+			directory.recordAssetEvent(original, "asset/register", id)
 		}
 		directory.loaded[key] = machine
 		return asset?.owner ?: original
@@ -69,7 +90,7 @@ object MachineAssets {
 		directory.data.codes.remove("EQ|$key")
 		directory.data.locations.remove(key)
 		directory.clearPolicy(key)
-		directory.touchOwner(asset.owner, "asset/remove", asset.instanceId)
+		directory.recordAssetEvent(asset.owner, "asset/remove", asset.instanceId)
 	}
 
 	@JvmStatic
@@ -105,7 +126,7 @@ object MachineAssets {
 		return (!privateChannel && row.status == "PUBLIC") || (row.status == "ACTIVE" && team.status == TeamStatus.ACTIVE)
 	}
 
-	private val publicActions = setOf(MachineAction.VIEW, MachineAction.RUN, MachineAction.CONFIGURE, MachineAction.BREAK)
+	private val publicActions = setOf(MachineAction.VIEW, MachineAction.RUN, MachineAction.INSERT, MachineAction.EXTRACT, MachineAction.CONFIGURE, MachineAction.BREAK)
 	internal val resourceActions = setOf(MachineAction.INSERT, MachineAction.EXTRACT)
 }
 
@@ -166,7 +187,13 @@ private fun TeamDirectory.retainAccess(team: TeamRecord, actor: UUID) = with(dat
 	if (canReview(actor, team)) {
 		if (member in reviewers) archiveAccess["$member|review"] = Long.MAX_VALUE else snapshot("approval/review", "$member|review")
 	}
-	for (action in MachineAssets.resourceActions) snapshot("machine/${action.name.lowercase()}", "$member|${action.name}", true)
+	for (action in MachineAssets.resourceActions) snapshot("machine/${action.name.lowercase(Locale.ROOT)}", "$member|${action.name}", true)
+}
+
+private fun TeamDirectory.recordAssetEvent(owner: OwnerRef, action: String, reason: String) {
+	if (owner is OwnerRef.Team) {
+		data.teams[owner.teamId]?.let { audit(UUID(0, 0), it.id.asString(), action, reason, it.revision) }
+	}
 }
 
 private fun TeamDirectory.touchOwner(owner: OwnerRef, action: String, reason: String) {
@@ -242,14 +269,21 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 		bindings.queue(id)
 		data.archiveAccess.keys.removeIf { it.startsWith("${id.asString()}|") }
 		data.archivedSolo.remove(id)
+		val staleJobs = data.archiveJobs.entries.filter { (job, owner) -> owner == id && job !in data.jobResults }.map { it.key }
+		for (job in staleJobs) {
+			data.archiveJobs.remove(job)
+			data.jobPolicies.remove(job)
+			data.jobProviders.remove(job)
+		}
 		return changed(actor, team.copy(status = TeamStatus.ACTIVE), "team/recover", team.name)
 	}
 	if (archived && action !in setOf("dispose", "offer")) return failure(ACCESS_DENIED)
-	if (!archived && !leader && action != "dispose") return failure(ACCESS_DENIED)
+	if (!archived && !leader) return failure(ACCESS_DENIED)
+	if (action == "dispose" && rule(id, GTPM.id("dispose")) == Rule.DENY) return failure(ACCESS_DENIED)
 	if (action == "archive") return archive(actor, team)
 	val selected = selectAssets(team, args[0])
 	if (selected.isEmpty() || selected.any { it.provider != machines }) return failure(INVALID_ARGUMENT)
-	if ((archived || !leader) && selected.any { !canViewAsset(actor, team, it.instanceId) }) return failure(ACCESS_DENIED)
+	if (archived && !leader && selected.any { !canViewAsset(actor, team, it.instanceId) }) return failure(ACCESS_DENIED)
 	val option = args.getOrNull(1) ?: return failure(INVALID_ARGUMENT)
 	when (action) {
 		"port" -> return configurePorts(actor, team, selected, args)
@@ -267,17 +301,26 @@ internal fun TeamDirectory.assetAction(actor: UUID, team: TeamRecord, action: St
 		}
 
 		"offer" -> {
-			val target = option.substringAfter(':').uuidOrNull() ?: return failure(INVALID_ARGUMENT)
-			val owner = when (option.substringBefore(':')) {
-				"team" -> OwnerRef.Team(TeamId.nativeTeam(target)).takeIf { it.teamId != id && it.teamId !in isolated && data.teams[it.teamId]?.status == TeamStatus.ACTIVE }
-				"player" -> OwnerRef.Player(target)
-				else -> null
-			} ?: return failure(INVALID_ARGUMENT)
-			if (selected.any { it.key in data.offers || it.status !in setOf("ACTIVE", "FROZEN", "HELD") }) return failure(CONFLICT)
-			selected.forEach {
-				if (it.status == "FROZEN") changeAsset(it, "HELD")
-				data.offers[it.key] = owner
-				audit(actor, id.asString(), "asset/offer", "${it.key}@${it.revision} -> ${owner.asString()}", team.revision, "WAITING")
+			if (option == "cancel") {
+				if (!leader || selected.any { it.key !in data.offers }) return failure(CONFLICT)
+				selected.forEach {
+					data.offers.remove(it.key)
+					if (!archived && it.status == "HELD") changeAsset(it, "ACTIVE")
+					audit(actor, id.asString(), "asset/offer_cancel", "${it.key}@${it.revision}", team.revision, "CANCELLED")
+				}
+			} else {
+				val target = option.substringAfter(':').uuidOrNull() ?: return failure(INVALID_ARGUMENT)
+				val owner = when (option.substringBefore(':')) {
+					"team" -> OwnerRef.Team(TeamId.nativeTeam(target)).takeIf { it.teamId != id && it.teamId !in isolated && data.teams[it.teamId]?.status == TeamStatus.ACTIVE }
+					"player" -> OwnerRef.Player(target)
+					else -> null
+				} ?: return failure(INVALID_ARGUMENT)
+				if (selected.any { it.key in data.offers || it.status !in setOf("ACTIVE", "FROZEN", "HELD") }) return failure(CONFLICT)
+				selected.forEach {
+					if (it.status == "FROZEN") changeAsset(it, "HELD")
+					data.offers[it.key] = owner
+					audit(actor, id.asString(), "asset/offer", "${it.key}@${it.revision} -> ${owner.asString()}", team.revision, "WAITING")
+				}
 			}
 		}
 

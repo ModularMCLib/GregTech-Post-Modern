@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
@@ -54,7 +55,7 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	val team = data.teams[id] ?: return failure(TEAM_NOT_FOUND)
 	if (!visible(actor, team)) {
 		val allowed = when (action) {
-			"allow" -> team.memberKey(actor) in data.exclusions
+			"allow" -> bindings.current(id) != null && team.memberKey(actor) in data.exclusions && "${team.memberKey(actor)}|kicked" !in data.exclusions
 
 			"acceptasset" -> when (val recipient = data.offers["$machines|$input"]) {
 				is OwnerRef.Player -> recipient.playerId == actor
@@ -94,7 +95,9 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 	if (team.status == TeamStatus.ARCHIVED && action in setOf("requests", "approve", "reject", "cancel")) return review(actor, team, action, args)
 	if (action in assetActions) {
 		if (team.status == TeamStatus.ARCHIVED && action !in listOf("dispose", "recover", "acceptasset", "offer")) return failure(TEAM_ARCHIVED)
-		return if (action == "archive" || action == "offer" || (action == "dispose" && input.substringAfter(' ', "") == "public")) {
+		val needsReview = action == "archive" || action == "offer" ||
+			(action == "dispose" && (team.status == TeamStatus.ARCHIVED || input.substringAfter(' ', "") == "public" || rule(id, GTPM.id("dispose")) == Rule.REVIEW))
+		return if (needsReview) {
 			request(actor, team, action, input, requestId)
 		} else {
 			assetAction(actor, team, action, input)
@@ -120,9 +123,15 @@ internal fun TeamDirectory.act(server: MinecraftServer, actor: UUID, id: TeamId,
 		"unban", "allow" -> {
 			if (target == null) return failure(INVALID_ARGUMENT)
 			if (action == "unban" && leader) {
-				data.bans.remove(team.memberKey(target))
+				val memberKey = team.memberKey(target)
+				data.bans.remove(memberKey)
+				data.exclusions.remove("$memberKey|kicked")
 			} else if (action == "allow" && target == actor) {
-				data.exclusions.remove(team.memberKey(actor))
+				val memberKey = team.memberKey(actor)
+				if (bindings.current(id) == null || memberKey !in data.exclusions || "$memberKey|kicked" in data.exclusions) {
+					return failure(ACCESS_DENIED)
+				}
+				data.exclusions.remove(memberKey)
 				bindings.queue(id)
 			} else {
 				return failure(ACCESS_DENIED)

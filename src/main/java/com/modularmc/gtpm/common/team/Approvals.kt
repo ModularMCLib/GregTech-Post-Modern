@@ -92,7 +92,10 @@ internal fun TeamDirectory.review(actor: UUID, team: TeamRecord, action: String,
 	data.approvals[key] = decision
 	audit(actor, id.asString(), "approval/$action", "$key", team.revision, status.name)
 	if (status == ApprovalStatus.APPROVED) return executeDecision(decision)
-	if (status != ApprovalStatus.PENDING) data.execution[key] = Execution.CANCELLED
+	if (status != ApprovalStatus.PENDING) {
+		data.execution[key] = Execution.CANCELLED
+		cleanupRequestState(key)
+	}
 	return TeamResult.Success(status, team.revision)
 }
 
@@ -102,8 +105,7 @@ internal fun TeamDirectory.canReview(actor: UUID, team: TeamRecord): Boolean = w
 }
 
 private fun TeamDirectory.canRequest(actor: UUID, team: TeamRecord, action: String, payload: String): Boolean = when {
-	team.status == TeamStatus.ARCHIVED -> action in setOf("dispose", "offer") && canViewSelection(actor, team, payload)
-	action == "dispose" -> canViewSelection(actor, team, payload)
+	team.status == TeamStatus.ARCHIVED -> action in setOf("dispose", "offer") && (team.leader.orElse(null) == actor || canViewSelection(actor, team, payload))
 	else -> team.leader.orElse(null) == actor
 }
 
@@ -129,7 +131,8 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 	}
 	if (existing != null) {
 		return if (existing.requesterId == actor && existing.teamId == team.id && existing.requestType == type &&
-			existing.payload == payload
+			existing.payload == payload &&
+			existing.status in setOf(ApprovalStatus.PENDING, ApprovalStatus.APPROVED, ApprovalStatus.APPLIED)
 		) {
 			TeamResult.Success(existing.id, team.revision)
 		} else {
@@ -145,7 +148,8 @@ internal fun TeamDirectory.request(actor: UUID, team: TeamRecord, action: String
 	val solo = soloLeader(actor, team)
 	if (rule.direct(leader, solo)) {
 		val response = executeOperation(actor, team, action, payload, key)
-		if (response is TeamResult.Success) data.completed[key] = identity else data.requestedAssets.remove(key)
+		data.requestedAssets.remove(key)
+		if (response is TeamResult.Success) data.completed[key] = identity
 		audit(
 			actor,
 			team.id.asString(),
@@ -179,9 +183,18 @@ private fun TeamDirectory.executeDecision(row: ApprovalRequestRecord): TeamResul
 		voters.count { it != row.requesterId && canReview(it, team) } < (data.quorum[team.id] ?: 1) -> failure(ACCESS_DENIED)
 		else -> executeOperation(row.requesterId, team, row.requestType.path, row.payload, key)
 	}
-	data.execution[key] = if (result is TeamResult.Success) Execution.APPLIED else Execution.FAILED
+	val applied = result is TeamResult.Success
+	data.execution[key] = if (applied) Execution.APPLIED else Execution.FAILED
+	data.approvals[key] = row.copy(status = if (applied) ApprovalStatus.APPLIED else ApprovalStatus.FAILED, updatedAt = now())
+	cleanupRequestState(key)
 	audit(row.requesterId, row.teamId.asString(), "approval/execute", "$key ${(result as? TeamResult.Failure)?.code?.name.orEmpty()}", team.revision, data.execution.getValue(key).name)
 	return result
+}
+
+private fun TeamDirectory.cleanupRequestState(key: UUID) {
+	data.requestedAssets.remove(key)
+	data.policyAtRequest.remove(key)
+	data.votes.remove(key)
 }
 
 internal fun TeamDirectory.recoverRequests() {
@@ -191,6 +204,7 @@ internal fun TeamDirectory.recoverRequests() {
 		if (row.status == ApprovalStatus.PENDING && row.createdAt + 7 * 86400000L <= now()) {
 			data.approvals[row.id] = row.copy(status = ApprovalStatus.EXPIRED, updatedAt = now())
 			data.execution[row.id] = Execution.CANCELLED
+			cleanupRequestState(row.id)
 			audit(row.requesterId, row.teamId.asString(), "approval/expire", row.id.toString(), row.expectedRevision, "EXPIRED")
 		}
 	}

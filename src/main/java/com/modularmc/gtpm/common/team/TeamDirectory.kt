@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
+import java.util.Locale
 import java.util.Optional
 import java.util.UUID
 
@@ -80,7 +81,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 	fun canPerformMachineAction(actor: UUID, owner: OwnerRef, action: MachineAction, scope: String = ""): Boolean = when (owner) {
 		is OwnerRef.Player -> actor == owner.playerId
 		is OwnerRef.System -> false
-		is OwnerRef.Team -> data.teams[owner.teamId]?.let { can(actor, it, "machine/${action.name.lowercase()}", scope) } == true
+		is OwnerRef.Team -> data.teams[owner.teamId]?.let { can(actor, it, "machine/${action.name.lowercase(Locale.ROOT)}", scope) } == true
 	}
 
 	internal fun changed(actor: UUID, team: TeamRecord, action: String, reason: String): TeamResult<TeamRecord> = changed(actor, team, action, reason, team.copy(revision = team.revision + 1))
@@ -117,13 +118,13 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 
 internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String, scope: String = "") = permitted(actor, team, GTPM.id(permission), scope)
 
-internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = "", at: Long = now()): Boolean {
+internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = "", at: Long = now(), allowReviewed: Boolean = false): Boolean {
 	if (team.status != TeamStatus.ACTIVE || team.id in isolated) return false
 	val member = roster.active(actor, team.id)
 	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return false
 	when (rule(team.id, key)) {
-		Rule.DENY, Rule.REVIEW -> return false
-		Rule.ALLOW -> if (member != null) return true
+		Rule.DENY -> return false
+		Rule.REVIEW -> if (!allowReviewed) return false
 		else -> Unit
 	}
 	if (member != null && team.leader.orElse(null) == actor) return true
@@ -154,7 +155,7 @@ internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: Resourc
 		"machine/place", "machine/view", "machine/run", "machine/insert", "machine/extract", "asset/view" ->
 			member.kind == MembershipKind.PRIMARY || team.partTimeCanUseMachines
 
-		"machine/break" -> member.kind == MembershipKind.PART_TIME && team.partTimeCanBreakMachines
+		"machine/break" -> member.kind == MembershipKind.PRIMARY || team.partTimeCanBreakMachines
 
 		else -> false
 	}

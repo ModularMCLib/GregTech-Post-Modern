@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
@@ -113,6 +114,7 @@ internal fun TeamDirectory.organization(actor: UUID, team: TeamRecord, action: S
 						if (player == null) return failure(INVALID_ARGUMENT)
 						participants[key]?.remove(player)
 					} else {
+						if (researchScope[id] == key) return failure(CONFLICT)
 						projects.remove(key)
 						projectNames.remove(key)
 						participants.remove(key)
@@ -122,7 +124,7 @@ internal fun TeamDirectory.organization(actor: UUID, team: TeamRecord, action: S
 				assignments[key]?.teamId == id -> assignments.remove(key)
 
 				positions[key]?.teamId == id -> {
-					if (assignments.values.any { it.positionId.orElse(null) == key }) return failure(CONFLICT)
+					if (assignments.values.any { it.positionId.orElse(null) == key } || researchScope[id] == key) return failure(CONFLICT)
 					positions.remove(key)
 				}
 
@@ -162,22 +164,29 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 		}
 
 		"benefit" -> {
-			val key = ResourceLocation.tryParse(first) ?: return failure(INVALID_ARGUMENT)
+			val key = parsePermissionKey(first) ?: return failure(INVALID_ARGUMENT)
 			benefits["${id.asString()}|$key"] = second?.toBooleanStrictOrNull() ?: return failure(INVALID_ARGUMENT)
 		}
 
 		"revoke" -> when {
-			player == null -> return failure(INVALID_ARGUMENT)
-			grants[player]?.teamId == id -> grants.remove(player)
-			roleBindings[player]?.teamId == id -> roleBindings.remove(player)
-			else -> return failure(INVALID_ARGUMENT)
+			player != null && grants[player]?.teamId == id -> grants.remove(player)
+
+			player != null && roleBindings[player]?.teamId == id -> roleBindings.remove(player)
+
+			else -> {
+				val roleKey = ResourceLocation.tryParse("gtpm:role/${id.value}/$first")?.takeIf { it in roles }
+					?: return failure(INVALID_ARGUMENT)
+				if (roleBindings.values.any { it.teamId == id && it.role == roleKey }) return failure(CONFLICT)
+				roles.remove(roleKey)
+			}
 		}
 
 		"role" -> {
+			if (first.isBlank()) return failure(INVALID_ARGUMENT)
 			val key = ResourceLocation.tryParse("gtpm:role/${id.value}/$first") ?: return failure(INVALID_ARGUMENT)
-			val permissions = second?.split(',')?.map { ResourceLocation.tryParse(it) ?: return failure(INVALID_ARGUMENT) }
+			val permissions = second?.split(',')?.map { parsePermissionKey(it) ?: return failure(INVALID_ARGUMENT) }
 				?: return failure(INVALID_ARGUMENT)
-			if (key in roles) return failure(CONFLICT)
+			if (permissions.isEmpty() || key in roles) return failure(CONFLICT)
 			roles[key] = RoleDefinition(key, permissions, false)
 		}
 
@@ -187,7 +196,7 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 			val expiry = args.getOrElse(3) { "0" }.toLongOrNull() ?: return failure(INVALID_ARGUMENT)
 			if ((expiry != 0L && expiry <= now()) || scope.isBlank()) return failure(INVALID_ARGUMENT)
 			if (action == "grant") {
-				val key = ResourceLocation.tryParse(second) ?: return failure(INVALID_ARGUMENT)
+				val key = parsePermissionKey(second) ?: return failure(INVALID_ARGUMENT)
 				if (roster.active(player, id) == null && (scope == "*" || !key.path.startsWith("machine/"))) return failure(NOT_MEMBER)
 				number("GR", request)
 				grants[request] = TeamGrant(request, id, player, key, expiry, true, scope)
@@ -202,4 +211,12 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 		else -> return failure(UNKNOWN_OPERATION)
 	}
 	changed(actor, team, "access/$action", "$request $input", request)
+}
+
+internal fun parsePermissionKey(raw: String): ResourceLocation? {
+	if (raw.isBlank() || ':' !in raw) return null
+	val key = ResourceLocation.tryParse(raw) ?: return null
+	if (key.path.isEmpty()) return null
+	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return null
+	return key
 }

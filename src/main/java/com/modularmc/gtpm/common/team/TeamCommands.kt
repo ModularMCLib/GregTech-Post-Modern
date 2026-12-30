@@ -55,7 +55,12 @@ object TeamCommands {
 			team.then(
 				literal(choice).then(
 					argument("invitation", uuid()).executes { ctx ->
-						ctx.respond { actor -> answer(actor, getUuid(ctx, "invitation"), choice == "accept") }
+						val expectWithdraw = when (choice) {
+							"withdraw" -> true
+							"decline" -> false
+							else -> null
+						}
+						ctx.respond { actor -> answer(actor, getUuid(ctx, "invitation"), choice == "accept", expectWithdraw) }
 					},
 				),
 			)

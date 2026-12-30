@@ -4,11 +4,18 @@ import com.modularmc.gtpm.GTPM
 
 import net.neoforged.bus.api.SubscribeEvent
 import net.neoforged.fml.common.EventBusSubscriber
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent
 import net.neoforged.neoforge.event.server.ServerStartedEvent
 import net.neoforged.neoforge.event.tick.ServerTickEvent
 
 @EventBusSubscriber(modid = GTPM.MOD_ID)
 object TeamEventListener {
+	@JvmStatic
+	@SubscribeEvent
+	fun commonSetup(event: FMLCommonSetupEvent) {
+		event.enqueueWork(TeamBindings::registerProviders)
+	}
+
 	@JvmStatic
 	@SubscribeEvent
 	fun serverStarted(event: ServerStartedEvent) {

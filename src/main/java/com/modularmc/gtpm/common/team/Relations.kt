@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
@@ -46,7 +47,8 @@ internal fun TeamDirectory.rule(team: TeamId, action: ResourceLocation): Rule {
 internal fun TeamDirectory.shares(team: TeamId, actor: UUID, permission: ResourceLocation, scope: String): Boolean {
 	if (scope.isBlank() || data.shares.isEmpty()) return false
 	return data.allianceMembers.values.any { link ->
-		link.teamId == team && link.active && "${link.alliance}|${team.asString()}|$permission|$scope" in data.shares &&
+		val prefix = "${link.alliance}|${team.asString()}|$permission|"
+		link.teamId == team && link.active && ("$prefix$scope" in data.shares || "$prefix*" in data.shares) &&
 			roster.memberships(actor).any { data.allianceMembers["${link.alliance}|${it.teamId.asString()}"]?.active == true }
 	}
 }
@@ -64,11 +66,10 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 	val first = args[0]
 	val second = args.getOrNull(1)
 	val other = first.uuidOrNull()?.let(TeamId::nativeTeam)
-	val key = ResourceLocation.tryParse(first) ?: return failure(INVALID_ARGUMENT)
-	val memberKey = "$key|${id.asString()}"
+	fun parsedKey(): ResourceLocation? = ResourceLocation.tryParse(first)?.takeIf { it.path.isNotEmpty() }
 	when (action) {
 		"parent" -> {
-			if (other == null || teams[other]?.let { it.status == TeamStatus.ACTIVE && visible(actor, it) } != true || id in ancestry(other)) return failure(CONFLICT)
+			if (other == null || other in isolated || teams[other]?.let { it.status == TeamStatus.ACTIVE && visible(actor, it) } != true || id in ancestry(other)) return failure(CONFLICT)
 			groupLinks.values.removeIf { (val child, val active) -> child == id && !active }
 			val link = GroupLink(UUID.randomUUID(), other, id, false, team.revision + 1)
 			groupLinks[link.id] = link
@@ -76,10 +77,16 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 
 		"attach" -> {
 			val pending = groupLinks.values.singleOrNull { (val active, val parent, val child) -> !active && parent == id && child == other } ?: return failure(INVALID_ARGUMENT)
+			if (pending.child in isolated) return failure(TEAM_NOT_FOUND)
 			if (pending.child in ancestry(id) || teams[pending.child]?.revision != pending.revision ||
 				teams[pending.child]?.status != TeamStatus.ACTIVE
 			) {
 				return failure(STALE_REVISION)
+			}
+			val replaced = groupLinks.values.filter { it.child == pending.child && it.active && it.parent != id }
+			for (old in replaced) {
+				extensionFields.keys.removeIf { it.endsWith("|${DataScope.RELATION}|${old.id}") }
+				teams[old.parent]?.let { changed(actor, it, "group/detach", pending.child.asString()) }
 			}
 			groupLinks.values.removeIf { it.child == pending.child }
 			groupLinks[pending.id] = pending.copy(active = true, revision = pending.revision + 1)
@@ -90,29 +97,37 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 			val link = groupLinks.values.firstOrNull { (val parent, val child) -> (child == id && parent == other) || (parent == id && child == other) }
 				?: return failure(INVALID_ARGUMENT)
 			groupLinks.remove(link.id)
+			extensionFields.keys.removeIf { it.endsWith("|${DataScope.RELATION}|${link.id}") }
 			changed(actor, teams.getValue(other!!), "group/detach", id.asString())
 		}
 
 		"rule" -> {
+			val key = parsedKey() ?: return failure(INVALID_ARGUMENT)
 			val mode = second?.enumOrNull<Rule>() ?: return failure(INVALID_ARGUMENT)
 			val path = "${id.asString()}|$key"
 			if (mode == Rule.INHERIT) rules.remove(path) else rules[path] = mode
 		}
 
 		"alliance" -> {
+			val key = parsedKey() ?: return failure(INVALID_ARGUMENT)
+			val memberKey = "$key|${id.asString()}"
 			if (alliances.putIfAbsent(key, id) != null) return failure(CONFLICT)
 			number("ALN", key)
 			allianceMembers[memberKey] = AllianceMember(key, id, true, 1)
 		}
 
 		"sign" -> {
+			val key = parsedKey() ?: return failure(INVALID_ARGUMENT)
+			val memberKey = "$key|${id.asString()}"
 			if (key !in alliances || allianceMembers[memberKey]?.active == true) return failure(CONFLICT)
 			allianceMembers[memberKey] = AllianceMember(key, id, false, team.revision + 1)
 		}
 
 		"admit" -> {
+			val key = parsedKey() ?: return failure(INVALID_ARGUMENT)
 			if (alliances[key] != id) return failure(ACCESS_DENIED)
 			val target = second?.uuidOrNull()?.let(TeamId::nativeTeam) ?: return failure(INVALID_ARGUMENT)
+			if (target in isolated) return failure(TEAM_NOT_FOUND)
 			val path = "$key|${target.asString()}"
 			val entry = allianceMembers[path] ?: return failure(INVALID_ARGUMENT)
 			val accepting = teams[target] ?: return failure(TEAM_NOT_FOUND)
@@ -122,15 +137,20 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 		}
 
 		"exit" -> {
+			val key = parsedKey() ?: return failure(INVALID_ARGUMENT)
+			val memberKey = "$key|${id.asString()}"
 			if (memberKey !in allianceMembers) return failure(INVALID_ARGUMENT)
 			if (alliances[key] == id) {
-				val successor = allianceMembers.values.firstOrNull { (val alliance, val teamId, val active) -> alliance == key && teamId != id && active }
+				val successor = allianceMembers.values
+					.filter { (val alliance, val teamId, val active) -> alliance == key && teamId != id && active && teamId !in isolated }
+					.minByOrNull { it.teamId.asString() }
 				if (successor == null) {
 					alliances.remove(key)
 					codes.remove("ALN|$key")
 					allianceMembers.values.removeIf { it.alliance == key }
 				} else {
 					alliances[key] = successor.teamId
+					teams[successor.teamId]?.let { changed(actor, it, "alliance/lead", first) }
 				}
 			}
 			allianceMembers.remove(memberKey)
@@ -138,9 +158,11 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 		}
 
 		"share" -> {
+			val key = parsedKey() ?: return failure(INVALID_ARGUMENT)
+			val memberKey = "$key|${id.asString()}"
 			if (allianceMembers[memberKey]?.active != true || args.size != 4 || args[2].isBlank()) return failure(INVALID_ARGUMENT)
-			val permission = ResourceLocation.tryParse(args[1]) ?: return failure(INVALID_ARGUMENT)
-			if (permission.path !in setOf("machine/view", "machine/insert", "machine/extract", "asset/view", "research/read")) return failure(ACCESS_DENIED)
+			val permission = parsePermissionKey(args[1]) ?: return failure(INVALID_ARGUMENT)
+			if (permission.namespace != GTPM.MOD_ID || permission.path !in setOf("machine/view", "machine/insert", "machine/extract", "asset/view", "research/read")) return failure(ACCESS_DENIED)
 			val path = "$memberKey|$permission|${args[2]}"
 			when (args[3]) {
 				"allow" -> shares.add(path)

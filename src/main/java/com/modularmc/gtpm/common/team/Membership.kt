@@ -75,6 +75,7 @@ internal class Roster(private val data: TeamSavedData, isolated: Set<TeamId>) {
 		roleBindings.values.removeIf { (val teamId, val playerId) -> teamId == row.teamId && playerId == row.playerId }
 		assignments.values.removeIf { (val teamId, val playerId) -> teamId == row.teamId && playerId == row.playerId }
 		grants.values.removeIf { (val teamId, val playerId) -> teamId == row.teamId && playerId == row.playerId }
+		extensionFields.keys.removeIf { it.endsWith("|${DataScope.MEMBER}|${row.id}") }
 	}
 }
 
@@ -107,11 +108,13 @@ internal fun TeamDirectory.applyOrInvite(actor: UUID, team: TeamRecord, player: 
 	return changed(actor, team, if (applying) "member/apply" else "member/invite", invite.id.toString(), invite.id)
 }
 
-internal fun TeamDirectory.answer(actor: UUID, id: UUID, accept: Boolean): TeamResult<*> {
+internal fun TeamDirectory.answer(actor: UUID, id: UUID, accept: Boolean, expectWithdraw: Boolean? = null): TeamResult<*> {
 	val row = data.invitations[id] ?: return failure(INVITE_NOT_FOUND)
+	if (row.teamId in isolated) return failure(TEAM_NOT_FOUND)
 	val team = data.teams[row.teamId] ?: return failure(TEAM_NOT_FOUND)
 	val application = row.inviterId == row.playerId
 	val withdraw = actor == row.inviterId && !accept
+	if (expectWithdraw != null && withdraw != expectWithdraw) return failure(INVITE_NOT_FOUND)
 	if (!withdraw && !(if (application) actor != row.playerId && can(actor, team, "members/invite") else actor == row.playerId)) {
 		return failure(INVITE_NOT_FOUND)
 	}
@@ -140,6 +143,9 @@ private fun TeamDirectory.admit(actor: UUID, team: TeamRecord, player: UUID, kin
 	if (kind == MembershipKind.PRIMARY && roster.primary(player) != null) return failure(PRIMARY_ALREADY_ASSIGNED)
 	val member = MembershipRecord.active(player, team.id, kind, now())
 	roster.add(member)
+	val memberKey = team.memberKey(player)
+	data.exclusions.remove(memberKey)
+	data.exclusions.remove("$memberKey|kicked")
 	data.invitations.replaceAll { _, it ->
 		if (it.teamId == team.id && it.playerId == player && it.status == InvitationStatus.PENDING) it.withStatus(InvitationStatus.REVOKED) else it
 	}
@@ -151,11 +157,11 @@ internal fun TeamDirectory.leave(actor: UUID, team: TeamRecord, player: UUID, ba
 	if (team.leader.orElse(null) == player) return failure(LEADER_CANNOT_LEAVE)
 	val member = roster.relation(player, team.id)
 	if (member == null && !ban) return failure(NOT_MEMBER)
-	if (actor != team.leader.orElse(null) && player != actor && (can(player, team, "members/remove") || can(player, team, "approval/review"))) return failure(ACCESS_DENIED)
+	if (actor != team.leader.orElse(null) && player != actor && (can(player, team, "members/remove") || canReview(player, team))) return failure(ACCESS_DENIED)
 	if (member != null) roster.end(member)
 	val key = team.memberKey(player)
 	if (ban) data.bans.add(key)
-	data.exclusions.add(key)
+	data.exclusions.add(if (actor != player) "$key|kicked" else key)
 	return changed(actor, team, if (ban) "member/ban" else "member/leave", player.toString())
 }
 
