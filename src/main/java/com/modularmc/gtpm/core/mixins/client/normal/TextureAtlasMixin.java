@@ -29,7 +29,8 @@ public abstract class TextureAtlasMixin {
             NormalAtlas.stitched(atlas.width(), atlas.height(), atlas.mipLevel());
     }
 
-    @Inject(method = "cycleAnimationFrames", at = @At("TAIL"))
+    // Sodium 会在每个漫反射动画的 tick 结束时清除激活位，此处提前读取同一刻的可见性。
+    @Inject(method = "cycleAnimationFrames", at = @At("HEAD"))
     private void gtpm$animateNormals(CallbackInfo ci) {
         if (location.equals(InventoryMenu.BLOCK_ATLAS)) NormalAtlas.cycle();
     }

@@ -21,17 +21,11 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-import com.google.gson.JsonParseException;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.TextureUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.util.Arrays;
-
-import static org.lwjgl.opengl.GL13C.*;
 
 /** 渲染线程独占纹理与动画。区段编译线程只读取分流开关，不持有图集或旧精灵。 */
 @NullMarked
@@ -49,66 +43,40 @@ public final class NormalAtlas {
     private static long ticks;
     private static boolean supplyIris;
 
-    private final int texture;
-    private final ObjectArrayList<NormalSprite> animations = new ObjectArrayList<>();
+    private record Animation(TextureAtlasSprite sprite, NormalSprite normal) {}
+
+    private final NormalTexture texture;
+    private final ObjectArrayList<Animation> animations = new ObjectArrayList<>();
+    private final ObjectArrayList<NormalSprite> changes = new ObjectArrayList<>();
 
     private NormalAtlas(TextureAtlas blocks) {
-        texture = TextureUtil.generateTextureId();
+        texture = new NormalTexture(width, height, levels);
         try {
-            upload(() -> {
-                TextureUtil.prepareImage(texture, levels, width, height);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-                        levels > 0 ? GL_NEAREST_MIPMAP_LINEAR : GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-                // 分行初始化，避免为大型整合包再分配一张完整的 CPU 图集。
-                int[] flat = new int[width * Math.min(64, height)];
-                Arrays.fill(flat, NormalMap.FLAT);
-                for (int level = 0; level <= levels; level++) {
-                    int h = height >> level;
-                    for (int y = 0; y < h; y += 64) {
-                        glTexSubImage2D(GL_TEXTURE_2D, level, 0, y, width >> level, Math.min(64, h - y),
-                                GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, flat);
+            var resources = Minecraft.getInstance().getResourceManager();
+            for (var sprite : blocks.getTextures().values()) {
+                var id = sprite.contents().name();
+                if (!BlockNormals.accepts(id)) continue;
+                try {
+                    var normal = NormalSprite.load(sprite, resources);
+                    if (normal.animated()) {
+                        animations.add(new Animation(sprite, normal));
+                        if (!visible(sprite)) continue;
                     }
+                    if (normal.select(ticks)) changes.add(normal);
+                } catch (IOException | RuntimeException error) {
+                    GTPM.LOGGER.warn("Using flat normals for invalid block texture {}", id, error);
                 }
-                var resources = Minecraft.getInstance().getResourceManager();
-                for (var sprite : blocks.getTextures().values()) {
-                    var id = sprite.contents().name();
-                    if (!BlockNormals.accepts(id)) continue;
-                    try {
-                        var normal = NormalSprite.load(sprite, resources, levels);
-                        if (normal.upload(ticks)) animations.add(normal);
-                    } catch (IOException | IllegalArgumentException | JsonParseException | ArithmeticException error) {
-                        GTPM.LOGGER.warn("Using flat normals for invalid block texture {}", id, error);
-                    }
-                }
-            });
+                if (changes.size() >= 64) texture.write(changes);
+            }
+            texture.write(changes);
         } catch (RuntimeException | Error failure) {
-            TextureUtil.releaseTextureId(texture);
+            texture.close();
             throw failure;
         }
     }
 
-    private void upload(Runnable write) {
-        int unit = GlStateManager._getActiveTexture() - GL_TEXTURE0;
-        int bound = Math.max(0, GlStateManager.TEXTURES[unit].binding);
-        int row = glGetInteger(GL_UNPACK_ROW_LENGTH);
-        int x = glGetInteger(GL_UNPACK_SKIP_PIXELS);
-        int y = glGetInteger(GL_UNPACK_SKIP_ROWS);
-        int alignment = glGetInteger(GL_UNPACK_ALIGNMENT);
-        try {
-            GlStateManager._bindTexture(texture);
-            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
-            glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-            write.run();
-        } finally {
-            glPixelStorei(GL_UNPACK_ROW_LENGTH, row);
-            glPixelStorei(GL_UNPACK_SKIP_PIXELS, x);
-            glPixelStorei(GL_UNPACK_SKIP_ROWS, y);
-            glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
-            GlStateManager._bindTexture(bound);
-        }
+    private static boolean visible(TextureAtlasSprite sprite) {
+        return !GTPM.MODS.SODIUM.isLoaded() || GTSodiumCompat.animationVisible(sprite);
     }
 
     public static boolean contains(TextureAtlasSprite sprite) {
@@ -138,7 +106,7 @@ public final class NormalAtlas {
 
     public static int texture() {
         var atlas = current;
-        return atlas == null ? 0 : atlas.texture;
+        return atlas == null ? 0 : atlas.texture.id();
     }
 
     public static void stitched(int atlasWidth, int atlasHeight, int mipLevel) {
@@ -156,11 +124,12 @@ public final class NormalAtlas {
     public static void cycle() {
         ticks++;
         var atlas = current;
-        if (atlas != null && !atlas.animations.isEmpty()) {
-            atlas.upload(() -> {
-                for (var sprite : atlas.animations) sprite.tick();
-            });
+        if (atlas == null) return;
+        for (int i = 0; i < atlas.animations.size(); i++) {
+            var animation = atlas.animations.get(i);
+            if (visible(animation.sprite) && animation.normal.select(ticks)) atlas.changes.add(animation.normal);
         }
+        atlas.texture.write(atlas.changes);
     }
 
     private static boolean provideNormals() {
@@ -236,7 +205,8 @@ public final class NormalAtlas {
         current = null;
         if (atlas != null) {
             atlas.animations.clear();
-            TextureUtil.releaseTextureId(atlas.texture);
+            atlas.changes.clear();
+            atlas.texture.close();
         }
     }
 }

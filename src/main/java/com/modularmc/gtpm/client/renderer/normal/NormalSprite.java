@@ -10,29 +10,30 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
 
 import java.io.IOException;
+import java.nio.IntBuffer;
 
 import static org.lwjgl.opengl.GL12C.*;
 
-/** 静态精灵上传即释放，动画精灵保留各帧的线性 mip 数据，时钟跟随方块图集。 */
+/** 只保留原尺寸法线像素。动画按图集时钟直接定位，跳过不可见期间的中间帧。 */
 @NullMarked
 public final class NormalSprite {
 
-    private record Frame(int index, int duration) {}
+    private record Frame(int offset, long end) {}
 
     private final int x;
     private final int y;
     private final int width;
     private final int height;
-    private final int[][][] frames;
+    private final int stride;
+    private final int[] pixels;
     private final ObjectArrayList<Frame> sequence = new ObjectArrayList<>();
     private final boolean interpolate;
-    private final int[] blended;
     private long duration;
-    private int cursor;
-    private long elapsed;
+    private int offset = -1;
+    private int next;
+    private int mix;
 
-    public static NormalSprite load(TextureAtlasSprite sprite, ResourceManager resources,
-                                    int levels) throws IOException {
+    public static NormalSprite load(TextureAtlasSprite sprite, ResourceManager resources) throws IOException {
         var contents = sprite.contents();
         var id = contents.name();
         var manual = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
@@ -66,7 +67,7 @@ public final class NormalSprite {
         } else {
             pixels = BlockNormals.generate(id.getPath(), base, size.width(), size.height());
         }
-        return new NormalSprite(sprite, pixels, w, h, levels, animation);
+        return new NormalSprite(sprite, pixels, w, h, animation);
     }
 
     private static int[] resize(NativeImage image, int width, int height) {
@@ -81,108 +82,103 @@ public final class NormalSprite {
         return result;
     }
 
-    private NormalSprite(TextureAtlasSprite sprite, int[] pixels, int w, int h, int levels,
-                         AnimationMetadataSection animation) {
+    private NormalSprite(TextureAtlasSprite sprite, int[] pixels, int w, int h, AnimationMetadataSection animation) {
         x = sprite.getX();
         y = sprite.getY();
         width = sprite.contents().width();
         height = sprite.contents().height();
-        // 单帧图不需要复制整幅像素，也不必构造逐帧索引。
+        stride = w;
+        this.pixels = pixels;
         if (w == width && h == height) {
-            frames = new int[][][] { mipmaps(pixels, levels) };
             interpolate = false;
-            blended = new int[0];
             return;
         }
         int columns = w / width;
-        frames = new int[columns * (h / height)][][];
-        for (int i = 0; i < frames.length; i++) {
-            int[] frame = new int[width * height];
-            int origin = i / columns * height * w + i % columns * width;
-            for (int row = 0; row < height; row++) {
-                System.arraycopy(pixels, origin + row * w, frame, row * width, width);
-            }
-            frames[i] = mipmaps(frame, levels);
-        }
+        int count = columns * (h / height);
         animation.forEachFrame((index, time) -> {
-            if (index >= 0 && index < frames.length && time > 0) sequence.add(new Frame(index, time));
+            if (index >= 0 && index < count && time > 0) addFrame(index, time, columns);
         });
         if (sequence.isEmpty()) {
-            for (int i = 0; i < frames.length; i++) sequence.add(new Frame(i, animation.getDefaultFrameTime()));
+            for (int i = 0; i < count; i++) addFrame(i, animation.getDefaultFrameTime(), columns);
         }
-        for (var frame : sequence) duration += frame.duration;
-        interpolate = animation.isInterpolatedFrames() && sequence.size() > 1;
-        blended = interpolate ? new int[width * height] : new int[0];
+        interpolate = animation.isInterpolatedFrames() && animated();
     }
 
-    /** 法线和高度是线性数据，不能沿用漫反射的伽马校正与透明度剔除。 */
-    private int[][] mipmaps(int[] frame, int levels) {
-        int[][] result = new int[levels + 1][];
-        result[0] = frame;
-        for (int level = 1; level <= levels; level++) {
-            int w = width >> level, h = height >> level;
-            int[] previous = result[level - 1];
-            int[] next = new int[w * h];
-            int stride = width >> (level - 1);
-            for (int row = 0; row < h; row++) {
-                for (int col = 0; col < w; col++) {
-                    int p = 2 * (row * stride + col);
-                    next[row * w + col] = average(average(previous[p], previous[p + 1]),
-                            average(previous[p + stride], previous[p + stride + 1]));
+    private void addFrame(int index, int time, int columns) {
+        duration += time;
+        sequence.add(new Frame(index / columns * height * stride + index % columns * width, duration));
+    }
+
+    public int pixelCount() {
+        return width * height;
+    }
+
+    public boolean animated() {
+        return sequence.size() > 1;
+    }
+
+    /** 只在当前帧或插值权重实际变化时请求上传。单帧动画也可能指定非零起始帧。 */
+    public boolean select(long ticks) {
+        if (sequence.isEmpty()) {
+            offset = 0;
+            return true;
+        }
+        long time = ticks % duration;
+        int low = 0, high = sequence.size() - 1;
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (time < sequence.get(mid).end) high = mid;
+            else low = mid + 1;
+        }
+        var frame = sequence.get(low);
+        long start = low == 0 ? 0 : sequence.get(low - 1).end;
+        int weight = interpolate ? (int) (256 * (time - start) / (frame.end - start)) : 0;
+        int following = weight == 0 ? frame.offset : sequence.get((low + 1) % sequence.size()).offset;
+        if (offset == frame.offset && next == following && mix == weight) return false;
+        offset = frame.offset;
+        next = following;
+        mix = weight;
+        return true;
+    }
+
+    /** 缓冲区从零开始，容量至少为单帧像素数。每级上传完成后覆盖前一级，无需保存整套 mip。 */
+    public void write(IntBuffer buffer, int levels) {
+        if (mix == 0 && stride == width) {
+            buffer.put(0, pixels, offset, pixelCount());
+        } else {
+            for (int row = 0; row < height; row++) {
+                int pos = row * stride;
+                if (mix == 0) {
+                    buffer.put(row * width, pixels, offset + pos, width);
+                    continue;
+                }
+                for (int col = 0; col < width; col++) {
+                    int a = pixels[offset + pos + col], b = pixels[next + pos + col];
+                    buffer.put(row * width + col, blend(a, b, mix) | blend(a >>> 8, b >>> 8, mix) << 8);
                 }
             }
-            result[level] = next;
         }
-        return result;
+        for (int level = 0; level <= levels; level++) {
+            int w = width >> level, h = height >> level;
+            if (level > 0) downsample(buffer, w, h, width >> (level - 1));
+            glTexSubImage2D(GL_TEXTURE_2D, level, x >> level, y >> level, w, h,
+                    GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
+        }
+    }
+
+    private static void downsample(IntBuffer buffer, int width, int height, int stride) {
+        for (int row = 0; row < height; row++) {
+            for (int col = 0; col < width; col++) {
+                int p = 2 * (row * stride + col);
+                int top = average(buffer.get(p), buffer.get(p + 1));
+                int bottom = average(buffer.get(p + stride), buffer.get(p + stride + 1));
+                buffer.put(row * width + col, average(top, bottom));
+            }
+        }
     }
 
     private static int average(int a, int b) {
         return (a & b) + (((a ^ b) & 0xfefefefe) >>> 1);
-    }
-
-    /** 重建图集时按已流逝的动画刻定位，避免切换光影后动画从头播放。 */
-    public boolean upload(long ticks) {
-        if (frames.length == 1) {
-            write(frames[0], 0);
-            return false;
-        }
-        elapsed = ticks % duration;
-        while (elapsed >= sequence.get(cursor).duration) advance();
-        write();
-        return sequence.size() > 1;
-    }
-
-    public void tick() {
-        if (++elapsed >= sequence.get(cursor).duration) advance();
-        else if (!interpolate) return;
-        write();
-    }
-
-    private void advance() {
-        elapsed -= sequence.get(cursor).duration;
-        cursor = (cursor + 1) % sequence.size();
-    }
-
-    private void write() {
-        var current = sequence.get(cursor);
-        int mix = interpolate ? (int) (256L * elapsed / current.duration) : 0;
-        write(frames[current.index], mix);
-    }
-
-    private void write(int[][] data, int mix) {
-        for (int level = 0; level < data.length; level++) {
-            int[] pixels = data[level];
-            if (mix > 0) {
-                int[] next = frames[sequence.get((cursor + 1) % sequence.size()).index][level];
-                for (int i = 0; i < pixels.length; i++) {
-                    int a = pixels[i], b = next[i];
-                    blended[i] = blend(a, b, mix) | blend(a >>> 8, b >>> 8, mix) << 8;
-                }
-                pixels = blended;
-            }
-            glTexSubImage2D(GL_TEXTURE_2D, level, x >> level, y >> level, width >> level, height >> level,
-                    GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
-        }
     }
 
     private static int blend(int a, int b, int mix) {
