@@ -430,9 +430,8 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
                         list.add(Component.translatable("behavior.portable_scanner.energy_container_in",
                                 Component.translatable(NumberUtils.formatGrouped(energyContainer.getInputVoltage()))
                                         .withStyle(ChatFormatting.RED),
-                                Component.translatable(
-                                        GTValues.VN[GTUtil.getTierByVoltage(energyContainer.getInputVoltage())])
-                                        .withStyle(ChatFormatting.RED),
+                                Component.literal(
+                                        GTValues.VNF[GTUtil.getFloorTierByVoltage(energyContainer.getInputVoltage())]),
                                 Component.translatable(NumberUtils.formatGrouped(energyContainer.getInputAmperage()))
                                         .withStyle(ChatFormatting.RED)));
                     }
@@ -441,9 +440,8 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
                         list.add(Component.translatable("behavior.portable_scanner.energy_container_out",
                                 Component.translatable(NumberUtils.formatGrouped(energyContainer.getOutputVoltage()))
                                         .withStyle(ChatFormatting.RED),
-                                Component.translatable(
-                                        GTValues.VN[GTUtil.getTierByVoltage(energyContainer.getOutputVoltage())])
-                                        .withStyle(ChatFormatting.RED),
+                                Component.literal(
+                                        GTValues.VNF[GTUtil.getFloorTierByVoltage(energyContainer.getOutputVoltage())]),
                                 Component.translatable(
                                         NumberUtils.formatGrouped(energyContainer.getOutputAmperage()))
                                         .withStyle(ChatFormatting.RED)));

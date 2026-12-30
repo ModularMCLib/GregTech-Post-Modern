@@ -21,6 +21,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.data.GTDataComponents;
+import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMachine;
 import com.modularmc.gtpm.utils.ResearchManager;
@@ -96,6 +97,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
 
     @Override
     public UIElement createUIWidget(FancyMachineUIWidget widget) {
+        if (isCreative) return CreativeMachinePage.dataAccess(getComponentIcon());
         int rowSize = (int) Math.sqrt(getInventorySize());
         int pageSize = rowSize * 18;
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, pageSize, pageSize);
@@ -210,11 +212,11 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
 
     @Override
     public int getPageWidth() {
-        return (int) Math.sqrt(getInventorySize()) * 18;
+        return isCreative ? CreativeMachinePage.LONG_WIDTH : (int) Math.sqrt(getInventorySize()) * 18;
     }
 
     @Override
     public int getPageHeight() {
-        return getPageWidth();
+        return isCreative ? CreativeMachinePage.DATA_ACCESS_HEIGHT : getPageWidth();
     }
 }

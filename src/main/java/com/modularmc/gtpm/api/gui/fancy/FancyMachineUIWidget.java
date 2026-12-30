@@ -118,7 +118,8 @@ public class FancyMachineUIWidget extends UIElement {
         }
 
         this.titleBar = new TitleBarWidget(width, event -> navigateBack(), event -> openPageSwitcher());
-        this.sideTabsElement = new TabsWidget(this::navigate, inventory.player, holder, -20, 0, 24, height, true);
+        this.sideTabsElement = new TabsWidget(this::navigate, inventory.player, holder,
+                -TabsWidget.OVERHANG, 0, TabsWidget.TAB_SIZE, height, true);
         this.tooltipsPanel = new TooltipsPanel(width + 2, 2);
         this.pageSwitcher = new PageSwitcher(this::switchPage);
         addChildren(titleBar, sideTabsElement, tooltipsPanel);
@@ -304,7 +305,7 @@ public class FancyMachineUIWidget extends UIElement {
         // The machine screen owns root positioning; page rebuilds only update the shell dimensions.
         getLayout().width(contentWidth).height(rootHeight);
         UITemplate.setBounds(pageContainer, 0, 0, contentWidth, contentHeight);
-        UITemplate.setBounds(sideTabsElement, -20, 0, 24, contentHeight);
+        UITemplate.setBounds(sideTabsElement, -TabsWidget.OVERHANG, 0, TabsWidget.TAB_SIZE, contentHeight);
         tooltipsPanel.moveTo(contentWidth + 2, 2);
         titleBar.resize(contentWidth);
 

@@ -2,48 +2,42 @@ package com.modularmc.gtpm.common.machine.storage;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.computation.ComputationProducer;
-import com.modularmc.gtpm.api.gui.GuiTextures;
-import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.element.GTButtonElement;
-import com.modularmc.gtpm.api.gui.element.GTLabelElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
-import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
+import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
-import com.modularmc.gtpm.api.machine.feature.IUIMachine;
+import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
 import com.modularmc.gtpm.api.machine.trait.DirectComputationPortTrait;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
+import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.Variant;
 
-import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
-import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
-
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Player;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
-@Trans(key = "gtpm.creative.computation.average",
-       source = "Average Requested CWUt",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均CWU/t请求"))
+@TransPrefix(valuePrefix = "gtpm.creative.computation")
 public class CreativeComputationProviderMachine extends MetaMachine
-                                                implements IUIMachine,
+                                                implements IFancyUIMachine,
                                                 ComputationProducer {
 
+    @Variant(id = "limit",
+             source = "Output Limit (CWU/t)",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "算力上限（CWU/t）"))
     @SaveField
     @SyncBoth
     private long maxCWUt;
+    @Variant(id = "average",
+             source = "Average Demand",
+             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均算力需求"))
     @SyncToClient
     private long lastRequestedCWUt;
     private long averageCWUt;
@@ -116,84 +110,24 @@ public class CreativeComputationProviderMachine extends MetaMachine
     }
 
     @Override
-    public UI createUI(Player player, MachineUIHolder holder) {
-        UIElement root = new UIElement();
-        UITemplate.setBounds(root, 0, 0, 140, 95);
-        root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-        root.addChild(createLabel(7, 7, 126, 10, Component.literal("CWUt")));
-        root.addChild(createMaxCWUtField());
-        root.addChild(createLabel(7, 42, 126, 10,
-                Component.translatable("gtpm.creative.computation.average")));
-        root.addChild(createLastRequestedCWUtLabel());
-        root.addChild(createActivityButton());
-        return UI.of(root);
+    public UIElement createUIWidget(FancyMachineUIWidget shell) {
+        return CreativeMachinePage.computation(this::isActive, value -> active = value,
+                () -> maxCWUt, this::setMaxCWUt, () -> lastRequestedCWUt);
     }
 
-    private GTLabelElement createLabel(int x, int y, int width, int height, Component text) {
-        GTLabelElement label = new GTLabelElement(x, y, width, height, text);
-        label.textStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
-                .textAlignVertical(Vertical.CENTER));
-        return label;
+    @Override
+    public int getPageWidth() {
+        return CreativeMachinePage.LONG_WIDTH;
     }
 
-    private GTTextFieldElement createMaxCWUtField() {
-        GTTextFieldElement field = new GTTextFieldElement(9, 20, 122, 16) {
-
-            @Override
-            public void screenTick() {
-                if (!isFocused()) {
-                    setText(Long.toString(maxCWUt), false);
-                }
-                super.screenTick();
-            }
-        };
-        field.setNumbersOnlyLong(0, Long.MAX_VALUE);
-        field.setText(Long.toString(maxCWUt), false);
-        field.textFieldStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false));
-        field.setTextResponder(value -> {
-            if (!value.isEmpty()) setMaxCWUt(Long.parseLong(value));
-        });
-        return field;
+    @Override
+    public int getPageHeight() {
+        return CreativeMachinePage.COMPUTATION_HEIGHT;
     }
 
-    private GTLabelElement createLastRequestedCWUtLabel() {
-        GTLabelElement label = new GTLabelElement(7, 54, 126, 10) {
-
-            @Override
-            public void screenTick() {
-                setValue(Component.literal(Long.toString(lastRequestedCWUt)));
-                super.screenTick();
-            }
-        };
-        label.setValue(Component.literal(Long.toString(lastRequestedCWUt)));
-        label.textStyle(style -> style
-                .textColor(0x404040)
-                .textShadow(false)
-                .textAlignHorizontal(Horizontal.LEFT)
-                .textAlignVertical(Vertical.CENTER));
-        return label;
-    }
-
-    private GTButtonElement createActivityButton() {
-        return new GTButtonElement(9, 66, 122, 20, createActivityButtonTexture(),
-                event -> active = !active) {
-
-            @Override
-            public void screenTick() {
-                setButtonTexture(createActivityButtonTexture());
-                super.screenTick();
-            }
-        };
-    }
-
-    private IGuiTexture createActivityButtonTexture() {
-        return GuiTextures.group(GuiTextures.BUTTON,
-                GuiTextures.text(active ? "gtpm.creative.activity.on" : "gtpm.creative.activity.off"));
+    @Override
+    public boolean hasPlayerInventory() {
+        return false;
     }
 
     private void setLastRequestedCWUt(long lastRequestedCWUt) {
