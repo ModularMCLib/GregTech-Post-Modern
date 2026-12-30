@@ -82,12 +82,6 @@ class MultiblockOptions : GTScrollerViewElement() {
 			bar.layout.width(SCROLL.toFloat()).marginLeft(SCROLL_GAP.toFloat()).flexShrink(0f).gapRow(0f)
 			bar.headButton { it.setDisplay(false) }
 			bar.tailButton { it.setDisplay(false) }
-			bar.scrollContainer { it.style.backgroundTexture(GuiTextures.SLIDER_BACKGROUND) }
-			bar.scrollBar { thumb ->
-				thumb.buttonStyle {
-					it.baseTexture(GuiTextures.BUTTON).hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)
-				}
-			}
 		}
 	}
 

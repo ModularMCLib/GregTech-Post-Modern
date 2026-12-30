@@ -285,30 +285,9 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		)
 		materialViewport.horizontalScroller(
 			Consumer { scroller: Scroller ->
-				scroller.layout.height(4f).gapColumn(0f)
+				scroller.layout.height(4f).marginTop(0f).flexShrink(0f).gapColumn(0f)
 				scroller.headButton(Consumer { button: Button -> button.setDisplay(false) })
 				scroller.tailButton(Consumer { button: Button -> button.setDisplay(false) })
-				scroller.scrollContainer(
-					Consumer { track: UIElement ->
-						track.style(
-							Consumer { style: BasicStyle ->
-								style.backgroundTexture(
-									GuiTextures.SLIDER_BACKGROUND,
-								)
-							},
-						)
-					},
-				)
-				scroller.scrollBar(
-					Consumer { thumb: Button ->
-						thumb.buttonStyle(
-							Consumer { style: Button.ButtonStyle ->
-								style.baseTexture(GuiTextures.BUTTON)
-									.hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)
-							},
-						)
-					},
-				)
 			},
 		)
 		materialViewport.viewPort.addEventListener(
