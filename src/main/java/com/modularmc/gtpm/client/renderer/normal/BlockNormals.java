@@ -40,11 +40,11 @@ public final class BlockNormals {
         var options = GTPMConfigHolder.INSTANCE.client.normals;
         if (!file.startsWith("textures/block/") || !options.enableNormals || !options.provideToIris)
             return Optional.empty();
-        var sprite = id.withPath(file.substring("textures/".length(), file.length() - "_n.png".length()));
-        if (!accepts(sprite)) return Optional.empty();
-        var diffuse = id.withPath("textures/" + sprite.getPath() + ".png");
+        String path = file.substring("textures/".length(), file.length() - "_n.png".length());
+        if (!NormalMap.accepts(id.getNamespace(), path, ADDONS)) return Optional.empty();
+        var diffuse = id.withPath("textures/" + path + ".png");
         return resources.getResource(diffuse)
-                .map(base -> new Resource(base.source(), () -> encode(base, sprite.getPath()), base::metadata));
+                .map(base -> new Resource(base.source(), () -> encode(base, path), base::metadata));
     }
 
     private static ByteArrayInputStream encode(Resource base, String path) throws IOException {

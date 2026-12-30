@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
+import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -71,7 +73,7 @@ public final class NormalAtlas {
                     try {
                         var normal = NormalSprite.load(sprite, resources, levels);
                         if (normal != null && normal.upload(ticks)) animations.add(normal);
-                    } catch (IOException | IllegalArgumentException error) {
+                    } catch (IOException | IllegalArgumentException | JsonParseException | ArithmeticException error) {
                         GTPM.LOGGER.warn("Using flat normals for invalid block texture {}", id, error);
                     }
                 }
@@ -149,8 +151,9 @@ public final class NormalAtlas {
         var options = GTPMConfigHolder.INSTANCE.client.normals;
         boolean shaders = shaderPackActive();
         boolean enabled = !shaders && options.enableNormals && options.normalStrength > 0;
-        if (enabled != (current != null)) {
-            if (enabled) current = new NormalAtlas(client.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
+        boolean wasEnabled = current != null;
+        if (enabled != wasEnabled) {
+            if (enabled) current = new NormalAtlas(client.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS));
             else release();
             // Sodium 在替换整个渲染器时会丢弃同刻的区段更新。只让已就绪区段重新选择目标层。
             if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);

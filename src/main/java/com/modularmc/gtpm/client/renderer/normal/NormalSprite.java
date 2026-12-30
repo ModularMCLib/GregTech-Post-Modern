@@ -28,9 +28,9 @@ public final class NormalSprite {
     private final ObjectArrayList<Frame> sequence = new ObjectArrayList<>();
     private final boolean interpolate;
     private final int[] blended;
-    private int duration;
+    private long duration;
     private int cursor;
-    private int elapsed;
+    private long elapsed;
 
     public static @Nullable NormalSprite load(TextureAtlasSprite sprite, ResourceManager resources,
                                               int levels) throws IOException {
@@ -50,9 +50,14 @@ public final class NormalSprite {
                 if (metadata.isPresent()) {
                     animation = metadata.get();
                     var frame = animation.calculateFrameSize(image.getWidth(), image.getHeight());
-                    w = size.width() * (image.getWidth() / frame.width());
-                    h = size.height() * (image.getHeight() / frame.height());
-                } else if ((long) image.getWidth() * size.height() == (long) image.getHeight() * size.width()) {
+                    if (frame.width() <= 0 || frame.height() <= 0 || image.getWidth() % frame.width() != 0 ||
+                            image.getHeight() % frame.height() != 0) {
+                        throw new IOException("Invalid normal animation frame size for " + id);
+                    }
+                    w = Math.multiplyExact(size.width(), image.getWidth() / frame.width());
+                    h = Math.multiplyExact(size.height(), image.getHeight() / frame.height());
+                } else if ((long) image.getWidth() * h != (long) image.getHeight() * w) {
+                    // 没有独立动画描述时，等比例图沿用漫反射时序，单帧手工图固定显示。
                     w = size.width();
                     h = size.height();
                     animation = AnimationMetadataSection.EMPTY;
@@ -84,6 +89,13 @@ public final class NormalSprite {
         y = sprite.getY();
         width = sprite.contents().width();
         height = sprite.contents().height();
+        // 单帧图不需要复制整幅像素，也不必构造逐帧索引。
+        if (w == width && h == height) {
+            frames = new int[][][] { mipmaps(pixels, levels) };
+            interpolate = false;
+            blended = new int[0];
+            return;
+        }
         int columns = w / width;
         frames = new int[columns * (h / height)][][];
         for (int i = 0; i < frames.length; i++) {
@@ -132,7 +144,11 @@ public final class NormalSprite {
 
     /** 重建图集时按已流逝的动画刻定位，避免切换光影后动画从头播放。 */
     public boolean upload(long ticks) {
-        elapsed = (int) (ticks % duration);
+        if (frames.length == 1) {
+            write(frames[0], 0);
+            return false;
+        }
+        elapsed = ticks % duration;
         while (elapsed >= sequence.get(cursor).duration) advance();
         write();
         return sequence.size() > 1;
@@ -151,8 +167,11 @@ public final class NormalSprite {
 
     private void write() {
         var current = sequence.get(cursor);
-        int[][] data = frames[current.index];
         int mix = interpolate ? (int) (256L * elapsed / current.duration) : 0;
+        write(frames[current.index], mix);
+    }
+
+    private void write(int[][] data, int mix) {
         for (int level = 0; level < data.length; level++) {
             int[] pixels = data[level];
             if (mix > 0) {
