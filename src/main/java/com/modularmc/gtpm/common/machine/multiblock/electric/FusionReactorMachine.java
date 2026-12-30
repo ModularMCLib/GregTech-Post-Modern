@@ -22,7 +22,6 @@ import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI.RecipeUISize;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.client.bloom.BloomRenderTicket;
 import com.modularmc.gtpm.client.renderer.machine.FusionRingClientState;
 import com.modularmc.gtpm.common.block.FusionCasingBlock;
 import com.modularmc.gtpm.utils.FormattingUtil;
@@ -49,7 +48,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
-import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -104,9 +102,6 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     @Getter
     @SyncToClient
     private int color = 0xFFFFFFFF;
-    @Getter
-    @Setter
-    protected BloomRenderTicket registeredBloomTicket = BloomRenderTicket.INVALID;
 
     @OnlyIn(Dist.CLIENT)
     private @Nullable FusionRingClientState ringState;

@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.config;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.client.bloom.BloomType;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.Trans;
@@ -1165,57 +1164,6 @@ public class GTPMConfigHolder {
 
         @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class BloomOptions {
-
-            @Configurable
-            @Configurable.Comment({ "Bloom Algorithm",
-                    "Requires reloading all chunks ",
-                    "UNITY - Unity-like Bloom (rescale)",
-                    "UNREAL - Unreal-like Bloom (gaussian blur)",
-                    "DISABLED - No bloom",
-                    "Default: UNREAL" })
-            // @Configurable.Validator(BloomEventListeners.BloomTypeUpdateCallback.class) // for Configuration 4.x
-            @Trans(source = "type",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光算法"))
-            public BloomType type = BloomType.UNREAL;
-
-            @Configurable
-            @Configurable.Comment({
-                    "The brightness after bloom should not exceed this value. It can be used to limit the brightness of highlights (e.g., daytime)",
-                    "This value should be greater than minBrightness.",
-                    "OUTPUT = BACKGROUND + BLOOM * strength * (base + min + (1 - BACKGROUND_BRIGHTNESS) * ({max} - min)))",
-                    "Default: 0.5" })
-            @Configurable.DecimalRange(min = 0)
-            @Trans(source = "maxBrightness",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光最高亮度"))
-            public float maxBrightness = 0.5f;
-
-            @Configurable
-            @Configurable.Comment({
-                    "The brightness after bloom should not smaller than this value. It can be used to limit the brightness of dusky parts (e.g., night/caves)",
-                    "This value should be lower than maxBrightness.",
-                    "OUTPUT = BACKGROUND + BLOOM * strength * (base + {min} + (1 - BACKGROUND_BRIGHTNESS) * (max - {min})))",
-                    "Default: 0.2" })
-            @Configurable.DecimalRange(min = 0)
-            @Trans(source = "minBrightness",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光最低亮度"))
-            public float minBrightness = 0.2f;
-
-            @Configurable
-            @Configurable.Comment({ "The base brightness of the bloom.", "It is similar to strength",
-                    "This value should be lower than maxBrightness.",
-                    "OUTPUT = BACKGROUND + BLOOM * strength * ({base} + min + (1 - BACKGROUND_BRIGHTNESS) * (max - min)))",
-                    "Default: 0.1" })
-            @Configurable.DecimalRange(min = 0)
-            @Trans(source = "baseBrightness",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光基础亮度"))
-            public float baseBrightness = 0.1f;
-
-            @Configurable
-            @Configurable.Comment({ "Blur Step (bloom range)", "Default: 1" })
-            @Configurable.DecimalRange(min = 0)
-            @Trans(source = "step",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模糊步长"))
-            public float step = 1.0f;
 
             @Configurable
             @Configurable.Comment("Select visible highlights, tagged emissive geometry, both, or disable bloom.")

@@ -1,7 +1,7 @@
 package com.modularmc.gtpm.client.renderer.machine.impl;
 
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
-import com.modularmc.gtpm.client.bloom.*;
+import com.modularmc.gtpm.client.bloom.BloomFrame;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.lod.LodSelector;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
@@ -10,22 +10,16 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.FusionReactorMachin
 
 import com.modularmc.mmclutils.client.render.geometry.MeshPrimitives;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
-import lombok.RequiredArgsConstructor;
 import org.joml.Matrix4f;
 
 import static net.minecraft.util.FastColor.ARGB32.blue;
@@ -60,22 +54,6 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
     @Override
     public void render(FusionReactorMachine machine, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int packedLight, int packedOverlay) {
-        if (machine.getRegisteredBloomTicket().isValid() && !machine.isFormed()) {
-            machine.getRegisteredBloomTicket().invalidate();
-        }
-        if (!machine.getRegisteredBloomTicket().isValid() && BloomShaderManager.isBloomActive()) {
-            BloomRenderTicket ticket = BloomHandler.registerBloomRender(FusionBloomEffect.SETUP,
-                    new FusionBloomEffect(machine), machine);
-
-            machine.setRegisteredBloomTicket(ticket);
-        }
-
-        renderLightRing(machine, partialTick, poseStack, buffer.getBuffer(GTRenderTypes.lightRing()));
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private void renderLightRing(FusionReactorMachine machine, float partialTick,
-                                 PoseStack poseStack, VertexConsumer ring) {
         var state = machine.getRingState();
         if (state == null) return;
         float alpha = state.alpha(partialTick);
@@ -103,6 +81,7 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
         float b = Mth.lerp(lerpFactor, blue(baseColor), 255) / 255f;
 
         float[] vertices = level == LodSelector.Level.FULL ? FULL_RING_VERTICES : REDUCED_RING_VERTICES;
+        VertexConsumer ring = BloomFrame.ring(buffer.getBuffer(GTRenderTypes.lightRing()));
         Matrix4f pose = poseStack.last().pose();
         for (int i = 0; i < vertices.length; i += 3) {
             float x = vertices[i];
@@ -153,52 +132,5 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
     @Override
     public AABB getRenderBoundingBox(FusionReactorMachine machine) {
         return new AABB(machine.getBlockPos()).inflate(getViewDistance() / 2.0D);
-    }
-
-    @RequiredArgsConstructor
-    private final class FusionBloomEffect implements IBloomEffect {
-
-        private final FusionReactorMachine machine;
-
-        private static final IRenderSetup SETUP = new IRenderSetup() {
-
-            @Override
-            @OnlyIn(Dist.CLIENT)
-            public BufferBuilder createBuffer() {
-                return new BufferBuilder(
-                        new ByteBufferBuilder(GTRenderTypes.lightRing().bufferSize()),
-                        GTRenderTypes.lightRing().mode(), GTRenderTypes.lightRing().format());
-            }
-
-            @Override
-            @OnlyIn(Dist.CLIENT)
-            public void preDraw(BufferBuilder buffer) {
-                RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            }
-
-            @Override
-            @OnlyIn(Dist.CLIENT)
-            public void postDraw(BufferBuilder buffer) {
-                BufferUploader.drawWithShader(buffer.buildOrThrow());
-            }
-        };
-
-        @Override
-        public void renderBloomEffect(PoseStack poseStack, BufferBuilder buffer, EffectRenderContext context) {
-            BlockPos pos = machine.getBlockPos();
-
-            poseStack.pushPose();
-            poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-
-            FusionRingRender.this.renderLightRing(machine, context.partialTicks(), poseStack, buffer);
-
-            poseStack.popPose();
-        }
-
-        @Override
-        public boolean shouldRenderBloomEffect(EffectRenderContext context) {
-            return FusionRingRender.this.shouldRenderOffScreen(machine) &&
-                    context.frustum().isVisible(FusionRingRender.this.getRenderBoundingBox(machine));
-        }
     }
 }

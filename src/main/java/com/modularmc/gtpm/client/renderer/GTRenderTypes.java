@@ -1,13 +1,9 @@
 package com.modularmc.gtpm.client.renderer;
 
-import com.modularmc.gtpm.client.bloom.BloomShaderManager;
-
 import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -18,23 +14,6 @@ import java.util.function.Function;
 
 @OnlyIn(Dist.CLIENT)
 public class GTRenderTypes extends RenderType {
-
-    public static final RenderStateShard.OutputStateShard BLOOM_TARGET = new RenderStateShard.OutputStateShard(
-            "bloom_target",
-            () -> {
-                if (BloomShaderManager.isBloomActive()) {
-                    BloomShaderManager.BLOOM_TARGET.bindWrite(false);
-                }
-            },
-            () -> {
-                if (BloomShaderManager.isBloomActive()) {
-                    Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-                }
-            });
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_BLOOM_SHADER = new RenderStateShard.ShaderStateShard(
-            BloomShaderManager::getRendertypeBloomShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_ENTITY_BLOOM_SHADER = new RenderStateShard.ShaderStateShard(
-            BloomShaderManager::getRendertypeEntityBloomShader);
 
     public static final RenderType HOT_CABLE = RenderType.create("gtpm:hot_cable", DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS, RenderType.SMALL_BUFFER_SIZE, false, false,
@@ -47,28 +26,21 @@ public class GTRenderTypes extends RenderType {
             VertexFormat.Mode.TRIANGLE_STRIP, RenderType.SMALL_BUFFER_SIZE, false, false,
             RenderType.CompositeState.builder()
                     .setCullState(NO_CULL)
-                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .createCompositeState(false));
 
+    // 帧缓冲由当前视图绑定。绘制发光面时只能测试世界深度，不能清空或改写它。
     private static final RenderType BLOOM = RenderType.create("gtpm:bloom", DefaultVertexFormat.BLOCK,
-            VertexFormat.Mode.QUADS, RenderType.BIG_BUFFER_SIZE, true, false,
+            VertexFormat.Mode.QUADS, RenderType.SMALL_BUFFER_SIZE, false, false,
             RenderType.CompositeState.builder()
-                    .setShaderState(RENDERTYPE_BLOOM_SHADER)
-                    .setOutputState(BLOOM_TARGET)
+                    // 矿石等模型会在同一面叠加多层颜色，透明像素不能覆盖先前写入的发光层。
+                    .setShaderState(RENDERTYPE_TRANSLUCENT_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
                     .setLightmapState(LIGHTMAP)
                     .setTextureState(BLOCK_SHEET_MIPPED)
-                    .createCompositeState(true));
-    private static final Function<ResourceLocation, RenderType> ENTITY_BLOOM = Util.memoize((texture) -> {
-        return create("gtpm:entity_bloom", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
-                RenderType.TRANSIENT_BUFFER_SIZE, true, false,
-                RenderType.CompositeState.builder()
-                        .setShaderState(RENDERTYPE_ENTITY_BLOOM_SHADER)
-                        .setOutputState(BLOOM_TARGET)
-                        .setLightmapState(LIGHTMAP)
-                        .setOverlayState(OVERLAY)
-                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
-                        .createCompositeState(true));
-    });
+                    .createCompositeState(false));
 
     private static final RenderType MONITOR = RenderType.create("central_monitor",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, RenderType.TRANSIENT_BUFFER_SIZE, false, false,
@@ -100,14 +72,6 @@ public class GTRenderTypes extends RenderType {
 
     public static RenderType bloom() {
         return BLOOM;
-    }
-
-    public static RenderType entityBloom(ResourceLocation location) {
-        return ENTITY_BLOOM.apply(location);
-    }
-
-    public static RenderType entityBloomBlockSheet() {
-        return entityBloom(InventoryMenu.BLOCK_ATLAS);
     }
 
     public static RenderType getMonitor() {

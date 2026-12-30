@@ -3,6 +3,7 @@ package com.modularmc.gtpm.client.bloom;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.client.bloom.render.BloomPipeline;
 import com.modularmc.gtpm.client.bloom.render.RenderState;
+import com.modularmc.gtpm.client.particle.OverheatParticles;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.lod.ProjectedSize;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -16,8 +17,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -34,6 +37,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 
 /** 主视图从进入世界绘制到 AFTER_LEVEL 分发结束只提交一次。所有操作均在渲染线程执行。 */
+@EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class BloomFrame {
 
     private static final DynamicEmission DYNAMIC = new DynamicEmission();
@@ -120,6 +124,8 @@ public final class BloomFrame {
         if (frame != null && frame.collected) return;
         var buffers = client.renderBuffers().bufferSource();
         buffers.endBatch(GTRenderTypes.lightRing());
+        OverheatParticles.render(event, projection());
+        buffers.endBatch(GTRenderTypes.HOT_CABLE);
         if (frame == null || !frame.enabled() || !isWorldView()) return;
 
         try (var state = new RenderState()) {
