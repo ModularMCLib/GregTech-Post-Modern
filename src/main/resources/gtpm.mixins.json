@@ -32,6 +32,7 @@
 		"client.bloom.normal.sodium.BlockRendererMixin",
 		"client.bloom.normal.sodium.DefaultTerrainRenderPassesMixin",
 		"client.bloom.normal.sodium.SodiumWorldRendererMixin",
+		"client.normal.TextureAtlasMixin",
 		"dev.client.KeyboardHandlerMixin",
 		"ftbchunks.FTBChunksClientMixin",
 		"ftbchunks.LargeMapScreenMixin",
