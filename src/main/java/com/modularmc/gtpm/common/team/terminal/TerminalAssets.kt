@@ -6,6 +6,7 @@ import com.modularmc.gtpm.common.team.*
 
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
 
 import java.util.UUID
 
@@ -36,10 +37,9 @@ internal fun TeamDirectory.assetPage(actor: UUID, team: TeamRecord, archive: Boo
 				}
 			}
 			if ((leader || archived) && key !in data.offers && status != "PUBLIC") row.actions.add("offer")
-			if (status == "FROZEN" || status == "HELD") row.actions.add("dispose")
+			if ((leader || archived) && (status == "FROZEN" || status == "HELD")) row.actions.add("dispose")
 			add(row)
 		}
-		if (!all && isEmpty()) return null
 		sortBy { it.code }
 		if (archive && !archived && leader && isNotEmpty()) {
 			val summary = Row(team.id.value.toString(), actionLabel("plan"), subtitle = RecordLabel.MACHINES(size))
@@ -61,6 +61,7 @@ internal fun TeamDirectory.assetPage(actor: UUID, team: TeamRecord, archive: Boo
 				GTPM.LOGGER.error("Asset provider {} failed for team {}", key, team.id, error)
 			}
 		}
+		if (!all && isEmpty()) return null
 		if (archived && archive && all) {
 			for ([job, owner] in data.archiveJobs) {
 				if (owner == team.id) add(Row(job.toString(), Component.literal(data.jobProviders.getValue(job).toString()), subtitle = valueLabel(data.jobPolicies.getValue(job)), state = Component.literal(data.jobResults[job].orEmpty())))
@@ -85,11 +86,28 @@ internal fun TeamSavedData.machineLocation(key: String): Component? {
 	return RecordLabel.LOCATION(TeamText.ITEM(pos.toShortString(), dimension))
 }
 
-internal fun TeamDirectory.machineDetails(row: Row) {
+internal fun TeamDirectory.machineDetails(actor: UUID, team: TeamRecord?, server: MinecraftServer, row: Row) {
 	val key = "$machines|${row.key}"
 	data.machineLocation(key)?.let(row.details::add)
+	val internalViewer = team != null && (
+		roster.active(actor, team.id) != null ||
+			(team.status == TeamStatus.ARCHIVED && (team.leader.orElse(null) == actor || canViewAsset(actor, team, row.key)))
+		)
+	if (!internalViewer) return
 	data.assetPlans[key]?.let { row.details.add(RecordLabel.PLAN(valueLabel(it))) }
-	data.offers[key]?.let { row.details.add(RecordLabel.RECIPIENT(it.asString())) }
+	data.offers[key]?.let { recipient ->
+		val display = when (recipient) {
+			is OwnerRef.Player -> server.playerName(recipient.playerId)
+
+			is OwnerRef.Team -> {
+				val target = data.teams[recipient.teamId]
+				if (target != null && visible(actor, target)) target.name else FormLabel.TEAM().string
+			}
+
+			is OwnerRef.System -> recipient.key.toString()
+		}
+		row.details.add(RecordLabel.RECIPIENT(display))
+	}
 	data.portRules[key]?.let { rules ->
 		row.details.add(RecordLabel.PORT_COUNT(rules.size))
 		for ([port, allow] in rules) {

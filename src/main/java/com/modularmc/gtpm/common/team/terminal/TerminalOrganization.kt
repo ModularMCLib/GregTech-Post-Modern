@@ -7,12 +7,17 @@ import com.modularmc.gtpm.common.team.*
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+
+import java.util.Locale
 import java.util.UUID
 
 internal fun TeamDirectory.structure(actor: UUID, team: TeamRecord, server: MinecraftServer): Page = with(data) {
 	val id = team.id
+	val leader = team.leader.orElse(null) == actor
 	val manage = can(actor, team, "organization/manage")
-	val children = departments.values.filter { it.teamId == id }.groupBy { it.parentId.orElse(null) }
+	val allDepartments = departments.values.filter { it.teamId == id }
+	val children = allDepartments.groupBy { it.parentId.orElse(null) }
 	val rows = buildList {
 		fun entry(key: UUID, title: String, type: Component, code: String = ""): Row {
 			val row = Row(key.toString(), Component.literal(title), code = code, subtitle = type)
@@ -20,13 +25,13 @@ internal fun TeamDirectory.structure(actor: UUID, team: TeamRecord, server: Mine
 			add(row)
 			return row
 		}
+		val visited = ObjectOpenHashSet<UUID>()
 		val pending = ArrayDeque<Pair<DepartmentRecord, Int>>()
 		fun enqueue(parent: UUID?, depth: Int) {
 			for (node in children[parent].orEmpty().sortedByDescending { it.name }) pending.addLast(node to depth)
 		}
-		enqueue(null, 0)
-		while (pending.isNotEmpty()) {
-			val [dept, depth] = pending.removeLast()
+		fun emit(dept: DepartmentRecord, depth: Int) {
+			if (!visited.add(dept.id)) return
 			(val departmentId = id, val name, val parentId) = dept
 			val prefix = if (depth == 0) "" else "  ".repeat(depth.coerceAtMost(10)) + "└ "
 			(val details, val actions) = entry(departmentId, prefix + name, RecordLabel.DEPARTMENT_ENTRY(), number("DEP", departmentId))
@@ -34,18 +39,26 @@ internal fun TeamDirectory.structure(actor: UUID, team: TeamRecord, server: Mine
 			if (manage) actions.add("move")
 			enqueue(departmentId, depth + 1)
 		}
+		enqueue(null, 0)
+		while (pending.isNotEmpty()) {
+			val [dept, depth] = pending.removeLast()
+			emit(dept, depth)
+		}
+		for (orphan in allDepartments.sortedBy { it.name }) {
+			if (orphan.id !in visited) emit(orphan, 0)
+		}
 		for ((val positionId = id, val departmentId, val name) in positions.values.filter { it.teamId == id }.sortedBy { it.name }) {
 			val row = entry(positionId, name, RecordLabel.POSITION_ENTRY(), number("POS", positionId))
 			departmentId.orElse(null)?.let(departments::get)?.let { row.details.add(RecordLabel.DEPARTMENT(it.name)) }
 		}
 		for ((val assignmentId = id, val teamId, val playerId, val positionId, val departmentId, val active) in assignments.values) {
-			if (teamId != id || !active) continue
+			if (teamId != id || !active || (!leader && !manage && playerId != actor)) continue
 			val row = entry(assignmentId, server.playerName(playerId), RecordLabel.ASSIGNMENT_ENTRY())
 			positionId.orElse(null)?.let(positions::get)?.let { row.state = Component.literal(it.name) }
 			departmentId.orElse(null)?.let(departments::get)?.let { row.details.add(RecordLabel.DEPARTMENT(it.name)) }
 		}
-		for (project in projects.filterValues { it == id }.keys.sortedBy { projectNames[it] }) {
-			val row = entry(project, projectNames.getValue(project), RecordLabel.PROJECT_ENTRY())
+		for (project in projects.filterValues { it == id }.keys.sortedBy { projectNames[it].orEmpty() }) {
+			val row = entry(project, projectNames[project].orEmpty(), RecordLabel.PROJECT_ENTRY())
 			row.category = "project"
 			val members = participants[project].orEmpty()
 			row.details.add(RecordLabel.PARTICIPANTS(members.size))
@@ -70,7 +83,7 @@ internal fun TeamDirectory.access(actor: UUID, team: TeamRecord, server: Minecra
 	val defined = if (leader) roles.values.filter { it.key.path.startsWith(prefix) } else emptyList()
 	val rows = buildList {
 		for (action in MachineAction.entries) {
-			val permission = GTPM.id("machine/${action.name.lowercase()}")
+			val permission = GTPM.id("machine/${action.name.lowercase(Locale.ROOT)}")
 			val allowed = canPerformMachineAction(actor, OwnerRef.Team(id), action)
 			val row = Row(permission.toString(), valueLabel(action), subtitle = Component.literal(permission.path), state = if (allowed) TeamText.ALLOW() else TeamText.DENY())
 			val source = parents.firstOrNull { "${it.asString()}|$permission" in rules }

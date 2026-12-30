@@ -14,13 +14,16 @@ internal fun TeamDirectory.relationships(actor: UUID, team: TeamRecord): Page = 
 	val rows = buildList {
 		for ((val child, val parent, val active) in groupLinks.values) {
 			if (child != id && parent != id) continue
+			if (!active && !leader) continue
 			val other = if (child == id) parent else child
+			if (other in isolated) continue
 			val related = teams[other] ?: continue
+			val canSee = visible(actor, related)
 			val row = Row(
-				other.value.toString(),
-				Component.literal(related.name),
-				team = other.takeIf { visible(actor, related) },
-				code = number("ORG", other.asString()),
+				if (leader || canSee) other.value.toString() else "",
+				if (canSee) Component.literal(related.name) else FormLabel.TEAM(),
+				team = other.takeIf { canSee },
+				code = if (canSee) number("ORG", other.asString()) else "",
 				subtitle = if (child == id) RecordLabel.PARENT() else RecordLabel.CHILD(),
 				state = if (active) RecordLabel.EFFECTIVE() else RecordLabel.APPLICATION(),
 			)
@@ -32,11 +35,14 @@ internal fun TeamDirectory.relationships(actor: UUID, team: TeamRecord): Page = 
 		}
 		for ((val alliance, val teamId, val active) in allianceMembers.values) {
 			if (teamId != id && alliances[alliance] != id) continue
+			if (!active && !leader && teamId != id) continue
+			if (teamId in isolated) continue
 			val owner = teams[teamId] ?: continue
+			val canSee = teamId == id || visible(actor, owner)
 			val row = Row(
 				alliance.toString(),
-				Component.literal(owner.name),
-				team = teamId,
+				if (canSee) Component.literal(owner.name) else FormLabel.TEAM(),
+				team = teamId.takeIf { canSee },
 				code = number("ALN", alliance),
 				subtitle = Component.literal(alliance.toString()),
 				state = if (active) RecordLabel.EFFECTIVE() else RecordLabel.APPLICATION(),
@@ -45,7 +51,9 @@ internal fun TeamDirectory.relationships(actor: UUID, team: TeamRecord): Page = 
 				row.actions.add("exit")
 				if (active) row.actions.add("share")
 				val prefix = "$alliance|${teamId.asString()}|"
-				for (share in shares) if (share.startsWith(prefix)) row.details.add(Component.literal(share.removePrefix(prefix).replace('|', ' ')))
+				shares.asSequence().filter { it.startsWith(prefix) }.take(32).forEach { share ->
+					row.details.add(Component.literal(share.removePrefix(prefix).replace('|', ' ')))
+				}
 			}
 			if (teamId != id && !active && leader) row.actions.add("admit")
 			add(row)

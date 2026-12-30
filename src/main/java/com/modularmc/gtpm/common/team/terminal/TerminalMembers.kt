@@ -12,8 +12,12 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 private val clock = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC)
+private val shortClock = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC)
+private val utcClock = DateTimeFormatter.ofPattern("HH:mm 'UTC'").withZone(ZoneOffset.UTC)
 
 internal fun timeLabel(millis: Long): String = clock.format(Instant.ofEpochMilli(millis))
+internal fun shortTimeLabel(millis: Long): String = shortClock.format(Instant.ofEpochMilli(millis))
+internal fun utcTimeLabel(millis: Long): String = utcClock.format(Instant.ofEpochMilli(millis))
 
 internal fun TeamDirectory.invitationRow(actor: UUID, team: TeamRecord, invitation: InvitationRecord, server: MinecraftServer): Row {
 	(val playerId, val inviterId, val requestedKind, val expiresAt) = invitation
@@ -43,7 +47,8 @@ internal fun TeamDirectory.invitationRow(actor: UUID, team: TeamRecord, invitati
 internal fun TeamDirectory.people(actor: UUID, team: TeamRecord, server: MinecraftServer): Page {
 	val id = team.id
 	val leader = team.leader.orElse(null) == actor
-	val invite = team.joinPolicy != JoinPolicy.CLOSED && can(actor, team, "members/invite")
+	val canInvite = can(actor, team, "members/invite")
+	val invite = team.joinPolicy != JoinPolicy.CLOSED && canInvite
 	val members = roster.active(actor, id) != null
 	val managing = members && can(actor, team, "members/remove")
 	val viewer = server.playerList.getPlayer(actor)
@@ -53,7 +58,7 @@ internal fun TeamDirectory.people(actor: UUID, team: TeamRecord, server: Minecra
 		for (invitation in data.invitations.values) {
 			(val teamId, val playerId, val inviterId, val status, val expiresAt) = invitation
 			if (teamId != id || status != InvitationStatus.PENDING || expiresAt <= time) continue
-			if (playerId != actor && !invite && inviterId != actor) continue
+			if (playerId != actor && !canInvite && inviterId != actor) continue
 			add(invitationRow(actor, team, invitation, server))
 		}
 		if (members) {
@@ -77,7 +82,7 @@ internal fun TeamDirectory.people(actor: UUID, team: TeamRecord, server: Minecra
 					},
 					icon = playerId.toString(),
 					category = kind.name,
-					online = player != null && (viewer == null || !player.isInvisibleTo(viewer)),
+					online = viewer != null && player != null && !player.isInvisibleTo(viewer),
 				)
 				for ((val departmentId, val positionId) in posts[playerId].orEmpty()) {
 					departmentId.orElse(null)?.let(data.departments::get)?.let { row.details.add(RecordLabel.DEPARTMENT(it.name)) }
@@ -90,7 +95,7 @@ internal fun TeamDirectory.people(actor: UUID, team: TeamRecord, server: Minecra
 						if (kind == MembershipKind.PRIMARY) row.actions.add("transfer")
 					}
 				}
-				if (managing && !isLeader && actor != playerId && (leader || !(can(playerId, team, "members/remove") || can(playerId, team, "approval/review")))) {
+				if (managing && !isLeader && actor != playerId && (leader || !(can(playerId, team, "members/remove") || canReview(playerId, team)))) {
 					row.actions.addAll(listOf("remove", "ban"))
 				}
 				if (active && leader) row.actions.add("grant")
@@ -122,9 +127,9 @@ internal fun TeamDirectory.memberDetails(actor: UUID, team: TeamRecord, row: Row
 		(val teamId, val playerId, val role, val scope) = grant
 		if (teamId != team.id || playerId != target || !grant.isEffective(time)) continue
 		val name = role.path.substringAfterLast('/')
-		row.details.add(RecordLabel.ROLE(TeamText.ITEM(name, scope)))
 		if (scope == "*" && team.leader.orElse(null) != target) row.state = Component.literal(name)
 		if (row.details.size >= 10) break
+		row.details.add(RecordLabel.ROLE(TeamText.ITEM(name, scope)))
 	}
 	row.showPermissions = true
 	MachineAction.entries.filterTo(row.permissions) { canPerformMachineAction(target, OwnerRef.Team(team.id), it) }

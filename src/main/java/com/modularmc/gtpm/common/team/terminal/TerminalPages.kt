@@ -26,9 +26,11 @@ private fun TeamDirectory.teamList(actor: UUID): Page = with(data) {
 		)
 	}
 	val offered = offers.mapNotNull { [key, receiver] ->
-		(val owner, val instanceId, val displayName) = assets[key] ?: return@mapNotNull null
+		(val owner, val instanceId, val displayName, val status) = assets[key] ?: return@mapNotNull null
+		if (status !in setOf("ACTIVE", "HELD")) return@mapNotNull null
 		val from = (owner as? OwnerRef.Team)?.teamId ?: return@mapNotNull null
 		val source = teams[from]?.takeUnless { from in isolated } ?: return@mapNotNull null
+		if (rule(from, GTPM.id("offer")) == Rule.DENY) return@mapNotNull null
 		val accepts = when (receiver) {
 			is OwnerRef.Player -> receiver.playerId == actor
 			is OwnerRef.Team -> receiver.teamId !in isolated && teams[receiver.teamId]?.let { (val status, val leader) -> status == TeamStatus.ACTIVE && leader.orElse(null) == actor } == true
@@ -52,11 +54,13 @@ private fun TeamDirectory.teamList(actor: UUID): Page = with(data) {
 
 private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: MinecraftServer): Page {
 	val id = team.id
+	val relation = roster.relation(actor, id)
 	val member = roster.active(actor, id)
 	val archived = team.status == TeamStatus.ARCHIVED
 	val leader = team.leader.orElse(null) == actor
 	val assetCount = visibleAssets(actor, team).count()
-	val showAssets = assetCount > 0 || canViewAsset(actor, team)
+	val hasExtensionAssets = TeamExtensions.assets.values.any { permitted(actor, team, it.permission) }
+	val showAssets = assetCount > 0 || canViewAsset(actor, team) || hasExtensionAssets
 	val summary = Row(
 		id.value.toString(),
 		Component.literal(team.name),
@@ -76,18 +80,21 @@ private fun TeamDirectory.overview(actor: UUID, team: TeamRecord, server: Minecr
 			if (showAssets) add(RecordLabel.MACHINES(assetCount))
 			add(RecordLabel.CREATED_AT(timeLabel(team.createdAt)))
 			team.leader.orElse(null)?.let { add(RecordLabel.LEADER(server.playerName(it))) }
+		} else if (relation != null) {
+			add(RecordLabel.JOINED(TeamText.ITEM(valueLabel(relation.kind), valueLabel(relation.status))))
 		}
 		if (team.description.isNotBlank()) add(Component.literal(team.description))
 	}
 	val actions = buildList {
-		if (member != null) {
+		if (relation != null) {
 			if (!leader) add("leave")
-		} else if (!archived && roster.relation(actor, id) == null && !blocked(id, actor) && team.joinPolicy in listOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL)) {
+		} else if (!archived && !blocked(id, actor) && team.joinPolicy in listOf(JoinPolicy.OPEN, JoinPolicy.APPROVAL)) {
 			if (roster.primary(actor) == null) add("primary")
 			add("join")
 		}
 		if (leader && !archived) addAll(listOf("profile", "admission"))
-		if (!archived && team.memberKey(actor) in data.exclusions) add("allow")
+		val memberKey = team.memberKey(actor)
+		if (!archived && bindings.current(id) != null && memberKey in data.exclusions && "$memberKey|kicked" !in data.exclusions) add("allow")
 	}
 	val rows = buildList {
 		add(summary)
@@ -148,12 +155,18 @@ internal fun TeamDirectory.page(actor: UUID, team: TeamRecord?, tab: String, ser
 			return Page(rows, emptyList())
 		}
 	}
+	if (tab == TerminalTab.EXTERNAL) {
+		val link = bindings.current(id)
+		val memberKey = team.memberKey(actor)
+		val externalViewer = roster.relation(actor, id) != null ||
+			(link != null && (actor in data.externalFacts[link.key].orEmpty() || (memberKey in data.exclusions && "$memberKey|kicked" !in data.exclusions)))
+		return if (externalViewer) external(actor, team, server) else null
+	}
 	if (roster.active(actor, id) == null) return null
 	return when (tab) {
 		TerminalTab.TREE -> structure(actor, team, server)
 		TerminalTab.ROLES -> access(actor, team, server)
 		TerminalTab.RELATIONS -> relationships(actor, team)
-		TerminalTab.EXTERNAL -> external(actor, team, server)
 		TerminalTab.RESEARCH -> research(actor, team)
 		else -> null
 	}

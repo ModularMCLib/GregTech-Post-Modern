@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer
 import com.google.common.collect.Lists
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
+import java.util.Locale
 import java.util.UUID
 
 internal enum class Lookup { PAGE, VIEW, WORK, PLAYER, MEMBER, TEAM, DEPARTMENT, POSITION, PROJECT, ROLE, PROVIDER, OPERATION, ASSET, BANNED, PERMISSION, RECIPIENT }
@@ -77,7 +78,7 @@ internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, sour
 			when (source) {
 				Lookup.DEPARTMENT -> for ((val departmentId = id, val teamId, val name) in data.departments.values) if (teamId == id) option(departmentId, name)
 				Lookup.POSITION -> for ((val positionId = id, val teamId, val name) in data.positions.values) if (teamId == id) option(positionId, name)
-				else -> for ([project, owner] in data.projects) if (owner == id) option(project, data.projectNames.getValue(project))
+				else -> for ([project, owner] in data.projects) if (owner == id) option(project, data.projectNames[project].orEmpty())
 			}
 		}
 
@@ -89,7 +90,7 @@ internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, sour
 		}
 
 		Lookup.PERMISSION -> if (leader) {
-			for (action in MachineAction.entries) suggest("gtpm:machine/${action.name.lowercase()}", TeamText.ITEM(TerminalTab.label(TerminalTab.ASSETS), valueLabel(action)))
+			for (action in MachineAction.entries) suggest("gtpm:machine/${action.name.lowercase(Locale.ROOT)}", TeamText.ITEM(TerminalTab.label(TerminalTab.ASSETS), valueLabel(action)))
 			for (path in listOf("asset/view", "members/invite", "members/remove", "organization/manage", "audit/view", "approval/review", "research/read")) {
 				val key = "gtpm:$path"
 				suggest(key, permissionLabel(key))

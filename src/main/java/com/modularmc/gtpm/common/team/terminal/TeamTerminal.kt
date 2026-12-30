@@ -43,6 +43,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	ISyncManaged {
 	private val storage by lazy(LazyThreadSafetyMode.NONE) { SyncDataHolder(this) }
 	private var selected: TeamId? = null
+	private var lastFindTick = -1
+	private var candidatesTick = -1
 	private var lastSequence = -1L
 	private var teamRevision = -1L
 	private var workRevision = -1L
@@ -127,6 +129,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		val player = viewer as? ServerPlayer ?: return
 		val directory = TeamDirectory.get(player.server)
 		val data = directory.data
+		if (candidates.isNotEmpty() && player.tickCount - candidatesTick > 200) candidates = emptyList()
 		if (!force && data.sequence == lastSequence && player.tickCount % 20 != 0) return
 		val actor = player.uuid
 		if (lastSequence < 0) {
@@ -162,7 +165,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		}
 		(val records = rows, val actions) = page
 		val visible = if (filter.isEmpty()) records else records.filter { it.included(filter) }
-		val invalidate = (changed || teamRevision != (team?.revision ?: -1L) || visible.size != total) && (searchId != 0L || suggestions.request != 0L)
+		val scopeChanged = (team == null && changed) || teamRevision != (team?.revision ?: -1L) || visible.size != total
+		val invalidate = scopeChanged && (searchId != 0L || candidates.isNotEmpty())
 		if (invalidate) {
 			if (searchId != 0L) offset = 0
 			searchId = 0L
@@ -176,7 +180,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		}
 		for (row in next) {
 			if (team != null && row.type == RowType.MEMBER) directory.memberDetails(actor, team, row)
-			if (row.type == RowType.MACHINE) directory.machineDetails(row)
+			if (row.type == RowType.MACHINE) directory.machineDetails(actor, team, player.server, row)
 			if (team != null && row.type == RowType.REQUEST) directory.requestDetails(actor, team, row, player.server)
 		}
 		val toReview = ObjectArrayList<String>()
@@ -188,7 +192,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			fun available(action: String): Boolean {
 				if (action !in requests) return true
 				val rule = directory.rule(team.id, GTPM.id(action))
-				if (rule == Rule.DENY) return action == "dispose"
+				if (rule == Rule.DENY) return false
 				if (!rule.direct(leader, solo) && action !in toReview) toReview.add(action)
 				return true
 			}
@@ -233,7 +237,10 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		if (lastSequence != TeamDirectory.get(player.server).data.sequence) {
 			refresh(false)
 			if (version != expected) {
-				status = TerminalText.UPDATED()
+				if (!failed) {
+					failed = false
+					status = TerminalText.UPDATED()
+				}
 				return null
 			}
 		}
@@ -246,12 +253,15 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		if (request <= 0 || start < 0) return
 		val source = kind.enumOrNull<Lookup>() ?: return
 		if (start == 0) {
+			if (player.tickCount == lastFindTick) return
+			lastFindTick = player.tickCount
 			val directory = TeamDirectory.get(player.server)
 			val team = selected?.let(directory.data.teams::get)?.takeIf { directory.visible(player.uuid, it) }
 			candidates = directory.suggest(player, team, source, tab, filter)
 		} else if (suggestions.request != request || suggestions.source != source.name || start != suggestions.offset + suggestions.values.size || start >= candidates.size) {
 			return
 		}
+		candidatesTick = player.tickCount
 		val end = minOf(start + Suggestions.BATCH, candidates.size)
 		suggestions = Suggestions(request, source.name, start, candidates.size, ObjectArrayList(candidates.subList(start, end)))
 		if (end == candidates.size) candidates = emptyList()
@@ -268,7 +278,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			if (index <= previous || index >= total) return
 			previous = index
 		}
-		clearStatus()
+		if (request == searchId) clearStatus()
 		searchId = request
 		indices = positions
 		offset = first
@@ -364,6 +374,11 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 			else -> {
 				val argument = if (input.isEmpty()) row.key else "${row.key} $input"
+				if (argument.length > 1024) {
+					finish(failure(TeamErrorCode.INVALID_ARGUMENT))
+					refresh(true)
+					return
+				}
 				directory.act(player.server, actor, selected ?: return, teamRevision, action, argument)
 			}
 		}
@@ -392,8 +407,12 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	override fun createUI(player: Player): ModularUI {
 		val root = UITemplate.setBounds(UIElement(), 0, 0, 411, 257)
-		val ui = if (player.level().isClientSide) TerminalScreen(this, player).create(root) else UI.of(root)
+		val ui = if (player.level().isClientSide) Client.create(this, player, root) else UI.of(root)
 		return UIRegistry.createUI(ui, player)
+	}
+
+	private object Client {
+		fun create(menu: TeamTerminal, player: Player, root: UIElement): UI = TerminalScreen(menu, player).create(root)
 	}
 
 	private class Menu(id: Int, inventory: Inventory, val terminal: TeamTerminal) :
