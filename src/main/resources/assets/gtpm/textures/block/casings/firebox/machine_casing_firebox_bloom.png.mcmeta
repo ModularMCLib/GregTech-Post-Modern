@@ -1,3 +1,4 @@
 {
-	"animation": { "frametime": 1 }
+	"animation": { "frametime": 1 },
+	"gtpm": { "bloom": true }
 }
