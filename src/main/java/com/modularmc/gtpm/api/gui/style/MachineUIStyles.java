@@ -2,57 +2,65 @@ package com.modularmc.gtpm.api.gui.style;
 
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Texture;
+import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.Event;
-import net.neoforged.fml.ModLoader;
-import net.neoforged.fml.event.IModBusEvent;
 
 import com.mojang.logging.LogUtils;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
+import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
+
 /** Client-local machine artwork. Registrations never change machine layout, menu slots or network data. */
 @NullMarked
 public final class MachineUIStyles {
 
-    private static final ResourceLocation ORE = ResourceLocation.parse("gtpm:ore");
-    private static final ResourceLocation LIGHT = ResourceLocation.parse("gtpm:light");
-    private static final ResourceLocation DARK = ResourceLocation.parse("gtpm:dark");
-    private static final UIStyle ORE_STYLE = new UIStyle() {};
+    private static final Map<ResourceLocation, StyleRegistration> STYLES = new Object2ObjectOpenHashMap<>();
+    private static final Map<ResourceLocation, Map<ResourceLocation, UIPalette>> PALETTES = new Object2ObjectOpenHashMap<>();
 
-    private static volatile MachineUIStyles registry = new MachineUIStyles(new RegisterEvent());
+    public static final ResourceLocation ORE = REGISTRATE.uiStyle("ore", new UIStyle() {})
+            .defaultPalette("light").register();
+    public static final ResourceLocation LIGHT = REGISTRATE.uiPalette("light", UIPalette.LIGHT)
+            .forStyle(ORE).register();
+    public static final ResourceLocation DARK = REGISTRATE.uiPalette("dark", UIPalette.DARK)
+            .forStyle(ORE).register();
+
+    // Common menu construction also needs the built-in appearance before client setup.
+    private static MachineUIStyles registry = new MachineUIStyles();
     private final Map<ResourceLocation, Variants> styles;
-    private volatile @Nullable Selection selected;
+    private @Nullable Selection selected;
 
-    private MachineUIStyles(RegisterEvent event) {
-        var variants = new LinkedHashMap<ResourceLocation, Variants>();
-        event.palettes.forEach((id, palettes) -> {
-            var definition = event.styles.get(id);
-            if (definition == null) {
-                throw new IllegalArgumentException("Palettes " + palettes.keySet() + " target unknown UI style " + id);
+    private MachineUIStyles() {
+        var variants = new Object2ObjectOpenHashMap<ResourceLocation, Variants>();
+        for (var id : PALETTES.keySet()) {
+            if (!STYLES.containsKey(id)) throw new IllegalArgumentException("Unknown machine UI style: " + id);
+        }
+        STYLES.forEach((id, definition) -> {
+            var palettes = PALETTES.get(id);
+            if (palettes == null || !palettes.containsKey(definition.defaultPalette)) {
+                throw new IllegalArgumentException(
+                        "Missing default palette " + definition.defaultPalette + " for " + id);
             }
-            var colors = new LinkedHashMap<ResourceLocation, Appearance>();
+            var colors = new Object2ObjectOpenHashMap<ResourceLocation, Appearance>();
             palettes.forEach((color, palette) -> colors.put(color, new Appearance(definition.style, palette)));
             variants.put(id, new Variants(definition.defaultPalette, Map.copyOf(colors)));
         });
         styles = Map.copyOf(variants);
     }
 
-    /** Called once on the client setup work queue after all mod listeners are attached. */
+    /** Resolve the registered bindings once on the client setup work queue. */
     @ApiStatus.Internal
     public static void init() {
-        RegisterEvent event = new RegisterEvent();
-        ModLoader.postEventWrapContainerInModOrder(event);
-        registry = new MachineUIStyles(event);
+        registry = new MachineUIStyles();
     }
 
     /** The style IDs that may be used in client.uiStyle after client setup. */
@@ -73,6 +81,11 @@ public final class MachineUIStyles {
 
     public static UIPalette palette() {
         return registry.current().appearance.palette;
+    }
+
+    /** Additional client tint shared by the machine window, its title and its side tabs. */
+    public static int windowTint() {
+        return Long.decode(GTPMConfigHolder.INSTANCE.client.defaultUIColor).intValue() | 0xFF000000;
     }
 
     public static UIStyle style() {
@@ -142,45 +155,46 @@ public final class MachineUIStyles {
         }
     }
 
-    /**
-     * Register immutable styles and their palettes on the client mod bus during setup.
-     * Only registrations made during dispatch are included in the published snapshot.
-     */
-    public static final class RegisterEvent extends Event implements IModBusEvent {
+    /** A style declares its fallback by ID so palette registration order does not affect the selection. */
+    public record StyleBuilder(GTRegistrate registrate, ResourceLocation id, UIStyle style) {
 
-        private record StyleDefinition(UIStyle style, ResourceLocation defaultPalette) {}
-
-        private final Map<ResourceLocation, StyleDefinition> styles = new LinkedHashMap<>();
-        private final Map<ResourceLocation, Map<ResourceLocation, UIPalette>> palettes = new LinkedHashMap<>();
-
-        private RegisterEvent() {
-            registerStyle(ORE, ORE_STYLE, LIGHT, UIPalette.LIGHT);
-            registerPalette(ORE, DARK, UIPalette.DARK);
+        public StyleRegistration defaultPalette(String name) {
+            return defaultPalette(registrate.makeResourceLocation(name));
         }
 
-        /**
-         * Register a unique style with its required fallback palette. Duplicate IDs are rejected.
-         * A missing or unsupported client.uiPalette uses this palette without changing the selected style.
-         */
-        public void registerStyle(ResourceLocation id, UIStyle style, ResourceLocation defaultPaletteId,
-                                  UIPalette defaultPalette) {
-            Objects.requireNonNull(style);
-            if (styles.containsKey(id)) throw new IllegalArgumentException("Duplicate machine UI style: " + id);
-            registerPalette(id, defaultPaletteId, defaultPalette);
-            styles.put(id, new StyleDefinition(style, defaultPaletteId));
+        public StyleRegistration defaultPalette(ResourceLocation palette) {
+            return new StyleRegistration(id, style, palette);
         }
+    }
 
-        /**
-         * Add a palette only to the given style. Its ID must be unique within that style.
-         * The target style may register later in the same event, but must exist when dispatch finishes.
-         */
-        public void registerPalette(ResourceLocation styleId, ResourceLocation id, UIPalette palette) {
-            Objects.requireNonNull(id);
-            Objects.requireNonNull(palette);
-            var colors = palettes.computeIfAbsent(Objects.requireNonNull(styleId), key -> new LinkedHashMap<>());
-            if (colors.putIfAbsent(id, palette) != null) {
-                throw new IllegalArgumentException("Duplicate machine UI palette " + id + " for style " + styleId);
+    public record StyleRegistration(ResourceLocation id, UIStyle style, ResourceLocation defaultPalette) {
+
+        /** Register during the mod's registration phase. Duplicate style IDs are rejected. */
+        public ResourceLocation register() {
+            if (STYLES.putIfAbsent(id, this) != null) {
+                throw new IllegalArgumentException("Duplicate machine UI style: " + id);
             }
+            return id;
+        }
+    }
+
+    /** Palettes are scoped to a single style. Its definition may be registered later in the same phase. */
+    public record PaletteBuilder(ResourceLocation id, UIPalette palette) {
+
+        public PaletteRegistration forStyle(ResourceLocation style) {
+            return new PaletteRegistration(id, palette, style);
+        }
+    }
+
+    public record PaletteRegistration(ResourceLocation id, UIPalette palette, ResourceLocation style) {
+
+        /** Register during the mod's registration phase. Duplicate IDs within the same style are rejected. */
+        public ResourceLocation register() {
+            var colors = PALETTES.computeIfAbsent(style, key -> new Object2ObjectOpenHashMap<>());
+            if (colors.putIfAbsent(id, palette) != null) {
+                throw new IllegalArgumentException("Duplicate machine UI palette " + id + " for style " + style);
+            }
+            return id;
         }
     }
 }

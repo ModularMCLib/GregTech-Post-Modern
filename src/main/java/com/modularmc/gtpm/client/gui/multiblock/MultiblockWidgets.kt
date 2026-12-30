@@ -6,8 +6,6 @@ import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles
-import com.modularmc.gtpm.api.gui.style.UIPalette
-import com.modularmc.gtpm.api.gui.style.UIStyle
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 
@@ -24,17 +22,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement
-import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.OreSprites
 import dev.vfyjxf.taffy.style.TaffyPosition
 
-import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /** Shared typography and hit targets for multiblock screens.  */
@@ -44,10 +38,10 @@ object MultiblockWidgets {
 	fun ink(): Int = MachineUIStyles.palette().textColor
 
 	@JvmStatic
-	fun success(): Int = if (MachineUIStyles.palette().dark) -0x6c147b else -0xdba2eb
+	fun success(): Int = MachineUIStyles.palette().successColor
 
 	@JvmStatic
-	fun danger(): Int = if (MachineUIStyles.palette().dark) -0x6c78 else -0x67dae0
+	fun danger(): Int = MachineUIStyles.palette().dangerColor
 
 	@JvmStatic
 	fun button(x: Int, y: Int, width: Int, text: Component): GTButtonElement {
@@ -99,20 +93,13 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun primary(button: GTButtonElement, destructive: Boolean, enabled: Boolean = true) {
 		button.setActive(enabled)
-		val up = when {
-			!enabled -> OreSprites.BTN_DISABLED
-			destructive -> OreSprites.BTN_DEFAULT_RED
-			else -> OreSprites.BTN_DEFAULT_GREEN
+		MachineUIStyles.withStyle { artwork, palette ->
+			val up = artwork.actionButton(palette, destructive, enabled, false)
+			val down = artwork.actionButton(palette, destructive, enabled, true)
+			Style.pipeline(StyleOrigin.USER, button.getButtonStyle()) { style ->
+				style.baseTexture(up).hoverTexture(up).pressedTexture(down)
+			}
 		}
-		val down = if (destructive) OreSprites.BTN_PRESSED_RED else OreSprites.BTN_PRESSED_GREEN
-		Style.pipeline<Button.ButtonStyle>(
-			StyleOrigin.USER,
-			button.getButtonStyle(),
-			Consumer { style: Button.ButtonStyle ->
-				style
-					.baseTexture(up).hoverTexture(up).pressedTexture(down)
-			},
-		)
 		button.textStyle(Consumer { style: TextElement.TextStyle -> style.textColor(-1).textShadow(true) })
 	}
 
@@ -159,11 +146,13 @@ object MultiblockWidgets {
 		track.getLayout().positionType(TaffyPosition.ABSOLUTE).right(0f)
 			.top(((MultiblockLayout.ROW - height) / 2 - transparentTop).toFloat())
 			.width(trackWidth.toFloat()).height(trackHeight.toFloat())
-		track.style.backgroundTexture(if (enabled) OreSprites.SWITCH_ON else OreSprites.SWITCH_OFF)
 		track.setAllowHitTest(false)
 		val thumb = UIElement()
 		UITemplate.setBounds(thumb, if (enabled) trackWidth - height else 0, transparentTop, height, height)
-		thumb.style.backgroundTexture(if (enabled) OreSprites.BTN_PRESSED_SMALL else OreSprites.BTN_DEFAULT_SMALL)
+		MachineUIStyles.withStyle { artwork, palette ->
+			track.style.backgroundTexture(artwork.switchTrack(palette, enabled))
+			thumb.style.backgroundTexture(artwork.switchThumb(palette, enabled))
+		}
 		thumb.setAllowHitTest(false)
 		track.addChild(thumb)
 		control.addChild(track)
@@ -187,17 +176,7 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun styleInput(input: GTTextFieldElement) {
 		input.getLayout().paddingHorizontal(5f).paddingVertical(2f)
-		MachineUIStyles.withStyle(
-			BiConsumer { style: UIStyle, palette: UIPalette ->
-				input.textFieldStyle(
-					Consumer { field: TextField.TextFieldStyle ->
-						field.fontSize(8f).textColor(-1).cursorColor(-1).textShadow(true)
-							.focusOverlay(IGuiTexture.EMPTY)
-					},
-				)
-				input.getStyle().backgroundTexture(style.fieldBackground(palette))
-			},
-		)
+		input.textFieldStyle { it.fontSize(8f).textColor(-1).cursorColor(-1).textShadow(true) }
 	}
 
 	@JvmStatic

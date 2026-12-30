@@ -11,6 +11,9 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.data.worldgen.GTOreDefinition;
 import com.modularmc.gtpm.api.data.worldgen.bedrockfluid.BedrockFluidDefinition;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.style.UIPalette;
+import com.modularmc.gtpm.api.gui.style.UIStyle;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.item.tool.behavior.ToolBehaviorType;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
@@ -215,6 +218,16 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
                                                                                Function<BlockEntityCreationInfo, MetaMachine> blockEntityFactory) {
         return new MultiblockMachineBuilder<>(this, name, MetaMachineBlock::new, MetaMachineItem::new,
                 blockEntityFactory);
+    }
+
+    /** Declare machine artwork and select its default palette by ID during registration. */
+    public MachineUIStyles.StyleBuilder uiStyle(String name, UIStyle style) {
+        return new MachineUIStyles.StyleBuilder(this, makeResourceLocation(name), style);
+    }
+
+    /** Bind a palette in this mod's namespace to one machine UI style during registration. */
+    public MachineUIStyles.PaletteBuilder uiPalette(String name, UIPalette palette) {
+        return new MachineUIStyles.PaletteBuilder(makeResourceLocation(name), palette);
     }
 
     /** Declares a structure ability with its localized label and optional controller tooltip. */

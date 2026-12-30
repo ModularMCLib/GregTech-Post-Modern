@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.api.gui.style;
 
+import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
+
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.OreSprites;
 
@@ -15,8 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Artwork for the existing machine layout. Register an immutable implementation during
- * {@link MachineUIStyles.RegisterEvent}. Overrides may replace just the sprites they own.
+ * Artwork for the existing machine layout. Register immutable artwork with
+ * {@link GTRegistrate#uiStyle} during registration. Overrides may replace just the sprites they own.
  * Texture choices are resolved only for palettes registered for this style at client setup. Do not use world state,
  * issue draw calls or change registration from a callback. All parameters and results are non-null.
  */
@@ -60,19 +62,26 @@ public interface UIStyle {
         SETTINGS(ResourceLocation.parse("gtpm:textures/item/material_sets/dull/gear.png")),
         CONFIGURATOR_BUTTON("configurator_button"),
         AUTO_PULL(shared("ore/icon/auto_pull")),
-        REFUND(shared("ore/icon/refund"));
+        REFUND(shared("ore/icon/refund")),
+        SLOT_DARK(shared("base/slot_dark")),
+        NUMBER_BACKGROUND(shared("widget/number_background")),
+        CONFIG_ARROW(shared("widget/config_arrow")),
+        CONFIG_ARROW_DARK(shared("widget/config_arrow_dark")),
+        CLOSE(shared("icon/close")),
+        LEFT(shared("widget/left")),
+        RIGHT(shared("widget/right"));
 
-        private final ResourceLocation light;
-        private final @Nullable ResourceLocation dark;
+        private final ResourceLocation defaultLocation;
+        private final @Nullable String relativePath;
 
         private Sprite(String name) {
-            light = shared("ore/light/" + name);
-            dark = shared("ore/dark/" + name);
+            relativePath = "/" + name + ".png";
+            defaultLocation = UIPalette.LIGHT.textureRoot().withSuffix(relativePath);
         }
 
         private Sprite(ResourceLocation shared) {
-            light = shared;
-            dark = null;
+            defaultLocation = shared;
+            relativePath = null;
         }
 
         private static ResourceLocation shared(String name) {
@@ -81,7 +90,11 @@ public interface UIStyle {
 
         /** Stable resource ID for textures without a legacy XML alias. */
         public ResourceLocation defaultLocation() {
-            return light;
+            return defaultLocation;
+        }
+
+        private ResourceLocation location(UIPalette palette) {
+            return relativePath == null ? defaultLocation : palette.textureRoot().withSuffix(relativePath);
         }
     }
 
@@ -107,12 +120,16 @@ public interface UIStyle {
                     case SELECTED_DOWN -> FastColor.ARGB32.multiply(accent, 0xFFE0E0E0);
                     default -> accent;
                 };
-                return new Texture(Sprite.BUTTON_DOWN.light, tint);
+                return new Texture(Sprite.BUTTON_DOWN.location(palette), tint);
             }
         }
-        if (sprite == Sprite.SETTINGS) return new Texture(sprite.light, palette.gearTint());
-        if (sprite.dark == null) return new Texture(sprite.light);
-        return new Texture(palette.dark() ? sprite.dark : sprite.light, palette.surfaceTint());
+        int tint = switch (sprite) {
+            case SETTINGS -> palette.gearTint();
+            case SLOT_DARK, NUMBER_BACKGROUND -> palette.recessTint();
+            case CONFIG_ARROW, CONFIG_ARROW_DARK -> palette.surfaceTint();
+            default -> sprite.relativePath == null ? -1 : palette.surfaceTint();
+        };
+        return new Texture(sprite.location(palette), tint);
     }
 
     /**
@@ -129,15 +146,45 @@ public interface UIStyle {
         return pressed ? 2 : -1;
     }
 
-    /** Called on the client when creating a numeric input field. */
+    /** Client-side action face. Keep destructive actions distinct even when the palette replaces the accent. */
     @OnlyIn(Dist.CLIENT)
-    default IGuiTexture fieldBackground(UIPalette palette) {
-        return OreSprites.RECT2;
+    default IGuiTexture actionButton(UIPalette palette, boolean destructive, boolean enabled, boolean pressed) {
+        if (!enabled) return tinted(OreSprites.BTN_DISABLED, palette.recessTint());
+        if (destructive) {
+            return tinted(pressed ? OreSprites.BTN_PRESSED_RED : OreSprites.BTN_DEFAULT_RED, palette.surfaceTint());
+        }
+        if (palette.accentTint() != -1) {
+            return tinted(pressed ? OreSprites.BTN_PRESSED : OreSprites.BTN_DEFAULT, palette.accentTint());
+        }
+        return tinted(pressed ? OreSprites.BTN_PRESSED_GREEN : OreSprites.BTN_DEFAULT_GREEN, palette.surfaceTint());
     }
 
-    /** Called on the client when creating a numeric input field's focus overlay. */
+    /** Client-side switch artwork occupies the lower ten rows of a 24 by 14 track. */
+    @OnlyIn(Dist.CLIENT)
+    default IGuiTexture switchTrack(UIPalette palette, boolean on) {
+        return tinted(on ? OreSprites.SWITCH_ON : OreSprites.SWITCH_OFF, palette.surfaceTint());
+    }
+
+    /** Client-side ten-pixel thumb. Its position is controlled by the switch state. */
+    @OnlyIn(Dist.CLIENT)
+    default IGuiTexture switchThumb(UIPalette palette, boolean on) {
+        return tinted(on ? OreSprites.BTN_PRESSED_SMALL : OreSprites.BTN_DEFAULT_SMALL, palette.recessTint());
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static IGuiTexture tinted(IGuiTexture texture, int tint) {
+        return tint == -1 ? texture : texture.copy().setColor(tint);
+    }
+
+    /** Called on the client when creating a text or numeric input field. */
+    @OnlyIn(Dist.CLIENT)
+    default IGuiTexture fieldBackground(UIPalette palette) {
+        return tinted(OreSprites.RECT2, palette.recessTint());
+    }
+
+    /** Called on the client when creating a field's focus overlay. */
     @OnlyIn(Dist.CLIENT)
     default IGuiTexture fieldFocus(UIPalette palette) {
-        return OreSprites.WHITE_BORDER;
+        return tinted(OreSprites.WHITE_BORDER, palette.accentTint());
     }
 }
