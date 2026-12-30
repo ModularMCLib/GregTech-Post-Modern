@@ -1179,12 +1179,6 @@ public class GTPMConfigHolder {
             public BloomType type = BloomType.UNREAL;
 
             @Configurable
-            @Configurable.Comment({ "Whether or not to add bloom to emissive textures", "Default: true" })
-            @Trans(source = "emissiveTexturesHaveBloom",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自发光纹理启用泛光"))
-            public boolean emissiveTexturesHaveBloom = true;
-
-            @Configurable
             @Configurable.Comment({
                     "The brightness after bloom should not exceed this value. It can be used to limit the brightness of highlights (e.g., daytime)",
                     "This value should be greater than minBrightness.",
@@ -1217,20 +1211,75 @@ public class GTPMConfigHolder {
             public float baseBrightness = 0.1f;
 
             @Configurable
-            @Configurable.Comment({ "Bloom Strength",
-                    "OUTPUT = BACKGROUND + BLOOM * {strength} * (base + min + (1 - BACKGROUND_BRIGHTNESS) * (max - min)))",
-                    "Default: 1.5" })
-            @Configurable.DecimalRange(min = 0)
-            @Trans(source = "strength",
-                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光强度"))
-            public float strength = 1.5f;
-
-            @Configurable
             @Configurable.Comment({ "Blur Step (bloom range)", "Default: 1" })
             @Configurable.DecimalRange(min = 0)
             @Trans(source = "step",
                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模糊步长"))
             public float step = 1.0f;
+
+            @Configurable
+            @Configurable.Comment("Select visible highlights, tagged emissive geometry, both, or disable bloom.")
+            @Trans(source = "Bloom sources",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光来源"))
+            public BloomSource sourceMode = BloomSource.COMBINED;
+
+            @Configurable
+            @Configurable.Comment("Add bloom to emissive faces unless the texture explicitly overrides it.")
+            @Trans(source = "Bloom on emissive textures",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自发光纹理启用泛光"))
+            public boolean emissiveTexturesHaveBloom = true;
+
+            @Configurable
+            @Trans(source = "Include sky in visible highlights",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "天空参与亮部提取"))
+            public boolean includeSky = false;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 4)
+            @Trans(source = "Visible brightness threshold",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "场景亮度阈值"))
+            public float visibleThreshold = 0.85f;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 4)
+            @Trans(source = "Emissive brightness threshold",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发光材质亮度阈值"))
+            public float extraThreshold = 0.015f;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 1)
+            @Trans(source = "Threshold smoothing",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "亮度阈值平滑范围"))
+            public float softKnee = 0.015f;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 8)
+            @Trans(source = "Emissive contribution",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发光材质贡献强度"))
+            public float extraChannelStrength = 1.0f;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 8)
+            @Trans(source = "Bloom strength",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光强度"))
+            public float strength = 0.95f;
+
+            @Configurable
+            @Configurable.Range(min = 1, max = 8)
+            @Trans(source = "Bloom pyramid levels",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光金字塔层数"))
+            public int levels = 5;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 1)
+            @Trans(source = "Bright background attenuation",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "亮背景衰减"))
+            public float lumaAdapt = 0.18f;
+
+            @Configurable
+            @Trans(source = "Compress bloom highlights",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "压缩泛光高亮"))
+            public boolean bloomTonemap = true;
         }
 
         @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
