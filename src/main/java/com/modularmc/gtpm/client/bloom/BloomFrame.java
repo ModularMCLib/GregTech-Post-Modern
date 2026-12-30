@@ -1,9 +1,12 @@
 package com.modularmc.gtpm.client.bloom;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.client.bloom.CollectBloomEvent;
+import com.modularmc.gtpm.api.client.bloom.DynamicBloom;
+import com.modularmc.gtpm.api.client.bloom.EmissionStyle;
 import com.modularmc.gtpm.client.bloom.render.BloomPipeline;
+import com.modularmc.gtpm.client.bloom.render.EmissionBatches;
 import com.modularmc.gtpm.client.bloom.render.RenderState;
-import com.modularmc.gtpm.client.particle.OverheatParticles;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.lod.ProjectedSize;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -14,8 +17,6 @@ import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -25,22 +26,35 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 
+import static org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING;
+import static org.lwjgl.opengl.GL30C.glGetInteger;
+
 /** 主视图从进入世界绘制到 AFTER_LEVEL 分发结束只提交一次。所有操作均在渲染线程执行。 */
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
-public final class BloomFrame {
+@NullMarked
+public final class BloomFrame implements DynamicBloom {
 
-    private static final DynamicEmission DYNAMIC = new DynamicEmission();
+    private enum Phase {
+        OPEN,
+        DISPATCHING,
+        CLOSED,
+        READY
+    }
+
+    private static final EmissionBatches DYNAMIC = new EmissionBatches();
+    private static int viewDepth;
     private static @Nullable BloomPipeline pipeline;
     private static @Nullable BloomFrame current;
     private static boolean failed;
@@ -54,7 +68,7 @@ public final class BloomFrame {
     private final int width;
     private final int height;
     private final BloomOptions options = GTPMConfigHolder.INSTANCE.client.bloom;
-    private boolean collected;
+    private Phase phase = Phase.OPEN;
 
     private BloomFrame(Minecraft client) {
         level = client.level;
@@ -66,7 +80,17 @@ public final class BloomFrame {
         projection = new ProjectedSize(client.gameRenderer.getMainCamera(), RenderSystem.getProjectionMatrix(), height);
     }
 
+    /** 嵌套世界渲染期间暂停外层入口，避免把次级视图的几何写入主视图。 */
+    public static void enterView() {
+        ++viewDepth;
+    }
+
+    public static void leaveView() {
+        if (--viewDepth == 0) discardFrame();
+    }
+
     public static void begin() {
+        if (viewDepth != 1) return;
         var client = Minecraft.getInstance();
         if (current != null || client.level == null || client.gameRenderer.isPanoramicMode()) return;
         current = new BloomFrame(client);
@@ -77,7 +101,8 @@ public final class BloomFrame {
     }
 
     private static boolean isWorldView() {
-        return current != null && current.level == Minecraft.getInstance().level &&
+        return RenderSystem.isOnRenderThread() && viewDepth == 1 && current != null &&
+                current.level == Minecraft.getInstance().level &&
                 !(GTPM.MODS.IRIS.isLoaded() && IrisApi.getInstance().isRenderingShadowPass());
     }
 
@@ -94,22 +119,28 @@ public final class BloomFrame {
                 height == target.height && state.fullViewport(target.frameBufferId, width, height);
     }
 
-    public static VertexConsumer ring(VertexConsumer ordinary) {
-        return capture(ordinary, VertexFormat.Mode.TRIANGLE_STRIP);
-    }
-
-    public static VertexConsumer overheat() {
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        return capture(buffers.getBuffer(GTRenderTypes.HOT_CABLE), VertexFormat.Mode.QUADS);
-    }
-
-    private static VertexConsumer capture(VertexConsumer ordinary, VertexFormat.Mode mode) {
+    public static DynamicBloom submissions() {
         var frame = current;
-        if (frame == null || frame.collected || !frame.options.sourceMode.extra() ||
-                frame.options.extraChannelStrength <= 0 || !frame.enabled() || !isWorldView()) {
-            return ordinary;
+        return frame != null && frame.accepting() ? frame : DynamicBloom.INACTIVE;
+    }
+
+    private boolean accepting() {
+        return (phase == Phase.OPEN || phase == Phase.DISPATCHING) && options.sourceMode.extra() &&
+                options.extraChannelStrength > 0 && isWorldView() && enabled() &&
+                target == Minecraft.getInstance().getMainRenderTarget();
+    }
+
+    @Override
+    public @Nullable VertexConsumer emit(EmissionStyle style) {
+        if (this != current || !accepting() || glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) != target.frameBufferId) {
+            return null;
         }
-        return DYNAMIC.capture(ordinary, mode);
+        try {
+            return DYNAMIC.begin(style);
+        } catch (RuntimeException failure) {
+            fail("preparing dynamic emission", failure);
+            return null;
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -121,18 +152,23 @@ public final class BloomFrame {
                 (GTPM.MODS.IRIS.isLoaded() && IrisApi.getInstance().isRenderingShadowPass()))
             return;
         var frame = current;
-        if (frame != null && frame.collected) return;
-        var buffers = client.renderBuffers().bufferSource();
-        buffers.endBatch(GTRenderTypes.lightRing());
-        OverheatParticles.render(event, projection());
-        buffers.endBatch(GTRenderTypes.HOT_CABLE);
-        if (frame == null || !frame.enabled() || !isWorldView()) return;
+        if (viewDepth > 1 || client.gameRenderer.isPanoramicMode() ||
+                (frame != null && (frame.phase != Phase.OPEN || !isWorldView())))
+            return;
 
-        try (var state = new RenderState()) {
-            if (!frame.matches(state)) return;
-            if (pipeline == null) pipeline = new BloomPipeline(client.getResourceManager());
-            pipeline.collect(frame.target, frame.options, () -> drawEmission(event));
-            frame.collected = true;
+        // 先分发普通渲染事件，再关闭提交窗口。附属模组的代码不会在借用世界深度期间执行。
+        if (frame != null) frame.phase = Phase.DISPATCHING;
+        try {
+            NeoForge.EVENT_BUS.post(new CollectBloomEvent(event, submissions(), projection()));
+            if (frame == null || current != frame) return;
+            frame.phase = Phase.CLOSED;
+            if (!frame.enabled() || !isWorldView()) return;
+            try (var state = new RenderState()) {
+                if (!frame.matches(state)) return;
+                if (pipeline == null) pipeline = new BloomPipeline(client.getResourceManager());
+                pipeline.collect(frame.target, frame.options, () -> drawEmission(event), DYNAMIC);
+                frame.phase = Phase.READY;
+            }
         } catch (IOException | RuntimeException failure) {
             fail("collecting world emission", failure);
         } finally {
@@ -144,17 +180,13 @@ public final class BloomFrame {
         var camera = event.getCamera().getPosition();
         ((LevelRendererAccessor) event.getLevelRenderer()).invokeRenderSectionLayer(GTRenderTypes.bloom(),
                 camera.x, camera.y, camera.z, event.getModelViewMatrix(), event.getProjectionMatrix());
-        RenderSystem.disablePolygonOffset();
-        RenderSystem.enableDepthTest();
-        DYNAMIC.draw();
     }
 
     public static void finish() {
         var frame = current;
-        if (frame == null) return;
-        boolean ready = frame.collected && frame.enabled() && isWorldView();
-        current = null;
-        DYNAMIC.discard();
+        if (viewDepth != 1 || frame == null) return;
+        boolean ready = frame.phase == Phase.READY && frame.enabled() && isWorldView();
+        discardFrame();
         if (!ready || pipeline == null) return;
         try (var state = new RenderState()) {
             if (frame.matches(state)) pipeline.composite(frame.target, frame.options);
@@ -183,6 +215,10 @@ public final class BloomFrame {
 
     @SubscribeEvent
     public static void endFrame(RenderFrameEvent.Post event) {
+        discardFrame();
+    }
+
+    private static void discardFrame() {
         if (current != null) {
             current = null;
             DYNAMIC.discard();
@@ -212,55 +248,5 @@ public final class BloomFrame {
             pipeline = null;
         }
         failed = false;
-    }
-
-    /** 只暂存主视图实际提交的顶点，避免跨帧持有机器、粒子或姿态栈。 */
-    private static final class DynamicEmission implements AutoCloseable {
-
-        private final ObjectArrayList<MeshData> batches = new ObjectArrayList<>();
-        private @Nullable ByteBufferBuilder memory;
-        private @Nullable BufferBuilder current;
-
-        private VertexConsumer capture(VertexConsumer ordinary, VertexFormat.Mode mode) {
-            // 独立的三角形带必须分批结束，否则相邻聚变环之间会出现连接面。
-            finishBatch();
-            if (memory == null) memory = new ByteBufferBuilder(16384);
-            current = new BufferBuilder(memory, mode, DefaultVertexFormat.POSITION_COLOR);
-            return VertexMultiConsumer.create(ordinary, current);
-        }
-
-        private void finishBatch() {
-            if (current == null) return;
-            var mesh = current.build();
-            current = null;
-            if (mesh != null) batches.add(mesh);
-        }
-
-        private void draw() {
-            finishBatch();
-            if (batches.isEmpty()) return;
-            // 与区段发光层使用相同的预乘透明度，保留半透明表面下的发光贡献。
-            RenderStateShard.TRANSLUCENT_TRANSPARENCY.setupRenderState();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.setShader(GameRenderer::getRendertypeLightningShader);
-            for (var mesh : batches) BufferUploader.drawWithShader(mesh);
-            batches.clear();
-        }
-
-        private void discard() {
-            finishBatch();
-            for (var mesh : batches) mesh.close();
-            batches.clear();
-        }
-
-        @Override
-        public void close() {
-            discard();
-            if (memory != null) {
-                memory.close();
-                memory = null;
-            }
-        }
     }
 }

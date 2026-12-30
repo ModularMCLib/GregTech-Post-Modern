@@ -1,14 +1,26 @@
 package com.modularmc.gtpm.client.bloom.render;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.client.bloom.EmissionStyle;
 import com.modularmc.gtpm.config.GTPMConfigHolder.ClientConfigs.BloomOptions;
 
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL;
 
@@ -21,8 +33,11 @@ import static org.lwjgl.opengl.GL43C.GL_FRAMEBUFFER_RENDERABLE;
 import static org.lwjgl.opengl.GL43C.glGetInternalformati;
 
 /** 在渲染线程保存场景颜色快照，缩小和放大各用独立的纹理，避免同时读写同一目标。 */
+@EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
+@NullMarked
 public final class BloomPipeline implements AutoCloseable {
 
+    private static @Nullable ShaderInstance textured;
     private static final long MAX_BYTES = 256L << 20;
     private static final float[] CLEAR = { 0, 0, 0, 0 };
     private final ObjectArrayList<BloomTarget> owned = new ObjectArrayList<>();
@@ -137,8 +152,15 @@ public final class BloomPipeline implements AutoCloseable {
         }
     }
 
+    /** 纹理发光着色器由原版管理，资源重载时随其他核心着色器一同替换和释放。 */
+    @SubscribeEvent
+    public static void registerShaders(RegisterShadersEvent event) throws IOException {
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), GTPM.id("dynamic_emission"),
+                DefaultVertexFormat.POSITION_TEX_COLOR), shader -> textured = shader);
+    }
+
     /** 在玻璃等透明方块写入深度之前，用不透明场景深度筛选可见光源。 */
-    public void collect(RenderTarget world, BloomOptions options, Runnable draw) {
+    public void collect(RenderTarget world, BloomOptions options, Runnable terrain, EmissionBatches dynamic) {
         resize(world.viewWidth, world.viewHeight, options);
         if (mask == null) return;
         mask.bind();
@@ -152,11 +174,33 @@ public final class BloomPipeline implements AutoCloseable {
             RenderSystem.depthMask(false);
             RenderSystem.enablePolygonOffset();
             RenderSystem.polygonOffset(-1, -1);
-            draw.run();
+            terrain.run();
+            RenderSystem.disablePolygonOffset();
+            dynamic.draw(this::drawEmission);
         } finally {
             mask.bind();
             glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
         }
+    }
+
+    private void drawEmission(EmissionStyle style, MeshData mesh) {
+        if (style.texture() == null) {
+            RenderSystem.setShader(GameRenderer::getRendertypeLightningShader);
+        } else {
+            RenderSystem.setShaderTexture(0, style.texture());
+            RenderSystem.setShader(() -> textured);
+        }
+        // 地形绘制结束时会重置写掩码。动态批次只使用受控状态，绝不执行外部渲染类型的输出逻辑。
+        mask.bind();
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL_LEQUAL);
+        RenderSystem.depthMask(false);
+        if (style.cull()) RenderSystem.enableCull();
+        else RenderSystem.disableCull();
+        // 输入是未预乘颜色，按覆盖率混合后与区段发光层共用同一份预乘缓冲。
+        RenderStateShard.TRANSLUCENT_TRANSPARENCY.setupRenderState();
+        BufferUploader.drawWithShader(mesh);
     }
 
     public void composite(RenderTarget world, BloomOptions options) {

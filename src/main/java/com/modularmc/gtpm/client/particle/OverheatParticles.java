@@ -1,9 +1,10 @@
 package com.modularmc.gtpm.client.particle;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.client.bloom.BloomFrame;
+import com.modularmc.gtpm.api.client.bloom.CollectBloomEvent;
+import com.modularmc.gtpm.api.client.bloom.EmissionStyle;
+import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.lod.LodSelector;
-import com.modularmc.gtpm.client.renderer.lod.ProjectedSize;
 import com.modularmc.gtpm.common.blockentity.CableBlockEntity;
 
 import net.minecraft.client.Minecraft;
@@ -12,10 +13,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.experimental.UtilityClass;
@@ -28,6 +29,7 @@ import java.util.EnumMap;
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public class OverheatParticles {
 
+    private static final EmissionStyle EMISSION = new EmissionStyle(VertexFormat.Mode.QUADS, false);
     private static final int SMOKE_PER_TICK = 64;
     private static final int MAX_VISIBLE = 6000;
     private static final Long2ObjectLinkedOpenHashMap<GTOverheatParticle> HOT = new Long2ObjectLinkedOpenHashMap<>();
@@ -80,8 +82,12 @@ public class OverheatParticles {
         }
     }
 
-    public static void render(RenderLevelStageEvent event, @Nullable ProjectedSize projection) {
+    @SubscribeEvent
+    public static void render(CollectBloomEvent collection) {
         if (HOT.isEmpty()) return;
+        var event = collection.getStage();
+        var projection = collection.getProjection();
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         var camera = event.getCamera().getPosition();
         var level = Minecraft.getInstance().level;
         var stack = event.getPoseStack();
@@ -102,7 +108,9 @@ public class OverheatParticles {
             VertexConsumer vertices = null;
             for (var group : VISIBLE.values()) {
                 if (group.isEmpty()) continue;
-                if (vertices == null) vertices = BloomFrame.overheat();
+                if (vertices == null) {
+                    vertices = collection.getBloom().mirror(buffers.getBuffer(GTRenderTypes.HOT_CABLE), EMISSION);
+                }
                 for (var effect : group) {
                     effect.draw(stack, vertices);
                     if (--remaining == 0) return;
@@ -111,6 +119,7 @@ public class OverheatParticles {
         } finally {
             for (var group : VISIBLE.values()) group.clear();
             stack.popPose();
+            buffers.endBatch(GTRenderTypes.HOT_CABLE);
         }
     }
 }

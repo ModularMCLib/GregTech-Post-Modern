@@ -1,7 +1,10 @@
 package com.modularmc.gtpm.client.renderer.machine.impl;
 
+import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.client.bloom.CollectBloomEvent;
+import com.modularmc.gtpm.api.client.bloom.DynamicBloom;
+import com.modularmc.gtpm.api.client.bloom.EmissionStyle;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
-import com.modularmc.gtpm.client.bloom.BloomFrame;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.lod.LodSelector;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
@@ -10,14 +13,20 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.FusionReactorMachin
 
 import com.modularmc.mmclutils.client.render.geometry.MeshPrimitives;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import org.joml.Matrix4f;
@@ -26,6 +35,7 @@ import static net.minecraft.util.FastColor.ARGB32.blue;
 import static net.minecraft.util.FastColor.ARGB32.green;
 import static net.minecraft.util.FastColor.ARGB32.red;
 
+@EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public class FusionRingRender extends DynamicRender<FusionReactorMachine, FusionRingRender> {
 
     // spotless:off
@@ -33,6 +43,7 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
     public static final DynamicRenderType<FusionReactorMachine, FusionRingRender> TYPE = new DynamicRenderType<>(FusionRingRender.CODEC);
     // spotless:on
 
+    private static final EmissionStyle EMISSION = new EmissionStyle(VertexFormat.Mode.TRIANGLE_STRIP, false);
     private static final float TUBE_RADIUS = 0.2f;
     private static final float RING_RADIUS = 6;
     private static final float RING_BOUND_RADIUS = RING_RADIUS + TUBE_RADIUS;
@@ -40,6 +51,11 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
     private static final float[] REDUCED_RING_VERTICES = buildRingVertices(12, 6);
 
     public FusionRingRender() {}
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void flushRings(CollectBloomEvent event) {
+        Minecraft.getInstance().renderBuffers().bufferSource().endBatch(GTRenderTypes.lightRing());
+    }
 
     @Override
     public DynamicRenderType<FusionReactorMachine, FusionRingRender> getType() {
@@ -69,7 +85,7 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
         float centerZ = back.getStepZ() * 7 + 0.5f;
         // 环心位于控制器后方七格，选档和绘制使用相同的偏移。
         var pos = machine.getBlockPos();
-        var projection = BloomFrame.projection();
+        var projection = DynamicBloom.projection();
         var level = projection == null ? LodSelector.Level.FULL : state.select(projection.radius(
                 pos.getX() + (double) centerX, pos.getY() + (double) centerY, pos.getZ() + (double) centerZ,
                 RING_BOUND_RADIUS));
@@ -81,7 +97,7 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
         float b = Mth.lerp(lerpFactor, blue(baseColor), 255) / 255f;
 
         float[] vertices = level == LodSelector.Level.FULL ? FULL_RING_VERTICES : REDUCED_RING_VERTICES;
-        VertexConsumer ring = BloomFrame.ring(buffer.getBuffer(GTRenderTypes.lightRing()));
+        VertexConsumer ring = DynamicBloom.current().mirror(buffer.getBuffer(GTRenderTypes.lightRing()), EMISSION);
         Matrix4f pose = poseStack.last().pose();
         for (int i = 0; i < vertices.length; i += 3) {
             float x = vertices[i];
