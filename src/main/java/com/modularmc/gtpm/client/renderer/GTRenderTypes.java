@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.client.renderer;
 
+import com.modularmc.gtpm.client.renderer.normal.NormalLighting;
+
 import net.minecraft.Util;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -9,6 +11,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Function;
 
@@ -41,6 +44,28 @@ public class GTRenderTypes extends RenderType {
                     .setLightmapState(LIGHTMAP)
                     .setTextureState(BLOCK_SHEET_MIPPED)
                     .createCompositeState(false));
+
+    // 三种原版层的透明度裁剪与 mip 采样各不相同，必须保留原来的绘制次序。
+    public static final RenderType NORMAL_SOLID = normal("normal_solid", 0, true);
+    public static final RenderType NORMAL_MIPPED = normal("normal_mipped", 0.5f, true);
+    public static final RenderType NORMAL_CUTOUT = normal("normal_cutout", 0.1f, false);
+
+    public static @Nullable RenderType normalLayer(RenderType layer) {
+        if (layer == solid()) return NORMAL_SOLID;
+        if (layer == cutoutMipped()) return NORMAL_MIPPED;
+        if (layer == cutout()) return NORMAL_CUTOUT;
+        return null;
+    }
+
+    private static RenderType normal(String name, float cutoff, boolean mipmap) {
+        return RenderType.create("gtpm:" + name, DefaultVertexFormat.BLOCK,
+                VertexFormat.Mode.QUADS, 16384, true, false,
+                RenderType.CompositeState.builder()
+                        .setShaderState(new ShaderStateShard(() -> NormalLighting.shader(cutoff)))
+                        .setLightmapState(LIGHTMAP)
+                        .setTextureState(mipmap ? BLOCK_SHEET_MIPPED : BLOCK_SHEET)
+                        .createCompositeState(true));
+    }
 
     private static final RenderType MONITOR = RenderType.create("central_monitor",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, RenderType.TRANSIENT_BUFFER_SIZE, false, false,

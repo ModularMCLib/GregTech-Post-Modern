@@ -45,6 +45,8 @@ public class GTEarlyConfig {
         enableIfModPresent("embeddium", EMBEDDIUM_MOD_IDS);
         enableIfModPresent("oculus", OCULUS_MOD_IDS);
         enableIfModPresent("client.bloom.normal.sodium", SODIUM_MOD_IDS);
+        enableIfModPresent("client.normal.sodium", SODIUM_MOD_IDS);
+        addHiddenRule("client.normal.vanilla", !isModLoaded("sodium"));
 
         enableIfModPresent("top", "top");
 
