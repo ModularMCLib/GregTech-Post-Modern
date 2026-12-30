@@ -36,6 +36,7 @@
 		"ftbchunks.FTBChunksClientMixin",
 		"ftbchunks.LargeMapScreenMixin",
 		"ftbchunks.RegionMapPanelMixin",
+		"iris.AtlasPBRLoaderMixin",
 		"iris.WorldRenderingPhaseMixin",
 		"neoforge.BakedModelWrapperAccessor",
 		"xaerominimap.HighlighterRegistryMixin",
