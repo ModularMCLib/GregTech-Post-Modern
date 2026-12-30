@@ -68,7 +68,7 @@ public class TabsWidget extends UIElement {
         protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y,
                                     float width, float height, float partialTicks) {
             super.drawInternal(graphics, mouseX, mouseY, x, y, width, height, partialTicks);
-            face.draw(graphics, mouseX, mouseY, x + 2, y + 2, selected ? width : width - 3, TAB_SIZE - 4, partialTicks);
+            face.draw(graphics, mouseX, mouseY, x + 2, y + 2, selected ? width : width - 2, TAB_SIZE - 4, partialTicks);
         }
 
         @Override
