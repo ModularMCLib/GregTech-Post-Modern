@@ -12,6 +12,6 @@ public interface NormalBuffer {
     /** 仅区段编译线程在构造不透明层时安装，首次分流时才分配目标缓冲。 */
     void gtpm$setNormalLayer(Supplier<VertexConsumer> layer);
 
-    /** 只在当前批次内使用。未关联的物品、流体和半透明层保持原消费者。 */
+    /** 只在当前批次内使用。未关联的物品和半透明层保持原消费者。 */
     VertexConsumer gtpm$normalLayer();
 }

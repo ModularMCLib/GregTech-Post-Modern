@@ -39,6 +39,7 @@
 		"client.normal.vanilla.RenderTypeMixin",
 		"client.normal.vanilla.SectionCompilerMixin",
 		"client.normal.sodium.BlockRendererMixin",
+		"client.normal.sodium.FluidRendererMixin",
 		"client.normal.sodium.ShaderChunkRendererMixin",
 		"client.normal.sodium.SodiumWorldRendererMixin",
 		"client.normal.sodium.TerrainPassesMixin",

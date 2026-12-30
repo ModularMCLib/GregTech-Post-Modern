@@ -9,11 +9,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
@@ -109,6 +113,18 @@ public final class NormalAtlas {
     public static boolean contains(TextureAtlasSprite sprite) {
         var atlas = current;
         return atlas != null && atlas.sprites.contains(sprite);
+    }
+
+    /** 流体没有烘焙面，按当前位置实际使用的静止、流动和侧面覆层贴图选择地形缓冲。 */
+    public static boolean contains(FluidState state, BlockAndTintGetter level, BlockPos pos) {
+        if (current == null) return false;
+        var textures = IClientFluidTypeExtensions.of(state);
+        var still = textures.getStillTexture(state, level, pos);
+        if (still != null && BlockNormals.accepts(still)) return true;
+        var flowing = textures.getFlowingTexture(state, level, pos);
+        if (flowing != null && BlockNormals.accepts(flowing)) return true;
+        var overlay = textures.getOverlayTexture(state, level, pos);
+        return overlay != null && BlockNormals.accepts(overlay);
     }
 
     /** 光影切换可能发生在帧开始之后，不能把专属地形层绘入光影或阴影目标。 */
