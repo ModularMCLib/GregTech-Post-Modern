@@ -15,6 +15,7 @@ public final class NormalMap {
     private static final float NOISE = 3f / 255;
     private static final float CONTRAST_THRESHOLD = 0.05f;
     private static final float MAX_STEP = 0.2f;
+    private static final float WHITE_INTENSITY = (float) Math.sqrt(3);
 
     private NormalMap() {}
 
@@ -47,6 +48,8 @@ public final class NormalMap {
 
     private static void emboss(int[] pixels, int start, int stride, float[] heights, float[] intensity,
                                int w, int h, float strength) {
+        int rgb = -1, minAlpha = 255, maxAlpha = 0;
+        boolean monochrome = true;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int color = pixels[start + y * stride + x];
@@ -56,12 +59,31 @@ public final class NormalMap {
                     heights[i] = intensity[i] = -1;
                     continue;
                 }
+                if (monochrome) {
+                    if (rgb == -1) rgb = color & 0xffffff;
+                    monochrome = rgb == (color & 0xffffff);
+                    minAlpha = Math.min(minAlpha, alpha);
+                    maxAlpha = Math.max(maxAlpha, alpha);
+                }
                 float r = (color & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color >> 16 & 255) / 255f;
                 // 高度与腔体取感知亮度。斜率参考 Complementary 的 RGB 长度，让饱和彩色面也保留纹理细节。
                 float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
                 float opacity = Math.min(1, alpha * (1.5f / 255));
                 heights[i] = Math.clamp((luma - 0.5f) * 1.18f + 0.5f, 0, 1) * opacity;
                 intensity[i] = (float) Math.sqrt(r * r + g * g + b * b) * opacity;
+            }
+        }
+        // 原油等动画把全部纹理细节放在透明度里。单色帧用有效像素的透明度作高度，避免放大微小抖动。
+        if (monochrome && maxAlpha > minAlpha) {
+            float range = Math.max(16, maxAlpha - minAlpha);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int alpha = pixels[start + y * stride + x] >>> 24;
+                    if (alpha == 0) continue;
+                    float height = (alpha - minAlpha) / range;
+                    heights[y * w + x] = height;
+                    intensity[y * w + x] = height * WHITE_INTENSITY;
+                }
             }
         }
         for (int y = 0; y < h; y++) {
