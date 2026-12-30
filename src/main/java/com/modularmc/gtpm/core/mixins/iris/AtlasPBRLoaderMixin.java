@@ -24,7 +24,7 @@ public abstract class AtlasPBRLoaderMixin {
                    at = @At(value = "INVOKE",
                             target = "Lnet/minecraft/server/packs/resources/ResourceManager;getResource(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;"))
     private Optional<Resource> gtpm$deriveSpecular(ResourceManager resources, ResourceLocation id,
-                                                    Operation<Optional<Resource>> original) {
+                                                   Operation<Optional<Resource>> original) {
         var resource = original.call(resources, id);
         return resource.isPresent() ? resource : LabPbrEmission.derive(resources, id);
     }

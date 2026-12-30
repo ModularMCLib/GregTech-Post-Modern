@@ -29,7 +29,8 @@ public final class LabPbrEmission {
             return Optional.empty();
         }
         var diffuse = specular.withPath(file.substring(0, file.length() - "_s.png".length()) + ".png");
-        return resources.getResource(diffuse).map(base -> new Resource(base.source(), () -> derive(base), base::metadata));
+        return resources.getResource(diffuse)
+                .map(base -> new Resource(base.source(), () -> derive(base), base::metadata));
     }
 
     private static ByteArrayInputStream derive(Resource base) throws IOException {
