@@ -18,6 +18,8 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement
+import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement.Companion.INSET
+import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement.Companion.ROW_WIDTH
 import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine
 import com.modularmc.gtpm.integration.ae2.utils.KeyStorage
 
@@ -132,13 +134,13 @@ abstract class MEOutputPartMachine protected constructor(info: BlockEntityCreati
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement = UITemplate.setBounds(UIElement(), 0, 0, PAGE_WIDTH, getPageHeight()).apply {
 		style { it.backgroundTexture(GuiTextures.BACKGROUND_INVERSE) }
 		addChildren(
-			object : GTLabelElement(5, 0, 160, 10, networkStatus()) {
+			object : GTLabelElement(INSET, INSET, ROW_WIDTH, 10, networkStatus()) {
 				override fun screenTick() {
 					setValue(networkStatus())
 					super.screenTick()
 				}
 			}.setId("me_network_status"),
-			GTLabelElement(5, 10, 160, 10, Component.translatable("gtpm.gui.waiting_list")).setId("me_output_waiting_list_label"),
+			GTLabelElement(INSET, INSET + 10, ROW_WIDTH, 10, Component.translatable("gtpm.gui.waiting_list")).setId("me_output_waiting_list_label"),
 			MEOutputQueueElement(internalBuffer),
 		)
 	}
@@ -148,7 +150,7 @@ abstract class MEOutputPartMachine protected constructor(info: BlockEntityCreati
 	override fun getPageHeight(): Int = MEOutputQueueElement.PAGE_HEIGHT
 
 	companion object {
-		private const val PAGE_WIDTH = 170
+		private const val PAGE_WIDTH = ROW_WIDTH + 2 * INSET
 		private val ITEM_PORT = MachineTraitType(ItemOutput::class.java)
 		private val FLUID_PORT = MachineTraitType(FluidOutput::class.java)
 	}

@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.gui.creative;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
@@ -12,10 +11,7 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 
-import com.lowdragmc.lowdraglib2.gui.ui.Style;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.network.chat.Component;
@@ -41,10 +37,7 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
     private static final int TIER_ROW_HEIGHT = 18;
     private static final int TIER_ROW_STEP = 19;
     private static final int TIER_VISIBLE_ROWS = 7;
-    private static final int TIER_EDITOR_WIDTH = LONG_WIDTH - 2;
     private static final int TIER_EDITOR_HEIGHT = TIER_VISIBLE_ROWS * TIER_ROW_STEP - 1;
-    private static final int TIER_SCROLLBAR_SPACE = 7;
-    private static final int TIER_LIST_WIDTH = TIER_EDITOR_WIDTH - TIER_SCROLLBAR_SPACE;
 
     private final int voltageHeaderY;
     private final int voltageInputY;
@@ -58,8 +51,8 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
         this.amperageHeaderY = 74;
         var output = Component.translatable("gtpm.creative.energy.source");
         var sink = Component.translatable("gtpm.creative.energy.sink");
-        stateButton(4, 68, source, output, output, () -> setSource.accept(true));
-        stateButton(74, 68, () -> !source.getAsBoolean(), sink, sink, () -> setSource.accept(false));
+        stateButton(4, 70, source, output, output, () -> setSource.accept(true));
+        stateButton(75, 70, () -> !source.getAsBoolean(), sink, sink, () -> setSource.accept(false));
         activity(enabled, toggle);
     }
 
@@ -127,19 +120,8 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
     }
 
     private static void openTiers(FancyMachineUIWidget shell, int minTier, int selected, IntConsumer choose) {
-        var scroller = new GTScrollerViewElement(0, 0, TIER_EDITOR_WIDTH, TIER_EDITOR_HEIGHT);
-        scroller.scrollerStyle(style -> style
-                .mode(ScrollerMode.VERTICAL)
-                .verticalScrollDisplay(ScrollDisplay.AUTO)
-                .horizontalScrollDisplay(ScrollDisplay.NEVER)
-                .minScrollPixel(TIER_ROW_STEP)
-                .maxScrollPixel(TIER_ROW_STEP));
-        scroller.viewPort(port -> {
-            port.layout(layout -> layout.paddingAll(0));
-            UITemplate.setBackgroundTexture(port, IGuiTexture.EMPTY);
-        });
-        GTScrollerViewElement.styleCompactVerticalScrollbar(scroller,
-                Component.translatable("gtpm.creative.energy.tier"));
+        var scroller = new GTScrollerViewElement(0, 0, LONG_WIDTH, TIER_EDITOR_HEIGHT);
+        GTScrollerViewElement.scrollByRow(scroller, TIER_ROW_STEP);
 
         var palette = MachineUIStyles.palette();
         int count = GTValues.VNF.length - minTier;
@@ -149,7 +131,7 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
             boolean isSelected = tier == selected;
             String voltageText = NumberUtils.formatGrouped(GTValues.VEX[tier]) + " EU";
 
-            var button = new PageButton(0, row * TIER_ROW_STEP, TIER_LIST_WIDTH);
+            var button = new PageButton(0, row * TIER_ROW_STEP, LONG_WIDTH);
             button.noText().setButtonIcon(IGuiTexture.EMPTY, isSelected);
 
             Component tierText = tier > GTValues.MAX ?
@@ -165,7 +147,7 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
                     .setTextAlignVertical(Vertical.CENTER);
             nameLabel.setAllowHitTest(false);
 
-            var voltageLabel = new GTLabelElement(62, 0, TIER_LIST_WIDTH - 68, TIER_ROW_HEIGHT,
+            var voltageLabel = new GTLabelElement(62, 0, LONG_WIDTH - 68, TIER_ROW_HEIGHT,
                     Component.literal(voltageText))
                     .setTextColor(voltageColor)
                     .setTextShadow(false)
@@ -182,20 +164,14 @@ public final class CreativeEnergyPage extends CreativeMachinePage {
             scroller.addScrollViewChild(button);
         }
 
-        int totalHeight = Math.max(TIER_ROW_HEIGHT, count * TIER_ROW_STEP - 1);
-        scroller.viewContainer.getLayout().width(TIER_LIST_WIDTH).height(totalHeight);
-        if (totalHeight > TIER_EDITOR_HEIGHT) {
-            float ratio = 100f * Math.max((float) TIER_ROW_HEIGHT / TIER_EDITOR_HEIGHT,
-                    (float) TIER_EDITOR_HEIGHT / totalHeight);
-            Style.importantPipeline(scroller.verticalScroller.getScrollerStyle(),
-                    style -> style.scrollBarSize(ratio));
-            int selectedRow = Mth.clamp(selected - minTier, 0, count - 1);
-            float target = (selectedRow * TIER_ROW_STEP - (TIER_EDITOR_HEIGHT - TIER_ROW_HEIGHT) / 2f) /
-                    (totalHeight - TIER_EDITOR_HEIGHT);
-            scroller.verticalScroller.setNormalizedValue(Mth.clamp(target, 0f, 1f));
+        scroller.viewContainer.getLayout().width(LONG_WIDTH).height(count * TIER_ROW_STEP - 1).flexShrink(0);
+        int limit = count - TIER_VISIBLE_ROWS;
+        if (limit > 0) {
+            int first = Mth.clamp(selected - minTier - TIER_VISIBLE_ROWS / 2, 0, limit);
+            scroller.verticalScroller.setNormalizedValue((float) first / limit);
         }
 
         shell.openLocalEditor(Component.translatable("gtpm.creative.energy.tier"),
-                TIER_EDITOR_WIDTH, TIER_EDITOR_HEIGHT, scroller);
+                LONG_WIDTH, TIER_EDITOR_HEIGHT, scroller);
     }
 }

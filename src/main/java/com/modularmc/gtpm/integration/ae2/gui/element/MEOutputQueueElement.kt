@@ -15,8 +15,6 @@ import appeng.api.client.AEKeyRendering
 import appeng.api.stacks.AEFluidKey
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.elements.VirtualItemHeightMode
 import com.lowdragmc.lowdraglib2.gui.ui.elements.VirtualScrollerView
@@ -29,17 +27,12 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 	private var displayed = buffer.entries
 
 	init {
-		UITemplate.setBounds(this, 5, TOP, ROW_WIDTH + SCROLLBAR_SPACE, QUEUE_HEIGHT)
-		scrollerStyle {
-			it.mode(ScrollerMode.VERTICAL).verticalScrollDisplay(ScrollDisplay.AUTO).horizontalScrollDisplay(ScrollDisplay.NEVER)
-				.adaptiveWidth(false).adaptiveHeight(false).minScrollPixel(ROW_HEIGHT.toFloat()).maxScrollPixel(ROW_HEIGHT.toFloat())
-		}
+		UITemplate.setBounds(this, INSET, TOP, ROW_WIDTH, QUEUE_HEIGHT)
+		GTScrollerViewElement.scrollByRow(this, ROW_HEIGHT)
+		scrollerStyle { it.adaptiveWidth(false).adaptiveHeight(false) }
 		virtualScrollerViewStyle {
 			it.itemHeightMode(VirtualItemHeightMode.FIXED).estimatedItemHeight(ROW_HEIGHT.toFloat()).overscanPixels(ROW_HEIGHT.toFloat())
 		}
-		viewPort.layout { it.paddingAll(0f) }
-		viewPort.style { it.backgroundTexture(IGuiTexture.EMPTY) }
-		GTScrollerViewElement.styleCompactVerticalScrollbar(this, Component.translatable("gtpm.gui.me_pattern.scroll"))
 		setItemUIProvider(::createRow)
 		setItems(displayed)
 	}
@@ -57,10 +50,10 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		super.drawBackgroundAdditional(context)
 		val x = viewPort.getContentX()
 		val y = viewPort.getContentY()
-		for (row in displayed.size..<VISIBLE_ROWS) {
-			val rowY = y + row * ROW_HEIGHT
-			context.drawTexture(GuiTextures.SLOT, x, rowY, ROW_HEIGHT.toFloat(), ROW_HEIGHT.toFloat())
-			context.drawTexture(GuiTextures.NUMBER_BACKGROUND, x + ROW_HEIGHT, rowY, AMOUNT_WIDTH.toFloat(), ROW_HEIGHT.toFloat())
+		context.drawTexture(GuiTextures.SLOT_GRID, x, y, ROW_WIDTH.toFloat(), QUEUE_HEIGHT.toFloat())
+		for (row in 0..<VISIBLE_ROWS) {
+			val height = if (row == VISIBLE_ROWS - 1) ROW_HEIGHT - 2 else ROW_HEIGHT - 1
+			context.drawTexture(amountFace, x + ROW_HEIGHT + 1, y + row * ROW_HEIGHT + 1, AMOUNT_WIDTH - 2f, height.toFloat())
 		}
 	}
 
@@ -68,7 +61,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		val key = entry.key
 		val amount = String.format("%,d", entry.amount)
 		val tooltipAmount = if (key is AEFluidKey) "$amount mB" else amount
-		val icon = object : GTImageElement(0, 0, ROW_HEIGHT, ROW_HEIGHT, GuiTextures.SLOT) {
+		val icon = object : GTImageElement(0, 0, ROW_HEIGHT, ROW_HEIGHT, IGuiTexture.EMPTY) {
 			override fun drawBackgroundAdditional(context: GUIContext) {
 				super.drawBackgroundAdditional(context)
 				AEKeyRendering.drawInGui(Minecraft.getInstance(), context.graphics, getPositionX().roundToInt() + 1, getPositionY().roundToInt() + 1, key)
@@ -79,8 +72,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		}
 		addChildren(
 			icon,
-			GTImageElement(ROW_HEIGHT, 0, AMOUNT_WIDTH, ROW_HEIGHT, GuiTextures.NUMBER_BACKGROUND).setAllowHitTest(false),
-			GTLabelElement(21, 0, 134, ROW_HEIGHT, Component.literal("x$amount")).apply {
+			GTLabelElement(ROW_HEIGHT + 3, 0, AMOUNT_WIDTH - 6, ROW_HEIGHT, Component.literal("x$amount")).apply {
 				setTextColor(-1).setTextShadow(true).setTextAlignHorizontal(Horizontal.LEFT).setTextAlignVertical(Vertical.CENTER)
 				setAllowHitTest(false)
 			},
@@ -88,13 +80,14 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 	}
 
 	companion object {
-		private const val TOP = 20
+		private val amountFace = GuiTextures.NUMBER_BACKGROUND.getSubTexture(1f / 60, 1f / 16, 58f / 60, 14f / 16)
+		const val INSET = 4
+		private const val TOP = INSET + 20
 		private const val ROW_HEIGHT = 18
 		private const val VISIBLE_ROWS = 6
 		private const val QUEUE_HEIGHT = ROW_HEIGHT * VISIBLE_ROWS
-		private const val AMOUNT_WIDTH = 140
-		private const val ROW_WIDTH = ROW_HEIGHT + AMOUNT_WIDTH
-		private const val SCROLLBAR_SPACE = 7
-		const val PAGE_HEIGHT = TOP + QUEUE_HEIGHT
+		const val ROW_WIDTH = 9 * ROW_HEIGHT
+		private const val AMOUNT_WIDTH = ROW_WIDTH - ROW_HEIGHT
+		const val PAGE_HEIGHT = TOP + QUEUE_HEIGHT + INSET
 	}
 }
