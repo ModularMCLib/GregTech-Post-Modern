@@ -6,7 +6,7 @@
 uniform sampler2D Sampler0;
 uniform sampler2D NormalAtlas;
 uniform vec4 ColorModulator;
-uniform float AlphaCutoff;
+uniform vec2 CutoffAndBias;
 uniform vec4 FogColor;
 uniform float FogStart;
 uniform float FogEnd;
@@ -21,8 +21,8 @@ out vec4 fragColor;
 
 void main() {
     vec4 color = texture(Sampler0, texCoord) * vertexColor * ColorModulator;
-    vec3 data = texture(NormalAtlas, texCoord, AlphaCutoff == 0.1 ? -16.0 : 0.0).rgb;
+    vec3 data = texture(NormalAtlas, texCoord, CutoffAndBias.y).rgb;
     color.rgb = blockRelief(color.rgb, worldPosition, texCoord, data, lighting);
-    if (color.a < AlphaCutoff) discard;
+    if (color.a < CutoffAndBias.x) discard;
     fragColor = linear_fog(color, distanceToCamera, FogStart, FogEnd, FogColor);
 }

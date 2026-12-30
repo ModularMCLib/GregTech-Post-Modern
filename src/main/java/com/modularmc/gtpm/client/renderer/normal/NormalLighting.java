@@ -44,12 +44,12 @@ public final class NormalLighting {
                 GTPMConfigHolder.INSTANCE.client.normals.normalStrength);
     }
 
-    public static ShaderInstance shader(float cutoff) {
+    public static ShaderInstance shader(float cutoff, boolean mipmap) {
         var program = shader;
         if (program == null) throw new IllegalStateException("Block normal shader is not loaded");
         var light = sun();
         program.safeGetUniform("SunAndStrength").set(light.x(), light.y(), light.z(), light.w());
-        program.safeGetUniform("AlphaCutoff").set(cutoff);
+        program.safeGetUniform("CutoffAndBias").set(cutoff, mipmap ? 0 : -16f);
         program.setSampler("NormalAtlas", NormalAtlas.texture());
         return program;
     }

@@ -61,7 +61,7 @@ public class GTRenderTypes extends RenderType {
         return RenderType.create("gtpm:" + name, DefaultVertexFormat.BLOCK,
                 VertexFormat.Mode.QUADS, 16384, true, false,
                 RenderType.CompositeState.builder()
-                        .setShaderState(new ShaderStateShard(() -> NormalLighting.shader(cutoff)))
+                        .setShaderState(new ShaderStateShard(() -> NormalLighting.shader(cutoff, mipmap)))
                         .setLightmapState(LIGHTMAP)
                         .setTextureState(mipmap ? BLOCK_SHEET_MIPPED : BLOCK_SHEET)
                         .createCompositeState(true));
