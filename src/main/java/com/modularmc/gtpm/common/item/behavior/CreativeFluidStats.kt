@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.item.component.IComponentCapability
 import com.modularmc.gtpm.api.item.component.IItemComponent
 import com.modularmc.gtpm.api.item.component.IItemUIFactory
 import com.modularmc.gtpm.api.misc.forge.CreativeFluidHandlerItemStack
+import com.modularmc.gtpm.api.misc.forge.VoidFluidHandlerItemStack
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth
@@ -93,11 +94,13 @@ class CreativeFluidStats private constructor(stack: ItemStack, registries: Regis
 
 	override fun attachCapabilities(event: RegisterCapabilitiesEvent, item: Item) {
 		event.registerItem(Capabilities.FluidHandler.ITEM, { stack, _ ->
-			val stored = getStored(stack)
-			if (stored.isEmpty) return@registerItem null
 			val state = readState(stack, RegistryAccess.EMPTY)
 			val cap = if (state.accurate) state.capacity else Int.MAX_VALUE
-			CreativeFluidHandlerItemStack(stack, cap)
+			if (getStored(stack).isEmpty) {
+				VoidFluidHandlerItemStack(stack, cap)
+			} else {
+				CreativeFluidHandlerItemStack(stack, cap)
+			}
 		}, item)
 	}
 

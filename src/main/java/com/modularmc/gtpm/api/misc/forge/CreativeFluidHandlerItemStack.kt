@@ -23,7 +23,7 @@ class CreativeFluidHandlerItemStack(container: ItemStack, capacity: Int) :
 		return FluidStack.EMPTY
 	}
 
-	override fun fill(resource: FluidStack, doFill: FluidAction): Int = resource.amount
+	override fun fill(resource: FluidStack, doFill: FluidAction): Int = 0
 
 	override fun drain(maxDrain: Int, action: FluidAction): FluidStack {
 		val contained = fluid
@@ -31,7 +31,7 @@ class CreativeFluidHandlerItemStack(container: ItemStack, capacity: Int) :
 		return contained.copyWithAmount(minOf(maxDrain, capacity))
 	}
 
-	override fun canFillFluidType(fluid: FluidStack): Boolean = true
+	override fun canFillFluidType(fluid: FluidStack): Boolean = false
 
 	override fun getMaxFluidTemperature(): Int = Int.MAX_VALUE
 
