@@ -13,8 +13,7 @@ import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.sync_system.annotations.ClientFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.client.particle.GTOverheatParticle;
-import com.modularmc.gtpm.client.particle.GTParticleManager;
+import com.modularmc.gtpm.client.particle.OverheatParticles;
 import com.modularmc.gtpm.common.block.CableBlock;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
@@ -40,8 +39,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -65,8 +62,6 @@ public class CableBlockEntity extends PipeBlockEntity<Insulation, WireProperties
 
     protected WeakReference<EnergyNet> currentEnergyNet = new WeakReference<>(null);
 
-    @OnlyIn(Dist.CLIENT)
-    private GTOverheatParticle particle;
     @Getter
     public static final int meltTemp = 3000;
 
@@ -226,25 +221,6 @@ public class CableBlockEntity extends PipeBlockEntity<Insulation, WireProperties
         return false;
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public boolean isParticleAlive() {
-        return particle != null && particle.isAlive();
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public void createParticle() {
-        particle = new GTOverheatParticle(this, meltTemp, getPipeType().isCable());
-        GTParticleManager.INSTANCE.addEffect(particle);
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public void killParticle() {
-        if (isParticleAlive()) {
-            particle.setExpired();
-            particle = null;
-        }
-    }
-
     public void applyHeat(int amount) {
         heatQueue += amount;
         if (!level.isClientSide && heatSubs == null && temperature + heatQueue > getDefaultTemp()) {
@@ -314,16 +290,7 @@ public class CableBlockEntity extends PipeBlockEntity<Insulation, WireProperties
 
     @ClientFieldChangeListener(fieldName = "temperature")
     public void onTemperatureUpdated() {
-        if (temperature <= getDefaultTemp()) {
-            if (isParticleAlive()) {
-                particle.setExpired();
-            }
-        } else {
-            if (!isParticleAlive()) {
-                createParticle();
-            }
-            particle.setTemperature(temperature);
-        }
+        OverheatParticles.update(this);
 
         if (this.temperature >= meltTemp) {
             float xPos = Direction.UP.getStepX() * 0.76f + getBlockPos().getX() + 0.25f;

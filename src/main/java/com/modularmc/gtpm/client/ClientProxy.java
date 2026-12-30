@@ -13,7 +13,6 @@ import com.modularmc.gtpm.client.model.item.FacadeUnbakedModel;
 import com.modularmc.gtpm.client.model.machine.MachineModelLoader;
 import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.client.model.pipe.PipeModelLoader;
-import com.modularmc.gtpm.client.particle.GTParticleManager;
 import com.modularmc.gtpm.client.particle.HazardParticle;
 import com.modularmc.gtpm.client.particle.MufflerParticle;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
@@ -69,7 +68,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 public class ClientProxy {
 
@@ -89,8 +87,6 @@ public class ClientProxy {
         initializeDynamicRenders();
         StructurePatternRegistry.addReloadListener(MultiblockInWorldRenderer::cleanPreview);
         ModelEventHelper.initInternalAssetReloadListeners();
-
-        NeoForge.EVENT_BUS.register(GTParticleManager.INSTANCE);
     }
 
     @SubscribeEvent
