@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.core.mixins.iris;
 
+import com.modularmc.gtpm.client.renderer.normal.BlockNormals;
 import com.modularmc.gtpm.integration.iris.LabPbrEmission;
 
 import net.irisshaders.iris.pbr.loader.AtlasPBRLoader;
@@ -23,9 +24,11 @@ public abstract class AtlasPBRLoaderMixin {
     @WrapOperation(method = "createPBRSprite",
                    at = @At(value = "INVOKE",
                             target = "Lnet/minecraft/server/packs/resources/ResourceManager;getResource(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;"))
-    private Optional<Resource> gtpm$deriveSpecular(ResourceManager resources, ResourceLocation id,
+    private Optional<Resource> gtpm$deriveMaterial(ResourceManager resources, ResourceLocation id,
                                                    Operation<Optional<Resource>> original) {
         var resource = original.call(resources, id);
-        return resource.isPresent() ? resource : LabPbrEmission.derive(resources, id);
+        if (resource.isPresent()) return resource;
+        return id.getPath().endsWith("_n.png") ? BlockNormals.missing(resources, id) :
+                LabPbrEmission.derive(resources, id);
     }
 }

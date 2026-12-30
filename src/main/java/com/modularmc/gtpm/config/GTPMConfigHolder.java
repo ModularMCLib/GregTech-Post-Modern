@@ -1124,6 +1124,10 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "渲染器"))
         public RendererOptions renderer = new RendererOptions();
         @Configurable
+        @Trans(source = "Block normal maps",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块法线贴图"))
+        public NormalOptions normals = new NormalOptions();
+        @Configurable
         @Configurable.Comment("Config options for bloom and other post-processing effects")
         @Trans(source = "bloom",
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泛光"))
@@ -1160,6 +1164,29 @@ public class GTPMConfigHolder {
             @Trans(source = "hudOffsetY",
                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "HUD偏移Y"))
             public int hudOffsetY = 0;
+        }
+
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
+        public static class NormalOptions {
+
+            @Configurable
+            @Configurable.Comment("Enable GregTech and addon block normal maps and allow generation of missing Iris normals.")
+            @Trans(source = "Enable block normal maps",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "启用方块法线贴图"))
+            public boolean enableNormals = true;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 3)
+            @Configurable.Comment("Scale terrain relief, cavity shading and highlights without a shader pack.")
+            @Trans(source = "Normal map strength",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "法线强度倍率"))
+            public float normalStrength = 1;
+
+            @Configurable
+            @Configurable.Comment("Supply missing LabPBR normal maps to Iris. Resource pack textures always take priority.")
+            @Trans(source = "Generate missing normal maps for Iris",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "为 Iris 补全缺失的法线贴图"))
+            public boolean provideToIris = true;
         }
 
         @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
