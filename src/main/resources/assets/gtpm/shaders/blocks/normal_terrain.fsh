@@ -24,6 +24,8 @@ void main() {
     vec4 color = texture(u_BlockTex, texCoord, bias) * vertexColor;
     vec3 data = texture(NormalAtlas, texCoord, bias).rgb;
     color.rgb = blockRelief(color.rgb, worldPosition, texCoord, data, lighting);
+#ifdef USE_FRAGMENT_DISCARD
     if (color.a < _material_alpha_cutoff(material)) discard;
+#endif
     fragColor = _linearFog(color, distanceToCamera, u_FogColor, u_FogStart, u_FogEnd);
 }
