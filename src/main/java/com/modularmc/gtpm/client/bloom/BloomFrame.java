@@ -245,7 +245,7 @@ public final class BloomFrame implements DynamicBloom {
         // 自动判定发生在区段编译期，开关变化后需要让现有区段重新采集发光面。
         var client = Minecraft.getInstance();
         if (client.level == null) return;
-        if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildEmission(client.level);
+        if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
         else client.levelRenderer.allChanged();
     }
 

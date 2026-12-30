@@ -1,0 +1,51 @@
+package com.modularmc.gtpm.core.mixins.client.normal.sodium;
+
+import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.client.renderer.normal.NormalLighting;
+import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
+
+import net.caffeinemc.mods.sodium.client.gl.shader.GlProgram;
+import net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;
+import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderOptions;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
+import net.minecraft.resources.ResourceLocation;
+
+import com.llamalad7.mixinextras.sugar.Local;
+import org.jspecify.annotations.NullMarked;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import static org.lwjgl.opengl.GL20C.*;
+
+@NullMarked
+@Mixin(value = ShaderChunkRenderer.class, remap = false)
+public abstract class ShaderChunkRendererMixin {
+
+    @Shadow
+    protected GlProgram<ChunkShaderInterface> activeProgram;
+
+    // 沿用 Sodium 的程序缓存、属性绑定和销毁路径，不争用 Iris 对 begin 中 compileProgram 的重定向。
+    @ModifyArg(method = "createShader",
+               index = 1,
+               at = @At(value = "INVOKE",
+                        target = "Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderLoader;loadShader(Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderType;Lnet/minecraft/resources/ResourceLocation;Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderConstants;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlShader;"))
+    private ResourceLocation gtpm$normalShader(ResourceLocation shader,
+                                               @Local(argsOnly = true) ChunkShaderOptions options) {
+        if (options.pass() != GTSodiumCompat.NORMAL_RENDER_PASS) return shader;
+        return GTPM.id(shader.getPath().endsWith(".vsh") ? "blocks/normal_terrain.vsh" : "blocks/normal_terrain.fsh");
+    }
+
+    @Inject(method = "begin", at = @At("RETURN"))
+    private void gtpm$setLighting(TerrainRenderPass pass, CallbackInfo ci) {
+        if (pass != GTSodiumCompat.NORMAL_RENDER_PASS) return;
+        int program = activeProgram.handle();
+        var light = NormalLighting.sun();
+        glUniform1i(glGetUniformLocation(program, "NormalAtlas"), 2);
+        glUniform4f(glGetUniformLocation(program, "SunAndStrength"), light.x(), light.y(), light.z(), light.w());
+    }
+}

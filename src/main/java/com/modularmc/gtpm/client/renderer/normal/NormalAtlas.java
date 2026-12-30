@@ -3,6 +3,7 @@ package com.modularmc.gtpm.client.renderer.normal;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.iris.IrisBloom;
+import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -108,6 +109,11 @@ public final class NormalAtlas {
         return atlas != null && atlas.sprites.contains(sprite);
     }
 
+    /** 光影切换可能发生在帧开始之后，不能把专属地形层绘入光影或阴影目标。 */
+    public static boolean shaderPackActive() {
+        return GTPM.MODS.IRIS.isLoaded() && (IrisBloom.active() || IrisBloom.shadow());
+    }
+
     public static int texture() {
         var atlas = current;
         return atlas == null ? 0 : atlas.texture;
@@ -141,13 +147,14 @@ public final class NormalAtlas {
         var client = Minecraft.getInstance();
         if (client.level == null || width == 0 || client.getOverlay() != null) return;
         var options = GTPMConfigHolder.INSTANCE.client.normals;
-        boolean shaders = GTPM.MODS.IRIS.isLoaded() && IrisBloom.active();
+        boolean shaders = shaderPackActive();
         boolean enabled = !shaders && options.enableNormals && options.normalStrength > 0;
         if (enabled != (current != null)) {
             if (enabled) current = new NormalAtlas(client.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
             else release();
-            // 分流会移走原层的面，切换时必须同步废弃旧区段，不能等待旧网格逐个异步替换。
-            client.levelRenderer.allChanged();
+            // Sodium 在替换整个渲染器时会丢弃同刻的区段更新。只让已就绪区段重新选择目标层。
+            if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
+            else client.levelRenderer.allChanged();
         }
         if (supplyIris != provideNormals()) {
             supplyIris = provideNormals();
