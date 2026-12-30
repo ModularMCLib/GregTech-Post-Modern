@@ -10,6 +10,7 @@ import com.modularmc.gtpm.client.renderer.lod.LodSelector;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderType;
 import com.modularmc.gtpm.common.machine.multiblock.electric.FusionReactorMachine;
+import com.modularmc.gtpm.integration.iris.IrisBloom;
 
 import com.modularmc.mmclutils.client.render.geometry.MeshPrimitives;
 
@@ -71,7 +72,7 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
     public void render(FusionReactorMachine machine, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int packedLight, int packedOverlay) {
         var state = machine.getRingState();
-        if (state == null) return;
+        if (state == null || GTPM.MODS.IRIS.isLoaded() && IrisBloom.shadow()) return;
         float alpha = state.alpha(partialTick);
         int baseColor = state.getColor();
         Direction front = machine.getFrontFacing();

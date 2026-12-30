@@ -47,7 +47,11 @@ public final class RenderState implements AutoCloseable {
     }
 
     public boolean fullViewport(int framebuffer, int width, int height) {
-        return draw == framebuffer && viewport[0] == 0 && viewport[1] == 0 &&
+        return draw == framebuffer && fullViewport(width, height);
+    }
+
+    public boolean fullViewport(int width, int height) {
+        return viewport[0] == 0 && viewport[1] == 0 &&
                 viewport[2] == width && viewport[3] == height && !scissor && glGetInteger(GL_SAMPLES) == 0;
     }
 

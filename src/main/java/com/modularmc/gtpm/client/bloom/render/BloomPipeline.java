@@ -2,6 +2,7 @@ package com.modularmc.gtpm.client.bloom.render;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.client.bloom.EmissionStyle;
+import com.modularmc.gtpm.config.BloomSource;
 import com.modularmc.gtpm.config.GTPMConfigHolder.ClientConfigs.BloomOptions;
 
 import net.minecraft.client.renderer.GameRenderer;
@@ -28,6 +29,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import static org.lwjgl.opengl.GL30C.*;
+import static org.lwjgl.opengl.GL32C.glFramebufferTexture;
 import static org.lwjgl.opengl.GL43C.GL_FILTER;
 import static org.lwjgl.opengl.GL43C.GL_FRAMEBUFFER_RENDERABLE;
 import static org.lwjgl.opengl.GL43C.glGetInternalformati;
@@ -118,8 +120,8 @@ public final class BloomPipeline implements AutoCloseable {
         return target;
     }
 
-    private void resize(int width, int height, BloomOptions options) {
-        boolean extra = options.sourceMode.extra() && options.extraChannelStrength > 0;
+    private void resize(int width, int height, BloomOptions options, BloomSource source) {
+        boolean extra = source.extra() && options.extraChannelStrength > 0;
         if (!owned.isEmpty() && scene.width == width && scene.height == height &&
                 requestedLevels == options.levels && (mask != null) == extra)
             return;
@@ -160,13 +162,15 @@ public final class BloomPipeline implements AutoCloseable {
     }
 
     /** 在玻璃等透明方块写入深度之前，用不透明场景深度筛选可见光源。 */
-    public void collect(RenderTarget world, BloomOptions options, Runnable terrain, EmissionBatches dynamic) {
-        resize(world.viewWidth, world.viewHeight, options);
-        if (mask == null) return;
+    public boolean collect(RenderTarget world, int depth, BloomOptions options, BloomSource source, Runnable terrain,
+                           EmissionBatches dynamic) {
+        resize(world.viewWidth, world.viewHeight, options, source);
+        if (mask == null) return true;
         mask.bind();
-        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, world.getDepthTextureId(), 0);
         try {
-            mask.validate();
+            // 让驱动按纹理本身的类型挂接。多重采样深度与单采样颜色不兼容时，完整性检查会拒绝绘制。
+            glFramebufferTexture(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, depth, 0);
+            if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) return false;
             RenderSystem.colorMask(true, true, true, true);
             glClearBufferfv(GL_COLOR, 0, CLEAR);
             RenderSystem.enableDepthTest();
@@ -177,9 +181,10 @@ public final class BloomPipeline implements AutoCloseable {
             terrain.run();
             RenderSystem.disablePolygonOffset();
             dynamic.draw(this::drawEmission);
+            return true;
         } finally {
             mask.bind();
-            glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+            glFramebufferTexture(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, 0, 0);
         }
     }
 
@@ -203,7 +208,7 @@ public final class BloomPipeline implements AutoCloseable {
         BufferUploader.drawWithShader(mesh);
     }
 
-    public void composite(RenderTarget world, BloomOptions options) {
+    public void composite(RenderTarget world, BloomOptions options, BloomSource source, boolean overlay) {
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -217,9 +222,9 @@ public final class BloomPipeline implements AutoCloseable {
         glUseProgram(program);
         glUniform4f(thresholds, options.visibleThreshold, options.extraThreshold,
                 options.softKnee, options.extraChannelStrength);
-        glUniform4i(flags, options.sourceMode.visible() ? 1 : 0, mask != null ? 1 : 0,
+        glUniform4i(flags, source.visible() ? 1 : 0, mask != null ? 1 : 0,
                 options.includeSky ? 1 : 0, options.bloomTonemap ? 1 : 0);
-        glUniform2f(gain, options.strength, options.lumaAdapt);
+        glUniform2f(gain, options.strength * (overlay ? options.irisOverlayStrength : 1), options.lumaAdapt);
         RenderSystem.activeTexture(GL_TEXTURE2);
         RenderSystem.bindTexture(world.getDepthTextureId());
         (mask != null ? mask : scene).sample(1);

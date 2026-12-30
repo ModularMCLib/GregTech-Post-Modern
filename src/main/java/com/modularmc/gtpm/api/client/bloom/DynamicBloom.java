@@ -21,7 +21,7 @@ public interface DynamicBloom {
     /** 不可收集时共享此入口。镜像直接返回本体消费者，独立提交返回空值。 */
     DynamicBloom INACTIVE = style -> null;
 
-    /** 获取当前渲染视图的入口。泛光关闭、光影包启用、阴影绘制或窗口外均返回 {@link #INACTIVE}。 */
+    /** 获取当前视图的入口。泛光关闭、光影原生模式、阴影绘制或窗口外均返回 {@link #INACTIVE}。 */
     static DynamicBloom current() {
         return BloomFrame.submissions();
     }
