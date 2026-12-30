@@ -22,24 +22,27 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import com.google.gson.JsonParseException;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.Arrays;
 
-import static org.lwjgl.opengl.GL12C.*;
+import static org.lwjgl.opengl.GL13C.*;
 
-/** 只在渲染线程创建、更新和释放纹理。区段编译线程只读已经完整发布的精灵集合。 */
+/** 渲染线程独占纹理与动画。区段编译线程只读取分流开关，不持有图集或旧精灵。 */
 @NullMarked
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class NormalAtlas {
 
-    private static volatile @Nullable NormalAtlas current;
+    private static @Nullable NormalAtlas current;
+    private static volatile boolean routing;
+    private static boolean hasNormalLayers;
+    private static boolean failed;
+    private static float lastStrength;
     private static int width;
     private static int height;
     private static int levels;
@@ -47,7 +50,6 @@ public final class NormalAtlas {
     private static boolean supplyIris;
 
     private final int texture;
-    private final ReferenceOpenHashSet<TextureAtlasSprite> sprites = new ReferenceOpenHashSet<>();
     private final ObjectArrayList<NormalSprite> animations = new ObjectArrayList<>();
 
     private NormalAtlas(TextureAtlas blocks) {
@@ -72,8 +74,6 @@ public final class NormalAtlas {
                 for (var sprite : blocks.getTextures().values()) {
                     var id = sprite.contents().name();
                     if (!BlockNormals.accepts(id)) continue;
-                    // 发光层与本体共用原来的面顺序，避免共面覆层被后画的底图遮住。
-                    sprites.add(sprite);
                     try {
                         var normal = NormalSprite.load(sprite, resources, levels);
                         if (normal.upload(ticks)) animations.add(normal);
@@ -89,13 +89,14 @@ public final class NormalAtlas {
     }
 
     private void upload(Runnable write) {
-        int bound = glGetInteger(GL_TEXTURE_BINDING_2D);
+        int unit = GlStateManager._getActiveTexture() - GL_TEXTURE0;
+        int bound = Math.max(0, GlStateManager.TEXTURES[unit].binding);
         int row = glGetInteger(GL_UNPACK_ROW_LENGTH);
         int x = glGetInteger(GL_UNPACK_SKIP_PIXELS);
         int y = glGetInteger(GL_UNPACK_SKIP_ROWS);
         int alignment = glGetInteger(GL_UNPACK_ALIGNMENT);
         try {
-            RenderSystem.bindTexture(texture);
+            GlStateManager._bindTexture(texture);
             glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
             glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
             glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
@@ -106,18 +107,17 @@ public final class NormalAtlas {
             glPixelStorei(GL_UNPACK_SKIP_PIXELS, x);
             glPixelStorei(GL_UNPACK_SKIP_ROWS, y);
             glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
-            RenderSystem.bindTexture(bound);
+            GlStateManager._bindTexture(bound);
         }
     }
 
     public static boolean contains(TextureAtlasSprite sprite) {
-        var atlas = current;
-        return atlas != null && atlas.sprites.contains(sprite);
+        return routing && BlockNormals.accepts(sprite.contents().name());
     }
 
     /** 流体没有烘焙面，按当前位置实际使用的静止、流动和侧面覆层贴图选择地形缓冲。 */
     public static boolean contains(FluidState state, BlockAndTintGetter level, BlockPos pos) {
-        if (current == null) return false;
+        if (!routing) return false;
         var textures = IClientFluidTypeExtensions.of(state);
         var still = textures.getStillTexture(state, level, pos);
         if (still != null && BlockNormals.accepts(still)) return true;
@@ -128,7 +128,11 @@ public final class NormalAtlas {
     }
 
     /** 光影切换可能发生在帧开始之后，不能把专属地形层绘入光影或阴影目标。 */
-    public static boolean shaderPackActive() {
+    public static boolean drawLayers() {
+        return hasNormalLayers && !shaderPackActive();
+    }
+
+    private static boolean shaderPackActive() {
         return GTPM.MODS.IRIS.isLoaded() && (IrisBloom.active() || IrisBloom.shadow());
     }
 
@@ -138,11 +142,15 @@ public final class NormalAtlas {
     }
 
     public static void stitched(int atlasWidth, int atlasHeight, int mipLevel) {
+        release();
+        failed = false;
         width = atlasWidth;
         height = atlasHeight;
         levels = mipLevel;
         ticks = 0;
         supplyIris = provideNormals();
+        routing = enabled();
+        hasNormalLayers |= routing;
     }
 
     public static void cycle() {
@@ -160,30 +168,56 @@ public final class NormalAtlas {
         return options.enableNormals && options.provideToIris;
     }
 
+    private static boolean enabled() {
+        var options = GTPMConfigHolder.INSTANCE.client.normals;
+        return options.enableNormals && options.normalStrength > 0 && !shaderPackActive();
+    }
+
     @SubscribeEvent
     public static void beforeFrame(RenderFrameEvent.Pre event) {
         var client = Minecraft.getInstance();
-        if (client.level == null || width == 0 || client.getOverlay() != null) return;
+        if (client.level == null || width == 0) return;
         var options = GTPMConfigHolder.INSTANCE.client.normals;
-        boolean shaders = shaderPackActive();
-        boolean enabled = !shaders && options.enableNormals && options.normalStrength > 0;
-        boolean wasEnabled = current != null;
-        if (enabled != wasEnabled) {
-            if (enabled) current = new NormalAtlas(client.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS));
-            else release();
-            // Sodium 在替换整个渲染器时会丢弃同刻的区段更新。只让已就绪区段重新选择目标层。
-            if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
-            else client.levelRenderer.allChanged();
-        }
+        boolean enabled = enabled();
+        if (!enabled || lastStrength != options.normalStrength || supplyIris != provideNormals()) failed = false;
+        lastStrength = options.normalStrength;
         if (supplyIris != provideNormals()) {
             supplyIris = provideNormals();
-            if (shaders) client.reloadResourcePacks();
+            if (shaderPackActive()) client.reloadResourcePacks();
+        }
+
+        boolean previous = routing;
+        if (!enabled) {
+            routing = false;
+            release();
+        } else if (current == null && !failed) {
+            try {
+                release();
+                current = new NormalAtlas(client.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS));
+                routing = true;
+                hasNormalLayers = true;
+            } catch (RuntimeException error) {
+                routing = false;
+                failed = true;
+                GTPM.LOGGER.error("Block normal atlas disabled until reload or settings change", error);
+            }
+        }
+        if (previous != routing) {
+            // 不清空旧缓冲。重编译期间专属层仍绘制已有网格，缺少图集时使用普通地形程序。
+            if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
+            else if (client.levelRenderer.viewArea != null) {
+                for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
+            }
         }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ClientLevel) release();
+        if (event.getLevel() instanceof ClientLevel) {
+            release();
+            hasNormalLayers = false;
+            routing = !failed && enabled();
+        }
     }
 
     @SubscribeEvent
@@ -191,9 +225,18 @@ public final class NormalAtlas {
         release();
     }
 
-    public static void release() {
+    public static void clear() {
+        release();
+        routing = false;
+        width = 0;
+    }
+
+    private static void release() {
         var atlas = current;
         current = null;
-        if (atlas != null) TextureUtil.releaseTextureId(atlas.texture);
+        if (atlas != null) {
+            atlas.animations.clear();
+            TextureUtil.releaseTextureId(atlas.texture);
+        }
     }
 }

@@ -36,6 +36,6 @@ public abstract class TextureAtlasMixin {
 
     @Inject(method = "clearTextureData", at = @At("HEAD"))
     private void gtpm$releaseNormals(CallbackInfo ci) {
-        if (location.equals(InventoryMenu.BLOCK_ATLAS)) NormalAtlas.release();
+        if (location.equals(InventoryMenu.BLOCK_ATLAS)) NormalAtlas.clear();
     }
 }

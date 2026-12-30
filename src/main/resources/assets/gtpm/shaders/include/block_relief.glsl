@@ -9,7 +9,6 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec3 data, vec2 light) {
     // 导数必须在透明度裁剪和非一致分支之前计算。纹理的 V 向下，切线空间的 Y 向上。
     vec3 dx = dFdx(pos), dy = dFdy(pos);
     vec2 du = dFdx(uv), dv = dFdy(uv);
-    // 共用半透明排序时，图集里没有写入过的区域直接沿用原色。
     vec2 slope = (data.rg * 255.0 - 128.0) / 127.0;
     float amount = SunAndStrength.w;
     if (amount <= 0.0 || (dot(slope, slope) < 1e-8 && data.b >= 1.0)) return color;
