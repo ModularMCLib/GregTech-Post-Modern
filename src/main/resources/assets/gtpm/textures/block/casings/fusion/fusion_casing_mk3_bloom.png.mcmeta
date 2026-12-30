@@ -1,0 +1,6 @@
+{
+	"gtpm": {
+		"connection_texture": "gtpm:block/casings/fusion/fusion_casing_bloom_ctm",
+		"bloom": true
+	}
+}
