@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.machine.TickableSubscription
 import com.modularmc.gtpm.api.machine.TieredEnergyMachine
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
+import com.modularmc.gtpm.common.team.MachinePort
 
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerPlayer
@@ -66,11 +67,13 @@ class CreativeEnergyCover(definition: CoverDefinition, coverHolder: ICoverable, 
 	}
 
 	private fun updateEnergy() {
+		val machine = getMachine()
+		if (machine != null && !MachinePort.permits(machine, attachedSide, "energy", true)) return
 		val energyContainer = GTCapabilityHelper.getEnergyContainer(
 			coverHolder.level,
 			coverHolder.blockPos,
 			attachedSide,
-		) ?: (getMachine() as? TieredEnergyMachine)?.energyContainer ?: return
+		) ?: (machine as? TieredEnergyMachine)?.energyContainer ?: return
 
 		val maxEnergy = maxOf(machineMaxEnergy, energyContainer.energyCapacity)
 		val changeStored = minOf(maxEnergy - energyContainer.energyStored, energyPerTick)

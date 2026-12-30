@@ -8,7 +8,10 @@ import com.modularmc.gtpm.api.machine.feature.IDataStickInteractable
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
+import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.common.data.GTDataComponents
+import com.modularmc.gtpm.common.team.MachineAssets
+import com.modularmc.gtpm.common.team.machine.allowed
 
 import net.minecraft.core.BlockPos
 import net.minecraft.world.InteractionResult
@@ -69,7 +72,13 @@ open class MEPatternBufferProxyPartMachine(info: BlockEntityCreationInfo) :
 		val pos = bufferPos ?: return null
 		if (!level.isLoaded(pos)) return null
 		val machine = MetaMachine.getMachine(level, pos) as? MEPatternBufferPartMachine ?: return null
-		return machine.takeUnless { it.isRemoved }
+		if (machine.isRemoved) return null
+		if (!isRemote() && (ownerRef == null || machine.ownerRef != ownerRef || !MachineAssets.canStart(machine))) return null
+		return machine
+	}
+
+	override fun onTeamAssetRefreshed() {
+		buffer
 	}
 
 	private fun replaceResolvedBuffer(resolved: MEPatternBufferPartMachine?) {
@@ -95,7 +104,10 @@ open class MEPatternBufferProxyPartMachine(info: BlockEntityCreationInfo) :
 		if (offsetTimer % 20 == 0L) buffer
 	}
 
-	override fun canCreateUI(player: Player, holder: MachineUIHolder): Boolean = buffer != null
+	override fun canCreateUI(player: Player, holder: MachineUIHolder): Boolean {
+		val resolved = buffer ?: return false
+		return allowed(player, resolved, MachineAction.VIEW)
+	}
 
 	override fun onMachineDestroyed() {
 		super.onMachineDestroyed()

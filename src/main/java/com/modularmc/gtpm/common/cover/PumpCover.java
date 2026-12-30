@@ -19,6 +19,7 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.machine.ConditionalSubscriptionHandler;
+import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -29,6 +30,7 @@ import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.api.transfer.fluid.ModifiableFluidHandlerWrapper;
 import com.modularmc.gtpm.common.cover.data.BucketMode;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
+import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -259,6 +261,10 @@ public class PumpCover extends CoverBehavior
     }
 
     private int doTransferFluids(int platformTransferLimit) {
+        if (coverHolder instanceof MachineCoverContainer holder &&
+                !MachinePort.permits(holder.getMachine(), attachedSide, "fluid", io == IO.IN)) {
+            return 0;
+        }
         var adjacent = getAdjacentFluidHandler();
         var adjacentModifiable = adjacent instanceof IFluidHandlerModifiable modifiable ? modifiable :
                 new ModifiableFluidHandlerWrapper(adjacent);

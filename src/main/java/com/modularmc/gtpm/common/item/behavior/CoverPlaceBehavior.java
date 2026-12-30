@@ -6,7 +6,9 @@ import com.modularmc.gtpm.api.cover.CoverDefinition;
 import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.component.IInteractionItem;
 import com.modularmc.gtpm.api.item.component.IItemComponent;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -29,6 +31,7 @@ public record CoverPlaceBehavior(CoverDefinition coverDefinition) implements IIn
         var player = context.getPlayer();
         ICoverable coverable = GTCapabilityHelper.getCoverable(level, pos, face);
         if (coverable != null) {
+            if (!MachineInteractions.canUseItem(context, MachineAction.CONFIGURE)) return InteractionResult.FAIL;
             var coverSide = ICoverable.rayTraceCoverableSide(coverable, player);
             if (coverSide != null && coverable.getCoverAtSide(coverSide) == null &&
                     coverable.canPlaceCoverOnSide(coverDefinition, coverSide)) {

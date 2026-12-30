@@ -46,7 +46,6 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
     protected final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
 
     @SaveField
-    @SyncToClient
     private VirtualRedstone storage = new VirtualRedstone();
     @SaveField
     @SyncToClient
@@ -106,6 +105,14 @@ public class EnderRedstoneLinkCover extends AbstractEnderLinkCover<VirtualRedsto
     @Override
     public boolean canConnectRedstone() {
         return true;
+    }
+
+    @Override
+    protected void onChannelUnavailable() {
+        if (!coverHolder.isRemote()) {
+            storage.removeMember(uuid);
+            setRedstoneSignalOutput(0);
+        }
     }
 
     @Override

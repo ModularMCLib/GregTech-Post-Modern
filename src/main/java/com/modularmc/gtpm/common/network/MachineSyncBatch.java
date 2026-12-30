@@ -2,6 +2,7 @@ package com.modularmc.gtpm.common.network;
 
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
+import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine;
 import com.modularmc.gtpm.common.network.packets.PacketMenuSync;
 import com.modularmc.gtpm.common.network.packets.PacketRPCPacket;
 import com.modularmc.gtpm.common.network.packets.SPacketMachineSyncToClient;
@@ -99,8 +100,11 @@ public final class MachineSyncBatch {
         for (var pending : machines) {
             var source = pending.source;
             if (source.isRemoved() || source.getLevel() != level) continue;
+            var data = source instanceof CentralMonitorMachine monitor ?
+                    monitor.getMonitorViews().forPlayer(player, pending.data) : pending.data;
+            if (data == null) continue;
             // Full updates are lazy. Bound their count without forcing serialization on the game thread.
-            int size = pending.data.encodedSize() + 14;
+            int size = data.encodedSize() + 14;
             if (!updates.isEmpty() && (bytes + size > BYTE_BUDGET || full >= FULL_LIMIT)) {
                 PacketDistributor.sendToPlayer(player, new SPacketMachineSyncToClient(level.dimension(), updates,
                         new ObjectArrayList<>(), new ObjectArrayList<>()));
@@ -110,7 +114,7 @@ public final class MachineSyncBatch {
             }
             if (pending.full) full++;
             bytes += size;
-            updates.add(new Update(source.getBlockPos(), pending.data, pending.full));
+            updates.add(new Update(source.getBlockPos(), data, pending.full));
         }
         menus.removeIf(menu -> menu.containerId() != player.containerMenu.containerId);
         if (!updates.isEmpty() || !menus.isEmpty() || !coverFields.isEmpty()) {

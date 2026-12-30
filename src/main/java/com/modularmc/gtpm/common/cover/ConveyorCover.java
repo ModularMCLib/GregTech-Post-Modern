@@ -19,6 +19,7 @@ import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.machine.ConditionalSubscriptionHandler;
+import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -28,6 +29,7 @@ import com.modularmc.gtpm.api.transfer.item.ItemHandlerDelegate;
 import com.modularmc.gtpm.common.blockentity.ItemPipeBlockEntity;
 import com.modularmc.gtpm.common.cover.data.DistributionMode;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
+import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
@@ -261,16 +263,19 @@ public class ConveyorCover extends CoverBehavior
         long timer = coverHolder.getOffsetTimer();
         if (timer % 5 == 0) {
             if (itemsLeftToTransferLastSecond > 0) {
-                var adjacent = getAdjacentItemHandler();
-                var self = getOwnItemHandler();
+                if (!(coverHolder instanceof MachineCoverContainer holder) ||
+                        MachinePort.permits(holder.getMachine(), attachedSide, "item", io == IO.IN)) {
+                    var adjacent = getAdjacentItemHandler();
+                    var self = getOwnItemHandler();
 
-                if (adjacent != null && self != null) {
-                    int totalTransferred = switch (io) {
-                        case IN -> doTransferItems(adjacent, self, itemsLeftToTransferLastSecond);
-                        case OUT -> doTransferItems(self, adjacent, itemsLeftToTransferLastSecond);
-                        default -> 0;
-                    };
-                    this.itemsLeftToTransferLastSecond -= totalTransferred;
+                    if (adjacent != null && self != null) {
+                        int totalTransferred = switch (io) {
+                            case IN -> doTransferItems(adjacent, self, itemsLeftToTransferLastSecond);
+                            case OUT -> doTransferItems(self, adjacent, itemsLeftToTransferLastSecond);
+                            default -> 0;
+                        };
+                        this.itemsLeftToTransferLastSecond -= totalTransferred;
+                    }
                 }
             }
             if (timer % 20 == 0) {

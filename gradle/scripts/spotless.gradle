@@ -35,5 +35,6 @@ spotless {
     }
 }
 
+// Keep the existing formatting entry points for CI and IDE actions.
 tasks.named('spotlessCheck') { dependsOn 'ktlintCheck' }
 tasks.named('spotlessApply') { dependsOn 'ktlintFormat' }

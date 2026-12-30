@@ -27,6 +27,7 @@ import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.stream.Stream;
@@ -224,6 +225,24 @@ public class FancyMachineUIWidget extends UIElement {
         if (machine != null && machine.getCoverContainer() == coverable) return true;
         return mainPage.getSubTabs().stream()
                 .anyMatch(page -> page instanceof MetaMachine part && part.getCoverContainer() == coverable);
+    }
+
+    /** Returns whether the opening machine or a machine bound to this screen belongs to this session. */
+    public boolean hasMachine(MetaMachine machine) {
+        return holder.getMachine() == machine || machineHolders.containsKey(machine);
+    }
+
+    /** Returns machines whose controls are currently active in this screen besides the opening machine. */
+    public List<MetaMachine> getActiveBoundMachines() {
+        if (machineHolders.isEmpty()) return List.of();
+        var subTabs = mainPage.getSubTabs();
+        List<MetaMachine> active = new ArrayList<>();
+        for (MetaMachine machine : machineHolders.keySet()) {
+            if (machine == currentPage || !subTabs.contains(machine)) {
+                active.add(machine);
+            }
+        }
+        return active;
     }
 
     protected void navigate(IFancyUIProvider nextPage, IFancyUIProvider nextHomePage) {

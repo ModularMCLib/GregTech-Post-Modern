@@ -83,6 +83,12 @@ public class MonitorGroup implements ISyncManaged {
     @Setter
     private int dataSlot = 0;
 
+    // A viewer who cannot see the target can still refer to this exact binding when unlinking it.
+    private UUID targetBinding = UUID.randomUUID();
+    @Getter
+    @SyncToClient
+    private @Nullable UUID hiddenTarget;
+
     private SyncDataHolder syncDataHolder;
 
     public MonitorGroup() {
@@ -211,6 +217,19 @@ public class MonitorGroup implements ISyncManaged {
         this.target = target;
         this.dataSlot = dataSlot;
         this.targetCoverSide = null;
+        targetBinding = UUID.randomUUID();
+    }
+
+    public MonitorGroup withoutTarget() {
+        var group = new MonitorGroup(identity, dynamicItemSlotIncarnation, moduleSlotIncarnation,
+                textConfigurationRevision, name, createModuleHandler(), createPlaceholderHandler());
+        group.monitorPositions.addAll(monitorPositions);
+        group.hiddenTarget = targetBinding;
+        return group;
+    }
+
+    public boolean matchesHiddenTarget(UUID binding) {
+        return target != null && targetBinding.equals(binding);
     }
 
     public void add(BlockPos pos) {

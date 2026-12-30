@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.block.PipeBlock;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
+import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,13 +27,14 @@ public class MetaMachineItem extends BlockItem {
     @Override
     @SuppressWarnings({ "rawtypes", "unchecked" })
     protected boolean placeBlock(BlockPlaceContext context, BlockState state) {
+        if (context.getPlayer() != null && !MachineOwner.canPlace(context.getPlayer())) return false;
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Direction side = context.getClickedFace();
 
         boolean superVal = super.placeBlock(context, state);
 
-        if (!level.isClientSide) {
+        if (superVal && !level.isClientSide) {
             BlockPos possiblePipe = pos.offset(side.getOpposite().getNormal());
             Block block = level.getBlockState(possiblePipe).getBlock();
             if (block instanceof PipeBlock<?, ?, ?>) {

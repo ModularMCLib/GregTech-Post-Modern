@@ -5,8 +5,11 @@ import com.modularmc.gtpm.api.blockentity.IPaintable;
 import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.item.component.IDurabilityBar;
 import com.modularmc.gtpm.api.item.component.IInteractionItem;
+import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.data.GTSoundEntries;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.BreadthFirstBlockSearch;
 import com.modularmc.gtpm.utils.GradientUtil;
@@ -334,12 +337,16 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
     }
 
     private <T extends IPaintable> void paintPaintables(Set<T> paintables, UseOnContext context) {
+        var player = context.getPlayer();
+        if (player == null) return;
         for (var c : paintables) {
+            if (c instanceof MetaMachine machine &&
+                    !MachineInteractions.allowed(player, machine, MachineAction.CONFIGURE))
+                continue;
             if (!paintPaintable(c, color)) {
                 continue;
             }
-            // noinspection DataFlowIssue
-            if (!useItemDurability(context.getPlayer(), context.getHand(), context.getItemInHand(), ItemStack.EMPTY)) {
+            if (!useItemDurability(player, context.getHand(), context.getItemInHand(), ItemStack.EMPTY)) {
                 break;
             }
         }

@@ -764,16 +764,12 @@ public class GTPMConfigHolder {
                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "长距流体管道最小距离"))
         public int ldFluidPipeMinDistance = 50;
 
+        @Trans(source = "allowUnidentifiedAutomation",
+               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许未单独限制的端口接入无身份自动化"))
         @Configurable
-        @Configurable.Comment({ "Whether ONLY owners can open a machine gui", "Default: false" })
-        @Trans(source = "onlyOwnerGUI",
-               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "仅所有者可开启GUI"))
-        public boolean onlyOwnerGUI = false;
-        @Configurable
-        @Configurable.Comment({ "Whether ONLY owners can break a machine", "Default: false" })
-        @Trans(source = "onlyOwnerBreak",
-               translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "仅所有者可破坏"))
-        public boolean onlyOwnerBreak = false;
+        @Configurable.Comment("Allow anonymous automation unless a machine port has an explicit rule")
+        public boolean allowUnidentifiedAutomation = true;
+
         @Configurable
         @Configurable.Comment({ "Minimum op level to bypass the ownership checks", "Default: 2" })
         @Configurable.Range(min = Commands.LEVEL_ALL, max = Commands.LEVEL_OWNERS)

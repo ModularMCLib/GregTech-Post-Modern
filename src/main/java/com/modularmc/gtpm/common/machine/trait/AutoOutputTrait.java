@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
+import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.ISubscription;
@@ -320,7 +321,8 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
     protected void autoOutputItems() {
         if (getMachine().getOffsetTimer() % ticksPerCycle != 0) return;
         var face = getItemOutputDirection();
-        var target = face == null ? null : GTTransferUtils.getAdjacentItemHandler(getLevel(), getBlockPos(), face)
+        if (face == null || !MachinePort.permits(getMachine(), face, "item", false)) return;
+        var target = GTTransferUtils.getAdjacentItemHandler(getLevel(), getBlockPos(), face)
                 .orElse(null);
         if (target == null) {
             stopItemOutput();
@@ -333,7 +335,8 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
     protected void autoOutputFluids() {
         if (getMachine().getOffsetTimer() % ticksPerCycle != 0) return;
         var face = getFluidOutputDirection();
-        var target = face == null ? null : GTTransferUtils.getAdjacentFluidHandler(getLevel(), getBlockPos(), face)
+        if (face == null || !MachinePort.permits(getMachine(), face, "fluid", false)) return;
+        var target = GTTransferUtils.getAdjacentFluidHandler(getLevel(), getBlockPos(), face)
                 .orElse(null);
         if (target == null) {
             stopFluidOutput();

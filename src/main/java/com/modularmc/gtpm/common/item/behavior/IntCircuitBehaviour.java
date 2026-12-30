@@ -10,9 +10,11 @@ import com.modularmc.gtpm.api.item.component.IItemUIFactory;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IHasCircuitSlot;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTItems;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -153,6 +155,7 @@ public class IntCircuitBehaviour implements IItemUIFactory, IAddInformation {
         int circuitSetting = getCircuitConfiguration(stack);
         BlockEntity entity = context.getLevel().getBlockEntity(context.getClickedPos());
         if (entity instanceof MetaMachine machine && context.isSecondaryUseActive()) {
+            if (!MachineInteractions.canUseItem(context, MachineAction.CONFIGURE)) return InteractionResult.FAIL;
             if (machine instanceof IHasCircuitSlot circuitMachine &&
                     circuitMachine.getCircuitInventory().getSlots() > 0) {
                 setCircuitConfig(circuitMachine.getCircuitInventory(), circuitSetting);

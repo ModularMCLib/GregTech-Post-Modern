@@ -4,6 +4,8 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.cover.CoverBehavior;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
+import com.modularmc.gtpm.api.team.MachineAction;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
@@ -169,7 +171,8 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
 
     @Override
     public boolean isStillValid(Player player) {
-        if (this.player != player || !isInteractionAnchorValid()) {
+        if (this.player != player || !isInteractionAnchorValid() ||
+                !MachineInteractions.allowedAt(player, player.level(), pos, MachineAction.VIEW)) {
             return false;
         }
         boolean providerValid = getCover() instanceof CoverUIProvider uiProvider &&

@@ -69,7 +69,6 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
     public static final int TRANSFER_RATE = 8000; // mB/t
 
     @SaveField
-    @SyncToClient
     protected VirtualTank visualTank = new VirtualTank();
 
     @Getter
@@ -150,9 +149,10 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
 
     @Override
     public void pasteConfig(ServerPlayer player, HolderLookup.Provider registries, SyncFieldData config) {
+        if (!canPasteConfig(player, config)) return;
+        super.pasteConfig(player, registries, config);
         filterHandler
                 .setFilterItem(ConfigCopyHelper.getItem(registries, config, "filter"));
-        super.pasteConfig(player, registries, config);
     }
 
     @Override

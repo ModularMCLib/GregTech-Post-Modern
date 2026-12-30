@@ -14,8 +14,8 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement;
 import com.modularmc.gtpm.api.gui.element.GTEnumSelectorElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
-import com.modularmc.gtpm.api.gui.element.GTTextFieldElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
+import com.modularmc.gtpm.api.gui.element.MachineWidgets;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
@@ -25,15 +25,20 @@ import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.misc.virtualregistry.EntryTypes;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEnderRegistry;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEntry;
+import com.modularmc.gtpm.api.misc.virtualregistry.VirtualRegistryMap;
 import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
+import com.modularmc.gtpm.api.sync_system.annotations.ClientFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
+import com.modularmc.gtpm.common.team.MachineAssets;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransVariants;
@@ -49,7 +54,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -68,11 +72,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
-import java.util.UUID;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.regex.Pattern;
 
@@ -108,10 +108,10 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     public static final Pattern COLOR_INPUT_PATTERN = Pattern.compile("^[0-9a-fA-F]{0,8}$");
 
     private static final int WIDGET_BOARD = 20;
-    private static final int CHANNEL_HEIGHT = 22;
     private static final int GROUP_WIDTH = 176;
     private static final int TOTAL_WIDTH = 156;
-    private static final int BUTTON_SIZE = 16;
+    private static final int BUTTON_SIZE = 18;
+    private static final int CHANNEL_HEIGHT = BUTTON_SIZE + 4;
 
     protected final ConditionalSubscriptionHandler subscriptionHandler;
 
@@ -134,6 +134,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     @SyncToClient
     @RerenderOnChanged
     protected IO io = IO.OUT;
+    private @Nullable VirtualRegistryMap boundChannels;
+    private @Nullable String boundChannelName;
 
     public AbstractEnderLinkCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {
         super(definition, coverHolder, attachedSide);
@@ -160,8 +162,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         super.onRemoved();
         subscriptionHandler.unsubscribe();
         if (!coverHolder.isRemote()) {
-            VirtualEnderRegistry.getInstance()
-                    .deleteEntryIf(getOwner(), getEntryType(), getChannelName(), VirtualEntry::canRemove);
+            releaseBoundChannel();
         }
     }
 
@@ -170,8 +171,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         super.onUnload();
         subscriptionHandler.unsubscribe();
         if (!coverHolder.isRemote()) {
-            VirtualEnderRegistry.getInstance()
-                    .deleteEntryIf(getOwner(), getEntryType(), getChannelName(), VirtualEntry::canRemove);
+            releaseBoundChannel();
         }
     }
 
@@ -185,7 +185,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     @Override
     public boolean canCreateUI(Player player, UICoverHolder holder) {
-        return holder.getCover() == this;
+        return holder.getCover() == this && MachineInteractions.canUseLink(player, this, MachineAction.VIEW);
     }
 
     @Override
@@ -201,12 +201,33 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         }
     }
 
-    public UUID getOwner() {
-        if (permission == Permissions.PRIVATE && coverHolder instanceof MachineCoverContainer mcc) {
-            var owner = mcc.getMachine().getOwner();
-            return owner != null ? owner.getPlayerUUID() : null;
+    private @Nullable VirtualRegistryMap channels() {
+        if (coverHolder instanceof MachineCoverContainer holder) {
+            if (!MachineAssets.canStart(holder.getMachine(), permission == Permissions.PRIVATE)) return null;
+            return VirtualEnderRegistry.getInstance().channels(permission == Permissions.PUBLIC,
+                    holder.getMachine().getOwnerRef());
         }
-        return null;
+        return VirtualEnderRegistry.getInstance().channels(permission == Permissions.PUBLIC, null);
+    }
+
+    private void releaseEmpty(@Nullable VirtualRegistryMap channels, String name) {
+        if (channels == null) return;
+        var entry = channels.getEntry(getEntryType(), name);
+        if (entry != null && entry.canRemove()) channels.deleteEntry(getEntryType(), name);
+    }
+
+    private void releaseBoundChannel() {
+        var previousChannels = boundChannels != null ? boundChannels : channels();
+        var previousName = boundChannelName != null ? boundChannelName : getChannelName();
+        boundChannels = null;
+        boundChannelName = null;
+        releaseEmpty(previousChannels, previousName);
+    }
+
+    protected void onChannelUnavailable() {}
+
+    public final void refreshPartition() {
+        if (!coverHolder.isRemote()) setVirtualEntry();
     }
 
     protected boolean isSubscriptionActive() {
@@ -239,24 +260,46 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         if (coverHolder.isRemote()) return;
         String normalized = normalizeColorInput(name);
         if (colorStr.equals(normalized) && this.permission == permission) return;
-        UUID previousOwner = getOwner();
+        var previousOwner = channels();
         String previousChannel = getChannelName();
         this.colorStr = normalized;
         this.permission = permission;
         setVirtualEntry();
-        var currentOwner = getOwner();
-        if (!previousChannel.equals(getChannelName()) || !Objects.equals(previousOwner, currentOwner)) {
-            VirtualEnderRegistry.getInstance().deleteEntryIf(previousOwner, getEntryType(), previousChannel,
-                    VirtualEntry::canRemove);
+        if (!previousChannel.equals(getChannelName()) || previousOwner != channels()) {
+            releaseEmpty(previousOwner, previousChannel);
         }
         markAsChanged();
         subscriptionHandler.updateSubscription();
     }
 
     protected void setVirtualEntry() {
-        var entry = VirtualEnderRegistry.getInstance().getOrCreateEntry(getOwner(), getEntryType(), getChannelName());
+        var channels = channels();
+        var channelName = getChannelName();
+        var previousChannels = boundChannels;
+        var previousName = boundChannelName;
+        if (channels == null) {
+            boundChannels = null;
+            boundChannelName = null;
+            onChannelUnavailable();
+            setEntry(getEntryType().createInstance());
+            if (previousChannels != null && previousName != null) {
+                releaseEmpty(previousChannels, previousName);
+            }
+            return;
+        }
+        var entry = channels.getEntry(getEntryType(), channelName);
+        if (entry == null) {
+            entry = getEntryType().createInstance();
+            channels.addEntry(channelName, entry);
+        }
         if (!entry.getColorStr().equals(colorStr)) entry.setColor(colorStr);
         if (getEntry() != entry) setEntry(entry);
+        boundChannels = channels;
+        boundChannelName = channelName;
+        if (previousChannels != null && previousName != null &&
+                (previousChannels != channels || !previousName.equals(channelName))) {
+            releaseEmpty(previousChannels, previousName);
+        }
     }
 
     protected abstract EntryTypes<T> getEntryType();
@@ -265,7 +308,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         long timer = coverHolder.getOffsetTimer();
         if (timer % 5 != 0) return;
 
-        if (isWorkingEnabled() && !coverHolder.isRemote()) {
+        if (isWorkingEnabled() && !coverHolder.isRemote() && channels() != null) {
             setVirtualEntry();
             transfer();
         }
@@ -307,18 +350,29 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
                         getManualIOMode().ordinal()));
     }
 
+    protected boolean canPasteConfig(ServerPlayer player, SyncFieldData config) {
+        int permissionIndex = ConfigCopyHelper.getInt(config, "permission");
+        if (permissionIndex < 0 || permissionIndex >= Permissions.values().length) return false;
+        var requested = Permissions.values()[permissionIndex];
+        return MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE, requested);
+    }
+
     @Override
     public void pasteConfig(ServerPlayer player, HolderLookup.Provider registries, SyncFieldData config) {
-        setChannelName(ConfigCopyHelper.getString(config, "colorStr"));
-        setPermission(Permissions.values()[ConfigCopyHelper.getInt(config, "permission")]);
+        if (!canPasteConfig(player, config)) return;
+        var requested = Permissions.values()[ConfigCopyHelper.getInt(config, "permission")];
+        setChannel(ConfigCopyHelper.getString(config, "colorStr"), requested);
         setIo(IO.values()[ConfigCopyHelper.getInt(config, "io")]);
         setManualIOMode(ManualIOMode.values()[ConfigCopyHelper.getInt(config, "manualIO")]);
         super.pasteConfig(player, registries, config);
     }
 
     @RPCMethod
-    public void configureAbstractEnderLink(String channelColor, Permissions permission, IO io,
+    public void configureAbstractEnderLink(RPCSender sender, String channelColor, Permissions permission, IO io,
                                            ManualIOMode manualIOMode, boolean workingEnabled) {
+        var player = sender.asPlayer();
+        if (player == null || !MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE, permission))
+            return;
         setChannel(channelColor, permission);
         setIo(io);
         setManualIOMode(manualIOMode);
@@ -326,12 +380,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     }
 
     @RPCMethod
-    public void setChannelDescription(String channelName, String description) {
+    public void setChannelDescription(RPCSender sender, String channelName, String description) {
+        var player = sender.asPlayer();
+        if (player == null || !MachineInteractions.canUseLink(player, this, MachineAction.CONFIGURE)) return;
         VirtualEntry entry = findEnderLinkActionChannel(channelName);
-        if (entry == null) {
-            throw new IllegalStateException("Ender link channel is missing: " + channelName);
-        }
-        setEnderLinkActionChannelDescription(entry, description);
+        if (entry != null) setEnderLinkActionChannelDescription(entry, description);
     }
 
     @RPCMethod
@@ -341,17 +394,13 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     @RPCMethod
     public void clearChannelDescription(RPCSender sender, String channelName) {
-        VirtualEntry entry = findEnderLinkActionChannel(channelName);
-        if (entry == null) {
-            throw new IllegalStateException("Ender link channel is missing: " + channelName);
-        }
-        setEnderLinkActionChannelDescription(entry, "");
+        setChannelDescription(sender, channelName, "");
         sendChannelList(sender);
     }
 
     private void sendChannelList(RPCSender sender) {
         ServerPlayer player = sender.asPlayer();
-        if (player == null) return;
+        if (player == null || !MachineInteractions.canUseLink(player, this, MachineAction.VIEW)) return;
         BlockPos pos = coverHolder.getBlockPos();
         Direction side = attachedSide;
         List<VirtualEntry> entries = getEnderLinkActionChannelNames().stream()
@@ -380,7 +429,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     private void setPermission(Player player, UICoverHolder holder, Permissions permission) {
         if (player.level().isClientSide()) {
-            this.permission = permission;
             holder.getCover().rpcToServer("configureAbstractEnderLink", colorStr, permission, io, manualIOMode,
                     isWorkingEnabled);
         } else {
@@ -443,12 +491,14 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     }
 
     public @NotNull List<String> getEnderLinkActionChannelNames() {
-        return List.copyOf(VirtualEnderRegistry.getInstance().getEntryNames(getOwner(), getEntryType()));
+        var channels = channels();
+        return channels == null ? List.of() : List.copyOf(channels.getEntryNames(getEntryType()));
     }
 
     @Nullable
     public VirtualEntry findEnderLinkActionChannel(@NotNull String channelName) {
-        return VirtualEnderRegistry.getInstance().getEntry(getOwner(), getEntryType(), channelName);
+        var channels = channels();
+        return channels == null ? null : channels.getEntry(getEntryType(), channelName);
     }
 
     public void setEnderLinkActionChannelDescription(@NotNull VirtualEntry entry, @NotNull String description) {
@@ -482,17 +532,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         return normalized.toUpperCase(Locale.ROOT);
     }
 
-    private static boolean isValidColorInput(String color) {
-        return color != null && COLOR_INPUT_PATTERN.matcher(color).matches();
-    }
-
     public enum Permissions implements SelectableEnum {
 
-        PUBLIC("cover.ender_fluid_link.private.tooltip.disabled",
-                GuiTextures.BUTTON_PUBLIC_PRIVATE.getSubTexture(0, 0, 1, 0.5)),
+        PUBLIC("cover.ender_fluid_link.private.tooltip.disabled", GuiTextures.BUTTON_UNLOCK),
 
-        PRIVATE("cover.ender_fluid_link.private.tooltip.enabled",
-                GuiTextures.BUTTON_PUBLIC_PRIVATE.getSubTexture(0, 0.5, 1, 0.5));
+        PRIVATE("cover.ender_fluid_link.private.tooltip.enabled", GuiTextures.BUTTON_LOCK);
 
         @Getter
         private final String tooltip;
@@ -514,8 +558,10 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private final UIElement mainGroup;
         private final UIElement mainChannelGroup;
         private final GTScrollerViewElement channelsGroup;
-        @Getter
         private final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
+        // Channel contents belong to this authorized editor, never the block's tracking audience.
+        @SyncToClient
+        private VirtualEntry currentEntry;
         @SyncToClient
         private VirtualEntry[] channelEntries = new VirtualEntry[0];
         private VirtualEntry[] displayedChannels = channelEntries;
@@ -525,16 +571,29 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             this.player = player;
             this.holder = holder;
             this.cover = cover;
+            this.currentEntry = cover.getEntry();
             this.mainGroup = UITemplate.setBounds(new UIElement(), 0, 0, GROUP_WIDTH, 137);
             // This group overlaps the title bar. Only its controls should intercept title clicks.
             this.mainGroup.setAllowHitTest(false);
             this.channelsGroup = new GTScrollerViewElement(7, 20, 162, 5 * CHANNEL_HEIGHT);
             GTScrollerViewElement.scrollByRow(channelsGroup, CHANNEL_HEIGHT);
+            UITemplate.setBackgroundTexture(channelsGroup, GuiTextures.BACKGROUND_INVERSE);
             this.mainChannelGroup = UITemplate.setBounds(new UIElement(), 10, 20, 156, 20);
             setId("ender_link_root");
             UITemplate.setBounds(this, 0, 0, GROUP_WIDTH, 137 + 82);
             style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
             initWidgets();
+        }
+
+        @Override
+        public SyncDataHolder getSyncDataHolder() {
+            if (!player.level().isClientSide()) currentEntry = cover.getEntry();
+            return syncDataHolder;
+        }
+
+        @ClientFieldChangeListener(fieldName = "currentEntry")
+        private void updateEntry() {
+            cover.setEntry(currentEntry);
         }
 
         @Override
@@ -571,13 +630,12 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             currentX += WIDGET_BOARD + 2;
             mainChannelGroup.addChild(createColorBlockElement(currentX, cover::getColor));
             currentX += WIDGET_BOARD + 2;
-            mainChannelGroup.addChild(createChannelColorInput(currentX));
-
-            mainChannelGroup.addChild(new ConfirmTextInputElement(0, WIDGET_BOARD + 2, GROUP_WIDTH - WIDGET_BOARD,
-                    WIDGET_BOARD, getEntryDescription(), description -> description,
-                    description -> description,
-                    value -> cover.setDescription(player, holder, value))
-                    .setTooltip("cover.ender_fluid_link.tooltip.channel_description"));
+            MachineWidgets.addConfirmedInput(mainChannelGroup, currentX, 0, TOTAL_WIDTH - currentX - WIDGET_BOARD - 2,
+                    WIDGET_BOARD, "cover.ender_fluid_link.tooltip.channel_name", () -> cover.colorStr,
+                    AbstractEnderLinkCover::normalizeColorInput, value -> cover.setChannelColor(player, holder, value));
+            MachineWidgets.addConfirmedInput(mainChannelGroup, 0, WIDGET_BOARD + 2, TOTAL_WIDTH, WIDGET_BOARD,
+                    "cover.ender_fluid_link.tooltip.channel_description", this::getEntryDescription,
+                    value -> value, value -> cover.setDescription(player, holder, value));
 
             mainGroup.addChild(mainChannelGroup);
             mainGroup.addChild(createWorkingEnabledButton());
@@ -621,16 +679,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             return new ColorBlockElement(currentX, 0, WIDGET_BOARD, WIDGET_BOARD, colorSupplier);
         }
 
-        private ConfirmTextInputElement createChannelColorInput(int currentX) {
-            int groupX = 10;
-            int textInputWidth = (GROUP_WIDTH - groupX * 2) - currentX - WIDGET_BOARD - 2;
-            return new ConfirmTextInputElement(currentX, 0, textInputWidth, WIDGET_BOARD, cover.colorStr,
-                    value -> isValidColorInput(value) ? value : VirtualEntry.DEFAULT_COLOR,
-                    AbstractEnderLinkCover::normalizeColorInput,
-                    value -> cover.setChannelColor(player, holder, value))
-                    .setTooltip("cover.ender_fluid_link.tooltip.channel_name");
-        }
-
         @Contract(" -> new")
         private @NotNull GTToggleButtonElement createWorkingEnabledButton() {
             return new GTToggleButtonElement(116, 82, WIDGET_BOARD, WIDGET_BOARD, GuiTextures.BUTTON_POWER,
@@ -649,7 +697,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             channelsGroup.clearAllScrollViewChildren();
             channelsGroup.viewContainer.getLayout().height(entries.size() * CHANNEL_HEIGHT).flexShrink(0);
             int y = (CHANNEL_HEIGHT - BUTTON_SIZE) / 2;
-            for (var entry : entries.stream().sorted(Comparator.comparing(VirtualEntry::getColorStr)).toList()) {
+            for (var entry : entries) {
                 channelsGroup.addScrollViewChild(createChannelElement(entry, 3, y));
                 y += CHANNEL_HEIGHT;
             }
@@ -668,7 +716,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
                     () -> VirtualEntry.parseColor(entry.getColorStr())));
             currentX += BUTTON_SIZE + margin;
 
-            GTLabelElement channelName = createLabel(BUTTON_SIZE + margin, !description.isEmpty() ? 0 : 4,
+            GTLabelElement channelName = createLabel(BUTTON_SIZE + margin, !description.isEmpty() ? 1 : 5,
                     availableWidth, 8, Component.literal(entry.getColorStr()));
             channelName.textStyle(style -> style.textAlignHorizontal(Horizontal.CENTER));
             channel.addChild(channelName);
@@ -676,17 +724,18 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
             if (!description.isEmpty()) {
                 GTLabelElement descriptionLabel = createLabel(BUTTON_SIZE + margin, 10, availableWidth, 8,
-                        Component.literal(ChatFormatting.DARK_GRAY + description));
+                        Component.literal(description));
                 descriptionLabel.setFontSize(6.0f);
+                descriptionLabel.setTextAlignHorizontal(Horizontal.CENTER);
                 channel.addChild(descriptionLabel);
             }
 
             channel.addChild(cover.addVirtualEntryElement(entry, currentX, 0, BUTTON_SIZE, BUTTON_SIZE, false));
             currentX += BUTTON_SIZE + margin;
 
-            GTButtonElement clearButton = new GTButtonElement(currentX, 0, BUTTON_SIZE, BUTTON_SIZE,
-                    GuiTextures.BUTTON_CLEAR_GRID, event -> cover.clearDescription(player, holder, entry));
-            clearButton.noText();
+            GTButtonElement clearButton = new GTButtonElement(currentX, 0, BUTTON_SIZE, BUTTON_SIZE)
+                    .setButtonIcon(GuiTextures.CLOSE_ICON, false).noText();
+            clearButton.setOnClick(event -> cover.clearDescription(player, holder, entry));
             clearButton.style(style -> style.tooltips("cover.ender_fluid_link.tooltip.clear_button"));
             channel.addChild(clearButton);
 
@@ -709,51 +758,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private String getEntryDescription() {
             VirtualEntry entry = cover.getEntry();
             return entry == null ? "" : entry.getDescription();
-        }
-    }
-
-    private static final class ConfirmTextInputElement extends UIElement {
-
-        private final GTTextFieldElement textField;
-        private final Function<String, String> validator;
-        private final Function<String, String> returnValidator;
-        private final Consumer<String> textResponder;
-        private String inputText;
-
-        ConfirmTextInputElement(int x, int y, int width, int height, String text,
-                                Function<String, String> validator,
-                                Function<String, String> returnValidator,
-                                Consumer<String> textResponder) {
-            this.validator = validator;
-            this.returnValidator = returnValidator;
-            this.textResponder = textResponder;
-            this.inputText = text == null ? "" : text;
-            UITemplate.setBounds(this, x, y, width, height);
-
-            GTButtonElement button = new GTButtonElement(width - height, 0, height, height,
-                    GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_CHECK), event -> confirm());
-            button.noText();
-            addChild(button);
-
-            textField = new GTTextFieldElement(1, 1, width - height - 4, height - 2);
-            textField.setAnyString();
-            textField.setText(inputText, false);
-            textField.setTextResponder(value -> inputText = validator.apply(value));
-            textField.textFieldStyle(style -> style
-                    .textColor(0x404040)
-                    .textShadow(false));
-            addChild(textField);
-        }
-
-        ConfirmTextInputElement setTooltip(String tooltip) {
-            textField.style(style -> style.tooltips(tooltip));
-            return this;
-        }
-
-        private void confirm() {
-            inputText = returnValidator.apply(inputText);
-            textField.setText(inputText, false);
-            textResponder.accept(inputText);
         }
     }
 
@@ -827,8 +831,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     }
 
     private static void styleLabel(GTLabelElement label) {
-        label.textStyle(style -> style
-                .textColor(0x404040)
+        label.usePaletteTextColor().textStyle(style -> style
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

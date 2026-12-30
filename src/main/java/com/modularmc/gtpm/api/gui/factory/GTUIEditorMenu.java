@@ -70,9 +70,9 @@ public final class GTUIEditorMenu {
     private static boolean requestMenu() {
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null) return false;
-        var root = connection.getCommands().getRoot().getChild("gtceu");
+        var root = connection.getCommands().getRoot().getChild("gtpm");
         if (root == null || root.getChild("ui_editor") == null) return false;
-        connection.sendCommand("gtceu ui_editor");
+        connection.sendCommand("gtpm ui_editor");
         return true;
     }
 

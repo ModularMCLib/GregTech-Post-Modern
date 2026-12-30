@@ -24,10 +24,11 @@ import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder
 import com.modularmc.gtpm.api.sync_system.managed.SyncItem
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
+import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalDefinitionPage
 import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalPage
-import com.modularmc.gtpm.common.machine.owner.MachineOwner
+import com.modularmc.gtpm.common.team.machine.allowed
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
@@ -257,7 +258,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	fun applySavedPlan(sender: RPCSender, revision: Int) {
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan) return
+		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan || !player.containerMenu.stillValid(player)) return
 		try {
 			if (reuse(controller, player)) refresh()
 		} catch (failure: RuntimeException) {
@@ -301,7 +302,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	fun execute(sender: RPCSender, fingerprint: Long) {
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
-		if (player !== openedPlayer || preview?.fingerprint?.toULong(16)?.toLong() != fingerprint) return
+		if (player !== openedPlayer || !player.containerMenu.stillValid(player) || preview?.fingerprint?.toULong(16)?.toLong() != fingerprint) return
 		try {
 			val result = controller.autoBuildBatch(player, request(controller.definition), fingerprint)
 			refresh()
@@ -311,6 +312,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			firstProblem = result.structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message } ?: firstProblem
 			val message = Component.translatable("gtpm.multiblock.autobuild.status." + result.status.name.lowercase())
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_result", message, placed, removed), true)
+			for ((val problems) in result.structures) problems.firstOrNull()?.let { player.sendSystemMessage(it.message) }
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Terminal execution failed for {}", definitionId, exception)
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_failed"), true)
@@ -370,7 +372,8 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 			sourceStack.copyWithCount(1),
 			BlockHitResult.miss(Vec3.atCenterOf(anchor), Direction.UP, anchor),
 		)
-		if (placement.clickedPos != anchor) return player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.blocked", anchor.toShortString()), true)
+		if (!player.mayUseItemAt(anchor, Direction.UP, sourceStack)) return player.terminalError(ACCESS_DENIED)
+		if (placement.clickedPos != anchor || controllerItem.updatePlacementContext(placement)?.clickedPos != anchor) return player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.blocked", anchor.toShortString()), true)
 		fun placementFailure() = Component.translatable("gtpm.multiblock.autobuild.place_failed", anchor.toShortString())
 		if (!controllerItem.place(placement).consumesAction()) return player.displayClientMessage(placementFailure(), true)
 		val reserved = if (player.isCreative) ItemStack.EMPTY else sourceStack.split(1)
@@ -690,7 +693,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	private fun canAccess(controller: MultiblockControllerMachine, player: Player, hand: InteractionHand) = !player.isSpectator && player.getItemInHand(hand) === stack && controller.level === player.level() &&
 		player.distanceToSqr(Vec3.atCenterOf(controller.blockPos)) <= 64 && player.level().mayInteract(player, controller.blockPos) &&
-		MachineOwner.canOpenOwnerMachine(player, controller) && MachineOwner.canBreakOwnerMachine(player, controller)
+		allowed(player, controller, MachineAction.VIEW)
 
 	private fun ServerPlayer.terminalError(reason: String) = displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.terminal.$reason"), true)
 

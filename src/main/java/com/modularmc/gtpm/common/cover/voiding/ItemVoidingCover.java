@@ -11,9 +11,11 @@ import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.GridHighlightTexture;
+import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.common.cover.ConveyorCover;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
+import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -63,7 +65,10 @@ public class ItemVoidingCover extends ConveyorCover implements IControllable {
         if (coverHolder.getOffsetTimer() % 5 != 0)
             return;
 
-        doVoidItems();
+        if (!(coverHolder instanceof MachineCoverContainer holder) ||
+                MachinePort.permits(holder.getMachine(), attachedSide, "item", false)) {
+            doVoidItems();
+        }
         subscriptionHandler.updateSubscription();
     }
 

@@ -12,7 +12,12 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.position
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.problem
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternDiagnostic
+import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
+import com.modularmc.gtpm.common.team.machine.allowed
+import com.modularmc.gtpm.common.team.machine.allowedAt
+import com.modularmc.gtpm.common.team.machine.canBuild
+import com.modularmc.gtpm.common.team.machine.canClear
 
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.Trans
@@ -51,19 +56,19 @@ internal object BatchExecutor {
 	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long): BatchResult {
 		validateTarget(controller, player)?.let { return failAll(plan, it) }
 		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, STALE_PLAN))
-		return executePlan(controller, player, request, plan, controller.frontFacing)
+		return executePlan(controller, player, request, plan, controller.frontFacing, BOUND_RANGE_SQUARED)
 	}
 
 	/** The terminal checked the source fingerprint before placing this controller and resolving the target plan. */
 	fun executePlacement(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction): BatchResult {
 		validateTarget(controller, player, PLACEMENT_RANGE_SQUARED)?.let { return failAll(plan, it) }
-		return executePlan(controller, player, request, plan, front)
+		return executePlan(controller, player, request, plan, front, PLACEMENT_RANGE_SQUARED)
 	}
 
-	private fun executePlan(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction): BatchResult {
+	private fun executePlan(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction, rangeSquared: Double): BatchResult {
 		if (plan.sharedProblems.isNotEmpty()) return failAll(plan, plan.sharedProblems)
 		val order = plan.executionOrder()
-		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it) }
+		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it, rangeSquared) }
 		finalizeSuccessfulBuilds(controller, results, request, order, front)
 		return BatchResult.of(results)
 	}
@@ -92,7 +97,11 @@ internal object BatchExecutor {
 	@JvmStatic
 	fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer) = validateTarget(controller, player, BOUND_RANGE_SQUARED)
 
-	fun validatePlacement(player: ServerPlayer, anchor: BlockPos) = validatePosition(player, anchor, PLACEMENT_RANGE_SQUARED)
+	fun validatePlacement(player: ServerPlayer, anchor: BlockPos): BuildProblem? {
+		validatePosition(player, anchor, PLACEMENT_RANGE_SQUARED)?.let { return it }
+		if (!MachineOwner.canPlace(player) || player.level().getBlockState(anchor).hasBlockEntity()) return problem(anchor, PERMISSION_DENIED, position(anchor))
+		return null
+	}
 
 	private fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer, rangeSquared: Double): BuildProblem? {
 		val pos = controller.blockPos
@@ -100,7 +109,7 @@ internal object BatchExecutor {
 		validatePosition(player, pos, rangeSquared)?.let { return it }
 		return when {
 			MetaMachine.getMachine(player.level(), pos) !== controller -> problem(pos, CONTROLLER_CHANGED)
-			!MachineOwner.canBreakOwnerMachine(player, controller) -> problem(pos, PERMISSION_DENIED, position(pos))
+			!allowed(player, controller, MachineAction.VIEW) -> problem(pos, PERMISSION_DENIED, position(pos))
 			else -> null
 		}
 	}
@@ -118,7 +127,14 @@ internal object BatchExecutor {
 		}
 	}
 
-	private fun executeStructure(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, structure: StructurePlan): StructureResult {
+	private fun executeStructure(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, structure: StructurePlan, rangeSquared: Double): StructureResult {
+		fun validateOperation(): BuildProblem? {
+			validateTarget(controller, player, rangeSquared)?.let { return it }
+			if (!canBuild(player, controller, structure.mode)) return problem(controller.blockPos, PERMISSION_DENIED, position(controller.blockPos))
+			return null
+		}
+
+		validateOperation()?.let { return failed(structure, ObjectList.of(it)) }
 		if (structure.problems.isNotEmpty()) return failed(structure, structure.problems)
 		val level = player.serverLevel()
 
@@ -138,6 +154,8 @@ internal object BatchExecutor {
 		if (!approveClears(player, level, work)) {
 			return failed(structure, work.problems)
 		}
+		// Material sources and break events can change the controller or its permissions.
+		validateOperation()?.let { return failed(structure, ObjectList.of(it)) }
 		try {
 			if (!commitMaterials(controller.blockPos, work)) {
 				refundCommitted(controller.blockPos, work, 0)
@@ -145,7 +163,7 @@ internal object BatchExecutor {
 			}
 
 			val removed = clearBlocks(controller, player, level, structure, work)
-			if (work.problems.isNotEmpty() || !applyStateCorrections(level, work)) {
+			if (work.problems.isNotEmpty() || !applyStateCorrections(player, level, work)) {
 				refundCommitted(controller.blockPos, work, 0)
 				return StructureResult(structure.structureName, structure.mode, false, 0, removed, work.problems)
 			}
@@ -261,10 +279,10 @@ internal object BatchExecutor {
 					work.problems.add(correctionProblem)
 					return work
 				}
-				work.stateCorrections.add(StateCorrection(pos, cell.blockState))
+				work.stateCorrections.add(cell)
 				continue
 			}
-			val replaceable = current.isAir || current.canBeReplaced()
+			val replaceable = current.isAir || (current.canBeReplaced() && !current.hasBlockEntity())
 			if (!current.isAir && !request.scope.replace) {
 				work.problems.add(
 					problem(
@@ -417,6 +435,10 @@ internal object BatchExecutor {
 					work.problems.add(problem(pos, STALE_PLAN))
 					return removed
 				}
+				validateClear(controller, player, level, pos, state)?.let {
+					work.problems.add(it)
+					return removed
+				}
 				val drops = Block.getDrops(
 					state,
 					level,
@@ -445,21 +467,15 @@ internal object BatchExecutor {
 	@field:Trans(source = "Could not apply the required block direction at %s.", translations = [Translation(MinecraftLocale.ZH_CN, "无法在 %s 应用所需的方块朝向。")])
 	private const val DIRECTION_UPDATE_FAILED = "gtpm.multiblock.autobuild.direction_update_failed"
 
-	private fun applyStateCorrections(level: ServerLevel, work: StructureWork): Boolean {
-		for (correction in work.stateCorrections) {
-			if (!level.setBlock(
-					correction.pos,
-					correction.state,
-					Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE,
-				) || level.getBlockState(correction.pos) != correction.state
-			) {
-				work.problems.add(
-					problem(
-						correction.pos,
-						DIRECTION_UPDATE_FAILED,
-						position(correction.pos),
-					),
-				)
+	private fun applyStateCorrections(player: ServerPlayer, level: ServerLevel, work: StructureWork): Boolean {
+		for (cell in work.stateCorrections) {
+			val pos = checkNotNull(cell.worldPos)
+			validateStateCorrection(player, level, pos, cell)?.let {
+				work.problems.add(it)
+				return false
+			}
+			if (!level.setBlock(pos, cell.blockState, Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE) || level.getBlockState(pos) != cell.blockState) {
+				work.problems.add(problem(pos, DIRECTION_UPDATE_FAILED, position(pos)))
 				return false
 			}
 		}
@@ -477,6 +493,10 @@ internal object BatchExecutor {
 		for (placement in work.placements) {
 			val cell = placement.cell
 			val pos = checkNotNull(cell.worldPos)
+			validatePlacement(player, level, pos, cell, willClear = false)?.let {
+				work.problems.add(it)
+				return placed
+			}
 			val stack = checkNotNull(cell.materialKey).prototype()
 			val item = stack.item
 			if (item !is BlockItem) {
@@ -630,8 +650,7 @@ internal object BatchExecutor {
 				position(pos),
 			)
 		}
-		val machine = if (state.hasBlockEntity()) level.getBlockEntity(pos) else null
-		if (machine is MetaMachine && !MachineOwner.canBreakOwnerMachine(player, machine)) {
+		if (!canClear(player, level, pos)) {
 			return problem(
 				pos,
 				PERMISSION_DENIED,
@@ -650,23 +669,12 @@ internal object BatchExecutor {
 
 	private fun validateStateCorrection(player: ServerPlayer, level: ServerLevel, pos: BlockPos, cell: PlannedCell): BuildProblem? {
 		val stack = cell.materialKey?.prototype() ?: player.mainHandItem
-		if (!level.mayInteract(player, pos) ||
+		if (!allowedAt(player, level, pos, MachineAction.CONFIGURE) || !level.mayInteract(player, pos) ||
 			!player.mayUseItemAt(pos.relative(Direction.UP), Direction.UP, stack)
 		) {
-			return problem(
-				pos,
-				PERMISSION_DENIED,
-				position(pos),
-			)
+			return problem(pos, PERMISSION_DENIED, position(pos))
 		}
-		val machine = level.getBlockEntity(pos)
-		if (machine is MetaMachine && !MachineOwner.canBreakOwnerMachine(player, machine)) {
-			return problem(
-				pos,
-				PERMISSION_DENIED,
-				position(pos),
-			)
-		}
+		if (!level.getBlockState(pos).`is`(cell.blockState.block)) return problem(pos, STALE_PLAN)
 		if (!cell.blockState.canSurvive(level, pos) ||
 			!level.isUnobstructed(cell.blockState, pos, CollisionContext.of(player))
 		) {
@@ -689,7 +697,8 @@ internal object BatchExecutor {
 				position(pos),
 			)
 		}
-		if (!level.mayInteract(player, pos) ||
+		if (!level.isLoaded(pos) || !MachineOwner.canPlace(player) || !level.mayInteract(player, pos) ||
+			(!willClear && level.getBlockState(pos).hasBlockEntity()) ||
 			!player.mayUseItemAt(pos.relative(Direction.UP), Direction.UP, stack)
 		) {
 			return problem(
@@ -706,7 +715,8 @@ internal object BatchExecutor {
 				position(pos),
 			)
 		}
-		val updated = blockItem.updatePlacementContext(context) ?: return problem(pos, NOT_PLACEABLE, position(pos))
+		val updated = blockItem.updatePlacementContext(context)
+		if (updated == null || updated.clickedPos != pos) return problem(pos, NOT_PLACEABLE, position(pos))
 		val placementState = blockItem.block.getStateForPlacement(updated)
 		if (placementState == null || !cell.blockState.canSurvive(level, pos) || !level.isUnobstructed(
 				cell.blockState,
@@ -780,7 +790,7 @@ internal object BatchExecutor {
 	@Variant("invalid_reservation", "The material source returned an invalid reservation.", [Translation(MinecraftLocale.ZH_CN, "材料来源返回了无效预留。")])
 	private class StructureWork(val player: ServerPlayer, val sessions: ObjectList<MaterialSource.Session>) {
 		val clears = ObjectArrayList<PlannedCell>()
-		val stateCorrections = ObjectArrayList<StateCorrection>()
+		val stateCorrections = ObjectArrayList<PlannedCell>()
 		val placements = ObjectArrayList<Placement>()
 		val problems = ObjectArrayList<BuildProblem>()
 		var consumedPlacements = 0
@@ -788,8 +798,6 @@ internal object BatchExecutor {
 		var activePlacement: Placement? = null
 		var stateBeforePlacement: BlockState? = null
 	}
-
-	private class StateCorrection(val pos: BlockPos, val state: BlockState)
 
 	private class Placement(val cell: PlannedCell) {
 		val reservations = ObjectArrayList<SourcedReservation>()

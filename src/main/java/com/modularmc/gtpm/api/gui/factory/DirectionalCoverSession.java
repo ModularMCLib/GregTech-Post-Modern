@@ -11,7 +11,9 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacket;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
+import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.client.gui.GTMachineContainerScreen;
+import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.lowdragmc.lowdraglib2.gui.slot.LocalSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -76,7 +78,9 @@ final class DirectionalCoverSession {
     private boolean isOpeningValid(Player player, CoverBehavior cover) {
         return player.containerMenu == menu && menu.stillValid(player) && !player.isSpectator() &&
                 player.canInteractWithBlock(shell.getHolder().getPos(), INTERACTION_RANGE_PADDING) &&
-                shell.hasCoverPage(cover.coverHolder);
+                shell.hasCoverPage(cover.coverHolder) &&
+                MachineInteractions.allowedAt(player, player.level(), cover.coverHolder.getBlockPos(),
+                        MachineAction.VIEW);
     }
 
     private @Nullable Editor buildEditor(CoverUIHolder holder, Player player) {
