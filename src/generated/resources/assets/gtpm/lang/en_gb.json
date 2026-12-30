@@ -1857,6 +1857,8 @@
     "config.gtpm.option.includeSky": "Include sky in visible highlights",
     "config.gtpm.option.increaseDungeonLoot": "increaseDungeonLoot",
     "config.gtpm.option.infiniteBedrockOresFluids": "infiniteBedrockOresFluids",
+    "config.gtpm.option.irisBloomPolicy": "Iris bloom policy",
+    "config.gtpm.option.irisOverlayStrength": "Iris bloom overlay strength",
     "config.gtpm.option.journeyMapIntegration": "journeyMapIntegration",
     "config.gtpm.option.largeBoilers": "largeBoilers",
     "config.gtpm.option.ldFluidPipeMinDistance": "ldFluidPipeMinDistance",

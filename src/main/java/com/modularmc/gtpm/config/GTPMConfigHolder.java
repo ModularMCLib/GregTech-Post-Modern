@@ -1172,6 +1172,21 @@ public class GTPMConfigHolder {
             public BloomSource sourceMode = BloomSource.COMBINED;
 
             @Configurable
+            @Configurable.Comment({
+                    "Bloom with an active Iris shader pack. AUTO uses native bloom when both specular sampling and bloom are detected.",
+                    "NATIVE_ONLY leaves emission to the pack. OVERLAY adds only GTPM emissive geometry. DISABLED disables GTPM bloom." })
+            @Trans(source = "Iris bloom policy",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Iris 光影泛光策略"))
+            public IrisBloomPolicy irisBloomPolicy = IrisBloomPolicy.AUTO;
+
+            @Configurable
+            @Configurable.Comment("Scale GTPM emissive bloom on top of the shader pack's final image. Zero disables the overlay.")
+            @Configurable.DecimalRange(min = 0, max = 4)
+            @Trans(source = "Iris bloom overlay strength",
+                   translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Iris 泛光叠加强度"))
+            public float irisOverlayStrength = 0.6f;
+
+            @Configurable
             @Configurable.Comment("Add bloom to emissive faces unless the texture explicitly overrides it.")
             @Trans(source = "Bloom on emissive textures",
                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自发光纹理启用泛光"))

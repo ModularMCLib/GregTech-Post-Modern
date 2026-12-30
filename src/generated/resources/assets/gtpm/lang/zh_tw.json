@@ -1857,6 +1857,8 @@
     "config.gtpm.option.includeSky": "天空參與亮部提取",
     "config.gtpm.option.increaseDungeonLoot": "更多的地牢戰利品",
     "config.gtpm.option.infiniteBedrockOresFluids": "無限基岩礦石流體",
+    "config.gtpm.option.irisBloomPolicy": "Iris 光影泛光策略",
+    "config.gtpm.option.irisOverlayStrength": "Iris 泛光疊加強度",
     "config.gtpm.option.journeyMapIntegration": "旅行地圖-整合",
     "config.gtpm.option.largeBoilers": "大型鍋爐",
     "config.gtpm.option.ldFluidPipeMinDistance": "長距流體管道最小距離",
