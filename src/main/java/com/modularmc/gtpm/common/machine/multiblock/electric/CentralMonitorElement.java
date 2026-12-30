@@ -140,6 +140,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     static final int PAGE_HEIGHT = 210;
 
     private static final int COMPONENT_SIZE = 18;
+    private static final int GROUP_ROW_HEIGHT = COMPONENT_SIZE + 1;
     private static final int COMPONENT_VIEW_X = 86;
     private static final int COMPONENT_VIEW_Y = 8;
     private static final int COMPONENT_VIEW_WIDTH = PAGE_WIDTH - COMPONENT_VIEW_X - 8;
@@ -224,14 +225,13 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                 .setMaxWidthLimit(COMPONENT_VIEW_WIDTH - 8)
                 .clickHandler(machine::handleDisplayClick);
         groupList = new GTScrollerViewElement(6, 28, 74, 176);
-        groupList.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(0)));
-        groupList.scrollerStyle(style -> style
-                .mode(ScrollerMode.VERTICAL)
-                .verticalScrollDisplay(ScrollDisplay.AUTO)
-                .horizontalScrollDisplay(ScrollDisplay.NEVER));
+        GTScrollerViewElement.scrollByRow(groupList, GROUP_ROW_HEIGHT);
+        groupList.viewPort.getLayout().paddingHorizontal(1).paddingVertical(3);
+        UITemplate.setBackgroundTexture(groupList, GuiTextures.BACKGROUND_INVERSE);
         componentView = new GTScrollerViewElement(COMPONENT_VIEW_X, COMPONENT_VIEW_Y, COMPONENT_VIEW_WIDTH,
                 COMPONENT_VIEW_HEIGHT);
-        componentView.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(0)));
+        componentView.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(1)));
+        UITemplate.setBackgroundTexture(componentView.viewPort, GuiTextures.BACKGROUND_INVERSE);
         componentView.scrollerStyle(style -> style
                 .mode(ScrollerMode.BOTH)
                 .verticalScrollDisplay(ScrollDisplay.AUTO)
@@ -643,7 +643,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         int y = 0;
         for (MonitorGroup group : machine.getMonitorGroups()) {
             UUID identity = group.getIdentity();
-            GTButtonElement label = new GTButtonElement(20, y, 52, 16, GuiTextures.VANILLA_BUTTON,
+            GTButtonElement label = new GTButtonElement(20, y, 52, 18, GuiTextures.VANILLA_BUTTON,
                     event -> {
                         if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                             toggleGroup(identity);
@@ -673,7 +673,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
             groupList.addScrollViewChild(label);
             groupList.addScrollViewChild(gear);
             groupGearControls.put(identity, gear);
-            y += 20;
+            y += GROUP_ROW_HEIGHT;
         }
     }
 
