@@ -76,6 +76,7 @@ public class GTMixinPlugin implements IMixinConfigPlugin {
         }
 
         String mixin = mixinClassName.substring(MIXIN_PACKAGE.length());
+        if (mixin.equals("iris.IrisShaderChunkRendererMixin") && !isModLoaded("sodium")) return false;
 
         if (mixin.startsWith(DEV_PACKAGE)) {
             if (FMLLoader.isProduction()) {
