@@ -1,9 +1,5 @@
 package com.modularmc.gtpm.client.gui.team
 
-import com.modularmc.gtpm.api.gui.element.Ink
-import com.modularmc.gtpm.api.gui.element.button
-import com.modularmc.gtpm.api.gui.element.label
-import com.modularmc.gtpm.api.gui.element.scrollRows
 import com.modularmc.gtpm.common.team.TeamText
 import com.modularmc.gtpm.common.team.actionLabel
 import com.modularmc.gtpm.common.team.terminal.*

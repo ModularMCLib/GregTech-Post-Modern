@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.client.gui.team
 
 import com.modularmc.gtpm.api.gui.GuiTextures
-import com.modularmc.gtpm.api.gui.element.*
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture
 import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.common.team.Execution
@@ -135,7 +134,7 @@ internal fun UIElement.drawPage(screen: TerminalScreen, w: Int, h: Int) {
 			}
 			if (stateWidth > 0) {
 				cell.label(rowWidth - stateWidth - 4, 0, stateWidth, if (review != null) rowHeight / 2 else rowHeight - 1, state, item.color(), 7, Horizontal.RIGHT)
-				if (review != null) cell.label(rowWidth - stateWidth - 4, rowHeight / 2, stateWidth, rowHeight / 2 - 1, Component.literal(timeLabel(review.submitted).substring(11, 16)), Ink.muted, 7, Horizontal.RIGHT)
+				if (review != null) cell.label(rowWidth - stateWidth - 4, rowHeight / 2, stateWidth, rowHeight / 2 - 1, Component.literal(shortTimeLabel(review.submitted)), Ink.muted, 7, Horizontal.RIGHT)
 			}
 			if (type == RowType.MEMBER) cell.fill(3, rowHeight - 6, 4, 4, if (online) Ink.green else Ink.muted)
 		}
@@ -195,7 +194,7 @@ private fun UIElement.rowDetails(screen: TerminalScreen, row: Row, w: Int, h: In
 			fill(x + 1, top + 3, 5, 5, if (allowed) Ink.green else Ink.muted)
 			label(x + 9, top, detailWidth / 2 - 9, 10, valueLabel(right), if (allowed) Ink.text else Ink.muted, 7)
 		}
-		y += 46
+		y += Math.ceilDiv(MachineAction.entries.size, 2) * 11 + 2
 	}
 	val actions = row.actions
 	val commands = if (actions.isEmpty) 0 else 19
@@ -251,7 +250,7 @@ private fun UIElement.approval(screen: TerminalScreen, row: Row, review: Review,
 	label(30, 4, w - 91, 12, TeamText.ITEM(row.subtitle, row.label), size = 9)
 	val timestamp = timeLabel(submitted)
 	val stamp = TeamText.ITEM(row.code, timestamp)
-	val date = if (textWidth(stamp, 7) <= w - 35) stamp else TeamText.ITEM(row.code, timestamp.substring(11))
+	val date = if (textWidth(stamp, 7) <= w - 35) stamp else TeamText.ITEM(row.code, utcTimeLabel(submitted))
 	label(30, 16, w - 35, 11, date, Ink.muted, 7)
 	label(w - 61, 4, 55, 12, row.state, row.color(), align = Horizontal.RIGHT)
 	fill(5, 29, w - 10, 1, Ink.line)

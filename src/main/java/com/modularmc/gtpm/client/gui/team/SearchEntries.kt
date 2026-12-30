@@ -24,7 +24,7 @@ internal class SearchEntries(val source: Lookup, val request: Long) {
 		if (id != request || kind != source.name || offset != entries.size) return false
 		progress()
 		entries.addAll(values)
-		if (entries.size == total) return true
+		if (entries.size >= total || values.isEmpty()) return true
 		fetch(menu)
 		return false
 	}
@@ -38,7 +38,8 @@ internal class SearchEntries(val source: Lookup, val request: Long) {
 	operator fun get(index: Int): Option = entries[matches.getInt(index)]
 
 	fun display(menu: TeamTerminal, first: Int) {
-		val positions = IntArray(minOf(menu.pageSize, size - first)) { matches.getInt(first + it) }
+		val count = minOf(menu.pageSize, (size - first).coerceAtLeast(0))
+		val positions = IntArray(count) { matches.getInt(first + it) }
 		menu.rpcToServer("display", menu.nonce, menu.version, request, first, positions)
 	}
 

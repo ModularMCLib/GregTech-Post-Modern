@@ -1,7 +1,7 @@
 package com.modularmc.gtpm.client.gui.team
 
 import com.modularmc.gtpm.api.gui.GuiTextures
-import com.modularmc.gtpm.api.gui.element.*
+import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture
 import com.modularmc.gtpm.common.team.terminal.*
@@ -27,6 +27,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 	private var lastTab = ""
 	private var selectedRow: Row? = null
 	private var sentAt = -1
+	private var loadingSentAt = -1
 	private var scrollTarget: Int? = null
 	private var requestId = 0L
 	private var modalBack: () -> Unit = ::dismiss
@@ -72,6 +73,9 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 				null
 			}
 			sentAt = -1
+			if (lastTab != menu.tab || menu.failed || menu.status.string.isNotEmpty()) {
+				scrollTarget = null
+			}
 			if (lastTab != menu.tab) {
 				appliedSearch = ""
 				pageSearch = ""
@@ -88,7 +92,24 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		if (sentAt >= 0 && player.tickCount - sentAt > 100) {
 			sentAt = -1
 			scrollTarget = null
+			if (loading?.source == Lookup.PAGE) {
+				loading = null
+				loadingSentAt = -1
+			}
+			if (page?.request != menu.searchId) page = null
+			dirty = true
+		}
+		if (loading != null && loadingSentAt >= 0 && player.tickCount - loadingSentAt > 100) {
+			val timedOut = loading!!
 			loading = null
+			loadingSentAt = -1
+			if (timedOut.source == Lookup.PAGE) {
+				sentAt = -1
+				if (page?.request != menu.searchId) page = null
+			} else {
+				timedOut.filter(pickerSearch)
+				results = timedOut
+			}
 			dirty = true
 		}
 		// Coalesce wheel input while the server is still returning the previous row window.
@@ -98,15 +119,20 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 				if (first == menu.offset) {
 					scrollTarget = null
 				} else {
-					val filtered = page
+					val filtered = page?.takeIf { it.request == menu.searchId }
 					if (filtered == null) menu.rpcToServer("navigate", menu.nonce, shown, "scroll", first.toString()) else filtered.display(menu, first)
 					sentAt = player.tickCount
 				}
 			}
 		}
 		loading?.let { batch ->
-			if (batch.receive(menu) { if (batch.source == Lookup.PAGE) sentAt = player.tickCount }) {
+			if (batch.receive(menu) {
+					loadingSentAt = player.tickCount
+					if (batch.source == Lookup.PAGE) sentAt = player.tickCount
+				}
+			) {
 				loading = null
+				loadingSentAt = -1
 				if (batch.source == Lookup.PAGE) {
 					page = batch
 					searchPage()
@@ -240,6 +266,7 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 		val entries = page
 		if (entries == null) {
 			loading = SearchEntries(Lookup.PAGE, ++requestId).also { it.fetch(menu) }
+			loadingSentAt = player.tickCount
 		} else {
 			entries.filter(appliedSearch)
 			entries.display(menu, 0)
@@ -373,5 +400,6 @@ internal class TerminalScreen(val menu: TeamTerminal, private val player: Player
 			}
 		}
 		loading = SearchEntries(source, ++requestId).also { it.fetch(menu) }
+		loadingSentAt = player.tickCount
 	}
 }

@@ -1,8 +1,6 @@
 package com.modularmc.gtpm.client.gui.team
 
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.box
-import com.modularmc.gtpm.api.gui.element.label
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture
 import com.modularmc.gtpm.api.gui.texture.ResourceTexture

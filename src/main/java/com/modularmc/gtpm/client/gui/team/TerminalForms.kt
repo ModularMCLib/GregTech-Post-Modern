@@ -1,9 +1,5 @@
 package com.modularmc.gtpm.client.gui.team
 
-import com.modularmc.gtpm.api.gui.element.Ink
-import com.modularmc.gtpm.api.gui.element.button
-import com.modularmc.gtpm.api.gui.element.field
-import com.modularmc.gtpm.api.gui.element.label
 import com.modularmc.gtpm.api.team.JoinPolicy
 import com.modularmc.gtpm.api.team.MembershipKind
 import com.modularmc.gtpm.api.team.ResearchSharing
@@ -58,8 +54,8 @@ private class Input(val label: FormLabel, var value: String = "", val source: Lo
 			ARGUMENTS -> true
 			PLAYER, TEAM -> value.uuidOrNull() != null
 			TARGET -> value.substringBefore(':') in listOf("team", "player") && value.substringAfter(':').uuidOrNull() != null
-			PERMISSIONS -> value.split(',').all { ResourceLocation.tryParse(it) != null }
-			PERMISSION, ALLIANCE -> ResourceLocation.tryParse(value) != null
+			PERMISSIONS -> value.split(',').all { it.isNotEmpty() && ResourceLocation.tryParse(it)?.path?.isNotEmpty() == true }
+			PERMISSION, ALLIANCE -> ResourceLocation.tryParse(value)?.path?.isNotEmpty() == true
 			ROLE -> ResourceLocation.isValidPath(value)
 			QUORUM -> value.toIntOrNull() in 1..16
 			UNTIL -> value.toLongOrNull()?.let { it == 0L || it > System.currentTimeMillis() } == true
@@ -209,7 +205,8 @@ internal fun TerminalScreen.runAction(action: String, row: Row? = null) {
 		val source = if (field.value.trim() == TeamExtensions.questContribution.toString()) null else Lookup.ASSET
 		if (scope.source == source) return
 		// A device ID cannot identify a quest. Never widen an existing restriction to a wildcard.
-		val value = scope.value.takeIf { it == "*" }.orEmpty()
+		val value = scope.value.trim().takeIf { it == "*" }.orEmpty()
+		if (invalid === scope) invalid = null
 		fields[index] = Input(SCOPE, value, source, hint = if (source == null) QUEST_SCOPE_HINT() else SCOPE_HINT())
 		redraw()
 	}
