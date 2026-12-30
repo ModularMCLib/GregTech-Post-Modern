@@ -20,45 +20,49 @@ GTPM 自带 `gtpm:ore` 风格，以及 `gtpm:light` 和 `gtpm:dark` 两套配色
 
 ## 注册第三方外观
 
-在客户端的模组事件总线上监听 `MachineUIStyles.RegisterEvent`。用 `registerStyle` 同时注册风格和默认配色，用 `registerPalette` 为指定风格增加配色。风格 ID 必须全局唯一，配色 ID 在所属风格内唯一。事件分发结束后，客户端根据已注册的组合生成不可变快照。
+在附属 Mod 的串行注册阶段调用一次下例的 `ExampleUI.register(REGISTRATE)`，传入本模组的 `GTRegistrate` 实例。用 `uiStyle` 注册风格，`defaultPalette` 指定默认配色 ID。用 `uiPalette` 单独注册配色，`forStyle` 指定所属风格。字符串名称使用调用方的模组命名空间。风格 ID 必须全局唯一，配色 ID 在所属风格内唯一。注册顺序不影响绑定，客户端初始化时统一检查目标风格和默认配色是否存在。
 
-下例为 `example:steel` 注册默认配色 `example:sea`，并额外支持 `gtpm:dark`。物品槽使用自定义贴图，其余控件沿用 ORE。将 `example` 换成实际模组 ID，并在 `assets/example/textures/gui/slot.png` 提供一张 18 × 18 的槽位贴图。
+下例为 `example:steel` 注册默认配色 `example:sea`，并在 `example:dark` 下复用内置暗色。物品槽使用自定义贴图，其余控件沿用 ORE。将 `example` 换成实际模组 ID，并在 `assets/example/textures/gui/slot.png` 提供一张 18 × 18 的槽位贴图。
 
 ```java
-import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIPalette;
 import com.modularmc.gtpm.api.gui.style.UIStyle;
+import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = "example", value = Dist.CLIENT)
 public final class ExampleUI {
 
     private static final ResourceLocation SLOT = ResourceLocation.parse("example:textures/gui/slot.png");
 
-    @SubscribeEvent
-    public static void register(MachineUIStyles.RegisterEvent event) {
-        var steel = ResourceLocation.parse("example:steel");
-        var sea = new UIPalette(false, 0xFFB6E7E0, 0xFF35B7A2, 0xFF173B38);
-        event.registerStyle(steel, new UIStyle() {
+    public static void register(GTRegistrate registrate) {
+        var sea = UIPalette.LIGHT.toBuilder()
+                .surfaceTint(0xFFB6E7E0).accentTint(0xFF35B7A2)
+                .recipeBackground(0xFFB4DCD7).sceneBackground(0xFF8FBEBB)
+                .recessTint(0xFF8BCCC5).gearTint(0xFF245B5B)
+                .hoverColor(0x7044D5BB).selectionBorder(0xFF187762)
+                .build();
+        var steel = registrate.uiStyle("steel", new UIStyle() {
 
             @Override
             public Texture texture(Sprite sprite, UIPalette palette) {
                 if (sprite == Sprite.SLOT) return new Texture(SLOT, palette.surfaceTint());
                 return UIStyle.super.texture(sprite, palette);
             }
-        }, ResourceLocation.parse("example:sea"), sea);
-        event.registerPalette(steel, ResourceLocation.parse("gtpm:dark"), UIPalette.DARK);
+        }).defaultPalette("sea").register();
+        registrate.uiPalette("sea", sea).forStyle(steel).register();
+        registrate.uiPalette("dark", UIPalette.DARK).forStyle(steel).register();
     }
 }
 ```
 
 如果玩家从 ORE 亮色切换到 `example:steel`，保留的 `gtpm:light` 会回退到 `example:sea`。同样，`example:sea` 只绑定到了 `example:steel`，选回 ORE 时会使用 `gtpm:light`。
 
-只为其他模组提供配色时，调用 `registerPalette` 并指定目标风格 ID 即可。目标风格可以稍后注册，但必须在本次事件结束前存在。为可选依赖提供配色时，请先确认对应模组已加载。
+如果希望直接给 ORE 增加配色，在创建 `sea` 后单独注册即可。这样会保留 ORE 的默认配色。为可选依赖提供配色时，请先确认对应模组已加载。
+
+```java
+registrate.uiPalette("sea", sea).forStyle(ResourceLocation.parse("gtpm:ore")).register();
+```
 
 客户端初始化完成后，用 `MachineUIStyles.styleIds()` 查看所有风格。用 `MachineUIStyles.paletteIds()` 查看当前风格的配色，或用 `MachineUIStyles.paletteIds(styleId)` 查询指定风格。未知风格返回空集。
 
@@ -67,11 +71,12 @@ public final class ExampleUI {
 
 ## 贴图与颜色约定
 
-- `UIPalette` 的第一个参数选择深色或亮色基础贴图和文字对比度。后三个参数依次是表面叠色、选中强调色、正文颜色，均采用 ARGB。白色叠色保留原图颜色。
+- 用 `toBuilder()` 从任意已有配色复制一份，再按需覆盖各项颜色。表面、强调色、配方背景、场景背景、凹面、齿轮、悬停和选框可以独立设置。未指定的颜色沿用原配色。只改控件颜色会保留原有文字和电压等级颜色。
+- `textureRoot` 指向基础贴图目录，例如 `example:textures/gui/steel/sea`。沿用原目录可以只调整颜色。更换目录时按 ORE 亮色目录提供同名贴图。叠色采用 ARGB，白色保留原图颜色。自定义 `tierColors` 时按 ULV 到 MAX 的顺序提供 RGB 值。
 - `UIStyle.texture` 在客户端初始化时仅为已绑定的配色求值，每个贴图角色一次。请返回稳定的资源位置和叠色，不要读取世界、玩家或当前界面状态。
-- 窗口、普通按钮和槽位使用九宫格拉伸。替换贴图需要保留原图尺寸、边角宽度和多状态图标的分帧顺序。普通按钮贴图为 16 × 16，边角宽 5 像素。槽位贴图为 18 × 18，边角宽 1 像素。
+- 窗口和侧签共用 `background.png` 的轮廓与亮边。选中侧签和标题沿窗口边缘连成一圈。窗口贴图为 16 × 16，左侧两列分别提供轮廓与亮边。侧签贴图为 24 × 24，提供内侧表面。普通按钮贴图为 16 × 16，九宫格边角宽 5 像素。槽位贴图为 18 × 18，边角宽 1 像素。用 `frameTint` 调节外框与内框亮度，用 `slotBorderTint` 单独调节槽位分隔线。
 - 配置栏沿用面板外框。`CONFIGURATOR_BUTTON` 使用 18 × 36 的双帧贴图，上半帧弹起，下半帧按下。16 × 16 的透明图标固定居中。`AUTO_PULL` 从上到下为关闭、开启，`ITEM_MODES` 和 `FLUID_MODES` 依次为关闭、输出、自动输出。
-- 覆盖 `buttonOffset` 可调整普通按钮按压时图标的纵向偏移。覆盖 `fieldBackground` 和 `fieldFocus` 可替换数字输入框的背景与焦点效果。控件的坐标和点击范围由机器界面负责。
+- 覆盖 `buttonOffset` 可调整普通按钮按压时图标的纵向偏移。`fieldBackground` 和 `fieldFocus` 控制输入框的背景与焦点效果。`actionButton`、`switchTrack` 和 `switchThumb` 控制多方块界面的操作按钮、开关轨道和滑块。控件的坐标和点击范围由机器界面负责。
 
 
 ## XML 贴图

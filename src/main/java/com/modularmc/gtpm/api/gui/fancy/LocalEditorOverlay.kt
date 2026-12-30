@@ -3,14 +3,15 @@ package com.modularmc.gtpm.api.gui.fancy
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import org.lwjgl.glfw.GLFW
 
 import kotlin.math.roundToInt
@@ -24,7 +25,18 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 
 	// 较高的编辑器初次显示时向上浮出，给物品栏留出空间。
 	private var top = minOf((area.height() - frameHeight) / 2, area.height() - frameHeight).toFloat()
-	private val frame = UITemplate.setBounds(UIElement(), left.roundToInt(), top.roundToInt(), frameWidth, frameHeight)
+	private val background = GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint())
+	private val face = background.getSubTexture(2f / 16, 2f / 16, 12f / 16, 11f / 16)
+	private val frame = object : UIElement() {
+		override fun drawBackgroundTexture(context: GUIContext) {
+			// 与机器窗口重合时保留标题栏和侧签的连接处，拖开后再画弹窗自己的外框。
+			if (left.roundToInt() == 0 && top.roundToInt() == 0 && frameWidth == area.width() && frameHeight == area.height()) {
+				context.drawTexture(face, getPositionX() + 2, getPositionY() + 2, frameWidth - 4f, frameHeight - 4f)
+			} else {
+				context.drawTexture(background, getPositionX(), getPositionY(), frameWidth.toFloat(), frameHeight.toFloat())
+			}
+		}
+	}
 
 	init {
 		UITemplate.setBounds(this, 0, 0, area.width(), area.height())
@@ -32,15 +44,14 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 		getStyle().zIndex(EDITOR_LAYER)
 		stopInteractionEventsPropagation()
 
-		UITemplate.setBackgroundTexture(frame, GuiTextures.BACKGROUND)
+		UITemplate.setBounds(frame, left.roundToInt(), top.roundToInt(), frameWidth, frameHeight)
 		val header = UITemplate.setBounds(UIElement(), 0, 0, frameWidth, HEADER_HEIGHT)
-		UITemplate.setBackgroundTexture(header, GuiTextures.TITLE_BAR_BACKGROUND)
 		val closeX = frameWidth - CLOSE_SIZE - INSET
-		val heading = GTLabelElement(5, 0, closeX - 7, HEADER_HEIGHT, title)
+		val heading = GTLabelElement(INSET, 0, closeX - 2 * INSET, HEADER_HEIGHT, title)
 			.usePaletteTextColor().setTextAlignVertical(Vertical.CENTER)
 		heading.setAllowHitTest(false)
-		val close = GTButtonElement(closeX, 1, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.BUTTON) { shell.closeLocalEditor(content) }.noText().apply {
-			addChild(GTImageElement(0, 0, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.CLOSE_ICON).setAllowHitTest(false))
+		val close = GTButtonElement(closeX, INSET, CLOSE_SIZE, CLOSE_SIZE, GuiTextures.BUTTON) { shell.closeLocalEditor(content) }.noText().apply {
+			setIcon(GuiTextures.CLOSE_ICON.getSubTexture(0.25f, 0.25f, 0.5f, 0.5f))
 			getStyle().tooltips(Component.translatable("gui.done"))
 		}
 		header.addEventListener(UIEvents.MOUSE_DOWN) { event ->
@@ -88,9 +99,9 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 	}
 
 	private companion object {
-		const val HEADER_HEIGHT = 13
-		const val CLOSE_SIZE = 11
-		const val INSET = 2
+		const val CLOSE_SIZE = 12
+		const val INSET = 4
+		const val HEADER_HEIGHT = CLOSE_SIZE + 2 * INSET
 		const val EDITOR_LAYER = 400
 	}
 }

@@ -28,9 +28,17 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-text-field", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTTextFieldElement extends TextField {
 
-    public GTTextFieldElement() {}
+    public GTTextFieldElement() {
+        if (GTPM.isClientThread()) {
+            MachineUIStyles.withStyle((artwork, palette) -> {
+                getStyle().set(StyleOrigin.USER, PropertyRegistry.BACKGROUND, artwork.fieldBackground(palette));
+                getTextFieldStyle().set(StyleOrigin.USER, PropertyRegistry.FOCUS_OVERLAY, artwork.fieldFocus(palette));
+            });
+        }
+    }
 
     public GTTextFieldElement(int x, int y, int width, int height) {
+        this();
         UITemplate.setBounds(this, x, y, width, height);
     }
 
@@ -40,7 +48,7 @@ public class GTTextFieldElement extends TextField {
         getStyle().set(StyleOrigin.USER, PropertyRegistry.BACKGROUND, GuiTextures.BACKGROUND_INVERSE);
         Style.pipeline(StyleOrigin.USER, getTextFieldStyle(), style -> style.textColor(palette.textColor())
                 .cursorColor(palette.textColor()).textShadow(false)
-                .errorColor(palette.dark() ? 0xFFFF7777 : 0xFF990000).focusOverlay(IGuiTexture.EMPTY));
+                .errorColor(palette.errorColor()).focusOverlay(IGuiTexture.EMPTY));
         return this;
     }
 
@@ -72,12 +80,8 @@ public class GTTextFieldElement extends TextField {
         };
         field.getLayout().paddingHorizontal(4).paddingTop(3);
         if (GTPM.isClientThread()) {
-            MachineUIStyles.withStyle((artwork, palette) -> {
-                field.getStyle().set(StyleOrigin.USER, PropertyRegistry.BACKGROUND, artwork.fieldBackground(palette));
-                Style.pipeline(StyleOrigin.USER, field.getTextFieldStyle(),
-                        style -> style.fontSize(9).textColor(-1).textShadow(true)
-                                .errorColor(0xFFFF7777).focusOverlay(artwork.fieldFocus(palette)));
-            });
+            Style.pipeline(StyleOrigin.USER, field.getTextFieldStyle(),
+                    style -> style.fontSize(9).textColor(-1).textShadow(true).errorColor(0xFFFF7777));
         }
         return field;
     }

@@ -1,11 +1,12 @@
 package com.modularmc.gtpm.api.gui.element;
 
-import com.modularmc.gtpm.api.gui.ColorPattern;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHolder;
 import com.modularmc.gtpm.api.gui.misc.PacketProspecting;
 import com.modularmc.gtpm.api.gui.misc.ProspectorMode;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.texture.ColorBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ProspectingTexture;
 import com.modularmc.gtpm.api.item.IComponentItem;
@@ -78,7 +79,8 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
     private final int playerBlockZ;
     private final float playerDirection;
     private final int imageHeight;
-    private final int itemListWidth;
+    private final IGuiTexture rowSelection = new ColorBorderTexture(-1, MachineUIStyles.palette().selectionBorder());
+    private final IGuiTexture rowHover = GuiTextures.colorRect(MachineUIStyles.palette().hoverColor());
     private final GTScrollerViewElement itemList;
     private final SearchComponent<Object> searchComponent;
     @Getter
@@ -107,7 +109,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         int imageWidth = (chunkRadius * 2 - 1) * 16;
         this.imageHeight = (chunkRadius * 2 - 1) * 16;
         int sidePanelWidth = width - (imageWidth + 10);
-        this.itemListWidth = sidePanelWidth - 8;
+        int itemListWidth = sidePanelWidth - 12;
 
         UITemplate.setBounds(this, x, y, width, height);
         addEventListener(UIEvents.MOUSE_DOWN, this::onMapMouseDown);
@@ -123,7 +125,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         sidePanel.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         addChild(sidePanel);
 
-        itemList = new GTScrollerViewElement(4, 28, itemListWidth, height - 32);
+        itemList = new GTScrollerViewElement(6, 28, itemListWidth, height - 34);
         itemList.scrollerStyle(style -> style
                 .mode(ScrollerMode.VERTICAL)
                 .verticalScrollDisplay(ScrollDisplay.AUTO)
@@ -133,10 +135,8 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
             viewPort.layout(layout -> layout.paddingAll(0));
             viewPort.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
         });
-        itemList.verticalScroller(scroller -> {
-            scroller.layout(layout -> layout.width(2));
-            scroller.getStyle().backgroundTexture(ColorPattern.T_WHITE.rectTexture().setRadius(1));
-        });
+        GTScrollerViewElement.styleCompactVerticalScrollbar(itemList, null);
+        itemList.viewContainer.getLayout().widthPercent(100);
         sidePanel.addChild(itemList);
 
         searchComponent = new SearchComponent<>(this);
@@ -145,7 +145,10 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
                 .maxItemCount(8)
                 .scrollerViewHeight(96)
                 .closeAfterSelect(true));
-        UITemplate.setBounds(searchComponent, 6, 6, sidePanelWidth - 12, 18);
+        UITemplate.setBounds(searchComponent, 6, 6, itemListWidth, 18);
+        UITemplate.setBackgroundTexture(searchComponent, GuiTextures.BACKGROUND_INVERSE);
+        UITemplate.setBackgroundTexture(searchComponent.dialog, GuiTextures.DISPLAY);
+        GTScrollerViewElement.styleCompactVerticalScrollbar(searchComponent.scrollerView, null);
         sidePanel.addChild(searchComponent);
 
         addNewItem(ProspectingTexture.SELECTED_ALL, Component.literal("all resources"), IGuiTexture.EMPTY, -1, null);
@@ -266,18 +269,20 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         button.noText();
         button.buttonStyle(style -> {
             style.baseTexture(rowBaseTexture(uniqueID));
-            style.hoverTexture(ColorPattern.T_GRAY.rectTexture());
-            style.pressedTexture(ColorPattern.WHITE.borderTexture(-1));
+            style.hoverTexture(rowHover);
+            style.pressedTexture(rowSelection);
         });
         button.setOnClick(event -> selectUniqueId(uniqueID));
-        UITemplate.setBounds(button, 0, index * 15, itemListWidth - 4, 15);
+        UITemplate.setBounds(button, 0, index * 15, 0, 15);
+        button.getLayout().paddingAll(0).widthPercent(100);
 
         UIElement iconElement = new UIElement();
         UITemplate.setBounds(iconElement, 0, 0, 15, 15);
         iconElement.style(style -> style.backgroundTexture(icon));
         button.addChild(iconElement);
 
-        GTLabelElement label = new GTLabelElement(15, 0, itemListWidth - 19, 15, renderingName);
+        GTLabelElement label = new GTLabelElement(15, 0, 0, 15, renderingName);
+        label.getLayout().widthAuto().right(0);
         label.setTextAlignHorizontal(Horizontal.LEFT);
         label.setTextAlignVertical(Vertical.CENTER);
         label.setTextShadow(false);
@@ -298,7 +303,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
     }
 
     private IGuiTexture rowBaseTexture(String uniqueID) {
-        return selectedUniqueId.equals(uniqueID) ? ColorPattern.WHITE.borderTexture(-1) : IGuiTexture.EMPTY;
+        return selectedUniqueId.equals(uniqueID) ? rowSelection : IGuiTexture.EMPTY;
     }
 
     private void selectUniqueId(String uniqueID) {

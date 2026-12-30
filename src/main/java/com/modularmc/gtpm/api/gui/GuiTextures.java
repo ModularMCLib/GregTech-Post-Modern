@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.gui.texture.ItemStackTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
+import com.modularmc.gtpm.api.gui.texture.SlotGridTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
 import net.minecraft.resources.ResourceLocation;
@@ -159,9 +160,8 @@ public class GuiTextures {
     public static final ResourceTexture FLUID_TANK_OVERLAY = new ResourceTexture(
             "gtpm:textures/gui/base/fluid_tank_overlay.png");
     public static final ResourceBorderTexture SLOT = new ResourceBorderTexture(Sprite.SLOT, 18, 1);
-    public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(
-            "gtpm:textures/gui/base/slot_dark.png", 18,
-            18, 1, 1);
+    public static final IGuiTexture SLOT_GRID = new SlotGridTexture();
+    public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(Sprite.SLOT_DARK, 18, 1);
 
     public static final ResourceTexture SLOT_DARKENED = new ResourceTexture(
             "gtpm:textures/gui/base/darkened_slot.png");
@@ -171,7 +171,7 @@ public class GuiTextures {
     public static final IGuiTexture CONFIGURATOR_UP = buttonState(TOGGLE_BUTTON_BACK, false).scale(18f / 24);
     public static final IGuiTexture CONFIGURATOR_DOWN = buttonState(TOGGLE_BUTTON_BACK, true).scale(18f / 24);
 
-    public static final ResourceTexture CLOSE_ICON = new ResourceTexture("gtpm:textures/gui/icon/close.png");
+    public static final ResourceTexture CLOSE_ICON = new ResourceTexture(Sprite.CLOSE);
 
     // FLUID & ITEM OUTPUT BUTTONS
     public static final ResourceTexture BLOCKS_INPUT = new ResourceTexture(
@@ -198,7 +198,7 @@ public class GuiTextures {
     public static final ResourceTexture BUTTON_VOID_PARTIAL = new ResourceTexture(
             "gtpm:textures/gui/widget/button_void_partial.png");
     public static final ResourceTexture BUTTON_VOID_MULTIBLOCK = new ResourceTexture(Sprite.VOIDING);
-    public static final ResourceTexture BUTTON_LEFT = new ResourceTexture("gtpm:textures/gui/widget/left.png");
+    public static final ResourceTexture BUTTON_LEFT = new ResourceTexture(Sprite.LEFT);
     public static final ResourceTexture BUTTON_PUBLIC_PRIVATE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_public_private.png");
     public static final ResourceTexture BUTTON_CHECK = new ResourceTexture(
@@ -206,7 +206,7 @@ public class GuiTextures {
     public static final ResourceTexture BUTTON_STRUCTURE_CHECK = new ResourceTexture(Sprite.STRUCTURE_CHECK);
     public static final ResourceTexture BUTTON_LIST = new ResourceTexture(
             "gtpm:textures/gui/widget/button_list.png");
-    public static final ResourceTexture BUTTON_RIGHT = new ResourceTexture("gtpm:textures/gui/widget/right.png");
+    public static final ResourceTexture BUTTON_RIGHT = new ResourceTexture(Sprite.RIGHT);
     public static final ResourceTexture BUTTON_SILK_TOUCH_MODE = new ResourceTexture(
             "gtpm:textures/gui/widget/button_silk_touch_mode.png");
     public static final ResourceTexture BUTTON_SWITCH_VIEW = new ResourceTexture(
@@ -642,12 +642,10 @@ public class GuiTextures {
             "gtpm:textures/gui/item_overlay/lamp_no_light.png");
 
     // ME hatch/bus
-    public static final ResourceTexture NUMBER_BACKGROUND = new ResourceTexture(
-            "gtpm:textures/gui/widget/number_background.png");
-    public static final ResourceTexture CONFIG_ARROW = new ResourceTexture(
-            "gtpm:textures/gui/widget/config_arrow.png");
-    public static final ResourceTexture CONFIG_ARROW_DARK = new ResourceTexture(
-            "gtpm:textures/gui/widget/config_arrow_dark.png");
+    public static final ResourceTexture NUMBER_BACKGROUND = new ResourceBorderTexture(Sprite.NUMBER_BACKGROUND, 16, 1)
+            .setImageSize(60, 16);
+    public static final ResourceTexture CONFIG_ARROW = new ResourceTexture(Sprite.CONFIG_ARROW);
+    public static final ResourceTexture CONFIG_ARROW_DARK = new ResourceTexture(Sprite.CONFIG_ARROW_DARK);
     public static final ResourceTexture SELECT_BOX = new ResourceTexture("gtpm:textures/gui/widget/select_box.png");
 
     // HPCA Component icons

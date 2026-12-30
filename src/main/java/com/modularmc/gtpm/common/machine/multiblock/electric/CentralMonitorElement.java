@@ -11,7 +11,6 @@ import com.modularmc.gtpm.api.gui.element.GTDynamicItemSlotSessionElement;
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
-import com.modularmc.gtpm.api.gui.element.MachineWidgets;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
@@ -46,6 +45,7 @@ import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -57,6 +57,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -70,7 +71,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * Owns one Central Monitor LDLib2 opening, including its local selection draft and acknowledged group page.
@@ -138,13 +138,13 @@ import java.util.function.Supplier;
                                 source = "none",
                                 translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空")),
                })
-final class CentralMonitorElement extends UIElement implements IFancyUIProvider {
+public final class CentralMonitorElement extends UIElement implements IFancyUIProvider {
 
-    static final int PAGE_WIDTH = 344;
-    static final int PAGE_HEIGHT = 210;
+    private static final int PAGE_WIDTH = 344;
+    private static final int PAGE_HEIGHT = 210;
 
     private static final int COMPONENT_SIZE = 18;
-    private static final int GROUP_ROW_HEIGHT = 20;
+    private static final int GROUP_ROW_HEIGHT = COMPONENT_SIZE + 1;
     private static final int COMPONENT_VIEW_X = 86;
     private static final int COMPONENT_VIEW_Y = 8;
     private static final int COMPONENT_VIEW_WIDTH = PAGE_WIDTH - COMPONENT_VIEW_X - 8;
@@ -156,8 +156,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private final Player player;
     private final MachineUIHolder holder;
     private final Consumer<Runnable> actionSender;
-    private final Supplier<UUID> groupIdentitySupplier;
-    private final GroupPageSelectionRequester pageRequester;
     private final CombinedDirectionalFancyConfigurator directionalPage;
     private final List<IFancyUIProvider> partPages;
     private final Set<BlockPos> selectedMonitorPositions = new LinkedHashSet<>();
@@ -167,17 +165,16 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
 
     private final UIElement overviewElement;
     private final UIElement groupElement;
-    private final GTComponentPanelElement statusPanel;
     private final GTScrollerViewElement groupList;
     private final GTScrollerViewElement componentView;
     private final UIElement bindingHost;
     private final UIElement moduleConfigurationHost;
     private final GTLabelElement groupTitle;
-    private final GTButtonElement overviewRequestButton;
     private final GTButtonElement createGroupButton;
     private final GTButtonElement removeMembersButton;
     private final GTButtonElement setTargetButton;
     private final GTIntInputElement dataSlotInput;
+    @Getter
     private final GTDynamicItemSlotSessionElement sessionElement;
 
     private List<GroupState> displayedGroups = List.of();
@@ -189,27 +186,16 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private int dataSlot = 1;
     private int dataSlotCount = 1;
 
-    CentralMonitorElement(CentralMonitorMachine machine, Player player, MachineUIHolder holder) {
-        this(machine, player, holder, action -> {
-            if (player.level().isClientSide()) {
-                action.run();
-            }
-        }, UUID::randomUUID, null);
-    }
-
-    CentralMonitorElement(CentralMonitorMachine machine, Player player, MachineUIHolder holder,
-                          Consumer<Runnable> actionSender, Supplier<UUID> groupIdentitySupplier) {
-        this(machine, player, holder, actionSender, groupIdentitySupplier, null);
-    }
-
-    CentralMonitorElement(CentralMonitorMachine machine, Player player, MachineUIHolder holder,
-                          Consumer<Runnable> actionSender, Supplier<UUID> groupIdentitySupplier,
-                          @Nullable GroupPageSelectionRequester pageRequester) {
+    /** Creates a page for one formed monitor and its opening player. The session belongs to this menu only. */
+    public CentralMonitorElement(CentralMonitorMachine machine, Player player, MachineUIHolder holder) {
         this.machine = machine;
         this.player = player;
         this.holder = holder;
-        this.actionSender = actionSender;
-        this.groupIdentitySupplier = groupIdentitySupplier;
+        this.actionSender = action -> {
+            if (player.level().isClientSide()) {
+                action.run();
+            }
+        };
         requireOpeningMachine();
         directionalPage = new CombinedDirectionalFancyConfigurator(machine, player);
         partPages = new ObjectArrayList<>(machine.getParts());
@@ -224,15 +210,22 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         groupElement.setVisible(false);
         groupElement.setActive(false);
 
-        statusPanel = new GTComponentPanelElement(
+        var statusPanel = new GTComponentPanelElement(
                 COMPONENT_VIEW_X + 4, COMPONENT_VIEW_Y + 9, machine::addDisplayText)
                 .setMaxWidthLimit(COMPONENT_VIEW_WIDTH - 8)
                 .clickHandler(machine::handleDisplayClick);
         groupList = new GTScrollerViewElement(6, 28, 74, 176);
-        MachineWidgets.scrollByRow(groupList, GROUP_ROW_HEIGHT, ScrollerMode.VERTICAL, GuiTextures.BACKGROUND_INVERSE);
+        GTScrollerViewElement.scrollByRow(groupList, GROUP_ROW_HEIGHT);
+        groupList.viewPort.getLayout().paddingHorizontal(1).paddingVertical(3);
+        UITemplate.setBackgroundTexture(groupList, GuiTextures.BACKGROUND_INVERSE);
         componentView = new GTScrollerViewElement(COMPONENT_VIEW_X, COMPONENT_VIEW_Y, COMPONENT_VIEW_WIDTH,
                 COMPONENT_VIEW_HEIGHT);
-        MachineWidgets.scrollByRow(componentView, COMPONENT_SIZE, ScrollerMode.BOTH, GuiTextures.BACKGROUND_INVERSE);
+        componentView.viewPort(viewPort -> viewPort.layout(layout -> layout.paddingAll(1)));
+        UITemplate.setBackgroundTexture(componentView.viewPort, GuiTextures.BACKGROUND_INVERSE);
+        componentView.scrollerStyle(style -> style
+                .mode(ScrollerMode.BOTH)
+                .verticalScrollDisplay(ScrollDisplay.AUTO)
+                .horizontalScrollDisplay(ScrollDisplay.AUTO));
         bindingHost = UITemplate.setBounds(new UIElement(), 88, 34, 108, 58);
         moduleConfigurationHost = UITemplate.setBounds(new UIElement(), 86, 98, 248, 106);
         groupTitle = new GTLabelElement(112, 10, 216, 12, Component.empty());
@@ -264,8 +257,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
 
         overviewElement.addChildren(statusPanel, componentView, createGroupButton, removeMembersButton,
                 setTargetButton, dataSlotInput);
-        overviewRequestButton = createOverviewRequestButton();
-        groupElement.addChildren(overviewRequestButton, groupTitle, bindingHost, moduleConfigurationHost);
+        groupElement.addChildren(createOverviewRequestButton(), groupTitle, bindingHost, moduleConfigurationHost);
 
         sessionElement = GTDynamicItemSlotSessionElement.builder()
                 .sourceRevision(machine::getCentralMonitorMembershipRevision)
@@ -277,18 +269,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                 .build();
         UITemplate.setBounds(sessionElement, 0, 0, 0, 0);
         sessionElement.setAllowHitTest(false);
-        this.pageRequester = pageRequester == null ? new GroupPageSelectionRequester() {
-
-            @Override
-            public void requestTargetSelection(UUID groupIdentity) {
-                sessionElement.requestTargetSelection(groupIdentity);
-            }
-
-            @Override
-            public void requestOverview() {
-                sessionElement.requestOverview();
-            }
-        } : pageRequester;
         addChildren(overviewElement, groupElement, groupList, createInfoButton());
 
         reconcileOpeningState(true);
@@ -366,66 +346,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         reconcileOpeningState(false);
     }
 
-    GTDynamicItemSlotSessionElement sessionElement() {
-        return sessionElement;
-    }
-
-    UIElement overviewElement() {
-        return overviewElement;
-    }
-
-    UIElement groupElement() {
-        return groupElement;
-    }
-
-    GTComponentPanelElement statusPanel() {
-        return statusPanel;
-    }
-
-    Optional<UUID> configuredGroupIdentity() {
-        return Optional.ofNullable(configuredGroupIdentity);
-    }
-
-    Map<BlockPos, GTButtonElement> componentControls() {
-        return Map.copyOf(componentControls);
-    }
-
-    Map<UUID, GTButtonElement> groupGearControls() {
-        return Map.copyOf(groupGearControls);
-    }
-
-    GTButtonElement createGroupButton() {
-        return createGroupButton;
-    }
-
-    GTButtonElement removeMembersButton() {
-        return removeMembersButton;
-    }
-
-    GTButtonElement setTargetButton() {
-        return setTargetButton;
-    }
-
-    GTIntInputElement dataSlotInput() {
-        return dataSlotInput;
-    }
-
-    GTButtonElement overviewRequestButton() {
-        return overviewRequestButton;
-    }
-
-    UIElement moduleConfigurationHost() {
-        return moduleConfigurationHost;
-    }
-
-    Set<BlockPos> selectedMonitorPositions() {
-        return Set.copyOf(selectedMonitorPositions);
-    }
-
-    Optional<BlockPos> selectedTargetPosition() {
-        return Optional.ofNullable(selectedTargetPosition);
-    }
-
     private GTButtonElement createInfoButton() {
         GTButtonElement info = new GTButtonElement(58, 6, 18, 18, GuiTextures.INFO_ICON, event -> {});
         info.noText();
@@ -437,7 +357,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
     private GTButtonElement createOverviewRequestButton() {
         GTButtonElement button = new GTButtonElement(86, 8, 18, 18,
                 GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.IO_CONFIG_COVER_SETTINGS),
-                event -> requestOverview());
+                event -> sessionElement.requestOverview());
         button.noText();
         button.style(style -> style.tooltips(
                 Component.translatable("gtpm.central_monitor.gui.currently_editing", "")));
@@ -669,9 +589,9 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                     event -> {
                         if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                             if (configuredGroupIdentity == null) {
-                                requestTargetSelection(identity);
+                                sessionElement.requestTargetSelection(identity);
                             } else {
-                                requestOverview();
+                                sessionElement.requestOverview();
                             }
                         }
                     });
@@ -846,7 +766,7 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         List<BlockPos> positions = List.copyOf(selectedMonitorPositions);
         UUID holderIncarnation = machine.getCentralMonitorActionIncarnation();
         long expectedRevision = machine.getCentralMonitorMembershipRevision();
-        UUID groupIdentity = groupIdentitySupplier.get();
+        UUID groupIdentity = UUID.randomUUID();
         actionSender.accept(() -> machine.rpcToServer("createCentralMonitorGroup",
                 holderIncarnation, expectedRevision, groupIdentity, positions));
         clearSelectionDraft();
@@ -949,14 +869,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
         return findGroupContaining(position) != null;
     }
 
-    private void requestTargetSelection(UUID groupIdentity) {
-        pageRequester.requestTargetSelection(groupIdentity);
-    }
-
-    private void requestOverview() {
-        pageRequester.requestOverview();
-    }
-
     private boolean isOpeningMachineCurrent() {
         return holder.getMachine() == machine &&
                 holder.getMachineDefinitionId().equals(machine.getDefinition().getId()) && machine.isFormed();
@@ -1028,18 +940,6 @@ final class CentralMonitorElement extends UIElement implements IFancyUIProvider 
                     textConfigurationRevision != other.textConfigurationRevision ||
                     !ItemStack.matches(moduleCopy, other.moduleCopy);
         }
-    }
-
-    /**
-     * Sends opening-local group-page requests while leaving visibility changes to the matching protocol ACK.
-     */
-    interface GroupPageSelectionRequester {
-
-        /** Requests the active dynamic-slot binding for one stable group UUID. */
-        void requestTargetSelection(UUID groupIdentity);
-
-        /** Requests the slot-free overview page for this opening. */
-        void requestOverview();
     }
 
     private record GroupState(UUID identity, UUID dynamicItemSlotIncarnation, String name,

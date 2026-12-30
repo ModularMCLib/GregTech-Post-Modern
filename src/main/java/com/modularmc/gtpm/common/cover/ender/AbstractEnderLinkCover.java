@@ -18,6 +18,7 @@ import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.element.MachineWidgets;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.ConditionalSubscriptionHandler;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
@@ -574,9 +575,9 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             this.mainGroup = UITemplate.setBounds(new UIElement(), 0, 0, GROUP_WIDTH, 137);
             // This group overlaps the title bar. Only its controls should intercept title clicks.
             this.mainGroup.setAllowHitTest(false);
-            this.channelsGroup = new GTScrollerViewElement(7, 20, 162, 110);
-            channelsGroup.getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE);
-            MachineWidgets.scrollByRow(channelsGroup, CHANNEL_HEIGHT);
+            this.channelsGroup = new GTScrollerViewElement(7, 20, 162, 5 * CHANNEL_HEIGHT);
+            GTScrollerViewElement.scrollByRow(channelsGroup, CHANNEL_HEIGHT);
+            UITemplate.setBackgroundTexture(channelsGroup, GuiTextures.BACKGROUND_INVERSE);
             this.mainChannelGroup = UITemplate.setBounds(new UIElement(), 10, 20, 156, 20);
             setId("ender_link_root");
             UITemplate.setBounds(this, 0, 0, GROUP_WIDTH, 137 + 82);
@@ -695,7 +696,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private void addChannelWidgets(List<? extends VirtualEntry> entries) {
             channelsGroup.clearAllScrollViewChildren();
             channelsGroup.viewContainer.getLayout().height(entries.size() * CHANNEL_HEIGHT).flexShrink(0);
-            int y = 2;
+            int y = (CHANNEL_HEIGHT - BUTTON_SIZE) / 2;
             for (var entry : entries) {
                 channelsGroup.addScrollViewChild(createChannelElement(entry, 3, y));
                 y += CHANNEL_HEIGHT;
@@ -811,7 +812,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             if (selectedSupplier.getAsBoolean()) {
                 DrawerHelper.drawBorder(guiContext.graphics, Math.round(getPositionX()) - 1,
                         Math.round(getPositionY()) - 1, Math.round(getSizeWidth()) + 2,
-                        Math.round(getSizeHeight()) + 2, 0xFFFFFFFF, 1);
+                        Math.round(getSizeHeight()) + 2, MachineUIStyles.palette().selectionBorder(), 1);
             }
         }
     }

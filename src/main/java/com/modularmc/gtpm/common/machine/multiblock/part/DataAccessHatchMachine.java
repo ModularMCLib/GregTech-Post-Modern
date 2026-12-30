@@ -101,6 +101,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
         int rowSize = (int) Math.sqrt(getInventorySize());
         int pageSize = rowSize * 18;
         UIElement root = UITemplate.setBounds(new UIElement(), 0, 0, pageSize, pageSize);
+        UITemplate.setBackgroundTexture(root, GuiTextures.SLOT_GRID);
         for (int y = 0; y < rowSize; y++) {
             for (int x = 0; x < rowSize; x++) {
                 int index = y * rowSize + x;
@@ -112,7 +113,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
 
     private GTItemSlotElement createDataSlot(int index, int x, int y) {
         GTItemSlotElement slot = new GTItemSlotElement(importItems, index)
-                .setBackgroundTexture(GuiTextures.SLOT)
+                .setBackgroundTexture(IGuiTexture.EMPTY)
                 .setCanPutItems(true)
                 .setCanTakeItems(true);
         UITemplate.setBounds(slot, x, y, 18, 18);

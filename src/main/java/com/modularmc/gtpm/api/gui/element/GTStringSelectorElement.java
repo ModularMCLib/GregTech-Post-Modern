@@ -42,7 +42,9 @@ public class GTStringSelectorElement extends Selector<String> {
                 .maxItemCount(5)
                 .scrollerViewHeight(75)
                 .closeAfterSelect(true));
-        style(style -> style.backgroundTexture(GuiTextures.BUTTON));
+        UITemplate.setBackgroundTexture(this, GuiTextures.BUTTON);
+        UITemplate.setBackgroundTexture(dialog, GuiTextures.DISPLAY);
+        GTScrollerViewElement.styleCompactVerticalScrollbar(scrollerView, null);
         UITemplate.setBounds(this, x, y, width, height);
         refreshSelected(true);
     }

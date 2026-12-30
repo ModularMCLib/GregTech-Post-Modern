@@ -3,7 +3,6 @@ package com.modularmc.gtpm.common.machine.storage;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.IControllable;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.gui.ColorPattern;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
@@ -269,7 +268,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
                 super.screenTick();
             }
         };
-        slot.setBackgroundTexture(ColorPattern.T_GRAY.rectTexture());
+        slot.setBackgroundTexture(GuiTextures.SLOT_DARK);
         slot.setShowAmount(false);
         UITemplate.setBounds(slot, 68, 41, 18, 18);
         slot.addEventListener(UIEvents.MOUSE_DOWN, event -> {

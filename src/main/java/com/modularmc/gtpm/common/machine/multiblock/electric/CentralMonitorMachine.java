@@ -791,21 +791,17 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
 
     @Override
     public UI createUI(Player player, MachineUIHolder holder) {
-        CentralMonitorElement page = createCentralMonitorElement(player, holder);
-        FancyMachineUIWidget root = new FancyMachineUIWidget(
-                page, player.getInventory(), holder, page.getPageWidth(), page.getPageHeight());
-        root.addChild(page.sessionElement());
-        return UI.of(root);
-    }
-
-    CentralMonitorElement createCentralMonitorElement(Player player, MachineUIHolder holder) {
         if (!this.canCreateUI(player, holder)) {
             GTPM.LOGGER.error("Central Monitor at {} rejected an invalid or unformed LDLib2 opening",
                     getBlockPos());
             throw new IllegalArgumentException("Central Monitor UI requires its formed opening machine.");
         }
         updateStructureDimensions();
-        return new CentralMonitorElement(this, player, holder);
+        var page = new CentralMonitorElement(this, player, holder);
+        var root = new FancyMachineUIWidget(page, player.getInventory(), holder, page.getPageWidth(),
+                page.getPageHeight());
+        root.addChild(page.getSessionElement());
+        return UI.of(root);
     }
 
     @Override

@@ -3,7 +3,9 @@ package com.modularmc.gtpm.api.gui.fancy;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
+import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
@@ -13,8 +15,10 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -39,23 +43,45 @@ import java.util.function.Supplier;
  */
 public class TabsWidget extends UIElement {
 
-    static final int TAB_SIZE = 24;
+    private static final int TAB_SIZE = 24;
     static final int OVERHANG = 20;
-    private static final IGuiTexture SIDE_TAB = new ResourceTexture(Sprite.SIDE_TAB);
-    private static final IGuiTexture SIDE_TAB_HOVER = new ResourceTexture(Sprite.SIDE_TAB_HOVER);
-    private static final IGuiTexture SIDE_TAB_SELECTED = new ResourceTexture(Sprite.SIDE_TAB_SELECTED) {
+    private final IGuiTexture sideTab;
+    private final IGuiTexture sideTabHover;
+    private final IGuiTexture sideTabSelected;
+
+    private static final class SideTab extends ResourceTexture {
+
+        private static final float PIXEL = 1f / 16;
+        private final ResourceTexture face;
+        private final boolean selected;
+
+        private SideTab(Sprite sprite, int tint) {
+            super(Sprite.BACKGROUND);
+            setColor(tint);
+            selected = sprite == Sprite.SIDE_TAB_SELECTED;
+            face = new ResourceTexture(sprite).getSubTexture(2f / TAB_SIZE, 2f / TAB_SIZE,
+                    (OVERHANG - 2f) / TAB_SIZE, (TAB_SIZE - 4f) / TAB_SIZE).setColor(tint);
+        }
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y,
+                                    float width, float height, float partialTicks) {
+            super.drawInternal(graphics, mouseX, mouseY, x, y, width, height, partialTicks);
+            face.draw(graphics, mouseX, mouseY, x + 2, y + 2, selected ? width : width - 2, TAB_SIZE - 4, partialTicks);
+        }
 
         @Override
         @OnlyIn(Dist.CLIENT)
         protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int color, float x, float y,
                                  float width, float height, float u, float v, float uw, float vh) {
-            // Only the open edge bridges the window rim. Stop both black outlines at the outside corner.
-            float edge = (float) OVERHANG / TAB_SIZE;
-            super.emitQuads(buffer, matrix, color, x, y, OVERHANG, height, 0, 0, edge, 1);
-            super.emitQuads(buffer, matrix, color, x + OVERHANG, y + 1, 2, height - 2,
-                    edge, 1f / TAB_SIZE, 2f / TAB_SIZE, 1 - 2f / TAB_SIZE);
+            // Carry the window's left highlight around the open tab. The next tab owns the shared outline.
+            int rim = FastColor.ARGB32.multiply(color, MachineUIStyles.palette().frameTint());
+            super.emitQuads(buffer, matrix, color, x, y, width, height, 0.5f, 0.5f * PIXEL, 0, 0);
+            super.emitQuads(buffer, matrix, rim, x + 1, y + 1, selected ? width + 1 : width - 1, TAB_SIZE - 2,
+                    1.5f * PIXEL, 0.5f, 0, 0);
         }
-    };
+    }
 
     private final Consumer<IFancyUIProvider> onTabClick;
     @Getter
@@ -83,6 +109,10 @@ public class TabsWidget extends UIElement {
         this.player = player;
         this.holder = holder;
         this.vertical = vertical;
+        int tint = MachineUIStyles.windowTint();
+        sideTab = new SideTab(Sprite.SIDE_TAB, tint);
+        sideTabHover = new SideTab(Sprite.SIDE_TAB_HOVER, tint);
+        sideTabSelected = new SideTab(Sprite.SIDE_TAB_SELECTED, tint);
         UITemplate.setBounds(this, x, y, width, height);
         style(style -> style.overflowVisible(true));
     }
@@ -176,17 +206,19 @@ public class TabsWidget extends UIElement {
     }
 
     private void addTabButton(IFancyUIProvider tab, int index) {
+        boolean standard = tabTexture == GuiTextures.BUTTON && tabHoverTexture == GuiTextures.BUTTON &&
+                tabPressedTexture == GuiTextures.BUTTON;
+        boolean side = vertical && standard;
         int x = vertical ? 0 : 8 + index * TAB_SIZE;
-        int y = vertical ? 8 + index * TAB_SIZE : 0;
-        GTButtonElement button = new GTButtonElement(x, y, TAB_SIZE, TAB_SIZE);
+        int y = vertical ? 8 + index * (side ? TAB_SIZE - 1 : TAB_SIZE) : 0;
+        int height = side && index < subTabs.size() ? TAB_SIZE - 1 : TAB_SIZE;
+        GTButtonElement button = new GTButtonElement(x, y, side ? OVERHANG : TAB_SIZE, height);
         button.noText();
-        if (tabTexture == GuiTextures.BUTTON && tabHoverTexture == GuiTextures.BUTTON &&
-                tabPressedTexture == GuiTextures.BUTTON) {
+        if (standard) {
             if (vertical) {
-                // Leave the four-pixel window inset clear and join the selected tab to its rim.
                 boolean selected = tab == selectedTab;
-                button.setButtonTextures(selected ? SIDE_TAB_SELECTED : SIDE_TAB,
-                        selected ? SIDE_TAB_SELECTED : SIDE_TAB_HOVER, SIDE_TAB_SELECTED);
+                button.setButtonTextures(selected ? sideTabSelected : sideTab,
+                        selected ? sideTabSelected : sideTabHover, sideTabSelected);
             } else {
                 button.setButtonIcon(IGuiTexture.EMPTY, tab == selectedTab);
             }
@@ -197,7 +229,11 @@ public class TabsWidget extends UIElement {
         }
         button.setOnClick(event -> onTabClicked(tab));
         button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> applyTabTooltips(event, tab));
-        button.setIcon(tab.getTabIcon());
+        if (side) {
+            button.addChild(new GTImageElement(2, 4, 16, 16, tab.getTabIcon()).setAllowHitTest(false));
+        } else {
+            button.setIcon(tab.getTabIcon());
+        }
         addChild(button);
     }
 

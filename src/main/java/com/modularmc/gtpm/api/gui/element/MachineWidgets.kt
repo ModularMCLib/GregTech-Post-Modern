@@ -3,11 +3,8 @@
 package com.modularmc.gtpm.api.gui.element
 
 import com.modularmc.gtpm.api.gui.GuiTextures
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay
-import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 
 import java.util.function.Consumer
@@ -35,16 +32,4 @@ internal fun UIElement.addConfirmedInput(x: Int, y: Int, width: Int, size: Int, 
 		submit.accept(value)
 	}
 	addChildren(field, confirm)
-}
-
-/** Scroll a fixed-height row at a time, without placing a scrollbar over the content. */
-@JvmOverloads
-internal fun GTScrollerViewElement.scrollByRow(step: Int, mode: ScrollerMode = ScrollerMode.VERTICAL, background: IGuiTexture = IGuiTexture.EMPTY) {
-	scrollerStyle {
-		it.mode(mode).verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
-			.scrollerViewStyle(0f).minScrollPixel(step.toFloat()).maxScrollPixel(step.toFloat())
-	}
-	viewPort.layout.paddingAll(if (background === IGuiTexture.EMPTY) 0f else 1f)
-	viewPort.style.backgroundTexture(background)
-	viewPort.addEventListener(UIEvents.MOUSE_WHEEL) { it.hasHandler = true }
 }

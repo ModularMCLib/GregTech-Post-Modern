@@ -40,7 +40,7 @@ public class PageSwitcher implements IFancyUIProvider {
     private static final int WIDTH = 176;
     private static final int HEIGHT = 166;
     private static final int LIST_INSET = 10;
-    private static final int SCROLLBAR_WIDTH = 8;
+    private static final int SCROLLBAR_WIDTH = 6;
     private static final int BUTTON_SIZE = 25;
     private static final int COLUMN_WIDTH = 30;
     private static final int ROW_HEIGHT = 30;
@@ -65,13 +65,9 @@ public class PageSwitcher implements IFancyUIProvider {
             UITemplate.setBackgroundTexture(port, IGuiTexture.EMPTY);
         });
         scrollableGroup.verticalScroller(scroller -> {
-            scroller.getLayout().width(SCROLLBAR_WIDTH).gapRow(0);
+            scroller.getLayout().width(SCROLLBAR_WIDTH).marginLeft(2).flexShrink(0).gapRow(0);
             scroller.headButton(button -> button.setDisplay(false));
             scroller.tailButton(button -> button.setDisplay(false));
-            scroller.scrollContainer(track -> UITemplate.setBackgroundTexture(track,
-                    GuiTextures.SLIDER_BACKGROUND_VERTICAL));
-            scroller.scrollBar(thumb -> thumb.buttonStyle(style -> style.baseTexture(GuiTextures.BUTTON)
-                    .hoverTexture(GuiTextures.BUTTON).pressedTexture(GuiTextures.BUTTON)));
         });
         container.addChild(scrollableGroup);
     }
@@ -98,7 +94,8 @@ public class PageSwitcher implements IFancyUIProvider {
                 .sorted(Comparator.comparingInt(PageGroupingData::groupPositionWeight))
                 .toList()) {
             if (group.groupKey() != null) {
-                GTLabelElement label = new GTLabelElement(0, currentY, 150, 10, group.groupKey(), true)
+                int gridWidth = (MAX_COLUMNS - 1) * COLUMN_WIDTH + BUTTON_SIZE;
+                GTLabelElement label = new GTLabelElement(0, currentY, gridWidth, 10, group.groupKey(), true)
                         .usePaletteTextColor()
                         .setTextShadow(false)
                         .setTextAlignHorizontal(Horizontal.LEFT)

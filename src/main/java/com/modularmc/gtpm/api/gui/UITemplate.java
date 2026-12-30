@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.gui;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
@@ -36,6 +37,13 @@ public class UITemplate {
                                                 boolean addHotbar) {
         UIElement root = new PlayerInventoryElement();
         setBounds(root, x, y, 162, 54 + (addHotbar ? 22 : 0));
+        if (imageLocation == GuiTextures.SLOT) {
+            root.addChild(new GTImageElement(0, 0, 162, 54, GuiTextures.SLOT_GRID).setAllowHitTest(false));
+            if (addHotbar) {
+                root.addChild(new GTImageElement(0, 58, 162, 18, GuiTextures.SLOT_GRID).setAllowHitTest(false));
+            }
+            imageLocation = IGuiTexture.EMPTY;
+        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 int slotIndex = col + (row + 1) * 9;

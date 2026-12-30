@@ -8,7 +8,6 @@ import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
-import com.modularmc.gtpm.api.gui.element.scrollByRow
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture
 import com.modularmc.gtpm.api.gui.texture.GuiTextureGroup
@@ -28,6 +27,7 @@ import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.util.FastColor.ARGB32
 import net.minecraft.world.item.Items
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -41,8 +41,15 @@ import java.util.UUID
 import kotlin.math.roundToInt
 
 internal object Ink {
-	val dark get() = MachineUIStyles.palette().dark()
 	val text get() = MachineUIStyles.palette().textColor()
+
+	// Choose contrasting terminal surfaces from the active text color, including custom palettes.
+	private val dark: Boolean
+		get() {
+			val color = text
+			return 0.299 * ARGB32.red(color) + 0.587 * ARGB32.green(color) + 0.114 * ARGB32.blue(color) >= 128
+		}
+
 	val muted get() = if (dark) 0xFFC0C8D0.toInt() else 0xFF4F5256.toInt()
 	val blue get() = if (dark) 0xFF82D3FB.toInt() else 0xFF0B568D.toInt()
 	val green get() = if (dark) 0xFF94DC72.toInt() else 0xFF215E22.toInt()
@@ -157,7 +164,7 @@ internal fun UIElement.scrollRows(id: String, x: Int, y: Int, width: Int, step: 
 	if (count <= visible) return box(x, y, width, height)
 	val list = GTScrollerViewElement(x, y, width, height)
 	list.setId(id)
-	list.scrollByRow(step)
+	GTScrollerViewElement.scrollByRow(list, step)
 	list.viewContainer.layout.height((count * step).toFloat()).flexShrink(0f)
 	val limit = count - visible
 	list.verticalScroller.setValue(first.coerceIn(0, limit).toFloat() / limit)
