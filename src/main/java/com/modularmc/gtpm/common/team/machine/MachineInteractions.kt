@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.gui.factory.CoverUIHolder
 import com.modularmc.gtpm.api.gui.factory.GTMachineUIContainerMenu
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
+import com.modularmc.gtpm.api.gui.slot.DirectionalCoverSlot
 import com.modularmc.gtpm.api.item.tool.GTToolType
 import com.modularmc.gtpm.api.machine.MachineCoverContainer
 import com.modularmc.gtpm.api.machine.MetaMachine
@@ -32,11 +33,16 @@ import com.modularmc.gtpm.common.machine.storage.CreativeTankMachine
 import com.modularmc.gtpm.common.machine.storage.QuantumChestMachine
 import com.modularmc.gtpm.common.team.MachineAssets
 import com.modularmc.gtpm.common.team.TeamDirectory
+import com.modularmc.gtpm.config.GTPMConfigHolder
 import com.modularmc.gtpm.utils.ExtendedUseOnContext
 
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.inventory.AbstractContainerMenu
+import net.minecraft.world.inventory.ClickType
+import net.minecraft.world.inventory.Slot
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
 import net.neoforged.neoforge.fluids.capability.IFluidHandler
@@ -47,8 +53,9 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 /** Recheck the current server instance. A missing owner is never a public machine, including for old saves. */
 fun allowed(player: Player, machine: MetaMachine, action: MachineAction): Boolean {
 	if (player.level().isClientSide) return true
-	return !player.isSpectator && machine.ownerRef != null && !machine.isRemoved &&
-		MachineOwner.canPerform(player, machine, action)
+	if (player.isSpectator || machine.isRemoved) return false
+	if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true
+	return machine.ownerRef != null && MachineOwner.canPerform(player, machine, action)
 }
 
 fun allowedAt(player: Player, level: Level, pos: BlockPos, action: MachineAction): Boolean {
@@ -140,8 +147,13 @@ fun canUseMenu(player: ServerPlayer, action: MachineAction): Boolean {
 	return when (val holder = menu.uiHolder) {
 		is MachineUIHolder -> {
 			val machine = holder.machine ?: return false
-			inReach(player, holder.pos) && player.level().getBlockEntity(holder.pos) === machine &&
-				allowed(player, machine, action)
+			if (!inReach(player, holder.pos) || player.level().getBlockEntity(holder.pos) !== machine ||
+				!allowed(player, machine, action)
+			) {
+				return false
+			}
+			val shell = menu.modularUI.ui.rootElement as? FancyMachineUIWidget ?: return true
+			shell.activeBoundMachines.all { allowed(player, it, action) }
 		}
 
 		is CoverUIHolder -> canUseCover(player, holder, action)
@@ -153,11 +165,107 @@ fun canUseMenu(player: ServerPlayer, action: MachineAction): Boolean {
 fun canExchangeSlots(player: Player): Boolean = player !is ServerPlayer ||
 	(canUseMenu(player, MachineAction.INSERT) && canUseMenu(player, MachineAction.EXTRACT))
 
+private fun canUseSlot(player: ServerPlayer, menu: AbstractContainerMenu, slot: Slot, action: MachineAction): Boolean {
+	if (slot.container === player.inventory) return canUseMenu(player, MachineAction.VIEW)
+	if (slot is DirectionalCoverSlot) {
+		val cover = (menu as? GTMachineUIContainerMenu)?.directionalCover ?: return false
+		return canUseMenu(player, MachineAction.VIEW) && canUseCover(player, cover, action)
+	}
+	return canUseMenu(player, action)
+}
+
+fun canDragSlot(player: Player, menu: AbstractContainerMenu, slot: Slot): Boolean = player !is ServerPlayer ||
+	canUseSlot(player, menu, slot, MachineAction.INSERT)
+
+fun canPickAllSlot(player: Player, menu: AbstractContainerMenu, slot: Slot): Boolean = player !is ServerPlayer ||
+	canUseSlot(player, menu, slot, MachineAction.EXTRACT)
+
+fun canQuickMoveSlot(player: Player, menu: AbstractContainerMenu, slotId: Int): Boolean {
+	if (player !is ServerPlayer) return true
+	val slot = menu.slots.getOrNull(slotId) ?: return false
+	if (slot.container === player.inventory) {
+		if (!canUseMenu(player, MachineAction.INSERT)) return false
+		val cover = (menu as? GTMachineUIContainerMenu)?.directionalCover
+		if (cover != null && menu.slots.any { it is DirectionalCoverSlot && it.isActive }) {
+			return canUseCover(player, cover, MachineAction.INSERT)
+		}
+		return true
+	}
+	return canUseSlot(player, menu, slot, MachineAction.EXTRACT)
+}
+
+fun canClickSlot(player: Player, menu: AbstractContainerMenu, slotId: Int, button: Int, clickType: ClickType): Boolean {
+	if (player !is ServerPlayer) return true
+	if (!canUseMenu(player, MachineAction.VIEW)) return false
+	if (slotId < 0) return true
+	val slot = menu.slots.getOrNull(slotId) ?: return false
+	if (clickType == ClickType.QUICK_MOVE) return canQuickMoveSlot(player, menu, slotId)
+	if (clickType == ClickType.PICKUP_ALL) {
+		if (!canUseMenu(player, MachineAction.EXTRACT)) return false
+		val cover = (menu as? GTMachineUIContainerMenu)?.directionalCover
+		if (cover != null && menu.slots.any { it is DirectionalCoverSlot && it.isActive }) {
+			return canUseCover(player, cover, MachineAction.EXTRACT)
+		}
+		return true
+	}
+	if (slot.container === player.inventory) return true
+	val carried = menu.carried
+	return when (clickType) {
+		ClickType.PICKUP -> when {
+			carried.isEmpty && !slot.hasItem() -> true
+
+			!carried.isEmpty && !slot.hasItem() -> canUseSlot(player, menu, slot, MachineAction.INSERT)
+
+			carried.isEmpty && slot.hasItem() -> canUseSlot(player, menu, slot, MachineAction.EXTRACT)
+
+			else -> {
+				val existing = slot.item
+				val stackable = ItemStack.isSameItemSameComponents(carried, existing) && slot.mayPlace(carried) &&
+					existing.count < minOf(slot.maxStackSize, existing.maxStackSize)
+				if (stackable) {
+					canUseSlot(player, menu, slot, MachineAction.INSERT)
+				} else {
+					canUseSlot(player, menu, slot, MachineAction.INSERT) && canUseSlot(player, menu, slot, MachineAction.EXTRACT)
+				}
+			}
+		}
+
+		ClickType.THROW -> !slot.hasItem() || canUseSlot(player, menu, slot, MachineAction.EXTRACT)
+
+		ClickType.CLONE -> true
+
+		ClickType.SWAP -> {
+			val hotbar = if (button == 40) {
+				player.offhandItem
+			} else if (button in 0 until 9) {
+				player.inventory.getItem(button)
+			} else {
+				return false
+			}
+			val needInsert = !hotbar.isEmpty
+			val needExtract = slot.hasItem()
+			(!needInsert || canUseSlot(player, menu, slot, MachineAction.INSERT)) &&
+				(!needExtract || canUseSlot(player, menu, slot, MachineAction.EXTRACT))
+		}
+
+		ClickType.QUICK_CRAFT -> canUseSlot(player, menu, slot, MachineAction.INSERT)
+
+		ClickType.QUICK_MOVE, ClickType.PICKUP_ALL -> false
+	}
+}
+
 private fun inReach(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.level().isLoaded(pos) && player.canInteractWithBlock(pos, 0.0)
 
-private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean = inReach(player, holder.interactionAnchor) && holder.isStillValid(player) &&
-	allowedAt(player, player.level(), holder.interactionAnchor, MachineAction.VIEW) &&
-	allowedAt(player, player.level(), holder.pos, action)
+private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean {
+	if (!inReach(player, holder.interactionAnchor) || !holder.isStillValid(player) ||
+		!allowedAt(player, player.level(), holder.interactionAnchor, MachineAction.VIEW)
+	) {
+		return false
+	}
+	val cover = holder.cover
+	if (cover is AbstractEnderLinkCover<*>) return canUseLink(player, cover, action)
+	return allowedAt(player, player.level(), holder.pos, action)
+}
 
 internal fun canChangeCoverFields(player: ServerPlayer): Boolean {
 	val cover = (player.containerMenu as? GTMachineUIContainerMenu)?.directionalCover ?: return false
@@ -166,7 +274,9 @@ internal fun canChangeCoverFields(player: ServerPlayer): Boolean {
 
 internal fun canWriteFields(player: ServerPlayer, machine: MetaMachine): Boolean {
 	val menu = player.containerMenu as? ModularUIContainerMenu ?: return false
-	return (menu.uiHolder as? MachineUIHolder)?.machine === machine && menu.stillValid(player) &&
+	val shell = menu.modularUI.ui.rootElement as? FancyMachineUIWidget
+	val matches = (menu.uiHolder as? MachineUIHolder)?.machine === machine || shell?.hasMachine(machine) == true
+	return matches && menu.stillValid(player) &&
 		player.level().mayInteract(player, machine.blockPos) && canUseMenu(player, MachineAction.VIEW) &&
 		allowed(player, machine, MachineAction.CONFIGURE)
 }
@@ -188,17 +298,33 @@ internal fun canSendToBlock(player: ServerPlayer, pos: BlockPos, call: ManagedRP
 	val cover = (menu.uiHolder as? CoverUIHolder) ?: (menu as? GTMachineUIContainerMenu)?.directionalCover
 	val anchor = if (cover != null && cover.pos == pos) cover.interactionAnchor else (menu.uiHolder as? MachineUIHolder)?.pos
 	if (anchor == null || !inReach(player, anchor)) return false
-	if (anchor != pos && cover?.pos != pos) {
-		if (!player.level().isLoaded(pos)) return false
-		val part = player.level().getBlockEntity(pos) as? MetaMachine ?: return false
-		val shell = menu.modularUI.ui.rootElement as? FancyMachineUIWidget ?: return false
-		if (!shell.hasCoverPage(part.coverContainer) || !allowed(player, part, MachineAction.VIEW)) return false
-	}
 	val level = player.level()
+	if (anchor != pos && cover?.pos != pos) {
+		if (!level.isLoaded(pos)) return false
+		val part = level.getBlockEntity(pos) as? MetaMachine ?: return false
+		val shell = menu.modularUI.ui.rootElement as? FancyMachineUIWidget ?: return false
+		if ((!shell.hasMachine(part) && !shell.hasCoverPage(part.coverContainer)) || !allowed(player, part, MachineAction.VIEW)) return false
+	}
 	if (!level.mayInteract(player, pos)) return false
-	val machine = level.getBlockEntity(pos) as? MetaMachine ?: return level.getBlockState(pos).block !is MetaMachineBlock
+	val machine = level.getBlockEntity(pos) as? MetaMachine
+	if (machine == null) {
+		if (level.getBlockState(pos).block is MetaMachineBlock) return false
+		if (cover == null || cover.pos != pos) return false
+		if (call.name in directionalCoverRpcs) return false
+		val action = if (call.name == "requestChannels") MachineAction.VIEW else MachineAction.CONFIGURE
+		return canUseCover(player, cover, action)
+	}
+	if (cover != null && cover.pos == pos && call.name !in directionalCoverRpcs) {
+		val link = cover.cover as? AbstractEnderLinkCover<*>
+		if (link != null) {
+			val action = if (call.name == "requestChannels") MachineAction.VIEW else MachineAction.CONFIGURE
+			if (!canUseLink(player, link, action)) return false
+		}
+	}
 	return canInvoke(player, machine, call.name)
 }
+
+private val directionalCoverRpcs = setOf("openDirectionalCover", "removeDirectionalCover", "placeDirectionalCover")
 
 private fun canInvoke(player: ServerPlayer, machine: MetaMachine, name: String): Boolean = when (name) {
 	"openDirectionalCover", "requestChannels" -> allowed(player, machine, MachineAction.VIEW)

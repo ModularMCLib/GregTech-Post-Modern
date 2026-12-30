@@ -118,6 +118,7 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
 
     public static boolean canPlace(Player player) {
         if (!(player.level() instanceof ServerLevel level)) return player.level().isClientSide();
+        if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
         var directory = TeamDirectory.get(level.getServer());
         return directory.canPerformMachineAction(player.getUUID(), directory.defaultOwner(player.getUUID()),
                 MachineAction.PLACE);

@@ -263,6 +263,10 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		updateInventorySubscription()
 	}
 
+	override fun onTeamAssetRefreshed() {
+		getProxies()
+	}
+
 	fun addProxy(proxy: MEPatternBufferProxyPartMachine) {
 		proxies.add(proxy.getBlockPos())
 		proxyMachines.add(proxy)

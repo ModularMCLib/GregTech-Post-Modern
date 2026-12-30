@@ -97,7 +97,7 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 			return
 		}
 
-		if (blockEntity is MetaMachine && !canWriteFields(player, blockEntity)) {
+		if (blockEntity !is MetaMachine || !canWriteFields(player, blockEntity)) {
 			GTPM.LOGGER.warn(
 				"Sync: rejecting block entity field update from {} because owner permission failed",
 				player.gameProfile.name,

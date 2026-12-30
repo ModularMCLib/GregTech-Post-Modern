@@ -82,7 +82,7 @@ public class GTMachineUIContainerMenu extends ModularUIContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int slotId) {
-        if (!MachineInteractions.canExchangeSlots(player)) return ItemStack.EMPTY;
+        if (!MachineInteractions.canQuickMoveSlot(player, this, slotId)) return ItemStack.EMPTY;
         return super.quickMoveStack(player, slotId);
     }
 
@@ -99,12 +99,12 @@ public class GTMachineUIContainerMenu extends ModularUIContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (!MachineInteractions.canExchangeSlots(player)) {
-            resetQuickCraft();
-            return;
-        }
         if (directionalCover != null && player instanceof ServerPlayer serverPlayer) {
             directionalCover.validate(serverPlayer);
+        }
+        if (!MachineInteractions.canClickSlot(player, this, slotId, button, clickType)) {
+            resetQuickCraft();
+            return;
         }
         if (slotId >= 0 && (slotId >= slots.size() || !isSlotAvailable(slots.get(slotId)))) {
             resetQuickCraft();
@@ -121,12 +121,14 @@ public class GTMachineUIContainerMenu extends ModularUIContainerMenu {
 
     @Override
     public boolean canDragTo(Slot slot) {
-        return isSlotAvailable(slot) && super.canDragTo(slot);
+        return isSlotAvailable(slot) && MachineInteractions.canDragSlot(inventory.player, this, slot) &&
+                super.canDragTo(slot);
     }
 
     @Override
     public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-        return isSlotAvailable(slot) && super.canTakeItemForPickAll(stack, slot);
+        return isSlotAvailable(slot) && MachineInteractions.canPickAllSlot(inventory.player, this, slot) &&
+                super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override

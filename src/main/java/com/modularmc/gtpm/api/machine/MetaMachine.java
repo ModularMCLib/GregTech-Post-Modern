@@ -313,8 +313,8 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     public void onMachineDestroyed() {
-        MachineAssets.unload(this, true);
         getAllTraits().forEach(MachineTrait::onMachineDestroyed);
+        MachineAssets.unload(this, true);
     }
 
     public final void refreshTeamAsset() {
@@ -322,9 +322,12 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
         for (var cover : getCoverContainer().getCovers()) {
             if (cover instanceof AbstractEnderLinkCover<?> link) link.refreshPartition();
         }
+        onTeamAssetRefreshed();
         invalidateCapabilities();
         setChanged();
     }
+
+    protected void onTeamAssetRefreshed() {}
 
     public void modifyDrops(List<ItemStack> drops) {}
 
