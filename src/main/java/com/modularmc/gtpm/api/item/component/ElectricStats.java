@@ -16,10 +16,9 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -46,24 +45,17 @@ import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "metaitem",
-               value = {
-                       @Variant(id = "electric.discharge_mode.disabled",
-                                source = "§eDischarge Mode Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e释能模式已禁用")),
-                       @Variant(id = "electric.discharge_mode.enabled",
-                                source = "§eDischarge Mode Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e释能模式已启用")),
-                       @Variant(id = "generic.electric_item.stored",
-                                source = "%d/%d EU (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%d/%d EU（%s）")),
-                       @Variant(id = "electric.discharge_mode.tooltip",
-                                source = "Use while sneaking to toggle discharge mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "潜行右击以开关释能模式")),
-                       @Variant(id = "generic.electric_item.tooltip",
-                                source = "%s/%s EU - Tier %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s/%s EU - %s电压")),
-               })
+@TransPrefix(valuePrefix = "metaitem")
+@VariantEnUS(id = "electric.discharge_mode.disabled", value = "§eDischarge Mode Disabled")
+@VariantZhCN(id = "electric.discharge_mode.disabled", value = "§e释能模式已禁用")
+@VariantEnUS(id = "electric.discharge_mode.enabled", value = "§eDischarge Mode Enabled")
+@VariantZhCN(id = "electric.discharge_mode.enabled", value = "§e释能模式已启用")
+@VariantEnUS(id = "generic.electric_item.stored", value = "%d/%d EU (%s)")
+@VariantZhCN(id = "generic.electric_item.stored", value = "%d/%d EU（%s）")
+@VariantEnUS(id = "electric.discharge_mode.tooltip", value = "Use while sneaking to toggle discharge mode")
+@VariantZhCN(id = "electric.discharge_mode.tooltip", value = "潜行右击以开关释能模式")
+@VariantEnUS(id = "generic.electric_item.tooltip", value = "%s/%s EU - Tier %s")
+@VariantZhCN(id = "generic.electric_item.tooltip", value = "%s/%s EU - %s电压")
 public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInformation, IItemLifeCycle,
                            IComponentCapability, IItemDecoratorComponent {
 
@@ -296,25 +288,16 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
         return false;
     }
 
-    @TransVariants(keyPrefix = "item.gtpm.battery",
-                   value = {
-                           @Variant(id = "charge_detailed",
-                                    source = "%s/%s EU§7 - Tier %s §7(%s/%s %s remaining§7)",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "%s/%sEU-%s级§7（剩余供能时长：%s/%s%s§7）")),
-                           @Variant(id = "charge_time",
-                                    source = "§aHolds %s %s of Power (%s)",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§a最大供能时长：%s%s（%s）")),
-                           @Variant(id = "charge_unit.second",
-                                    source = "seconds",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "秒")),
-                           @Variant(id = "charge_unit.minute",
-                                    source = "minutes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "分")),
-                           @Variant(id = "charge_unit.hour",
-                                    source = "hours",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "时")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm.battery")
+    @VariantEnUS(id = "charge_detailed", value = "%s/%s EU§7 - Tier %s §7(%s/%s %s remaining§7)")
+    @VariantZhCN(id = "charge_detailed", value = "%s/%sEU-%s级§7（剩余供能时长：%s/%s%s§7）")
+    @VariantEnUS(id = "charge_time", value = "§aHolds %s %s of Power (%s)")
+    @VariantZhCN(id = "charge_time", value = "§a最大供能时长：%s%s（%s）")
+    @VariantEnUS(id = "charge_unit.second", value = "seconds")
+    @VariantZhCN(id = "charge_unit.second", value = "秒")
+    @VariantEnUS(id = "charge_unit.minute", value = "minutes")
+    @VariantZhCN(id = "charge_unit.minute", value = "分")
+    @VariantEnUS(id = "charge_unit.hour", value = "hours")
+    @VariantZhCN(id = "charge_unit.hour", value = "时")
     private static final class BatteryTranslations {}
 }

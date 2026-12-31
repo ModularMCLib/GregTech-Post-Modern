@@ -8,10 +8,9 @@ import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
 import com.modularmc.mmclutils.utils.ItemUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -22,18 +21,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-@TransVariants(keyPrefix = "gtpm.forming_press.naming",
-               value = {
-                       @Variant(id = "named",
-                                source = "§oNamed Item",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o已命名物品")),
-                       @Variant(id = "press",
-                                source = "§oNamed Press",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o名称模板")),
-                       @Variant(id = "to_name",
-                                source = "§oItem to Name",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o待命名物品")),
-               })
+@TransPrefix(valuePrefix = "gtpm.forming_press.naming")
+@VariantEnUS(id = "named", value = "§oNamed Item")
+@VariantZhCN(id = "named", value = "§o已命名物品")
+@VariantEnUS(id = "press", value = "§oNamed Press")
+@VariantZhCN(id = "press", value = "§o名称模板")
+@VariantEnUS(id = "to_name", value = "§oItem to Name")
+@VariantZhCN(id = "to_name", value = "§o待命名物品")
 public enum FormingPressLogic implements GTRecipeType.ICustomRecipeLogic {
 
     INSTANCE;

@@ -16,10 +16,12 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.providers.core.ProviderType;
 
 import net.minecraft.resources.ResourceLocation;
@@ -50,127 +52,86 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
-@Trans(key = "behaviour.boor.by",
-       source = "by %s",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "通过%s"))
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "tool.class.axe",
-                                source = "Axe",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "斧")),
-                       @Variant(id = "tool.class.butchery_knife",
-                                source = "Butchery Knife",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "屠刀")),
-                       @Variant(id = "tool.class.crowbar",
-                                source = "Crowbar",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "撬棍")),
-                       @Variant(id = "tool.class.drill",
-                                source = "Drill",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电钻")),
-                       @Variant(id = "tool.class.file",
-                                source = "File",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锉")),
-                       @Variant(id = "tool.class.hammer",
-                                source = "Hammer",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锤")),
-                       @Variant(id = "tool.class.hoe",
-                                source = "Hoe",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锄")),
-                       @Variant(id = "tool.class.knife",
-                                source = "Knife",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "刀")),
-                       @Variant(id = "tool.class.mallet",
-                                source = "Soft Mallet",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "软锤")),
-                       @Variant(id = "tool.class.mining_hammer",
-                                source = "Mining Hammer",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "采矿锤")),
-                       @Variant(id = "tool.class.mortar",
-                                source = "Mortar",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "研钵")),
-                       @Variant(id = "tool.class.pickaxe",
-                                source = "Pickaxe",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "镐")),
-                       @Variant(id = "tool.class.plunger",
-                                source = "Plunger",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搋子")),
-                       @Variant(id = "tool.class.rolling_pin",
-                                source = "Rolling Pin",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "擀面杖")),
-                       @Variant(id = "tool.class.saw",
-                                source = "Saw",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锯")),
-                       @Variant(id = "tool.class.screwdriver",
-                                source = "Screwdriver",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "螺丝刀")),
-                       @Variant(id = "tool.class.scythe",
-                                source = "Scythe",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "镰刀")),
-                       @Variant(id = "tool.class.shears",
-                                source = "Shears",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "剪刀")),
-                       @Variant(id = "tool.class.shovel",
-                                source = "Shovel",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锹")),
-                       @Variant(id = "tool.class.spade",
-                                source = "Spade",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "铲")),
-                       @Variant(id = "tool.class.sword",
-                                source = "Sword",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "剑")),
-                       @Variant(id = "tool.class.wire_cutter",
-                                source = "Wire Cutter",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "剪线钳")),
-                       @Variant(id = "tool.class.wrench",
-                                source = "Wrench",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "扳手")),
-                       @Variant(id = "tool_action.crowbar",
-                                source = "§8Use Crowbar to remove Covers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用撬棍卸下覆盖板")),
-                       @Variant(id = "tool_action.hammer",
-                                source = "§8Use Hard Hammer to muffle Sounds",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用锻造锤消除声响")),
-                       @Variant(id = "tool_action.screwdriver.access_covers",
-                                source = "§8Use Screwdriver to access Covers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用螺丝刀访问覆盖板")),
-                       @Variant(id = "tool_action.screwdriver.auto_collapse",
-                                source = "§8Use Screwdriver to toggle Item collapsing",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8使用螺丝刀开关物品堆叠自动合并")),
-                       @Variant(id = "tool_action.screwdriver.auto_output",
-                                source = "§8Use Screwdriver to toggle Auto-Output",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用螺丝刀切换自动输出")),
-                       @Variant(id = "tool_action.screwdriver.auto_output_covers",
-                                source = "§8Use Screwdriver to Allow Input from Output Side or access Covers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8使用螺丝刀设置允许从输出端输入或访问覆盖板")),
-                       @Variant(id = "tool_action.screwdriver.toggle_mode",
-                                source = "§8Use Screwdriver to toggle Modes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用螺丝刀切换模式")),
-                       @Variant(id = "tool_action.screwdriver.toggle_mode_covers",
-                                source = "§8Use Screwdriver to toggle Modes or access Covers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8使用螺丝刀切换模式或访问覆盖板")),
-                       @Variant(id = "tool_action.soft_mallet.reset",
-                                source = "§8Use Soft Mallet to toggle Working",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用软锤开关机器")),
-                       @Variant(id = "tool_action.soft_mallet.toggle_mode",
-                                source = "§8Use Soft Mallet to toggle Modes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用软锤切换模式")),
-                       @Variant(id = "tool_action.tape",
-                                source = "§8Use Tape to fix Maintenance Problems",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用胶带维护机器")),
-                       @Variant(id = "tool_action.wire_cutter.connect",
-                                source = "§8Use Wire Cutters to set Connections",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用剪线钳连接/断开电线")),
-                       @Variant(id = "tool_action.wrench.connect",
-                                source = "§8Use Wrench to set Connections, sneak to block Connections",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8使用扳手连接/断开管道，潜行可以阻止输入")),
-                       @Variant(id = "tool_action.wrench.set_facing",
-                                source = "§8Use Wrench to set Facing",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8使用扳手设置朝向")),
-               })
+@TransKey("behaviour.boor.by")
+@EnUS("by %s")
+@ZhCN("通过%s")
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "tool.class.axe", value = "Axe")
+@VariantZhCN(id = "tool.class.axe", value = "斧")
+@VariantEnUS(id = "tool.class.butchery_knife", value = "Butchery Knife")
+@VariantZhCN(id = "tool.class.butchery_knife", value = "屠刀")
+@VariantEnUS(id = "tool.class.crowbar", value = "Crowbar")
+@VariantZhCN(id = "tool.class.crowbar", value = "撬棍")
+@VariantEnUS(id = "tool.class.drill", value = "Drill")
+@VariantZhCN(id = "tool.class.drill", value = "电钻")
+@VariantEnUS(id = "tool.class.file", value = "File")
+@VariantZhCN(id = "tool.class.file", value = "锉")
+@VariantEnUS(id = "tool.class.hammer", value = "Hammer")
+@VariantZhCN(id = "tool.class.hammer", value = "锤")
+@VariantEnUS(id = "tool.class.hoe", value = "Hoe")
+@VariantZhCN(id = "tool.class.hoe", value = "锄")
+@VariantEnUS(id = "tool.class.knife", value = "Knife")
+@VariantZhCN(id = "tool.class.knife", value = "刀")
+@VariantEnUS(id = "tool.class.mallet", value = "Soft Mallet")
+@VariantZhCN(id = "tool.class.mallet", value = "软锤")
+@VariantEnUS(id = "tool.class.mining_hammer", value = "Mining Hammer")
+@VariantZhCN(id = "tool.class.mining_hammer", value = "采矿锤")
+@VariantEnUS(id = "tool.class.mortar", value = "Mortar")
+@VariantZhCN(id = "tool.class.mortar", value = "研钵")
+@VariantEnUS(id = "tool.class.pickaxe", value = "Pickaxe")
+@VariantZhCN(id = "tool.class.pickaxe", value = "镐")
+@VariantEnUS(id = "tool.class.plunger", value = "Plunger")
+@VariantZhCN(id = "tool.class.plunger", value = "搋子")
+@VariantEnUS(id = "tool.class.rolling_pin", value = "Rolling Pin")
+@VariantZhCN(id = "tool.class.rolling_pin", value = "擀面杖")
+@VariantEnUS(id = "tool.class.saw", value = "Saw")
+@VariantZhCN(id = "tool.class.saw", value = "锯")
+@VariantEnUS(id = "tool.class.screwdriver", value = "Screwdriver")
+@VariantZhCN(id = "tool.class.screwdriver", value = "螺丝刀")
+@VariantEnUS(id = "tool.class.scythe", value = "Scythe")
+@VariantZhCN(id = "tool.class.scythe", value = "镰刀")
+@VariantEnUS(id = "tool.class.shears", value = "Shears")
+@VariantZhCN(id = "tool.class.shears", value = "剪刀")
+@VariantEnUS(id = "tool.class.shovel", value = "Shovel")
+@VariantZhCN(id = "tool.class.shovel", value = "锹")
+@VariantEnUS(id = "tool.class.spade", value = "Spade")
+@VariantZhCN(id = "tool.class.spade", value = "铲")
+@VariantEnUS(id = "tool.class.sword", value = "Sword")
+@VariantZhCN(id = "tool.class.sword", value = "剑")
+@VariantEnUS(id = "tool.class.wire_cutter", value = "Wire Cutter")
+@VariantZhCN(id = "tool.class.wire_cutter", value = "剪线钳")
+@VariantEnUS(id = "tool.class.wrench", value = "Wrench")
+@VariantZhCN(id = "tool.class.wrench", value = "扳手")
+@VariantEnUS(id = "tool_action.crowbar", value = "§8Use Crowbar to remove Covers")
+@VariantZhCN(id = "tool_action.crowbar", value = "§8使用撬棍卸下覆盖板")
+@VariantEnUS(id = "tool_action.hammer", value = "§8Use Hard Hammer to muffle Sounds")
+@VariantZhCN(id = "tool_action.hammer", value = "§8使用锻造锤消除声响")
+@VariantEnUS(id = "tool_action.screwdriver.access_covers", value = "§8Use Screwdriver to access Covers")
+@VariantZhCN(id = "tool_action.screwdriver.access_covers", value = "§8使用螺丝刀访问覆盖板")
+@VariantEnUS(id = "tool_action.screwdriver.auto_collapse", value = "§8Use Screwdriver to toggle Item collapsing")
+@VariantZhCN(id = "tool_action.screwdriver.auto_collapse", value = "§8使用螺丝刀开关物品堆叠自动合并")
+@VariantEnUS(id = "tool_action.screwdriver.auto_output", value = "§8Use Screwdriver to toggle Auto-Output")
+@VariantZhCN(id = "tool_action.screwdriver.auto_output", value = "§8使用螺丝刀切换自动输出")
+@VariantEnUS(id = "tool_action.screwdriver.auto_output_covers",
+             value = "§8Use Screwdriver to Allow Input from Output Side or access Covers")
+@VariantZhCN(id = "tool_action.screwdriver.auto_output_covers", value = "§8使用螺丝刀设置允许从输出端输入或访问覆盖板")
+@VariantEnUS(id = "tool_action.screwdriver.toggle_mode", value = "§8Use Screwdriver to toggle Modes")
+@VariantZhCN(id = "tool_action.screwdriver.toggle_mode", value = "§8使用螺丝刀切换模式")
+@VariantEnUS(id = "tool_action.screwdriver.toggle_mode_covers",
+             value = "§8Use Screwdriver to toggle Modes or access Covers")
+@VariantZhCN(id = "tool_action.screwdriver.toggle_mode_covers", value = "§8使用螺丝刀切换模式或访问覆盖板")
+@VariantEnUS(id = "tool_action.soft_mallet.reset", value = "§8Use Soft Mallet to toggle Working")
+@VariantZhCN(id = "tool_action.soft_mallet.reset", value = "§8使用软锤开关机器")
+@VariantEnUS(id = "tool_action.soft_mallet.toggle_mode", value = "§8Use Soft Mallet to toggle Modes")
+@VariantZhCN(id = "tool_action.soft_mallet.toggle_mode", value = "§8使用软锤切换模式")
+@VariantEnUS(id = "tool_action.tape", value = "§8Use Tape to fix Maintenance Problems")
+@VariantZhCN(id = "tool_action.tape", value = "§8使用胶带维护机器")
+@VariantEnUS(id = "tool_action.wire_cutter.connect", value = "§8Use Wire Cutters to set Connections")
+@VariantZhCN(id = "tool_action.wire_cutter.connect", value = "§8使用剪线钳连接/断开电线")
+@VariantEnUS(id = "tool_action.wrench.connect", value = "§8Use Wrench to set Connections, sneak to block Connections")
+@VariantZhCN(id = "tool_action.wrench.connect", value = "§8使用扳手连接/断开管道，潜行可以阻止输入")
+@VariantEnUS(id = "tool_action.wrench.set_facing", value = "§8Use Wrench to set Facing")
+@VariantZhCN(id = "tool_action.wrench.set_facing", value = "§8使用扳手设置朝向")
 public class GTToolType {
 
     @Getter
@@ -226,9 +187,9 @@ public class GTToolType {
             .materialAmount(3 * GTValues.M)
             .defaultAbilities(ItemAbilities.AXE_DIG)
             .build();
-    @Trans(key = "behaviour.hoe",
-           source = "Can till dirt",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以翻耕泥土"))
+    @TransKey("behaviour.hoe")
+    @EnUS("Can till dirt")
+    @ZhCN("可以翻耕泥土")
     public static final GTToolType HOE = GTToolType.builder("hoe")
             .localization(text -> text.source("%s Hoe")
                     .translation(MinecraftLocale.ZH_CN, "%s锄"))
@@ -295,9 +256,9 @@ public class GTToolType {
             .defaultAbilities(GTItemAbilities.SAW_DIG)
             .materialAmount(2 * GTValues.M)
             .build();
-    @Trans(key = "behaviour.hammer",
-           source = "Turns on and off Muffling for Machines (by hitting them)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击机器以开启或关闭消声功能"))
+    @TransKey("behaviour.hammer")
+    @EnUS("Turns on and off Muffling for Machines (by hitting them)")
+    @ZhCN("右击机器以开启或关闭消声功能")
     public static final GTToolType HARD_HAMMER = GTToolType.builder("hammer")
             .localization(text -> text.source("%s Hammer")
                     .translation(MinecraftLocale.ZH_CN, "%s锻造锤"))
@@ -315,9 +276,9 @@ public class GTToolType {
             .defaultAbilities(GTItemAbilities.DEFAULT_HAMMER_ACTIONS)
             .materialAmount(6 * GTValues.M)
             .build();
-    @Trans(key = "behaviour.soft_hammer",
-           source = "Activates and Deactivates Machines",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "用来开启与关闭机器"))
+    @TransKey("behaviour.soft_hammer")
+    @EnUS("Activates and Deactivates Machines")
+    @ZhCN("用来开启与关闭机器")
     public static final GTToolType SOFT_MALLET = GTToolType.builder("mallet")
             .localization(text -> text.source("%s Soft Mallet")
                     .translation(MinecraftLocale.ZH_CN, "%s软锤"))
@@ -330,9 +291,9 @@ public class GTToolType {
             .defaultAbilities(GTItemAbilities.DEFAULT_MALLET_ACTIONS, GTItemAbilities.INTERACT_WITH_COVER)
             .materialAmount(6 * GTValues.M)
             .build();
-    @Trans(key = "behaviour.wrench",
-           source = "Rotates Blocks on Rightclick",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击以旋转方块"))
+    @TransKey("behaviour.wrench")
+    @EnUS("Rotates Blocks on Rightclick")
+    @ZhCN("右击以旋转方块")
     public static final GTToolType WRENCH = GTToolType.builder("wrench")
             .localization(text -> text.source("%s Wrench")
                     .translation(MinecraftLocale.ZH_CN, "%s扳手"))

@@ -6,10 +6,9 @@ import com.modularmc.gtpm.common.block.CableBlock;
 import com.modularmc.gtpm.common.blockentity.CableBlockEntity;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -25,18 +24,13 @@ import snownee.jade.api.config.IPluginConfig;
 
 import static com.modularmc.gtpm.utils.FormattingUtil.DECIMAL_FORMAT_1F;
 
-@TransVariants(keyPrefix = "gtpm.top",
-               value = {
-                       @Variant(id = "cable_amperage",
-                                source = "Amperage: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电流：")),
-                       @Variant(id = "cable_overloaded",
-                                source = "§4OVERHEATING: %s%%§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4过热：%s%%§r")),
-                       @Variant(id = "cable_voltage",
-                                source = "Voltage: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压：")),
-               })
+@TransPrefix(valuePrefix = "gtpm.top")
+@VariantEnUS(id = "cable_amperage", value = "Amperage: ")
+@VariantZhCN(id = "cable_amperage", value = "电流：")
+@VariantEnUS(id = "cable_overloaded", value = "§4OVERHEATING: %s%%§r")
+@VariantZhCN(id = "cable_overloaded", value = "§4过热：%s%%§r")
+@VariantEnUS(id = "cable_voltage", value = "Voltage: ")
+@VariantZhCN(id = "cable_voltage", value = "电压：")
 public class CableBlockProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
 
     @Override

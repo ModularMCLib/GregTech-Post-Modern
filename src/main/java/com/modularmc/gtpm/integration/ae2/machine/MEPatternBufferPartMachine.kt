@@ -39,10 +39,9 @@ import com.modularmc.gtpm.integration.ae2.machine.trait.PatternCatalystTanks
 import com.modularmc.mmclutils.api.inventory.FluidStackStrategy
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy
 import com.modularmc.mmclutils.utils.MathUtils
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
@@ -85,36 +84,19 @@ import org.jetbrains.annotations.VisibleForTesting
 import java.util.function.Predicate
 import kotlin.math.min
 
-@TransVariants(
-	keyPrefix = "gui.gtpm",
-	value = [
-		Variant(
-			id = "refund_all.desc",
-			source = "Return Stored Contents to AE2",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "将共享库存返还到AE2")],
-		), Variant(
-			id = "share_inventory.desc.0",
-			source = "Shares inserted items with all patterns within buffer!",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "与总成内的所有样板共享物品！")],
-		), Variant(
-			id = "share_inventory.desc.1",
-			source = "Allows powerful automation by storing catalysts",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保存不消耗的催化剂，实现更高效的自动化")],
-		), Variant(
-			id = "share_inventory.title",
-			source = "Shared Item Inventory",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "共享物品库存")],
-		), Variant(
-			id = "share_tank.desc.0",
-			source = "Shares inserted fluids/gasses/etc. with all patterns within buffer!",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "与总成内的所有样板共享流体！")],
-		), Variant(
-			id = "share_tank.title",
-			source = "Shared Tank Inventory",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "共享流体库存")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gui.gtpm")
+@VariantEnUS("refund_all.desc", "Return Stored Contents to AE2")
+@VariantZhCN("refund_all.desc", "将共享库存返还到AE2")
+@VariantEnUS("share_inventory.desc.0", "Shares inserted items with all patterns within buffer!")
+@VariantZhCN("share_inventory.desc.0", "与总成内的所有样板共享物品！")
+@VariantEnUS("share_inventory.desc.1", "Allows powerful automation by storing catalysts")
+@VariantZhCN("share_inventory.desc.1", "保存不消耗的催化剂，实现更高效的自动化")
+@VariantEnUS("share_inventory.title", "Shared Item Inventory")
+@VariantZhCN("share_inventory.title", "共享物品库存")
+@VariantEnUS("share_tank.desc.0", "Shares inserted fluids/gasses/etc. with all patterns within buffer!")
+@VariantZhCN("share_tank.desc.0", "与总成内的所有样板共享流体！")
+@VariantEnUS("share_tank.title", "Shared Tank Inventory")
+@VariantZhCN("share_tank.title", "共享流体库存")
 open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: Int, private val catalyst: Boolean) :
 	MEPatternPartMachine(info),
 	IGridConnectedMachine,

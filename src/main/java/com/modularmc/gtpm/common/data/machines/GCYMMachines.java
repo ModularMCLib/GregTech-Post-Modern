@@ -24,9 +24,9 @@ import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachin
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import java.util.Comparator;
 
@@ -42,17 +42,12 @@ import static com.modularmc.gtpm.common.data.machines.GTMachineUtils.registerTie
 import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "multiblock.steam.duration_modifier",
-                                source = "Takes §f1.5x §7base duration to process, not affected by number of items.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "处理耗时为基础的§f1.5§7倍，不受物品数量影响。")),
-                       @Variant(id = "multiblock.require_steam_parts",
-                                source = "Requires Steam Hatches and Buses!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "需要蒸汽仓与输入/输出总线（蒸汽）！")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "multiblock.steam.duration_modifier",
+             value = "Takes §f1.5x §7base duration to process, not affected by number of items.")
+@VariantZhCN(id = "multiblock.steam.duration_modifier", value = "处理耗时为基础的§f1.5§7倍，不受物品数量影响。")
+@VariantEnUS(id = "multiblock.require_steam_parts", value = "Requires Steam Hatches and Buses!")
+@VariantZhCN(id = "multiblock.require_steam_parts", value = "需要蒸汽仓与输入/输出总线（蒸汽）！")
 public class GCYMMachines {
 
     public static void init() {}

@@ -5,9 +5,9 @@ import com.modularmc.gtpm.api.sync_system.managed.SyncMenu;
 import com.modularmc.gtpm.api.team.MachineAction;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
@@ -30,9 +30,9 @@ import java.util.UUID;
 /**
  * LDLib2 container menu that owns the server-side close lifecycle for a cover UI.
  */
-@Trans(key = "gtpm.gui.cover_setting.title",
-       source = "Cover Settings",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "覆盖板设置"))
+@TransKey("gtpm.gui.cover_setting.title")
+@EnUS("Cover Settings")
+@ZhCN("覆盖板设置")
 public final class GTCoverUIContainerMenu extends ModularUIContainerMenu implements SyncMenu {
 
     private final CoverUIHolder holder;

@@ -26,9 +26,9 @@ import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -76,9 +76,9 @@ import java.util.List;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@Trans(key = "gtpm.multiblock.dimension",
-       source = "§eDimensions: §r%sx%sx%s",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e尺寸：§r%sx%sx%s"))
+@TransKey("gtpm.multiblock.dimension")
+@EnUS("§eDimensions: §r%sx%sx%s")
+@ZhCN("§e尺寸：§r%sx%sx%s")
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {

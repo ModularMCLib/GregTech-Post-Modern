@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.common.machine.trait.hpca.HPCAComponentTrait;
 import com.modularmc.gtpm.common.machine.trait.hpca.HPCAComputationProviderTrait;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 
@@ -20,15 +19,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-@TransVariants(keyPrefix = "gtpm.machine.hpca",
-               value = {
-                       @Variant(id = "computation_component.damaged.name",
-                                source = "Damaged HPCA Computation Component",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "损坏的HPCA计算组件")),
-                       @Variant(id = "advanced_computation_component.damaged.name",
-                                source = "Damaged HPCA Advanced Computation Component",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "损坏的HPCA高级计算组件")),
-               })
+@TransPrefix(valuePrefix = "gtpm.machine.hpca")
+@VariantEnUS(id = "computation_component.damaged.name", value = "Damaged HPCA Computation Component")
+@VariantZhCN(id = "computation_component.damaged.name", value = "损坏的HPCA计算组件")
+@VariantEnUS(id = "advanced_computation_component.damaged.name", value = "Damaged HPCA Advanced Computation Component")
+@VariantZhCN(id = "advanced_computation_component.damaged.name", value = "损坏的HPCA高级计算组件")
 public class HPCAComputationPartMachine extends HPCAComponentPartMachine {
 
     @Getter

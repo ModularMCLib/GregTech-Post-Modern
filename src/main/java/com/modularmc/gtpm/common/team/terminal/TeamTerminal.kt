@@ -16,10 +16,9 @@ import com.modularmc.gtpm.client.gui.team.TerminalScreen
 import com.modularmc.gtpm.common.network.packets.PacketRPCMenu
 import com.modularmc.gtpm.common.team.*
 
-import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -87,12 +86,18 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	@SyncToClient internal val rows = ObjectArrayList<Row>()
 
-	@field:Variant("create", "Create", [Translation(ZH_CN, "创建团队")])
-	@field:Variant("personal", "Personal", [Translation(ZH_CN, "切回个人")])
-	@field:Variant("represent", "Work for team", [Translation(ZH_CN, "切换工作身份")])
-	@field:Variant("accept", "Accept", [Translation(ZH_CN, "接受")])
-	@field:Variant("decline", "Decline", [Translation(ZH_CN, "拒绝")])
-	@field:Variant("withdraw", "Withdraw", [Translation(ZH_CN, "撤回邀请或申请")])
+	@field:VariantEnUS("create", "Create")
+	@field:VariantZhCN("create", "创建团队")
+	@field:VariantEnUS("personal", "Personal")
+	@field:VariantZhCN("personal", "切回个人")
+	@field:VariantEnUS("represent", "Work for team")
+	@field:VariantZhCN("represent", "切换工作身份")
+	@field:VariantEnUS("accept", "Accept")
+	@field:VariantZhCN("accept", "接受")
+	@field:VariantEnUS("decline", "Decline")
+	@field:VariantZhCN("decline", "拒绝")
+	@field:VariantEnUS("withdraw", "Withdraw")
+	@field:VariantZhCN("withdraw", "撤回邀请或申请")
 	@SyncToClient
 	internal val choices = ObjectArrayList<String>()
 

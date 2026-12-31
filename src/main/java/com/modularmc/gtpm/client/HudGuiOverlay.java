@@ -6,11 +6,10 @@ import com.modularmc.gtpm.api.item.component.IItemComponent;
 import com.modularmc.gtpm.api.item.component.IItemHUDProvider;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -24,28 +23,20 @@ import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
 @NoArgsConstructor
-@TransVariants(keyPrefix = "metaarmor",
-               value = {
-                       @Variant(id = "hud.engine_enabled",
-                                source = "Engine Enabled: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "引擎已启用：%s")),
-                       @Variant(id = "hud.gravi_engine",
-                                source = "GraviEngine: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "重力引擎：%s")),
-                       @Variant(id = "hud.hover_mode",
-                                source = "Hover Mode: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "悬浮模式：%s")),
-                       @Variant(id = "hud.status.disabled",
-                                source = "§cOFF",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c关")),
-                       @Variant(id = "hud.status.enabled",
-                                source = "§aON",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a开")),
-               })
+@VariantEnUS(id = "metaarmor.hud.engine_enabled", value = "Engine Enabled: %s")
+@VariantZhCN(id = "metaarmor.hud.engine_enabled", value = "引擎已启用：%s")
+@VariantEnUS(id = "metaarmor.hud.gravi_engine", value = "GraviEngine: %s")
+@VariantZhCN(id = "metaarmor.hud.gravi_engine", value = "重力引擎：%s")
+@VariantEnUS(id = "metaarmor.hud.hover_mode", value = "Hover Mode: %s")
+@VariantZhCN(id = "metaarmor.hud.hover_mode", value = "悬浮模式：%s")
+@VariantEnUS(id = "metaarmor.hud.status.disabled", value = "§cOFF")
+@VariantZhCN(id = "metaarmor.hud.status.disabled", value = "§c关")
+@VariantEnUS(id = "metaarmor.hud.status.enabled", value = "§aON")
+@VariantZhCN(id = "metaarmor.hud.status.enabled", value = "§a开")
 public class HudGuiOverlay implements LayeredDraw.Layer {
 
-    @Trans(source = "Supply Mode: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "供能模式：%s"))
+    @EnUS("Supply Mode: %s")
+    @ZhCN("供能模式：%s")
     public static final String SUPPLY_MODE_KEY = "mataarmor.hud.supply_mode";
 
     @Override

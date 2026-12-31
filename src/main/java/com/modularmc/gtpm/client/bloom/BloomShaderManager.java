@@ -4,9 +4,8 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.core.config.GTEarlyConfig;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
@@ -45,8 +44,8 @@ import java.nio.file.Path;
 @UtilityClass
 public class BloomShaderManager {
 
-    @Trans(source = "Could not load shaders for the bloom effect, see %s for details",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无法加载泛光效果的着色器，详情请查看 %s"))
+    @EnUS("Could not load shaders for the bloom effect, see %s for details")
+    @ZhCN("无法加载泛光效果的着色器，详情请查看 %s")
     private static final String LOAD_ERROR = "config.gtpm.option.bloomType.load_error";
 
     public static @UnknownNullability PostChain BLOOM_CHAIN = null;

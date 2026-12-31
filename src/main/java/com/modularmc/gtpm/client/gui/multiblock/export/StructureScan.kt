@@ -15,10 +15,9 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.DraftPalette.symbol
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior
 import com.modularmc.gtpm.data.pattern.StructurePatternKey.Companion.main
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.BlockPos.MutableBlockPos
@@ -38,19 +37,24 @@ import it.unimi.dsi.fastutil.objects.*
 @JvmRecord
 internal data class StructureScan(val owner: MultiblockMachineDefinition, val origin: BlockPos, val definition: PatternDefinition, val front: Direction, val up: Direction, val blocks: Int) {
 	companion object {
-		@field:Trans(source = "Select both corners in the current dimension.", translations = [Translation(MinecraftLocale.ZH_CN, "请在当前维度选择两个角点。")])
+		@field:EnUS("Select both corners in the current dimension.")
+		@field:ZhCN("请在当前维度选择两个角点。")
 		private const val DIMENSION = "dimension"
 
-		@field:Trans(source = "Move closer. Some chunks in the selection are not loaded.", translations = [Translation(MinecraftLocale.ZH_CN, "部分选区尚未加载，请靠近后重试。")])
+		@field:EnUS("Move closer. Some chunks in the selection are not loaded.")
+		@field:ZhCN("部分选区尚未加载，请靠近后重试。")
 		private const val UNLOADED = "unloaded"
 
-		@field:Trans(source = "Select at most %s cells, up to %s along each axis.", translations = [Translation(MinecraftLocale.ZH_CN, "最多选取 %s 格，单边不超过 %s 格。")])
+		@field:EnUS("Select at most %s cells, up to %s along each axis.")
+		@field:ZhCN("最多选取 %s 格，单边不超过 %s 格。")
 		private const val LIMIT = "limit"
 
-		@field:Trans(source = "Include a multiblock controller in the selection.", translations = [Translation(MinecraftLocale.ZH_CN, "选区内需要一台多方块主机。")])
+		@field:EnUS("Include a multiblock controller in the selection.")
+		@field:ZhCN("选区内需要一台多方块主机。")
 		private const val MISSING = "missing"
 
-		@field:Trans(source = "Several controllers found. Right-click the intended controller, then select Scan.", translations = [Translation(MinecraftLocale.ZH_CN, "找到多台主机。右键目标主机后切换到选区扫描。")])
+		@field:EnUS("Several controllers found. Right-click the intended controller, then select Scan.")
+		@field:ZhCN("找到多台主机。右键目标主机后切换到选区扫描。")
 		private const val MULTIPLE = "multiple"
 
 		const val MAX_CELLS: Int = 65536

@@ -26,11 +26,9 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.client.Minecraft
 import net.neoforged.api.distmarker.Dist
@@ -51,49 +49,63 @@ import it.unimi.dsi.fastutil.objects.*
 @TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
 @OnlyIn(Dist.CLIENT)
 class PatternPreviewWidget private constructor(private val info: MultiblockInfo, private val expanded: Boolean) : UIElement() {
-	@field:Variant("flip_name", "Flip", [Translation(MinecraftLocale.ZH_CN, "翻转")])
+	@field:VariantEnUS("flip_name", "Flip")
+	@field:VariantZhCN("flip_name", "翻转")
 	private val definition = info.definition
 	private val main = UIElement()
 
-	@field:Variant("hidden", "Project", [Translation(MinecraftLocale.ZH_CN, "投影")])
-	@field:Variant("visible", "Hide", [Translation(MinecraftLocale.ZH_CN, "隐藏")])
-	@field:Variant("world_preview", "Show or hide this structure at the bound controller", [Translation(MinecraftLocale.ZH_CN, "在绑定主机的对应位置显示或隐藏此结构")])
+	@field:VariantEnUS("hidden", "Project")
+	@field:VariantZhCN("hidden", "投影")
+	@field:VariantEnUS("visible", "Hide")
+	@field:VariantZhCN("visible", "隐藏")
+	@field:VariantEnUS("world_preview", "Show or hide this structure at the bound controller")
+	@field:VariantZhCN("world_preview", "在绑定主机的对应位置显示或隐藏此结构")
 	private val preview: ClientMultiblockPreviewElement
 
-	@field:Variant("hatch_tier", "Hatch tier", [Translation(MinecraftLocale.ZH_CN, "舱室等级")])
-	@field:Variant("select", "Tiers and dimensions", [Translation(MinecraftLocale.ZH_CN, "等级与尺寸")])
+	@field:VariantEnUS("hatch_tier", "Hatch tier")
+	@field:VariantZhCN("hatch_tier", "舱室等级")
+	@field:VariantEnUS("select", "Tiers and dimensions")
+	@field:VariantZhCN("select", "等级与尺寸")
 	private val blocks: BlockChoiceList
 
-	@field:Variant("me", "ME", [Translation(MinecraftLocale.ZH_CN, "ME")])
-	@field:TransVariants(
-		keyPrefix = "mode",
-		value = [
-			Variant("build", "Build", [Translation(MinecraftLocale.ZH_CN, "搭建")]),
-			Variant("demolish", "Demolish", [Translation(MinecraftLocale.ZH_CN, "拆除")]),
-		],
-	)
-	@field:Variant("replace", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换")])
+	@field:VariantEnUS("me", "ME")
+	@field:VariantZhCN("me", "ME")
+	@field:VariantEnUS("mode.build", "Build")
+	@field:VariantZhCN("mode.build", "搭建")
+	@field:VariantEnUS("mode.demolish", "Demolish")
+	@field:VariantZhCN("mode.demolish", "拆除")
+	@field:VariantEnUS("replace", "Replace")
+	@field:VariantZhCN("replace", "替换")
 	private val options = MultiblockOptions()
 	private var optionsOpen = false
 	private val pendingStructures = Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
 
-	@field:Variant("title", "Structure", [Translation(MinecraftLocale.ZH_CN, "结构配置")])
+	@field:VariantEnUS("title", "Structure")
+	@field:VariantZhCN("title", "结构配置")
 	private val title: GTLabelElement
 
-	@field:Variant("edit", "Choose blocks", [Translation(MinecraftLocale.ZH_CN, "选择方块")])
+	@field:VariantEnUS("edit", "Choose blocks")
+	@field:VariantZhCN("edit", "选择方块")
 	private val edit: GTButtonElement
 
-	@field:Variant("parameters", "Options", [Translation(MinecraftLocale.ZH_CN, "参数")])
-	@field:Variant("collapse", "Close", [Translation(MinecraftLocale.ZH_CN, "收起")])
+	@field:VariantEnUS("parameters", "Options")
+	@field:VariantZhCN("parameters", "参数")
+	@field:VariantEnUS("collapse", "Close")
+	@field:VariantZhCN("collapse", "收起")
 	private val parameters = action(0, 0, 44, text("parameters"), ::toggleOptions)
 
-	@field:Variant("compact", "Back", [Translation(MinecraftLocale.ZH_CN, "返回")])
-	@field:Variant("fullscreen", "Expand", [Translation(MinecraftLocale.ZH_CN, "全屏")])
+	@field:VariantEnUS("compact", "Back")
+	@field:VariantZhCN("compact", "返回")
+	@field:VariantEnUS("fullscreen", "Expand")
+	@field:VariantZhCN("fullscreen", "全屏")
 	private val fullscreen: GTButtonElement
 
-	@field:Variant("required", "Required", [Translation(MinecraftLocale.ZH_CN, "必需")])
-	@field:Variant("selected", "Included", [Translation(MinecraftLocale.ZH_CN, "已选")])
-	@field:Variant("unselected", "Excluded", [Translation(MinecraftLocale.ZH_CN, "未选")])
+	@field:VariantEnUS("required", "Required")
+	@field:VariantZhCN("required", "必需")
+	@field:VariantEnUS("selected", "Included")
+	@field:VariantZhCN("selected", "已选")
+	@field:VariantEnUS("unselected", "Excluded")
+	@field:VariantZhCN("unselected", "未选")
 	private var selectedStructure = 0
 	private var frame = MultiblockLayout.COMPACT
 	private var observedGeneration: Long

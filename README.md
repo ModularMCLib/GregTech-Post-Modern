@@ -15,15 +15,18 @@
 
 GregTech Post Modern builds for Minecraft 1.21.1 are available as NeoForge JARs. [GitHub Releases](https://github.com/ModularMCLib/GregTech-Post-Modern/releases)
 
-Use the ModularMCLib Maven repository for published builds and set `gtpm_version` to the version you want to use. For a checkout you publish locally, use `mavenLocal()` with the same coordinates.
+Releases and snapshots share the same JSDU Maven repository. Set `gtpm_version` to the version you want to use. For a checkout you publish locally, use `mavenLocal()` with the same coordinates.
 
 ```groovy
 repositories {
-    maven { url = uri("https://maven.fury.io/modularmclib/") }
+    maven {
+        name = "JSDU"
+        url = "https://nexus.jsdu.cn/snapshots/"
+    }
 }
 
 dependencies {
-    implementation "com.modularmclib.gtpm:gtpm-1.21.1:${gtpm_version}"
+    implementation "com.modularmc.gtpm:gtpm-1.21.1:${gtpm_version}"
 }
 ```
 

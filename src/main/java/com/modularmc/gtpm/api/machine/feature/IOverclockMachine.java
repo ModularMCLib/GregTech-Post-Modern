@@ -4,45 +4,33 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.OverclockingLogic;
 import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 /**
  * Electric machines own their overclock cost and speed. Recipe search reads the available voltage
  * on the level thread for each job, after other active jobs have reserved their power.
  */
-@TransVariants(keyPrefix = "gtpm.gui.overclock",
-               value = {
-                       @Variant(id = "title",
-                                source = "Overclock Tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频电压级")),
-                       @Variant(id = "range",
-                                source = "Available Tiers [%s, %s]",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可用电压级 [%s，%s]")),
-                       @Variant(id = "description.0",
-                                source = "Overclock Button",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频按钮")),
-                       @Variant(id = "description.1",
-                                source = "§7Recipes can overclock up to the set tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7配方可以超频到设定的电压等级")),
-                       @Variant(id = "disabled.0",
-                                source = "Overclocking Disabled.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频已禁用")),
-                       @Variant(id = "disabled.1",
-                                source = "Click to Enable",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "单击启用")),
-                       @Variant(id = "enabled.0",
-                                source = "Overclocking Enabled.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超频已启用")),
-                       @Variant(id = "enabled.1",
-                                source = "Click to Disable",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "单击禁用")),
-                       @Variant(id = "off",
-                                source = "X",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "X")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui.overclock")
+@VariantEnUS(id = "title", value = "Overclock Tier")
+@VariantZhCN(id = "title", value = "超频电压级")
+@VariantEnUS(id = "range", value = "Available Tiers [%s, %s]")
+@VariantZhCN(id = "range", value = "可用电压级 [%s，%s]")
+@VariantEnUS(id = "description.0", value = "Overclock Button")
+@VariantZhCN(id = "description.0", value = "超频按钮")
+@VariantEnUS(id = "description.1", value = "§7Recipes can overclock up to the set tier")
+@VariantZhCN(id = "description.1", value = "§7配方可以超频到设定的电压等级")
+@VariantEnUS(id = "disabled.0", value = "Overclocking Disabled.")
+@VariantZhCN(id = "disabled.0", value = "超频已禁用")
+@VariantEnUS(id = "disabled.1", value = "Click to Enable")
+@VariantZhCN(id = "disabled.1", value = "单击启用")
+@VariantEnUS(id = "enabled.0", value = "Overclocking Enabled.")
+@VariantZhCN(id = "enabled.0", value = "超频已启用")
+@VariantEnUS(id = "enabled.1", value = "Click to Disable")
+@VariantZhCN(id = "enabled.1", value = "单击禁用")
+@VariantEnUS(id = "off", value = "X")
+@VariantZhCN(id = "off", value = "X")
 public interface IOverclockMachine extends ITieredMachine {
 
     void setOverclockTier(int tier);

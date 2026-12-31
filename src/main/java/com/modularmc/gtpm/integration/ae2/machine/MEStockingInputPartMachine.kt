@@ -14,10 +14,9 @@ import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.AutoStockin
 import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStockingPart
 import com.modularmc.gtpm.utils.ExtendedUseOnContext
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionResult
@@ -35,24 +34,13 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import kotlin.math.max
 
 /** 每次刷新按完整 AEKey 筛选一次。直接取用网络的输入显示网络库存。*/
-@TransVariants(
-	keyPrefix = "gtpm",
-	value = [
-		Variant(
-			id = "gui.me_bus.auto_pull_button",
-			source = "Toggle automatic pulling from ME",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "单击以切换ME自动拉取模式")],
-		), Variant(
-			id = "machine.me.stocking_auto_pull_enabled",
-			source = "Auto-Pull Enabled",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME自动拉取已启用")],
-		), Variant(
-			id = "machine.me.stocking_auto_pull_disabled",
-			source = "Auto-Pull Disabled",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME自动拉取已禁用")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS("gui.me_bus.auto_pull_button", "Toggle automatic pulling from ME")
+@VariantZhCN("gui.me_bus.auto_pull_button", "单击以切换ME自动拉取模式")
+@VariantEnUS("machine.me.stocking_auto_pull_enabled", "Auto-Pull Enabled")
+@VariantZhCN("machine.me.stocking_auto_pull_enabled", "ME自动拉取已启用")
+@VariantEnUS("machine.me.stocking_auto_pull_disabled", "Auto-Pull Disabled")
+@VariantZhCN("machine.me.stocking_auto_pull_disabled", "ME自动拉取已禁用")
 abstract class MEStockingInputPartMachine protected constructor(info: BlockEntityCreationInfo, fluid: Boolean, size: Int) :
 	MENormalInputPartMachine(info, fluid, stocking = true, size = size),
 	IMEStockingPart {

@@ -3,9 +3,9 @@ package com.modularmc.gtpm.common.network.packets;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.integration.map.ClientCacheManager;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -29,9 +29,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
-@Trans(key = "command.gtpm.share_prospection_data.notification",
-       source = "%s is sharing prospecting data with you!",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s向你分享了矿脉数据！"))
+@TransKey("command.gtpm.share_prospection_data.notification")
+@EnUS("%s is sharing prospecting data with you!")
+@ZhCN("%s向你分享了矿脉数据！")
 @AllArgsConstructor
 public class SCPacketShareProspection implements CustomPacketPayload {
 

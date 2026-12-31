@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -28,15 +27,11 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.IElementHelper;
 
-@TransVariants(keyPrefix = "gtpm.top",
-               value = {
-                       @Variant(id = "maintenance_broken",
-                                source = "Needs Maintenance",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要维护")),
-                       @Variant(id = "maintenance_fixed",
-                                source = "Maintenance Fine",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无需维护")),
-               })
+@TransPrefix(valuePrefix = "gtpm.top")
+@VariantEnUS(id = "maintenance_broken", value = "Needs Maintenance")
+@VariantZhCN(id = "maintenance_broken", value = "需要维护")
+@VariantEnUS(id = "maintenance_fixed", value = "Maintenance Fine")
+@VariantZhCN(id = "maintenance_fixed", value = "无需维护")
 public class MaintenanceBlockProvider extends CapabilityBlockProvider<IMaintenanceMachine> {
 
     public MaintenanceBlockProvider() {

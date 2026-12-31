@@ -35,10 +35,9 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
@@ -58,15 +57,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 
-@TransVariants(keyPrefix = "gtpm.multiblock",
-               value = {
-                       @Variant(id = "autobuild.planning_failed",
-                                source = "Automatic-build planning failed.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自动搭建规划失败。")),
-                       @Variant(id = "pattern.error.constraint",
-                                source = "§cMultiblock structure constraints are not satisfied§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c多方块结构未满足匹配约束§r")),
-               })
+@TransPrefix(valuePrefix = "gtpm.multiblock")
+@VariantEnUS(id = "autobuild.planning_failed", value = "Automatic-build planning failed.")
+@VariantZhCN(id = "autobuild.planning_failed", value = "自动搭建规划失败。")
+@VariantEnUS(id = "pattern.error.constraint", value = "§cMultiblock structure constraints are not satisfied§r")
+@VariantZhCN(id = "pattern.error.constraint", value = "§c多方块结构未满足匹配约束§r")
 @NullMarked
 public class MultiblockControllerMachine extends MetaMachine {
 

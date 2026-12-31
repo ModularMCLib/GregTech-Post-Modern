@@ -17,13 +17,10 @@ repositories {
         }
     }
 
-    maven {
-        name = "fury"
-        url = uri("https://maven.fury.io/modularmclib/")
-        content {
-            includeGroup("com.modularmc.mmclutils")
-            includeGroup("com.modularmc.registrate")
-            includeGroup("com.modularmc.mixinsplice")
+    exclusiveContent { // ModularMC
+        forRepository { maven { url = "https://nexus.jsdu.cn/snapshots/" } }
+        filter {
+            includeGroupAndSubgroups("com.modularmc")
         }
     }
 

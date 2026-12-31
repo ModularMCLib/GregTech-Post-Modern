@@ -12,10 +12,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,30 +28,21 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-@TransVariants(keyPrefix = "block.gtpm",
-               value = {
-                       @Variant(id = "long_distance_item_pipeline_input_endpoint",
-                                source = "Input Endpoint",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输入接口")),
-                       @Variant(id = "long_distance_item_pipeline_input_pos",
-                                source = " - Input: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " - 输入：%s")),
-                       @Variant(id = "long_distance_item_pipeline_network_header",
-                                source = "Network:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "网络：")),
-                       @Variant(id = "long_distance_item_pipeline_no_network",
-                                source = "No network found",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "找不到网络")),
-                       @Variant(id = "long_distance_item_pipeline_output_endpoint",
-                                source = "Output Endpoint",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出接口")),
-                       @Variant(id = "long_distance_item_pipeline_output_pos",
-                                source = " - Output: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " - 输出：%s")),
-                       @Variant(id = "long_distance_item_pipeline_pipe_count",
-                                source = " - Pipes: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " - 管道：%s")),
-               })
+@TransPrefix(valuePrefix = "block.gtpm")
+@VariantEnUS(id = "long_distance_item_pipeline_input_endpoint", value = "Input Endpoint")
+@VariantZhCN(id = "long_distance_item_pipeline_input_endpoint", value = "输入接口")
+@VariantEnUS(id = "long_distance_item_pipeline_input_pos", value = " - Input: %s")
+@VariantZhCN(id = "long_distance_item_pipeline_input_pos", value = " - 输入：%s")
+@VariantEnUS(id = "long_distance_item_pipeline_network_header", value = "Network:")
+@VariantZhCN(id = "long_distance_item_pipeline_network_header", value = "网络：")
+@VariantEnUS(id = "long_distance_item_pipeline_no_network", value = "No network found")
+@VariantZhCN(id = "long_distance_item_pipeline_no_network", value = "找不到网络")
+@VariantEnUS(id = "long_distance_item_pipeline_output_endpoint", value = "Output Endpoint")
+@VariantZhCN(id = "long_distance_item_pipeline_output_endpoint", value = "输出接口")
+@VariantEnUS(id = "long_distance_item_pipeline_output_pos", value = " - Output: %s")
+@VariantZhCN(id = "long_distance_item_pipeline_output_pos", value = " - 输出：%s")
+@VariantEnUS(id = "long_distance_item_pipeline_pipe_count", value = " - Pipes: %s")
+@VariantZhCN(id = "long_distance_item_pipeline_pipe_count", value = " - 管道：%s")
 public abstract class LongDistanceEndpointMachine extends MetaMachine implements ILDEndpoint, IDataInfoProvider {
 
     @Getter

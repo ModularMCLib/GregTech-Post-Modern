@@ -4,10 +4,9 @@ import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -45,13 +44,16 @@ internal data class PartRule(val ability: String, val casings: ObjectList<String
 	}
 
 	companion object {
-		@field:Trans(source = "Block or part", translations = [Translation(MinecraftLocale.ZH_CN, "方块或部件")])
+		@field:EnUS("Block or part")
+		@field:ZhCN("方块或部件")
 		private const val CASING_PART = "casing_part"
 
-		@field:Trans(source = "Min / max per layer", translations = [Translation(MinecraftLocale.ZH_CN, "每层最少 / 最多")])
+		@field:EnUS("Min / max per layer")
+		@field:ZhCN("每层最少 / 最多")
 		private const val LAYER_AMOUNT = "layer_amount"
 
-		@field:Trans(source = "Check the per-layer and total limits.", translations = [Translation(MinecraftLocale.ZH_CN, "请检查每层数量和总数上限。")])
+		@field:EnUS("Check the per-layer and total limits.")
+		@field:ZhCN("请检查每层数量和总数上限。")
 		private const val PART_COUNTS = "part_counts"
 
 		private const val LIMIT = 65536

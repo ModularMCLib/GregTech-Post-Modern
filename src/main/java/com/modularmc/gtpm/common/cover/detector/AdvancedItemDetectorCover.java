@@ -19,10 +19,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 
 import com.modularmc.mmclutils.utils.RedstoneUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -41,44 +40,31 @@ import lombok.Getter;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "cover.advanced_item_detector",
-               value = {
-                       @Variant(id = "invert.disabled.0",
-                                source = "Output: Normal",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出：普通")),
-                       @Variant(id = "invert.disabled.1",
-                                source = "",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "")),
-                       @Variant(id = "invert.disabled.2",
-                                source = "Toggle to invert the redstone logic",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换以反转红石逻辑")),
-                       @Variant(id = "invert.disabled.3",
-                                source = "By default, redstone stops emitting when less than the minimum amount of items, and starts emitting when greater than the min amount of items up to the set maximum",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "默认情况下，物品数量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")),
-                       @Variant(id = "invert.enabled.0",
-                                source = "Output: Inverted",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出：反相")),
-                       @Variant(id = "invert.enabled.1",
-                                source = "",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "")),
-                       @Variant(id = "invert.enabled.2",
-                                source = "Toggle to invert the redstone logic",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换以反转红石逻辑")),
-                       @Variant(id = "invert.enabled.3",
-                                source = "By default, redstone stops emitting when less than the minimum amount of items, and starts emitting when greater than the min amount of items up to the set maximum",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "默认情况下，物品数量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")),
-                       @Variant(id = "label",
-                                source = "Advanced Item Detector",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "进阶物品探测覆盖板")),
-                       @Variant(id = "max",
-                                source = "Max Items",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大物品数量")),
-                       @Variant(id = "min",
-                                source = "Min Items",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最小物品数量")),
-               })
+@TransPrefix(valuePrefix = "cover.advanced_item_detector")
+@VariantEnUS(id = "invert.disabled.0", value = "Output: Normal")
+@VariantZhCN(id = "invert.disabled.0", value = "输出：普通")
+@VariantEnUS(id = "invert.disabled.1", value = "")
+@VariantZhCN(id = "invert.disabled.1", value = "")
+@VariantEnUS(id = "invert.disabled.2", value = "Toggle to invert the redstone logic")
+@VariantZhCN(id = "invert.disabled.2", value = "切换以反转红石逻辑")
+@VariantEnUS(id = "invert.disabled.3",
+             value = "By default, redstone stops emitting when less than the minimum amount of items, and starts emitting when greater than the min amount of items up to the set maximum")
+@VariantZhCN(id = "invert.disabled.3", value = "默认情况下，物品数量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")
+@VariantEnUS(id = "invert.enabled.0", value = "Output: Inverted")
+@VariantZhCN(id = "invert.enabled.0", value = "输出：反相")
+@VariantEnUS(id = "invert.enabled.1", value = "")
+@VariantZhCN(id = "invert.enabled.1", value = "")
+@VariantEnUS(id = "invert.enabled.2", value = "Toggle to invert the redstone logic")
+@VariantZhCN(id = "invert.enabled.2", value = "切换以反转红石逻辑")
+@VariantEnUS(id = "invert.enabled.3",
+             value = "By default, redstone stops emitting when less than the minimum amount of items, and starts emitting when greater than the min amount of items up to the set maximum")
+@VariantZhCN(id = "invert.enabled.3", value = "默认情况下，物品数量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")
+@VariantEnUS(id = "label", value = "Advanced Item Detector")
+@VariantZhCN(id = "label", value = "进阶物品探测覆盖板")
+@VariantEnUS(id = "max", value = "Max Items")
+@VariantZhCN(id = "max", value = "最大物品数量")
+@VariantEnUS(id = "min", value = "Min Items")
+@VariantZhCN(id = "min", value = "最小物品数量")
 public class AdvancedItemDetectorCover extends ItemDetectorCover implements CoverUIProvider {
 
     private static final int DEFAULT_MIN = 64;

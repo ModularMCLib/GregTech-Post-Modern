@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.GTStructureTiers;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,34 +23,23 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "block.gtpm.wire_coil",
-               value = {
-                       @Variant(id = "tooltip_cracking",
-                                source = "§8Cracking Unit:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8裂化机：")),
-                       @Variant(id = "tooltip_energy_cracking",
-                                source = "  §aEnergy Usage: §f%s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a耗能：§f%s%%")),
-                       @Variant(id = "tooltip_energy_smelter",
-                                source = "  §aFull load before overclocking: §f%s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "  §a满并行总功耗（超频前）：§f%s EU/t")),
-                       @Variant(id = "tooltip_heat",
-                                source = "§cBase Heat Capacity: §f%s K",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c基础热容：§f%s K")),
-                       @Variant(id = "tooltip_parallel_smelter",
-                                source = "  §5Max Parallel: §f%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§5最大并行：§f%s")),
-                       @Variant(id = "tooltip_pyro",
-                                source = "§8Pyrolyse Oven:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8热解炉：")),
-                       @Variant(id = "tooltip_smelter",
-                                source = "§8Multi Smelter:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8工业熔炉：")),
-                       @Variant(id = "tooltip_speed_pyro",
-                                source = "  §bProcessing Speed: §f%s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b处理速度：§f%s%%")),
-               })
+@TransPrefix(valuePrefix = "block.gtpm.wire_coil")
+@VariantEnUS(id = "tooltip_cracking", value = "§8Cracking Unit:")
+@VariantZhCN(id = "tooltip_cracking", value = "§8裂化机：")
+@VariantEnUS(id = "tooltip_energy_cracking", value = "  §aEnergy Usage: §f%s%%")
+@VariantZhCN(id = "tooltip_energy_cracking", value = "§a耗能：§f%s%%")
+@VariantEnUS(id = "tooltip_energy_smelter", value = "  §aFull load before overclocking: §f%s EU/t")
+@VariantZhCN(id = "tooltip_energy_smelter", value = "  §a满并行总功耗（超频前）：§f%s EU/t")
+@VariantEnUS(id = "tooltip_heat", value = "§cBase Heat Capacity: §f%s K")
+@VariantZhCN(id = "tooltip_heat", value = "§c基础热容：§f%s K")
+@VariantEnUS(id = "tooltip_parallel_smelter", value = "  §5Max Parallel: §f%s")
+@VariantZhCN(id = "tooltip_parallel_smelter", value = "§5最大并行：§f%s")
+@VariantEnUS(id = "tooltip_pyro", value = "§8Pyrolyse Oven:")
+@VariantZhCN(id = "tooltip_pyro", value = "§8热解炉：")
+@VariantEnUS(id = "tooltip_smelter", value = "§8Multi Smelter:")
+@VariantZhCN(id = "tooltip_smelter", value = "§8工业熔炉：")
+@VariantEnUS(id = "tooltip_speed_pyro", value = "  §bProcessing Speed: §f%s%%")
+@VariantZhCN(id = "tooltip_speed_pyro", value = "§b处理速度：§f%s%%")
 public class CoilBlock extends ActiveBlock {
 
     public ICoilType coilType;

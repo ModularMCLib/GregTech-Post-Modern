@@ -2,9 +2,9 @@ package com.modularmc.gtpm.common.item.datacomponents;
 
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -23,9 +23,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-@Trans(key = "gtpm.tooltip.computer_monitor_config",
-       source = "Storing computer monitor cover configuration data",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储电脑屏幕覆盖板的配置数据"))
+@TransKey("gtpm.tooltip.computer_monitor_config")
+@EnUS("Storing computer monitor cover configuration data")
+@ZhCN("存储电脑屏幕覆盖板的配置数据")
 public record ComputerMonitorConfig(@With List<String> lines, @With List<String> args, @With int updateInterval)
         implements TooltipProvider {
 

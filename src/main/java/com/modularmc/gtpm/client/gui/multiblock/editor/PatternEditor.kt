@@ -19,10 +19,9 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.success
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu.Companion.text
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -45,25 +44,34 @@ class PatternEditor(private val source: PatternDefinition, private var draft: Pa
 
 	private val options = MultiblockOptions()
 
-	@field:Variant("undo", "Undo", [Translation(MinecraftLocale.ZH_CN, "撤销")])
+	@field:VariantEnUS("undo", "Undo")
+	@field:VariantZhCN("undo", "撤销")
 	private val previous = action(0, 0, 36, RuleForm.tr("undo"), Runnable { move(undo, redo) })
 
-	@field:Variant("redo", "Redo", [Translation(MinecraftLocale.ZH_CN, "重做")])
+	@field:VariantEnUS("redo", "Redo")
+	@field:VariantZhCN("redo", "重做")
 	private val next = action(0, 0, 36, RuleForm.tr("redo"), Runnable { move(redo, undo) })
 
-	@field:Variant("back", "Back to export", [Translation(MinecraftLocale.ZH_CN, "返回导出")])
-	@field:Variant("discard", "Discard input", [Translation(MinecraftLocale.ZH_CN, "放弃输入")])
+	@field:VariantEnUS("back", "Back to export")
+	@field:VariantZhCN("back", "返回导出")
+	@field:VariantEnUS("discard", "Discard input")
+	@field:VariantZhCN("discard", "放弃输入")
 	private val back = action(0, 0, 60, RuleForm.tr("back"), Runnable { this.back() })
 
-	@field:Variant("apply", "Apply", [Translation(MinecraftLocale.ZH_CN, "应用")])
-	@field:Variant("applied", "Updated the preview.", [Translation(MinecraftLocale.ZH_CN, "已更新预览。")])
+	@field:VariantEnUS("apply", "Apply")
+	@field:VariantZhCN("apply", "应用")
+	@field:VariantEnUS("applied", "Updated the preview.")
+	@field:VariantZhCN("applied", "已更新预览。")
 	private val apply = action(0, 0, 60, RuleForm.tr("apply"), Runnable { this.apply() })
 
-	@field:Variant("pick", "Select blocks and right-click to edit.", [Translation(MinecraftLocale.ZH_CN, "左键选择方块，右键编辑。")])
-	@field:Variant("locked", "The controller is the fixed origin.", [Translation(MinecraftLocale.ZH_CN, "主机是结构原点，不能替换。")])
+	@field:VariantEnUS("pick", "Select blocks and right-click to edit.")
+	@field:VariantZhCN("pick", "左键选择方块，右键编辑。")
+	@field:VariantEnUS("locked", "The controller is the fixed origin.")
+	@field:VariantZhCN("locked", "主机是结构原点，不能替换。")
 	private val status: GTLabelElement = label(0, 0, 160, RuleForm.tr("pick")).setFontSize(8f)
 
-	@field:Variant("edit", "Edit rules", [Translation(MinecraftLocale.ZH_CN, "编辑规则")])
+	@field:VariantEnUS("edit", "Edit rules")
+	@field:VariantZhCN("edit", "编辑规则")
 	private val tabs: ObjectList<GTButtonElement> = ObjectArrayList<GTButtonElement>()
 	private var section = "predicate"
 	private var rule = -1
@@ -72,12 +80,16 @@ class PatternEditor(private val source: PatternDefinition, private var draft: Pa
 	private var layout = fit(Size.of(MultiblockLayout.WIDTH, MultiblockLayout.HEIGHT), false)
 	private var symbol = 0.toChar()
 
-	@field:Variant("require_air", "Require air here", [Translation(MinecraftLocale.ZH_CN, "所选设为必须空气")])
-	@field:Variant("allow_any", "Allow anything here", [Translation(MinecraftLocale.ZH_CN, "所选改为任意")])
+	@field:VariantEnUS("require_air", "Require air here")
+	@field:VariantZhCN("require_air", "所选设为必须空气")
+	@field:VariantEnUS("allow_any", "Allow anything here")
+	@field:VariantZhCN("allow_any", "所选改为任意")
 	private var picked: ObjectList<PatternLayoutCell> = ObjectList.of<PatternLayoutCell>()
 
-	@field:Variant("dirty", "Apply or discard the current input first.", [Translation(MinecraftLocale.ZH_CN, "请先应用或放弃当前输入。")])
-	@field:Variant("stale", "Select the block again in the updated preview.", [Translation(MinecraftLocale.ZH_CN, "请在更新后的预览中重新选择方块。")])
+	@field:VariantEnUS("dirty", "Apply or discard the current input first.")
+	@field:VariantZhCN("dirty", "请先应用或放弃当前输入。")
+	@field:VariantEnUS("stale", "Select the block again in the updated preview.")
+	@field:VariantZhCN("stale", "请在更新后的预览中重新选择方块。")
 	private var dirty = false
 	private var includesController = false
 
@@ -413,13 +425,20 @@ class PatternEditor(private val source: PatternDefinition, private var draft: Pa
 	}
 
 	companion object {
-		@field:Variant("predicate", "Predicates", [Translation(MinecraftLocale.ZH_CN, "谓词")])
-		@field:Variant("repeat", "Repeat", [Translation(MinecraftLocale.ZH_CN, "重复")])
-		@field:Variant("measure", "Measure", [Translation(MinecraftLocale.ZH_CN, "测量")])
-		@field:Variant("count", "Count", [Translation(MinecraftLocale.ZH_CN, "数量约束")])
-		@field:Variant("size", "Size", [Translation(MinecraftLocale.ZH_CN, "尺寸约束")])
-		@field:Variant("branch", "Branch", [Translation(MinecraftLocale.ZH_CN, "分支")])
-		@field:Variant("module", "Modules", [Translation(MinecraftLocale.ZH_CN, "模块")])
+		@field:VariantEnUS("predicate", "Predicates")
+		@field:VariantZhCN("predicate", "谓词")
+		@field:VariantEnUS("repeat", "Repeat")
+		@field:VariantZhCN("repeat", "重复")
+		@field:VariantEnUS("measure", "Measure")
+		@field:VariantZhCN("measure", "测量")
+		@field:VariantEnUS("count", "Count")
+		@field:VariantZhCN("count", "数量约束")
+		@field:VariantEnUS("size", "Size")
+		@field:VariantZhCN("size", "尺寸约束")
+		@field:VariantEnUS("branch", "Branch")
+		@field:VariantZhCN("branch", "分支")
+		@field:VariantEnUS("module", "Modules")
+		@field:VariantZhCN("module", "模块")
 		private val SECTIONS: ObjectList<String> = ObjectList.of<String>(
 			"predicate",
 			"repeat",

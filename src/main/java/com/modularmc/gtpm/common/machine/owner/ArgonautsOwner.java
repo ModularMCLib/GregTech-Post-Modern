@@ -3,9 +3,9 @@ package com.modularmc.gtpm.common.machine.owner;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.core.MixinHelpers.ClientCallWrapper;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
@@ -21,8 +21,8 @@ import java.util.*;
 
 public non-sealed class ArgonautsOwner extends MachineOwner {
 
-    @Trans(source = "Odyssey Allies Guild",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Odyssey Allies 公会"))
+    @EnUS("Odyssey Allies Guild")
+    @ZhCN("Odyssey Allies 公会")
     private static final Component displayName = Component.translatable("gtpm.ownership.name.argonauts");
 
     public ArgonautsOwner(UUID playerUUID) {
@@ -98,8 +98,8 @@ public non-sealed class ArgonautsOwner extends MachineOwner {
         return object instanceof ArgonautsOwner && super.equals(object);
     }
 
-    @Trans(key = "behavior.portable_scanner.guild_name",
-           source = "§2Guild Name: %s§r",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§2公会名称：%s§r"))
+    @TransKey("behavior.portable_scanner.guild_name")
+    @EnUS("§2Guild Name: %s§r")
+    @ZhCN("§2公会名称：%s§r")
     private static final class BehaviorTranslations {}
 }

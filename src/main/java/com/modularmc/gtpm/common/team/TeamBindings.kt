@@ -4,10 +4,9 @@ import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 import com.modularmc.gtpm.integration.team.ExternalTeams
 
-import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
@@ -21,18 +20,21 @@ import java.util.UUID
 
 internal enum class ArchiveBinding { PAUSE, TRACK, UNBIND }
 
-@field:TransVariants(
-	keyPrefix = TEAM_ACTION,
-	value = [
-		Variant("bind", "Bind", [Translation(ZH_CN, "绑定")]),
-		Variant("binding", "Binding", [Translation(ZH_CN, "绑定策略")]),
-		Variant("pause", "Pause", [Translation(ZH_CN, "暂停")]),
-		Variant("resume", "Resume", [Translation(ZH_CN, "恢复绑定")]),
-		Variant("unbind", "Unbind", [Translation(ZH_CN, "解绑")]),
-		Variant("candidate", "Candidate", [Translation(ZH_CN, "队长候选")]),
-		Variant("refuse", "Decline sync", [Translation(ZH_CN, "拒绝同步")]),
-	],
-)
+@field:TransPrefix(valuePrefix = TEAM_ACTION)
+@field:VariantEnUS("bind", "Bind")
+@field:VariantZhCN("bind", "绑定")
+@field:VariantEnUS("binding", "Binding")
+@field:VariantZhCN("binding", "绑定策略")
+@field:VariantEnUS("pause", "Pause")
+@field:VariantZhCN("pause", "暂停")
+@field:VariantEnUS("resume", "Resume")
+@field:VariantZhCN("resume", "恢复绑定")
+@field:VariantEnUS("unbind", "Unbind")
+@field:VariantZhCN("unbind", "解绑")
+@field:VariantEnUS("candidate", "Candidate")
+@field:VariantZhCN("candidate", "队长候选")
+@field:VariantEnUS("refuse", "Decline sync")
+@field:VariantZhCN("refuse", "拒绝同步")
 internal val bindingActions = setOf("bind", "binding", "pause", "resume", "unbind", "candidate", "refuse")
 
 internal val ExternalBinding.key get() = "$provider|$externalId"

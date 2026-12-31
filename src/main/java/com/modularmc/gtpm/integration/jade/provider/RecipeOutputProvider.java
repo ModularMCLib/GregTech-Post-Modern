@@ -6,9 +6,9 @@ import com.modularmc.gtpm.api.recipe.delivery.OutputEstimate;
 import com.modularmc.gtpm.integration.jade.GTElementHelper;
 import com.modularmc.gtpm.integration.jade.recipe.ThreadOutputTotals;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
@@ -24,9 +24,9 @@ import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.util.FluidTextHelper;
 
 @NullMarked
-@Trans(key = "gtpm.top.recipe_output",
-       source = "Recipe Outputs:",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方输出："))
+@TransKey("gtpm.top.recipe_output")
+@EnUS("Recipe Outputs:")
+@ZhCN("配方输出：")
 public final class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic> {
 
     private final ThreadOutputTotals outputs = new ThreadOutputTotals();

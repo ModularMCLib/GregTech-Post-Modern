@@ -23,11 +23,10 @@ import com.modularmc.gtpm.integration.ae2.machine.feature.multiblock.IMEStocking
 import com.modularmc.gtpm.integration.ae2.slot.*
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAESlot.Companion.copy
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
@@ -48,56 +47,28 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import java.util.function.Supplier
 import kotlin.math.min
 
-@TransVariants(
-	keyPrefix = "gtpm",
-	value = [
-		Variant(
-			id = "gui.me_request.crafting",
-			source = "In stock %s   Crafting %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "现有 %s   合成中 %s")],
-		), Variant(
-			id = "gui.me_request.remaining",
-			source = "In stock %s   Missing %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "现有 %s   还缺 %s")],
-		), Variant(
-			id = "gui.config_slot",
-			source = "§fConfig Slot§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§f配置槽位§r")],
-		), Variant(
-			id = "gui.config_slot.amount",
-			source = "Amount",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "数量")],
-		), Variant(
-			id = "gui.config_slot.auto_pull_managed",
-			source = "§4Disabled:§7 Managed by Auto-Pull",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§4禁用：§7由ME自动拉取管理")],
-		), Variant(
-			id = "gui.config_slot.remove",
-			source = "§7Right click to §4clear§7 config slot.§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7右击§4清除§7配置槽位。§r")],
-		), Variant(
-			id = "gui.config_slot.scroll",
-			source = "§7Scroll wheel to §achange§7 config amount.§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7使用滚轮§a切换§7配置数。§r")],
-		), Variant(
-			id = "gui.config_slot.set",
-			source = "§7Click to §bset/select§7 config slot.§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7点击§b设置/选择§7配置槽位。§r")],
-		), Variant(
-			id = "gui.config_slot.set_only",
-			source = "§7Click to §bset§7 config slot.§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§7点击§b设置§7配置槽位。§r")],
-		), Variant(
-			id = "machine.me.import_copy_settings",
-			source = "Saved settings to Data Stick",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已将设置保存到闪存")],
-		), Variant(
-			id = "machine.me.import_paste_settings",
-			source = "Applied settings from Data Stick",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已从闪存应用设置")],
-		),
-	],
-)
+@VariantEnUS("gtpm.gui.me_request.crafting", "In stock %s   Crafting %s")
+@VariantZhCN("gtpm.gui.me_request.crafting", "现有 %s   合成中 %s")
+@VariantEnUS("gtpm.gui.me_request.remaining", "In stock %s   Missing %s")
+@VariantZhCN("gtpm.gui.me_request.remaining", "现有 %s   还缺 %s")
+@VariantEnUS("gtpm.gui.config_slot", "§fConfig Slot§r")
+@VariantZhCN("gtpm.gui.config_slot", "§f配置槽位§r")
+@VariantEnUS("gtpm.gui.config_slot.amount", "Amount")
+@VariantZhCN("gtpm.gui.config_slot.amount", "数量")
+@VariantEnUS("gtpm.gui.config_slot.auto_pull_managed", "§4Disabled:§7 Managed by Auto-Pull")
+@VariantZhCN("gtpm.gui.config_slot.auto_pull_managed", "§4禁用：§7由ME自动拉取管理")
+@VariantEnUS("gtpm.gui.config_slot.remove", "§7Right click to §4clear§7 config slot.§r")
+@VariantZhCN("gtpm.gui.config_slot.remove", "§7右击§4清除§7配置槽位。§r")
+@VariantEnUS("gtpm.gui.config_slot.scroll", "§7Scroll wheel to §achange§7 config amount.§r")
+@VariantZhCN("gtpm.gui.config_slot.scroll", "§7使用滚轮§a切换§7配置数。§r")
+@VariantEnUS("gtpm.gui.config_slot.set", "§7Click to §bset/select§7 config slot.§r")
+@VariantZhCN("gtpm.gui.config_slot.set", "§7点击§b设置/选择§7配置槽位。§r")
+@VariantEnUS("gtpm.gui.config_slot.set_only", "§7Click to §bset§7 config slot.§r")
+@VariantZhCN("gtpm.gui.config_slot.set_only", "§7点击§b设置§7配置槽位。§r")
+@VariantEnUS("gtpm.machine.me.import_copy_settings", "Saved settings to Data Stick")
+@VariantZhCN("gtpm.machine.me.import_copy_settings", "已将设置保存到闪存")
+@VariantEnUS("gtpm.machine.me.import_paste_settings", "Applied settings from Data Stick")
+@VariantZhCN("gtpm.machine.me.import_paste_settings", "已从闪存应用设置")
 abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info: BlockEntityCreationInfo, @JvmField protected val fluid: Boolean, @JvmField protected val stocking: Boolean, size: Int, requestCrafting: Boolean = false) :
 	MEInputPartMachine(info, requestCrafting),
 	IDataStickInteractable,
@@ -392,16 +363,12 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 	companion object {
 		const val CONFIG_SIZE: Int = 16
 
-		@field:Trans(
-			source = "§oME Input Hatch Configuration Data",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§oME输入仓配置数据")],
-		)
+		@field:EnUS("§oME Input Hatch Configuration Data")
+		@field:ZhCN("§oME输入仓配置数据")
 		private const val FLUID_CONFIG_DATA_NAME_KEY = "gtpm.machine.me.fluid_import.data_stick.name"
 
-		@field:Trans(
-			source = "§oME Input Bus Configuration Data",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "§oME输入总线配置数据")],
-		)
+		@field:EnUS("§oME Input Bus Configuration Data")
+		@field:ZhCN("§oME输入总线配置数据")
 		private const val ITEM_CONFIG_DATA_NAME_KEY = "gtpm.machine.me.item_import.data_stick.name"
 	}
 }

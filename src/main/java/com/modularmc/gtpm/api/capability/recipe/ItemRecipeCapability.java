@@ -32,9 +32,9 @@ import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
 import com.modularmc.gtpm.utils.*;
 
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -63,15 +63,15 @@ import java.util.*;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
-@Trans(key = "gtpm.gui.content.count_range",
-       source = "%s-%sx",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s-%sx"))
+@TransKey("gtpm.gui.content.count_range")
+@EnUS("%s-%sx")
+@ZhCN("%s-%sx")
 @ExtensionMethod(SizedIngredientExtensions.class)
 public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
 
-    @Trans(key = "recipe.capability.item.name",
-           source = "Item",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品"))
+    @TransKey("recipe.capability.item.name")
+    @EnUS("Item")
+    @ZhCN("物品")
     public final static ItemRecipeCapability CAP = new ItemRecipeCapability();
 
     protected ItemRecipeCapability() {

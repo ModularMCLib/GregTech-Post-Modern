@@ -16,10 +16,9 @@ import com.modularmc.gtpm.utils.FormattingUtil
 
 import com.modularmc.mmclutils.utils.MathUtils
 import com.modularmc.mmclutils.utils.NumberUtils
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -43,24 +42,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.lwjgl.glfw.GLFW
 
 /** 上排显示标记，下排显示实际库存。编辑器只操作选中的标记。 */
-@TransVariants(
-	keyPrefix = "gtpm.gui.me_input",
-	value = [
-		Variant(
-			id = "edit_amount",
-			source = "Middle-click to set the amount",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "中键设置数量")],
-		), Variant(
-			id = "edit_tag",
-			source = "Middle-click to choose a tag",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "中键选择标签")],
-		), Variant(
-			id = "choose_tag",
-			source = "Click to include, Shift-click to exclude",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "点击允许，Shift + 点击排除")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui.me_input")
+@VariantEnUS("edit_amount", "Middle-click to set the amount")
+@VariantZhCN("edit_amount", "中键设置数量")
+@VariantEnUS("edit_tag", "Middle-click to choose a tag")
+@VariantZhCN("edit_tag", "中键选择标签")
+@VariantEnUS("choose_tag", "Click to include, Shift-click to exclude")
+@VariantZhCN("choose_tag", "点击允许，Shift + 点击排除")
 class MEInputPage(private val machine: MENormalInputPartMachine, private val shell: FancyMachineUIWidget) : UIElement() {
 	private val player = shell.openingPlayer
 	private val manualBackground = GuiTextures.group(if (machine.isFluid()) GuiTextures.FLUID_SLOT else GuiTextures.SLOT, GuiTextures.CONFIG_ARROW)

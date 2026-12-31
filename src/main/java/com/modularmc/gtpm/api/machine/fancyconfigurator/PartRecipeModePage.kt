@@ -10,10 +10,9 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.RecipeModePart
 import com.modularmc.gtpm.api.recipe.GTRecipeType
 import com.modularmc.gtpm.common.data.GTItems
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -23,20 +22,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** 配方类型选择页。每个可用类型各占一行，「组合模式／机器模式」放在末尾。*/
-@TransVariants(
-	keyPrefix = "gtpm.gui.machinemode",
-	value = [
-		Variant(
-			id = "combined",
-			source = "Combined / Machine",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "组合模式/机器模式")],
-		), Variant(
-			id = "type_isolation",
-			source = "Restrict this input to the selected recipe type",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "配方类型隔离，仅此部件使用所选类型")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui.machinemode")
+@VariantEnUS("combined", "Combined / Machine")
+@VariantZhCN("combined", "组合模式/机器模式")
+@VariantEnUS("type_isolation", "Restrict this input to the selected recipe type")
+@VariantZhCN("type_isolation", "配方类型隔离，仅此部件使用所选类型")
 class PartRecipeModePage(private val part: RecipeModePart) : IFancyUIProvider {
 	override fun createUIWidget(shell: FancyMachineUIWidget?): UIElement = ModeList()
 

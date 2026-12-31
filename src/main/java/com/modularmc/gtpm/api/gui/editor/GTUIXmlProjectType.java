@@ -2,9 +2,9 @@ package com.modularmc.gtpm.api.gui.editor;
 
 import com.modularmc.gtpm.GTPM;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.editor.project.IProject;
 import com.lowdragmc.lowdraglib2.editor.project.ProjectType;
@@ -18,9 +18,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
-@Trans(key = "gtpm.gui.editor.project.xml",
-       source = "GTPM XML UI Project",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "GTPM XML 界面项目"))
+@TransKey("gtpm.gui.editor.project.xml")
+@EnUS("GTPM XML UI Project")
+@ZhCN("GTPM XML 界面项目")
 public final class GTUIXmlProjectType extends ProjectType {
 
     public static final GTUIXmlProjectType TYPE = new GTUIXmlProjectType();

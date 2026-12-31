@@ -21,10 +21,9 @@ import com.modularmc.gtpm.common.item.datacomponents.TextLineList;
 import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -46,15 +45,11 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "computer_monitor_cover.error.no_target",
-                                source = "No target selected for the monitor group",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "监控组未选中有效目标")),
-                       @Variant(id = "gui.central_monitor.text_scale",
-                                source = "Text scale",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "文字大小")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "computer_monitor_cover.error.no_target", value = "No target selected for the monitor group")
+@VariantZhCN(id = "computer_monitor_cover.error.no_target", value = "监控组未选中有效目标")
+@VariantEnUS(id = "gui.central_monitor.text_scale", value = "Text scale")
+@VariantZhCN(id = "gui.central_monitor.text_scale", value = "文字大小")
 public class TextModuleBehaviour implements IMonitorModuleItem, IAddInformation {
 
     private static final int EDITOR_WIDTH = 120;

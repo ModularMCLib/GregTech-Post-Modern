@@ -27,9 +27,9 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
@@ -49,9 +49,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-@Trans(key = "gtpm.multiblock.large_miner.needspower",
-       source = "Needs Power!",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要能量！"))
+@TransKey("gtpm.multiblock.large_miner.needspower")
+@EnUS("Needs Power!")
+@ZhCN("需要能量！")
 public class MinerMachine extends WorkableTieredMachine
                           implements IControllable, IFancyUIMachine, IDataInfoProvider, IMiner {
 

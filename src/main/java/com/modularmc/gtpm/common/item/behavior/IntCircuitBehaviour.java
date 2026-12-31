@@ -17,9 +17,9 @@ import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.sync.rpc.RPCEmitter;
 import com.lowdragmc.lowdraglib2.gui.sync.rpc.RPCEventBuilder;
@@ -41,9 +41,9 @@ import java.util.List;
 
 import static com.modularmc.gtpm.api.gui.UITemplate.setBounds;
 
-@Trans(key = "metaitem.int_circuit.configuration",
-       source = "Configuration: %d",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配置：%d"))
+@TransKey("metaitem.int_circuit.configuration")
+@EnUS("Configuration: %d")
+@ZhCN("配置：%d")
 public class IntCircuitBehaviour implements IItemUIFactory, IAddInformation {
 
     public static final int CIRCUIT_MAX = 32;

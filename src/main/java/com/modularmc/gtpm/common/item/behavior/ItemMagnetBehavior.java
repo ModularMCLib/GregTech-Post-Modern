@@ -24,11 +24,12 @@ import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTItems;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.util.entry.ItemEntry;
 
 import com.lowdragmc.lowdraglib2.gui.sync.rpc.RPCEmitter;
@@ -72,18 +73,14 @@ import top.theillusivec4.curios.api.CuriosApi;
 import java.util.ArrayList;
 import java.util.List;
 
-@Trans(key = "curios.identifier.gtpm_magnet",
-       source = "GTPM Magnet",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "GTCEu磁铁"))
-@TransVariants(keyPrefix = "behavior.item_magnet",
-               value = {
-                       @Variant(id = "disabled",
-                                source = "§cMagnetic Field Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c磁场已禁用")),
-                       @Variant(id = "enabled",
-                                source = "§aMagnetic Field Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a磁场已启用")),
-               })
+@TransKey("curios.identifier.gtpm_magnet")
+@EnUS("GTPM Magnet")
+@ZhCN("GTCEu磁铁")
+@TransPrefix(valuePrefix = "behavior.item_magnet")
+@VariantEnUS(id = "disabled", value = "§cMagnetic Field Disabled")
+@VariantZhCN(id = "disabled", value = "§c磁场已禁用")
+@VariantEnUS(id = "enabled", value = "§aMagnetic Field Enabled")
+@VariantZhCN(id = "enabled", value = "§a磁场已启用")
 public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAddInformation, IItemUIFactory {
 
     private final int range;

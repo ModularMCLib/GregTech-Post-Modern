@@ -37,9 +37,9 @@ import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -68,9 +68,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-@Trans(key = "gtpm.machine.quantum_chest.items_stored",
-       source = "Item Amount:",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品数量："))
+@TransKey("gtpm.machine.quantum_chest.items_stored")
+@EnUS("Item Amount:")
+@ZhCN("物品数量：")
 public class QuantumChestMachine extends MetaMachine implements ITieredMachine, IControllable,
                                  IFancyUIMachine {
 

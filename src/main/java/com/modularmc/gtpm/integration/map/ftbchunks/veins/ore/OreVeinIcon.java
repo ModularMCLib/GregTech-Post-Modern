@@ -9,10 +9,9 @@ import com.modularmc.gtpm.integration.map.ftbchunks.FTBChunksOptions;
 import com.modularmc.gtpm.integration.map.layer.builtin.OreRenderLayer;
 
 import com.modularmc.mmclutils.utils.ColorUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,18 +39,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "button.gtpm",
-               value = {
-                       @Variant(id = "mark_as_depleted.name",
-                                source = "Mark as Depleted",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "标记为枯竭")),
-                       @Variant(id = "clear_depleted.name",
-                                source = "Clear Depleted Mark",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "取消枯竭标记")),
-                       @Variant(id = "toggle_waypoint.name",
-                                source = "Toggle Waypoint",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换路径点")),
-               })
+@TransPrefix(valuePrefix = "button.gtpm")
+@VariantEnUS(id = "mark_as_depleted.name", value = "Mark as Depleted")
+@VariantZhCN(id = "mark_as_depleted.name", value = "标记为枯竭")
+@VariantEnUS(id = "clear_depleted.name", value = "Clear Depleted Mark")
+@VariantZhCN(id = "clear_depleted.name", value = "取消枯竭标记")
+@VariantEnUS(id = "toggle_waypoint.name", value = "Toggle Waypoint")
+@VariantZhCN(id = "toggle_waypoint.name", value = "切换路径点")
 public class OreVeinIcon implements MapIcon {
 
     protected final GeneratedVeinMetadata veinMetadata;

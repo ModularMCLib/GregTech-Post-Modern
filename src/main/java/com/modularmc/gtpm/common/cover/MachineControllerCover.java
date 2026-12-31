@@ -23,10 +23,9 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.cover.data.ControllerMode;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -52,32 +51,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-@TransVariants(keyPrefix = "cover.machine_controller",
-               value = {
-                       @Variant(id = "invert.disabled.0",
-                                source = "§eNormal§r - in this mode, the cover will require a signal weaker than the set redstone level to run",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§e普通§r - 该模式下的覆盖板需要比设定强度小的红石信号来触发")),
-                       @Variant(id = "invert.enabled.0",
-                                source = "§eInverted§r - in this mode, the cover will require a signal stronger than the set redstone level to run",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§e反相§r - 该模式下的覆盖板需要比设定强度大的红石信号来触发")),
-                       @Variant(id = "inverted",
-                                source = "Inverted",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "反相")),
-                       @Variant(id = "normal",
-                                source = "Normal",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "普通")),
-                       @Variant(id = "redstone",
-                                source = "Min Redstone Strength: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最小红石信号强度：%d")),
-                       @Variant(id = "suspend_powerfail",
-                                source = "Prevent Power Failing:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防止跳电：")),
-                       @Variant(id = "title",
-                                source = "Machine Controller Settings",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器控制设置")),
-               })
+@TransPrefix(valuePrefix = "cover.machine_controller")
+@VariantEnUS(id = "invert.disabled.0",
+             value = "§eNormal§r - in this mode, the cover will require a signal weaker than the set redstone level to run")
+@VariantZhCN(id = "invert.disabled.0", value = "§e普通§r - 该模式下的覆盖板需要比设定强度小的红石信号来触发")
+@VariantEnUS(id = "invert.enabled.0",
+             value = "§eInverted§r - in this mode, the cover will require a signal stronger than the set redstone level to run")
+@VariantZhCN(id = "invert.enabled.0", value = "§e反相§r - 该模式下的覆盖板需要比设定强度大的红石信号来触发")
+@VariantEnUS(id = "inverted", value = "Inverted")
+@VariantZhCN(id = "inverted", value = "反相")
+@VariantEnUS(id = "normal", value = "Normal")
+@VariantZhCN(id = "normal", value = "普通")
+@VariantEnUS(id = "redstone", value = "Min Redstone Strength: %d")
+@VariantZhCN(id = "redstone", value = "最小红石信号强度：%d")
+@VariantEnUS(id = "suspend_powerfail", value = "Prevent Power Failing:")
+@VariantZhCN(id = "suspend_powerfail", value = "防止跳电：")
+@VariantEnUS(id = "title", value = "Machine Controller Settings")
+@VariantZhCN(id = "title", value = "机器控制设置")
 public class MachineControllerCover extends CoverBehavior
                                     implements CoverUIProvider {
 

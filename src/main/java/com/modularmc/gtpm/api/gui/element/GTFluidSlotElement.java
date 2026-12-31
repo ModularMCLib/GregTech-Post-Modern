@@ -16,10 +16,9 @@ import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
 import com.modularmc.gtpm.integration.xei.handlers.fluid.CycleFluidEntryHandler;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
@@ -58,21 +57,16 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @LDLRegister(name = GTPM.MOD_ID + "-fluid-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
-@TransVariants(keyPrefix = "gtpm.fluid",
-               value = {
-                       @Variant(id = "click_to_fill",
-                                source = "§7Click with a Fluid Container to §bfill §7the tank (Shift-click for a full stack).",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7手持流体容器点击流体槽以§b填入§7流体（Shift+单击以用整组容器中的流体填入）")),
-                       @Variant(id = "click_combined",
-                                source = "§7Click with a Fluid Container to §cempty §7or §bfill §7the tank (Shift-click for a full stack).",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7手持流体容器点击流体槽以§c倒出§7或§b填入§7流体（Shift+单击以用整组容器倒出流体或用整组容器中的流体填入）")),
-                       @Variant(id = "click_to_empty",
-                                source = "§7Click with a Fluid Container to §cempty §7the tank (Shift-click for a full stack).",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7手持流体容器点击流体槽以§c倒出§7流体（Shift+单击以用整组容器倒出流体）")),
-               })
+@TransPrefix(valuePrefix = "gtpm.fluid")
+@VariantEnUS(id = "click_to_fill",
+             value = "§7Click with a Fluid Container to §bfill §7the tank (Shift-click for a full stack).")
+@VariantZhCN(id = "click_to_fill", value = "§7手持流体容器点击流体槽以§b填入§7流体（Shift+单击以用整组容器中的流体填入）")
+@VariantEnUS(id = "click_combined",
+             value = "§7Click with a Fluid Container to §cempty §7or §bfill §7the tank (Shift-click for a full stack).")
+@VariantZhCN(id = "click_combined", value = "§7手持流体容器点击流体槽以§c倒出§7或§b填入§7流体（Shift+单击以用整组容器倒出流体或用整组容器中的流体填入）")
+@VariantEnUS(id = "click_to_empty",
+             value = "§7Click with a Fluid Container to §cempty §7the tank (Shift-click for a full stack).")
+@VariantZhCN(id = "click_to_empty", value = "§7手持流体容器点击流体槽以§c倒出§7流体（Shift+单击以用整组容器倒出流体）")
 public class GTFluidSlotElement extends FluidSlot {
 
     private IGuiTexture overlay = IGuiTexture.EMPTY;

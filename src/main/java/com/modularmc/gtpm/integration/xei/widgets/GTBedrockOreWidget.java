@@ -13,9 +13,8 @@ import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.xei.GTXEIHelper;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
@@ -43,12 +42,12 @@ public class GTBedrockOreWidget {
     public static final int JEI_HEIGHT = 120;
     public static final int HEIGHT = 140;
 
-    @Trans(source = "Yield: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "产量：%s"))
+    @EnUS("Yield: %s")
+    @ZhCN("产量：%s")
     static final String YIELD = "gtpm.jei.bedrock_vein_diagram.yield";
 
-    @Trans(source = "Depleted: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "枯竭后：%s"))
+    @EnUS("Depleted: %s")
+    @ZhCN("枯竭后：%s")
     static final String DEPLETED_YIELD = "gtpm.jei.bedrock_vein_diagram.depleted";
 
     private static final int TEXT_X = 5;

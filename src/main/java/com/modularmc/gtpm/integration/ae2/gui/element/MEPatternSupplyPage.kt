@@ -10,10 +10,9 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternConfigInputPartMachine
 
 import com.modularmc.mmclutils.utils.MathUtils
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -24,68 +23,35 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import org.lwjgl.glfw.GLFW
 
-@TransVariants(
-	keyPrefix = "gtpm.gui.me_supply",
-	value = [
-		Variant(
-			id = "batch",
-			source = "Batches",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "备料份数")],
-		), Variant(
-			id = "gate",
-			source = "Condition",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "备料条件")],
-		), Variant(
-			id = "gate_0",
-			source = "Always",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "持续备料")],
-		), Variant(
-			id = "gate_1",
-			source = "Below",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "低于目标")],
-		), Variant(
-			id = "gate_2",
-			source = "On request",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "按请求")],
-		), Variant(
-			id = "craft",
-			source = "Craft",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "请求合成")],
-		), Variant(
-			id = "inputs",
-			source = "Inputs",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "所需原料")],
-		), Variant(
-			id = "batch_hint",
-			source = "Number of recipe batches to keep supplied",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "按此份数准备样板原料")],
-		), Variant(
-			id = "gate_0_hint",
-			source = "Always supply the inputs. Click to change the condition.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "持续备料。点击切换条件。")],
-		), Variant(
-			id = "gate_1_hint",
-			source = "Supply when the primary output is below the threshold. Click to change the condition.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "主产物库存低于阈值时备料。点击切换条件。")],
-		), Variant(
-			id = "gate_2_hint",
-			source = "Supply while the ME network requests the primary output. Click to change the condition.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME 网络请求主产物时备料。点击切换条件。")],
-		), Variant(
-			id = "threshold_hint",
-			source = "Primary output stock threshold in the ME network",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "ME 网络中的主产物库存阈值")],
-		), Variant(
-			id = "request_on",
-			source = "Request missing inputs: enabled",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "缺料时请求合成：已开启")],
-		), Variant(
-			id = "request_off",
-			source = "Request missing inputs: disabled",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "缺料时请求合成：已关闭")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui.me_supply")
+@VariantEnUS("batch", "Batches")
+@VariantZhCN("batch", "备料份数")
+@VariantEnUS("gate", "Condition")
+@VariantZhCN("gate", "备料条件")
+@VariantEnUS("gate_0", "Always")
+@VariantZhCN("gate_0", "持续备料")
+@VariantEnUS("gate_1", "Below")
+@VariantZhCN("gate_1", "低于目标")
+@VariantEnUS("gate_2", "On request")
+@VariantZhCN("gate_2", "按请求")
+@VariantEnUS("craft", "Craft")
+@VariantZhCN("craft", "请求合成")
+@VariantEnUS("inputs", "Inputs")
+@VariantZhCN("inputs", "所需原料")
+@VariantEnUS("batch_hint", "Number of recipe batches to keep supplied")
+@VariantZhCN("batch_hint", "按此份数准备样板原料")
+@VariantEnUS("gate_0_hint", "Always supply the inputs. Click to change the condition.")
+@VariantZhCN("gate_0_hint", "持续备料。点击切换条件。")
+@VariantEnUS("gate_1_hint", "Supply when the primary output is below the threshold. Click to change the condition.")
+@VariantZhCN("gate_1_hint", "主产物库存低于阈值时备料。点击切换条件。")
+@VariantEnUS("gate_2_hint", "Supply while the ME network requests the primary output. Click to change the condition.")
+@VariantZhCN("gate_2_hint", "ME 网络请求主产物时备料。点击切换条件。")
+@VariantEnUS("threshold_hint", "Primary output stock threshold in the ME network")
+@VariantZhCN("threshold_hint", "ME 网络中的主产物库存阈值")
+@VariantEnUS("request_on", "Request missing inputs: enabled")
+@VariantZhCN("request_on", "缺料时请求合成：已开启")
+@VariantEnUS("request_off", "Request missing inputs: disabled")
+@VariantZhCN("request_off", "缺料时请求合成：已关闭")
 class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, private val shell: FancyMachineUIWidget) : UIElement() {
 	init {
 		addChild(object : GTLabelElement(8, 14, 150, 10) {

@@ -3,10 +3,9 @@ package com.modularmc.gtpm.client.gui.multiblock.editor
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
@@ -37,7 +36,8 @@ internal object CandidateBlocks {
 
 	fun encode(ids: ObjectList<String>): Any = if (ids.size == 1) ids.first() else ids
 
-	@field:Trans(source = "Unknown candidate block %s", translations = [Translation(MinecraftLocale.ZH_CN, "找不到候选方块 %s")])
+	@field:EnUS("Unknown candidate block %s")
+	@field:ZhCN("找不到候选方块 %s")
 	private const val UNKNOWN_CANDIDATE = "unknown_candidate"
 
 	fun parse(input: String): ObjectList<String> {
@@ -57,10 +57,12 @@ internal object CandidateBlocks {
 		return ObjectImmutableList<String>(ids)
 	}
 
-	@field:Trans(source = "Add or remove a scanned block", translations = [Translation(MinecraftLocale.ZH_CN, "从选区添加或移除候选方块")])
+	@field:EnUS("Add or remove a scanned block")
+	@field:ZhCN("从选区添加或移除候选方块")
 	private const val TOGGLE_CANDIDATE = "toggle_candidate"
 
-	@field:Trans(source = "Separate alternative block IDs with commas. Each state or tag takes one ID.", translations = [Translation(MinecraftLocale.ZH_CN, "多个候选方块 ID 用逗号分隔。方块状态和标签只填一个 ID。")])
+	@field:EnUS("Separate alternative block IDs with commas. Each state or tag takes one ID.")
+	@field:ZhCN("多个候选方块 ID 用逗号分隔。方块状态和标签只填一个 ID。")
 	private const val CANDIDATE_TIP = "candidate_tip"
 
 	fun show(form: RuleForm, scan: PatternDefinition, mode: Selector<String>, field: GTTextFieldElement) {

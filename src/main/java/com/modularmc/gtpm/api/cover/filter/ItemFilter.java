@@ -1,9 +1,8 @@
 package com.modularmc.gtpm.api.cover.filter;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -16,15 +15,11 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Applies a configured item filter to stacks and their available counts. */
-@TransVariants(keyPrefix = "gtpm.item_filter",
-               value = {
-                       @Variant(id = "empty_item",
-                                source = "Empty (No Item)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空（无物品）")),
-                       @Variant(id = "footer",
-                                source = "§eClick with item to override",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e手持物品右键覆盖设置")),
-               })
+@TransPrefix(valuePrefix = "gtpm.item_filter")
+@VariantEnUS(id = "empty_item", value = "Empty (No Item)")
+@VariantZhCN(id = "empty_item", value = "空（无物品）")
+@VariantEnUS(id = "footer", value = "§eClick with item to override")
+@VariantZhCN(id = "footer", value = "§e手持物品右键覆盖设置")
 public interface ItemFilter extends Filter<ItemStack, ItemFilter> {
 
     Map<ItemLike, Function<ItemStack, ItemFilter>> FILTERS = new HashMap<>();

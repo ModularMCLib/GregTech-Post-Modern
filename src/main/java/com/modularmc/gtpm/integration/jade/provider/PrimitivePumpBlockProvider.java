@@ -4,9 +4,9 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.common.machine.multiblock.primitive.PrimitivePumpMachine;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.nbt.LongTag;
 import net.minecraft.network.chat.Component;
@@ -17,9 +17,9 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-@Trans(key = "gtpm.top.primitive_pump_production",
-       source = "Production: %s mB/s",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "产出：%s mB/s"))
+@TransKey("gtpm.top.primitive_pump_production")
+@EnUS("Production: %s mB/s")
+@ZhCN("产出：%s mB/s")
 public class PrimitivePumpBlockProvider extends MachineInfoProvider<PrimitivePumpMachine, LongTag> {
 
     public PrimitivePumpBlockProvider() {

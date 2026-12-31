@@ -18,11 +18,12 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -41,29 +42,21 @@ import java.util.List;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@Trans(key = "cover.ender_fluid_link.title",
-       source = "Ender Fluid Link",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "末影流体连接"))
+@TransKey("cover.ender_fluid_link.title")
+@EnUS("Ender Fluid Link")
+@ZhCN("末影流体连接")
 @ParametersAreNonnullByDefault
-@TransVariants(keyPrefix = "cover.ender_fluid_link",
-               value = {
-                       @Variant(id = "incomplete_hex.0",
-                                source = "Inputted color is incomplete!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输入的颜色不正确！")),
-                       @Variant(id = "incomplete_hex.1",
-                                source = "It will be applied once complete (all 8 hex digits)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "输入正确的八位十六进制颜色码方可应用")),
-                       @Variant(id = "incomplete_hex.2",
-                                source = "Closing the gui will lose edits!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "此时关闭界面将导致丢失编辑内容！")),
-                       @Variant(id = "iomode.disabled",
-                                source = "I/O Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已禁用I/O")),
-                       @Variant(id = "iomode.enabled",
-                                source = "I/O Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已启用I/O")),
-               })
+@TransPrefix(valuePrefix = "cover.ender_fluid_link")
+@VariantEnUS(id = "incomplete_hex.0", value = "Inputted color is incomplete!")
+@VariantZhCN(id = "incomplete_hex.0", value = "输入的颜色不正确！")
+@VariantEnUS(id = "incomplete_hex.1", value = "It will be applied once complete (all 8 hex digits)")
+@VariantZhCN(id = "incomplete_hex.1", value = "输入正确的八位十六进制颜色码方可应用")
+@VariantEnUS(id = "incomplete_hex.2", value = "Closing the gui will lose edits!")
+@VariantZhCN(id = "incomplete_hex.2", value = "此时关闭界面将导致丢失编辑内容！")
+@VariantEnUS(id = "iomode.disabled", value = "I/O Disabled")
+@VariantZhCN(id = "iomode.disabled", value = "已禁用I/O")
+@VariantEnUS(id = "iomode.enabled", value = "I/O Enabled")
+@VariantZhCN(id = "iomode.enabled", value = "已启用I/O")
 public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
 
     public static final int TRANSFER_RATE = 8000; // mB/t

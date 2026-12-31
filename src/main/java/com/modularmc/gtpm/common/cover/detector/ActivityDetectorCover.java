@@ -4,22 +4,17 @@ import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.Direction;
 
-@TransVariants(keyPrefix = "gtpm.cover.activity_detector",
-               value = {
-                       @Variant(id = "message_activity_inverted",
-                                source = "Monitoring Inverted Activity Status",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "正在以反相模式监控活动状态")),
-                       @Variant(id = "message_activity_normal",
-                                source = "Monitoring Normal Activity Status",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "正在以普通模式监控活动状态")),
-               })
+@TransPrefix(valuePrefix = "gtpm.cover.activity_detector")
+@VariantEnUS(id = "message_activity_inverted", value = "Monitoring Inverted Activity Status")
+@VariantZhCN(id = "message_activity_inverted", value = "正在以反相模式监控活动状态")
+@VariantEnUS(id = "message_activity_normal", value = "Monitoring Normal Activity Status")
+@VariantZhCN(id = "message_activity_normal", value = "正在以普通模式监控活动状态")
 public class ActivityDetectorCover extends DetectorCover {
 
     public ActivityDetectorCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {

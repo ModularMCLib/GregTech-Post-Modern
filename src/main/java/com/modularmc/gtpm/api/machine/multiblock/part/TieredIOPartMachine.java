@@ -9,26 +9,23 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import lombok.Getter;
 
-@Trans(key = "gtpm.multiblock.page_switcher.io.export",
-       source = "§4Outputs",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4输出"))
-@TransVariants(keyPrefix = "gtpm.multiblock.page_switcher.io",
-               value = {
-                       @Variant(id = "both",
-                                source = "§5Combined Inputs + Outputs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§5兼顾输入/输出")),
-                       @Variant(id = "import",
-                                source = "§2Inputs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§2输入")),
-               })
+@TransKey("gtpm.multiblock.page_switcher.io.export")
+@EnUS("§4Outputs")
+@ZhCN("§4输出")
+@TransPrefix(valuePrefix = "gtpm.multiblock.page_switcher.io")
+@VariantEnUS(id = "both", value = "§5Combined Inputs + Outputs")
+@VariantZhCN(id = "both", value = "§5兼顾输入/输出")
+@VariantEnUS(id = "import", value = "§2Inputs")
+@VariantZhCN(id = "import", value = "§2输入")
 public class TieredIOPartMachine extends MultiblockPartMachine implements ITieredMachine, IControllable {
 
     protected final IO io;

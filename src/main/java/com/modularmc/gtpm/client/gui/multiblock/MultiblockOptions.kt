@@ -18,12 +18,11 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternSizeCon
 import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.distanceSum
 import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.oppositeDistance
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
@@ -46,22 +45,27 @@ import kotlin.math.max
 /** A scrollable column. Full-width actions follow the viewport as the scrollbar appears and disappears. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
 class MultiblockOptions : GTScrollerViewElement() {
-	@field:Variant("variant", "Variant", [Translation(MinecraftLocale.ZH_CN, "样式")])
-	@field:Variant("variant_index", "Variant %s / %s", [Translation(MinecraftLocale.ZH_CN, "样式 %s / %s")])
+	@field:VariantEnUS("variant", "Variant")
+	@field:VariantZhCN("variant", "样式")
+	@field:VariantEnUS("variant_index", "Variant %s / %s")
+	@field:VariantZhCN("variant_index", "样式 %s / %s")
 	private val controls = ObjectArrayList<UIElement>()
 
-	@field:TransVariants(
-		keyPrefix = "measure",
-		value = [
-			Variant("left", "Left radius", [Translation(MinecraftLocale.ZH_CN, "左侧距离")]),
-			Variant("right", "Right radius", [Translation(MinecraftLocale.ZH_CN, "右侧距离")]),
-			Variant("front", "Front radius", [Translation(MinecraftLocale.ZH_CN, "前侧距离")]),
-			Variant("back", "Back radius", [Translation(MinecraftLocale.ZH_CN, "后侧距离")]),
-			Variant("up", "Ceiling height", [Translation(MinecraftLocale.ZH_CN, "上方距离")]),
-			Variant("down", "Floor depth", [Translation(MinecraftLocale.ZH_CN, "下方距离")]),
-			Variant("linked", "Adjusts %1\$s only when the difference exceeds %2\$s.", [Translation(MinecraftLocale.ZH_CN, "相差超过 %2\$s 格时，自动调整%1\$s。")]),
-		],
-	)
+	@field:TransPrefix(valuePrefix = "measure")
+	@field:VariantEnUS("left", "Left radius")
+	@field:VariantZhCN("left", "左侧距离")
+	@field:VariantEnUS("right", "Right radius")
+	@field:VariantZhCN("right", "右侧距离")
+	@field:VariantEnUS("front", "Front radius")
+	@field:VariantZhCN("front", "前侧距离")
+	@field:VariantEnUS("back", "Back radius")
+	@field:VariantZhCN("back", "后侧距离")
+	@field:VariantEnUS("up", "Ceiling height")
+	@field:VariantZhCN("up", "上方距离")
+	@field:VariantEnUS("down", "Floor depth")
+	@field:VariantZhCN("down", "下方距离")
+	@field:VariantEnUS("linked", "Adjusts %1\$s only when the difference exceeds %2\$s.")
+	@field:VariantZhCN("linked", "相差超过 %2\$s 格时，自动调整%1\$s。")
 	private val inputs = ObjectArrayList<GTIntInputElement>()
 	private var width = 0
 	private var y = 0
@@ -218,19 +222,20 @@ class MultiblockOptions : GTScrollerViewElement() {
 	}
 
 	@TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
-	@Variant("dimension", "%s: %s", [Translation(MinecraftLocale.ZH_CN, "%s：%s")])
-	@Variant("repeat_axis", "Repeat along %s", [Translation(MinecraftLocale.ZH_CN, "重复方向：%s")])
+	@VariantEnUS("dimension", "%s: %s")
+	@VariantZhCN("dimension", "%s：%s")
+	@VariantEnUS("repeat_axis", "Repeat along %s")
+	@VariantZhCN("repeat_axis", "重复方向：%s")
 	@JvmRecord
 	data class Dimension(
 		val index: Int,
-		@field:TransVariants(
-			keyPrefix = "axis",
-			value = [
-				Variant("depth", "Depth", [Translation(MinecraftLocale.ZH_CN, "深度")]),
-				Variant("height", "Height", [Translation(MinecraftLocale.ZH_CN, "高度")]),
-				Variant("width", "Width", [Translation(MinecraftLocale.ZH_CN, "宽度")]),
-			],
-		)
+		@field:TransPrefix(valuePrefix = "axis")
+		@field:VariantEnUS("depth", "Depth")
+		@field:VariantZhCN("depth", "深度")
+		@field:VariantEnUS("height", "Height")
+		@field:VariantZhCN("height", "高度")
+		@field:VariantEnUS("width", "Width")
+		@field:VariantZhCN("width", "宽度")
 		val axis: PatternAxis,
 	)
 
@@ -347,13 +352,16 @@ class MultiblockOptions : GTScrollerViewElement() {
 	}
 
 	companion object {
-		@field:Trans(source = "No hatches", translations = [Translation(MinecraftLocale.ZH_CN, "无舱室")])
+		@field:EnUS("No hatches")
+		@field:ZhCN("无舱室")
 		private const val CASINGS = "casings"
 
-		@field:Trans(source = "Skips hatches. Install required hatches by hand or turn this off before building.", translations = [Translation(MinecraftLocale.ZH_CN, "跳过舱室。请手动补齐所需舱室，或关闭此选项再搭建。")])
+		@field:EnUS("Skips hatches. Install required hatches by hand or turn this off before building.")
+		@field:ZhCN("跳过舱室。请手动补齐所需舱室，或关闭此选项再搭建。")
 		private const val CASINGS_HINT = "casings_hint"
 
-		@field:Trans(source = "Range: %s–%s", translations = [Translation(MinecraftLocale.ZH_CN, "范围：%s–%s")])
+		@field:EnUS("Range: %s–%s")
+		@field:ZhCN("范围：%s–%s")
 		private const val REPEAT_RANGE = "repeat_range"
 
 		private const val SCROLL = 4

@@ -8,10 +8,9 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.core.mixins.MapColorAccessor;
 
 import com.modularmc.mmclutils.utils.ColorUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -61,59 +60,39 @@ import java.util.function.Function;
 import static com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey.HAZARD;
 import static com.modularmc.gtpm.utils.FormattingUtil.DECIMAL_FORMAT_SIC_2F;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "hazard_trigger.description",
-                                source = "Caused by:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "由此导致：")),
-                       @Variant(id = "jade.days",
-                                source = "%s days",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s天")),
-                       @Variant(id = "jade.hours",
-                                source = "%s hours",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s小时")),
-                       @Variant(id = "jade.minutes",
-                                source = "%s minutes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s分钟")),
-                       @Variant(id = "jade.seconds",
-                                source = "%s seconds",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s秒")),
-                       @Variant(id = "jade.years",
-                                source = "%s years",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s年")),
-                       @Variant(id = "medical_condition.description",
-                                source = "§l§cHAZARDOUS §7Hold Shift to show details",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§c§l危险物质 §7按住Shift以显示详情")),
-                       @Variant(id = "medical_condition.description_shift",
-                                source = "§l§cHAZARDOUS:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c§l危险物质：")),
-                       @Variant(id = "tooltip.potion.each",
-                                source = "%s %s §7for§r %s §7ticks with a§r %s%% §7chance of happening§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§r%4$s%%§7概率获得§r%1$s %2$s§7（§r%3$s§7tick）")),
-                       @Variant(id = "tooltip.potion.header",
-                                source = "§6Contains effects:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6包含效果：")),
-                       @Variant(id = "top.maintenance.crowbar",
-                                source = "That doesn't belong there",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "这东西不属于这儿")),
-                       @Variant(id = "top.maintenance.hard_hammer",
-                                source = "Plating is dented",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "外壳有些凹痕")),
-                       @Variant(id = "top.maintenance.screwdriver",
-                                source = "Screws are loose",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "螺丝没拧紧")),
-                       @Variant(id = "top.maintenance.soft_mallet",
-                                source = "Something is stuck",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "有什么东西卡住了")),
-                       @Variant(id = "top.maintenance.wire_cutter",
-                                source = "Wires burned out",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "有几根线烧焦了")),
-                       @Variant(id = "top.maintenance.wrench",
-                                source = "Pipe is loose",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "管道松动了")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "hazard_trigger.description", value = "Caused by:")
+@VariantZhCN(id = "hazard_trigger.description", value = "由此导致：")
+@VariantEnUS(id = "jade.days", value = "%s days")
+@VariantZhCN(id = "jade.days", value = "%s天")
+@VariantEnUS(id = "jade.hours", value = "%s hours")
+@VariantZhCN(id = "jade.hours", value = "%s小时")
+@VariantEnUS(id = "jade.minutes", value = "%s minutes")
+@VariantZhCN(id = "jade.minutes", value = "%s分钟")
+@VariantEnUS(id = "jade.seconds", value = "%s seconds")
+@VariantZhCN(id = "jade.seconds", value = "%s秒")
+@VariantEnUS(id = "jade.years", value = "%s years")
+@VariantZhCN(id = "jade.years", value = "%s年")
+@VariantEnUS(id = "medical_condition.description", value = "§l§cHAZARDOUS §7Hold Shift to show details")
+@VariantZhCN(id = "medical_condition.description", value = "§c§l危险物质 §7按住Shift以显示详情")
+@VariantEnUS(id = "medical_condition.description_shift", value = "§l§cHAZARDOUS:")
+@VariantZhCN(id = "medical_condition.description_shift", value = "§c§l危险物质：")
+@VariantEnUS(id = "tooltip.potion.each", value = "%s %s §7for§r %s §7ticks with a§r %s%% §7chance of happening§r")
+@VariantZhCN(id = "tooltip.potion.each", value = "§r%4$s%%§7概率获得§r%1$s %2$s§7（§r%3$s§7tick）")
+@VariantEnUS(id = "tooltip.potion.header", value = "§6Contains effects:")
+@VariantZhCN(id = "tooltip.potion.header", value = "§6包含效果：")
+@VariantEnUS(id = "top.maintenance.crowbar", value = "That doesn't belong there")
+@VariantZhCN(id = "top.maintenance.crowbar", value = "这东西不属于这儿")
+@VariantEnUS(id = "top.maintenance.hard_hammer", value = "Plating is dented")
+@VariantZhCN(id = "top.maintenance.hard_hammer", value = "外壳有些凹痕")
+@VariantEnUS(id = "top.maintenance.screwdriver", value = "Screws are loose")
+@VariantZhCN(id = "top.maintenance.screwdriver", value = "螺丝没拧紧")
+@VariantEnUS(id = "top.maintenance.soft_mallet", value = "Something is stuck")
+@VariantZhCN(id = "top.maintenance.soft_mallet", value = "有什么东西卡住了")
+@VariantEnUS(id = "top.maintenance.wire_cutter", value = "Wires burned out")
+@VariantZhCN(id = "top.maintenance.wire_cutter", value = "有几根线烧焦了")
+@VariantEnUS(id = "top.maintenance.wrench", value = "Pipe is loose")
+@VariantZhCN(id = "top.maintenance.wrench", value = "管道松动了")
 public class GTUtil {
 
     public static final Direction[] DIRECTIONS = Direction.values();
