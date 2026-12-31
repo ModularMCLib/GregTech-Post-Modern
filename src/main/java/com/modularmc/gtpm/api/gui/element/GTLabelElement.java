@@ -33,7 +33,9 @@ public class GTLabelElement extends Label {
     /** Both machine palettes use a dark display behind these labels. */
     public static final int DISPLAY_TEXT_COLOR = 0xFFE4EFF1;
 
-    public GTLabelElement() {}
+    public GTLabelElement() {
+        this(Component.empty());
+    }
 
     public GTLabelElement(Component text) {
         setText(text);
@@ -44,17 +46,17 @@ public class GTLabelElement extends Label {
     }
 
     public GTLabelElement(int x, int y, int width, int height) {
-        UITemplate.setBounds(this, x, y, width, height);
+        this(x, y, width, height, Component.empty());
     }
 
     public GTLabelElement(int x, int y, int width, int height, Component text) {
-        this(x, y, width, height);
-        setText(text);
+        this(text);
+        UITemplate.setBounds(this, x, y, width, height);
     }
 
     public GTLabelElement(int x, int y, int width, int height, String text, boolean translate) {
-        this(x, y, width, height);
-        setText(text, translate);
+        this(text, translate);
+        UITemplate.setBounds(this, x, y, width, height);
     }
 
     @Override
