@@ -27,7 +27,8 @@ internal class PreparedPatternEvaluator(private val input: PreparedPatternInput,
 		input.initialScopes.forEach { scopes.computeIfAbsent(it.name) { Object2IntOpenHashMap() } }
 		if (!input.orientationValid) problem(-1, "orientation", kind = PreparedProblemKind.ORIENTATION)
 		var previousLayer = -1
-		for (index in indices ?: IntArray(input.cells.size) { it }) {
+		for (offset in 0 until (indices?.size ?: input.cells.size)) {
+			val index = indices?.get(offset) ?: offset
 			input.checkpoint()
 			if (problems.isNotEmpty()) break
 			currentCell = index
@@ -213,16 +214,21 @@ internal class PreparedPatternEvaluator(private val input: PreparedPatternInput,
 		return result.copy(facts = aliases(result, node.aliases), available = available.toBooleanArray())
 	}
 
-	private fun aliases(observation: PreparedObservation, aliases: Array<String>): Array<String> = if (!observation.matched) {
-		emptyArray()
-	} else {
-		ObjectLinkedOpenHashSet<String>(observation.facts.size + aliases.size).also { facts ->
+	private fun aliases(observation: PreparedObservation, aliases: Array<String>): Array<String> {
+		if (!observation.matched) return emptyArray()
+		if (aliases.isEmpty()) return observation.facts
+		return ObjectLinkedOpenHashSet<String>(observation.facts.size + aliases.size).also { facts ->
 			for (fact in observation.facts) facts.add(fact)
 			for (alias in aliases) facts.add(alias)
 		}.toTypedArray()
 	}
 
 	private fun merge(id: Int, children: Array<PreparedObservation>, selected: IntArray): PreparedObservation {
+		// A single selected branch already has unique facts and property keys.
+		if (selected.size == 1) {
+			val child = children[selected[0]]
+			return PreparedObservation(id, true, child.facts, child.properties, children, selected)
+		}
 		val facts = ObjectLinkedOpenHashSet<String>()
 		val values = Object2IntOpenHashMap<String>().also { it.defaultReturnValue(-1) }
 		val references = Object2ObjectLinkedOpenHashMap<String, PreparedProperty>()

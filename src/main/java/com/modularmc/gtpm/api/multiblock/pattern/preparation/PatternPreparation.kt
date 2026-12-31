@@ -13,7 +13,6 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.PatternCoordinate
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternDiagnostic
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternMatchCache
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternMatchResult
-import com.modularmc.gtpm.api.multiblock.pattern.match.PatternWork
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternConstraint
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.config.GTPMConfigHolder
@@ -67,9 +66,7 @@ class PatternPreparation private constructor(
 	}
 
 	/** Restores an evaluated selection once. Matching and position observers are never executed here. */
-	fun apply(result: PreparedPatternResult): MultiblockState = PatternWork { apply(this, result) }.finish()
-
-	internal suspend fun apply(work: PatternWork<*>, result: PreparedPatternResult): MultiblockState {
+	fun apply(result: PreparedPatternResult): MultiblockState {
 		val state = MultiblockState(target.world, target.controllerPos, target.structureName)
 		state.lastController = target.lastController
 		state.inheritReadTracking(target)
@@ -87,7 +84,6 @@ class PatternPreparation private constructor(
 
 		var lastEffectCell = -1
 		for ([cell, leaf, renderMask, slot] in result.effects) {
-			work.checkpoint()
 			val [position, block, entity] = captures[cell]
 			if (lastEffectCell != cell) {
 				state.updateCached(position, layout.predicate(cell), block!!, entity)
@@ -105,19 +101,16 @@ class PatternPreparation private constructor(
 		facts.ensureScopes(ObjectArrayList.wrap(result.scopes))
 		for ([scope, fact, count] in result.scopedCounts) facts.addScopedCount(scope, fact, count)
 		for ((val key, val reference) in result.properties) facts.set(key, compiler.value(reference))
+		state.cache.ensureCapacity(captures.size)
 		val cache = if (result.matched) PatternMatchCache(pattern, layout, center, front, up, flipped, repetitions.copyOf(), selections) else null
 		var matchedPositions = 0
-		// The terminal captures a single layout into a private, empty state, including failed positions.
-		if (work.sliced) state.cache = target.cache
 		if (result.accepted.isNotEmpty()) {
 			val ioMap = facts.getOrCreate("ioMap") { Long2ObjectOpenHashMap<IO?>(result.accepted.size) }
 			for ([index, observation, io] in result.accepted) {
-				work.checkpoint()
 				val [position, block, entity, part] = captures[index]
 				val predicate = layout.predicate(index)
 				state.updateCached(position, predicate, block!!, entity)
 				state.io = decodeIO(io)
-				if (!work.sliced) state.addPosCache(position)
 				if (!predicate.isAny()) {
 					matchedPositions++
 					if (part != null) facts.getOrCreate("parts") { ObjectOpenHashSet<IMultiPart>() }.add(part)
@@ -128,11 +121,9 @@ class PatternPreparation private constructor(
 				cache?.add(state, layout.cells[index], compiler.restore(observation))
 			}
 		}
-		// Search attempts share reads with other candidates. Keep only this layout's own frontier.
-		if (!work.sliced) {
-			for ((val dependencies) in captures) {
-				for (dependency in dependencies) state.cache.add(dependency)
-			}
+		// Each capture includes its own position, even when the predicate failed.
+		for ((val dependencies) in captures) {
+			for (dependency in dependencies) state.cache.add(dependency)
 		}
 		captures.getOrNull(result.lastCell)?.let { [position, block, entity] ->
 			val predicate = layout.predicate(result.lastCell)
@@ -204,31 +195,9 @@ class PatternPreparation private constructor(
 			changed: LongSet = LongSets.emptySet(),
 			bounds: PatternLayout = layout,
 			collection: PatternWorldCollection? = null,
-		): PatternPreparation? = PatternWork {
-			prepare(this, pattern, definition, layout, target, center, front, up, flipped, save, repetitions, selections, previous, changed, bounds, collection)
-		}.finish()
-
-		internal suspend fun prepare(
-			work: PatternWork<*>,
-			pattern: MultiBlockPattern,
-			definition: PatternDefinition,
-			layout: PatternLayout,
-			target: MultiblockState,
-			center: BlockPos,
-			front: Direction,
-			up: Direction,
-			flipped: Boolean,
-			save: Boolean,
-			repetitions: IntArray,
-			selections: Object2ObjectMap<String, String>,
-			previous: PatternPreparation? = null,
-			changed: LongSet = LongSets.emptySet(),
-			bounds: PatternLayout = layout,
-			collection: PatternWorldCollection? = null,
 		): PatternPreparation? {
 			if (layout.rejections.isNotEmpty()) return null
 			layout.packedCells.forEachPredicate { predicate ->
-				work.checkpoint()
 				if (!PreparedRuleCompiler.trusted(predicate)) return null
 			}
 			val flags = if (GTPMConfigHolder.INSTANCE.machines.enableResearch) 2 else 0
@@ -259,7 +228,9 @@ class PatternPreparation private constructor(
 			val depth = pattern.getActualRelativeOffset(0, 0, 1, front, up, flipped)
 			fun position(x: Int, y: Int, z: Int): BlockPos = BlockPos(center.x + x * width.x + y * height.x + z * depth.x, center.y + x * width.y + y * height.y + z * depth.y, center.z + x * width.z + y * height.z + z * depth.z)
 			fun cellPosition(index: Int) = position(layout.width(index), layout.height(index), layout.depth(index))
-			val positions = if (work.sliced) null else Array(layout.cells.size, ::cellPosition)
+			// A fixed layout has no other candidates to share sorted reads or dependency groups with.
+			val direct = collection == null && previous == null && bounds === layout
+			val positions = if (direct) null else Array(layout.cells.size, ::cellPosition)
 			val blocks = if (reusable != null && !hasAffectedCells) reusable.capturedBlocks else CapturedPatternBlocks(reusable?.capturedBlocks)
 			fun record(pos: BlockPos) {
 				target.recordRead(pos)
@@ -279,7 +250,6 @@ class PatternPreparation private constructor(
 			// Section locality affects capture only; the instruction array retains declared layout order.
 			// Every reused frontier is subscribed by the new attempt before it consumes the old input.
 			reusable?.capturedBlocks?.registerReads(target)
-			// A construction check visits one fixed layout. Read it in slices without sorting the entire volume.
 			val refreshed = LongOpenHashSet()
 			if (positions != null) {
 				refreshed.ensureCapacity(positions.size)
@@ -288,7 +258,7 @@ class PatternPreparation private constructor(
 				LongArrays.quickSort(orderedPositions, READ_ORDER)
 				for (packed in orderedPositions) capture(BlockPos.of(packed), true)
 			}
-			if (work.sliced) target.recordRead(target.controllerPos) else record(target.controllerPos)
+			record(target.controllerPos)
 			val scratch = MultiblockState(target.world, target.controllerPos, target.structureName)
 			scratch.lastController = target.lastController
 			scratch.inheritReadTracking(target)
@@ -300,7 +270,6 @@ class PatternPreparation private constructor(
 			val dependencies = LongOpenHashSet(2)
 			val dependencyPositions = LongOpenHashSet()
 			val captures = Array(layout.cells.size) { index ->
-				work.checkpoint()
 				if (reusable != null && !affected[index]) return@Array reusable.captures[index]
 				val pos = positions?.get(index) ?: cellPosition(index).also { capture(it) }
 				val [block, entity] = blocks[pos.asLong()]!!
@@ -313,7 +282,7 @@ class PatternPreparation private constructor(
 				val reads = dependencies.toLongArray()
 				for (dependency in reads) {
 					if (dependency == pos.asLong()) continue
-					if (work.sliced) {
+					if (direct) {
 						capture(BlockPos.of(dependency))
 					} else if (!refreshed.contains(dependency)) {
 						dependencyPositions.add(dependency)
@@ -326,7 +295,6 @@ class PatternPreparation private constructor(
 			for (packed in orderedDependencies) capture(BlockPos.of(packed), reusable != null && changed.contains(packed))
 			val compiler = if (reusable != null && !hasAffectedCells) reusable.compiler else reusable?.compiler?.extend(blocks) ?: PreparedRuleCompiler(blocks)
 			val cells = Array(captures.size) { index ->
-				work.checkpoint()
 				if (reusable != null && !affected[index]) return@Array reusable.input.cells[index]
 				(val path, val repeatPath, val depth1 = depth, val height1 = height, val width1 = width, val predicate, val token, val scopes) = layout.cells[index]
 				val [pos, block, entity, part] = captures[index]
@@ -352,8 +320,7 @@ class PatternPreparation private constructor(
 				val [path, descriptor, z, y, x] = layout.repeats[index]
 				PreparedScope("repeat:${descriptor.id}@$path", -1, z, y, x, position(x, y, z).asLong(), path)
 			}
-			// No later layout can reuse groups from a terminal's one-shot exact check.
-			val groups = if (work.sliced) null else PreparedDependencyGroups.build(cells, Array(captures.size) { captures[it].dependencies }, requirements, affected, reusable?.confirmed)
+			val groups = if (direct) null else PreparedDependencyGroups.build(cells, Array(captures.size) { captures[it].dependencies }, requirements, affected, reusable?.confirmed)
 			val orientationValid = definition.orientation.accepts(front, flipped)
 			val input = PreparedPatternInput(cells, compiler.counterDefinitions(), requirements, scopes, orientationValid, center.asLong(), groups)
 			return PatternPreparation(pattern, layout, target, center.immutable(), front, up, flipped, save, repetitions.copyOf(), selections, captures, blocks, compiler, flags, input)

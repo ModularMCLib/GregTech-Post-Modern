@@ -25,7 +25,7 @@ import it.unimi.dsi.fastutil.objects.*
 
 /** Evaluates layouts transactionally per attempt; the controller remains responsible for lifecycle changes. */
 internal class PatternRuntime(private val pattern: MultiBlockPattern, private val definition: PatternDefinition, private val previous: PatternMatchCache? = null, private val changed: LongSet = LongSets.emptySet()) {
-	private var collection = PatternWorldCollection()
+	private var collection: PatternWorldCollection? = null
 	private var measured: Object2IntMap<String> = Object2IntMaps.emptyMap()
 	var lastResult: PatternMatchResult? = null
 		private set
@@ -33,7 +33,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 		private set
 
 	fun match(state: MultiblockState, center: BlockPos, front: Direction, up: Direction, flipped: Boolean, save: Boolean, repetitions: IntArray, choices: Map<String, String>): PatternMatchResult {
-		collection = PatternWorldCollection()
+		collection = null
 		state.beginReadTracking()
 		try {
 			return PatternWork { matchExact(this, state, center, front, up, flipped, save, repetitions, choices) }.finish()
@@ -99,10 +99,10 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 			target.applyMatch(state)
 			return result
 		}
-		val preparation = PatternPreparation.prepare(work, pattern, definition, layout, state, center, front, up, flipped, save, repetitions, choices, previous?.preparation, changed, collection = if (work.sliced) null else collection)
+		val preparation = PatternPreparation.prepare(pattern, definition, layout, state, center, front, up, flipped, save, repetitions, choices, previous?.preparation, changed, collection = collection)
 		if (preparation != null) {
 			val evaluated = work.compute(preparation.input)
-			val prepared = preparation.apply(work, evaluated)
+			val prepared = preparation.apply(evaluated)
 			prepared.facts.set("pattern.measurements", measured)
 			prepared.matchResult.facts.set("pattern.measurements", measured)
 			lastResult = prepared.matchResult
@@ -274,6 +274,7 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 	}
 
 	internal suspend fun search(work: PatternWork<*>, state: MultiblockState, center: BlockPos, front: Direction, up: Direction, flipped: Boolean, save: Boolean): Boolean {
+		if (collection == null) collection = PatternWorldCollection()
 		measured = PatternMeasurements.read(pattern, state, center, front, up, flipped) ?: return false
 		val descriptors = pattern.getRepeatDescriptors()
 		val repetitions = IntArray(descriptors.size) { descriptors[it].minimum }

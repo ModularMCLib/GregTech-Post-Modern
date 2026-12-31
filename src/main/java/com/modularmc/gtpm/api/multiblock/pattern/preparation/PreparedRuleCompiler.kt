@@ -165,10 +165,14 @@ internal class PreparedRuleCompiler(private val capturedBlocks: CapturedPatternB
 					is PowerSubstationBatteryPredicate -> arrayOf("battery")
 					else -> emptyArray()
 				}
-				val properties = Object2ObjectMaps.fastIterator(observation.properties)
-				val detached = Array(observation.properties.size) {
-					val property = properties.next()
-					PreparedProperty(property.key, valueId(property.value), referenceId(property.value))
+				val detached = if (observation.properties.isEmpty()) {
+					emptyArray()
+				} else {
+					val properties = Object2ObjectMaps.fastIterator(observation.properties)
+					Array(observation.properties.size) {
+						val property = properties.next()
+						PreparedProperty(property.key, valueId(property.value), referenceId(property.value))
+					}
 				}
 				PreparedNode.Leaf(id, observation.matched, observation.facts.toTypedArray(), detached, consistency, id, aggregation)
 			}

@@ -19,9 +19,6 @@ internal class PatternWork<T>(action: suspend PatternWork<T>.() -> T) {
 	private var next: Continuation<Unit>? = null
 	private var completed: Result<T>? = null
 	private var executor: Executor? = null
-	private var deadlineNanos = 0L
-	private var checkpoints = 0
-	val sliced get() = deadlineNanos != 0L
 	private var pending: CompletableFuture<PreparedPatternResult>? = null
 	private var pendingInput: PreparedPatternInput? = null
 	private var resumeComputed: (() -> Unit)? = null
@@ -40,9 +37,8 @@ internal class PatternWork<T>(action: suspend PatternWork<T>.() -> T) {
 		)
 	}
 
-	fun advance(executor: Executor? = null, deadlineNanos: Long = 0L): Boolean {
+	fun advance(executor: Executor? = null): Boolean {
 		this.executor = executor
-		this.deadlineNanos = deadlineNanos
 		val computation = pending
 		if (computation != null) {
 			if (!computation.isDone) return false
@@ -57,18 +53,8 @@ internal class PatternWork<T>(action: suspend PatternWork<T>.() -> T) {
 		return completed != null
 	}
 
-	// Inline this check so the coroutine only saves local variables when it actually yields.
-	suspend inline fun checkpoint() {
-		if (shouldYield()) pause()
-	}
-
-	private fun shouldYield(): Boolean {
+	suspend fun checkpoint() {
 		if (cancelled) throw CancellationException("Structure check was cancelled")
-		return sliced && ++checkpoints % 32 == 0 && System.nanoTime() - deadlineNanos >= 0
-	}
-
-	private suspend fun pause() = suspendCoroutine {
-		next = it
 	}
 
 	suspend fun compute(input: PreparedPatternInput): PreparedPatternResult {

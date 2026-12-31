@@ -16,9 +16,6 @@ class PatternCheckSession internal constructor(val state: MultiblockState, priva
 
 	fun advance(executor: Executor): Boolean = work.advance(executor)
 
-	/** Yields between cells as well as during detached computation. Only used for queued construction. */
-	internal fun advanceUntil(executor: Executor, deadlineNanos: Long): Boolean = work.advance(executor, deadlineNanos)
-
 	/** Drives a new explicit check inline; it does not wait for or reuse an automatic task. */
 	fun finish(): Boolean = work.finish()
 	fun matched(): Boolean = work.result()
