@@ -9,7 +9,6 @@ import com.modularmc.gtpm.api.item.component.IItemUIFactory
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.machine.multiblock.BatchExecutor
-import com.modularmc.gtpm.api.machine.multiblock.ConstructionQueue
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.*
@@ -233,8 +232,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@SyncToClient internal var removed = 0
 
-	@SyncToClient internal var building = false
-
 	@SyncToServer internal var settingsRevision = 0
 
 	@SyncToClient internal var acceptedRevision = 0
@@ -245,7 +242,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	private var boundSources: ObjectList<MaterialRequest.Result> = ObjectList.of()
 	private var patternGeneration = 0L
 
-	@ClientFieldChangeListener(fieldName = ["structures", "included", "preview", "acceptedRevision", "status", "firstProblem", "placed", "removed", "building"])
+	@ClientFieldChangeListener(fieldName = ["structures", "included", "preview", "acceptedRevision", "status", "firstProblem", "placed", "removed"])
 	fun onTerminalChanged() {
 		refreshUI = true
 	}
@@ -282,7 +279,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	fun applySavedPlan(sender: RPCSender, revision: Int) {
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan || !player.containerMenu.stillValid(player) || ConstructionQueue.active(controller)) return
+		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan || !player.containerMenu.stillValid(player)) return
 		try {
 			val request = savedRequest(controller.definition, player) ?: return
 			executeBound(controller, player, request)
@@ -339,7 +336,6 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
 		if (player !== openedPlayer || !player.containerMenu.stillValid(player) || preview?.fingerprint?.toULong(16)?.toLong() != fingerprint) return
-		if (ConstructionQueue.active(controller)) return
 		try {
 			executeBound(controller, player, request(controller.definition), fingerprint)
 		} catch (exception: RuntimeException) {
@@ -351,26 +347,23 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	private fun executeBound(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, fingerprint: Long? = null) {
 		BatchExecutor.validateTarget(controller, player)?.let { return player.displayClientMessage(it.message, true) }
-		val revision = acceptedRevision
-		fun report(result: BatchResult) {
-			if (player.hasDisconnected()) return
-			player.displayClientMessage(result.message(), true)
-			for ((val problems) in result.structures) problems.firstOrNull()?.let { player.sendSystemMessage(it.message) }
-			if (openedPlayer !== player || openedController !== controller) return
-			building = false
-			if (revision != settingsRevision || !player.containerMenu.stillValid(player)) return
-			refresh()
-			status = result.status
-			placed = result.placed
-			removed = result.removed
-			firstProblem = result.firstError() ?: firstProblem
+		val result = if (mode == StructureOperation.DEMOLISH) {
+			controller.autoBuildBatch(player, request, checkNotNull(fingerprint))
+		} else {
+			val plan = BatchPlanner().resolveWorld(controller, player, request)
+			if (fingerprint == null) plan.firstProblem()?.let { return player.displayClientMessage(it.message, true) }
+			TerminalProjection.cancel(player)
+			BatchExecutor.execute(controller, player, request, plan, fingerprint ?: plan.fingerprint).also {
+				TerminalProjection.complete(player, controller.blockPos, plan, it)
+			}
 		}
-		if (mode == StructureOperation.DEMOLISH) return report(controller.autoBuildBatch(player, request, checkNotNull(fingerprint)))
-		val plan = BatchPlanner().resolveWorld(controller, player, request)
-		if (fingerprint == null) plan.firstProblem()?.let { return player.displayClientMessage(it.message, true) }
-		TerminalProjection.cancel(player)
-		ConstructionQueue.start(controller, player, request, plan, fingerprint, finish = ::report)
-		building = ConstructionQueue.active(controller)
+		player.displayClientMessage(result.message(), true)
+		for ((val problems) in result.structures) problems.firstOrNull()?.let { player.sendSystemMessage(it.message) }
+		refresh()
+		status = result.status
+		placed = result.placed
+		removed = result.removed
+		firstProblem = result.firstError() ?: firstProblem
 	}
 
 	private fun BatchResult.firstError() = structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
@@ -465,21 +458,18 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		val plan = planner.resolveBatch(controller, player, targetRequest, front).plan
 		plan.firstProblem()?.let { return rollback(it.message) }
-		// Never undo a controller that was configured, filled or replaced while a batch was pending.
+		// Placement hooks can change or replace the controller before the transaction returns.
 		val initialState = controller.blockState
 		val initialData = controller.saveWithoutMetadata(level.registryAccess())
-		// The source fingerprint was checked before placing the new controller. The destination now has its own plan.
-		ConstructionQueue.start(controller, player, targetRequest, plan, placementFront = front) { result ->
-			if (player.hasDisconnected() || !player.isAlive || player.level() !== level) return@start
-			if (result.status == BatchStatus.FAILED && result.placed == 0 && result.removed == 0 &&
-				BatchExecutor.validateTarget(controller, player, BatchExecutor.PLACEMENT_RANGE_SQUARED) == null && canBreak(player, controller) &&
-				controller.blockState === initialState && controller.saveWithoutMetadata(level.registryAccess()) == initialData
-			) {
-				rollback(result.firstError() ?: placementFailure())
-			} else {
-				player.displayClientMessage(result.firstError() ?: result.message(), true)
-			}
+		val result = BatchExecutor.executePlacement(controller, player, targetRequest, plan, front)
+		if (result.status == BatchStatus.FAILED && result.placed == 0 && result.removed == 0 &&
+			BatchExecutor.validateTarget(controller, player, BatchExecutor.PLACEMENT_RANGE_SQUARED) == null && canBreak(player, controller) &&
+			controller.blockState === initialState && controller.saveWithoutMetadata(level.registryAccess()) == initialData
+		) {
+			return rollback(result.firstError() ?: placementFailure())
 		}
+		TerminalProjection.complete(player, anchor, plan, result)
+		player.displayClientMessage(result.firstError() ?: result.message(), true)
 	}
 
 	internal fun initialize(definition: MultiblockMachineDefinition) {
@@ -678,16 +668,12 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (player !is ServerPlayer) return TerminalPage.create(this, definition)
 		openedController = boundController(player)
 		openedPlayer = player
-		building = openedController?.let(ConstructionQueue::active) == true
 		refresh()
 		val root = object : UIElement() {
 			private var refreshTicks = 0
 
 			override fun serverTick() {
 				super.serverTick()
-				val active = openedController?.let(ConstructionQueue::active) == true
-				if (building != active) building = active
-				if (active) return
 				if (++refreshTicks < 20) return
 				refreshTicks = 0
 				try {

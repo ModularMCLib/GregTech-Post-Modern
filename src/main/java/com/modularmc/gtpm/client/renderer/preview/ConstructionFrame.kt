@@ -35,20 +35,19 @@ internal object ConstructionFrame {
 
 	private class Ink(val band: Int, val light: Int, val shade: Int)
 
-	fun draw(pose: PoseStack, eye: Vec3, bounds: AABB, phase: ConstructionPhase, progress: Float = 0f, opacity: Float = 1f) {
+	fun draw(pose: PoseStack, eye: Vec3, bounds: AABB, phase: ConstructionPhase, opacity: Float = 1f) {
 		val alpha = (opacity * 255).roundToInt()
 		// Font treats a missing alpha byte as opaque.
 		if (alpha < 4) return
 		val ink = when (phase) {
 			BLOCKED -> red
 			CLEAR, COMPLETE -> green
-			else -> yellow
+			LOCATING -> yellow
 		}
 		val band = if (phase == CLEAR) yellow.band else ink.band
 		val tint = ink.light
 		val color = tint or (alpha shl 24)
 		val shade = ink.shade or (alpha shl 24)
-		val showProgress = phase == BUILDING || phase == COMPLETE
 		val buffers = Minecraft.getInstance().renderBuffers().bufferSource()
 		val box = bounds.inflate(0.015).move(-eye.x, -eye.y, -eye.z)
 		val center = box.center
@@ -56,7 +55,6 @@ internal object ConstructionFrame {
 		val z = box.zsize.toFloat()
 		val height = box.ysize.toFloat()
 		val size = minOf(x * 0.8f, z * 0.8f, height * 1.27f)
-		val rise = if (showProgress) size * 0.019f else 0f
 		val font = Minecraft.getInstance().font
 		val label = labels[phase.ordinal]
 		val labelWidth = font.width(label)
@@ -94,24 +92,11 @@ internal object ConstructionFrame {
 						val at = width * i / divisions - half
 						rect(matrix, quads, at - edge / 3, top, at + edge / 3, top - side * size * (if (i % 4 == 0) 0.036f else 0.02f), color)
 					}
-					chevron(matrix, quads, side * marker, rise, side * size * 0.018f, color)
-					chevron(matrix, quads, side * (marker + size * 0.032f), rise, side * size * 0.018f, tint or ((alpha * 3 / 5) shl 24))
-				}
-				if (showProgress) {
-					val reach = size * 0.303f
-					val gap = reach * (1 - progress)
-					val y = -size * 0.097f
-					val thickness = size * 0.007f
-					rect(matrix, quads, -reach, y - thickness, -gap, y + thickness, color)
-					rect(matrix, quads, gap, y - thickness, reach, y + thickness, color)
-					rect(matrix, quads, -gap, y - thickness / 2, gap, y + thickness / 2, ink.shade or ((alpha * 2 / 3) shl 24))
-					if (phase == BUILDING) {
-						chevron(matrix, quads, -gap, y, -size * 0.01f, color)
-						chevron(matrix, quads, gap, y, size * 0.01f, color)
-					}
+					chevron(matrix, quads, side * marker, 0f, side * size * 0.018f, color)
+					chevron(matrix, quads, side * (marker + size * 0.032f), 0f, side * size * 0.018f, tint or ((alpha * 3 / 5) shl 24))
 				}
 				buffers.endBatch(RenderType.debugQuads())
-				pose.translate(0f, rise, 0.002f)
+				pose.translate(0f, 0f, 0.002f)
 				pose.scale(scale, -scale, scale)
 				text(pose, buffers, font, label, labelWidth, color, shade)
 			} finally {

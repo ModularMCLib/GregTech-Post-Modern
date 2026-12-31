@@ -23,7 +23,7 @@ internal class ConstructionAudience(private val level: ServerLevel, private val 
 	private val viewers = ReferenceOpenHashSet<ServerPlayer>()
 	private val dimension = level.dimension().location()
 
-	fun show(box: AABB, phase: ConstructionPhase, progress: Float = 0f) {
+	fun show(box: AABB, phase: ConstructionPhase) {
 		val low = BlockPos.containing(box.minX, box.minY, box.minZ)
 		val high = BlockPos.containing(box.maxX - 1, box.maxY - 1, box.maxZ - 1)
 		viewers.removeIf { player ->
@@ -41,7 +41,7 @@ internal class ConstructionAudience(private val level: ServerLevel, private val 
 		for (player in level.players()) {
 			if (player === localPreview || box.distanceToSqr(player.position()) > RANGE_SQUARED) continue
 			viewers.add(player)
-			rpcToPlayer(player, SHOW, dimension, id, low, high, phase, progress)
+			rpcToPlayer(player, SHOW, dimension, id, low, high, phase)
 		}
 	}
 
@@ -58,9 +58,9 @@ private const val SHOW = "construction_frame"
 private const val HIDE = "remove_construction_frame"
 
 @RPCPacket(SHOW)
-private fun showFrame(sender: RPCSender, dimension: ResourceLocation, id: UUID, low: BlockPos, high: BlockPos, phase: ConstructionPhase, progress: Float) {
+private fun showFrame(sender: RPCSender, dimension: ResourceLocation, id: UUID, low: BlockPos, high: BlockPos, phase: ConstructionPhase) {
 	if (sender.isServer()) {
-		GTPM.runOnClient { Runnable { ConstructionOverlays.update(dimension, id, AABB.encapsulatingFullBlocks(low, high), phase, progress) } }
+		GTPM.runOnClient { Runnable { ConstructionOverlays.update(dimension, id, AABB.encapsulatingFullBlocks(low, high), phase) } }
 	}
 }
 

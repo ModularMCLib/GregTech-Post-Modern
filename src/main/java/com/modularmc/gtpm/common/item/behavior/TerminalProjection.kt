@@ -2,6 +2,10 @@ package com.modularmc.gtpm.common.item.behavior
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.machine.multiblock.BatchExecutor
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchResult
+import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchStatus
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.ConstructionBounds
 import com.modularmc.gtpm.api.multiblock.preview.ConstructionPhase
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
@@ -44,6 +48,21 @@ internal object TerminalProjection {
 		sessions[player] = Projection(player, stack, preview, fixed, selected)
 	}
 
+	fun complete(player: ServerPlayer, anchor: BlockPos, plan: BatchPlan, result: BatchResult) {
+		if (result.status != BatchStatus.SUCCESS || plan.buildPlans.isEmpty()) return
+		// A partial fill may succeed even though some cells were skipped.
+		for (merged in plan.mergedCells.values) {
+			val cell = merged.representative()
+			if (merged.conflict() || (cell.action == CellAction.SKIP && cell.observedState != cell.blockState)) return
+		}
+		val positions = plan.mergedCells.values.asSequence().filter { it.representative().action != CellAction.IGNORE_ANY }.map { it.relativePos }
+		try {
+			ConstructionAudience(player.serverLevel()).show(ConstructionBounds.of(positions).at(anchor), ConstructionPhase.COMPLETE)
+		} catch (exception: RuntimeException) {
+			GTPM.LOGGER.error("Could not announce completed structure at {}", anchor, exception)
+		}
+	}
+
 	fun cancel(player: ServerPlayer) {
 		sessions.remove(player)?.audience?.hide()
 	}
@@ -54,7 +73,7 @@ internal object TerminalProjection {
 		val player = sender.asPlayer() ?: return
 		val projection = sessions[player] ?: return
 		if (projection.fingerprint != fingerprint || !projection.valid(player)) return
-		if (phase == ConstructionPhase.BUILDING || phase == ConstructionPhase.COMPLETE) return
+		if (phase == ConstructionPhase.COMPLETE) return
 		if (projection.fixed != null && (anchor != projection.fixed || rotation != Rotation.NONE || phase != ConstructionPhase.LOCATING)) return
 		val level = projection.level
 		if (projection.lastUpdate == level.gameTime) return

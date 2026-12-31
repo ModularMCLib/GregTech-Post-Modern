@@ -217,7 +217,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun project() {
-		if (!ready || state.building) return
+		if (!ready) return
 		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
 		shareProjection()
 		updateProjection()
@@ -272,7 +272,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		}
 		if (!demolish && state.area.isEmpty()) {
 			menu.item(terminal("preset"), ::savePlan)
-			if (state.canReusePlan && !state.building) {
+			if (state.canReusePlan) {
 				menu.item(terminal("reuse")) {
 					MultiblockInWorldRenderer.removePreview(state.position)
 					state.rpcToServer("applySavedPlan", state.settingsRevision)
@@ -457,7 +457,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun execute() {
-		if (!ready || !worldBound || state.building) return
+		if (!ready || !worldBound) return
 		if (demolish && confirm == 0) {
 			confirm = 60
 		} else {
@@ -484,17 +484,13 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		}
 		run.setText(terminal(caption))
 		run.style.tooltips(terminal(hint))
-		val enabled = !state.building && ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
+		val enabled = ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
-		project.setActive(ready && !state.building && name in state.included)
+		project.setActive(ready && name in state.included)
 		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
-		val message = if (state.building) {
-			Component.translatable("gtpm.multiblock.autobuild.construction_busy")
-		} else {
-			state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
-				?: state.firstProblem?.takeIf { report?.missing == 0L }
-				?: report?.summary(demolish) ?: Component.literal("…")
-		}
+		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
+			?: state.firstProblem?.takeIf { report?.missing == 0L }
+			?: report?.summary(demolish) ?: Component.literal("…")
 		feedback.setValue(message)
 		feedback.setTextColor(if (state.firstProblem != null || (report != null && report.missing > 0)) danger() else ink())
 		feedback.style.tooltips(message, state.firstProblem ?: terminal(hint))
