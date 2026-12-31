@@ -182,6 +182,9 @@ class PackedPatternCells internal constructor(source: ObjectList<PatternLayoutCe
 
 	fun declarationPath(index: Int): String = strings[declarationPathIds[index]]
 
+	/** Visits each distinct predicate once, in first-use order, without materializing cells. */
+	internal inline fun forEachPredicate(action: (PatternPredicate) -> Unit) = predicates.forEach(action)
+
 	fun predicate(index: Int): PatternPredicate {
 		val id = when {
 			bytePredicates != null -> bytePredicates[index].toInt() and 0xff

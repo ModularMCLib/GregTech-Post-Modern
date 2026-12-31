@@ -99,10 +99,10 @@ internal class PatternRuntime(private val pattern: MultiBlockPattern, private va
 			target.applyMatch(state)
 			return result
 		}
-		val preparation = PatternPreparation.prepare(pattern, definition, layout, state, center, front, up, flipped, save, repetitions, choices, previous?.preparation, changed, collection = collection)
+		val preparation = PatternPreparation.prepare(work, pattern, definition, layout, state, center, front, up, flipped, save, repetitions, choices, previous?.preparation, changed, collection = if (work.sliced) null else collection)
 		if (preparation != null) {
 			val evaluated = work.compute(preparation.input)
-			val prepared = preparation.apply(evaluated)
+			val prepared = preparation.apply(work, evaluated)
 			prepared.facts.set("pattern.measurements", measured)
 			prepared.matchResult.facts.set("pattern.measurements", measured)
 			lastResult = prepared.matchResult
