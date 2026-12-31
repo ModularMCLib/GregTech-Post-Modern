@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -38,6 +39,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /** Render-thread geometry. Its level and positions remain unchanged until this mesh is closed. */
 @OnlyIn(Dist.CLIENT)
@@ -157,6 +160,16 @@ public final class PreviewMesh implements AutoCloseable {
     }
 
     public void render(Matrix4f modelView, Matrix4f projection, PoseStack poseStack, float partialTick) {
+        render(modelView, projection, poseStack, partialTick, modelView, Vec3.ZERO);
+    }
+
+    /**
+     * Draws the compiled mesh on the render thread. The pose and model view include the mesh translation for
+     * block entities and sorting. Chunk shaders need the same translation as a separate camera-relative offset
+     * because they compute fog distance before applying the model view.
+     */
+    public void render(Matrix4f modelView, Matrix4f projection, PoseStack poseStack, float partialTick,
+                       Matrix4f cameraView, Vec3 offset) {
         for (var type : RenderType.chunkBufferLayers()) {
             if (type == RenderType.translucent()) renderBlockEntities(poseStack, partialTick);
             var layer = layers[type.getChunkLayerId()];
@@ -172,7 +185,18 @@ public final class PreviewMesh implements AutoCloseable {
                             .uploadIndexBuffer(translucency.state.buildSortedIndexBuffer(translucency.memory, sorting));
                     translucency.memory.clear();
                 }
-                layer.buffer.drawWithShader(modelView, projection, RenderSystem.getShader());
+                var shader = Objects.requireNonNull(RenderSystem.getShader(), "Preview layer did not bind a shader");
+                var chunkOffset = shader.CHUNK_OFFSET;
+                if (chunkOffset == null || offset == Vec3.ZERO) {
+                    layer.buffer.drawWithShader(modelView, projection, shader);
+                } else {
+                    chunkOffset.set((float) offset.x, (float) offset.y, (float) offset.z);
+                    try {
+                        layer.buffer.drawWithShader(cameraView, projection, shader);
+                    } finally {
+                        chunkOffset.set(0f, 0f, 0f);
+                    }
+                }
             } finally {
                 VertexBuffer.unbind();
                 type.clearRenderState();

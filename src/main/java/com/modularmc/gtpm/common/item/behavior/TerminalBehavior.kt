@@ -31,6 +31,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalDefinitionPage
 import com.modularmc.gtpm.client.gui.multiblock.terminal.TerminalPage
 import com.modularmc.gtpm.common.team.machine.allowed
+import com.modularmc.gtpm.common.team.machine.canBreak
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
@@ -281,9 +282,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	fun applySavedPlan(sender: RPCSender, revision: Int) {
 		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan || !player.containerMenu.stillValid(player)) return
+		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan || !player.containerMenu.stillValid(player) || ConstructionQueue.active(controller)) return
 		try {
-			if (reuse(controller, player)) refresh()
+			val request = savedRequest(controller.definition, player) ?: return
+			executeBound(controller, player, request)
 		} catch (failure: RuntimeException) {
 			GTPM.LOGGER.error("Cannot apply saved terminal plan for {} at {}", definitionId, position, failure)
 			player.terminalError(OPEN_FAILED)
@@ -293,12 +295,23 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@RPCMethod
 	fun preparePlacement(sender: RPCSender, revision: Int) {
 		val player = sender.asPlayer() ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
+		if (player !== openedPlayer || !player.containerMenu.stillValid(player) || acceptedRevision != revision || mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
 		placementTiers.clear()
 		placementTiers.putAll(tierChoices)
 		placementHatches.clear()
 		placementHatches.putAll(hatches)
 		saveToStack()
+		preview?.let { TerminalProjection.prepare(player, stack, it) }
+	}
+
+	@RPCMethod
+	fun shareProjection(sender: RPCSender, revision: Int, selected: ObjectSet<String>) {
+		val player = sender.asPlayer() ?: return
+		if (player !== openedPlayer || acceptedRevision != revision || !player.containerMenu.stillValid(player)) return
+		if (selected.isEmpty()) return TerminalProjection.cancel(player)
+		if (!included.containsAll(selected)) return
+		val plan = preview ?: return
+		TerminalProjection.prepare(player, stack, plan, position, selected)
 	}
 
 	@RPCMethod
@@ -328,30 +341,36 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (player !== openedPlayer || !player.containerMenu.stillValid(player) || preview?.fingerprint?.toULong(16)?.toLong() != fingerprint) return
 		if (ConstructionQueue.active(controller)) return
 		try {
-			val request = request(controller.definition)
-			val revision = acceptedRevision
-			fun report(result: BatchResult) {
-				if (player.hasDisconnected()) return
-				player.displayClientMessage(result.message(), true)
-				for ((val problems) in result.structures) problems.firstOrNull()?.let { player.sendSystemMessage(it.message) }
-				if (openedPlayer !== player || openedController !== controller) return
-				building = false
-				if (revision != settingsRevision || !player.containerMenu.stillValid(player)) return
-				refresh()
-				status = result.status
-				placed = result.placed
-				removed = result.removed
-				firstProblem = result.firstError() ?: firstProblem
-			}
-			if (mode == StructureOperation.DEMOLISH) return report(controller.autoBuildBatch(player, request, fingerprint))
-			val plan = BatchPlanner().resolveWorld(controller, player, request)
-			ConstructionQueue.start(controller, player, request, plan, fingerprint, finish = ::report)
-			building = ConstructionQueue.active(controller)
+			executeBound(controller, player, request(controller.definition), fingerprint)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Terminal execution failed for {}", definitionId, exception)
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_failed"), true)
 			player.closeContainer()
 		}
+	}
+
+	private fun executeBound(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, fingerprint: Long? = null) {
+		BatchExecutor.validateTarget(controller, player)?.let { return player.displayClientMessage(it.message, true) }
+		val revision = acceptedRevision
+		fun report(result: BatchResult) {
+			if (player.hasDisconnected()) return
+			player.displayClientMessage(result.message(), true)
+			for ((val problems) in result.structures) problems.firstOrNull()?.let { player.sendSystemMessage(it.message) }
+			if (openedPlayer !== player || openedController !== controller) return
+			building = false
+			if (revision != settingsRevision || !player.containerMenu.stillValid(player)) return
+			refresh()
+			status = result.status
+			placed = result.placed
+			removed = result.removed
+			firstProblem = result.firstError() ?: firstProblem
+		}
+		if (mode == StructureOperation.DEMOLISH) return report(controller.autoBuildBatch(player, request, checkNotNull(fingerprint)))
+		val plan = BatchPlanner().resolveWorld(controller, player, request)
+		if (fingerprint == null) plan.firstProblem()?.let { return player.displayClientMessage(it.message, true) }
+		TerminalProjection.cancel(player)
+		ConstructionQueue.start(controller, player, request, plan, fingerprint, finish = ::report)
+		building = ConstructionQueue.active(controller)
 	}
 
 	private fun BatchResult.firstError() = structures.firstNotNullOfOrNull { it.problems.firstOrNull()?.message }
@@ -365,6 +384,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	/** Place a fresh controller at a client-selected anchor, then reuse the normal batch transaction. */
 	internal fun placeWhole(player: ServerPlayer, anchor: BlockPos, front: Direction, up: Direction, fingerprint: Long) {
+		TerminalProjection.cancel(player)
 		val hand = when {
 			player.mainHandItem === stack -> InteractionHand.MAIN_HAND
 			player.offhandItem === stack -> InteractionHand.OFF_HAND
@@ -445,10 +465,16 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		val plan = planner.resolveBatch(controller, player, targetRequest, front).plan
 		plan.firstProblem()?.let { return rollback(it.message) }
+		// Never undo a controller that was configured, filled or replaced while a batch was pending.
+		val initialState = controller.blockState
+		val initialData = controller.saveWithoutMetadata(level.registryAccess())
 		// The source fingerprint was checked before placing the new controller. The destination now has its own plan.
 		ConstructionQueue.start(controller, player, targetRequest, plan, placementFront = front) { result ->
 			if (player.hasDisconnected() || !player.isAlive || player.level() !== level) return@start
-			if (result.status == BatchStatus.FAILED && result.placed == 0 && result.removed == 0 && level.isLoaded(anchor)) {
+			if (result.status == BatchStatus.FAILED && result.placed == 0 && result.removed == 0 &&
+				BatchExecutor.validateTarget(controller, player, BatchExecutor.PLACEMENT_RANGE_SQUARED) == null && canBreak(player, controller) &&
+				controller.blockState === initialState && controller.saveWithoutMetadata(level.registryAccess()) == initialData
+			) {
 				rollback(result.firstError() ?: placementFailure())
 			} else {
 				player.displayClientMessage(result.firstError() ?: result.message(), true)
@@ -543,28 +569,17 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	private fun sources(player: ServerPlayer, useWireless: Boolean) = MaterialRequest(ObjectList.of(), stack, null).bindSources(player) { useWireless || it != WIRELESS }
 
 	/** A saved plan can only fill gaps. Re-resolve at the new orientation and check the live supply before committing. */
-	private fun reuse(controller: MultiblockControllerMachine, player: ServerPlayer): Boolean {
-		val definition = controller.definition
-		if (planOwner != definition.id || savedPlan.isEmpty()) return false
+	private fun savedRequest(definition: MultiblockMachineDefinition, player: ServerPlayer): BatchRequest? {
+		if (planOwner != definition.id || savedPlan.isEmpty()) return null
 		val names = ObjectLinkedOpenHashSet<String>()
 		for (entry in savedPlan) {
-			if (entry.mode != StructureOperation.BUILD || entry.structureName !in definition.structureOrder || !names.add(entry.structureName)) return false
+			if (entry.mode != StructureOperation.BUILD || entry.structureName !in definition.structureOrder || !names.add(entry.structureName)) return null
 			val pattern = definition.getPattern(entry.structureName)
 			val repeats = pattern.getRepeatDescriptors()
-			if (repeats.size != entry.repetitions.size || repeats.any { (val index, val minimum, val maximum) -> entry.repetitions.getInt(index) !in minimum..maximum }) return false
+			if (repeats.size != entry.repetitions.size || repeats.any { (val index, val minimum, val maximum) -> entry.repetitions.getInt(index) !in minimum..maximum }) return null
 		}
 		val scope = BuildScope(false, ObjectSet.of(), ObjectSet.of(), savedHatches)
-		val request = BatchRequest(ObjectImmutableList(savedPlan), scope, savedCasings, sources(player, savedWireless))
-		val plan = BatchPlanner().resolveWorld(controller, player, request)
-		val problem = plan.firstProblem()
-		if (problem != null) {
-			player.displayClientMessage(problem.message, true)
-			return false
-		}
-		ConstructionQueue.start(controller, player, request, plan) { result ->
-			if (!player.hasDisconnected()) player.displayClientMessage(result.firstError() ?: result.message(), true)
-		}
-		return true
+		return BatchRequest(ObjectImmutableList(savedPlan), scope, savedCasings, sources(player, savedWireless))
 	}
 
 	override fun createSyncHolder(stack: ItemStack, registries: RegistryAccess) = TerminalBehavior(stack, registries)

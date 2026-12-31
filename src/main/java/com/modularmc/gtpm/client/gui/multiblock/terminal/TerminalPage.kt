@@ -217,21 +217,26 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun project() {
-		if (!ready) return
+		if (!ready || state.building) return
 		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
+		shareProjection()
 		updateProjection()
+	}
+
+	private fun shareProjection() {
+		state.rpcToServer("shareProjection", state.settingsRevision, MultiblockInWorldRenderer.projectedStructures())
 	}
 
 	private fun placeWhole() {
 		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
 		val client = Minecraft.getInstance()
 		val controller = client.player?.let(state::boundController)
-		state.rpcToServer("preparePlacement", state.settingsRevision)
 		MultiblockInWorldRenderer.beginPlacement(
 			checkNotNull(review).plan,
 			controller?.frontFacing ?: state.placementFront,
 			controller?.upwardsFacing ?: state.placementUp,
 		)
+		state.rpcToServer("preparePlacement", state.settingsRevision)
 		client.screen?.onClose()
 		client.player?.closeContainer()
 		client.setScreen(null)
@@ -267,7 +272,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		}
 		if (!demolish && state.area.isEmpty()) {
 			menu.item(terminal("preset"), ::savePlan)
-			if (state.canReusePlan) menu.item(terminal("reuse")) { state.rpcToServer("applySavedPlan", state.settingsRevision) }
+			if (state.canReusePlan && !state.building) {
+				menu.item(terminal("reuse")) {
+					MultiblockInWorldRenderer.removePreview(state.position)
+					state.rpcToServer("applySavedPlan", state.settingsRevision)
+				}
+			}
 		}
 		menu.item(terminal("stock"), ::toggleStock)
 		if (definition.isRenderWorldPreview) menu.item(terminal("projection"), ::project)
@@ -452,6 +462,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			confirm = 60
 		} else {
 			confirm = 0
+			if (!demolish) MultiblockInWorldRenderer.removePreview(state.position)
 			state.rpcToServer("execute", checkNotNull(review).plan.fingerprint.toULong(16).toLong())
 		}
 		updateAction()
@@ -475,7 +486,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		run.style.tooltips(terminal(hint))
 		val enabled = !state.building && ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
-		project.setActive(ready && name in state.included)
+		project.setActive(ready && !state.building && name in state.included)
 		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
 		val message = if (state.building) {
 			Component.translatable("gtpm.multiblock.autobuild.construction_busy")
@@ -509,7 +520,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			confirm = 0
 			review = TerminalReview(plan, state)
 			view.setPreview(plan)
-			MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
+			if (MultiblockInWorldRenderer.hasTerminalProjection(state.position)) {
+				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
+				shareProjection()
+			}
 			state.refreshUI = true
 			if (options.editing()) {
 				updateDimensions()
