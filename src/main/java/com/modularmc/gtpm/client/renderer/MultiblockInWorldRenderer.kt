@@ -18,6 +18,7 @@ import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.api.sync_system.rpc.RPCPacketDistributor
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 import com.modularmc.gtpm.client.gui.multiblock.terminal.terminal
+import com.modularmc.gtpm.client.renderer.preview.ConstructionOverlays
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
@@ -363,11 +364,13 @@ object MultiblockInWorldRenderer {
 
 	@JvmStatic
 	fun onClientTick() {
+		ConstructionOverlays.tick()
 		if ((sourceLevel != null && sourceLevel !== Minecraft.getInstance().level) || (remainingTicks > 0 && --remainingTicks == 0)) cleanPreview()
 	}
 
 	@JvmStatic
 	fun renderInWorldPreview(poseStack: PoseStack, camera: Camera, partialTicks: Float) {
+		ConstructionOverlays.render(poseStack, camera.position, partialTicks)
 		val active = mesh ?: return
 		poseStack.pushPose()
 		try {

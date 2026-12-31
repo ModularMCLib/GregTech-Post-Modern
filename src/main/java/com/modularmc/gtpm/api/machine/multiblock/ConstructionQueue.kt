@@ -5,6 +5,9 @@ import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.problem
+import com.modularmc.gtpm.api.multiblock.preview.ConstructionBounds
+import com.modularmc.gtpm.api.multiblock.preview.ConstructionPhase
+import com.modularmc.gtpm.common.network.ConstructionAudience
 import com.modularmc.gtpm.common.team.machine.canBuild
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
@@ -49,6 +52,7 @@ internal object ConstructionQueue {
 
 		val job = Construction(controller, player, request, plan, placementFront ?: controller.frontFacing, range, finish)
 		jobs[controller] = job
+		job.show()
 	}
 
 	@JvmStatic
@@ -57,6 +61,7 @@ internal object ConstructionQueue {
 		if (jobs.isEmpty()) return
 		// Placement callbacks may enqueue a different controller.
 		for (job in jobs.values.toTypedArray()) {
+			if (job.level.server !== event.server) continue
 			val result = try {
 				job.advance() ?: continue
 			} catch (exception: RuntimeException) {
@@ -64,6 +69,7 @@ internal object ConstructionQueue {
 				job.failure(problem(job.controller.blockPos, "gtpm.multiblock.autobuild.execution_failed"))
 			}
 			jobs.remove(job.controller)
+			job.show(result)
 			try {
 				job.finish(result)
 			} catch (exception: RuntimeException) {
@@ -80,7 +86,7 @@ internal object ConstructionQueue {
 }
 
 private class Construction(val controller: MultiblockControllerMachine, private val player: ServerPlayer, private val request: BatchRequest, plan: BatchPlan, private val front: Direction, private val range: Double, val finish: (BatchResult) -> Unit) {
-	val level = player.serverLevel()
+	val level: ServerLevel = player.serverLevel()
 	private val start = level.gameTime
 	private val patternGeneration = generation()
 	private val initialFront = controller.frontFacing
@@ -88,6 +94,8 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 	private val creative = player.isCreative
 	private val order = plan.buildPlans
 	private val schedule = ConstructionSchedule(plan)
+	private val bounds = ConstructionBounds.of(plan.mergedCells.values.asSequence().filter { it.representative().action != CellAction.IGNORE_ANY }.map { it.relativePos }).at(controller.blockPos)
+	private val audience = ConstructionAudience(level)
 	private val stages = order.associateTo(Object2ObjectLinkedOpenHashMap(order.size)) { it.structureName to Stage(it) }
 
 	private class Stage(val plan: StructurePlan) {
@@ -109,12 +117,14 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 		) {
 			return failure(problem(controller.blockPos, BatchExecutor.STALE_PLAN))
 		}
-		schedule.advance(level.gameTime - start) { cell ->
+		val elapsed = level.gameTime - start
+		val previous = schedule.progress
+		schedule.advance(elapsed) { cell ->
 			val stage = stages.getValue(cell.structureName)
 			if (stage.problems.isEmpty()) stage.slice.add(cell)
 		}
 		for (stage in stages.values) {
-			if (stage.slice.isEmpty()) continue
+			if (stage.slice.isEmpty) continue
 			val result = BatchExecutor.executeStructure(controller, player, request, stage.plan, range, stage.slice)
 			stage.placed += result.placed
 			stage.removed += result.removed
@@ -123,11 +133,26 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 			schedule.record(result.placed, corrected)
 			stage.slice.clear()
 		}
-		if (!schedule.finished && stages.values.any { it.problems.isEmpty() }) return null
+		if (!schedule.finished && stages.values.any { it.problems.isEmpty() }) {
+			if (previous != schedule.progress || (elapsed > 0 && elapsed % 10L == 0L)) show()
+			return null
+		}
 		val results = stages.values.mapTo(ObjectArrayList(order.size)) { it.result() }
 		BatchExecutor.finalizeSuccessfulBuilds(controller, results, request, order, front)
 		return BatchResult.of(results)
 	}
 
 	fun failure(error: BuildProblem) = BatchResult.of(stages.values.mapTo(ObjectArrayList(order.size)) { it.result(error) })
+
+	fun show(result: BatchResult? = null) {
+		try {
+			when {
+				result == null -> audience.show(bounds, ConstructionPhase.BUILDING, minOf(schedule.progress, 0.999f))
+				result.status == BatchStatus.SUCCESS && schedule.complete -> audience.show(bounds, ConstructionPhase.COMPLETE, 1f)
+				else -> audience.hide()
+			}
+		} catch (exception: RuntimeException) {
+			GTPM.LOGGER.error("Could not synchronize construction frame at {}", controller.blockPos, exception)
+		}
+	}
 }
