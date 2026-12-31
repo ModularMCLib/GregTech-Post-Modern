@@ -589,8 +589,11 @@ public class GuiTextures {
     public static final ResourceTexture ICON_REMOVE = new ResourceTexture(
             "gtpm:textures/gui/terminal/icon/remove_hover.png");
     public static final ResourceTexture ICON_UP = new ResourceTexture("gtpm:textures/gui/terminal/icon/up_hover.png");
-    public static final ResourceTexture ICON_DOWN = new ResourceTexture(
-            "gtpm:textures/gui/terminal/icon/down_hover.png");
+    public static final ResourceTexture ICON_DOWN = BUTTON_RIGHT.copy();
+    static {
+        ICON_DOWN.rotate(90);
+    }
+
     public static final ResourceTexture ICON_RIGHT = new ResourceTexture(
             "gtpm:textures/gui/terminal/icon/right_hover.png");
     public static final ResourceTexture ICON_LEFT = new ResourceTexture(

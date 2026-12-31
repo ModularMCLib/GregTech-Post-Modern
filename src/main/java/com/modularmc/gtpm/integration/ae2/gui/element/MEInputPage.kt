@@ -146,7 +146,11 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			}) {
 				private var shownIndex = -1
 
-				override fun screenTick() {
+				init {
+					refreshTag()
+				}
+
+				private fun refreshTag() {
 					val selected = top + row
 					if (shownIndex != selected) {
 						shownIndex = selected
@@ -159,6 +163,10 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 							style.tooltips(tag, action)
 						}
 					}
+				}
+
+				override fun screenTick() {
+					refreshTag()
 					super.screenTick()
 				}
 			})
