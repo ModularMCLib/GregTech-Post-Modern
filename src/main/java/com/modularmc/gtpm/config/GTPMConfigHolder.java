@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.config;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.client.bloom.BloomType;
 
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
@@ -1125,6 +1124,10 @@ public class GTPMConfigHolder {
         @ZhCN("渲染器")
         public RendererOptions renderer = new RendererOptions();
         @Configurable
+        @EnUS("Block normal maps")
+        @ZhCN("方块法线贴图")
+        public NormalOptions normals = new NormalOptions();
+        @Configurable
         @Configurable.Comment("Config options for bloom and other post-processing effects")
         @EnUS("bloom")
         @ZhCN("泛光")
@@ -1164,73 +1167,109 @@ public class GTPMConfigHolder {
         }
 
         @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
+        public static class NormalOptions {
+
+            @Configurable
+            @Configurable.Comment("Enable GregTech and addon block normal maps and allow generation of missing Iris normals.")
+            @EnUS("Enable block normal maps")
+            @ZhCN("启用方块法线贴图")
+            public boolean enableNormals = true;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 3)
+            @Configurable.Comment("Scale terrain relief, cavity shading and highlights without a shader pack.")
+            @EnUS("Normal map strength")
+            @ZhCN("法线强度倍率")
+            public float normalStrength = 1;
+
+            @Configurable
+            @Configurable.Comment("Supply missing LabPBR normal maps to Iris. Resource pack textures always take priority.")
+            @EnUS("Generate missing normal maps for Iris")
+            @ZhCN("为 Iris 补全缺失的法线贴图")
+            public boolean provideToIris = true;
+        }
+
+        @TransPrefix(namePrefix = OPTION_KEY_PREFIX)
         public static class BloomOptions {
 
             @Configurable
-            @Configurable.Comment({ "Bloom Algorithm",
-                    "Requires reloading all chunks ",
-                    "UNITY - Unity-like Bloom (rescale)",
-                    "UNREAL - Unreal-like Bloom (gaussian blur)",
-                    "DISABLED - No bloom",
-                    "Default: UNREAL" })
-            // @Configurable.Validator(BloomEventListeners.BloomTypeUpdateCallback.class) // for Configuration 4.x
-            @EnUS("type")
-            @ZhCN("泛光算法")
-            public BloomType type = BloomType.UNREAL;
+            @Configurable.Comment("Select visible highlights, tagged emissive geometry, both, or disable bloom.")
+            @EnUS("Bloom sources")
+            @ZhCN("泛光来源")
+            public BloomSource sourceMode = BloomSource.COMBINED;
 
             @Configurable
-            @Configurable.Comment({ "Whether or not to add bloom to emissive textures", "Default: true" })
-            @EnUS("emissiveTexturesHaveBloom")
+            @Configurable.Comment({
+                    "Bloom with an active Iris shader pack. AUTO uses native bloom when both specular sampling and bloom are detected.",
+                    "NATIVE_ONLY leaves emission to the pack. OVERLAY adds only GTPM emissive geometry. DISABLED disables GTPM bloom." })
+            @EnUS("Iris bloom policy")
+            @ZhCN("Iris 光影泛光策略")
+            public IrisBloomPolicy irisBloomPolicy = IrisBloomPolicy.AUTO;
+
+            @Configurable
+            @Configurable.Comment("Scale GTPM emissive bloom on top of the shader pack's final image. Zero disables the overlay.")
+            @Configurable.DecimalRange(min = 0, max = 4)
+            @EnUS("Iris bloom overlay strength")
+            @ZhCN("Iris 泛光叠加强度")
+            public float irisOverlayStrength = 0.6f;
+
+            @Configurable
+            @Configurable.Comment("Add bloom to emissive faces unless the texture explicitly overrides it.")
+            @EnUS("Bloom on emissive textures")
             @ZhCN("自发光纹理启用泛光")
             public boolean emissiveTexturesHaveBloom = true;
 
             @Configurable
-            @Configurable.Comment({
-                    "The brightness after bloom should not exceed this value. It can be used to limit the brightness of highlights (e.g., daytime)",
-                    "This value should be greater than minBrightness.",
-                    "OUTPUT = BACKGROUND + BLOOM * strength * (base + min + (1 - BACKGROUND_BRIGHTNESS) * ({max} - min)))",
-                    "Default: 0.5" })
-            @Configurable.DecimalRange(min = 0)
-            @EnUS("maxBrightness")
-            @ZhCN("泛光最高亮度")
-            public float maxBrightness = 0.5f;
+            @EnUS("Include sky in visible highlights")
+            @ZhCN("天空参与亮部提取")
+            public boolean includeSky = false;
 
             @Configurable
-            @Configurable.Comment({
-                    "The brightness after bloom should not smaller than this value. It can be used to limit the brightness of dusky parts (e.g., night/caves)",
-                    "This value should be lower than maxBrightness.",
-                    "OUTPUT = BACKGROUND + BLOOM * strength * (base + {min} + (1 - BACKGROUND_BRIGHTNESS) * (max - {min})))",
-                    "Default: 0.2" })
-            @Configurable.DecimalRange(min = 0)
-            @EnUS("minBrightness")
-            @ZhCN("泛光最低亮度")
-            public float minBrightness = 0.2f;
+            @Configurable.DecimalRange(min = 0, max = 4)
+            @EnUS("Visible brightness threshold")
+            @ZhCN("场景亮度阈值")
+            public float visibleThreshold = 0.85f;
 
             @Configurable
-            @Configurable.Comment({ "The base brightness of the bloom.", "It is similar to strength",
-                    "This value should be lower than maxBrightness.",
-                    "OUTPUT = BACKGROUND + BLOOM * strength * ({base} + min + (1 - BACKGROUND_BRIGHTNESS) * (max - min)))",
-                    "Default: 0.1" })
-            @Configurable.DecimalRange(min = 0)
-            @EnUS("baseBrightness")
-            @ZhCN("泛光基础亮度")
-            public float baseBrightness = 0.1f;
+            @Configurable.DecimalRange(min = 0, max = 4)
+            @EnUS("Emissive brightness threshold")
+            @ZhCN("发光材质亮度阈值")
+            public float extraThreshold = 0.015f;
 
             @Configurable
-            @Configurable.Comment({ "Bloom Strength",
-                    "OUTPUT = BACKGROUND + BLOOM * {strength} * (base + min + (1 - BACKGROUND_BRIGHTNESS) * (max - min)))",
-                    "Default: 1.5" })
-            @Configurable.DecimalRange(min = 0)
-            @EnUS("strength")
+            @Configurable.DecimalRange(min = 0, max = 1)
+            @EnUS("Threshold smoothing")
+            @ZhCN("亮度阈值平滑范围")
+            public float softKnee = 0.015f;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 8)
+            @EnUS("Emissive contribution")
+            @ZhCN("发光材质贡献强度")
+            public float extraChannelStrength = 1.0f;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 8)
+            @EnUS("Bloom strength")
             @ZhCN("泛光强度")
-            public float strength = 1.5f;
+            public float strength = 0.95f;
 
             @Configurable
-            @Configurable.Comment({ "Blur Step (bloom range)", "Default: 1" })
-            @Configurable.DecimalRange(min = 0)
-            @EnUS("step")
-            @ZhCN("模糊步长")
-            public float step = 1.0f;
+            @Configurable.Range(min = 1, max = 8)
+            @EnUS("Bloom pyramid levels")
+            @ZhCN("泛光金字塔层数")
+            public int levels = 5;
+
+            @Configurable
+            @Configurable.DecimalRange(min = 0, max = 1)
+            @EnUS("Bright background attenuation")
+            @ZhCN("亮背景衰减")
+            public float lumaAdapt = 0.18f;
+
+            @Configurable
+            @EnUS("Compress bloom highlights")
+            @ZhCN("压缩泛光高亮")
+            public boolean bloomTonemap = true;
         }
 
         @TransPrefix(namePrefix = OPTION_KEY_PREFIX)

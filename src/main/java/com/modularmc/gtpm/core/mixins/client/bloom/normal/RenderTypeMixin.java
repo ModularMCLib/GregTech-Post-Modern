@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.core.mixins.client.bloom.normal;
 
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
-import com.modularmc.gtpm.core.config.GTEarlyConfig;
 
 import net.minecraft.client.renderer.RenderType;
 
@@ -18,11 +17,6 @@ public class RenderTypeMixin {
                                     target = "Lcom/google/common/collect/ImmutableList;of(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Lcom/google/common/collect/ImmutableList;",
                                     remap = false))
     private static ImmutableList<RenderType> gtceu$forceAddBloomToChunkBufferLayers(ImmutableList<RenderType> original) {
-        // don't bother checking if bloom can be loaded here; Bloom can't be used with OptiFine installed and shaders
-        // aren't loaded when this class is loaded.
-        // This mixin is also only applied if bloom safe mode is disabled.
-        if (GTEarlyConfig.OPTIFINE_PRESENT) return original;
-
         return ImmutableList.<RenderType>builder()
                 .addAll(original).add(GTRenderTypes.bloom())
                 .build();

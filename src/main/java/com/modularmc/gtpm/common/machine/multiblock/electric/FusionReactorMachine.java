@@ -22,7 +22,7 @@ import com.modularmc.gtpm.api.recipe.modifier.ModifierFunction;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI.RecipeUISize;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.client.bloom.BloomRenderTicket;
+import com.modularmc.gtpm.client.renderer.machine.FusionRingClientState;
 import com.modularmc.gtpm.common.block.FusionCasingBlock;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -36,6 +36,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -45,7 +47,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
-import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -91,20 +92,42 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     @Nullable
     protected TickableSubscription preHeatSubs;
 
-    // Used for rendering
     @Getter
     @SyncToClient
     private int color = 0xFFFFFFFF;
-    public float delta = 0;
-    public int lastColor = -1;
-    @Getter
-    @Setter
-    protected BloomRenderTicket registeredBloomTicket = BloomRenderTicket.INVALID;
+
+    @OnlyIn(Dist.CLIENT)
+    private @Nullable FusionRingClientState ringState;
+
+    @OnlyIn(Dist.CLIENT)
+    public @Nullable FusionRingClientState getRingState() {
+        return ringState;
+    }
 
     public FusionReactorMachine(BlockEntityCreationInfo info) {
         super(info);
         this.energyContainer = attachTrait(new NotifiableEnergyContainer(0, 0, 0, 0, 0));
         energyContainer.setCapabilityValidator(candidate -> candidate == null);
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void clientTick() {
+        super.clientTick();
+        if (!isFormed()) {
+            ringState = null;
+        } else if (getWorkLogic().isWorking()) {
+            if (ringState == null) ringState = new FusionRingClientState();
+            ringState.running(color);
+        } else if (ringState != null && !ringState.fadeOut()) {
+            ringState = null;
+        }
+    }
+
+    @Override
+    public void onUnload() {
+        if (isRemote()) ringState = null;
+        super.onUnload();
     }
 
     //////////////////////////////////////
@@ -150,6 +173,7 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     public void invalidateStructure(String structureName) {
         super.invalidateStructure(structureName);
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
+        if (isRemote()) ringState = null;
         this.inputEnergyContainers = null;
         heat = 0;
         energyContainer.resetBasicInfo(0, 0, 0, 0, 0);

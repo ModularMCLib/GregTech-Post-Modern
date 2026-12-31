@@ -17,7 +17,7 @@ public class WorldRenderingPhaseMixin {
     private static void gtpm$mapBloomTerrainPhase(RenderType renderType,
                                                   CallbackInfoReturnable<WorldRenderingPhase> cir) {
         if (renderType == GTRenderTypes.bloom()) {
-            cir.setReturnValue(WorldRenderingPhase.TERRAIN_TRANSLUCENT);
+            cir.setReturnValue(WorldRenderingPhase.TERRAIN_CUTOUT_MIPPED);
         }
     }
 }

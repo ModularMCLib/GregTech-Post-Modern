@@ -1,25 +1,29 @@
 package com.modularmc.gtpm.core.mixins.client.bloom.normal.sodium;
 
-import com.modularmc.gtpm.client.bloom.BloomShaderManager;
 import com.modularmc.gtpm.client.util.TextureMetadataHelper;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
-import net.caffeinemc.mods.sodium.client.model.light.data.QuadLightData;
+import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildBuffers;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers.ChunkModelBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
+import net.caffeinemc.mods.sodium.client.render.frapi.mesh.MutableQuadViewImpl;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = BlockRenderer.class, remap = false)
 public class BlockRendererMixin {
@@ -28,61 +32,50 @@ public class BlockRendererMixin {
     private ChunkBuildBuffers buffers;
 
     @Unique
-    private TextureAtlasSprite gtceu$bloomSprite;
+    private ChunkVertexEncoder.Vertex[] gtpm$emission;
 
-    @Unique
-    private ModelQuadFacing gtceu$bloomFacing;
-
-    @ModifyExpressionValue(method = "bufferQuad",
-                           at = @At(value = "INVOKE",
-                                    target = "Lnet/caffeinemc/mods/sodium/client/render/frapi/mesh/MutableQuadViewImpl;sprite(Lnet/fabricmc/fabric/api/renderer/v1/model/SpriteFinder;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;"))
-    private TextureAtlasSprite gtceu$captureBloomSprite(TextureAtlasSprite sprite) {
-        this.gtceu$bloomSprite = sprite;
-        return sprite;
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void gtpm$prepareEmission(CallbackInfo ci) {
+        gtpm$emission = ChunkVertexEncoder.Vertex.uninitializedQuad();
     }
 
-    @ModifyExpressionValue(method = "bufferQuad",
+    @ModifyExpressionValue(method = "processQuad",
                            at = @At(value = "INVOKE",
-                                    target = "Lnet/caffeinemc/mods/sodium/client/render/frapi/mesh/MutableQuadViewImpl;normalFace()Lnet/caffeinemc/mods/sodium/client/model/quad/properties/ModelQuadFacing;"))
-    private ModelQuadFacing gtceu$captureBloomFacing(ModelQuadFacing facing) {
-        this.gtceu$bloomFacing = facing;
-        return facing;
+                                    target = "Lnet/fabricmc/fabric/api/renderer/v1/material/RenderMaterial;emissive()Z"))
+    private boolean gtpm$rememberModelLight(boolean emissive, @Local(argsOnly = true) MutableQuadViewImpl quad) {
+        // 在 shadeQuad 合并环境光和 bufferQuad 重排顶点前，通过 Sodium 的面接口读取模型光照。
+        var model = (ModelQuadView) (Object) quad;
+        for (int i = 0; i < 4; i++) {
+            gtpm$emission[i].light = emissive ? LightTexture.FULL_BRIGHT : model.sodium$getLight(i);
+        }
+        return emissive;
     }
 
     @WrapOperation(method = "bufferQuad",
                    at = @At(value = "INVOKE",
                             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/builder/ChunkMeshBufferBuilder;push([Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkVertexEncoder$Vertex;I)V"))
     private void gtceu$copyBloomQuad(ChunkMeshBufferBuilder instance, ChunkVertexEncoder.Vertex[] vertices, int bits,
-                                     Operation<Void> original) {
+                                     Operation<Void> original, @Local TextureAtlasSprite sprite,
+                                     @Local ModelQuadFacing facing) {
         original.call(instance, vertices, bits);
 
-        if (!BloomShaderManager.isBloomActive()) return;
-
-        TextureAtlasSprite sprite = this.gtceu$bloomSprite;
-        ModelQuadFacing facing = this.gtceu$bloomFacing;
-        if (sprite == null) {
+        var context = (AbstractBlockRenderContextAccessor) this;
+        if (sprite == null || !TextureMetadataHelper.hasBloom(sprite, context.gtpm$getState(),
+                context.gtpm$getQuadLightData().lm, gtpm$emission[0].light, gtpm$emission[1].light,
+                gtpm$emission[2].light, gtpm$emission[3].light))
             return;
-        }
-        if (facing == null) return;
-
-        QuadLightData lightData = ((AbstractBlockRenderContextAccessor) this).gtceu$getQuadLightData();
-        if (!TextureMetadataHelper.hasBloom(sprite, gtceu$getPackedLights(vertices), lightData.lm)) {
-            return;
-        }
 
         ChunkModelBuilder bloomBuilder = this.buffers.get(GTSodiumCompat.BLOOM_RENDER_PASS);
         ChunkMeshBufferBuilder vertexBuffer = bloomBuilder.getVertexBuffer(facing);
 
-        vertexBuffer.push(vertices, bits);
+        // 只修改本线程复用的发光副本。原始面的染色、光照和环境遮蔽保持不变。
+        for (int i = 0; i < 4; i++) {
+            var copy = gtpm$emission[i];
+            ChunkVertexEncoder.Vertex.copyVertexTo(vertices[i], copy);
+            copy.light = LightTexture.FULL_BRIGHT;
+            copy.ao = 1;
+        }
+        vertexBuffer.push(gtpm$emission, bits);
         bloomBuilder.addSprite(sprite);
-    }
-
-    private int[] gtceu$getPackedLights(ChunkVertexEncoder.Vertex[] vertices) {
-        return new int[] {
-                vertices[0].light,
-                vertices[1].light,
-                vertices[2].light,
-                vertices[3].light
-        };
     }
 }

@@ -1,30 +1,27 @@
 package com.modularmc.gtpm.client.particle;
 
-import com.modularmc.gtpm.client.bloom.EffectRenderContext;
-import com.modularmc.gtpm.client.bloom.IRenderSetup;
-import com.modularmc.gtpm.client.bloom.particle.GTBloomParticle;
-import com.modularmc.gtpm.client.renderer.GTRenderTypes;
+import com.modularmc.gtpm.client.renderer.lod.LodSelector;
+import com.modularmc.gtpm.client.renderer.lod.ProjectedSize;
 import com.modularmc.gtpm.client.util.RenderBufferHelper;
 import com.modularmc.gtpm.client.util.RenderUtil;
 import com.modularmc.gtpm.common.blockentity.CableBlockEntity;
 
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 
 /**
  * @author brachy84
  */
-public class GTOverheatParticle extends GTBloomParticle {
+public final class GTOverheatParticle {
 
     /**
      * <a href="http://www.vendian.org/mncharity/dir3/blackbody/">Source</a>
@@ -126,7 +123,7 @@ public class GTOverheatParticle extends GTBloomParticle {
             0xa9c5ff, // 19600 K
             0xa9c5ff, // 19800 K
             0xa8c5ff, // 20000 K
-            // color doesn't really change onwards
+            // 更高温度的颜色变化已不明显。
     };
 
     public static int getBlackBodyColor(int temperature) {
@@ -139,63 +136,41 @@ public class GTOverheatParticle extends GTBloomParticle {
         return RenderUtil.interpolateColor(color, blackBodyColors[index + 1], temperature % 200 / 200f);
     }
 
+    private static final LodSelector LOD = new LodSelector(14, 10, 5, 3, 1.5f, 1);
+    private LodSelector.@Nullable Level detail;
+    @Getter
     private final CableBlockEntity blockEntity;
+    private @Nullable VoxelShape pipeShape;
+    private @Nullable AABB bounds;
+    private float alpha;
+    private int color;
 
-    private final int meltTemp;
-    private int temperature;
-    private final boolean insulated;
-
-    private VoxelShape pipeShape;
-    private AABB pipeBounds;
-
-    private float alpha = 0.0f;
-    private int color = blackBodyColors[0];
-
-    public GTOverheatParticle(CableBlockEntity blockEntity, int meltTemp, boolean insulated) {
-        super(blockEntity.getBlockPos().getX(), blockEntity.getBlockPos().getY(), blockEntity.getBlockPos().getZ());
-        this.blockEntity = blockEntity;
-        this.meltTemp = meltTemp;
-        this.setTemperature(blockEntity.getTemperature());
-        this.insulated = insulated;
-        this.pipeShape = blockEntity.getBlockState().getVisualShape(blockEntity.getLevel(), blockEntity.getBlockPos(),
-                CollisionContext.empty());
-        this.pipeBounds = pipeShape.bounds().inflate(0.001).move(posX, posY, posZ);
+    public GTOverheatParticle(CableBlockEntity cable) {
+        blockEntity = cable;
+        updateTemperature();
+        updateShape();
     }
 
-    public void setTemperature(int temperature) {
-        this.temperature = temperature;
-        if (temperature <= blockEntity.getDefaultTemp() || temperature > meltTemp) {
-            setExpired();
-            return;
-        }
-        if (temperature < 300) {
-            alpha = 0.0f;
-        } else if (temperature < 600) {
-            alpha = 0.16f * (temperature - 300f) / 300f;
-        } else if (temperature < 1000) {
-            alpha = (temperature - 500f) / 500f;
-            alpha = 0.8f * (temperature - 500f) / 500f;
-        } else {
-            alpha = 0.8f;
-        }
+    public void updateTemperature() {
+        int temperature = blockEntity.getTemperature();
+        alpha = temperature <= 300 ? 0 : temperature < 600 ? 0.16f * (temperature - 300) / 300 :
+                Math.min(0.8f, 0.8f * (temperature - 500) / 500);
         color = getBlackBodyColor(temperature);
     }
 
-    @Override
-    public void onUpdate() {
-        // if this isn't the block entity's particle, remove both
-        if (blockEntity.isRemoved() || !blockEntity.isParticleAlive()) {
-            setExpired();
-            blockEntity.killParticle();
-            return;
-        }
-        // update pipeShape every tick so it doesn't desync if the pipe is disconnected
-        pipeShape = blockEntity.getBlockState().getVisualShape(blockEntity.getLevel(), blockEntity.getBlockPos(),
-                CollisionContext.empty());
-        pipeBounds = pipeShape.bounds().inflate(0.001).move(posX, posY, posZ);
-        if (temperature > 400 && blockEntity.getLevel().random.nextFloat() < 0.04f) {
-            spawnSmoke();
-        }
+    // 线缆连接变化不一定触发温度同步，离开视野后也要继续更新形状。
+    public void updateShape() {
+        VoxelShape shape = blockEntity.getBlockState().getVisualShape(blockEntity.getLevel(),
+                blockEntity.getBlockPos(), CollisionContext.empty());
+        if (shape == pipeShape) return;
+        pipeShape = shape;
+        bounds = shape.isEmpty() ? null : shape.bounds().inflate(0.001).move(blockEntity.getBlockPos());
+    }
+
+    public boolean emitSmoke() {
+        if (blockEntity.getTemperature() <= 400 || blockEntity.getLevel().random.nextFloat() >= 0.04f) return false;
+        spawnSmoke();
+        return true;
     }
 
     private void spawnSmoke() {
@@ -208,102 +183,34 @@ public class GTOverheatParticle extends GTBloomParticle {
         blockEntity.getLevel().addParticle(ParticleTypes.LARGE_SMOKE, xPos, yPos, zPos, 0, ySpd, 0);
     }
 
-    @Override
-    public String toString() {
-        return "GTOverheatParticle{" +
-                "blockEntity=" + blockEntity +
-                ", pipeShape=" + pipeShape +
-                ", insulated=" + insulated +
-                ", alpha=" + alpha +
-                ", color=" + color +
-                '}';
+    /** 只裁掉投影不足一个像素的远处光点。其余档位决定预算顺序，保留管道的真实轮廓。 */
+    public LodSelector.Level visibility(Frustum frustum, @Nullable ProjectedSize projection) {
+        if (alpha <= 0 || bounds == null || blockEntity.getPipeType().isCable() || !frustum.isVisible(bounds)) {
+            return LodSelector.Level.CULLED;
+        }
+        if (projection == null) return LodSelector.Level.FULL;
+        double radius = Math.max(bounds.getXsize(), Math.max(bounds.getYsize(), bounds.getZsize())) * 0.5;
+        detail = LOD.select(projection.radius((bounds.minX + bounds.maxX) * 0.5, (bounds.minY + bounds.maxY) * 0.5,
+                (bounds.minZ + bounds.maxZ) * 0.5, radius), detail);
+        return detail;
     }
 
-    @Override
-    public boolean shouldRender(EffectRenderContext context) {
-        return this.shouldRenderBloomEffect(context);
-    }
-
-    @Override
-    public boolean shouldRenderBloomEffect(EffectRenderContext context) {
-        if (this.insulated) return false;
-        return context.frustum().isVisible(pipeBounds);
-    }
-
-    @Override
-    public IRenderSetup getRenderSetup() {
-        return NO_BLOOM_SETUP;
-    }
-
-    @Override
-    protected IRenderSetup getBloomRenderSetup() {
-        return BLOOM_SETUP;
-    }
-
-    @Override
-    public void renderBloomEffect(PoseStack poseStack, BufferBuilder buffer, EffectRenderContext context) {
+    public void draw(PoseStack poseStack, VertexConsumer buffer) {
+        if (pipeShape == null) return;
         float red = ((color >> 16) & 0xFF) / 255f;
         float green = ((color >> 8) & 0xFF) / 255f;
         float blue = (color & 0xFF) / 255f;
 
+        BlockPos pos = blockEntity.getBlockPos();
         poseStack.pushPose();
-        poseStack.translate(posX, posY, posZ);
-        pipeShape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
-            RenderBufferHelper.renderColorCube(poseStack, buffer,
+        try {
+            poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
+            pipeShape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> RenderBufferHelper.renderColorCube(poseStack, buffer,
                     (float) x1 - 0.001f, (float) y1 - 0.001f, (float) z1 - 0.001f,
                     (float) x2 + 0.001f, (float) y2 + 0.001f, (float) z2 + 0.001f,
-                    red, green, blue, alpha, true);
-        });
-        poseStack.popPose();
+                    red, green, blue, alpha));
+        } finally {
+            poseStack.popPose();
+        }
     }
-
-    private static final IRenderSetup NO_BLOOM_SETUP = new IRenderSetup() {
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public void preDraw(BufferBuilder buffer) {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(
-                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-        }
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public void postDraw(BufferBuilder buffer) {
-            MeshData meshData = buffer.build();
-            if (meshData != null) {
-                BufferUploader.drawWithShader(meshData);
-            }
-            RenderSystem.disableBlend();
-            RenderSystem.defaultBlendFunc();
-        }
-    };
-
-    private static final IRenderSetup BLOOM_SETUP = new IRenderSetup() {
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public BufferBuilder createBuffer() {
-            return new BufferBuilder(
-                    new ByteBufferBuilder(GTRenderTypes.bloom().bufferSize()),
-                    VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        }
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public void preDraw(BufferBuilder buffer) {
-            RenderSystem.disableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-        }
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public void postDraw(BufferBuilder buffer) {
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
-        }
-    };
 }

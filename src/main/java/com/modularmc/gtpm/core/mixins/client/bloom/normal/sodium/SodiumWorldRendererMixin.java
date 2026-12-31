@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.core.mixins.client.bloom.normal.sodium;
 
-import com.modularmc.gtpm.client.bloom.BloomShaderManager;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
@@ -24,8 +23,6 @@ public class SodiumWorldRendererMixin {
     @Inject(method = "drawChunkLayer", at = @At("RETURN"))
     private void gtceu$drawBloomChunkLayer(RenderType renderLayer, ChunkRenderMatrices matrices, double x, double y,
                                            double z, CallbackInfo ci) {
-        if (!BloomShaderManager.isBloomActive()) return;
-
         if (renderLayer == GTRenderTypes.bloom()) {
             this.renderSectionManager.renderLayer(matrices, GTSodiumCompat.BLOOM_RENDER_PASS, x, y, z);
         }
