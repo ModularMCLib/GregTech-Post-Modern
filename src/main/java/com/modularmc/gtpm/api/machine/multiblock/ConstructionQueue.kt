@@ -38,6 +38,10 @@ internal object ConstructionQueue {
 
 	fun active(controller: MultiblockControllerMachine) = jobs.containsKey(controller)
 
+	/** Automatic formation may wait only for the named structure being assembled on this server thread. */
+	@JvmStatic
+	fun isBuilding(controller: MultiblockControllerMachine, name: String) = jobs[controller]?.isBuilding(name) == true
+
 	fun start(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long? = null, placementFront: Direction? = null, finish: (BatchResult) -> Unit) {
 		val range = if (placementFront == null) BatchExecutor.BOUND_RANGE_SQUARED else BatchExecutor.PLACEMENT_RANGE_SQUARED
 		val pos = controller.blockPos
@@ -109,6 +113,8 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 			return StructureResult(plan.structureName, plan.mode, failures.isEmpty(), placed, removed, failures)
 		}
 	}
+
+	fun isBuilding(name: String) = stages[name]?.problems?.isEmpty() == true
 
 	fun advance(): BatchResult? {
 		BatchExecutor.validateTarget(controller, player, range)?.let { return failure(it) }

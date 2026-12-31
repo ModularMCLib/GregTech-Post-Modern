@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.machine.multiblock
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.machine.MetaMachine
+import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource
@@ -766,7 +767,11 @@ internal object BatchExecutor {
 			// A shell can be complete while its controller still reports the missing hatches.
 			if (!noHatchMode || matched || state.matchResult !== check.state.matchResult) return false
 			val failures = state.matchResult?.diagnostics ?: return false
-			return failures.isNotEmpty() && failures.all { it.isOmittedHatch(plan) }
+			if (failures.isEmpty() || !failures.all { it.isOmittedHatch(plan) }) return false
+			if (ConstructionQueue.isBuilding(controller, plan.structureName)) {
+				MultiblockWorldSavedData.getOrCreate(state.world as ServerLevel).onShellBuilt(state, controller)
+			}
+			return true
 		}
 	}
 

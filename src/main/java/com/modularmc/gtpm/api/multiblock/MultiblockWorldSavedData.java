@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.multiblock;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.machine.multiblock.ConstructionQueue;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.StructureCheckStatus;
 import com.modularmc.gtpm.api.multiblock.index.ChunkStructureAccess;
@@ -167,6 +168,29 @@ public class MultiblockWorldSavedData extends SavedData {
     public void onStructureFormed(MultiblockState state, MultiblockControllerMachine controller) {
         if (state.getStructureName().equals(MultiblockControllerMachine.DEFAULT_STRUCTURE))
             controller.setStructureCheckStatus(StructureCheckStatus.IDLE);
+        clearPendingCheck(state);
+        addMapping(state);
+        searchRegions.remove(state);
+        if (!hasPendingStructureSearch(controller)) controllers.remove(controller);
+        if (!controller.getPattern(state.getStructureName()).isEventDriven())
+            schedulePatternCheck(state, state.world.getGameTime() + 200);
+    }
+
+    /**
+     * Called on the level thread after an exact terminal check published only missing hatch diagnostics.
+     * The indexed shell remains unformed and responds to subsequent edits. Only searches for the old
+     * contents are obsolete. Patterns that depend on polling retain their normal retry.
+     */
+    public void onShellBuilt(MultiblockState state, MultiblockControllerMachine controller) {
+        clearPendingCheck(state);
+        var pattern = controller.getPattern(state.getStructureName());
+        if (!pattern.isEventDriven()) {
+            searchRegions.add(state, pattern.getSearchRadius());
+            schedulePatternCheck(state, state.world.getGameTime() + 20);
+        }
+    }
+
+    private void clearPendingCheck(MultiblockState state) {
         PendingPatternCheck pending = scheduledChecks.remove(state);
         if (pending != null) {
             pendingChecks.remove(pending);
@@ -174,11 +198,6 @@ public class MultiblockWorldSavedData extends SavedData {
         }
         changedPositions.remove(state);
         retryDelays.removeInt(state);
-        addMapping(state);
-        searchRegions.remove(state);
-        if (!hasPendingStructureSearch(controller)) controllers.remove(controller);
-        if (!controller.getPattern(state.getStructureName()).isEventDriven())
-            schedulePatternCheck(state, state.world.getGameTime() + 200);
     }
 
     public void queuePatternCheck(MultiblockState state) {
@@ -289,6 +308,16 @@ public class MultiblockWorldSavedData extends SavedData {
         }
         try {
             String structureName = state.getStructureName();
+            // The terminal performs an exact check on the final slice. Keep one pending search for
+            // interruptions and partial builds, without repeatedly matching an unfinished shell.
+            if (ConstructionQueue.isBuilding(controller, structureName) &&
+                    !controller.isStructureFormed(structureName)) {
+                pending.cancel();
+                pending.fullCheck = true;
+                pending.changes.clear();
+                schedulePatternCheck(pending, level.getGameTime() + 1);
+                return;
+            }
             MultiBlockPattern pattern = controller.getPattern(structureName);
             long generation = StructurePatternRegistry.generation();
             if (pending.session != null && !pending.session.isSourceCurrent()) {
@@ -412,13 +441,7 @@ public class MultiblockWorldSavedData extends SavedData {
         controllers.remove(controller);
         for (String structureName : controller.getDefinition().getStructureNames()) {
             MultiblockState state = controller.getMultiblockState(structureName);
-            PendingPatternCheck pending = scheduledChecks.remove(state);
-            if (pending != null) {
-                pendingChecks.remove(pending);
-                pending.cancel();
-            }
-            retryDelays.removeInt(state);
-            changedPositions.remove(state);
+            clearPendingCheck(state);
             searchRegions.remove(state);
             removeMapping(state);
         }
