@@ -9,9 +9,12 @@ import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Scroller;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ScrollerView;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.network.chat.Component;
@@ -27,15 +30,29 @@ import org.jspecify.annotations.Nullable;
 public class GTScrollerViewElement extends ScrollerView {
 
     private static final ResourceBorderTexture THUMB_HOVER = new ResourceBorderTexture(Sprite.BUTTON_HOVER, 16, 5);
+    private static final IGuiTexture UP_ARROW = GuiTextures.BUTTON_LEFT.copy().rotate(90);
 
     public GTScrollerViewElement() {
+        viewPort.getStyleBag().removeCandidates(PropertyRegistry.BACKGROUND,
+                slot -> slot.origin() == StyleOrigin.DEFAULT);
         styleScrollbar(verticalScroller);
         styleScrollbar(horizontalScroller);
+        styleArrow(verticalScroller.headButton, UP_ARROW);
+        styleArrow(verticalScroller.tailButton, GuiTextures.ICON_DOWN);
+        styleArrow(horizontalScroller.headButton, GuiTextures.BUTTON_LEFT);
+        styleArrow(horizontalScroller.tailButton, GuiTextures.BUTTON_RIGHT);
     }
 
     public GTScrollerViewElement(int x, int y, int width, int height) {
         this();
         UITemplate.setBounds(this, x, y, width, height);
+    }
+
+    private static void styleArrow(Button button, IGuiTexture icon) {
+        button.getLayout().paddingAll(0);
+        button.buttonStyle(style -> style.baseTexture(icon)
+                .hoverTexture(GuiTextures.group(GuiTextures.HOVER_OVERLAY, icon))
+                .pressedTexture(GuiTextures.group(GuiTextures.BACKGROUND_INVERSE, icon)));
     }
 
     private static void styleScrollbar(Scroller scroller) {

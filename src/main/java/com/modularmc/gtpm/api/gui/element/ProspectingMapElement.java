@@ -25,6 +25,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
+import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.SearchComponent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
@@ -80,7 +81,6 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
     private final float playerDirection;
     private final int imageHeight;
     private final IGuiTexture rowSelection = new ColorBorderTexture(-1, MachineUIStyles.palette().selectionBorder());
-    private final IGuiTexture rowHover = GuiTextures.colorRect(MachineUIStyles.palette().hoverColor());
     private final GTScrollerViewElement itemList;
     private final SearchComponent<Object> searchComponent;
     @Getter
@@ -140,15 +140,12 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         sidePanel.addChild(itemList);
 
         searchComponent = new SearchComponent<>(this);
-        searchComponent.setCandidateUIProvider(this::createSearchCandidate);
+        GTStringSelectorElement.styleSearch(searchComponent, this::createSearchCandidate);
         searchComponent.searchStyle(style -> style
                 .maxItemCount(8)
-                .scrollerViewHeight(96)
+                .scrollerViewHeight(6 * 15)
                 .closeAfterSelect(true));
         UITemplate.setBounds(searchComponent, 6, 6, itemListWidth, 18);
-        UITemplate.setBackgroundTexture(searchComponent, GuiTextures.BACKGROUND_INVERSE);
-        UITemplate.setBackgroundTexture(searchComponent.dialog, GuiTextures.DISPLAY);
-        GTScrollerViewElement.styleCompactVerticalScrollbar(searchComponent.scrollerView, null);
         sidePanel.addChild(searchComponent);
 
         addNewItem(ProspectingTexture.SELECTED_ALL, Component.literal("all resources"), IGuiTexture.EMPTY, -1, null);
@@ -269,7 +266,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         button.noText();
         button.buttonStyle(style -> {
             style.baseTexture(rowBaseTexture(uniqueID));
-            style.hoverTexture(rowHover);
+            style.hoverTexture(GuiTextures.HOVER_OVERLAY);
             style.pressedTexture(rowSelection);
         });
         button.setOnClick(event -> selectUniqueId(uniqueID));
@@ -321,7 +318,7 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
 
     private UIElement createSearchCandidate(@Nullable Object item) {
         if (item == null) {
-            return new GTLabelElement(Component.translatable("text_field.empty"));
+            return new GTLabelElement(Component.translatable("text_field.empty")).usePaletteTextColor();
         }
         UIElement row = new UIElement();
         row.layout(layout -> {
@@ -334,8 +331,9 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         iconElement.style(style -> style.backgroundTexture(mode.getItemIcon(item)));
         row.addChild(iconElement);
 
-        GTLabelElement label = new GTLabelElement(15, 0, 100, 15, mode.getDescription(item));
-        label.layout(layout -> layout.widthPercent(100));
+        GTLabelElement label = new GTLabelElement(15, 0, 0, 15, mode.getDescription(item));
+        label.getLayout().widthAuto().right(0);
+        label.usePaletteTextColor().setTextWrap(TextWrap.HIDE);
         label.setTextAlignHorizontal(Horizontal.LEFT);
         label.setTextAlignVertical(Vertical.CENTER);
         label.setTextShadow(false);
