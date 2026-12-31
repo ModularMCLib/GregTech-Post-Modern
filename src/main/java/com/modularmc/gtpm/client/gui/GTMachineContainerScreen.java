@@ -27,6 +27,15 @@ public final class GTMachineContainerScreen extends ModularUIContainerScreen {
     }
 
     @Override
+    public void init() {
+        var ui = machineMenu.getModularUI();
+        if (ui.ui.rootElement instanceof FancyMachineUIWidget shell && shell.fitPageToScreen(height)) {
+            ui.init(width, height);
+        }
+        super.init();
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (machineMenu.getModularUI().ui.rootElement instanceof FancyMachineUIWidget shell &&

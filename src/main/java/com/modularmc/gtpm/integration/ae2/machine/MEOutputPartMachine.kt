@@ -20,6 +20,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement
 import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement.Companion.INSET
 import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement.Companion.ROW_WIDTH
+import com.modularmc.gtpm.integration.ae2.gui.element.fitSlotRows
 import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine
 import com.modularmc.gtpm.integration.ae2.utils.KeyStorage
 
@@ -148,6 +149,8 @@ abstract class MEOutputPartMachine protected constructor(info: BlockEntityCreati
 	override fun getPageWidth(): Int = PAGE_WIDTH
 
 	override fun getPageHeight(): Int = MEOutputQueueElement.PAGE_HEIGHT
+
+	override fun getPageHeight(availableHeight: Int): Int = fitSlotRows(getPageHeight(), availableHeight)
 
 	companion object {
 		private const val PAGE_WIDTH = ROW_WIDTH + 2 * INSET

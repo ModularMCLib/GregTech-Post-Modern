@@ -45,6 +45,8 @@ public class FancyMachineUIWidget extends UIElement {
     private static final int PLAYER_INVENTORY_FRAME_HEIGHT = 86;
     private static final int PLAYER_INVENTORY_TOP_INSET = 5;
     private static final int DEFAULT_BORDER = 4;
+    // A centered screen needs clearance for both the title above and the recipe viewer search below.
+    private static final int SCREEN_MARGIN = 22;
 
     private final IFancyUIProvider mainPage;
     /**
@@ -340,8 +342,45 @@ public class FancyMachineUIWidget extends UIElement {
                 allPages.size() > 1 && currentPage != pageSwitcher);
 
         UIElement page = getOrCreatePage(fancyUI);
-        int pageWidth = fancyUI.getPageWidth();
-        int pageHeight = fancyUI.getPageHeight();
+        page.setVisible(true);
+        page.setActive(true);
+        configuratorPanel = getOrCreateConfiguratorPanel(fancyUI);
+        configuratorPanel.setVisible(true);
+        configuratorPanel.setActive(true);
+        cornerPanel = cornerPanels.get(fancyUI);
+        if (cornerPanel != null) {
+            cornerPanel.setVisible(true);
+            cornerPanel.setActive(true);
+        }
+        layoutPage(page, fancyUI.getPageWidth(), fancyUI.getPageHeight(), showInventory);
+        fancyUI.attachTooltips(tooltipsPanel);
+
+        if (openingPlayer.level().isClientSide) {
+            ModularUI modularUI = getModularUI();
+            if (modularUI != null && modularUI.getScreen() instanceof ModularUIContainerScreen screen) {
+                modularUI.init(screen.width, screen.height);
+                screen.init();
+            }
+        }
+    }
+
+    /**
+     * Fits the visible page on the client before the container screen reads its size.
+     * Returns true when the UI needs to recalculate layout. Slots and open editors stay attached.
+     */
+    public boolean fitPageToScreen(int screenHeight) {
+        var page = pageCache.get(currentPage);
+        // Navigation lays out the home page before constructing or showing the selected side page.
+        if (page == null || !page.isVisible()) return false;
+        boolean inventory = playerInventory != null && playerInventory.isVisible();
+        int available = screenHeight - 2 * (SCREEN_MARGIN + border) - (inventory ? PLAYER_INVENTORY_FRAME_HEIGHT : 0);
+        int height = currentPage.getPageHeight(Math.max(MIN_PAGE_HEIGHT - border * 2, available));
+        if (height == UITemplate.getBounds(page).height()) return false;
+        layoutPage(page, currentPage.getPageWidth(), height, inventory);
+        return true;
+    }
+
+    private void layoutPage(UIElement page, int pageWidth, int pageHeight, boolean showInventory) {
         int contentWidth = Math.max(MIN_PAGE_WIDTH, pageWidth + border * 2);
         int contentHeight = Math.max(MIN_PAGE_HEIGHT, pageHeight + border * 2);
         int rootHeight = contentHeight + (showInventory && playerInventory != null ? PLAYER_INVENTORY_FRAME_HEIGHT : 0);
@@ -355,29 +394,12 @@ public class FancyMachineUIWidget extends UIElement {
 
         setupInventoryPosition(showInventory, contentWidth, contentHeight);
 
-        page.setVisible(true);
-        page.setActive(true);
         UITemplate.setBounds(page, (contentWidth - pageWidth) / 2, (contentHeight - pageHeight) / 2,
                 pageWidth, pageHeight);
 
-        configuratorPanel = getOrCreateConfiguratorPanel(fancyUI);
-        configuratorPanel.setVisible(true);
-        configuratorPanel.setActive(true);
         configuratorPanel.moveTo(-26, rootHeight - configuratorPanel.getPanelContentHeight() - border);
-        fancyUI.attachTooltips(tooltipsPanel);
-        cornerPanel = cornerPanels.get(fancyUI);
         if (cornerPanel != null) {
             cornerPanel.anchorBottomRight(contentWidth, rootHeight, border);
-            cornerPanel.setVisible(true);
-            cornerPanel.setActive(true);
-        }
-
-        if (openingPlayer.level().isClientSide) {
-            ModularUI modularUI = getModularUI();
-            if (modularUI != null && modularUI.getScreen() instanceof ModularUIContainerScreen screen) {
-                modularUI.init(screen.width, screen.height);
-                screen.init();
-            }
         }
     }
 

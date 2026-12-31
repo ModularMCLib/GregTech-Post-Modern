@@ -41,6 +41,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 
 	init {
 		UITemplate.setBounds(this, INSET, TOP, ROW_WIDTH, QUEUE_HEIGHT)
+		fitSlotViewport(INSET)
 		GTScrollerViewElement.scrollByRow(this, ROW_HEIGHT)
 		scrollerStyle { it.adaptiveWidth(false).adaptiveHeight(false) }
 		virtualScrollerViewStyle {
@@ -63,8 +64,9 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		super.drawBackgroundAdditional(context)
 		val x = viewPort.getContentX()
 		val y = viewPort.getContentY()
-		context.drawTexture(GuiTextures.SLOT_GRID, x, y, ROW_HEIGHT.toFloat(), QUEUE_HEIGHT.toFloat())
-		for (row in 0..<VISIBLE_ROWS) {
+		val height = viewPort.getContentHeight()
+		context.drawTexture(GuiTextures.SLOT_GRID, x, y, ROW_HEIGHT.toFloat(), height)
+		for (row in 0..<height.roundToInt() / ROW_HEIGHT) {
 			context.drawTexture(GuiTextures.SLOT_DARK, x + ROW_HEIGHT, y + row * ROW_HEIGHT, AMOUNT_WIDTH.toFloat(), ROW_HEIGHT.toFloat())
 		}
 	}
@@ -122,7 +124,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 	companion object {
 		const val INSET = 4
 		private const val TOP = INSET + 20
-		private const val ROW_HEIGHT = 18
+		private const val ROW_HEIGHT = SLOT_SIZE
 		private const val VISIBLE_ROWS = 6
 		private const val QUEUE_HEIGHT = ROW_HEIGHT * VISIBLE_ROWS
 		const val ROW_WIDTH = 9 * ROW_HEIGHT

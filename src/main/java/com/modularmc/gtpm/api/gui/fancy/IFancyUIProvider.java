@@ -54,6 +54,17 @@ public interface IFancyUIProvider {
     }
 
     /**
+     * Sizes the visible page on client open and resize. Fixed layouts keep their declared height.
+     * Scrollable pages may return a smaller height without changing the menu's slots or their order.
+     *
+     * @param availableHeight usable pixels after reserving the frame, inventory and screen margins
+     * @return the requested page height, without modifying the page or machine
+     */
+    default int getPageHeight(int availableHeight) {
+        return getPageHeight();
+    }
+
+    /**
      * Registers local side tabs for this page's home page.
      */
     default void attachSideTabs(TabsWidget tabs) {}

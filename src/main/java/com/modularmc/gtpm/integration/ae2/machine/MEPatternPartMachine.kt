@@ -12,10 +12,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement
 import com.modularmc.gtpm.integration.ae2.gui.element.MEPatternBufferPageElement.Companion.height
+import com.modularmc.gtpm.integration.ae2.gui.element.fitSlotRows
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-
-import kotlin.math.max
 
 /** 样板总成和镜像仓共用隔离输入，各入口使用自己的颜色。*/
 abstract class MEPatternPartMachine protected constructor(info: BlockEntityCreationInfo) :
@@ -52,7 +51,9 @@ abstract class MEPatternPartMachine protected constructor(info: BlockEntityCreat
 
 	override fun getPageWidth(): Int = MEPatternBufferPageElement.WIDTH
 
-	override fun getPageHeight(): Int = buffer?.let { max(70, height(it.patternInventory.slots)) } ?: 70
+	override fun getPageHeight(): Int = height(buffer?.patternInventory?.slots ?: 0)
+
+	override fun getPageHeight(availableHeight: Int): Int = fitSlotRows(getPageHeight(), availableHeight)
 
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement {
 		val buffer = buffer ?: return UIElement()
