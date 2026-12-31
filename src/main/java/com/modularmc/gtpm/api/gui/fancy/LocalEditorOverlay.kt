@@ -102,6 +102,6 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 		const val CLOSE_SIZE = 12
 		const val INSET = 4
 		const val HEADER_HEIGHT = CLOSE_SIZE + 2 * INSET
-		const val EDITOR_LAYER = 400
+		const val EDITOR_LAYER = 40
 	}
 }

@@ -60,7 +60,7 @@ class PreviewMenu : UIElement() {
 
 	init {
 		setDisplay(false)
-		getStyle().zIndex(500)
+		getStyle().zIndex(60)
 		panel.getStyle().backgroundTexture(GuiTextures.BACKGROUND)
 		addChild(panel)
 		setEnforceFocus(Consumer { event: UIEvent -> close() })
