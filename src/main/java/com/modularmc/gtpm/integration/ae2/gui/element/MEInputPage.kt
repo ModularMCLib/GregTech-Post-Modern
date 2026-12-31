@@ -51,6 +51,9 @@ import org.lwjgl.glfw.GLFW
 @VariantZhCN("choose_tag", "点击允许，Shift + 点击排除")
 class MEInputPage(private val machine: MENormalInputPartMachine, private val shell: FancyMachineUIWidget) : UIElement() {
 	private val player = shell.openingPlayer
+	private val manualBackground = GuiTextures.group(if (machine.isFluid()) GuiTextures.FLUID_SLOT else GuiTextures.SLOT, GuiTextures.CONFIG_ARROW)
+	private val autoPullBackground = GuiTextures.group(GuiTextures.SLOT_DARK, GuiTextures.CONFIG_ARROW_DARK)
+	private val configBackground get() = if (machine.isAutoPull()) autoPullBackground else manualBackground
 
 	init {
 		UITemplate.setBounds(this, 0, 0, machine.getPageWidth(), machine.getPageHeight())
@@ -134,7 +137,11 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			}) {
 				private var shownIndex = -1
 
-				override fun screenTick() {
+				init {
+					refreshTag()
+				}
+
+				private fun refreshTag() {
 					val selected = top + row
 					if (shownIndex != selected) {
 						shownIndex = selected
@@ -147,6 +154,10 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 							style.tooltips(tag, action)
 						}
 					}
+				}
+
+				override fun screenTick() {
+					refreshTag()
 					super.screenTick()
 				}
 			})
@@ -284,14 +295,10 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				refresh()
 			}
 
+			override fun canAcceptGhostItem(stack: ItemStack): Boolean = !machine.isAutoPull() && super.canAcceptGhostItem(stack)
+
 			private fun refresh() {
-				setBackgroundTexture(
-					if (machine.isAutoPull()) {
-						GuiTextures.group(GuiTextures.SLOT_DARK, GuiTextures.CONFIG_ARROW_DARK)
-					} else {
-						GuiTextures.group(GuiTextures.SLOT, GuiTextures.CONFIG_ARROW)
-					},
-				)
+				setBackgroundTexture(configBackground)
 				setItem(displayItem(machine.slot(index).getConfig()), false)
 			}
 
@@ -398,16 +405,12 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				refresh()
 			}
 
+			override fun canAcceptGhostFluid(fluid: FluidStack): Boolean = !machine.isAutoPull() && super.canAcceptGhostFluid(fluid)
+
 			override fun setFluid(fluid: FluidStack): ConfigFluidElement = apply { sendSetConfig(fluid) }
 
 			private fun refresh() {
-				setBackgroundTexture(
-					if (machine.isAutoPull()) {
-						GuiTextures.group(GuiTextures.SLOT_DARK, GuiTextures.CONFIG_ARROW_DARK)
-					} else {
-						GuiTextures.group(GuiTextures.FLUID_SLOT, GuiTextures.CONFIG_ARROW)
-					},
-				)
+				setBackgroundTexture(configBackground)
 				setShowAmount(!machine.isStocking())
 				super.setFluid(displayFluid(machine.slot(index).getConfig()))
 			}

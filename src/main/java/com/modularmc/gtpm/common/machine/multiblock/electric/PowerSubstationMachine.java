@@ -651,7 +651,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
         GTLabelElement title = new GTLabelElement(4, 5, 174, 10,
                 getBlockState().getBlock().getDescriptionId(), true);
         title.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

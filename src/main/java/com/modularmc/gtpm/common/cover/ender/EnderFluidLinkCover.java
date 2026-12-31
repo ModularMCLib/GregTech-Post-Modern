@@ -182,7 +182,8 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
                 .setAllowClickFilled(false)
                 .setAllowClickDrained(false)
                 .setBackgroundTexture(GuiTextures.FLUID_SLOT);
-        return UITemplate.setBounds(tank, x, y, width, height);
+        return UITemplate.setBounds(tank, x + (width - SLOT_SIZE) / 2, y + (height - SLOT_SIZE) / 2,
+                SLOT_SIZE, SLOT_SIZE);
     }
 
     @NotNull

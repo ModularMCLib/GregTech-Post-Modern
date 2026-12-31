@@ -213,7 +213,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     private static GTLabelElement createFluidAmountLabel() {
         GTLabelElement label = new GTLabelElement(8, 8, 76, 10, "gtpm.gui.fluid_amount", true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

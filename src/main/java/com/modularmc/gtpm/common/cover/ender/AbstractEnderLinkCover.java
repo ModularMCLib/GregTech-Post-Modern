@@ -99,7 +99,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     private static final int WIDGET_BOARD = 20;
     private static final int GROUP_WIDTH = 176;
     private static final int TOTAL_WIDTH = 156;
-    private static final int BUTTON_SIZE = 18;
+    protected static final int SLOT_SIZE = 18;
+    private static final int BUTTON_SIZE = SLOT_SIZE;
     private static final int CHANNEL_HEIGHT = BUTTON_SIZE + 4;
 
     protected final ConditionalSubscriptionHandler subscriptionHandler;

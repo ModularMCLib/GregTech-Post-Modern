@@ -12,12 +12,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.lwjgl.glfw.GLFW
 
 import kotlin.math.roundToInt
 
-/** 遮住原页的交互区域，继续让玩家物品栏参与当前菜单的交互。 */
-internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title: Component, width: Int, height: Int, val content: UIElement) : UIElement() {
+/** 槽位窗口只拦截自身范围内的输入，普通编辑器仍遮住原页并保留物品栏交互。 */
+internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title: Component, width: Int, height: Int, val content: UIElement, val source: UIElement?) : UIElement() {
 	private val area = shell.getPageBounds()
 	private val frameWidth = width + 2 * INSET
 	private val frameHeight = HEADER_HEIGHT + height + INSET
@@ -70,7 +71,25 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 		header.addChildren(heading, close)
 		frame.addChildren(header, UITemplate.setBounds(content, INSET, HEADER_HEIGHT, width, height))
 		addChild(frame)
-		moveFrame(left, top)
+		if (source == null) {
+			moveFrame(left, top)
+		} else {
+			setAllowHitTest(false)
+			addEventListener(UIEvents.MOUSE_DOWN, { bringToFront() }, true)
+			val opened = shell.getChildren().count { it is LocalEditorOverlay }
+			val x = if (opened % 2 == 0) area.width() + INSET else -frameWidth - INSET
+			moveFrame(x.toFloat(), top + opened / 2 * HEADER_HEIGHT)
+		}
+	}
+
+	/** 同层的绘制、点击和配方转移都按子节点顺序选择窗口，不拆下正在编辑的控件。 */
+	fun bringToFront() {
+		val children = shell.getChildren()
+		if (children.last() === this) return
+		val order = ObjectArrayList(children)
+		order.remove(this)
+		order.add(this)
+		shell.reorderChildren(order)
 	}
 
 	private fun moveFrame(x: Float, y: Float) {
@@ -102,6 +121,6 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 		const val CLOSE_SIZE = 12
 		const val INSET = 4
 		const val HEADER_HEIGHT = CLOSE_SIZE + 2 * INSET
-		const val EDITOR_LAYER = 400
+		const val EDITOR_LAYER = 40
 	}
 }

@@ -2,10 +2,11 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
-import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.transfer.item.NonMutatingItemCapacity;
+import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
+import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRole;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
 import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
@@ -13,6 +14,8 @@ import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
 import com.lowdragmc.lowdraglib2.gui.slot.ItemHandlerSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib2.utils.XmlUtils;
@@ -61,7 +64,8 @@ public class GTItemSlotElement extends ItemSlot {
     private BiConsumer<GTItemSlotElement, List<Component>> onAddedTooltips;
 
     public GTItemSlotElement() {
-        slotStyle(style -> style.hoverOverlay(GuiTextures.colorRect(MachineUIStyles.palette().hoverColor())));
+        getStyleBag().removeCandidates(PropertyRegistry.BACKGROUND, slot -> slot.origin() == StyleOrigin.DEFAULT);
+        getSlotStyle().hoverOverlay(GuiTextures.HOVER_OVERLAY);
     }
 
     public GTItemSlotElement(IItemHandlerModifiable itemHandler, int slotIndex) {
@@ -186,15 +190,19 @@ public class GTItemSlotElement extends ItemSlot {
         return this;
     }
 
+    /** Queries the current ghost filter without inserting into the menu slot. */
+    public boolean canAcceptGhostItem(ItemStack stack) {
+        return !stack.isEmpty() && getSlot().mayPlace(stack);
+    }
+
     @Override
     public GTItemSlotElement xeiPhantom() {
         GTPM.runOnClient(() -> () -> {
             if (GTPM.MODS.isJEILoaded()) {
-                JEISupport.ghostIngredient(this);
+                JeiIngredient.ghostItem(this);
             }
             if (GTPM.MODS.isEMILoaded()) {
-                EMISupport.renderDragHandler(this);
-                EMISupport.dropStackHandler(this);
+                EmiIngredient.ghostItem(this);
             }
         });
         return this;
@@ -293,6 +301,18 @@ public class GTItemSlotElement extends ItemSlot {
             onAddedTooltips.accept(this, tooltips);
         }
         return tooltips;
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    protected void drawSlotOverlay(GUIContext guiContext) {
+        var overlay = getSlotStyle().slotOverlay();
+        if (overlay == PropertyRegistry.SLOT_OVERLAY.initialValue) return;
+        // LDLib2 shifts item rendering back by 200. Keep the hint on the slot face, above the grid.
+        guiContext.pose.pushPose();
+        guiContext.pose.translate(0, 0, 200);
+        guiContext.drawTexture(overlay, 0, 0, 16, 16);
+        guiContext.pose.popPose();
     }
 
     @Override

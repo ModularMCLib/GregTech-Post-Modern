@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
@@ -59,11 +60,11 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 				addEventListener(UIEvents.MOUSE_DOWN, { event ->
 					if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !level.isClientSide) return@addEventListener
 					shell.openLocalEditor(
+						slot,
 						Component.translatable("gtpm.gui.me_pattern.slot", index + 1),
 						WIDTH,
 						MEPatternSlotEditor.HEIGHT,
-						MEPatternSlotEditor(machine, entry, index, shell),
-					)
+					) { MEPatternSlotEditor(machine, entry, index, shell) }
 					event.consume()
 				}, true)
 			}
@@ -121,11 +122,13 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 					lines.add(materialHint)
 					if (wildcard.materials.size > 18) lines.add(scrollHint)
 				}
-				addEventListener(UIEvents.TICK) {
+				fun refreshMaterial() {
 					val stack = wildcard.materials.getOrNull(scroll + position) ?: ItemStack.EMPTY
 					setItem(stack, false)
 					setBackgroundTexture(if (!stack.isEmpty && wildcard.isExcluded(stack)) GuiTextures.SLOT_DARK else GuiTextures.SLOT)
 				}
+				refreshMaterial()
+				addEventListener(UIEvents.TICK) { refreshMaterial() }
 				addEventListener(UIEvents.MOUSE_WHEEL, { event ->
 					val rows = Math.ceilDiv(wildcard.materials.size, 9)
 					scroll = (scroll + if (event.deltaY > 0) -9 else 9).coerceIn(0, (rows - 2).coerceAtLeast(0) * 9)
@@ -161,7 +164,7 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		fun height(count: Int): Int = GRID_TOP + SLOT_SIZE * minOf(VISIBLE_ROWS, Math.ceilDiv(count, COLUMNS)) + 2
 
 		private fun scrollingGrid(grid: UIElement): GTScrollerViewElement = GTScrollerViewElement(INSET, GRID_TOP, GRID_WIDTH, VISIBLE_ROWS * SLOT_SIZE).apply {
-			GTScrollerViewElement.scrollByRow(this, SLOT_SIZE)
+			scrollBySlot(ScrollerMode.VERTICAL, SLOT_SIZE)
 			verticalContainer { it.getLayout().minHeight(0f) }
 			addScrollViewChild(grid)
 		}

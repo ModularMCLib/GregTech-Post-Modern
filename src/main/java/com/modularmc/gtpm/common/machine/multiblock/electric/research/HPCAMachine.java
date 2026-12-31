@@ -863,7 +863,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
         GTLabelElement title = new GTLabelElement(4, 5, 116, 10,
                 getBlockState().getBlock().getDescriptionId(), true);
         title.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

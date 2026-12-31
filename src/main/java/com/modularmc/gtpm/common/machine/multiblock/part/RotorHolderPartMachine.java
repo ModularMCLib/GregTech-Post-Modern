@@ -262,9 +262,9 @@ public class RotorHolderPartMachine extends MultiblockPartMachine implements ITi
     private GTItemSlotElement createRotorSlot() {
         GTItemSlotElement slot = new GTItemSlotElement(inventory.storage, 0)
                 .setBackgroundTexture(GuiTextures.SLOT)
-                .setContentOverlay(GuiTextures.TURBINE_OVERLAY)
                 .setCanPut(stack -> !isRotorSlotBlocked())
                 .setCanTake(player -> !isRotorSlotBlocked());
+        slot.slotStyle(style -> style.slotOverlay(GuiTextures.TURBINE_OVERLAY).showSlotOverlayOnlyEmpty(true));
         return UITemplate.setBounds(slot, 8, 8, 18, 18);
     }
 

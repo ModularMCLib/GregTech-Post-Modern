@@ -24,19 +24,7 @@ class AEPatternViewSlotElement @JvmOverloads constructor(patternInventory: IItem
 		setCanTake { openingValid.asBoolean }
 		setChangeListener(changeListener)
 		setBackgroundTexture(GuiTextures.SLOT)
-	}
-
-	override fun drawBackgroundTexture(context: GUIContext) {
-		super.drawBackgroundTexture(context)
-		if (!getSlot().hasItem()) {
-			context.drawTexture(
-				GuiTextures.PATTERN_OVERLAY,
-				getPositionX(),
-				getPositionY(),
-				getSizeWidth(),
-				getSizeHeight(),
-			)
-		}
+		slotStyle { it.slotOverlay(GuiTextures.PATTERN_OVERLAY).showSlotOverlayOnlyEmpty(true) }
 	}
 
 	/** 返回用于绘制的堆叠，保留槽里原有的编码样板。 */

@@ -408,13 +408,14 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
         UITemplate.setBounds(root, 0, 0, rootWidth, rootHeight);
         root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         if (isConfigurable) {
-            GTScrollerViewElement display = new GTScrollerViewElement(4, 4, rootWidth - 8, rootHeight - 8);
+            int displayWidth = rootWidth - 8 - 18 - 4;
+            GTScrollerViewElement display = new GTScrollerViewElement(4, 4, displayWidth, rootHeight - 8);
             display.viewPort(port -> port.layout(layout -> layout.paddingAll(0))
                     .style(style -> style.backgroundTexture(GuiTextures.DISPLAY)));
             display.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
                     .verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
                     .minScrollPixel(13).maxScrollPixel(13));
-            display.addScrollViewChild(createDurationPanel(player, holder));
+            display.addScrollViewChild(createDurationPanel(player, holder, displayWidth));
             root.addChild(display);
         }
         root.addChild(createDuctTapeSlot(rootWidth));
@@ -422,7 +423,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
         return UI.of(root);
     }
 
-    private GTComponentPanelElement createDurationPanel(Player player, MachineUIHolder holder) {
+    private GTComponentPanelElement createDurationPanel(Player player, MachineUIHolder holder, int displayWidth) {
         return new GTComponentPanelElement(4, 5, list -> {
             list.add(getTextWidgetText("duration", this::getDurationMultiplier));
             list.add(getTextWidgetText("time", this::getTimeMultiplier));
@@ -432,7 +433,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
             buttonText.append(" ");
             buttonText.append(GTComponentPanelElement.withButton(Component.literal("[+]"), "add"));
             list.add(buttonText);
-        }).setMaxWidthLimit(150 - 8 - 8 - 4).clickHandler((componentData, clickData) -> {
+        }).setMaxWidthLimit(displayWidth - 8).clickHandler((componentData, clickData) -> {
             switch (componentData) {
                 case "sub" -> adjustDuration(player, holder, -1);
                 case "add" -> adjustDuration(player, holder, 1);
@@ -451,7 +452,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
 
     private GTButtonElement createMaintenanceButton(Player player, MachineUIHolder holder, int rootWidth) {
         GTButtonElement button = new GTButtonElement(rootWidth - 4 - 18, 4 + 20, 18, 18,
-                GuiTextures.MAINTENANCE_BUTTON, event -> fixMaintenanceProblems(player, holder));
+                GuiTextures.MAINTENANCE_BUTTON, event -> fixMaintenanceProblems(player, holder)).noText();
         button.style(style -> style.tooltips("gtpm.machine.maintenance_hatch_tool_slot.tooltip"));
         return button;
     }

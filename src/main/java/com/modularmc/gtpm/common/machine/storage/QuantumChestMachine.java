@@ -292,7 +292,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         GTLabelElement label = new GTLabelElement(8, 8, 76, 10,
                 "gtpm.machine.quantum_chest.items_stored", true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
@@ -363,15 +363,14 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     }
 
     private GTButtonElement createExportButton(Player player, MachineUIHolder holder) {
-        return new GTButtonElement(87, 42, 18, 18,
-                GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.ICON_DOWN.copy().scale(0.7f)),
+        return new GTButtonElement(87, 41, 18, 18, GuiTextures.BUTTON,
                 event -> {
                     if (player.level().isClientSide()) {
                         holder.getMachine().rpcToServer("exportQuantumChestItem");
                     }
                     event.stopImmediatePropagation();
                     event.hasHandler = true;
-                });
+                }).setButtonIcon(GuiTextures.ICON_DOWN, false).noText();
     }
 
     private GTPhantomItemSlotElement createLockedItemSlot(Player player, MachineUIHolder holder) {

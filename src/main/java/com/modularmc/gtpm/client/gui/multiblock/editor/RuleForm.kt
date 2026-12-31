@@ -3,6 +3,7 @@ package com.modularmc.gtpm.client.gui.multiblock.editor
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTStringSelectorElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDirection
@@ -271,11 +272,11 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 				}
 			}
 		}
-		picker.selectorStyle { it.maxItemCount(VISIBLE_CHOICES).scrollerViewHeight((VISIBLE_CHOICES * CHOICE_HEIGHT + MultiblockLayout.GAP).toFloat()) }
+		picker.selectorStyle { it.maxItemCount(VISIBLE_CHOICES).scrollerViewHeight((VISIBLE_CHOICES * CHOICE_HEIGHT).toFloat()) }
 		picker.style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
-		picker.dialog.style.backgroundTexture(GuiTextures.BACKGROUND)
 		picker.setValue(selected, false)
-		picker.setCandidateUIProvider(
+		GTStringSelectorElement.styleSelector(
+			picker,
 			UIElementProvider { value: T ->
 				val text = label.apply(value)
 				val row = GTLabelElement(text)
