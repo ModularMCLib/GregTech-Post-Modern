@@ -25,8 +25,7 @@ public abstract class TextureAtlasMixin {
 
     @Inject(method = "upload", at = @At("RETURN"))
     private void gtpm$atlasSize(SpriteLoader.Preparations atlas, CallbackInfo ci) {
-        if (location.equals(InventoryMenu.BLOCK_ATLAS))
-            NormalAtlas.stitched(atlas.width(), atlas.height(), atlas.mipLevel());
+        if (location.equals(InventoryMenu.BLOCK_ATLAS)) NormalAtlas.stitched(atlas);
     }
 
     // Sodium 会在每个漫反射动画的 tick 结束时清除激活位，此处提前读取同一刻的可见性。

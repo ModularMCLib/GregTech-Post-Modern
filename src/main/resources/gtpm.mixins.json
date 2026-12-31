@@ -36,6 +36,7 @@
 		"client.normal.vanilla.BufferBuilderMixin",
 		"client.normal.vanilla.LevelRendererMixin",
 		"client.normal.vanilla.ModelBlockRendererMixin",
+		"client.normal.vanilla.RenderSectionMixin",
 		"client.normal.vanilla.RenderTypeMixin",
 		"client.normal.vanilla.SectionCompilerMixin",
 		"client.normal.sodium.BlockRendererMixin",

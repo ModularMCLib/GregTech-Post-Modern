@@ -7,6 +7,7 @@ import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,7 @@ public final class NormalAtlas {
     private static final int MAX_PENDING_PIXELS = 1024 * 1024;
     private static @Nullable NormalAtlas current;
     private static volatile boolean routing;
+    private static volatile @Nullable NormalTiles tiles;
     private static boolean hasNormalLayers;
     private static boolean failed;
     private static float lastStrength;
@@ -134,12 +136,18 @@ public final class NormalAtlas {
         return atlas == null ? 0 : atlas.texture.id();
     }
 
-    public static void stitched(int atlasWidth, int atlasHeight, int mipLevel) {
+    /** 编译线程每个透明网格只读一次。重载时旧表可随在途任务自然释放。 */
+    public static @Nullable NormalTiles translucentTiles() {
+        return routing ? tiles : null;
+    }
+
+    public static void stitched(SpriteLoader.Preparations atlas) {
         release();
         failed = false;
-        width = atlasWidth;
-        height = atlasHeight;
-        levels = mipLevel;
+        width = atlas.width();
+        height = atlas.height();
+        levels = atlas.mipLevel();
+        tiles = new NormalTiles(atlas);
         ticks = 0;
         supplyIris = provideNormals();
         routing = enabled();
@@ -242,6 +250,7 @@ public final class NormalAtlas {
     public static void clear() {
         release();
         routing = false;
+        tiles = null;
         width = 0;
     }
 
