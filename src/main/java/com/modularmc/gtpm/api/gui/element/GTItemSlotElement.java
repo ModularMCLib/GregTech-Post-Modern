@@ -5,6 +5,8 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.transfer.item.NonMutatingItemCapacity;
+import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
+import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRole;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
 import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
@@ -188,15 +190,19 @@ public class GTItemSlotElement extends ItemSlot {
         return this;
     }
 
+    /** Queries the current ghost filter without inserting into the menu slot. */
+    public boolean canAcceptGhostItem(ItemStack stack) {
+        return !stack.isEmpty() && getSlot().mayPlace(stack);
+    }
+
     @Override
     public GTItemSlotElement xeiPhantom() {
         GTPM.runOnClient(() -> () -> {
             if (GTPM.MODS.isJEILoaded()) {
-                JEISupport.ghostIngredient(this);
+                JeiIngredient.ghostItem(this);
             }
             if (GTPM.MODS.isEMILoaded()) {
-                EMISupport.renderDragHandler(this);
-                EMISupport.dropStackHandler(this);
+                EmiIngredient.ghostItem(this);
             }
         });
         return this;

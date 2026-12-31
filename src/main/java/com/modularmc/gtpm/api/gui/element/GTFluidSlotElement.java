@@ -218,6 +218,11 @@ public class GTFluidSlotElement extends FluidSlot {
         return this;
     }
 
+    /** Queries the current ghost filter without filling or draining a tank. */
+    public boolean canAcceptGhostFluid(FluidStack fluid) {
+        return !fluid.isEmpty();
+    }
+
     @Override
     public GTFluidSlotElement xeiPhantom() {
         GTPM.runOnClient(() -> () -> {

@@ -307,6 +307,8 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				refresh()
 			}
 
+			override fun canAcceptGhostItem(stack: ItemStack): Boolean = !machine.isAutoPull() && super.canAcceptGhostItem(stack)
+
 			private fun refresh() {
 				setBackgroundTexture(configBackground)
 				setItem(displayItem(machine.slot(index).getConfig()), false)
@@ -414,6 +416,8 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				xeiPhantom()
 				refresh()
 			}
+
+			override fun canAcceptGhostFluid(fluid: FluidStack): Boolean = !machine.isAutoPull() && super.canAcceptGhostFluid(fluid)
 
 			override fun setFluid(fluid: FluidStack): ConfigFluidElement = apply { sendSetConfig(fluid) }
 
