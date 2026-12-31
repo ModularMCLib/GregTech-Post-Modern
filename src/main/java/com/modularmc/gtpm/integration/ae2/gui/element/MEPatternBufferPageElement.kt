@@ -70,11 +70,11 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 				addEventListener(UIEvents.MOUSE_DOWN, { event ->
 					if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !level.isClientSide) return@addEventListener
 					shell.openLocalEditor(
+						slot,
 						Component.translatable("gtpm.gui.me_pattern.slot", index + 1),
 						WIDTH,
 						MEPatternSlotEditor.HEIGHT,
-						MEPatternSlotEditor(machine, entry, index, shell),
-					)
+					) { MEPatternSlotEditor(machine, entry, index, shell) }
 					event.consume()
 				}, true)
 			}

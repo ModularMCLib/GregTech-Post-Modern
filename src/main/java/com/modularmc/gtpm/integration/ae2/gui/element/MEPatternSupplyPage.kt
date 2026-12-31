@@ -100,7 +100,7 @@ class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, 
 				getStyle().tooltips(MEPatternSlotEditor.label("edit"))
 				addEventListener(UIEvents.MOUSE_DOWN, { event ->
 					if (event.button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || !machine.isRemote()) return@addEventListener
-					shell.openLocalEditor(Component.translatable("gtpm.gui.me_pattern.slot", index + 1), machine.getPageWidth(), 110, Group(index))
+					shell.openLocalEditor(slot, Component.translatable("gtpm.gui.me_pattern.slot", index + 1), machine.getPageWidth(), 110) { Group(index) }
 					event.consume()
 				}, true)
 			}
