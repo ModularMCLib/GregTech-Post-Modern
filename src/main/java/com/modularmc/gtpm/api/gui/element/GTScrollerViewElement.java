@@ -10,8 +10,10 @@ import com.modularmc.gtpm.api.gui.texture.ResourceBorderTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Scroller;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ScrollerView;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
@@ -65,7 +67,22 @@ public class GTScrollerViewElement extends ScrollerView {
 
     /** Configure a fixed-row list once during construction. The positive step includes the gap between rows. */
     public static void scrollByRow(ScrollerView view, int step) {
-        view.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
+        scrollByStep(view, ScrollerMode.VERTICAL, step);
+    }
+
+    /** Configure a slot grid once at construction. Each wheel step moves one complete row or column. */
+    public void scrollBySlot(ScrollerMode mode, int step) {
+        scrollByStep(this, mode, step);
+        // Moving the container changes screen coordinates without triggering the slots' own layout callbacks.
+        UIEventListener refreshSlots = event -> viewContainer.selfAndAllChildren().filter(ItemSlot.class::isInstance)
+                .map(ItemSlot.class::cast).forEach(ItemSlot::updateSlotPosition);
+        viewContainer.addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots);
+        viewPort.addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots);
+        addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots);
+    }
+
+    private static void scrollByStep(ScrollerView view, ScrollerMode mode, int step) {
+        view.scrollerStyle(style -> style.mode(mode)
                 .verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
                 .scrollerViewStyle(0).minScrollPixel(step).maxScrollPixel(step));
         view.viewPort.getLayout().paddingAll(0).minWidth(0).minHeight(0);

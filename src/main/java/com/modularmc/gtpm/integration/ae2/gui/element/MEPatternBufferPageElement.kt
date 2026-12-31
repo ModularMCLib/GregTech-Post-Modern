@@ -21,10 +21,9 @@ import net.minecraft.world.item.ItemStack
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
-import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
@@ -175,16 +174,9 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		fun height(count: Int): Int = GRID_TOP + SLOT_SIZE * minOf(VISIBLE_ROWS, Math.ceilDiv(count, COLUMNS)) + 2
 
 		private fun scrollingGrid(grid: UIElement): GTScrollerViewElement = GTScrollerViewElement(INSET, GRID_TOP, GRID_WIDTH, VISIBLE_ROWS * SLOT_SIZE).apply {
-			GTScrollerViewElement.scrollByRow(this, SLOT_SIZE)
+			scrollBySlot(ScrollerMode.VERTICAL, SLOT_SIZE)
 			verticalContainer { it.getLayout().minHeight(0f) }
 			addScrollViewChild(grid)
-			// 滚动只改变容器的位置，子槽位自身的布局不会触发原版 Slot 坐标更新。
-			val refreshSlots = UIEventListener {
-				grid.selfAndAllChildren().forEach { if (it is ItemSlot) it.updateSlotPosition() }
-			}
-			viewContainer.addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots)
-			viewPort.addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots)
-			addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots)
 		}
 
 		private fun networkStatus(machine: MEPatternBufferPartMachine): Component = Component.translatable(if (machine.isOnline()) "gtpm.gui.me_network.online" else "gtpm.gui.me_network.offline")

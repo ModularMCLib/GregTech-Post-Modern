@@ -9,6 +9,7 @@ import com.modularmc.gtpm.api.cover.filter.ItemFilter;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
+import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.misc.virtualregistry.EntryTypes;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEntry;
 import com.modularmc.gtpm.api.misc.virtualregistry.entries.VirtualItemStorage;
@@ -26,6 +27,7 @@ import com.modularmc.registrate.localization.annotation.Translation;
 import com.modularmc.registrate.localization.annotation.Variant;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -150,7 +152,7 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
     @Override
     protected UIElement addVirtualEntryElement(VirtualEntry entry, int x, int y, int width, int height,
                                                boolean canClick) {
-        UIElement group = UITemplate.setBounds(new UIElement(), x, y, width, height);
+        UIElement group = new UIElement();
         var initialHandler = ((VirtualItemStorage) entry).getHandler();
         var channelHandler = new ItemHandlerDelegate(initialHandler) {
 
@@ -159,15 +161,27 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
                 return getEntry().getHandler();
             }
         };
-        for (int i = 0; i < initialHandler.getSlots(); i++) {
+        int slots = initialHandler.getSlots();
+        for (int i = 0; i < slots; i++) {
             GTItemSlotElement slot = (canClick ? new GTItemSlotElement(channelHandler, i) : new GTItemSlotElement())
                     .setCanPutItems(canClick)
                     .setCanTakeItems(canClick)
                     .setBackgroundTexture(GuiTextures.SLOT);
             if (!canClick) slot.setItem(initialHandler.getStackInSlot(i), false);
-            group.addChild(UITemplate.setBounds(slot, 8 * i, 0, 18, 18));
+            group.addChild(UITemplate.setBounds(slot, SLOT_SIZE * i, 0, SLOT_SIZE, SLOT_SIZE));
         }
-        return group;
+        int rowWidth = slots * SLOT_SIZE;
+        int top = y + (height - SLOT_SIZE) / 2;
+        if (rowWidth <= width) {
+            return UITemplate.setBounds(group, x + (width - rowWidth) / 2, top, rowWidth, SLOT_SIZE);
+        }
+        // The channel list and the editor reserve only one slot. Keep extra slots inside that space.
+        int visibleWidth = width / SLOT_SIZE * SLOT_SIZE;
+        var scroller = new GTScrollerViewElement(x + (width - visibleWidth) / 2, top, visibleWidth, SLOT_SIZE);
+        scroller.scrollBySlot(ScrollerMode.HORIZONTAL, SLOT_SIZE);
+        group.getLayout().width(rowWidth).height(SLOT_SIZE).flexShrink(0);
+        scroller.addScrollViewChild(group);
+        return scroller;
     }
 
     @Override
