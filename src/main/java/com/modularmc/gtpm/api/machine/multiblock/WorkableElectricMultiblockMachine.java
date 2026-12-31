@@ -250,7 +250,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
 
         GTLabelElement title = new GTLabelElement(4, 5, 174, 10,
                 getBlockState().getBlock().getDescriptionId(), true)
-                .setTextColor(0xFFE4EFF1)
+                .setTextColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .setTextShadow(false)
                 .setTextAlignHorizontal(Horizontal.LEFT)
                 .setTextAlignVertical(Vertical.CENTER);

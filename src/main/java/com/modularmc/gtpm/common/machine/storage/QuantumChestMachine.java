@@ -292,7 +292,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         GTLabelElement label = new GTLabelElement(8, 8, 76, 10,
                 "gtpm.machine.quantum_chest.items_stored", true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

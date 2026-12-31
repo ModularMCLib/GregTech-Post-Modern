@@ -30,6 +30,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @LDLRegister(name = GTPM.MOD_ID + "-label", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTLabelElement extends Label {
 
+    /** Both machine palettes use a dark display behind these labels. */
+    public static final int DISPLAY_TEXT_COLOR = 0xFFE4EFF1;
+
     public GTLabelElement() {}
 
     public GTLabelElement(Component text) {

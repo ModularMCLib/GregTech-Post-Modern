@@ -238,7 +238,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         GTLabelElement label = new GTLabelElement(4, 5, 154, 10,
                 self().getBlockState().getBlock().getDescriptionId(), true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
