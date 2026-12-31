@@ -19,6 +19,9 @@ public class GTSodiumCompat {
 
     public static final TerrainRenderPass NORMAL_RENDER_PASS = new TerrainRenderPass(RenderType.cutoutMipped(), false,
             true);
+    // 只作为透明法线程序的缓存键，不注册新地形层，保留 Sodium 的统一透明排序。
+    public static final TerrainRenderPass NORMAL_TRANSLUCENT = new TerrainRenderPass(RenderType.translucent(), true,
+            false);
     public static final TerrainRenderPass BLOOM_RENDER_PASS = new TerrainRenderPass(GTRenderTypes.bloom(), false, true);
 
     /** 原版时钟负责未被 Sodium 跟踪的贴图，例如静态漫反射上的手工动画法线。 */

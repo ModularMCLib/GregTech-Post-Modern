@@ -22,6 +22,13 @@ out vec4 fragColor;
 void main() {
     float bias = _material_use_mips(material) ? 0.0 : -float(MAX_TEXTURE_LOD_BIAS);
     vec4 color = texture(u_BlockTex, texCoord, bias) * vertexColor;
+#ifndef USE_FRAGMENT_DISCARD
+    // 透明批次保持原有顺序。未标记的面直接走 Sodium 的颜色和雾，不读取法线图集。
+    if ((material & 128u) == 0u) {
+        fragColor = _linearFog(color, distanceToCamera, u_FogColor, u_FogStart, u_FogEnd);
+        return;
+    }
+#endif
     vec3 data = texture(NormalAtlas, texCoord, bias).rgb;
     color.rgb = blockRelief(color.rgb, worldPosition, texCoord, data, lighting);
 #ifdef USE_FRAGMENT_DISCARD

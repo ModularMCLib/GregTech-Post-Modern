@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = FluidRendererImpl.class, remap = false)
 public abstract class FluidRendererMixin {
 
-    // 流体走独立的网格入口。半透明流体已经随原层采样法线，实体流体只需改写目标缓冲。
+    // 半透明流体随最终网格按图集坐标标记，只有不透明流体需要改写目标缓冲。
     @WrapOperation(method = "render",
                    at = @At(value = "INVOKE",
                             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/ChunkBuildBuffers;get(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/material/Material;)Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/buffers/ChunkModelBuilder;"))
