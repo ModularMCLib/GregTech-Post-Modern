@@ -43,7 +43,7 @@ public class GTPhantomFluidSlotElement extends GTFluidSlotElement {
         this.fluidSupplier = fluidSupplier;
         this.fluidConsumer = fluidConsumer;
         this.maxAmountSupplier = maxAmountSupplier;
-        setBackgroundTexture(GuiTextures.SLOT);
+        setBackgroundTexture(GuiTextures.FLUID_SLOT);
         xeiPhantom();
         addEventListener(UIEvents.MOUSE_WHEEL, this::adjustFluidAmount);
         refreshFromSupplier();

@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
-import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.transfer.item.NonMutatingItemCapacity;
@@ -13,6 +12,8 @@ import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
 import com.lowdragmc.lowdraglib2.gui.slot.ItemHandlerSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib2.utils.XmlUtils;
@@ -61,7 +62,8 @@ public class GTItemSlotElement extends ItemSlot {
     private BiConsumer<GTItemSlotElement, List<Component>> onAddedTooltips;
 
     public GTItemSlotElement() {
-        slotStyle(style -> style.hoverOverlay(GuiTextures.colorRect(MachineUIStyles.palette().hoverColor())));
+        getStyleBag().removeCandidates(PropertyRegistry.BACKGROUND, slot -> slot.origin() == StyleOrigin.DEFAULT);
+        getSlotStyle().hoverOverlay(GuiTextures.HOVER_OVERLAY);
     }
 
     public GTItemSlotElement(IItemHandlerModifiable itemHandler, int slotIndex) {

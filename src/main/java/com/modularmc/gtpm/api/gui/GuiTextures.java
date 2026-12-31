@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.gui;
 
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureGroup;
@@ -12,9 +13,14 @@ import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.gui.texture.SlotGridTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.Supplier;
 
@@ -162,6 +168,15 @@ public class GuiTextures {
     public static final ResourceBorderTexture SLOT = new ResourceBorderTexture(Sprite.SLOT, 18, 1);
     public static final IGuiTexture SLOT_GRID = new SlotGridTexture();
     public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(Sprite.SLOT_DARK, 18, 1);
+    public static final IGuiTexture HOVER_OVERLAY = new IGuiTexture() {
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width, float height,
+                         float partialTicks) {
+            DrawerHelper.drawSolidRect(graphics, x, y, width, height, MachineUIStyles.palette().hoverColor());
+        }
+    };
 
     public static final ResourceTexture SLOT_DARKENED = new ResourceTexture(
             "gtpm:textures/gui/base/darkened_slot.png");
