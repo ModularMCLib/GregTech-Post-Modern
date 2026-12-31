@@ -37,9 +37,9 @@ import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -68,9 +68,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-@Trans(key = "gtpm.machine.quantum_chest.items_stored",
-       source = "Item Amount:",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品数量："))
+@TransKey("gtpm.machine.quantum_chest.items_stored")
+@EnUS("Item Amount:")
+@ZhCN("物品数量：")
 public class QuantumChestMachine extends MetaMachine implements ITieredMachine, IControllable,
                                  IFancyUIMachine {
 
@@ -292,7 +292,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         GTLabelElement label = new GTLabelElement(8, 8, 76, 10,
                 "gtpm.machine.quantum_chest.items_stored", true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));
@@ -363,15 +363,14 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     }
 
     private GTButtonElement createExportButton(Player player, MachineUIHolder holder) {
-        return new GTButtonElement(87, 42, 18, 18,
-                GuiTextures.group(GuiTextures.VANILLA_BUTTON, GuiTextures.ICON_DOWN.copy().scale(0.7f)),
+        return new GTButtonElement(87, 41, 18, 18, GuiTextures.BUTTON,
                 event -> {
                     if (player.level().isClientSide()) {
                         holder.getMachine().rpcToServer("exportQuantumChestItem");
                     }
                     event.stopImmediatePropagation();
                     event.hasHandler = true;
-                });
+                }).setButtonIcon(GuiTextures.ICON_DOWN, false).noText();
     }
 
     private GTPhantomItemSlotElement createLockedItemSlot(Player player, MachineUIHolder holder) {

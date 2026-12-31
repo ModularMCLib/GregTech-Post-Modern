@@ -17,10 +17,9 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
@@ -37,24 +36,17 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 import static com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate.abilities;
 
-@TransVariants(keyPrefix = "gtpm.multiblock.active_transformer",
-               value = {
-                       @Variant(id = "average_in",
-                                source = "§bAvg. Input: §f%s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b平均输入：§f%s EU/t")),
-                       @Variant(id = "average_out",
-                                source = "§bAvg. Output: §f%s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b平均输出：§f%s EU/t")),
-                       @Variant(id = "danger_enabled",
-                                source = "§c§bDANGER: Explosive",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c§b危险：易爆")),
-                       @Variant(id = "max_input",
-                                source = "§aMax Input: §f%s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a最大输入：§f%s EU/t")),
-                       @Variant(id = "max_output",
-                                source = "§cMax Output: §f%s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c最大输出：§f%s EU/t")),
-               })
+@TransPrefix(valuePrefix = "gtpm.multiblock.active_transformer")
+@VariantEnUS(id = "average_in", value = "§bAvg. Input: §f%s EU/t")
+@VariantZhCN(id = "average_in", value = "§b平均输入：§f%s EU/t")
+@VariantEnUS(id = "average_out", value = "§bAvg. Output: §f%s EU/t")
+@VariantZhCN(id = "average_out", value = "§b平均输出：§f%s EU/t")
+@VariantEnUS(id = "danger_enabled", value = "§c§bDANGER: Explosive")
+@VariantZhCN(id = "danger_enabled", value = "§c§b危险：易爆")
+@VariantEnUS(id = "max_input", value = "§aMax Input: §f%s EU/t")
+@VariantZhCN(id = "max_input", value = "§a最大输入：§f%s EU/t")
+@VariantEnUS(id = "max_output", value = "§cMax Output: §f%s EU/t")
+@VariantZhCN(id = "max_output", value = "§c最大输出：§f%s EU/t")
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine {

@@ -25,10 +25,9 @@ import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -53,28 +52,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm.multiblock.large_boiler",
-               value = {
-                       @Variant(id = "steam_output",
-                                source = "Steam Output: %s mB/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "蒸汽输出：%s mB/t")),
-                       @Variant(id = "throttle",
-                                source = "Throttle: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "节流：%d")),
-                       @Variant(id = "throttle_modify",
-                                source = "Modify Throttle:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "修改节流：")),
-                       @Variant(id = "throttle.tooltip",
-                                source = "Boiler can output less Steam and consume less fuel (efficiency is not lost, does not affect heat-up time)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "锅炉可以节流，以减少燃料消耗与蒸汽产出，并且不损失效率，不影响加热时间。")),
-                       @Variant(id = "efficiency",
-                                source = "Efficiency: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "效率：%s")),
-                       @Variant(id = "temperature",
-                                source = "Temperature: %sK / %sK",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "温度：%sK / %sK")),
-               })
+@TransPrefix(valuePrefix = "gtpm.multiblock.large_boiler")
+@VariantEnUS(id = "steam_output", value = "Steam Output: %s mB/t")
+@VariantZhCN(id = "steam_output", value = "蒸汽输出：%s mB/t")
+@VariantEnUS(id = "throttle", value = "Throttle: %d")
+@VariantZhCN(id = "throttle", value = "节流：%d")
+@VariantEnUS(id = "throttle_modify", value = "Modify Throttle:")
+@VariantZhCN(id = "throttle_modify", value = "修改节流：")
+@VariantEnUS(id = "throttle.tooltip",
+             value = "Boiler can output less Steam and consume less fuel (efficiency is not lost, does not affect heat-up time)")
+@VariantZhCN(id = "throttle.tooltip", value = "锅炉可以节流，以减少燃料消耗与蒸汽产出，并且不损失效率，不影响加热时间。")
+@VariantEnUS(id = "efficiency", value = "Efficiency: %s")
+@VariantZhCN(id = "efficiency", value = "效率：%s")
+@VariantEnUS(id = "temperature", value = "Temperature: %sK / %sK")
+@VariantZhCN(id = "temperature", value = "温度：%sK / %sK")
 public class LargeBoilerMachine extends WorkableMultiblockMachine
                                 implements IUIMachine {
 
@@ -288,7 +279,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
         GTLabelElement label = new GTLabelElement(4, 5, 154, 10,
                 self().getBlockState().getBlock().getDescriptionId(), true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

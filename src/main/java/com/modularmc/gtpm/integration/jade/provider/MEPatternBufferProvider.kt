@@ -7,9 +7,8 @@ import com.modularmc.gtpm.integration.jade.GTElementHelper
 import com.modularmc.gtpm.utils.FormattingUtil
 
 import com.modularmc.mmclutils.utils.NumberUtils
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -57,10 +56,8 @@ open class MEPatternBufferProvider :
 	}
 
 	companion object {
-		@field:Trans(
-			source = "Buffer Proxies Bound: %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "样板总成镜像绑定数量：%s")],
-		)
+		@field:EnUS("Buffer Proxies Bound: %s")
+		@field:ZhCN("样板总成镜像绑定数量：%s")
 		private const val PROXIES_BOUND_KEY = "gtpm.top.proxies_bound"
 
 		@JvmStatic

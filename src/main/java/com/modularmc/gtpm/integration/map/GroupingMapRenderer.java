@@ -9,10 +9,9 @@ import com.modularmc.gtpm.integration.map.ftbchunks.FTBChunksRenderer;
 import com.modularmc.gtpm.integration.map.journeymap.JourneymapRenderer;
 import com.modularmc.gtpm.integration.map.xaeros.XaerosRenderer;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
@@ -26,18 +25,13 @@ import java.util.Map;
 /**
  * A map renderer that groups together multiple map mods' renderers for supporting multiple simultaneous mods.
  */
-@TransVariants(keyPrefix = "gtpm.button",
-               value = {
-                       @Variant(id = "ore_veins",
-                                source = "Show GT Ore Veins",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示GT矿脉")),
-                       @Variant(id = "bedrock_fluids",
-                                source = "Show Bedrock Fluid Veins",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示基岩流体矿脉")),
-                       @Variant(id = "show_depleted",
-                                source = "Show Depleted Veins",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示枯竭的矿脉")),
-               })
+@TransPrefix(valuePrefix = "gtpm.button")
+@VariantEnUS(id = "ore_veins", value = "Show GT Ore Veins")
+@VariantZhCN(id = "ore_veins", value = "显示GT矿脉")
+@VariantEnUS(id = "bedrock_fluids", value = "Show Bedrock Fluid Veins")
+@VariantZhCN(id = "bedrock_fluids", value = "显示基岩流体矿脉")
+@VariantEnUS(id = "show_depleted", value = "Show Depleted Veins")
+@VariantZhCN(id = "show_depleted", value = "显示枯竭的矿脉")
 public class GroupingMapRenderer extends GenericMapRenderer {
 
     @Getter

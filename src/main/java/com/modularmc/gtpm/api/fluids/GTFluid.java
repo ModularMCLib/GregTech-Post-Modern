@@ -3,11 +3,10 @@ package com.modularmc.gtpm.api.fluids;
 import com.modularmc.gtpm.api.fluids.attribute.FluidAttribute;
 import com.modularmc.gtpm.api.fluids.attribute.IAttributedFluid;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,22 +22,16 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
 
-@TransVariants(keyPrefix = "fluid",
-               value = {
-                       @Variant(id = "empty",
-                                source = "Empty",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空")),
-                       @Variant(id = "tile.lava",
-                                source = "Lava",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "熔岩")),
-                       @Variant(id = "tile.water",
-                                source = "Water",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "水")),
-               })
+@VariantEnUS(id = "fluid.empty", value = "Empty")
+@VariantZhCN(id = "fluid.empty", value = "空")
+@VariantEnUS(id = "fluid.tile.lava", value = "Lava")
+@VariantZhCN(id = "fluid.tile.lava", value = "熔岩")
+@VariantEnUS(id = "fluid.tile.water", value = "Water")
+@VariantZhCN(id = "fluid.tile.water", value = "水")
 public abstract class GTFluid extends BaseFlowingFluid implements IAttributedFluid {
 
-    @Trans(source = "Empty",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空"))
+    @EnUS("Empty")
+    @ZhCN("空")
     public static final String EMPTY_CONTAINER_KEY = "gtpm.fluid.empty";
 
     @Getter

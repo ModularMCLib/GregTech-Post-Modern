@@ -1,9 +1,9 @@
 package com.modularmc.gtpm.common.team.terminal
 
-import com.modularmc.gtpm.data.lang.EnumText
-import com.modularmc.gtpm.data.lang.enumKey
-
+import com.modularmc.registrate.localization.annotation.EnumEnUS
+import com.modularmc.registrate.localization.annotation.EnumZhCN
 import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.enumKey
 
 import net.minecraft.network.chat.Component
 
@@ -11,223 +11,296 @@ private const val FORM_PREFIX = "gtpm.tooltip.team.form"
 
 @TransPrefix(namePrefix = FORM_PREFIX)
 internal enum class FormLabel {
-	@EnumText("Name", "名称")
+	@EnumEnUS("Name")
+	@EnumZhCN("名称")
 	NAME,
 
-	@EnumText("Tag", "简称")
+	@EnumEnUS("Tag")
+	@EnumZhCN("简称")
 	TAG,
 
-	@EnumText("Description", "简介")
+	@EnumEnUS("Description")
+	@EnumZhCN("简介")
 	DESCRIPTION,
 
-	@EnumText("Admission", "加入方式")
+	@EnumEnUS("Admission")
+	@EnumZhCN("加入方式")
 	ADMISSION,
 
-	@EnumText("Visibility", "可见性")
+	@EnumEnUS("Visibility")
+	@EnumZhCN("可见性")
 	VISIBILITY,
 
-	@EnumText("Player", "玩家")
+	@EnumEnUS("Player")
+	@EnumZhCN("玩家")
 	PLAYER,
 
-	@EnumText("Membership", "主职或兼职")
+	@EnumEnUS("Membership")
+	@EnumZhCN("主职或兼职")
 	MEMBERSHIP,
 
-	@EnumText("Decision", "决定")
+	@EnumEnUS("Decision")
+	@EnumZhCN("决定")
 	DECISION,
 
-	@EnumText("Add", "添加")
+	@EnumEnUS("Add")
+	@EnumZhCN("添加")
 	ADD,
 
-	@EnumText("Remove", "移除")
+	@EnumEnUS("Remove")
+	@EnumZhCN("移除")
 	REMOVE,
 
-	@EnumText("Votes needed", "所需票数")
+	@EnumEnUS("Votes needed")
+	@EnumZhCN("所需票数")
 	QUORUM,
 
-	@EnumText("Parent", "上级部门")
+	@EnumEnUS("Parent")
+	@EnumZhCN("上级部门")
 	PARENT,
 
-	@EnumText("Department", "部门")
+	@EnumEnUS("Department")
+	@EnumZhCN("部门")
 	DEPARTMENT,
 
-	@EnumText("Position", "岗位")
+	@EnumEnUS("Position")
+	@EnumZhCN("岗位")
 	POSITION,
 
-	@EnumText("Project", "项目")
+	@EnumEnUS("Project")
+	@EnumZhCN("项目")
 	PROJECT,
 
-	@EnumText("Role ID", "角色键")
+	@EnumEnUS("Role ID")
+	@EnumZhCN("角色键")
 	ROLE,
 
-	@EnumText("Permission", "权限")
+	@EnumEnUS("Permission")
+	@EnumZhCN("权限")
 	PERMISSION,
 
-	@EnumText("Permissions", "权限列表")
+	@EnumEnUS("Permissions")
+	@EnumZhCN("权限列表")
 	PERMISSIONS,
 
-	@EnumText("Scope", "范围")
+	@EnumEnUS("Scope")
+	@EnumZhCN("范围")
 	SCOPE,
 
-	@EnumText("Expires (ms)", "到期时间戳")
+	@EnumEnUS("Expires (ms)")
+	@EnumZhCN("到期时间戳")
 	UNTIL,
 
-	@EnumText("Use machines", "使用机器")
+	@EnumEnUS("Use machines")
+	@EnumZhCN("使用机器")
 	USE,
 
-	@EnumText("Dismantle", "拆除机器")
+	@EnumEnUS("Dismantle")
+	@EnumZhCN("拆除机器")
 	BREAK,
 
-	@EnumText("Category", "分类")
+	@EnumEnUS("Category")
+	@EnumZhCN("分类")
 	CATEGORY,
 
-	@EnumText("Side", "端口面")
+	@EnumEnUS("Side")
+	@EnumZhCN("端口面")
 	SIDE,
 
-	@EnumText("Any side", "任意面")
+	@EnumEnUS("Any side")
+	@EnumZhCN("任意面")
 	ANY,
 
-	@EnumText("Unsided", "无方向")
+	@EnumEnUS("Unsided")
+	@EnumZhCN("无方向")
 	UNSIDED,
 
-	@EnumText("Medium", "介质")
+	@EnumEnUS("Medium")
+	@EnumZhCN("介质")
 	MEDIUM,
 
-	@EnumText("Items", "物品")
+	@EnumEnUS("Items")
+	@EnumZhCN("物品")
 	ITEM,
 
-	@EnumText("Fluids", "流体")
+	@EnumEnUS("Fluids")
+	@EnumZhCN("流体")
 	FLUID,
 
-	@EnumText("Energy", "能量")
+	@EnumEnUS("Energy")
+	@EnumZhCN("能量")
 	ENERGY,
 
-	@EnumText("Laser", "激光")
+	@EnumEnUS("Laser")
+	@EnumZhCN("激光")
 	LASER,
 
-	@EnumText("Flow", "流向")
+	@EnumEnUS("Flow")
+	@EnumZhCN("流向")
 	FLOW,
 
-	@EnumText("Input", "输入")
+	@EnumEnUS("Input")
+	@EnumZhCN("输入")
 	IN,
 
-	@EnumText("Output", "输出")
+	@EnumEnUS("Output")
+	@EnumZhCN("输出")
 	OUT,
 
-	@EnumText("Rule", "规则")
+	@EnumEnUS("Rule")
+	@EnumZhCN("规则")
 	RULE,
 
-	@EnumText("Inherit", "继承")
+	@EnumEnUS("Inherit")
+	@EnumZhCN("继承")
 	INHERIT,
 
-	@EnumText("Restore", "恢复")
+	@EnumEnUS("Restore")
+	@EnumZhCN("恢复")
 	RESTORE,
 
-	@EnumText("Recipient", "接收方")
+	@EnumEnUS("Recipient")
+	@EnumZhCN("接收方")
 	TARGET,
 
-	@EnumText("Team", "团队")
+	@EnumEnUS("Team")
+	@EnumZhCN("团队")
 	TEAM,
 
-	@EnumText("Alliance ID", "联盟键")
+	@EnumEnUS("Alliance ID")
+	@EnumZhCN("联盟键")
 	ALLIANCE,
 
-	@EnumText("Provider", "提供者")
+	@EnumEnUS("Provider")
+	@EnumZhCN("提供者")
 	PROVIDER,
 
-	@EnumText("External ID", "外部团队 ID")
+	@EnumEnUS("External ID")
+	@EnumZhCN("外部团队 ID")
 	EXTERNAL,
 
-	@EnumText("Operation", "业务操作")
+	@EnumEnUS("Operation")
+	@EnumZhCN("业务操作")
 	OPERATION,
 
-	@EnumText("Arguments", "参数")
+	@EnumEnUS("Arguments")
+	@EnumZhCN("参数")
 	ARGUMENTS,
 
-	@EnumText("Optional", "选填")
+	@EnumEnUS("Optional")
+	@EnumZhCN("选填")
 	OPTIONAL,
 
-	@EnumText("Check the field marked in red.", "请检查标红的字段。")
+	@EnumEnUS("Check the field marked in red.")
+	@EnumZhCN("请检查标红的字段。")
 	REQUIRED,
 
-	@EnumText("Review", "核对操作")
+	@EnumEnUS("Review")
+	@EnumZhCN("核对操作")
 	NEXT,
 
-	@EnumText("Takes effect directly", "直接执行")
+	@EnumEnUS("Takes effect directly")
+	@EnumZhCN("直接执行")
 	DIRECT,
 
-	@EnumText("Requires approval by another reviewer", "需其他审批人通过后执行")
+	@EnumEnUS("Requires approval by another reviewer")
+	@EnumZhCN("需其他审批人通过后执行")
 	REVIEW,
 
-	@EnumText("Everyone can use, configure and dismantle this machine. Inventory and channel access stay restricted.", "公开后任何人均可操作、配置和拆除机器，库存与频道权限不变。")
+	@EnumEnUS("Everyone can use, configure and dismantle this machine. Inventory and channel access stay restricted.")
+	@EnumZhCN("公开后任何人均可操作、配置和拆除机器，库存与频道权限不变。")
 	PUBLIC_WARNING,
 
-	@EnumText("Ownership changes only when the recipient accepts.", "接收方确认后才会变更归属。")
+	@EnumEnUS("Ownership changes only when the recipient accepts.")
+	@EnumZhCN("接收方确认后才会变更归属。")
 	OFFER_WARNING,
 
-	@EnumText("Memberships end. Unplanned private machines are frozen and public machines stay public.", "归档将结束成员关系。未指定计划的私有机器冻结，已公开的机器保持公开。")
+	@EnumEnUS("Memberships end. Unplanned private machines are frozen and public machines stay public.")
+	@EnumZhCN("归档将结束成员关系。未指定计划的私有机器冻结，已公开的机器保持公开。")
 	ARCHIVE_WARNING,
 
-	@EnumText("This will remove the project and its participant list.", "确认后将撤销整个项目及其参与关系。")
+	@EnumEnUS("This will remove the project and its participant list.")
+	@EnumZhCN("确认后将撤销整个项目及其参与关系。")
 	PROJECT_WARNING,
 
-	@EnumText("A new primary team becomes your work identity. Existing machines keep their owner.", "获得主职后工作身份将切到该队，已有机器归属不变。")
+	@EnumEnUS("A new primary team becomes your work identity. Existing machines keep their owner.")
+	@EnumZhCN("获得主职后工作身份将切到该队，已有机器归属不变。")
 	PRIMARY_WARNING,
 
-	@EnumText("Members relying on this binding will lose their team access.", "仅通过此绑定加入的成员将失去团队权限。")
+	@EnumEnUS("Members relying on this binding will lose their team access.")
+	@EnumZhCN("仅通过此绑定加入的成员将失去团队权限。")
 	UNBIND_WARNING,
 
-	@EnumText("* for all, or pick one machine", "* 为全部，或选择设备")
+	@EnumEnUS("* for all, or pick one machine")
+	@EnumZhCN("* 为全部，或选择设备")
 	SCOPE_HINT,
 
-	@EnumText("Use * for all quests, ftb/<decimal ID> or heracles/<ID>", "* 为全部任务，也可填 ftb/<十进制编号> 或 heracles/<任务 ID>")
+	@EnumEnUS("Use * for all quests, ftb/<decimal ID> or heracles/<ID>")
+	@EnumZhCN("* 为全部任务，也可填 ftb/<十进制编号> 或 heracles/<任务 ID>")
 	QUEST_SCOPE_HINT,
 
-	@EnumText("0 for permanent, or Unix milliseconds", "0 为永久，或输入毫秒时间戳")
+	@EnumEnUS("0 for permanent, or Unix milliseconds")
+	@EnumZhCN("0 为永久，或输入毫秒时间戳")
 	TIME_HINT,
 
-	@EnumText("Copy ID", "复制 ID")
+	@EnumEnUS("Copy ID")
+	@EnumZhCN("复制 ID")
 	COPY,
 
-	@EnumText("ID copied", "已复制 ID")
+	@EnumEnUS("ID copied")
+	@EnumZhCN("已复制 ID")
 	COPIED,
 
-	@EnumText("Choose online or enter a UUID", "选择在线玩家或输入 UUID")
+	@EnumEnUS("Choose online or enter a UUID")
+	@EnumZhCN("选择在线玩家或输入 UUID")
 	CHOOSE_PLAYER,
 
-	@EnumText("Choose or enter a permission ID", "选择或输入权限键")
+	@EnumEnUS("Choose or enter a permission ID")
+	@EnumZhCN("选择或输入权限键")
 	CHOOSE_PERMISSION,
 
-	@EnumText("Keep tracking", "持续跟踪")
+	@EnumEnUS("Keep tracking")
+	@EnumZhCN("持续跟踪")
 	TRACK,
 
-	@EnumText("Requires acceptance", "等待对方确认")
+	@EnumEnUS("Requires acceptance")
+	@EnumZhCN("等待对方确认")
 	WAITING,
 
-	@EnumText("Cast a vote for this request", "对本次申请投票")
+	@EnumEnUS("Cast a vote for this request")
+	@EnumZhCN("对本次申请投票")
 	REVIEW_VOTE,
 
-	@EnumText("Duration", "有效期")
+	@EnumEnUS("Duration")
+	@EnumZhCN("有效期")
 	PERIOD,
 
-	@EnumText("1 hour", "1 小时")
+	@EnumEnUS("1 hour")
+	@EnumZhCN("1 小时")
 	TIME_1H,
 
-	@EnumText("2 hours", "2 小时")
+	@EnumEnUS("2 hours")
+	@EnumZhCN("2 小时")
 	TIME_2H,
 
-	@EnumText("1 day", "1 天")
+	@EnumEnUS("1 day")
+	@EnumZhCN("1 天")
 	TIME_1D,
 
-	@EnumText("7 days", "7 天")
+	@EnumEnUS("7 days")
+	@EnumZhCN("7 天")
 	TIME_7D,
 
-	@EnumText("Choose a player or a team", "选择玩家或团队")
+	@EnumEnUS("Choose a player or a team")
+	@EnumZhCN("选择玩家或团队")
 	RECIPIENT_HINT,
 
-	@EnumText("Remove project and all participants", "撤销整个项目和所有参与关系")
+	@EnumEnUS("Remove project and all participants")
+	@EnumZhCN("撤销整个项目和所有参与关系")
 	REVOKE_PROJECT,
 
-	@EnumText("Remove one participant", "移除一名参与者")
+	@EnumEnUS("Remove one participant")
+	@EnumZhCN("移除一名参与者")
 	REMOVE_PLAYER,
 	;
 

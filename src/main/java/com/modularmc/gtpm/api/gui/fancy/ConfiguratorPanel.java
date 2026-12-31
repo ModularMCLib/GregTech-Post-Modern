@@ -349,7 +349,7 @@ public class ConfiguratorPanel extends UIElement {
             var bounds = UITemplate.getBounds(view);
             setExpandedBounds(bounds.width(), bounds.height());
             setViewOpen(true);
-            style(style -> style.zIndex(300));
+            style(style -> style.zIndex(20));
         }
 
         private void setExpandedBounds(int viewWidth, int viewHeight) {

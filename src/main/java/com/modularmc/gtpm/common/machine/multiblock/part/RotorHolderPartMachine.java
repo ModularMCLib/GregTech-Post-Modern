@@ -27,9 +27,9 @@ import com.modularmc.gtpm.common.item.behavior.TurbineRotorBehaviour;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -50,9 +50,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 import static com.modularmc.gtpm.api.machine.property.GTMachineModelProperties.*;
 
-@Trans(key = "gtpm.multiblock.universal.rotor_obstructed",
-       source = "Rotor is Obstructed!",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "转子进气口受阻！"))
+@TransKey("gtpm.multiblock.universal.rotor_obstructed")
+@EnUS("Rotor is Obstructed!")
+@ZhCN("转子进气口受阻！")
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class RotorHolderPartMachine extends MultiblockPartMachine implements ITieredMachine {
@@ -262,9 +262,9 @@ public class RotorHolderPartMachine extends MultiblockPartMachine implements ITi
     private GTItemSlotElement createRotorSlot() {
         GTItemSlotElement slot = new GTItemSlotElement(inventory.storage, 0)
                 .setBackgroundTexture(GuiTextures.SLOT)
-                .setContentOverlay(GuiTextures.TURBINE_OVERLAY)
                 .setCanPut(stack -> !isRotorSlotBlocked())
                 .setCanTake(player -> !isRotorSlotBlocked());
+        slot.slotStyle(style -> style.slotOverlay(GuiTextures.TURBINE_OVERLAY).showSlotOverlayOnlyEmpty(true));
         return UITemplate.setBounds(slot, 8, 8, 18, 18);
     }
 

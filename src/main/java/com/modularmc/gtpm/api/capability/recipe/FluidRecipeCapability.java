@@ -27,9 +27,9 @@ import com.modularmc.gtpm.integration.xei.entry.fluid.FluidStackList;
 import com.modularmc.gtpm.integration.xei.entry.fluid.FluidTagList;
 import com.modularmc.gtpm.integration.xei.handlers.fluid.CycleFluidEntryHandler;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -56,15 +56,15 @@ import org.w3c.dom.Element;
 import java.util.*;
 import java.util.stream.Collectors;
 
-@Trans(key = "gtpm.gui.content.fluid_range",
-       source = "%s-%smB",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s-%smB"))
+@TransKey("gtpm.gui.content.fluid_range")
+@EnUS("%s-%smB")
+@ZhCN("%s-%smB")
 @ExtensionMethod(SizedIngredientExtensions.class)
 public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient> {
 
-    @Trans(key = "recipe.capability.fluid.name",
-           source = "Fluid",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体"))
+    @TransKey("recipe.capability.fluid.name")
+    @EnUS("Fluid")
+    @ZhCN("流体")
     public final static FluidRecipeCapability CAP = new FluidRecipeCapability();
 
     protected FluidRecipeCapability() {

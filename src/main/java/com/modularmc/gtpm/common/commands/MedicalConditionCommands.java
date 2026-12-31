@@ -5,10 +5,9 @@ import com.modularmc.gtpm.api.capability.IMedicalConditionTracker;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.common.commands.arguments.MedicalConditionArgument;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,22 +26,15 @@ import java.util.Collections;
 
 import static net.minecraft.commands.Commands.*;
 
-@TransVariants(keyPrefix = "command.gtpm.medical_condition",
-               value = {
-                       @Variant(id = "get",
-                                source = "Player %s has these medical conditions:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玩家%s有以下疾病：")),
-                       @Variant(id = "get.element",
-                                source = "Condition %s§r: %s minutes %s seconds",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "症状【%s】§r：%s分%s秒")),
-                       @Variant(id = "get.element.permanent",
-                                source = "Condition %s§r: %s minutes %s seconds (permanent)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "症状【%s】§r：%s分%s秒（永久）")),
-                       @Variant(id = "get.empty",
-                                source = "Player %s has no medical conditions.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玩家%s没有疾病。")),
-               })
+@TransPrefix(valuePrefix = "command.gtpm.medical_condition")
+@VariantEnUS(id = "get", value = "Player %s has these medical conditions:")
+@VariantZhCN(id = "get", value = "玩家%s有以下疾病：")
+@VariantEnUS(id = "get.element", value = "Condition %s§r: %s minutes %s seconds")
+@VariantZhCN(id = "get.element", value = "症状【%s】§r：%s分%s秒")
+@VariantEnUS(id = "get.element.permanent", value = "Condition %s§r: %s minutes %s seconds (permanent)")
+@VariantZhCN(id = "get.element.permanent", value = "症状【%s】§r：%s分%s秒（永久）")
+@VariantEnUS(id = "get.empty", value = "Player %s has no medical conditions.")
+@VariantZhCN(id = "get.empty", value = "玩家%s没有疾病。")
 public class MedicalConditionCommands {
 
     private static final SimpleCommandExceptionType ERROR_CLEAR_EVERYTHING_FAILED = new SimpleCommandExceptionType(

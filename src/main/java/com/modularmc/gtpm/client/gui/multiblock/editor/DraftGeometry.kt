@@ -11,10 +11,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternRepeatDirection
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot
 import com.modularmc.gtpm.api.multiblock.pattern.model.module.PatternModuleSlot.*
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import it.unimi.dsi.fastutil.chars.CharLinkedOpenHashSet
 import it.unimi.dsi.fastutil.chars.CharSet
@@ -73,10 +72,12 @@ internal object DraftGeometry {
 		return DraftModules.rebind(draft.copy(body = rewrite(draft.body), fragments = fragments))
 	}
 
-	@field:Trans(source = "Choose layers 1 to %s in this section.", translations = [Translation(MinecraftLocale.ZH_CN, "请选择本区段第 1 至 %s 层。")])
+	@field:EnUS("Choose layers 1 to %s in this section.")
+	@field:ZhCN("请选择本区段第 1 至 %s 层。")
 	private const val SLICE_BOUNDS = "slice_bounds"
 
-	@field:Trans(source = "Choose layers that exclude the controller.", translations = [Translation(MinecraftLocale.ZH_CN, "重复段不能包含主机，请调整层范围。")])
+	@field:EnUS("Choose layers that exclude the controller.")
+	@field:ZhCN("重复段不能包含主机，请调整层范围。")
 	private const val REPEAT_ORIGIN = "repeat_origin"
 
 	@JvmStatic
@@ -123,16 +124,20 @@ internal object DraftGeometry {
 		return Fixed(layers)
 	}
 
-	@field:Trans(source = "The largest layout exceeds %s cells.", translations = [Translation(MinecraftLocale.ZH_CN, "最大布局超过 %s 格，请缩小范围。")])
+	@field:EnUS("The largest layout exceeds %s cells.")
+	@field:ZhCN("最大布局超过 %s 格，请缩小范围。")
 	private const val CELLS_LIMIT = "cells_limit"
 
-	@field:Trans(source = "Too many nested rules.", translations = [Translation(MinecraftLocale.ZH_CN, "规则嵌套过深。")])
+	@field:EnUS("Too many nested rules.")
+	@field:ZhCN("规则嵌套过深。")
 	private const val DEPTH_LIMIT = "depth_limit"
 
-	@field:Trans(source = "%s is still used by %s.", translations = [Translation(MinecraftLocale.ZH_CN, "%s 仍被 %s 引用，先解除关联。")])
+	@field:EnUS("%s is still used by %s.")
+	@field:ZhCN("%s 仍被 %s 引用，先解除关联。")
 	private const val IN_USE = "in_use"
 
-	@field:Trans(source = "Counts for %s must stay between %s and %s.", translations = [Translation(MinecraftLocale.ZH_CN, "%s 的计算次数应始终在 %s 到 %s 之间。")])
+	@field:EnUS("Counts for %s must stay between %s and %s.")
+	@field:ZhCN("%s 的计算次数应始终在 %s 到 %s 之间。")
 	private const val COUNT_BOUNDS = "count_bounds"
 
 	@JvmStatic

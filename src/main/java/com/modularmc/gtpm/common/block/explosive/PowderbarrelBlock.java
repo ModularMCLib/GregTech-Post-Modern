@@ -3,9 +3,9 @@ package com.modularmc.gtpm.common.block.explosive;
 import com.modularmc.gtpm.common.entity.GTExplosiveEntity;
 import com.modularmc.gtpm.common.entity.PowderbarrelEntity;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -20,9 +20,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@Trans(key = "block.gtpm.powderbarrel.drops_tooltip",
-       source = "Slightly larger than TNT, drops all destroyed Blocks as Items",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "爆炸范围略大于TNT，所有被摧毁的方块都会掉落"))
+@TransKey("block.gtpm.powderbarrel.drops_tooltip")
+@EnUS("Slightly larger than TNT, drops all destroyed Blocks as Items")
+@ZhCN("爆炸范围略大于TNT，所有被摧毁的方块都会掉落")
 public class PowderbarrelBlock extends GTExplosiveBlock {
 
     public PowderbarrelBlock(Properties properties) {

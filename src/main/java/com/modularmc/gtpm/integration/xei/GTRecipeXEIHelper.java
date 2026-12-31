@@ -12,10 +12,9 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -25,200 +24,134 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "recipe.voltage",
-                                source = "Usage: %s A @ %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "功耗：%sA @ %s")),
-                       @Variant(id = "recipe.total_eu",
-                                source = "Total Usage: %s EU/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "总功率：%s EU/t")),
-                       @Variant(id = "recipe.not_consumed",
-                                source = "Does not get consumed in the process",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "不在加工中消耗")),
-                       @Variant(id = "recipe.chance",
-                                source = "Chance: %s +%s/tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "概率：%s + %s/电压等级")),
-                       @Variant(id = "recipe.explosive",
-                                source = "Explosive: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "爆炸物：%s")),
-                       @Variant(id = "recipe.dimensions",
-                                source = "Dimensions: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "维度：%s")),
-                       @Variant(id = "recipe.scan_for_research",
-                                source = "Scan for Assembly Line",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "装配线配方扫描")),
-                       @Variant(id = "gui.content.exclusive_group",
-                                source = "Group #%s · %s%% to select · %s%% per unit in group",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "互斥组 #%s · 选中概率 %s%% · 组内每单位概率 %s%%")),
-                       @Variant(id = "gui.content.chance_base",
-                                source = "Base Chance: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基础概率：%s%%")),
-                       @Variant(id = "gui.content.chance_no_boost",
-                                source = "Chance: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "概率：%s%%")),
-                       @Variant(id = "gui.content.chance_tier_boost_minus",
-                                source = "Bonus Chance: -%s%%/tier",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "奖励概率：- %s%%/电压等级")),
-                       @Variant(id = "gui.content.per_tick",
-                                source = "§aConsumed/Produced Per Tick§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§a每刻（tick）消耗/产生§r")),
-                       @Variant(id = "gui.content.range",
-                                source = "%s-%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s-%s")),
-                       @Variant(id = "gui.content.tips.per_second_short",
-                                source = "§a/second§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a/秒§r")),
-                       @Variant(id = "gui.content.units.per_second",
-                                source = "/s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "/s")),
-                       @Variant(id = "jei.bedrock_fluid_diagram",
-                                source = "Bedrock Fluid Diagram",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基岩流体生成信息")),
-                       @Variant(id = "jei.bedrock_ore_diagram",
-                                source = "Bedrock Ore Diagram",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基岩矿脉生成信息")),
-                       @Variant(id = "jei.fluid.dep_amount_hover",
-                                source = "The amount the vein will be depleted by",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消耗后消耗的量")),
-                       @Variant(id = "jei.fluid.dep_chance_hover",
-                                source = "The percentage chance for the vein to be depleted upon harvest",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "开采流体矿脉时消耗的概率")),
-                       @Variant(id = "jei.fluid.dep_yield_hover",
-                                source = "The maximum yield of the vein when it is fully depleted",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体矿脉殆尽后能开采的最大流体量")),
-                       @Variant(id = "jei.fluid.depleted_rate",
-                                source = "Depleted Yield: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "殆尽后产量：%d")),
-                       @Variant(id = "jei.fluid.depletion_amount",
-                                source = "Depletion Amount: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消耗量：%d")),
-                       @Variant(id = "jei.fluid.depletion_chance",
-                                source = "Depletion Chance: %d%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "消耗概率：%d%%")),
-                       @Variant(id = "jei.fluid.dimension",
-                                source = "Dimensions:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "维度：")),
-                       @Variant(id = "jei.fluid.max_hover",
-                                source = "The maximum yield that any fluid vein of this fluid can have",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体矿脉所能具有的的最大产量")),
-                       @Variant(id = "jei.fluid.max_yield",
-                                source = "Maximum Yield: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大产量：%d")),
-                       @Variant(id = "jei.fluid.min_hover",
-                                source = "The minimum yield that any fluid vein of this fluid can have",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体矿脉所能具有的的最小产量")),
-                       @Variant(id = "jei.fluid.min_yield",
-                                source = "Minimum Yield: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最小产量：%d")),
-                       @Variant(id = "jei.fluid.vein_weight",
-                                source = "Vein Weight: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿脉权重：%d")),
-                       @Variant(id = "jei.fluid.weight_hover",
-                                source = "The Weight of the vein. Hover over the fluid to see any possible biome modifications",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "流体矿脉的生成权重。鼠标悬于图标可查看该流体在特定生物群系中特殊的生成权重")),
-                       @Variant(id = "jei.materials.average_mass",
-                                source = "Average mass: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均质量：%d")),
-                       @Variant(id = "jei.materials.average_neutrons",
-                                source = "Average neutrons: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均中子数：%d")),
-                       @Variant(id = "jei.materials.average_protons",
-                                source = "Average protons: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均质子数：%d")),
-                       @Variant(id = "jei.multiblock_info",
-                                source = "Multiblock Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "多方块结构信息")),
-                       @Variant(id = "jei.ore.between.0",
-                                source = "Between Ore",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "中层矿石")),
-                       @Variant(id = "jei.ore.between.1",
-                                source = "Spawns in the middle %d layers of the vein, with other ores",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "和其他矿石一起生成在矿脉的中间%d层")),
-                       @Variant(id = "jei.ore.biome_weighting",
-                                source = "§d%s Weight: §3%d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§d%s的生成权重：§3%d")),
-                       @Variant(id = "jei.ore.biome_weighting_no_spawn",
-                                source = "§d%s Weight: §cCannot Spawn",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§d%s的生成权重：§c无法生成")),
-                       @Variant(id = "jei.ore.biome_weighting_title",
-                                source = "§dModified Biome Total Weights:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§d特定生物群系中的例外权重：")),
-                       @Variant(id = "jei.ore.ore_weight",
-                                source = "Weight in vein: %d%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿脉内生成权重：%d%%")),
-                       @Variant(id = "jei.ore.primary.0",
-                                source = "Top Ore",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "顶层矿石")),
-                       @Variant(id = "jei.ore.primary.1",
-                                source = "Spawns in the top %d layers of the vein",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "在矿脉的顶部%d层生成")),
-                       @Variant(id = "jei.ore.secondary.0",
-                                source = "Bottom Ore",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "底层矿石")),
-                       @Variant(id = "jei.ore.secondary.1",
-                                source = "Spawns in the bottom %d layers of the vein",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "在矿脉的底部%d层生成")),
-                       @Variant(id = "jei.ore.sporadic.0",
-                                source = "Sporadic Ore",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "散布矿石")),
-                       @Variant(id = "jei.ore.sporadic.1",
-                                source = "Spawns anywhere in the vein",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "生成在矿脉的任何地方")),
-                       @Variant(id = "jei.ore.surface_rock.0",
-                                source = "Surface Rocks with this material denote vein spawn locations.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "这种地表岩石标志着矿脉的生成位置。")),
-                       @Variant(id = "jei.ore.surface_rock.1",
-                                source = "They can be broken for 3 Tiny Piles of the dust, with Fortune giving a bonus.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "挖掘掉落3小撮粉受时运加成")),
-                       @Variant(id = "jei.ore_processing_diagram",
-                                source = "Ore Processing Diagram",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿物处理流程图")),
-                       @Variant(id = "jei.ore_vein_diagram",
-                                source = "Ore Vein Diagram",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿脉生成信息")),
-                       @Variant(id = "jei.ore_vein_diagram.chance",
-                                source = "§eChance: %s§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e概率：%s§r")),
-                       @Variant(id = "jei.ore_vein_diagram.dimensions",
-                                source = "Dimensions:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "维度：")),
-                       @Variant(id = "jei.ore_vein_diagram.weight",
-                                source = "Weight: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "权重：%s")),
-                       @Variant(id = "jei.programmed_circuit",
-                                source = "Programmed Circuit Page",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "编程电路页")),
-                       @Variant(id = "gui.content.chance_base_logic",
-                                source = "Base Chance: %s%% (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基础概率：%s%% (%s)")),
-                       @Variant(id = "gui.content.chance_boosted",
-                                source = "Chance at Tier: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "当前等级概率：%s%%")),
-                       @Variant(id = "gui.content.chance_boosted_logic",
-                                source = "Chance at Tier: %s%% (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "当前等级概率：%s%%（%s）")),
-                       @Variant(id = "gui.content.chance_nc",
-                                source = "§cNot Consumed§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c不会被消耗§r")),
-                       @Variant(id = "gui.content.chance_no_boost_logic",
-                                source = "Chance: %s%% (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "概率：%s%%（%s）")),
-                       @Variant(id = "recipe.duration",
-                                source = "Duration: %s secs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "耗时：%s秒")),
-                       @Variant(id = "recipe.max_eu",
-                                source = "Max. EU: %s EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大功率：%s EU")),
-                       @Variant(id = "recipe.total",
-                                source = "Total: %s EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "总计：%s EU")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "recipe.voltage", value = "Usage: %s A @ %s")
+@VariantZhCN(id = "recipe.voltage", value = "功耗：%sA @ %s")
+@VariantEnUS(id = "recipe.total_eu", value = "Total Usage: %s EU/t")
+@VariantZhCN(id = "recipe.total_eu", value = "总功率：%s EU/t")
+@VariantEnUS(id = "recipe.not_consumed", value = "Does not get consumed in the process")
+@VariantZhCN(id = "recipe.not_consumed", value = "不在加工中消耗")
+@VariantEnUS(id = "recipe.chance", value = "Chance: %s +%s/tier")
+@VariantZhCN(id = "recipe.chance", value = "概率：%s + %s/电压等级")
+@VariantEnUS(id = "recipe.explosive", value = "Explosive: %s")
+@VariantZhCN(id = "recipe.explosive", value = "爆炸物：%s")
+@VariantEnUS(id = "recipe.dimensions", value = "Dimensions: %s")
+@VariantZhCN(id = "recipe.dimensions", value = "维度：%s")
+@VariantEnUS(id = "recipe.scan_for_research", value = "Scan for Assembly Line")
+@VariantZhCN(id = "recipe.scan_for_research", value = "装配线配方扫描")
+@VariantEnUS(id = "gui.content.exclusive_group", value = "Group #%s · %s%% to select · %s%% per unit in group")
+@VariantZhCN(id = "gui.content.exclusive_group", value = "互斥组 #%s · 选中概率 %s%% · 组内每单位概率 %s%%")
+@VariantEnUS(id = "gui.content.chance_base", value = "Base Chance: %s%%")
+@VariantZhCN(id = "gui.content.chance_base", value = "基础概率：%s%%")
+@VariantEnUS(id = "gui.content.chance_no_boost", value = "Chance: %s%%")
+@VariantZhCN(id = "gui.content.chance_no_boost", value = "概率：%s%%")
+@VariantEnUS(id = "gui.content.chance_tier_boost_minus", value = "Bonus Chance: -%s%%/tier")
+@VariantZhCN(id = "gui.content.chance_tier_boost_minus", value = "奖励概率：- %s%%/电压等级")
+@VariantEnUS(id = "gui.content.per_tick", value = "§aConsumed/Produced Per Tick§r")
+@VariantZhCN(id = "gui.content.per_tick", value = "§a每刻（tick）消耗/产生§r")
+@VariantEnUS(id = "gui.content.range", value = "%s-%s")
+@VariantZhCN(id = "gui.content.range", value = "%s-%s")
+@VariantEnUS(id = "gui.content.tips.per_second_short", value = "§a/second§r")
+@VariantZhCN(id = "gui.content.tips.per_second_short", value = "§a/秒§r")
+@VariantEnUS(id = "gui.content.units.per_second", value = "/s")
+@VariantZhCN(id = "gui.content.units.per_second", value = "/s")
+@VariantEnUS(id = "jei.bedrock_fluid_diagram", value = "Bedrock Fluid Diagram")
+@VariantZhCN(id = "jei.bedrock_fluid_diagram", value = "基岩流体生成信息")
+@VariantEnUS(id = "jei.bedrock_ore_diagram", value = "Bedrock Ore Diagram")
+@VariantZhCN(id = "jei.bedrock_ore_diagram", value = "基岩矿脉生成信息")
+@VariantEnUS(id = "jei.fluid.dep_amount_hover", value = "The amount the vein will be depleted by")
+@VariantZhCN(id = "jei.fluid.dep_amount_hover", value = "消耗后消耗的量")
+@VariantEnUS(id = "jei.fluid.dep_chance_hover",
+             value = "The percentage chance for the vein to be depleted upon harvest")
+@VariantZhCN(id = "jei.fluid.dep_chance_hover", value = "开采流体矿脉时消耗的概率")
+@VariantEnUS(id = "jei.fluid.dep_yield_hover", value = "The maximum yield of the vein when it is fully depleted")
+@VariantZhCN(id = "jei.fluid.dep_yield_hover", value = "流体矿脉殆尽后能开采的最大流体量")
+@VariantEnUS(id = "jei.fluid.depleted_rate", value = "Depleted Yield: %d")
+@VariantZhCN(id = "jei.fluid.depleted_rate", value = "殆尽后产量：%d")
+@VariantEnUS(id = "jei.fluid.depletion_amount", value = "Depletion Amount: %d")
+@VariantZhCN(id = "jei.fluid.depletion_amount", value = "消耗量：%d")
+@VariantEnUS(id = "jei.fluid.depletion_chance", value = "Depletion Chance: %d%%")
+@VariantZhCN(id = "jei.fluid.depletion_chance", value = "消耗概率：%d%%")
+@VariantEnUS(id = "jei.fluid.dimension", value = "Dimensions:")
+@VariantZhCN(id = "jei.fluid.dimension", value = "维度：")
+@VariantEnUS(id = "jei.fluid.max_hover", value = "The maximum yield that any fluid vein of this fluid can have")
+@VariantZhCN(id = "jei.fluid.max_hover", value = "流体矿脉所能具有的的最大产量")
+@VariantEnUS(id = "jei.fluid.max_yield", value = "Maximum Yield: %d")
+@VariantZhCN(id = "jei.fluid.max_yield", value = "最大产量：%d")
+@VariantEnUS(id = "jei.fluid.min_hover", value = "The minimum yield that any fluid vein of this fluid can have")
+@VariantZhCN(id = "jei.fluid.min_hover", value = "流体矿脉所能具有的的最小产量")
+@VariantEnUS(id = "jei.fluid.min_yield", value = "Minimum Yield: %d")
+@VariantZhCN(id = "jei.fluid.min_yield", value = "最小产量：%d")
+@VariantEnUS(id = "jei.fluid.vein_weight", value = "Vein Weight: %d")
+@VariantZhCN(id = "jei.fluid.vein_weight", value = "矿脉权重：%d")
+@VariantEnUS(id = "jei.fluid.weight_hover",
+             value = "The Weight of the vein. Hover over the fluid to see any possible biome modifications")
+@VariantZhCN(id = "jei.fluid.weight_hover", value = "流体矿脉的生成权重。鼠标悬于图标可查看该流体在特定生物群系中特殊的生成权重")
+@VariantEnUS(id = "jei.materials.average_mass", value = "Average mass: %d")
+@VariantZhCN(id = "jei.materials.average_mass", value = "平均质量：%d")
+@VariantEnUS(id = "jei.materials.average_neutrons", value = "Average neutrons: %d")
+@VariantZhCN(id = "jei.materials.average_neutrons", value = "平均中子数：%d")
+@VariantEnUS(id = "jei.materials.average_protons", value = "Average protons: %d")
+@VariantZhCN(id = "jei.materials.average_protons", value = "平均质子数：%d")
+@VariantEnUS(id = "jei.multiblock_info", value = "Multiblock Info")
+@VariantZhCN(id = "jei.multiblock_info", value = "多方块结构信息")
+@VariantEnUS(id = "jei.ore.between.0", value = "Between Ore")
+@VariantZhCN(id = "jei.ore.between.0", value = "中层矿石")
+@VariantEnUS(id = "jei.ore.between.1", value = "Spawns in the middle %d layers of the vein, with other ores")
+@VariantZhCN(id = "jei.ore.between.1", value = "和其他矿石一起生成在矿脉的中间%d层")
+@VariantEnUS(id = "jei.ore.biome_weighting", value = "§d%s Weight: §3%d")
+@VariantZhCN(id = "jei.ore.biome_weighting", value = "§d%s的生成权重：§3%d")
+@VariantEnUS(id = "jei.ore.biome_weighting_no_spawn", value = "§d%s Weight: §cCannot Spawn")
+@VariantZhCN(id = "jei.ore.biome_weighting_no_spawn", value = "§d%s的生成权重：§c无法生成")
+@VariantEnUS(id = "jei.ore.biome_weighting_title", value = "§dModified Biome Total Weights:")
+@VariantZhCN(id = "jei.ore.biome_weighting_title", value = "§d特定生物群系中的例外权重：")
+@VariantEnUS(id = "jei.ore.ore_weight", value = "Weight in vein: %d%%")
+@VariantZhCN(id = "jei.ore.ore_weight", value = "矿脉内生成权重：%d%%")
+@VariantEnUS(id = "jei.ore.primary.0", value = "Top Ore")
+@VariantZhCN(id = "jei.ore.primary.0", value = "顶层矿石")
+@VariantEnUS(id = "jei.ore.primary.1", value = "Spawns in the top %d layers of the vein")
+@VariantZhCN(id = "jei.ore.primary.1", value = "在矿脉的顶部%d层生成")
+@VariantEnUS(id = "jei.ore.secondary.0", value = "Bottom Ore")
+@VariantZhCN(id = "jei.ore.secondary.0", value = "底层矿石")
+@VariantEnUS(id = "jei.ore.secondary.1", value = "Spawns in the bottom %d layers of the vein")
+@VariantZhCN(id = "jei.ore.secondary.1", value = "在矿脉的底部%d层生成")
+@VariantEnUS(id = "jei.ore.sporadic.0", value = "Sporadic Ore")
+@VariantZhCN(id = "jei.ore.sporadic.0", value = "散布矿石")
+@VariantEnUS(id = "jei.ore.sporadic.1", value = "Spawns anywhere in the vein")
+@VariantZhCN(id = "jei.ore.sporadic.1", value = "生成在矿脉的任何地方")
+@VariantEnUS(id = "jei.ore.surface_rock.0", value = "Surface Rocks with this material denote vein spawn locations.")
+@VariantZhCN(id = "jei.ore.surface_rock.0", value = "这种地表岩石标志着矿脉的生成位置。")
+@VariantEnUS(id = "jei.ore.surface_rock.1",
+             value = "They can be broken for 3 Tiny Piles of the dust, with Fortune giving a bonus.")
+@VariantZhCN(id = "jei.ore.surface_rock.1", value = "挖掘掉落3小撮粉受时运加成")
+@VariantEnUS(id = "jei.ore_processing_diagram", value = "Ore Processing Diagram")
+@VariantZhCN(id = "jei.ore_processing_diagram", value = "矿物处理流程图")
+@VariantEnUS(id = "jei.ore_vein_diagram", value = "Ore Vein Diagram")
+@VariantZhCN(id = "jei.ore_vein_diagram", value = "矿脉生成信息")
+@VariantEnUS(id = "jei.ore_vein_diagram.chance", value = "§eChance: %s§r")
+@VariantZhCN(id = "jei.ore_vein_diagram.chance", value = "§e概率：%s§r")
+@VariantEnUS(id = "jei.ore_vein_diagram.dimensions", value = "Dimensions:")
+@VariantZhCN(id = "jei.ore_vein_diagram.dimensions", value = "维度：")
+@VariantEnUS(id = "jei.ore_vein_diagram.weight", value = "Weight: %s")
+@VariantZhCN(id = "jei.ore_vein_diagram.weight", value = "权重：%s")
+@VariantEnUS(id = "jei.programmed_circuit", value = "Programmed Circuit Page")
+@VariantZhCN(id = "jei.programmed_circuit", value = "编程电路页")
+@VariantEnUS(id = "gui.content.chance_base_logic", value = "Base Chance: %s%% (%s)")
+@VariantZhCN(id = "gui.content.chance_base_logic", value = "基础概率：%s%% (%s)")
+@VariantEnUS(id = "gui.content.chance_boosted", value = "Chance at Tier: %s%%")
+@VariantZhCN(id = "gui.content.chance_boosted", value = "当前等级概率：%s%%")
+@VariantEnUS(id = "gui.content.chance_boosted_logic", value = "Chance at Tier: %s%% (%s)")
+@VariantZhCN(id = "gui.content.chance_boosted_logic", value = "当前等级概率：%s%%（%s）")
+@VariantEnUS(id = "gui.content.chance_nc", value = "§cNot Consumed§r")
+@VariantZhCN(id = "gui.content.chance_nc", value = "§c不会被消耗§r")
+@VariantEnUS(id = "gui.content.chance_no_boost_logic", value = "Chance: %s%% (%s)")
+@VariantZhCN(id = "gui.content.chance_no_boost_logic", value = "概率：%s%%（%s）")
+@VariantEnUS(id = "recipe.duration", value = "Duration: %s secs")
+@VariantZhCN(id = "recipe.duration", value = "耗时：%s秒")
+@VariantEnUS(id = "recipe.max_eu", value = "Max. EU: %s EU")
+@VariantZhCN(id = "recipe.max_eu", value = "最大功率：%s EU")
+@VariantEnUS(id = "recipe.total", value = "Total: %s EU")
+@VariantZhCN(id = "recipe.total", value = "总计：%s EU")
 public final class GTRecipeXEIHelper {
 
     public static final int LINE_HEIGHT = 10;

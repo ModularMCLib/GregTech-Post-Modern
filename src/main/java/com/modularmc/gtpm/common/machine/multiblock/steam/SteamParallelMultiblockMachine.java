@@ -34,9 +34,9 @@ import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -57,15 +57,11 @@ import java.util.List;
 
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "gtpm.multiblock.steam",
-               value = {
-                       @Variant(id = "low_steam",
-                                source = "Not enough Steam to run!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "蒸汽不足，无法运行！")),
-                       @Variant(id = "steam_stored",
-                                source = "Steam: %s / %s mb",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "蒸汽：%s / %s mB")),
-               })
+@TransPrefix(valuePrefix = "gtpm.multiblock.steam")
+@VariantEnUS(id = "low_steam", value = "Not enough Steam to run!")
+@VariantZhCN(id = "low_steam", value = "蒸汽不足，无法运行！")
+@VariantEnUS(id = "steam_stored", value = "Steam: %s / %s mb")
+@VariantZhCN(id = "steam_stored", value = "蒸汽：%s / %s mB")
 public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine implements IUIMachine {
 
     private static final double DURATION_MULTIPLIER = 1.5;
@@ -238,7 +234,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         GTLabelElement label = new GTLabelElement(4, 5, 154, 10,
                 self().getBlockState().getBlock().getDescriptionId(), true);
         label.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

@@ -37,11 +37,9 @@ import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient
 import com.modularmc.gtpm.integration.xei.GTXEIHelper
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -92,15 +90,18 @@ import kotlin.math.*
 /**
  * Client-owned scene, focus/layer controls and paged materials for one preview window.
  */
-@TransPrefix(valuePrefix = "gtpm.multiblock.preview")
+@TransPrefix(valuePrefix = "gtpm.multiblock")
 @OnlyIn(Dist.CLIENT)
 class ClientMultiblockPreviewElement(width: Int, height: Int, private var state: PreviewVisibility, private val showAvailability: Boolean) : UIElement() {
 	private var previewLevel: MultiblockPreviewLevel
 	private var sourceLevel: Level?
 
-	@field:Variant("rotate", "Drag with the right button to rotate", [Translation(MinecraftLocale.ZH_CN, "按住右键拖动以旋转")])
-	@field:Variant("box", "Drag between blocks. Scroll to adjust depth. Shift adds and Ctrl toggles.", [Translation(MinecraftLocale.ZH_CN, "拖动选择两个角，滚轮调整深度。Shift 追加，Ctrl 切换。")])
-	@field:Variant("zoom", "Scroll to zoom, or middle-click and drag to pan", [Translation(MinecraftLocale.ZH_CN, "滚轮缩放，中键拖动以平移")])
+	@field:VariantEnUS("preview.rotate", "Drag with the right button to rotate")
+	@field:VariantZhCN("preview.rotate", "按住右键拖动以旋转")
+	@field:VariantEnUS("preview.box", "Drag between blocks. Scroll to adjust depth. Shift adds and Ctrl toggles.")
+	@field:VariantZhCN("preview.box", "拖动选择两个角，滚轮调整深度。Shift 追加，Ctrl 切换。")
+	@field:VariantEnUS("preview.zoom", "Scroll to zoom, or middle-click and drag to pan")
+	@field:VariantZhCN("preview.zoom", "滚轮缩放，中键拖动以平移")
 	private val scene: PreviewScene
 	private val materialViewport: GTScrollerViewElement
 	private val predicateViewport = UIElement()
@@ -109,107 +110,120 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private var updateJEIMaterial: Consumer<ItemStack>? = null
 	private var updateJEIPredicate: Consumer<ItemStack>? = null
 
-	@field:TransVariants(
-		keyPrefix = "material",
-		value = [
-			Variant("available", "Available: %s", [Translation(MinecraftLocale.ZH_CN, "可用：%s")]),
-			Variant("missing", "Missing: %s", [Translation(MinecraftLocale.ZH_CN, "缺少：%s")]),
-			Variant("required", "Required: %s", [Translation(MinecraftLocale.ZH_CN, "需求：%s")]),
-			Variant("structure", "  %s: %s", [Translation(MinecraftLocale.ZH_CN, "  %s：%s")]),
-		],
-	)
+	@field:TransPrefix(valuePrefix = "preview.material")
+	@field:VariantEnUS("available", "Available: %s")
+	@field:VariantZhCN("available", "可用：%s")
+	@field:VariantEnUS("missing", "Missing: %s")
+	@field:VariantZhCN("missing", "缺少：%s")
+	@field:VariantEnUS("required", "Required: %s")
+	@field:VariantZhCN("required", "需求：%s")
+	@field:VariantEnUS("structure", "  %s: %s")
+	@field:VariantZhCN("structure", "  %s：%s")
 	private val materialSlots: ObjectList<GTItemSlotElement> = ObjectArrayList<GTItemSlotElement>()
 	private var materialCandidates: ObjectList<ObjectList<ItemStack>> = ObjectList.of<ObjectList<ItemStack>>()
 
-	@field:TransVariants(
-		keyPrefix = "button",
-		value = [
-			Variant("structure", "One", [Translation(MinecraftLocale.ZH_CN, "聚焦")]),
-			Variant("structure_all", "All", [Translation(MinecraftLocale.ZH_CN, "合并")]),
-		],
-	)
-	@field:Variant("tooltip.focus", "Focus one selected structure", [Translation(MinecraftLocale.ZH_CN, "聚焦一个已选结构")])
+	@field:VariantEnUS("preview.button.structure", "One")
+	@field:VariantZhCN("preview.button.structure", "聚焦")
+	@field:VariantEnUS("preview.button.structure_all", "All")
+	@field:VariantZhCN("preview.button.structure_all", "合并")
+	@field:VariantEnUS("preview.tooltip.focus", "Focus one selected structure")
+	@field:VariantZhCN("preview.tooltip.focus", "聚焦一个已选结构")
 	private val focusButton: GTButtonElement
 
-	@field:Variant("button.layer", "Y %s", [Translation(MinecraftLocale.ZH_CN, "层 %s")])
-	@field:Variant("button.layer_all", "All", [Translation(MinecraftLocale.ZH_CN, "全部层")])
-	@field:TransVariants(
-		keyPrefix = "tooltip",
-		value = [
-			Variant("layer", "Show all layers or start from the bottom", [Translation(MinecraftLocale.ZH_CN, "显示全部层或从底层开始查看")]),
-			Variant("previous", "Previous layer", [Translation(MinecraftLocale.ZH_CN, "上一层")]),
-			Variant("next", "Next layer", [Translation(MinecraftLocale.ZH_CN, "下一层")]),
-		],
-	)
+	@field:VariantEnUS("preview.button.layer", "Y %s")
+	@field:VariantZhCN("preview.button.layer", "层 %s")
+	@field:VariantEnUS("preview.button.layer_all", "All")
+	@field:VariantZhCN("preview.button.layer_all", "全部层")
+	@field:VariantEnUS("preview.tooltip.layer", "Show all layers or start from the bottom")
+	@field:VariantZhCN("preview.tooltip.layer", "显示全部层或从底层开始查看")
+	@field:VariantEnUS("preview.tooltip.previous", "Previous layer")
+	@field:VariantZhCN("preview.tooltip.previous", "上一层")
+	@field:VariantEnUS("preview.tooltip.next", "Next layer")
+	@field:VariantZhCN("preview.tooltip.next", "下一层")
 	private val layerButton: GTButtonElement
 
-	@field:Variant("button.hatches", "Ports", [Translation(MinecraftLocale.ZH_CN, "舱位")])
-	@field:Variant("tooltip.hatches", "Highlight positions that accept hatches", [Translation(MinecraftLocale.ZH_CN, "高亮可以替换为舱室的位置")])
+	@field:VariantEnUS("preview.button.hatches", "Ports")
+	@field:VariantZhCN("preview.button.hatches", "舱位")
+	@field:VariantEnUS("preview.tooltip.hatches", "Highlight positions that accept hatches")
+	@field:VariantZhCN("preview.tooltip.hatches", "高亮可以替换为舱室的位置")
 	private val hatchButton: GTButtonElement
 
-	@field:Variant("button.reset", "Reset", [Translation(MinecraftLocale.ZH_CN, "复位")])
-	@field:Variant("tooltip.reset", "Reset camera and show all layers", [Translation(MinecraftLocale.ZH_CN, "重置视角并显示全部层")])
+	@field:VariantEnUS("preview.button.reset", "Reset")
+	@field:VariantZhCN("preview.button.reset", "复位")
+	@field:VariantEnUS("preview.tooltip.reset", "Reset camera and show all layers")
+	@field:VariantZhCN("preview.tooltip.reset", "重置视角并显示全部层")
 	private val resetButton: GTButtonElement
 
-	@field:Variant("diagnostic.missing_material", "Missing material", [Translation(MinecraftLocale.ZH_CN, "材料不足")])
+	@field:VariantEnUS("preview.diagnostic.missing_material", "Missing material")
+	@field:VariantZhCN("preview.diagnostic.missing_material", "材料不足")
 	private val diagnosticLabel: GTLabelElement
 
-	@field:TransVariants(
-		keyPrefix = "gtpm.multiblock.menu",
-		value = [
-			Variant("only_layer", "Show this layer", [Translation(MinecraftLocale.ZH_CN, "只看所在层")]),
-			Variant("focus", "Focus this structure", [Translation(MinecraftLocale.ZH_CN, "聚焦所属结构")]),
-			Variant("same", "Select same block", [Translation(MinecraftLocale.ZH_CN, "选择同种方块")]),
-			Variant("all", "Select all visible", [Translation(MinecraftLocale.ZH_CN, "全选当前视图")]),
-			Variant("invert", "Invert selection", [Translation(MinecraftLocale.ZH_CN, "反选")]),
-			Variant("clear", "Clear selection", [Translation(MinecraftLocale.ZH_CN, "清空选区")]),
-		],
-	)
+	@field:TransPrefix(valuePrefix = "menu")
+	@field:VariantEnUS("only_layer", "Show this layer")
+	@field:VariantZhCN("only_layer", "只看所在层")
+	@field:VariantEnUS("focus", "Focus this structure")
+	@field:VariantZhCN("focus", "聚焦所属结构")
+	@field:VariantEnUS("same", "Select same block")
+	@field:VariantZhCN("same", "选择同种方块")
+	@field:VariantEnUS("all", "Select all visible")
+	@field:VariantZhCN("all", "全选当前视图")
+	@field:VariantEnUS("invert", "Invert selection")
+	@field:VariantZhCN("invert", "反选")
+	@field:VariantEnUS("clear", "Clear selection")
+	@field:VariantZhCN("clear", "清空选区")
 	private val menu = PreviewMenu()
 	private var actions: Consumer<PreviewMenu>? = null
 	private var onSelectionChanged: Runnable? = null
 	private var sceneAspect: Float
 
-	@field:TransVariants(
-		keyPrefix = "cell",
-		value = [
-			Variant("position", "Relative position: %s, %s, %s", [Translation(MinecraftLocale.ZH_CN, "相对坐标：%s, %s, %s")]),
-			Variant("address", "Section %s · Repeat %s · Slice %s · Row %s · Column %s", [Translation(MinecraftLocale.ZH_CN, "第 %s 段 · 第 %s 次 · 第 %s 层 · %s 行 %s 列")]),
-			Variant("contribution", "%s → %s [%s]", [Translation(MinecraftLocale.ZH_CN, "%s → %s［%s］")]),
-			Variant("conflict", "Conflicting structure targets", [Translation(MinecraftLocale.ZH_CN, "结构目标冲突")]),
-			Variant("hint", "Right-click · Shift for details", [Translation(MinecraftLocale.ZH_CN, "右键操作 · Shift 查看详情")]),
-			Variant("demolition", "Demolition target", [Translation(MinecraftLocale.ZH_CN, "拆除目标")]),
-			Variant("hatch_replaceable", "Accepts interchangeable hatches", [Translation(MinecraftLocale.ZH_CN, "此处可以替换为舱室")]),
-			Variant("direction", "Required direction: %s", [Translation(MinecraftLocale.ZH_CN, "要求方向：%s")]),
-		],
-	)
+	@field:TransPrefix(valuePrefix = "preview.cell")
+	@field:VariantEnUS("position", "Relative position: %s, %s, %s")
+	@field:VariantZhCN("position", "相对坐标：%s, %s, %s")
+	@field:VariantEnUS("address", "Section %s · Repeat %s · Slice %s · Row %s · Column %s")
+	@field:VariantZhCN("address", "第 %s 段 · 第 %s 次 · 第 %s 层 · %s 行 %s 列")
+	@field:VariantEnUS("contribution", "%s → %s [%s]")
+	@field:VariantZhCN("contribution", "%s → %s［%s］")
+	@field:VariantEnUS("conflict", "Conflicting structure targets")
+	@field:VariantZhCN("conflict", "结构目标冲突")
+	@field:VariantEnUS("hint", "Right-click · Shift for details")
+	@field:VariantZhCN("hint", "右键操作 · Shift 查看详情")
+	@field:VariantEnUS("demolition", "Demolition target")
+	@field:VariantZhCN("demolition", "拆除目标")
+	@field:VariantEnUS("hatch_replaceable", "Accepts interchangeable hatches")
+	@field:VariantZhCN("hatch_replaceable", "此处可以替换为舱室")
+	@field:VariantEnUS("direction", "Required direction: %s")
+	@field:VariantZhCN("direction", "要求方向：%s")
 	private val sceneCells: Long2ObjectMap<ResolvedStructure.Cell> = Long2ObjectOpenHashMap<ResolvedStructure.Cell>()
 	private val loadedPositions: LongList = LongArrayList()
 	private val selection = PreviewSelection()
 	private var links = TemplateLinks.EMPTY
 
-	@field:Variant("linked", "%s more linked", [Translation(MinecraftLocale.ZH_CN, "另有 %s 格联动")])
+	@field:VariantEnUS("preview.linked", "%s more linked")
+	@field:VariantZhCN("preview.linked", "另有 %s 格联动")
 	private val linkedCount = GTLabelElement(7, TOOLBAR_HEIGHT + 14, 110, 10, Component.empty())
 	private val outlines = PreviewOutlines()
 	private var dragSize: SelectionVolume? = null
 
-	@field:Variant("selected", "%s selected", [Translation(MinecraftLocale.ZH_CN, "已选 %s 格")])
+	@field:VariantEnUS("preview.selected", "%s selected")
+	@field:VariantZhCN("preview.selected", "已选 %s 格")
 	private val selectedCount = GTLabelElement(7, TOOLBAR_HEIGHT + 4, 92, 10, Component.empty())
 	private var renderedPositions: LongList = LongList.of()
 	private val renderHook = PreviewCellRenderHook()
 	private var renderedViewRevision: Long = 0
 
-	@field:TransVariants(
-		keyPrefix = "direction",
-		value = [
-			Variant("down", "Down", [Translation(MinecraftLocale.ZH_CN, "下")]),
-			Variant("east", "East", [Translation(MinecraftLocale.ZH_CN, "东")]),
-			Variant("north", "North", [Translation(MinecraftLocale.ZH_CN, "北")]),
-			Variant("south", "South", [Translation(MinecraftLocale.ZH_CN, "南")]),
-			Variant("up", "Up", [Translation(MinecraftLocale.ZH_CN, "上")]),
-			Variant("west", "West", [Translation(MinecraftLocale.ZH_CN, "西")]),
-		],
-	)
+	@field:TransPrefix(valuePrefix = "preview.direction")
+	@field:VariantEnUS("down", "Down")
+	@field:VariantZhCN("down", "下")
+	@field:VariantEnUS("east", "East")
+	@field:VariantZhCN("east", "东")
+	@field:VariantEnUS("north", "North")
+	@field:VariantZhCN("north", "北")
+	@field:VariantEnUS("south", "South")
+	@field:VariantZhCN("south", "南")
+	@field:VariantEnUS("up", "Up")
+	@field:VariantZhCN("up", "上")
+	@field:VariantEnUS("west", "West")
+	@field:VariantZhCN("west", "西")
 	private var cameraControllerState: BlockState? = null
 	private var removed = false
 	private var fullscreen = false

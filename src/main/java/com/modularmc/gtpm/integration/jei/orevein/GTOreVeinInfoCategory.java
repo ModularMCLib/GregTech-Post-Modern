@@ -9,9 +9,9 @@ import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.integration.xei.widgets.GTOreVeinWidget;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.integration.xei.jei.ModularUIRecipeCategory;
 
@@ -31,9 +31,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Function;
 
-@Trans(key = "ore.spawnlocation.name",
-       source = "Ore Spawn Information",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿物生成信息"))
+@TransKey("ore.spawnlocation.name")
+@EnUS("Ore Spawn Information")
+@ZhCN("矿物生成信息")
 public class GTOreVeinInfoCategory extends ModularUIRecipeCategory<Holder<GTOreDefinition>> {
 
     @SuppressWarnings({ "rawtypes", "unchecked" })

@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.integration.jei.gui;
 
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
+import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
@@ -8,6 +9,7 @@ import com.lowdragmc.lowdraglib2.integration.xei.jei.LDLibJEIPlugin;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import mezz.jei.api.constants.VanillaTypes;
@@ -27,9 +29,21 @@ public final class JeiIngredient {
 
     private JeiIngredient() {}
 
+    /** Use the same live slot filter for JEI and EMI. */
+    public static void ghostItem(GTItemSlotElement element) {
+        LDLibJEIPlugin.ghostIngredient(element, VanillaTypes.ITEM_STACK,
+                ingredient -> element.canAcceptGhostItem(ingredient.getIngredient()), element::setItem);
+    }
+
     /** Registers ghost drops through the GT fluid setter so phantom slots write back to their owner. */
     public static void ghostFluid(GTFluidSlotElement element) {
-        LDLibJEIPlugin.ghostIngredient(element, NeoForgeTypes.FLUID_STACK, ingredient -> true, element::setFluid);
+        LDLibJEIPlugin.ghostIngredient(element, NeoForgeTypes.FLUID_STACK,
+                ingredient -> element.canAcceptGhostFluid(ingredient.getIngredient()), element::setFluid);
+        LDLibJEIPlugin.ghostIngredient(element, VanillaTypes.ITEM_STACK,
+                ingredient -> FluidUtil.getFluidContained(ingredient.getIngredient())
+                        .filter(element::canAcceptGhostFluid).isPresent(),
+                stack -> FluidUtil.getFluidContained(stack).filter(element::canAcceptGhostFluid)
+                        .ifPresent(element::setFluid));
     }
 
     /** Supplies the current nonempty alternatives when JEI collects recipe ingredients. */

@@ -1,8 +1,9 @@
 package com.modularmc.gtpm.common.data;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.worldgen.BootstrapContext;
@@ -14,9 +15,9 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 public class GTJukeboxSongs {
 
-    @Trans(key = "metaitem.record.sus.tooltip",
-           source = "§7Leonz - Among Us Drip",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7Leonz - Among Us Drip"))
+    @TransKey("metaitem.record.sus.tooltip")
+    @EnUS("§7Leonz - Among Us Drip")
+    @ZhCN("§7Leonz - Among Us Drip")
     public static final ResourceKey<JukeboxSong> SUS = REGISTRATE.jukeboxSong("sus")
             .recordItem("sus_record")
             .localization(text -> text.source("§7sussy!").translation(MinecraftLocale.ZH_CN, "§7可疑！"))

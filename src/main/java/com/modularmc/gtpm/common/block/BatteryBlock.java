@@ -4,10 +4,9 @@ import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.machine.multiblock.IBatteryData;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
@@ -23,15 +22,11 @@ import java.util.Locale;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@TransVariants(keyPrefix = "block.gtpm.substation_capacitor",
-               value = {
-                       @Variant(id = "tooltip_empty",
-                                source = "§7For filling space in your Power Substation",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用于填补蓄能变电站的结构空隙")),
-                       @Variant(id = "tooltip_filled",
-                                source = "§cEnergy Capacity: §f%d EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c电池容量：§f%d EU")),
-               })
+@TransPrefix(valuePrefix = "block.gtpm.substation_capacitor")
+@VariantEnUS(id = "tooltip_empty", value = "§7For filling space in your Power Substation")
+@VariantZhCN(id = "tooltip_empty", value = "§7用于填补蓄能变电站的结构空隙")
+@VariantEnUS(id = "tooltip_filled", value = "§cEnergy Capacity: §f%d EU")
+@VariantZhCN(id = "tooltip_filled", value = "§c电池容量：§f%d EU")
 @ParametersAreNonnullByDefault
 public class BatteryBlock extends Block {
 

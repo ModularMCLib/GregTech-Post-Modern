@@ -11,10 +11,9 @@ import com.modularmc.gtpm.api.sync_system.managed.ItemSyncHolder
 import com.modularmc.gtpm.api.sync_system.managed.SyncItem
 import com.modularmc.gtpm.client.gui.multiblock.export.StructureExportPage
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.RegistryAccess
@@ -40,27 +39,34 @@ class StructureExporterBehavior private constructor(stack: ItemStack, registries
 	ItemSyncHolder(stack, registries),
 	IItemUIFactory,
 	SyncItem {
-	@field:Variant("open", "Right-click in the air to open the exporter.", [Translation(MinecraftLocale.ZH_CN, "对空右键打开导出器。")])
+	@field:VariantEnUS("open", "Right-click in the air to open the exporter.")
+	@field:VariantZhCN("open", "对空右键打开导出器。")
 	@SaveField
 	private var machineId: ResourceLocation? = null
 
 	@SaveField private var dimension: ResourceLocation? = null
 
-	@field:Variant("bind", "Right-click a controller to inspect its definition.", [Translation(MinecraftLocale.ZH_CN, "右键多方块主机查看结构定义。")])
+	@field:VariantEnUS("bind", "Right-click a controller to inspect its definition.")
+	@field:VariantZhCN("bind", "右键多方块主机查看结构定义。")
 	@SaveField
 	private var controller: BlockPos? = null
 
-	@field:Variant("corners", "Sneak-right-click two opposite corners to select a region.", [Translation(MinecraftLocale.ZH_CN, "潜行右键两个对角方块选定区域。")])
-	@field:Variant("first", "A  %s  ·  Sneak-right-click the opposite corner.", [Translation(MinecraftLocale.ZH_CN, "已选 A 点 %s，潜行右键另一角。")])
+	@field:VariantEnUS("corners", "Sneak-right-click two opposite corners to select a region.")
+	@field:VariantZhCN("corners", "潜行右键两个对角方块选定区域。")
+	@field:VariantEnUS("first", "A  %s  ·  Sneak-right-click the opposite corner.")
+	@field:VariantZhCN("first", "已选 A 点 %s，潜行右键另一角。")
 	@SaveField
 	private var first: BlockPos? = null
 
-	@field:Variant("second", "B  %s  ·  %s × %s × %s  ·  Right-click in the air to inspect.", [Translation(MinecraftLocale.ZH_CN, "已选 B 点 %s，范围 %s × %s × %s，对空右键查看。")])
+	@field:VariantEnUS("second", "B  %s  ·  %s × %s × %s  ·  Right-click in the air to inspect.")
+	@field:VariantZhCN("second", "已选 B 点 %s，范围 %s × %s × %s，对空右键查看。")
 	@SaveField
 	private var second: BlockPos? = null
 
-	@field:Variant("clear", "Sneak-right-click in the air to clear the selection.", [Translation(MinecraftLocale.ZH_CN, "潜行对空右键清除选区。")])
-	@field:Variant("cleared", "Selection cleared.", [Translation(MinecraftLocale.ZH_CN, "已清除选区。")])
+	@field:VariantEnUS("clear", "Sneak-right-click in the air to clear the selection.")
+	@field:VariantZhCN("clear", "潜行对空右键清除选区。")
+	@field:VariantEnUS("cleared", "Selection cleared.")
+	@field:VariantZhCN("cleared", "已清除选区。")
 	@SaveField
 	private var scanSelected = false
 

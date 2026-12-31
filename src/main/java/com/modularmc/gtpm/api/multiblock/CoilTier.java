@@ -12,8 +12,8 @@ import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -108,8 +108,8 @@ public final class CoilTier extends StructureTier<ICoilType> {
         return (int) blastFurnace.value(furnace) + HEAT_PER_TIER * Math.max(0, furnace.getVoltageTier() - GTValues.MV);
     }
 
-    @Trans(source = "Coil Temperature Too Low",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "线圈温度不足"))
+    @EnUS("Coil Temperature Too Low")
+    @ZhCN("线圈温度不足")
     private static final String COIL_TEMPERATURE_TOO_LOW_KEY = "gtpm.recipe_modifier.coil_temperature_too_low";
 
     public ModifierFunction blastOverclock(WorkableElectricMultiblockMachine furnace, GTRecipe recipe) {

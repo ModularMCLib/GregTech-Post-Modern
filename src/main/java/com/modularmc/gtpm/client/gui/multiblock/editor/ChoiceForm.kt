@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.nodes
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.replace
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -23,46 +22,60 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object ChoiceForm {
-	@field:Trans(source = "Variant ID", translations = [Translation(MinecraftLocale.ZH_CN, "变体 ID")])
+	@field:EnUS("Variant ID")
+	@field:ZhCN("变体 ID")
 	private const val VARIANT = "variant"
 
-	@field:Trans(source = "Replace symbol", translations = [Translation(MinecraftLocale.ZH_CN, "将此符号")])
+	@field:EnUS("Replace symbol")
+	@field:ZhCN("将此符号")
 	private const val FROM = "from"
 
-	@field:Trans(source = "With", translations = [Translation(MinecraftLocale.ZH_CN, "替换为")])
+	@field:EnUS("With")
+	@field:ZhCN("替换为")
 	private const val TO = "to"
 
-	@field:Trans(source = "Matching order", translations = [Translation(MinecraftLocale.ZH_CN, "匹配顺序")])
+	@field:EnUS("Matching order")
+	@field:ZhCN("匹配顺序")
 	private const val ORDER = "order"
 
-	@field:Trans(source = "Try all variants", translations = [Translation(MinecraftLocale.ZH_CN, "尝试所有变体")])
+	@field:EnUS("Try all variants")
+	@field:ZhCN("尝试所有变体")
 	private const val AUTO_ORDER = "auto_order"
 
-	@field:Trans(source = "Original first", translations = [Translation(MinecraftLocale.ZH_CN, "原始变体优先")])
+	@field:EnUS("Original first")
+	@field:ZhCN("原始变体优先")
 	private const val ORIGINAL_FIRST = "original_first"
 
-	@field:Trans(source = "New variant first", translations = [Translation(MinecraftLocale.ZH_CN, "新增变体优先")])
+	@field:EnUS("New variant first")
+	@field:ZhCN("新增变体优先")
 	private const val NEW_FIRST = "new_first"
 
-	@field:Trans(source = "Action", translations = [Translation(MinecraftLocale.ZH_CN, "操作")])
+	@field:EnUS("Action")
+	@field:ZhCN("操作")
 	private const val OP = "op"
 
-	@field:Trans(source = "Add variant", translations = [Translation(MinecraftLocale.ZH_CN, "新增变体")])
+	@field:EnUS("Add variant")
+	@field:ZhCN("新增变体")
 	private const val APPEND = "append"
 
-	@field:Trans(source = "Replace symbols", translations = [Translation(MinecraftLocale.ZH_CN, "修改符号")])
+	@field:EnUS("Replace symbols")
+	@field:ZhCN("修改符号")
 	private const val MODIFY = "modify"
 
-	@field:Trans(source = "Match this first", translations = [Translation(MinecraftLocale.ZH_CN, "优先匹配此变体")])
+	@field:EnUS("Match this first")
+	@field:ZhCN("优先匹配此变体")
 	private const val PREFER = "prefer"
 
-	@field:Trans(source = "Delete variant", translations = [Translation(MinecraftLocale.ZH_CN, "删除此变体")])
+	@field:EnUS("Delete variant")
+	@field:ZhCN("删除此变体")
 	private const val DROP = "drop"
 
-	@field:Trans(source = "Source variant", translations = [Translation(MinecraftLocale.ZH_CN, "源变体")])
+	@field:EnUS("Source variant")
+	@field:ZhCN("源变体")
 	private const val BRANCH_SOURCE = "branch_source"
 
-	@field:Trans(source = "Keep this variant only", translations = [Translation(MinecraftLocale.ZH_CN, "只保留选中变体")])
+	@field:EnUS("Keep this variant only")
+	@field:ZhCN("只保留选中变体")
 	private const val KEEP_VARIANT = "keep_variant"
 
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
@@ -160,7 +173,8 @@ internal object ChoiceForm {
 		return replace(draft, section, choice(id, alternatives, AUTO_ORDER != order))
 	}
 
-	@field:Trans(source = "This variant already exists.", translations = [Translation(MinecraftLocale.ZH_CN, "该变体已存在。")])
+	@field:EnUS("This variant already exists.")
+	@field:ZhCN("该变体已存在。")
 	private const val DUPLICATE_VARIANT = "duplicate_variant"
 
 	fun edit(draft: PatternDefinition, current: PatternNode.Choice, source: PatternNode.Choice.Alternative, operation: String, name: String, from: Char, to: Char): PatternDefinition {
@@ -220,10 +234,12 @@ internal object ChoiceForm {
 		return PatternNode.Choice(id, alternatives, priority)
 	}
 
-	@field:Trans(source = "No symbols changed. Check the section and both symbols.", translations = [Translation(MinecraftLocale.ZH_CN, "符号没有变化，请检查区段和替换目标。")])
+	@field:EnUS("No symbols changed. Check the section and both symbols.")
+	@field:ZhCN("符号没有变化，请检查区段和替换目标。")
 	private const val UNCHANGED = "unchanged"
 
-	@field:Trans(source = "This variant has nested rules. Edit its sections directly.", translations = [Translation(MinecraftLocale.ZH_CN, "此变体含嵌套规则，请直接编辑对应区段。")])
+	@field:EnUS("This variant has nested rules. Edit its sections directly.")
+	@field:ZhCN("此变体含嵌套规则，请直接编辑对应区段。")
 	private const val NESTED = "nested"
 
 	private fun substitute(node: PatternNode, from: Char, to: Char): Fixed {

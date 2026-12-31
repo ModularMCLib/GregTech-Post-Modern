@@ -60,8 +60,8 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -316,23 +316,20 @@ public class GTMachineUtils {
                 tiers);
     }
 
-    @Trans(source = "§7Transforms Energy between voltage tiers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7转换能量的电压等级"))
+    @EnUS("§7Transforms Energy between voltage tiers")
+    @ZhCN("§7转换能量的电压等级")
     private static final String TRANSFORMER_DESCRIPTION_KEY = "gtpm.machine.transformer.description";
 
-    @Trans(source = "Starts as §fTransform Down§7, use Screwdriver to change",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "默认§f降压§r，使用螺丝刀切换。"))
+    @EnUS("Starts as §fTransform Down§7, use Screwdriver to change")
+    @ZhCN("默认§f降压§r，使用螺丝刀切换。")
     private static final String TRANSFORMER_TOOL_USAGE_KEY = "gtpm.machine.transformer.tooltip_tool_usage";
 
-    @Trans(source = "§aTransform Down: §f%sA %s EU (%s§7) -> %sA %s EU (%s§7)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§a降压：§f%sA %s EU（%s§7）-> %sA %s EU（%s§7）"))
+    @EnUS("§aTransform Down: §f%sA %s EU (%s§7) -> %sA %s EU (%s§7)")
+    @ZhCN("§a降压：§f%sA %s EU（%s§7）-> %sA %s EU（%s§7）")
     private static final String TRANSFORMER_STEP_DOWN_KEY = "gtpm.machine.transformer.tooltip_transform_down";
 
-    @Trans(source = "§cTransform Up: §f%sA %s EU (%s§7) -> %sA %s EU (%s§7)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§c升压：§f%sA %s EU（%s§7）-> %sA %s EU（%s§7）"))
+    @EnUS("§cTransform Up: §f%sA %s EU (%s§7) -> %sA %s EU (%s§7)")
+    @ZhCN("§c升压：§f%sA %s EU（%s§7）-> %sA %s EU（%s§7）")
     private static final String TRANSFORMER_STEP_UP_KEY = "gtpm.machine.transformer.tooltip_transform_up";
 
     public static MachineDefinition[] registerTransformerMachines(String langName, int baseAmp) {
@@ -501,23 +498,20 @@ public class GTMachineUtils {
                 ALL_TIERS);
     }
 
-    @Trans(source = "Converts Energy between EU and FE",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "在EU和FE之间转换能量形式。"))
+    @EnUS("Converts Energy between EU and FE")
+    @ZhCN("在EU和FE之间转换能量形式。")
     private static final String CONVERTER_DESCRIPTION_KEY = "gtpm.machine.energy_converter.description";
 
-    @Trans(source = "§aEU Conversion: §f%sA %s EU (%s§f) -> %s Native",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§aEU转换：§f%sA %s EU（%s§f）§7 -> %s FE"))
+    @EnUS("§aEU Conversion: §f%sA %s EU (%s§f) -> %s Native")
+    @ZhCN("§aEU转换：§f%sA %s EU（%s§f）§7 -> %s FE")
     private static final String CONVERTER_FROM_EU_KEY = "gtpm.machine.energy_converter.tooltip_conversion_eu";
 
-    @Trans(source = "§cNative Conversion: §f%s FE -> %sA %s EU (%s§f)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§cFE转换：§f%s FE -> %sA %s EU （%s§f）"))
+    @EnUS("§cNative Conversion: §f%s FE -> %sA %s EU (%s§f)")
+    @ZhCN("§cFE转换：§f%s FE -> %sA %s EU （%s§f）")
     private static final String CONVERTER_TO_EU_KEY = "gtpm.machine.energy_converter.tooltip_conversion_native";
 
-    @Trans(source = "Starts as §fFE Converter§7, use Soft Mallet to change",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "默认§f转换为FE§r，使用软锤切换。"))
+    @EnUS("Starts as §fFE Converter§7, use Soft Mallet to change")
+    @ZhCN("默认§f转换为FE§r，使用软锤切换。")
     private static final String CONVERTER_TOOL_USAGE_KEY = "gtpm.machine.energy_converter.tooltip_tool_usage";
 
     public static MachineDefinition[] registerConverter(int amperage) {
@@ -751,12 +745,12 @@ public class GTMachineUtils {
         return builder.register();
     }
 
-    @Trans(source = "Fill and drain through the controller or tank valves.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "通过控制器或储罐阀门进行吞吐。"))
+    @EnUS("Fill and drain through the controller or tank valves.")
+    @ZhCN("通过控制器或储罐阀门进行吞吐。")
     private static final String MULTIBLOCK_TANK_TOOLTIP_KEY = "gtpm.machine.multiblock.tank.tooltip";
 
-    @Trans(source = "§cTemperature Limit: §f%s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c温度上限：§f%s"))
+    @EnUS("§cTemperature Limit: §f%s")
+    @ZhCN("§c温度上限：§f%s")
     private static final String FLUID_MAX_TEMPERATURE_KEY = "gtpm.fluid_pipe.max_temperature";
 
     static MultiblockMachineBuilder<?, ?> multiblockTank(GTRegistrate registrate, String name, int capacity,
@@ -839,17 +833,16 @@ public class GTMachineUtils {
                 .register();
     }
 
-    @Trans(source = "Max Temperature: %sK, Steam Production: %smB/t",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "最高温度：%sK，蒸汽产量：%smB/t"))
+    @EnUS("Max Temperature: %sK, Steam Production: %smB/t")
+    @ZhCN("最高温度：%sK，蒸汽产量：%smB/t")
     private static final String BOILER_MAX_TEMPERATURE_KEY = "gtpm.multiblock.large_boiler.max_temperature";
 
-    @Trans(source = "§7Takes §f%s seconds §7to boiling up",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7需要§f%s秒§7预热"))
+    @EnUS("§7Takes §f%s seconds §7to boiling up")
+    @ZhCN("§7需要§f%s秒§7预热")
     private static final String BOILER_HEAT_TIME_KEY = "gtpm.multiblock.large_boiler.heat_time_tooltip";
 
-    @Trans(source = "Will explode if provided Fuel with no Water",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无水时提供燃料将爆炸"))
+    @EnUS("Will explode if provided Fuel with no Water")
+    @ZhCN("无水时提供燃料将爆炸")
     private static final String BOILER_EXPLOSION_KEY = "gtpm.multiblock.large_boiler.explosion_tooltip";
 
     static MultiblockMachineBuilder<?, ?> largeBoiler(GTRegistrate registrate, String name,
@@ -906,18 +899,16 @@ public class GTMachineUtils {
         return largeCombustionEngine(registrate, name, tier, casing, casingTexture, overlayModel).register();
     }
 
-    @Trans(source = "Power generation",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发电效率"))
+    @EnUS("Power generation")
+    @ZhCN("发电效率")
     private static final String GENERATOR_PRODUCTION_KEY = "gtpm.machine.generator.production";
 
-    @Trans(source = "Supply 80 mB/s of Liquid Oxygen to produce up to %s at §42×§a fuel consumption.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "供给80mB/s液氧，燃料消耗§4翻倍§a，最高输出 %s。"))
+    @EnUS("Supply 80 mB/s of Liquid Oxygen to produce up to %s at §42×§a fuel consumption.")
+    @ZhCN("供给80mB/s液氧，燃料消耗§4翻倍§a，最高输出 %s。")
     private static final String EXTREME_ENGINE_BOOST_KEY = "gtpm.machine.large_combustion_engine.tooltip.boost_extreme";
 
-    @Trans(source = "Supply 20 mB/s of Oxygen to produce up to %s at §42×§a fuel consumption.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "供给20mB/s氧气，燃料消耗§4翻倍§a，最高输出 %s。"))
+    @EnUS("Supply 20 mB/s of Oxygen to produce up to %s at §42×§a fuel consumption.")
+    @ZhCN("供给20mB/s氧气，燃料消耗§4翻倍§a，最高输出 %s。")
     private static final String REGULAR_ENGINE_BOOST_KEY = "gtpm.machine.large_combustion_engine.tooltip.boost_regular";
 
     static MultiblockMachineBuilder<?, ?> largeCombustionEngine(GTRegistrate registrate, String name, int tier,
@@ -986,9 +977,8 @@ public class GTMachineUtils {
                 needsMuffler, null);
     }
 
-    @Trans(source = "Each rotor holder tier above %s adds 10%% efficiency and doubles EU/t.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "转子座等级每超过%s一级，效率增加10%%，输出功率翻倍。"))
+    @EnUS("Each rotor holder tier above %s adds 10%% efficiency and doubles EU/t.")
+    @ZhCN("转子座等级每超过%s一级，效率增加10%%，输出功率翻倍。")
     private static final String TURBINE_EFFICIENCY_KEY = "gtpm.multiblock.turbine.efficiency_tooltip";
 
     public static MultiblockMachineDefinition registerLargeTurbine(
@@ -1052,12 +1042,12 @@ public class GTMachineUtils {
         return environmentRequirement(GTMedicalConditions.CARBON_MONOXIDE_POISONING);
     }
 
-    @Trans(source = "§eOutput current: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e输出电流：%s"))
+    @EnUS("§eOutput current: %s")
+    @ZhCN("§e输出电流：%s")
     private static final String GENERATOR_OUTPUT_CURRENT_KEY = "gtpm.machine.generator.output_current";
 
-    @Trans(source = "Fluid Capacity: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体容量：%s"))
+    @EnUS("Fluid Capacity: %s")
+    @ZhCN("流体容量：%s")
     private static final String WORKABLE_FLUID_CAPACITY_KEY = "gtpm.machine.workable.fluid_capacity";
 
     public static TipSpec workableTiered(int tier, long voltage, long energyCapacity, GTRecipeType recipeType,

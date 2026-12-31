@@ -33,10 +33,12 @@ import com.modularmc.gtpm.utils.memoization.MemoizedBlockSupplier;
 import com.modularmc.mmclutils.utils.StringUtils;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.providers.core.ProviderType;
 
 import net.minecraft.client.renderer.RenderType;
@@ -80,15 +82,10 @@ import java.util.stream.Collectors;
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.Conditions.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "metaitem",
-               value = {
-                       @Variant(id = "crushed.tooltip.purify",
-                                source = "Right click a Cauldron to get Purified Ore",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击盛有水的炼药锅以清洗")),
-                       @Variant(id = "dust.tooltip.purify",
-                                source = "Right click a Cauldron to get clean Dust",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击盛有水的炼药锅以清洗")),
-               })
+@VariantEnUS(id = "metaitem.crushed.tooltip.purify", value = "Right click a Cauldron to get Purified Ore")
+@VariantZhCN(id = "metaitem.crushed.tooltip.purify", value = "右击盛有水的炼药锅以清洗")
+@VariantEnUS(id = "metaitem.dust.tooltip.purify", value = "Right click a Cauldron to get clean Dust")
+@VariantZhCN(id = "metaitem.dust.tooltip.purify", value = "右击盛有水的炼药锅以清洗")
 @SuppressWarnings("unused")
 @Accessors(chain = true, fluent = true)
 public class TagPrefix {
@@ -120,15 +117,11 @@ public class TagPrefix {
                     .translation(MinecraftLocale.ZH_CN, "%s Null"))
             .register();
 
-    @TransVariants(keyPrefix = "tag.item.c",
-                   value = {
-                           @Variant(id = "ores",
-                                    source = "Ores",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿石")),
-                           @Variant(id = "ores_in_ground.stone",
-                                    source = "Ores in Stone",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于石头的矿石")),
-                   })
+    @TransPrefix(valuePrefix = "tag.item.c")
+    @VariantEnUS(id = "ores", value = "Ores")
+    @VariantZhCN(id = "ores", value = "矿石")
+    @VariantEnUS(id = "ores_in_ground.stone", value = "Ores in Stone")
+    @VariantZhCN(id = "ores_in_ground.stone", value = "赋存于石头的矿石")
     public static final TagPrefix ore = REGISTRATE.tagPrefix("stone")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -140,9 +133,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/stone"), false, false, true)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.granite",
-           source = "Ores in Granite",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于花岗岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.granite")
+    @EnUS("Ores in Granite")
+    @ZhCN("赋存于花岗岩的矿石")
     public static final TagPrefix oreGranite = REGISTRATE.tagPrefix("granite")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -154,9 +147,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/granite"))
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.diorite",
-           source = "Ores in Diorite",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于闪长岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.diorite")
+    @EnUS("Ores in Diorite")
+    @ZhCN("赋存于闪长岩的矿石")
     public static final TagPrefix oreDiorite = REGISTRATE.tagPrefix("diorite")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -168,9 +161,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/diorite"))
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.andesite",
-           source = "Ores in Andesite",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于安山岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.andesite")
+    @EnUS("Ores in Andesite")
+    @ZhCN("赋存于安山岩的矿石")
     public static final TagPrefix oreAndesite = REGISTRATE.tagPrefix("andesite")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -182,9 +175,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/andesite"))
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.red_granite",
-           source = "Ores in Red Granite",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于红花岗岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.red_granite")
+    @EnUS("Ores in Red Granite")
+    @ZhCN("赋存于红花岗岩的矿石")
     public static final TagPrefix oreRedGranite = REGISTRATE.tagPrefix("red_granite")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -196,9 +189,9 @@ public class TagPrefix {
                     GTPM.id("block/red_granite"))
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.marble",
-           source = "Ores in Marble",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于大理岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.marble")
+    @EnUS("Ores in Marble")
+    @ZhCN("赋存于大理岩的矿石")
     public static final TagPrefix oreMarble = REGISTRATE.tagPrefix("marble")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -210,9 +203,9 @@ public class TagPrefix {
                     GTPM.id("block/marble"))
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.deepslate",
-           source = "Ores in Deepslate",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于深板岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.deepslate")
+    @EnUS("Ores in Deepslate")
+    @ZhCN("赋存于深板岩的矿石")
     public static final TagPrefix oreDeepslate = REGISTRATE.tagPrefix("deepslate")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -225,9 +218,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/deepslate"), false, false, true)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.tuff",
-           source = "Ores in Tuff",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于凝灰岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.tuff")
+    @EnUS("Ores in Tuff")
+    @ZhCN("赋存于凝灰岩的矿石")
     public static final TagPrefix oreTuff = REGISTRATE.tagPrefix("tuff")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -240,9 +233,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/tuff"))
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.sand",
-           source = "Ores in Sand",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于沙子的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.sand")
+    @EnUS("Ores in Sand")
+    @ZhCN("赋存于沙子的矿石")
     public static final TagPrefix oreSand = REGISTRATE.tagPrefix("sand")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_SHOVEL)
@@ -254,9 +247,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/sand"), false, true, false)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.red_sand",
-           source = "Ores in Red Sand",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于红沙的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.red_sand")
+    @EnUS("Ores in Red Sand")
+    @ZhCN("赋存于红沙的矿石")
     public static final TagPrefix oreRedSand = REGISTRATE.tagPrefix("redSand")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_SHOVEL)
@@ -268,9 +261,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/red_sand"), false, true, false)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.gravel",
-           source = "Ores in Gravel",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于沙砾的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.gravel")
+    @EnUS("Ores in Gravel")
+    @ZhCN("赋存于沙砾的矿石")
     public static final TagPrefix oreGravel = REGISTRATE.tagPrefix("gravel")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_SHOVEL)
@@ -282,9 +275,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/gravel"), false, true, false)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.basalt",
-           source = "Ores in Basalt",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于玄武岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.basalt")
+    @EnUS("Ores in Basalt")
+    @ZhCN("赋存于玄武岩的矿石")
     public static final TagPrefix oreBasalt = REGISTRATE.tagPrefix("basalt")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -297,9 +290,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/basalt"), true)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.netherrack",
-           source = "Ores in Netherrack",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于下界岩的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.netherrack")
+    @EnUS("Ores in Netherrack")
+    @ZhCN("赋存于下界岩的矿石")
     public static final TagPrefix oreNetherrack = REGISTRATE.tagPrefix("netherrack")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -311,9 +304,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/netherrack"), true, false, true)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.blackstone",
-           source = "Ores in Blackstone",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于黑石的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.blackstone")
+    @EnUS("Ores in Blackstone")
+    @ZhCN("赋存于黑石的矿石")
     public static final TagPrefix oreBlackstone = REGISTRATE.tagPrefix("blackstone")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -326,9 +319,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/blackstone"), true, false, false)
             .register();
 
-    @Trans(key = "tag.item.c.ores_in_ground.endstone",
-           source = "Ores in End Stone",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "赋存于末地石的矿石"))
+    @TransKey("tag.item.c.ores_in_ground.endstone")
+    @EnUS("Ores in End Stone")
+    @ZhCN("赋存于末地石的矿石")
     public static final TagPrefix oreEndstone = REGISTRATE.tagPrefix("endstone")
             .oreTagPrefix()
             .miningToolTag(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -340,9 +333,9 @@ public class TagPrefix {
                     ResourceLocation.withDefaultNamespace("block/end_stone"), true, false, true)
             .register();
 
-    @Trans(key = "tag.item.c.raw_materials",
-           source = "Raw Materials",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粗矿"))
+    @TransKey("tag.item.c.raw_materials")
+    @EnUS("Raw Materials")
+    @ZhCN("粗矿")
     public static final TagPrefix rawOre = REGISTRATE.tagPrefix("raw")
             .localization(text -> text.source("Raw %s")
                     .translation(MinecraftLocale.ZH_CN, "粗%s"))
@@ -368,9 +361,9 @@ public class TagPrefix {
             .generationCondition(hasOreProperty)
             .register();
 
-    @Trans(key = "tag.item.c.refined_ores",
-           source = "Refined Ores",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精炼矿石"))
+    @TransKey("tag.item.c.refined_ores")
+    @EnUS("Refined Ores")
+    @ZhCN("精炼矿石")
     public static final TagPrefix crushedRefined = REGISTRATE.tagPrefix("refinedOre")
             .localization(text -> text.source("Refined %s Ore")
                     .translation(MinecraftLocale.ZH_CN, "精炼%s矿石"))
@@ -383,15 +376,11 @@ public class TagPrefix {
             .generationCondition(hasOreProperty)
             .register();
 
-    @TransVariants(keyPrefix = "tag.item.c",
-                   value = {
-                           @Variant(id = "purified_ores",
-                                    source = "Purified Ores",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净矿石")),
-                           @Variant(id = "siftables",
-                                    source = "Siftable Materials",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可筛选材料")),
-                   })
+    @TransPrefix(valuePrefix = "tag.item.c")
+    @VariantEnUS(id = "purified_ores", value = "Purified Ores")
+    @VariantZhCN(id = "purified_ores", value = "纯净矿石")
+    @VariantEnUS(id = "siftables", value = "Siftable Materials")
+    @VariantZhCN(id = "siftables", value = "可筛选材料")
     public static final TagPrefix crushedPurified = REGISTRATE.tagPrefix("purifiedOre")
             .localization(text -> text.source("Purified %s Ore")
                     .translation(MinecraftLocale.ZH_CN, "纯净%s矿石"))
@@ -405,9 +394,9 @@ public class TagPrefix {
             .generationCondition(hasOreProperty)
             .register();
 
-    @Trans(key = "tag.item.c.crushed_ores",
-           source = "Crushed Ores",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粉碎矿石"))
+    @TransKey("tag.item.c.crushed_ores")
+    @EnUS("Crushed Ores")
+    @ZhCN("粉碎矿石")
     public static final TagPrefix crushed = REGISTRATE.tagPrefix("crushedOre")
             .localization(text -> text.source("Crushed %s Ore")
                     .translation(MinecraftLocale.ZH_CN, "粉碎%s矿石"))
@@ -422,9 +411,9 @@ public class TagPrefix {
             .register();
 
     // A hot Ingot, which has to be cooled down by a Vacuum Freezer.
-    @Trans(key = "tag.item.c.hot_ingots",
-           source = "Hot Ingots",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "热锭"))
+    @TransKey("tag.item.c.hot_ingots")
+    @EnUS("Hot Ingots")
+    @ZhCN("热锭")
     public static final TagPrefix ingotHot = REGISTRATE.tagPrefix("hotIngot")
             .localization(text -> text.source("Hot %s Ingot")
                     .translation(MinecraftLocale.ZH_CN, "热%s锭"))
@@ -440,9 +429,9 @@ public class TagPrefix {
             .register();
 
     // A regular Ingot.
-    @Trans(key = "tag.item.c.ingots",
-           source = "Ingots",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锭"))
+    @TransKey("tag.item.c.ingots")
+    @EnUS("Ingots")
+    @ZhCN("锭")
     public static final TagPrefix ingot = REGISTRATE.tagPrefix("ingot")
             .localization(text -> text.source("%s Ingot")
                     .translation(MinecraftLocale.ZH_CN, "%s锭"))
@@ -457,9 +446,9 @@ public class TagPrefix {
             .register();
 
     // A regular Gem worth one Dust.
-    @Trans(key = "tag.item.c.gems",
-           source = "Gems",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "宝石"))
+    @TransKey("tag.item.c.gems")
+    @EnUS("Gems")
+    @ZhCN("宝石")
     public static final TagPrefix gem = REGISTRATE.tagPrefix("gem")
             .localization(text -> text.source("%s")
                     .translation(MinecraftLocale.ZH_CN, "%s"))
@@ -474,9 +463,9 @@ public class TagPrefix {
             .register();
 
     // A regular Gem worth one small Dust.
-    @Trans(key = "tag.item.c.chipped_gems",
-           source = "Chipped Gems",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "破碎宝石"))
+    @TransKey("tag.item.c.chipped_gems")
+    @EnUS("Chipped Gems")
+    @ZhCN("破碎宝石")
     public static final TagPrefix gemChipped = REGISTRATE.tagPrefix("chippedGem")
             .localization(text -> text.source("Chipped %s")
                     .translation(MinecraftLocale.ZH_CN, "破碎的%s"))
@@ -493,9 +482,9 @@ public class TagPrefix {
             .register();
 
     // A regular Gem worth two small Dusts.
-    @Trans(key = "tag.item.c.flawed_gems",
-           source = "Flawed Gems",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "有瑕宝石"))
+    @TransKey("tag.item.c.flawed_gems")
+    @EnUS("Flawed Gems")
+    @ZhCN("有瑕宝石")
     public static final TagPrefix gemFlawed = REGISTRATE.tagPrefix("flawedGem")
             .localization(text -> text.source("Flawed %s")
                     .translation(MinecraftLocale.ZH_CN, "有瑕的%s"))
@@ -512,9 +501,9 @@ public class TagPrefix {
             .register();
 
     // A regular Gem worth two Dusts.
-    @Trans(key = "tag.item.c.flawless_gems",
-           source = "Flawless Gems",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无瑕宝石"))
+    @TransKey("tag.item.c.flawless_gems")
+    @EnUS("Flawless Gems")
+    @ZhCN("无瑕宝石")
     public static final TagPrefix gemFlawless = REGISTRATE.tagPrefix("flawlessGem")
             .localization(text -> text.source("Flawless %s")
                     .translation(MinecraftLocale.ZH_CN, "无瑕的%s"))
@@ -531,9 +520,9 @@ public class TagPrefix {
             .register();
 
     // A regular Gem worth four Dusts.
-    @Trans(key = "tag.item.c.exquisite_gems",
-           source = "Exquisite Gems",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精致宝石"))
+    @TransKey("tag.item.c.exquisite_gems")
+    @EnUS("Exquisite Gems")
+    @ZhCN("精致宝石")
     public static final TagPrefix gemExquisite = REGISTRATE.tagPrefix("exquisiteGem")
             .localization(text -> text.source("Exquisite %s")
                     .translation(MinecraftLocale.ZH_CN, "精致的%s"))
@@ -550,9 +539,9 @@ public class TagPrefix {
             .register();
 
     // 1/4th of a Dust.
-    @Trans(key = "tag.item.c.small_dusts",
-           source = "Small Piles of Dust",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆粉"))
+    @TransKey("tag.item.c.small_dusts")
+    @EnUS("Small Piles of Dust")
+    @ZhCN("小堆粉")
     public static final TagPrefix dustSmall = REGISTRATE.tagPrefix("smallDust")
             .localization(text -> text.source("Small Pile of %s Dust")
                     .translation(MinecraftLocale.ZH_CN, "小堆%s粉"))
@@ -567,9 +556,9 @@ public class TagPrefix {
             .register();
 
     // 1/9th of a Dust.
-    @Trans(key = "tag.item.c.tiny_dusts",
-           source = "Tiny Piles of Dust",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮粉"))
+    @TransKey("tag.item.c.tiny_dusts")
+    @EnUS("Tiny Piles of Dust")
+    @ZhCN("小撮粉")
     public static final TagPrefix dustTiny = REGISTRATE.tagPrefix("tinyDust")
             .localization(text -> text.source("Tiny Pile of %s Dust")
                     .translation(MinecraftLocale.ZH_CN, "小撮%s粉"))
@@ -584,9 +573,9 @@ public class TagPrefix {
             .register();
 
     // Dust with impurities. 1 Unit of Main Material and 1/9 - 1/4 Unit of secondary Material
-    @Trans(key = "tag.item.c.impure_dusts",
-           source = "Impure Dusts",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂粉"))
+    @TransKey("tag.item.c.impure_dusts")
+    @EnUS("Impure Dusts")
+    @ZhCN("含杂粉")
     public static final TagPrefix dustImpure = REGISTRATE.tagPrefix("impureDust")
             .localization(text -> text.source("Impure Pile of %s Dust")
                     .translation(MinecraftLocale.ZH_CN, "含杂%s粉"))
@@ -602,9 +591,9 @@ public class TagPrefix {
             .register();
 
     // Pure Dust worth of one Ingot or Gem.
-    @Trans(key = "tag.item.c.pure_dusts",
-           source = "Purified Dusts",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "洁净粉"))
+    @TransKey("tag.item.c.pure_dusts")
+    @EnUS("Purified Dusts")
+    @ZhCN("洁净粉")
     public static final TagPrefix dustPure = REGISTRATE.tagPrefix("pureDust")
             .localization(text -> text.source("Purified Pile of %s Dust")
                     .translation(MinecraftLocale.ZH_CN, "洁净%s粉"))
@@ -619,9 +608,9 @@ public class TagPrefix {
             .tooltip((mat, tooltips) -> tooltips.add(Component.translatable("metaitem.dust.tooltip.purify")))
             .register();
 
-    @Trans(key = "tag.item.c.dusts",
-           source = "Dusts",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粉"))
+    @TransKey("tag.item.c.dusts")
+    @EnUS("Dusts")
+    @ZhCN("粉")
     public static final TagPrefix dust = REGISTRATE.tagPrefix("dust")
             .localization(text -> text.source("%s Dust")
                     .translation(MinecraftLocale.ZH_CN, "%s粉"))
@@ -636,9 +625,9 @@ public class TagPrefix {
             .register();
 
     // A Nugget.
-    @Trans(key = "tag.item.c.nuggets",
-           source = "Nuggets",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粒"))
+    @TransKey("tag.item.c.nuggets")
+    @EnUS("Nuggets")
+    @ZhCN("粒")
     public static final TagPrefix nugget = REGISTRATE.tagPrefix("nugget")
             .localization(text -> text.source("%s Nugget")
                     .translation(MinecraftLocale.ZH_CN, "%s粒"))
@@ -653,9 +642,9 @@ public class TagPrefix {
             .register();
 
     // 9 Plates combined in one Item.
-    @Trans(key = "tag.item.c.dense_plates",
-           source = "Dense Plates",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "致密板"))
+    @TransKey("tag.item.c.dense_plates")
+    @EnUS("Dense Plates")
+    @ZhCN("致密板")
     public static final TagPrefix plateDense = REGISTRATE.tagPrefix("densePlate")
             .localization(text -> text.source("Dense %s Plate")
                     .translation(MinecraftLocale.ZH_CN, "致密%s板"))
@@ -672,9 +661,9 @@ public class TagPrefix {
             .register();
 
     // 2 Plates combined in one Item
-    @Trans(key = "tag.item.c.double_plates",
-           source = "Double Plates",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "双层板"))
+    @TransKey("tag.item.c.double_plates")
+    @EnUS("Double Plates")
+    @ZhCN("双层板")
     public static final TagPrefix plateDouble = REGISTRATE.tagPrefix("doublePlate")
             .localization(text -> text.source("Double %s Plate")
                     .translation(MinecraftLocale.ZH_CN, "双层%s板"))
@@ -692,9 +681,9 @@ public class TagPrefix {
             .register();
 
     // Regular Plate made of one Ingot/Dust.
-    @Trans(key = "tag.item.c.plates",
-           source = "Plates",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "板"))
+    @TransKey("tag.item.c.plates")
+    @EnUS("Plates")
+    @ZhCN("板")
     public static final TagPrefix plate = REGISTRATE.tagPrefix("plate")
             .localization(text -> text.source("%s Plate")
                     .translation(MinecraftLocale.ZH_CN, "%s板"))
@@ -709,9 +698,9 @@ public class TagPrefix {
             .register();
 
     // Round made of 1 Nugget
-    @Trans(key = "tag.item.c.rounds",
-           source = "Rounds",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "滚珠"))
+    @TransKey("tag.item.c.rounds")
+    @EnUS("Rounds")
+    @ZhCN("滚珠")
     public static final TagPrefix round = REGISTRATE.tagPrefix("round")
             .localization(text -> text.source("%s Round")
                     .translation(MinecraftLocale.ZH_CN, "%s滚珠"))
@@ -726,9 +715,9 @@ public class TagPrefix {
             .register();
 
     // Foil made of 1/4 Ingot/Dust.
-    @Trans(key = "tag.item.c.foils",
-           source = "Foils",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "箔"))
+    @TransKey("tag.item.c.foils")
+    @EnUS("Foils")
+    @ZhCN("箔")
     public static final TagPrefix foil = REGISTRATE.tagPrefix("foil")
             .localization(text -> text.source("%s Foil")
                     .translation(MinecraftLocale.ZH_CN, "%s箔"))
@@ -743,9 +732,9 @@ public class TagPrefix {
             .register();
 
     // Stick made of an Ingot.
-    @Trans(key = "tag.item.c.rods.long",
-           source = "Long Rods",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "长杆"))
+    @TransKey("tag.item.c.rods.long")
+    @EnUS("Long Rods")
+    @ZhCN("长杆")
     public static final TagPrefix rodLong = REGISTRATE.tagPrefix("longRod")
             .localization(text -> text.source("Long %s Rod")
                     .translation(MinecraftLocale.ZH_CN, "长%s杆"))
@@ -761,9 +750,9 @@ public class TagPrefix {
             .register();
 
     // Stick made of half an Ingot.
-    @Trans(key = "tag.item.c.rods",
-           source = "Rods",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "杆"))
+    @TransKey("tag.item.c.rods")
+    @EnUS("Rods")
+    @ZhCN("杆")
     public static final TagPrefix rod = REGISTRATE.tagPrefix("rod")
             .localization(text -> text.source("%s Rod")
                     .translation(MinecraftLocale.ZH_CN, "%s杆"))
@@ -778,9 +767,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 1/8 Ingot or 1/4 Stick.
-    @Trans(key = "tag.item.c.bolts",
-           source = "Bolts",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "螺栓"))
+    @TransKey("tag.item.c.bolts")
+    @EnUS("Bolts")
+    @ZhCN("螺栓")
     public static final TagPrefix bolt = REGISTRATE.tagPrefix("bolt")
             .localization(text -> text.source("%s Bolt")
                     .translation(MinecraftLocale.ZH_CN, "%s螺栓"))
@@ -795,9 +784,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 1/9 Ingot.
-    @Trans(key = "tag.item.c.screws",
-           source = "Screws",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "螺丝"))
+    @TransKey("tag.item.c.screws")
+    @EnUS("Screws")
+    @ZhCN("螺丝")
     public static final TagPrefix screw = REGISTRATE.tagPrefix("screw")
             .localization(text -> text.source("%s Screw")
                     .translation(MinecraftLocale.ZH_CN, "%s螺丝"))
@@ -812,9 +801,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 1/2 Stick.
-    @Trans(key = "tag.item.c.rings",
-           source = "Rings",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "环"))
+    @TransKey("tag.item.c.rings")
+    @EnUS("Rings")
+    @ZhCN("环")
     public static final TagPrefix ring = REGISTRATE.tagPrefix("ring")
             .localization(text -> text.source("%s Ring")
                     .translation(MinecraftLocale.ZH_CN, "%s环"))
@@ -829,9 +818,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 1 Fine Wire.
-    @Trans(key = "tag.item.c.small_springs",
-           source = "Small Springs",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小型弹簧"))
+    @TransKey("tag.item.c.small_springs")
+    @EnUS("Small Springs")
+    @ZhCN("小型弹簧")
     public static final TagPrefix springSmall = REGISTRATE.tagPrefix("smallSpring")
             .localization(text -> text.source("Small %s Spring")
                     .translation(MinecraftLocale.ZH_CN, "小型%s弹簧"))
@@ -848,9 +837,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 2 Sticks.
-    @Trans(key = "tag.item.c.springs",
-           source = "Springs",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "弹簧"))
+    @TransKey("tag.item.c.springs")
+    @EnUS("Springs")
+    @ZhCN("弹簧")
     public static final TagPrefix spring = REGISTRATE.tagPrefix("spring")
             .localization(text -> text.source("%s Spring")
                     .translation(MinecraftLocale.ZH_CN, "%s弹簧"))
@@ -866,9 +855,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 1/8 Ingot or 1/4 Wire.
-    @Trans(key = "tag.item.c.fine_wires",
-           source = "Fine Wires",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "细导线"))
+    @TransKey("tag.item.c.fine_wires")
+    @EnUS("Fine Wires")
+    @ZhCN("细导线")
     public static final TagPrefix wireFine = REGISTRATE.tagPrefix("fineWire")
             .localization(text -> text.source("Fine %s Wire")
                     .translation(MinecraftLocale.ZH_CN, "细%s导线"))
@@ -884,9 +873,9 @@ public class TagPrefix {
             .register();
 
     // consisting out of 4 Plates, 1 Ring and 1 Screw.
-    @Trans(key = "tag.item.c.rotors",
-           source = "Rotors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "转子"))
+    @TransKey("tag.item.c.rotors")
+    @EnUS("Rotors")
+    @ZhCN("转子")
     public static final TagPrefix rotor = REGISTRATE.tagPrefix("rotor")
             .localization(text -> text.source("%s Rotor")
                     .translation(MinecraftLocale.ZH_CN, "%s转子"))
@@ -902,9 +891,9 @@ public class TagPrefix {
             .register();
 
     // Consisting of 1 Plate.
-    @Trans(key = "tag.item.c.small_gears",
-           source = "Small Gears",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小型齿轮"))
+    @TransKey("tag.item.c.small_gears")
+    @EnUS("Small Gears")
+    @ZhCN("小型齿轮")
     public static final TagPrefix gearSmall = REGISTRATE.tagPrefix("smallGear")
             .localization(text -> text.source("Small %s Gear")
                     .translation(MinecraftLocale.ZH_CN, "小型%s齿轮"))
@@ -920,9 +909,9 @@ public class TagPrefix {
             .register();
 
     // Consisting of 4 Plates.
-    @Trans(key = "tag.item.c.gears",
-           source = "Gears",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "齿轮"))
+    @TransKey("tag.item.c.gears")
+    @EnUS("Gears")
+    @ZhCN("齿轮")
     public static final TagPrefix gear = REGISTRATE.tagPrefix("gear")
             .localization(text -> text.source("%s Gear")
                     .translation(MinecraftLocale.ZH_CN, "%s齿轮"))
@@ -938,9 +927,9 @@ public class TagPrefix {
             .register();
 
     // 3/4 of a Plate or Gem used to shape a Lens. Normally only used on Transparent Materials.
-    @Trans(key = "tag.item.c.lenses",
-           source = "Lenses",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "透镜"))
+    @TransKey("tag.item.c.lenses")
+    @EnUS("Lenses")
+    @ZhCN("透镜")
     public static final TagPrefix lens = REGISTRATE.tagPrefix("lens")
             .localization(text -> text.source("%s Lens")
                     .translation(MinecraftLocale.ZH_CN, "%s透镜"))
@@ -954,9 +943,9 @@ public class TagPrefix {
             .generationCondition(mat -> mat.hasFlag(MaterialFlags.GENERATE_LENS))
             .register();
 
-    @Trans(key = "tag.item.c.dyes",
-           source = "Dyes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "染料"))
+    @TransKey("tag.item.c.dyes")
+    @EnUS("Dyes")
+    @ZhCN("染料")
     public static final TagPrefix dye = REGISTRATE.tagPrefix("dye")
             .localization(text -> text.source("%s Dye")
                     .translation(MinecraftLocale.ZH_CN, "%s染料"))
@@ -1070,9 +1059,9 @@ public class TagPrefix {
             .register();
 
     // Storage Block consisting out of 9 Ingots/Gems/Dusts.
-    @Trans(key = "tag.item.c.storage_blocks",
-           source = "Storage Blocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储方块"))
+    @TransKey("tag.item.c.storage_blocks")
+    @EnUS("Storage Blocks")
+    @ZhCN("存储方块")
     public static final TagPrefix block = REGISTRATE.tagPrefix("block")
             .localization(text -> text.source("Block of %s")
                     .translation(MinecraftLocale.ZH_CN, "%s块"))
@@ -1140,9 +1129,9 @@ public class TagPrefix {
             .generationCondition((material) -> false)
             .register();
 
-    @Trans(key = "tag.item.c.frames",
-           source = "Frames",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "框架"))
+    @TransKey("tag.item.c.frames")
+    @EnUS("Frames")
+    @ZhCN("框架")
     public static final TagPrefix frameGt = REGISTRATE.tagPrefix("frame")
             .localization(text -> text.source("%s Frame")
                     .translation(MinecraftLocale.ZH_CN, "%s框架"))
@@ -1394,9 +1383,9 @@ public class TagPrefix {
             .enableRecycling()
             .register();
 
-    @Trans(key = "tag.item.c.surface_rocks",
-           source = "Surface Rocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "地表岩石"))
+    @TransKey("tag.item.c.surface_rocks")
+    @EnUS("Surface Rocks")
+    @ZhCN("地表岩石")
     public static final TagPrefix surfaceRock = REGISTRATE.tagPrefix("surfaceRock")
             .localization(text -> text.source("%s Surface Rock")
                     .translation(MinecraftLocale.ZH_CN, "地表岩石（%s）"))
@@ -1787,36 +1776,25 @@ public class TagPrefix {
         return Component.translatable(getUnlocalizedName(material), material.getLocalizedName());
     }
 
-    @TransVariants(keyPrefix = "tagprefix.polymer",
-                   value = {
-                           @Variant(id = "dense_plate",
-                                    source = "Dense %s Sheet",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "致密%s片")),
-                           @Variant(id = "double_plate",
-                                    source = "Double %s Sheet",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "双层%s片")),
-                           @Variant(id = "dust",
-                                    source = "%s Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s末")),
-                           @Variant(id = "foil",
-                                    source = "Thin %s Sheet",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "薄%s片")),
-                           @Variant(id = "ingot",
-                                    source = "%s Ingot",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s条")),
-                           @Variant(id = "nugget",
-                                    source = "%s Chip",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s颗粒")),
-                           @Variant(id = "plate",
-                                    source = "%s Sheet",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s片")),
-                           @Variant(id = "small_dust",
-                                    source = "Small Pile of %s Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆%s末")),
-                           @Variant(id = "tiny_dust",
-                                    source = "Tiny Pile of %s Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮%s末")),
-                   })
+    @TransPrefix(valuePrefix = "tagprefix.polymer")
+    @VariantEnUS(id = "dense_plate", value = "Dense %s Sheet")
+    @VariantZhCN(id = "dense_plate", value = "致密%s片")
+    @VariantEnUS(id = "double_plate", value = "Double %s Sheet")
+    @VariantZhCN(id = "double_plate", value = "双层%s片")
+    @VariantEnUS(id = "dust", value = "%s Pulp")
+    @VariantZhCN(id = "dust", value = "%s末")
+    @VariantEnUS(id = "foil", value = "Thin %s Sheet")
+    @VariantZhCN(id = "foil", value = "薄%s片")
+    @VariantEnUS(id = "ingot", value = "%s Ingot")
+    @VariantZhCN(id = "ingot", value = "%s条")
+    @VariantEnUS(id = "nugget", value = "%s Chip")
+    @VariantZhCN(id = "nugget", value = "%s颗粒")
+    @VariantEnUS(id = "plate", value = "%s Sheet")
+    @VariantZhCN(id = "plate", value = "%s片")
+    @VariantEnUS(id = "small_dust", value = "Small Pile of %s Pulp")
+    @VariantZhCN(id = "small_dust", value = "小堆%s末")
+    @VariantEnUS(id = "tiny_dust", value = "Tiny Pile of %s Pulp")
+    @VariantZhCN(id = "tiny_dust", value = "小撮%s末")
     private static final String POLYMER_TRANSLATION_PREFIX = "tagprefix.polymer.";
 
     public String getUnlocalizedName(Material material) {

@@ -20,10 +20,9 @@ import com.modularmc.gtpm.utils.GTUtil;
 import com.modularmc.gtpm.utils.TagUtil;
 
 import com.modularmc.mmclutils.utils.ItemUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
 
@@ -59,18 +58,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
-@TransVariants(keyPrefix = "metaitem.prospector.mode",
-               value = {
-                       @Variant(id = "bedrock_ore",
-                                source = "§bBedrock Ore Prospection Mode§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b基岩矿石勘探模式§r")),
-                       @Variant(id = "fluid",
-                                source = "§bFluid Prospection Mode§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b流体勘探模式§r")),
-                       @Variant(id = "ores",
-                                source = "§aOre Prospection Mode§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a矿石探勘模式§r")),
-               })
+@TransPrefix(valuePrefix = "metaitem.prospector.mode")
+@VariantEnUS(id = "bedrock_ore", value = "§bBedrock Ore Prospection Mode§r")
+@VariantZhCN(id = "bedrock_ore", value = "§b基岩矿石勘探模式§r")
+@VariantEnUS(id = "fluid", value = "§bFluid Prospection Mode§r")
+@VariantZhCN(id = "fluid", value = "§b流体勘探模式§r")
+@VariantEnUS(id = "ores", value = "§aOre Prospection Mode§r")
+@VariantZhCN(id = "ores", value = "§a矿石探勘模式§r")
 public abstract class ProspectorMode<T> {
 
     public static ProspectorMode<String> ORE = new ProspectorMode<>("metaitem.prospector.mode.ores", 16) {

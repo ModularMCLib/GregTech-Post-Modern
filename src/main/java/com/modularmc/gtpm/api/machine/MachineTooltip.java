@@ -12,10 +12,9 @@ import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
 import com.modularmc.mmclutils.utils.ComponentUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
@@ -35,22 +34,24 @@ public final class MachineTooltip {
 
     private static final Component LIST_SEPARATOR = Component.literal(", ");
 
-    @Trans(source = "Recipe Type: %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方类型：%s"))
+    @EnUS("Recipe Type: %s")
+    @ZhCN("配方类型：%s")
     private static final String RECIPE_TYPES = "recipe_types";
 
-    @Trans(source = "Requires %s", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要安装%s"))
+    @EnUS("Requires %s")
+    @ZhCN("需要安装%s")
     private static final String REQUIRES_STRUCTURE = "requires_structure";
 
-    @Trans(source = "Max Parallel: %s", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大并行：%s"))
+    @EnUS("Max Parallel: %s")
+    @ZhCN("最大并行：%s")
     private static final String MAX_PARALLEL = "max_parallel";
 
-    @Trans(source = "Built-in parallel processing",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器自带并行机制"))
+    @EnUS("Built-in parallel processing")
+    @ZhCN("机器自带并行机制")
     private static final String BUILT_IN = "built_in";
 
-    @Trans(source = "No parallel control hatch is required.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无需安装并行控制仓即可并行处理配方。"))
+    @EnUS("No parallel control hatch is required.")
+    @ZhCN("无需安装并行控制仓即可并行处理配方。")
     private static final String BUILT_IN_DETAIL = "built_in_detail";
 
     public static final TipSpec BUILT_IN_PARALLEL = TipSpec.builder()

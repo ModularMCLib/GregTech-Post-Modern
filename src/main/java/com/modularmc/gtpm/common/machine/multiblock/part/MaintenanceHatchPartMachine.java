@@ -31,9 +31,9 @@ import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -66,41 +66,30 @@ import java.util.function.DoubleSupplier;
 
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "machine.maintenance_hatch_tape_slot.tooltip",
-                                source = "Insert Tape to prevent problems",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "放入胶带以防止出现故障")),
-                       @Variant(id = "machine.maintenance_hatch_tool_slot.tooltip",
-                                source = "Click slot with empty hand when required tools are in inventory to solve problems",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "所需工具处于物品栏时空手点击该槽位来维护")),
-                       @Variant(id = "maintenance.configurable_duration.modify",
-                                source = "Modify Duration:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "修改耗时：")),
-                       @Variant(id = "maintenance.configurable_duration",
-                                source = "Duration: %fx",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "处理耗时：%fx")),
-                       @Variant(id = "maintenance.configurable_duration.unchanged_description",
-                                source = "Recipes will run at normal speed. Change configuration to update.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "配方以正常速度运行。更改配置以更新。")),
-                       @Variant(id = "maintenance.configurable_duration.changed_description",
-                                source = "Recipes will run with %fx duration, applied before overclocking.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "配方处理速度现为正常速度（不计超频）的%f倍。")),
-                       @Variant(id = "maintenance.configurable_time",
-                                source = "Time: %fx",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "故障概率：%fx")),
-                       @Variant(id = "maintenance.configurable_time.unchanged_description",
-                                source = "Maintenance problems will occur at normal rate. Change configuration to update.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "故障的发生概率为正常值。更改配置以更新。")),
-                       @Variant(id = "maintenance.configurable_time.changed_description",
-                                source = "Maintenance problems will occur at %fx the normal rate.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "故障的发生概率现为正常值的%f倍。")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "machine.maintenance_hatch_tape_slot.tooltip", value = "Insert Tape to prevent problems")
+@VariantZhCN(id = "machine.maintenance_hatch_tape_slot.tooltip", value = "放入胶带以防止出现故障")
+@VariantEnUS(id = "machine.maintenance_hatch_tool_slot.tooltip",
+             value = "Click slot with empty hand when required tools are in inventory to solve problems")
+@VariantZhCN(id = "machine.maintenance_hatch_tool_slot.tooltip", value = "所需工具处于物品栏时空手点击该槽位来维护")
+@VariantEnUS(id = "maintenance.configurable_duration.modify", value = "Modify Duration:")
+@VariantZhCN(id = "maintenance.configurable_duration.modify", value = "修改耗时：")
+@VariantEnUS(id = "maintenance.configurable_duration", value = "Duration: %fx")
+@VariantZhCN(id = "maintenance.configurable_duration", value = "处理耗时：%fx")
+@VariantEnUS(id = "maintenance.configurable_duration.unchanged_description",
+             value = "Recipes will run at normal speed. Change configuration to update.")
+@VariantZhCN(id = "maintenance.configurable_duration.unchanged_description", value = "配方以正常速度运行。更改配置以更新。")
+@VariantEnUS(id = "maintenance.configurable_duration.changed_description",
+             value = "Recipes will run with %fx duration, applied before overclocking.")
+@VariantZhCN(id = "maintenance.configurable_duration.changed_description", value = "配方处理速度现为正常速度（不计超频）的%f倍。")
+@VariantEnUS(id = "maintenance.configurable_time", value = "Time: %fx")
+@VariantZhCN(id = "maintenance.configurable_time", value = "故障概率：%fx")
+@VariantEnUS(id = "maintenance.configurable_time.unchanged_description",
+             value = "Maintenance problems will occur at normal rate. Change configuration to update.")
+@VariantZhCN(id = "maintenance.configurable_time.unchanged_description", value = "故障的发生概率为正常值。更改配置以更新。")
+@VariantEnUS(id = "maintenance.configurable_time.changed_description",
+             value = "Maintenance problems will occur at %fx the normal rate.")
+@VariantZhCN(id = "maintenance.configurable_time.changed_description", value = "故障的发生概率现为正常值的%f倍。")
 public class MaintenanceHatchPartMachine extends MultiblockPartMachine implements ITieredMachine, IMaintenanceMachine {
 
     private static final float MAX_DURATION_MULTIPLIER = 1.1f;
@@ -419,13 +408,14 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
         UITemplate.setBounds(root, 0, 0, rootWidth, rootHeight);
         root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         if (isConfigurable) {
-            GTScrollerViewElement display = new GTScrollerViewElement(4, 4, rootWidth - 8, rootHeight - 8);
+            int displayWidth = rootWidth - 8 - 18 - 4;
+            GTScrollerViewElement display = new GTScrollerViewElement(4, 4, displayWidth, rootHeight - 8);
             display.viewPort(port -> port.layout(layout -> layout.paddingAll(0))
                     .style(style -> style.backgroundTexture(GuiTextures.DISPLAY)));
             display.scrollerStyle(style -> style.mode(ScrollerMode.VERTICAL)
                     .verticalScrollDisplay(ScrollDisplay.NEVER).horizontalScrollDisplay(ScrollDisplay.NEVER)
                     .minScrollPixel(13).maxScrollPixel(13));
-            display.addScrollViewChild(createDurationPanel(player, holder));
+            display.addScrollViewChild(createDurationPanel(player, holder, displayWidth));
             root.addChild(display);
         }
         root.addChild(createDuctTapeSlot(rootWidth));
@@ -433,7 +423,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
         return UI.of(root);
     }
 
-    private GTComponentPanelElement createDurationPanel(Player player, MachineUIHolder holder) {
+    private GTComponentPanelElement createDurationPanel(Player player, MachineUIHolder holder, int displayWidth) {
         return new GTComponentPanelElement(4, 5, list -> {
             list.add(getTextWidgetText("duration", this::getDurationMultiplier));
             list.add(getTextWidgetText("time", this::getTimeMultiplier));
@@ -443,7 +433,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
             buttonText.append(" ");
             buttonText.append(GTComponentPanelElement.withButton(Component.literal("[+]"), "add"));
             list.add(buttonText);
-        }).setMaxWidthLimit(150 - 8 - 8 - 4).clickHandler((componentData, clickData) -> {
+        }).setMaxWidthLimit(displayWidth - 8).clickHandler((componentData, clickData) -> {
             switch (componentData) {
                 case "sub" -> adjustDuration(player, holder, -1);
                 case "add" -> adjustDuration(player, holder, 1);
@@ -462,7 +452,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
 
     private GTButtonElement createMaintenanceButton(Player player, MachineUIHolder holder, int rootWidth) {
         GTButtonElement button = new GTButtonElement(rootWidth - 4 - 18, 4 + 20, 18, 18,
-                GuiTextures.MAINTENANCE_BUTTON, event -> fixMaintenanceProblems(player, holder));
+                GuiTextures.MAINTENANCE_BUTTON, event -> fixMaintenanceProblems(player, holder)).noText();
         button.style(style -> style.tooltips("gtpm.machine.maintenance_hatch_tool_slot.tooltip"));
         return button;
     }

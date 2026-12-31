@@ -3,9 +3,8 @@ package com.modularmc.gtpm.api.multiblock.autobuild.plan
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CandidateExpansion.UnresolvedCell
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
@@ -16,7 +15,8 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Only narrow existing predicate candidates. No block state or placement data comes from the client. */
 internal object HatchAssignments {
-	@field:Trans(source = "This position does not accept %s. Reset hatch choices.", translations = [Translation(MinecraftLocale.ZH_CN, "该位置不接受 %s，请重置仓室选型")])
+	@field:EnUS("This position does not accept %s. Reset hatch choices.")
+	@field:ZhCN("该位置不接受 %s，请重置仓室选型")
 	private const val INVALID_HATCH = "gtpm.multiblock.autobuild.terminal.invalid_hatch"
 
 	@JvmStatic

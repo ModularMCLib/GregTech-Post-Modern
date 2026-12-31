@@ -8,9 +8,8 @@ import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 
 import com.modularmc.mmclutils.utils.MathUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 
@@ -98,8 +97,8 @@ public interface ModifierFunction {
         return apply(recipe);
     }
 
-    @Trans(source = "Recipe Modifier Fail",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方修改失败"))
+    @EnUS("Recipe Modifier Fail")
+    @ZhCN("配方修改失败")
     static final Component DEFAULT_FAILURE = Component.translatable("gtpm.recipe_modifier.default_fail");
 
     default Component getFailReason() {

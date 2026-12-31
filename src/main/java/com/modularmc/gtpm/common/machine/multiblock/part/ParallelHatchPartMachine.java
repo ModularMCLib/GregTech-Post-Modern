@@ -14,25 +14,19 @@ import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import lombok.Getter;
 
-@TransVariants(keyPrefix = "gtpm.machine",
-               value = {
-                       @Variant(id = "parallel_hatch.display",
-                                source = "Adjust the maximum parallel of the multiblock",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "调整多方块的最多并行处理数。")),
-                       @Variant(id = "parallel_limit",
-                                source = "Can run up to §b%d§r§7 Recipes at once.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "可同时处理至多§b%d§r§7个配方。")),
-               })
+@TransPrefix(valuePrefix = "gtpm.machine")
+@VariantEnUS(id = "parallel_hatch.display", value = "Adjust the maximum parallel of the multiblock")
+@VariantZhCN(id = "parallel_hatch.display", value = "调整多方块的最多并行处理数。")
+@VariantEnUS(id = "parallel_limit", value = "Can run up to §b%d§r§7 Recipes at once.")
+@VariantZhCN(id = "parallel_limit", value = "可同时处理至多§b%d§r§7个配方。")
 public class ParallelHatchPartMachine extends MultiblockPartMachine implements ITieredMachine {
 
     private final long maxParallel;

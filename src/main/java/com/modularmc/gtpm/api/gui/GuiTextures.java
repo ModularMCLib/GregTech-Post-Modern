@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.gui;
 
+import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureGroup;
@@ -12,9 +13,14 @@ import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.gui.texture.SlotGridTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.Supplier;
 
@@ -162,6 +168,15 @@ public class GuiTextures {
     public static final ResourceBorderTexture SLOT = new ResourceBorderTexture(Sprite.SLOT, 18, 1);
     public static final IGuiTexture SLOT_GRID = new SlotGridTexture();
     public static final ResourceBorderTexture SLOT_DARK = new ResourceBorderTexture(Sprite.SLOT_DARK, 18, 1);
+    public static final IGuiTexture HOVER_OVERLAY = new IGuiTexture() {
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width, float height,
+                         float partialTicks) {
+            DrawerHelper.drawSolidRect(graphics, x, y, width, height, MachineUIStyles.palette().hoverColor());
+        }
+    };
 
     public static final ResourceTexture SLOT_DARKENED = new ResourceTexture(
             "gtpm:textures/gui/base/darkened_slot.png");
@@ -243,7 +258,7 @@ public class GuiTextures {
     public static final ResourceTexture IO_CONFIG_COVER_SETTINGS = new ResourceTexture(Sprite.COVER_SETTINGS);
 
     public static final ResourceTexture PATTERN_OVERLAY = new ResourceTexture(
-            "gtpm:textures/gui/widget/pattern_overlay.png");
+            "gtpm:textures/gui/widget/pattern_overlay.png").getSubTexture(1f / 18, 1f / 18, 16f / 18, 16f / 18);
     public static final ResourceTexture REFUND_OVERLAY = new ResourceTexture(Sprite.REFUND);
     // INDICATORS & ICONS
     public static final ResourceTexture INDICATOR_NO_ENERGY = new ResourceTexture(
@@ -574,8 +589,11 @@ public class GuiTextures {
     public static final ResourceTexture ICON_REMOVE = new ResourceTexture(
             "gtpm:textures/gui/terminal/icon/remove_hover.png");
     public static final ResourceTexture ICON_UP = new ResourceTexture("gtpm:textures/gui/terminal/icon/up_hover.png");
-    public static final ResourceTexture ICON_DOWN = new ResourceTexture(
-            "gtpm:textures/gui/terminal/icon/down_hover.png");
+    public static final ResourceTexture ICON_DOWN = BUTTON_RIGHT.copy();
+    static {
+        ICON_DOWN.rotate(90);
+    }
+
     public static final ResourceTexture ICON_RIGHT = new ResourceTexture(
             "gtpm:textures/gui/terminal/icon/right_hover.png");
     public static final ResourceTexture ICON_LEFT = new ResourceTexture(

@@ -40,10 +40,9 @@ import com.modularmc.gtpm.common.cover.data.ManualIOMode;
 import com.modularmc.gtpm.common.team.MachineAssets;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
@@ -76,31 +75,21 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.regex.Pattern;
 
-@TransVariants(keyPrefix = "cover.ender_fluid_link",
-               value = {
-                       @Variant(id = "private.tooltip.disabled.0",
-                                source = "Switch to private tank mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换至私有储罐模式")),
-                       @Variant(id = "private.tooltip.disabled.1",
-                                source = "Private mode uses the player who originally placed the cover",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "私有权归最初加装该覆盖板的玩家所有")),
-                       @Variant(id = "private.tooltip.enabled",
-                                source = "Switch to public tank mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换至公共储罐模式")),
-                       @Variant(id = "tooltip.channel_description",
-                                source = "Set channel description with input text",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "把输入文本设为频道描述")),
-                       @Variant(id = "tooltip.channel_name",
-                                source = "Set channel name with input text",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "把输入文本设为频道名")),
-                       @Variant(id = "tooltip.clear_button",
-                                source = "Clear channel description",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "清除频道描述")),
-                       @Variant(id = "tooltip.list_button",
-                                source = "Show channel list",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示频道列表")),
-               })
+@TransPrefix(valuePrefix = "cover.ender_fluid_link")
+@VariantEnUS(id = "private.tooltip.disabled.0", value = "Switch to private tank mode")
+@VariantZhCN(id = "private.tooltip.disabled.0", value = "切换至私有储罐模式")
+@VariantEnUS(id = "private.tooltip.disabled.1", value = "Private mode uses the player who originally placed the cover")
+@VariantZhCN(id = "private.tooltip.disabled.1", value = "私有权归最初加装该覆盖板的玩家所有")
+@VariantEnUS(id = "private.tooltip.enabled", value = "Switch to public tank mode")
+@VariantZhCN(id = "private.tooltip.enabled", value = "切换至公共储罐模式")
+@VariantEnUS(id = "tooltip.channel_description", value = "Set channel description with input text")
+@VariantZhCN(id = "tooltip.channel_description", value = "把输入文本设为频道描述")
+@VariantEnUS(id = "tooltip.channel_name", value = "Set channel name with input text")
+@VariantZhCN(id = "tooltip.channel_name", value = "把输入文本设为频道名")
+@VariantEnUS(id = "tooltip.clear_button", value = "Clear channel description")
+@VariantZhCN(id = "tooltip.clear_button", value = "清除频道描述")
+@VariantEnUS(id = "tooltip.list_button", value = "Show channel list")
+@VariantZhCN(id = "tooltip.list_button", value = "显示频道列表")
 @SuppressWarnings("SameParameterValue")
 public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends CoverBehavior
                                             implements CoverUIProvider, IControllable {
@@ -110,7 +99,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
     private static final int WIDGET_BOARD = 20;
     private static final int GROUP_WIDTH = 176;
     private static final int TOTAL_WIDTH = 156;
-    private static final int BUTTON_SIZE = 18;
+    protected static final int SLOT_SIZE = 18;
+    private static final int BUTTON_SIZE = SLOT_SIZE;
     private static final int CHANNEL_HEIGHT = BUTTON_SIZE + 4;
 
     protected final ConditionalSubscriptionHandler subscriptionHandler;

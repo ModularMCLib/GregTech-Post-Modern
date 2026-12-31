@@ -23,10 +23,9 @@ import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -56,15 +55,11 @@ import org.jetbrains.annotations.Nullable;
  * @date 2023/7/13
  * @implNote FisherMachine
  */
-@TransVariants(keyPrefix = "gtpm.gui.fisher_mode.tooltip",
-               value = {
-                       @Variant(id = "0",
-                                source = "Toggle junk items",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "捕捉垃圾物品")),
-                       @Variant(id = "1",
-                                source = "Off costs 2 string per operation",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "关闭时，每次运行消耗两根线。")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui.fisher_mode.tooltip")
+@VariantEnUS(id = "0", value = "Toggle junk items")
+@VariantZhCN(id = "0", value = "捕捉垃圾物品")
+@VariantEnUS(id = "1", value = "Off costs 2 string per operation")
+@VariantZhCN(id = "1", value = "关闭时，每次运行消耗两根线。")
 public class FisherMachine extends TieredEnergyMachine
                            implements IFancyUIMachine, IWorkable {
 

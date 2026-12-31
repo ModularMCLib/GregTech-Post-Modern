@@ -30,6 +30,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -83,7 +84,6 @@ public class FancyMachineUIWidget extends UIElement {
     private IFancyUIProvider currentPage;
     private IFancyUIProvider currentHomePage;
     private List<IFancyUIProvider> allPages = List.of();
-    private @Nullable LocalEditorOverlay localEditor;
 
     private record NavigationEntry(IFancyUIProvider page, IFancyUIProvider homePage,
                                    Runnable onNavigation) {}
@@ -181,32 +181,50 @@ public class FancyMachineUIWidget extends UIElement {
 
     /** 在客户端将编辑器叠加在机器界面上，沿用当前菜单和玩家物品栏。编辑器不能绑定新的菜单槽位。 */
     public void openLocalEditor(Component title, int width, int height, UIElement content) {
-        if (!openingPlayer.level().isClientSide() || localEditor != null) {
+        openLocalEditor(null, title, width, height, () -> content);
+    }
+
+    /** 按来源槽位打开独立窗口。再次打开同一槽位时保留现有输入，未指定来源的编辑器仍遮住原页。 */
+    public void openLocalEditor(@Nullable UIElement source, Component title, int width, int height,
+                                Supplier<? extends UIElement> createContent) {
+        if (!openingPlayer.level().isClientSide()) {
             throw new IllegalStateException("A local editor must be opened from a machine page on the client");
         }
+        for (var child : getChildren()) {
+            if (child instanceof LocalEditorOverlay editor && editor.getSource() == source) {
+                editor.bringToFront();
+                return;
+            }
+        }
         if (getModularUI() != null) getModularUI().clearFocus();
-        localEditor = new LocalEditorOverlay(this, title, width, height, content);
-        addChild(localEditor);
+        addChild(new LocalEditorOverlay(this, title, width, height, createContent.get(), source));
     }
 
     /** 槽位变化时只关闭对应的编辑器，避免旧编辑器关闭新浮层。 */
     public void closeLocalEditor(UIElement content) {
-        if (localEditor != null && localEditor.getContent() == content) {
-            closeLocalEditor();
+        var editor = content.getFirstAncestorOfType(LocalEditorOverlay.class);
+        if (editor != null && editor.getParent() == this && editor.getContent() == content) {
+            removeEditor(editor);
         }
     }
 
-    /** 关闭浮层并保留当前机器页面。返回是否关闭了编辑器。 */
+    /** Esc 只关闭最前面的编辑器，保留其余窗口和当前机器页面。 */
     public boolean closeLocalEditor() {
-        var editor = localEditor;
-        if (editor == null) return false;
-        localEditor = null;
+        for (var child : getChildren().reversed()) {
+            if (child instanceof LocalEditorOverlay editor) {
+                removeEditor(editor);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void removeEditor(LocalEditorOverlay editor) {
         var ui = getModularUI();
         if (ui != null && editor.isAncestorOf(ui.getFocusedElement())) {
             ui.clearFocus();
         }
         removeChild(editor);
-        return true;
     }
 
     protected void navigate(IFancyUIProvider newPage) {
@@ -364,7 +382,9 @@ public class FancyMachineUIWidget extends UIElement {
     }
 
     protected void clearUI() {
-        closeLocalEditor();
+        for (var child : getSafeChildren()) {
+            if (child instanceof LocalEditorOverlay editor) removeEditor(editor);
+        }
         for (UIElement page : pageCache.values()) {
             page.setVisible(false);
             page.setActive(false);

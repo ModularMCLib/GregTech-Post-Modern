@@ -13,10 +13,9 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -32,33 +31,23 @@ import snownee.jade.api.config.IPluginConfig;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "jade.amperage_use",
-                                source = "%s A",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s A")),
-                       @Variant(id = "jade.at",
-                                source = " @ ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " @ ")),
-                       @Variant(id = "jade.fluid_use",
-                                source = "%s mB/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s mB/t")),
-                       @Variant(id = "recipe_logic.recipe_waiting",
-                                source = "Recipe Waiting: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方等待中：")),
-                       @Variant(id = "recipe_logic.setup_fail",
-                                source = "Fail to setup recipe: ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方设置失败：")),
-                       @Variant(id = "top.energy_consumption",
-                                source = "Using",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "耗能")),
-                       @Variant(id = "top.energy_production",
-                                source = "Producing",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "产能")),
-                       @Variant(id = "universal.padded_parentheses",
-                                source = " (%s) ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " (%s) ")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "jade.amperage_use", value = "%s A")
+@VariantZhCN(id = "jade.amperage_use", value = "%s A")
+@VariantEnUS(id = "jade.at", value = " @ ")
+@VariantZhCN(id = "jade.at", value = " @ ")
+@VariantEnUS(id = "jade.fluid_use", value = "%s mB/t")
+@VariantZhCN(id = "jade.fluid_use", value = "%s mB/t")
+@VariantEnUS(id = "recipe_logic.recipe_waiting", value = "Recipe Waiting: ")
+@VariantZhCN(id = "recipe_logic.recipe_waiting", value = "配方等待中：")
+@VariantEnUS(id = "recipe_logic.setup_fail", value = "Fail to setup recipe: ")
+@VariantZhCN(id = "recipe_logic.setup_fail", value = "配方设置失败：")
+@VariantEnUS(id = "top.energy_consumption", value = "Using")
+@VariantZhCN(id = "top.energy_consumption", value = "耗能")
+@VariantEnUS(id = "top.energy_production", value = "Producing")
+@VariantZhCN(id = "top.energy_production", value = "产能")
+@VariantEnUS(id = "universal.padded_parentheses", value = " (%s) ")
+@VariantZhCN(id = "universal.padded_parentheses", value = " (%s) ")
 @ParametersAreNonnullByDefault
 public class RecipeLogicProvider extends MachineTraitProvider.WithServerData<RecipeLogic, CompoundTag> {
 

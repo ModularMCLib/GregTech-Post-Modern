@@ -32,11 +32,12 @@ import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -52,22 +53,16 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
-@Trans(key = "cover.item_filter.title",
-       source = "Item Filter",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品过滤卡"))
-@TransVariants(keyPrefix = "gtpm.bus",
-               value = {
-                       @Variant(id = "collapse_true",
-                                source = "Bus will collapse Items",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已启用物品堆叠自动合并")),
-                       @Variant(id = "collapse_false",
-                                source = "Bus will not collapse Items",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已禁用物品堆叠自动合并")),
-                       @Variant(id = "collapse.error",
-                                source = "Bus must be attached to multiblock first",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "总线位于已成型的多方块结构后方可进行该操作")),
-               })
+@TransKey("cover.item_filter.title")
+@EnUS("Item Filter")
+@ZhCN("物品过滤卡")
+@TransPrefix(valuePrefix = "gtpm.bus")
+@VariantEnUS(id = "collapse_true", value = "Bus will collapse Items")
+@VariantZhCN(id = "collapse_true", value = "已启用物品堆叠自动合并")
+@VariantEnUS(id = "collapse_false", value = "Bus will not collapse Items")
+@VariantZhCN(id = "collapse_false", value = "已禁用物品堆叠自动合并")
+@VariantEnUS(id = "collapse.error", value = "Bus must be attached to multiblock first")
+@VariantZhCN(id = "collapse.error", value = "总线位于已成型的多方块结构后方可进行该操作")
 public class ItemBusPartMachine extends TieredIOPartMachine
                                 implements IDistinctPart, IHasCircuitSlot {
 

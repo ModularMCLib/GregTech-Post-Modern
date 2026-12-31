@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Assembly
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.nodes
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -23,16 +22,20 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object CountForm {
-	@field:Trans(source = "Symbol or fact", translations = [Translation(MinecraftLocale.ZH_CN, "符号或事实标签")])
+	@field:EnUS("Symbol or fact")
+	@field:ZhCN("符号或事实标签")
 	private const val FACT = "fact"
 
-	@field:Trans(source = "Count within", translations = [Translation(MinecraftLocale.ZH_CN, "统计范围")])
+	@field:EnUS("Count within")
+	@field:ZhCN("统计范围")
 	private const val SCOPE = "scope"
 
-	@field:Trans(source = "Min / max matches", translations = [Translation(MinecraftLocale.ZH_CN, "最少 / 最多匹配数")])
+	@field:EnUS("Min / max matches")
+	@field:ZhCN("最少 / 最多匹配数")
 	private const val AMOUNT = "amount"
 
-	@field:Trans(source = "Failure message (optional)", translations = [Translation(MinecraftLocale.ZH_CN, "不满足时的提示（可选）")])
+	@field:EnUS("Failure message (optional)")
+	@field:ZhCN("不满足时的提示（可选）")
 	private const val MESSAGE = "message"
 
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
@@ -123,16 +126,20 @@ internal object CountForm {
 		return result
 	}
 
-	@field:Trans(source = "Entire structure", translations = [Translation(MinecraftLocale.ZH_CN, "整个结构")])
+	@field:EnUS("Entire structure")
+	@field:ZhCN("整个结构")
 	private const val SCOPE_ALL = "scope_all"
 
-	@field:Trans(source = "Repeat group · %s", translations = [Translation(MinecraftLocale.ZH_CN, "整组重复段 · %s")])
+	@field:EnUS("Repeat group · %s")
+	@field:ZhCN("整组重复段 · %s")
 	private const val SCOPE_REPEAT = "scope_repeat"
 
-	@field:Trans(source = "Each instance · %s", translations = [Translation(MinecraftLocale.ZH_CN, "每个实例 · %s")])
+	@field:EnUS("Each instance · %s")
+	@field:ZhCN("每个实例 · %s")
 	private const val SCOPE_NODE = "scope_node"
 
-	@field:Trans(source = "Fragment · %s", translations = [Translation(MinecraftLocale.ZH_CN, "片段 · %s")])
+	@field:EnUS("Fragment · %s")
+	@field:ZhCN("片段 · %s")
 	private const val SCOPE_FRAGMENT = "scope_fragment"
 
 	private fun label(scope: PatternConstraint.Scope): Component = when (scope) {
@@ -142,7 +149,8 @@ internal object CountForm {
 		is PatternConstraint.Scope.Fragment -> RuleForm.tr(SCOPE_FRAGMENT, scope.id)
 	}
 
-	@field:Trans(source = "Remove the constraint on %s first.", translations = [Translation(MinecraftLocale.ZH_CN, "请先移除 %s 的数量约束。")])
+	@field:EnUS("Remove the constraint on %s first.")
+	@field:ZhCN("请先移除 %s 的数量约束。")
 	private const val USED_SCOPE = "used_scope"
 
 	fun validate(draft: PatternDefinition) {

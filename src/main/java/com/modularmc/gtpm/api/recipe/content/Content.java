@@ -11,10 +11,9 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GradientUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
 
@@ -36,16 +35,15 @@ import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-@TransVariants(keyPrefix = "gtpm.gui.content",
-               value = {
-                       @Variant(id = "chance_nc_short",
-                                source = "§cNC§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c不消耗§r")),
-                       @Variant(id = "tips.per_tick_short",
-                                source = "§a/tick§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a/刻（tick）§r")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui.content")
+@VariantEnUS(id = "chance_nc_short", value = "§cNC§r")
+@VariantZhCN(id = "chance_nc_short", value = "§c不消耗§r")
+@VariantEnUS(id = "tips.per_tick_short", value = "§a/tick§r")
+@VariantZhCN(id = "tips.per_tick_short", value = "§a/刻（tick）§r")
 public class Content {
+
+    // LDLib2 item decorations reach z = 232 relative to the slot. Keep recipe text just above them.
+    private static final int SLOT_TEXT_Z = 240;
 
     @Getter
     public final Object content;
@@ -221,11 +219,11 @@ public class Content {
             @OnlyIn(Dist.CLIENT)
             public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
                              float height, float partialTicks) {
-                if (!label.isEmpty()) drawLabel(graphics, x, y, (int) width, (int) height, label, color, 0);
+                if (!label.isEmpty()) drawLabel(graphics, x, y, width, label, color, false);
                 drawRangeAmount(graphics, x, y, (int) width, (int) height);
                 drawFluidAmount(graphics, x, y, (int) width, (int) height);
                 if (perTick) {
-                    drawLabel(graphics, x, y, (int) width, (int) height, tick, 0xFFFF00, label.isEmpty() ? 0 : 10);
+                    drawLabel(graphics, x, y + (label.isEmpty() ? 0 : 5), width, tick, 0xFFFF00, false);
                 }
             }
         };
@@ -233,63 +231,44 @@ public class Content {
 
     @OnlyIn(Dist.CLIENT)
     public void drawRangeAmount(GuiGraphics graphics, float x, float y, int width, int height) {
-        if (content instanceof IntProviderIngredient ingredient) {
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 400);
-            graphics.pose().scale(0.5f, 0.5f, 1);
-            int min = ingredient.getCountProvider().getMinValue();
-            int max = ingredient.getCountProvider().getMaxValue();
-            String s = String.format("%s-%s", min, max);
-            int color = 0xFFFFFF;
-            Font fontRenderer = Minecraft.getInstance().font;
-            // 5 == max num of characters that fit in a slot at 0.5x render size
-            if (s.length() > 5) {
-                s = "X-Y";
-                color = ChatFormatting.GOLD.getColor(); // Orange?
-            }
-            graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 21),
-                    (int) ((y + (height / 3f) + 6) * 2), color, true);
-            graphics.pose().popPose();
-        }
+        if (!(content instanceof SizedIngredient)) return;
+        var provider = range();
+        if (provider == null) return;
+        long min = MathUtils.saturatedMultiplyNonNegative(provider.getMinValue(), units);
+        long max = MathUtils.saturatedMultiplyNonNegative(provider.getMaxValue(), units);
+        String text = min + "-" + max;
+        boolean fits = Minecraft.getInstance().font.width(text) + 1 <= width * 2;
+        drawLabel(graphics, x, y + height, width, fits ? text : "X-Y",
+                fits ? 0xFFFFFF : ChatFormatting.GOLD.getColor(), true);
     }
 
     @OnlyIn(Dist.CLIENT)
     public void drawFluidAmount(GuiGraphics graphics, float x, float y, int width, int height) {
-        if (content instanceof SizedFluidIngredient ingredient) {
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 400);
-            graphics.pose().scale(0.5f, 0.5f, 1);
-            Font fontRenderer = Minecraft.getInstance().font;
-            int color;
-            String s;
-            if (ingredient.ingredient() instanceof IntProviderFluidIngredient) {
-                // with only 5 characters worth of space, that's not enough for a fluid range
-                color = ChatFormatting.GOLD.getColor();
-                s = "X-Y";
-            } else {
-                int amount = ingredient.amount();
-                color = 0xFFFFFF;
-                s = FormattingUtil.formatBuckets(amount);
-                if (fontRenderer.width(s) > 32)
-                    s = FormattingUtil.formatNumberReadable(amount, true, FormattingUtil.DECIMAL_FORMAT_1F, "B");
-                if (fontRenderer.width(s) > 32)
-                    s = FormattingUtil.formatNumberReadable(amount, true, FormattingUtil.DECIMAL_FORMAT_0F, "B");
-            }
-            graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 22),
-                    (int) ((y + (height / 3f) + 6) * 2), color, true);
-            graphics.pose().popPose();
+        if (!(content instanceof SizedFluidIngredient ingredient)) return;
+        if (ingredient.ingredient() instanceof IntProviderFluidIngredient) {
+            drawLabel(graphics, x, y + height, width, "X-Y", ChatFormatting.GOLD.getColor(), true);
+            return;
         }
+        long amount = amount();
+        Font font = Minecraft.getInstance().font;
+        String text = FormattingUtil.formatBuckets(amount);
+        if (font.width(text) + 1 > width * 2)
+            text = FormattingUtil.formatNumberReadable(amount, true, FormattingUtil.DECIMAL_FORMAT_1F, "B");
+        if (font.width(text) + 1 > width * 2)
+            text = FormattingUtil.formatNumberReadable(amount, true, FormattingUtil.DECIMAL_FORMAT_0F, "B");
+        drawLabel(graphics, x, y + height, width, text, 0xFFFFFF, true);
     }
 
     @OnlyIn(Dist.CLIENT)
-    private static void drawLabel(GuiGraphics graphics, float x, float y, int width, int height, String text,
-                                  int color, int offset) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 400);
-        graphics.pose().scale(0.5f, 0.5f, 1);
+    private static void drawLabel(GuiGraphics graphics, float x, float y, float width, String text,
+                                  int color, boolean bottom) {
         Font font = Minecraft.getInstance().font;
-        graphics.drawString(font, text, (int) ((x + width / 3f) * 2 - font.width(text) + 23),
-                (int) ((y + height / 3f + 6) * 2 - height + offset), color, true);
+        int textWidth = font.width(text) + 1; // Include the shadow in the content bounds.
+        float scale = Math.min(0.5f, width / textWidth);
+        graphics.pose().pushPose();
+        graphics.pose().translate(x + width, y, SLOT_TEXT_Z);
+        graphics.pose().scale(scale, scale, 1);
+        graphics.drawString(font, text, -textWidth, bottom ? -font.lineHeight : 0, color, true);
         graphics.pose().popPose();
     }
 

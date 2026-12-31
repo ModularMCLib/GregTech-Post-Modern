@@ -15,10 +15,9 @@ import com.modularmc.gtpm.utils.BreadthFirstBlockSearch;
 import com.modularmc.gtpm.utils.GradientUtil;
 
 import com.modularmc.mmclutils.api.level.BlockSearch;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -61,63 +60,43 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-@TransVariants(keyPrefix = "behaviour.paintspray",
-               value = {
-                       @Variant(id = "black.tooltip",
-                                source = "Can paint things in Black",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成黑色")),
-                       @Variant(id = "blue.tooltip",
-                                source = "Can paint things in Blue",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成蓝色")),
-                       @Variant(id = "brown.tooltip",
-                                source = "Can paint things in Brown",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成棕色")),
-                       @Variant(id = "cyan.tooltip",
-                                source = "Can paint things in Cyan",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成青色")),
-                       @Variant(id = "gray.tooltip",
-                                source = "Can paint things in Gray",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成灰色")),
-                       @Variant(id = "green.tooltip",
-                                source = "Can paint things in Green",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成绿色")),
-                       @Variant(id = "light_blue.tooltip",
-                                source = "Can paint things in Light Blue",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成淡蓝色")),
-                       @Variant(id = "light_gray.tooltip",
-                                source = "Can paint things in Light Gray",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成银色")),
-                       @Variant(id = "lime.tooltip",
-                                source = "Can paint things in Lime",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成黄绿色")),
-                       @Variant(id = "magenta.tooltip",
-                                source = "Can paint things in Magenta",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成品红色")),
-                       @Variant(id = "orange.tooltip",
-                                source = "Can paint things in Orange",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成橙色")),
-                       @Variant(id = "pink.tooltip",
-                                source = "Can paint things in Pink",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成粉红色")),
-                       @Variant(id = "purple.tooltip",
-                                source = "Can paint things in Purple",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成紫色")),
-                       @Variant(id = "red.tooltip",
-                                source = "Can paint things in Red",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成红色")),
-                       @Variant(id = "white.tooltip",
-                                source = "Can paint things in White",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成白色")),
-                       @Variant(id = "yellow.tooltip",
-                                source = "Can paint things in Yellow",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以将物品染成黄色")),
-                       @Variant(id = "solvent.tooltip",
-                                source = "Can remove color from things",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以移除已染色物品的颜色")),
-                       @Variant(id = "uses",
-                                source = "Remaining Uses: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "剩余次数：%d")),
-               })
+@TransPrefix(valuePrefix = "behaviour.paintspray")
+@VariantEnUS(id = "black.tooltip", value = "Can paint things in Black")
+@VariantZhCN(id = "black.tooltip", value = "可以将物品染成黑色")
+@VariantEnUS(id = "blue.tooltip", value = "Can paint things in Blue")
+@VariantZhCN(id = "blue.tooltip", value = "可以将物品染成蓝色")
+@VariantEnUS(id = "brown.tooltip", value = "Can paint things in Brown")
+@VariantZhCN(id = "brown.tooltip", value = "可以将物品染成棕色")
+@VariantEnUS(id = "cyan.tooltip", value = "Can paint things in Cyan")
+@VariantZhCN(id = "cyan.tooltip", value = "可以将物品染成青色")
+@VariantEnUS(id = "gray.tooltip", value = "Can paint things in Gray")
+@VariantZhCN(id = "gray.tooltip", value = "可以将物品染成灰色")
+@VariantEnUS(id = "green.tooltip", value = "Can paint things in Green")
+@VariantZhCN(id = "green.tooltip", value = "可以将物品染成绿色")
+@VariantEnUS(id = "light_blue.tooltip", value = "Can paint things in Light Blue")
+@VariantZhCN(id = "light_blue.tooltip", value = "可以将物品染成淡蓝色")
+@VariantEnUS(id = "light_gray.tooltip", value = "Can paint things in Light Gray")
+@VariantZhCN(id = "light_gray.tooltip", value = "可以将物品染成银色")
+@VariantEnUS(id = "lime.tooltip", value = "Can paint things in Lime")
+@VariantZhCN(id = "lime.tooltip", value = "可以将物品染成黄绿色")
+@VariantEnUS(id = "magenta.tooltip", value = "Can paint things in Magenta")
+@VariantZhCN(id = "magenta.tooltip", value = "可以将物品染成品红色")
+@VariantEnUS(id = "orange.tooltip", value = "Can paint things in Orange")
+@VariantZhCN(id = "orange.tooltip", value = "可以将物品染成橙色")
+@VariantEnUS(id = "pink.tooltip", value = "Can paint things in Pink")
+@VariantZhCN(id = "pink.tooltip", value = "可以将物品染成粉红色")
+@VariantEnUS(id = "purple.tooltip", value = "Can paint things in Purple")
+@VariantZhCN(id = "purple.tooltip", value = "可以将物品染成紫色")
+@VariantEnUS(id = "red.tooltip", value = "Can paint things in Red")
+@VariantZhCN(id = "red.tooltip", value = "可以将物品染成红色")
+@VariantEnUS(id = "white.tooltip", value = "Can paint things in White")
+@VariantZhCN(id = "white.tooltip", value = "可以将物品染成白色")
+@VariantEnUS(id = "yellow.tooltip", value = "Can paint things in Yellow")
+@VariantZhCN(id = "yellow.tooltip", value = "可以将物品染成黄色")
+@VariantEnUS(id = "solvent.tooltip", value = "Can remove color from things")
+@VariantZhCN(id = "solvent.tooltip", value = "可以移除已染色物品的颜色")
+@VariantEnUS(id = "uses", value = "Remaining Uses: %d")
+@VariantZhCN(id = "uses", value = "剩余次数：%d")
 public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IAddInformation {
 
     // vanilla

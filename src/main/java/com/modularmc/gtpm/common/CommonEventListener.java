@@ -55,10 +55,9 @@ import com.modularmc.gtpm.utils.GTStringUtils;
 import com.modularmc.gtpm.utils.GlobalPosWithRot;
 import com.modularmc.gtpm.utils.TaskHandler;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -113,38 +112,26 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "direction.tooltip.back",
-                                source = "Back",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "背面")),
-                       @Variant(id = "direction.tooltip.down",
-                                source = "Down",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "底面")),
-                       @Variant(id = "direction.tooltip.front",
-                                source = "Front",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "正面")),
-                       @Variant(id = "direction.tooltip.left",
-                                source = "Left",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "左面")),
-                       @Variant(id = "direction.tooltip.right",
-                                source = "Right",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右面")),
-                       @Variant(id = "direction.tooltip.up",
-                                source = "Up",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "顶面")),
-                       @Variant(id = "tooltip.computer_monitor_data",
-                                source = "Storing data: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "保存数据：%s")),
-                       @Variant(id = "tooltip.proxy_bind",
-                                source = "§fBinding to a Pattern Buffer at %s %s %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§f绑定到%s %s %s处的样板总成")),
-                       @Variant(id = "tooltip.wireless_transmitter_bind",
-                                source = "Binding to a transmitter cover at %s %s %s facing %s in %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "绑定至无线发信器，其位于%5$s，%1$s %2$s %3$s，朝向%4$s")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "direction.tooltip.back", value = "Back")
+@VariantZhCN(id = "direction.tooltip.back", value = "背面")
+@VariantEnUS(id = "direction.tooltip.down", value = "Down")
+@VariantZhCN(id = "direction.tooltip.down", value = "底面")
+@VariantEnUS(id = "direction.tooltip.front", value = "Front")
+@VariantZhCN(id = "direction.tooltip.front", value = "正面")
+@VariantEnUS(id = "direction.tooltip.left", value = "Left")
+@VariantZhCN(id = "direction.tooltip.left", value = "左面")
+@VariantEnUS(id = "direction.tooltip.right", value = "Right")
+@VariantZhCN(id = "direction.tooltip.right", value = "右面")
+@VariantEnUS(id = "direction.tooltip.up", value = "Up")
+@VariantZhCN(id = "direction.tooltip.up", value = "顶面")
+@VariantEnUS(id = "tooltip.computer_monitor_data", value = "Storing data: %s")
+@VariantZhCN(id = "tooltip.computer_monitor_data", value = "保存数据：%s")
+@VariantEnUS(id = "tooltip.proxy_bind", value = "§fBinding to a Pattern Buffer at %s %s %s")
+@VariantZhCN(id = "tooltip.proxy_bind", value = "§f绑定到%s %s %s处的样板总成")
+@VariantEnUS(id = "tooltip.wireless_transmitter_bind",
+             value = "Binding to a transmitter cover at %s %s %s facing %s in %s")
+@VariantZhCN(id = "tooltip.wireless_transmitter_bind", value = "绑定至无线发信器，其位于%5$s，%1$s %2$s %3$s，朝向%4$s")
 @EventBusSubscriber(modid = GTPM.MOD_ID)
 public class CommonEventListener {
 

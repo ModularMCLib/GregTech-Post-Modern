@@ -10,11 +10,10 @@ import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 
@@ -24,32 +23,20 @@ import org.jspecify.annotations.NullMarked;
  * A machine's cost and speed per overclock. Both factors are positive whole numbers.
  * Share one immutable setting per machine family. Sub-tick copies never consume ordinary parallel slots.
  */
-@TransVariants(keyPrefix = "gtpm.overclock",
-               value = {
-                       @Variant(id = "lossy",
-                                source = "Lossy overclocking",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "有损超频")),
-                       @Variant(id = "perfect",
-                                source = "Perfect overclocking",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无损超频")),
-                       @Variant(id = "high_loss",
-                                source = "High-loss overclocking",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超损超频")),
-                       @Variant(id = "custom",
-                                source = "Custom overclocking",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "特殊超频")),
-                       @Variant(id = "step",
-                                source = "Each step multiplies power by %s and speed by %s.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每档功耗 ×%s，速度 ×%s。")),
-                       @Variant(id = "subtick",
-                                source = "At 1 tick, each extra step multiplies parallels by %s.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "达到 1 Tick 后，每档亚刻并行 ×%s。")),
-                       @Variant(id = "minimum",
-                                source = "Overclocking stops at 1 tick.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "加工时间达到 1 Tick 后停止超频。"))
-               })
+@VariantEnUS(id = "gtpm.overclock.lossy", value = "Lossy overclocking")
+@VariantZhCN(id = "gtpm.overclock.lossy", value = "有损超频")
+@VariantEnUS(id = "gtpm.overclock.perfect", value = "Perfect overclocking")
+@VariantZhCN(id = "gtpm.overclock.perfect", value = "无损超频")
+@VariantEnUS(id = "gtpm.overclock.high_loss", value = "High-loss overclocking")
+@VariantZhCN(id = "gtpm.overclock.high_loss", value = "超损超频")
+@VariantEnUS(id = "gtpm.overclock.custom", value = "Custom overclocking")
+@VariantZhCN(id = "gtpm.overclock.custom", value = "特殊超频")
+@VariantEnUS(id = "gtpm.overclock.step", value = "Each step multiplies power by %s and speed by %s.")
+@VariantZhCN(id = "gtpm.overclock.step", value = "每档功耗 ×%s，速度 ×%s。")
+@VariantEnUS(id = "gtpm.overclock.subtick", value = "At 1 tick, each extra step multiplies parallels by %s.")
+@VariantZhCN(id = "gtpm.overclock.subtick", value = "达到 1 Tick 后，每档亚刻并行 ×%s。")
+@VariantEnUS(id = "gtpm.overclock.minimum", value = "Overclocking stops at 1 tick.")
+@VariantZhCN(id = "gtpm.overclock.minimum", value = "加工时间达到 1 Tick 后停止超频。")
 @NullMarked
 public record OverclockingLogic(int power, int speed, boolean subtick) {
 
@@ -82,8 +69,8 @@ public record OverclockingLogic(int power, int speed, boolean subtick) {
     }
 
     /** Plan against the already parallelized recipe and this thread's remaining power budget. */
-    @Trans(source = "Voltage Tier Too Low",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压等级不足"))
+    @EnUS("Voltage Tier Too Low")
+    @ZhCN("电压等级不足")
     private static final String INSUFFICIENT_VOLTAGE_KEY = "gtpm.recipe_modifier.insufficient_voltage";
 
     public ModifierFunction getModifier(IOverclockMachine machine, GTRecipe recipe, long voltage, int perfectSteps) {

@@ -4,7 +4,6 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.fluids.GTFluid;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
@@ -17,16 +16,16 @@ import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
 import com.modularmc.gtpm.integration.xei.handlers.fluid.CycleFluidEntryHandler;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib2.utils.XmlUtils;
@@ -58,27 +57,20 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @LDLRegister(name = GTPM.MOD_ID + "-fluid-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
-@TransVariants(keyPrefix = "gtpm.fluid",
-               value = {
-                       @Variant(id = "click_to_fill",
-                                source = "§7Click with a Fluid Container to §bfill §7the tank (Shift-click for a full stack).",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7手持流体容器点击流体槽以§b填入§7流体（Shift+单击以用整组容器中的流体填入）")),
-                       @Variant(id = "click_combined",
-                                source = "§7Click with a Fluid Container to §cempty §7or §bfill §7the tank (Shift-click for a full stack).",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7手持流体容器点击流体槽以§c倒出§7或§b填入§7流体（Shift+单击以用整组容器倒出流体或用整组容器中的流体填入）")),
-                       @Variant(id = "click_to_empty",
-                                source = "§7Click with a Fluid Container to §cempty §7the tank (Shift-click for a full stack).",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7手持流体容器点击流体槽以§c倒出§7流体（Shift+单击以用整组容器倒出流体）")),
-               })
+@TransPrefix(valuePrefix = "gtpm.fluid")
+@VariantEnUS(id = "click_to_fill",
+             value = "§7Click with a Fluid Container to §bfill §7the tank (Shift-click for a full stack).")
+@VariantZhCN(id = "click_to_fill", value = "§7手持流体容器点击流体槽以§b填入§7流体（Shift+单击以用整组容器中的流体填入）")
+@VariantEnUS(id = "click_combined",
+             value = "§7Click with a Fluid Container to §cempty §7or §bfill §7the tank (Shift-click for a full stack).")
+@VariantZhCN(id = "click_combined", value = "§7手持流体容器点击流体槽以§c倒出§7或§b填入§7流体（Shift+单击以用整组容器倒出流体或用整组容器中的流体填入）")
+@VariantEnUS(id = "click_to_empty",
+             value = "§7Click with a Fluid Container to §cempty §7the tank (Shift-click for a full stack).")
+@VariantZhCN(id = "click_to_empty", value = "§7手持流体容器点击流体槽以§c倒出§7流体（Shift+单击以用整组容器倒出流体）")
 public class GTFluidSlotElement extends FluidSlot {
 
-    private IGuiTexture background = IGuiTexture.EMPTY;
     private IGuiTexture overlay = IGuiTexture.EMPTY;
     private IGuiTexture contentOverlay = IGuiTexture.EMPTY;
-    private IGuiTexture hoverOverlay = GuiTextures.colorRect(MachineUIStyles.palette().hoverColor());
     private boolean showAmount;
     private IngredientIO ingredientIO = IngredientIO.NONE;
     private float xeiChance = 1.0f;
@@ -90,8 +82,8 @@ public class GTFluidSlotElement extends FluidSlot {
     private BiConsumer<GTFluidSlotElement, List<Component>> onAddedTooltips;
 
     public GTFluidSlotElement() {
-        UITemplate.setBackgroundTexture(this, IGuiTexture.EMPTY);
-        getSlotStyle().fillDirection(FillDirection.DOWN_TO_UP);
+        getStyleBag().removeCandidates(PropertyRegistry.BACKGROUND, slot -> slot.origin() == StyleOrigin.DEFAULT);
+        getSlotStyle().fillDirection(FillDirection.DOWN_TO_UP).hoverOverlay(GuiTextures.HOVER_OVERLAY);
         amountLabel.addClass("__gtm-fluid-slot_amount-label__");
         UITemplate.setBackgroundTexture(amountLabel, IGuiTexture.EMPTY);
         amountLabel.textStyle(style -> style.textColor(-1).textShadow(true));
@@ -220,6 +212,11 @@ public class GTFluidSlotElement extends FluidSlot {
         return this;
     }
 
+    /** Queries the current ghost filter without filling or draining a tank. */
+    public boolean canAcceptGhostFluid(FluidStack fluid) {
+        return !fluid.isEmpty();
+    }
+
     @Override
     public GTFluidSlotElement xeiPhantom() {
         GTPM.runOnClient(() -> () -> {
@@ -311,17 +308,18 @@ public class GTFluidSlotElement extends FluidSlot {
     }
 
     public GTFluidSlotElement setBackgroundTexture(IGuiTexture background) {
-        this.background = background;
+        getStyle().backgroundTexture(background);
         return this;
     }
 
     /**
-     * Returns the background drawn by this slot's client renderer.
+     * Reads the declared GT background even before the first client style pass.
      *
-     * @return the configured slot background
+     * @return the configured GT texture, or the empty texture when no GT background is set
      */
     public IGuiTexture getBackgroundTexture() {
-        return background;
+        return getStyle().getValueImmediate(PropertyRegistry.BACKGROUND) instanceof IGuiTexture texture ?
+                texture : IGuiTexture.EMPTY;
     }
 
     public GTFluidSlotElement setContentOverlay(IGuiTexture overlay) {
@@ -338,7 +336,7 @@ public class GTFluidSlotElement extends FluidSlot {
             overlay = GuiTextureMetadata.parseImageTexture(element.getAttribute("legacy-overlay"));
         }
         if (element.hasAttribute("draw-hover-overlay") && !XmlUtils.getAsBoolean(element, "draw-hover-overlay", true)) {
-            hoverOverlay = IGuiTexture.EMPTY;
+            getSlotStyle().hoverOverlay(IGuiTexture.EMPTY);
         }
         if (element.hasAttribute("draw-hover-tips")) {
             getSlotStyle().showFluidTooltips(XmlUtils.getAsBoolean(element, "draw-hover-tips", true));
@@ -369,38 +367,19 @@ public class GTFluidSlotElement extends FluidSlot {
     @OnlyIn(Dist.CLIENT)
     public void drawBackgroundAdditional(GUIContext guiContext) {
         refreshFluidTank();
-        background.draw(guiContext, getPositionX(), getPositionY(), getSizeWidth(), getSizeHeight());
-
         var contentX = getContentX();
         var contentY = getContentY();
         var contentWidth = getContentWidth();
         var contentHeight = getContentHeight();
 
         if (!getFluid().isEmpty()) {
-            drawFluid(guiContext, contentX, contentY, contentWidth, contentHeight);
+            drawFluid(guiContext, getFluid(), contentX, contentY, contentWidth, contentHeight);
         }
         overlay.draw(guiContext, contentX, contentY, contentWidth, contentHeight);
         contentOverlay.draw(guiContext, contentX, contentY, contentWidth, contentHeight);
         if (isHover() || isSelfOrChildHover()) {
-            hoverOverlay.draw(guiContext, contentX, contentY, contentWidth, contentHeight);
+            drawHover(guiContext, contentX, contentY, contentWidth, contentHeight);
         }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private void drawFluid(GUIContext guiContext, float contentX, float contentY, float contentWidth,
-                           float contentHeight) {
-        var fluid = getFluid();
-        var fillDirection = getSlotStyle().fillDirection();
-        double progress = fluid.getAmount() * 1.0 / Math.max(Math.max(fluid.getAmount(), getCapacity()), 1);
-        float drawnU = (float) fillDirection.getDrawnU(progress);
-        float drawnV = (float) fillDirection.getDrawnV(progress);
-        float drawnWidth = (float) fillDirection.getDrawnWidth(progress);
-        float drawnHeight = (float) fillDirection.getDrawnHeight(progress);
-        DrawerHelper.drawFluidForGui(guiContext.graphics, fluid,
-                contentX + drawnU * contentWidth,
-                contentY + drawnV * contentHeight,
-                contentWidth * drawnWidth,
-                contentHeight * drawnHeight, -1);
     }
 
     @Override

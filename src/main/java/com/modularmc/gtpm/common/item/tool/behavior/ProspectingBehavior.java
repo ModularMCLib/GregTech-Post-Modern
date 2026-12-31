@@ -7,11 +7,12 @@ import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTToolBehaviors;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -32,24 +33,18 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import java.util.function.Function;
 
-@Trans(key = "behaviour.prospecting",
-       source = "Usable for Prospecting",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "适用于探矿"))
-@TransVariants(keyPrefix = "item.gtpm.tool.behavior.prospecting",
-               value = {
-                       @Variant(id = "found",
-                                source = "Found %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "找到了%s")),
-                       @Variant(id = "lava",
-                                source = "Found lava",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "找到了熔岩")),
-                       @Variant(id = "ore",
-                                source = "Found ore: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "找到矿石：%s")),
-                       @Variant(id = "water",
-                                source = "Found water",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "找到了水")),
-               })
+@TransKey("behaviour.prospecting")
+@EnUS("Usable for Prospecting")
+@ZhCN("适用于探矿")
+@TransPrefix(valuePrefix = "item.gtpm.tool.behavior.prospecting")
+@VariantEnUS(id = "found", value = "Found %s")
+@VariantZhCN(id = "found", value = "找到了%s")
+@VariantEnUS(id = "lava", value = "Found lava")
+@VariantZhCN(id = "lava", value = "找到了熔岩")
+@VariantEnUS(id = "ore", value = "Found ore: %s")
+@VariantZhCN(id = "ore", value = "找到矿石：%s")
+@VariantEnUS(id = "water", value = "Found water")
+@VariantZhCN(id = "water", value = "找到了水")
 public class ProspectingBehavior implements IToolBehavior<ProspectingBehavior> {
 
     public static final ProspectingBehavior INSTANCE = new ProspectingBehavior();

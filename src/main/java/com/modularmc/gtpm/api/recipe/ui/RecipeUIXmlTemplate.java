@@ -47,10 +47,6 @@ final class RecipeUIXmlTemplate {
                 XSD_LOCATION);
         document.appendChild(documentRoot);
 
-        Element stylesheet = document.createElement("stylesheet");
-        stylesheet.setAttribute("location", "ldlib2:lss/mc.lss");
-        documentRoot.appendChild(stylesheet);
-
         XmlElementGroup inputs = createInventoryGroup(document, recipeType.maxInputs, false, recipeUI);
         XmlElementGroup outputs = createInventoryGroup(document, recipeType.maxOutputs, true, recipeUI);
         int maxWidth = Math.max(inputs.width(), outputs.width());

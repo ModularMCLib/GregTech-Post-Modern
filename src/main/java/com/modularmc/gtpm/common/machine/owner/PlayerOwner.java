@@ -1,8 +1,7 @@
 package com.modularmc.gtpm.common.machine.owner;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.UsernameCache;
@@ -16,8 +15,8 @@ import java.util.UUID;
 
 public non-sealed class PlayerOwner extends MachineOwner {
 
-    @Trans(source = "Player",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玩家"))
+    @EnUS("Player")
+    @ZhCN("玩家")
     private static final Component displayName = Component.translatable("gtpm.ownership.name.player");
 
     public PlayerOwner(UUID playerUUID) {

@@ -12,9 +12,9 @@ import com.modularmc.gtpm.data.recipe.misc.WoodMachineRecipes;
 import com.modularmc.gtpm.utils.memoization.MemoizedBlockSupplier;
 
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
@@ -42,9 +42,9 @@ import java.util.*;
 import java.util.function.Supplier;
 
 @NullMarked
-@Trans(key = "tag.item.c.ingots.clay",
-       source = "Clay Ingot",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "黏土锭"))
+@TransKey("tag.item.c.ingots.clay")
+@EnUS("Clay Ingot")
+@ZhCN("黏土锭")
 public class ItemMaterialData {
 
     /** Used for custom material data for items that do not fall into the normal "prefix, material" pair */

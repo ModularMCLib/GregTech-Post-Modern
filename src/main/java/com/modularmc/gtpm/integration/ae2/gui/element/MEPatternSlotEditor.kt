@@ -13,10 +13,9 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine
 import com.modularmc.gtpm.integration.xei.RecipeIdTransferTarget
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -25,76 +24,39 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import org.lwjgl.glfw.GLFW
 
-@TransVariants(
-	keyPrefix = "gtpm.gui.me_pattern",
-	value = [
-		Variant(
-			id = "slot",
-			source = "Pattern %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "样板 %s")],
-		), Variant(
-			id = "enable",
-			source = "Enable",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "启用样板")],
-		), Variant(
-			id = "disable",
-			source = "Disable",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "停用样板")],
-		), Variant(
-			id = "items",
-			source = "Items",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "物品催化剂")],
-		), Variant(
-			id = "fluids",
-			source = "Fluids",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "流体催化剂")],
-		), Variant(
-			id = "circuit",
-			source = "Circuit",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "编程电路")],
-		), Variant(
-			id = "edit",
-			source = "Middle click to configure",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "中键配置此样板")],
-		), Variant(
-			id = "id",
-			source = "Recipe ID",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "配方 ID")],
-		), Variant(
-			id = "lock",
-			source = "Lock",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "锁定")],
-		), Variant(
-			id = "unlock",
-			source = "Unlock",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "解锁")],
-		), Variant(
-			id = "requires_pattern",
-			source = "Insert an encoded pattern to use this control",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "放入已编码样板后可用")],
-		), Variant(
-			id = "id_hint",
-			source = "Enter or transfer a recipe ID from JEI/EMI. Right-click to clear.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "输入配方 ID，或从 JEI／EMI 转移。右键清空。")],
-		), Variant(
-			id = "lock_hint",
-			source = "Lock the recipe ID. You can also press Enter in the field.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "锁定配方 ID，也可以在输入框内按回车。")],
-		), Variant(
-			id = "unlock_hint",
-			source = "Unlock the recipe ID for editing",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "解锁后可以修改配方 ID")],
-		), Variant(
-			id = "item_hint",
-			source = "Item catalyst: click with an item to insert, or with an empty cursor to take it out.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "物品催化剂：手持物品点击放入，空手点击取出。")],
-		), Variant(
-			id = "circuit_hint",
-			source = "Left-click or scroll to change the circuit, right-click to clear it.",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "左键或滚轮调整电路，右键清除。")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui.me_pattern")
+@VariantEnUS("slot", "Pattern %s")
+@VariantZhCN("slot", "样板 %s")
+@VariantEnUS("enable", "Enable")
+@VariantZhCN("enable", "启用样板")
+@VariantEnUS("disable", "Disable")
+@VariantZhCN("disable", "停用样板")
+@VariantEnUS("items", "Items")
+@VariantZhCN("items", "物品催化剂")
+@VariantEnUS("fluids", "Fluids")
+@VariantZhCN("fluids", "流体催化剂")
+@VariantEnUS("circuit", "Circuit")
+@VariantZhCN("circuit", "编程电路")
+@VariantEnUS("edit", "Middle click to configure")
+@VariantZhCN("edit", "中键配置此样板")
+@VariantEnUS("id", "Recipe ID")
+@VariantZhCN("id", "配方 ID")
+@VariantEnUS("lock", "Lock")
+@VariantZhCN("lock", "锁定")
+@VariantEnUS("unlock", "Unlock")
+@VariantZhCN("unlock", "解锁")
+@VariantEnUS("requires_pattern", "Insert an encoded pattern to use this control")
+@VariantZhCN("requires_pattern", "放入已编码样板后可用")
+@VariantEnUS("id_hint", "Enter or transfer a recipe ID from JEI/EMI. Right-click to clear.")
+@VariantZhCN("id_hint", "输入配方 ID，或从 JEI／EMI 转移。右键清空。")
+@VariantEnUS("lock_hint", "Lock the recipe ID. You can also press Enter in the field.")
+@VariantZhCN("lock_hint", "锁定配方 ID，也可以在输入框内按回车。")
+@VariantEnUS("unlock_hint", "Unlock the recipe ID for editing")
+@VariantZhCN("unlock_hint", "解锁后可以修改配方 ID")
+@VariantEnUS("item_hint", "Item catalyst: click with an item to insert, or with an empty cursor to take it out.")
+@VariantZhCN("item_hint", "物品催化剂：手持物品点击放入，空手点击取出。")
+@VariantEnUS("circuit_hint", "Left-click or scroll to change the circuit, right-click to clear it.")
+@VariantZhCN("circuit_hint", "左键或滚轮调整电路，右键清除。")
 class MEPatternSlotEditor internal constructor(private val machine: MEPatternBufferPartMachine, private val entry: MEPatternPartMachine, private val index: Int, private val shell: FancyMachineUIWidget) :
 	UIElement(),
 	RecipeIdTransferTarget {

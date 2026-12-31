@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinitio
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftPalette.edit
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftPalette.predicate
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -24,58 +23,76 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object PredicateForm {
-	@field:Trans(source = "Symbol · all matching cells", translations = [Translation(MinecraftLocale.ZH_CN, "符号 · 所有同符号方块")])
+	@field:EnUS("Symbol · all matching cells")
+	@field:ZhCN("符号 · 所有同符号方块")
 	private const val SYMBOL = "symbol"
 
-	@field:Trans(source = "Match by", translations = [Translation(MinecraftLocale.ZH_CN, "匹配方式")])
+	@field:EnUS("Match by")
+	@field:ZhCN("匹配方式")
 	private const val TEST = "test"
 
-	@field:Trans(source = "Block", translations = [Translation(MinecraftLocale.ZH_CN, "方块")])
+	@field:EnUS("Block")
+	@field:ZhCN("方块")
 	private const val BLOCK = "block"
 
-	@field:Trans(source = "Original scan", translations = [Translation(MinecraftLocale.ZH_CN, "扫描时的方块状态")])
+	@field:EnUS("Original scan")
+	@field:ZhCN("扫描时的方块状态")
 	private const val SCANNED = "scanned"
 
-	@field:Trans(source = "Block tag", translations = [Translation(MinecraftLocale.ZH_CN, "方块标签")])
+	@field:EnUS("Block tag")
+	@field:ZhCN("方块标签")
 	private const val BLOCK_TAG = "block_tag"
 
-	@field:Trans(source = "Part ability", translations = [Translation(MinecraftLocale.ZH_CN, "部件能力")])
+	@field:EnUS("Part ability")
+	@field:ZhCN("部件能力")
 	private const val PART = "part"
 
-	@field:Trans(source = "Heating coil", translations = [Translation(MinecraftLocale.ZH_CN, "加热线圈")])
+	@field:EnUS("Heating coil")
+	@field:ZhCN("加热线圈")
 	private const val COIL = "coil"
 
-	@field:Trans(source = "Must be air", translations = [Translation(MinecraftLocale.ZH_CN, "必须空气")])
+	@field:EnUS("Must be air")
+	@field:ZhCN("必须空气")
 	private const val AIR = "air"
 
-	@field:Trans(source = "Any (including air)", translations = [Translation(MinecraftLocale.ZH_CN, "任意（含空气）")])
+	@field:EnUS("Any (including air)")
+	@field:ZhCN("任意（含空气）")
 	private const val ANY = "any"
 
-	@field:Trans(source = "Block or tag ID", translations = [Translation(MinecraftLocale.ZH_CN, "方块或标签 ID")])
+	@field:EnUS("Block or tag ID")
+	@field:ZhCN("方块或标签 ID")
 	private const val ID = "id"
 
-	@field:Trans(source = "Fact names (comma-separated)", translations = [Translation(MinecraftLocale.ZH_CN, "事实标签（用逗号分隔）")])
+	@field:EnUS("Fact names (comma-separated)")
+	@field:ZhCN("事实标签（用逗号分隔）")
 	private const val FACTS = "facts"
 
-	@field:Trans(source = "Keep current rule", translations = [Translation(MinecraftLocale.ZH_CN, "保留当前规则")])
+	@field:EnUS("Keep current rule")
+	@field:ZhCN("保留当前规则")
 	private const val KEEP = "keep"
 
-	@field:Trans(source = "Selected symbol", translations = [Translation(MinecraftLocale.ZH_CN, "选中的符号")])
+	@field:EnUS("Selected symbol")
+	@field:ZhCN("选中的符号")
 	private const val SELECTED_SYMBOL = "selected_symbol"
 
-	@field:Trans(source = "Apply to", translations = [Translation(MinecraftLocale.ZH_CN, "作用范围")])
+	@field:EnUS("Apply to")
+	@field:ZhCN("作用范围")
 	private const val APPLY_TO = "apply_to"
 
-	@field:Trans(source = "Template cell · %s, %s, %s", translations = [Translation(MinecraftLocale.ZH_CN, "模板此格 · %s, %s, %s")])
+	@field:EnUS("Template cell · %s, %s, %s")
+	@field:ZhCN("模板此格 · %s, %s, %s")
 	private const val CELL = "cell"
 
-	@field:Trans(source = "All cells marked %s", translations = [Translation(MinecraftLocale.ZH_CN, "所有标为 %s 的位置")])
+	@field:EnUS("All cells marked %s")
+	@field:ZhCN("所有标为 %s 的位置")
 	private const val ALL_CELLS = "all_cells"
 
-	@field:Trans(source = "W / H / D relative to the controller. Repeated instances share this cell.", translations = [Translation(MinecraftLocale.ZH_CN, "坐标为相对主机的宽 / 高 / 深。重复段和链式模块中的同一模板格会一起改变。")])
+	@field:EnUS("W / H / D relative to the controller. Repeated instances share this cell.")
+	@field:ZhCN("坐标为相对主机的宽 / 高 / 深。重复段和链式模块中的同一模板格会一起改变。")
 	private const val TEMPLATE_TIP = "template_tip"
 
-	@field:Trans(source = "%s cells · start from %s", translations = [Translation(MinecraftLocale.ZH_CN, "批量编辑 %s 格 · 以 %s 为准")])
+	@field:EnUS("%s cells · start from %s")
+	@field:ZhCN("批量编辑 %s 格 · 以 %s 为准")
 	private const val BATCH = "batch"
 
 	fun show(form: RuleForm, source: PatternDefinition, draft: PatternDefinition, selected: Char, picked: ObjectList<PatternLayoutCell>, select: Consumer<Char>): Supplier<PatternDefinition> {
@@ -194,7 +211,8 @@ internal object PredicateForm {
 	private fun needsId(type: String): Boolean = type == BLOCK || type == "block_state" || type == BLOCK_TAG ||
 		type == "casing_part"
 
-	@field:Trans(source = "Enter an ID for this rule.", translations = [Translation(MinecraftLocale.ZH_CN, "请填写该规则所需的 ID。")])
+	@field:EnUS("Enter an ID for this rule.")
+	@field:ZhCN("请填写该规则所需的 ID。")
 	private const val EMPTY_ID = "empty_id"
 
 	private fun predicate(type: String, id: String): PatternPredicateDefinition {

@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.gui.element.GTImageElement
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockLayout
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.client.Minecraft
 import net.minecraft.core.registries.BuiltInRegistries
@@ -40,15 +39,20 @@ class PreviewMenu : UIElement() {
 
 	private class Command(val text: Component, val block: ResourceLocation?, val current: Boolean, val submenu: Boolean, val run: Runnable, val favorite: Favorite? = null)
 
-	@field:Variant("actions", "Actions", [Translation(MinecraftLocale.ZH_CN, "操作")])
-	@field:Variant("select", "Selection", [Translation(MinecraftLocale.ZH_CN, "选区操作")])
+	@field:VariantEnUS("actions", "Actions")
+	@field:VariantZhCN("actions", "操作")
+	@field:VariantEnUS("select", "Selection")
+	@field:VariantZhCN("select", "选区操作")
 	private val history = ObjectArrayList<Page>()
 
-	@field:Variant("inspect", "Inspect alternatives", [Translation(MinecraftLocale.ZH_CN, "查看候选方块")])
-	@field:Variant("edit", "Edit selected blocks", [Translation(MinecraftLocale.ZH_CN, "编辑所选方块")])
+	@field:VariantEnUS("inspect", "Inspect alternatives")
+	@field:VariantZhCN("inspect", "查看候选方块")
+	@field:VariantEnUS("edit", "Edit selected blocks")
+	@field:VariantZhCN("edit", "编辑所选方块")
 	private val commands = ObjectArrayList<Command>()
 
-	@field:Variant("help", "Drag to select. Right-click for actions.", [Translation(MinecraftLocale.ZH_CN, "左键框选，右键打开操作菜单。")])
+	@field:VariantEnUS("help", "Drag to select. Right-click for actions.")
+	@field:VariantZhCN("help", "左键框选，右键打开操作菜单。")
 	private val panel = UIElement()
 	private var anchorX = 0
 	private var anchorY = 0
@@ -60,7 +64,7 @@ class PreviewMenu : UIElement() {
 
 	init {
 		setDisplay(false)
-		getStyle().zIndex(500)
+		getStyle().zIndex(60)
 		panel.getStyle().backgroundTexture(GuiTextures.BACKGROUND)
 		addChild(panel)
 		setEnforceFocus(Consumer { event: UIEvent -> close() })

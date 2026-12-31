@@ -11,9 +11,8 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.recipe.builder.GTRecipeBuilder;
 import com.modularmc.gtpm.utils.TagUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -39,8 +38,8 @@ import java.util.stream.Collectors;
 
 public class RecipeHelper {
 
-    @Trans(source = "Condition Fails",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "条件不足"))
+    @EnUS("Condition Fails")
+    @ZhCN("条件不足")
     private static final String CONDITION_FAILS_KEY = "gtpm.recipe_logic.condition_fails";
 
     public static long getRealEUt(@NotNull GTRecipe recipe) {

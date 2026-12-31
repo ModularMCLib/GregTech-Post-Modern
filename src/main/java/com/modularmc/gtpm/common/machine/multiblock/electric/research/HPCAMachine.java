@@ -43,10 +43,9 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
@@ -89,79 +88,54 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 import static com.modularmc.gtpm.data.recipe.CustomTags.HPCA_COOLANTS;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "multiblock.computation.non_bridging",
-                                source = "Non-bridging connection found",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发现非桥接连接")),
-                       @Variant(id = "multiblock.computation.non_bridging.detailed",
-                                source = "A Reception Hatch is linked to a machine which cannot bridge",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "算力数据仓与一台无法桥接的机器连接")),
-                       @Variant(id = "multiblock.hpca.computation",
-                                source = "Providing: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "提供：%s")),
-                       @Variant(id = "multiblock.hpca.energy",
-                                source = "Using: %s / %s EU/t (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "使用：%s / %s EU/t (%s)")),
-                       @Variant(id = "multiblock.hpca.error_damaged",
-                                source = "Damaged component in structure!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "计算组件损坏！")),
-                       @Variant(id = "multiblock.hpca.error_temperature",
-                                source = "Temperature above 100C, components may be damaged!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "温度超过100℃，可能导致计算组件损坏！")),
-                       @Variant(id = "multiblock.hpca.info_bridging_disabled",
-                                source = "Bridging Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "桥接已关闭")),
-                       @Variant(id = "multiblock.hpca.info_bridging_enabled",
-                                source = "Bridging Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "桥接已启动")),
-                       @Variant(id = "multiblock.hpca.info_coolant_name",
-                                source = "PCB Coolant",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "多氯联苯冷却液")),
-                       @Variant(id = "multiblock.hpca.info_max_computation",
-                                source = "Max CWU/t: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大算力：%s")),
-                       @Variant(id = "multiblock.hpca.info_max_coolant_required",
-                                source = "Coolant Needed: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "冷却液需求：%s mB/t")),
-                       @Variant(id = "multiblock.hpca.info_max_cooling_available",
-                                source = "Cooling Available: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "冷却可用：%s")),
-                       @Variant(id = "multiblock.hpca.info_max_cooling_demand",
-                                source = "Cooling Demand: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "冷却需求：%s")),
-                       @Variant(id = "multiblock.hpca.temperature",
-                                source = "Temperature: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "温度：%s")),
-                       @Variant(id = "multiblock.hpca.warning_low_cooling",
-                                source = "- Not enough cooling",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- 冷却不足")),
-                       @Variant(id = "multiblock.hpca.warning_multiple_bridges",
-                                source = "- Multiple bridges in structure (provides no additional benefit)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- 多个桥接组件（没有额外好处）")),
-                       @Variant(id = "multiblock.hpca.warning_no_computation",
-                                source = "- No computation providers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- 没有计算组件")),
-                       @Variant(id = "multiblock.hpca.warning_structure_header",
-                                source = "Structure Warnings:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构警告：")),
-                       @Variant(id = "multiblock.hpca.warning_temperature",
-                                source = "Temperature above 50C, components may be damaged at 100C!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "温度超过50℃，超过100℃时可能导致计算组件损坏！")),
-                       @Variant(id = "multiblock.hpca.warning_temperature_active_cool",
-                                source = "Fully utilizing active coolers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "充分利用主动冷却组件")),
-                       @Variant(id = "universal.liters",
-                                source = "%s mB",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s mB")),
-                       @Variant(id = "multiblock.hpca.hover_for_info",
-                                source = "Hover for details",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "悬停以显示细节")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "multiblock.computation.non_bridging", value = "Non-bridging connection found")
+@VariantZhCN(id = "multiblock.computation.non_bridging", value = "发现非桥接连接")
+@VariantEnUS(id = "multiblock.computation.non_bridging.detailed",
+             value = "A Reception Hatch is linked to a machine which cannot bridge")
+@VariantZhCN(id = "multiblock.computation.non_bridging.detailed", value = "算力数据仓与一台无法桥接的机器连接")
+@VariantEnUS(id = "multiblock.hpca.computation", value = "Providing: %s")
+@VariantZhCN(id = "multiblock.hpca.computation", value = "提供：%s")
+@VariantEnUS(id = "multiblock.hpca.energy", value = "Using: %s / %s EU/t (%s)")
+@VariantZhCN(id = "multiblock.hpca.energy", value = "使用：%s / %s EU/t (%s)")
+@VariantEnUS(id = "multiblock.hpca.error_damaged", value = "Damaged component in structure!")
+@VariantZhCN(id = "multiblock.hpca.error_damaged", value = "计算组件损坏！")
+@VariantEnUS(id = "multiblock.hpca.error_temperature", value = "Temperature above 100C, components may be damaged!")
+@VariantZhCN(id = "multiblock.hpca.error_temperature", value = "温度超过100℃，可能导致计算组件损坏！")
+@VariantEnUS(id = "multiblock.hpca.info_bridging_disabled", value = "Bridging Disabled")
+@VariantZhCN(id = "multiblock.hpca.info_bridging_disabled", value = "桥接已关闭")
+@VariantEnUS(id = "multiblock.hpca.info_bridging_enabled", value = "Bridging Enabled")
+@VariantZhCN(id = "multiblock.hpca.info_bridging_enabled", value = "桥接已启动")
+@VariantEnUS(id = "multiblock.hpca.info_coolant_name", value = "PCB Coolant")
+@VariantZhCN(id = "multiblock.hpca.info_coolant_name", value = "多氯联苯冷却液")
+@VariantEnUS(id = "multiblock.hpca.info_max_computation", value = "Max CWU/t: %s")
+@VariantZhCN(id = "multiblock.hpca.info_max_computation", value = "最大算力：%s")
+@VariantEnUS(id = "multiblock.hpca.info_max_coolant_required", value = "Coolant Needed: %s")
+@VariantZhCN(id = "multiblock.hpca.info_max_coolant_required", value = "冷却液需求：%s mB/t")
+@VariantEnUS(id = "multiblock.hpca.info_max_cooling_available", value = "Cooling Available: %s")
+@VariantZhCN(id = "multiblock.hpca.info_max_cooling_available", value = "冷却可用：%s")
+@VariantEnUS(id = "multiblock.hpca.info_max_cooling_demand", value = "Cooling Demand: %s")
+@VariantZhCN(id = "multiblock.hpca.info_max_cooling_demand", value = "冷却需求：%s")
+@VariantEnUS(id = "multiblock.hpca.temperature", value = "Temperature: %s")
+@VariantZhCN(id = "multiblock.hpca.temperature", value = "温度：%s")
+@VariantEnUS(id = "multiblock.hpca.warning_low_cooling", value = "- Not enough cooling")
+@VariantZhCN(id = "multiblock.hpca.warning_low_cooling", value = "- 冷却不足")
+@VariantEnUS(id = "multiblock.hpca.warning_multiple_bridges",
+             value = "- Multiple bridges in structure (provides no additional benefit)")
+@VariantZhCN(id = "multiblock.hpca.warning_multiple_bridges", value = "- 多个桥接组件（没有额外好处）")
+@VariantEnUS(id = "multiblock.hpca.warning_no_computation", value = "- No computation providers")
+@VariantZhCN(id = "multiblock.hpca.warning_no_computation", value = "- 没有计算组件")
+@VariantEnUS(id = "multiblock.hpca.warning_structure_header", value = "Structure Warnings:")
+@VariantZhCN(id = "multiblock.hpca.warning_structure_header", value = "结构警告：")
+@VariantEnUS(id = "multiblock.hpca.warning_temperature",
+             value = "Temperature above 50C, components may be damaged at 100C!")
+@VariantZhCN(id = "multiblock.hpca.warning_temperature", value = "温度超过50℃，超过100℃时可能导致计算组件损坏！")
+@VariantEnUS(id = "multiblock.hpca.warning_temperature_active_cool", value = "Fully utilizing active coolers")
+@VariantZhCN(id = "multiblock.hpca.warning_temperature_active_cool", value = "充分利用主动冷却组件")
+@VariantEnUS(id = "universal.liters", value = "%s mB")
+@VariantZhCN(id = "universal.liters", value = "%s mB")
+@VariantEnUS(id = "multiblock.hpca.hover_for_info", value = "Hover for details")
+@VariantZhCN(id = "multiblock.hpca.hover_for_info", value = "悬停以显示细节")
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class HPCAMachine extends WorkableElectricMultiblockMachine
@@ -889,7 +863,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
         GTLabelElement title = new GTLabelElement(4, 5, 116, 10,
                 getBlockState().getBlock().getDescriptionId(), true);
         title.textStyle(style -> style
-                .textColor(0x404040)
+                .textColor(GTLabelElement.DISPLAY_TEXT_COLOR)
                 .textShadow(false)
                 .textAlignHorizontal(Horizontal.LEFT)
                 .textAlignVertical(Vertical.CENTER));

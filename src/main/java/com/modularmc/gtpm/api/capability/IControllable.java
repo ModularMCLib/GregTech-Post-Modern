@@ -2,24 +2,18 @@ package com.modularmc.gtpm.api.capability;
 
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 /** Controls whether a machine is allowed to work. */
-@TransVariants(keyPrefix = "behaviour.soft_hammer",
-               value = {
-                       @Variant(id = "enabled",
-                                source = "Working Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已恢复工作")),
-                       @Variant(id = "disabled",
-                                source = "Working Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已暂停工作")),
-                       @Variant(id = "disabled_cycle",
-                                source = "Working Disabled after current cycle",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "本运行周期后暂停工作")),
-               })
+@TransPrefix(valuePrefix = "behaviour.soft_hammer")
+@VariantEnUS(id = "enabled", value = "Working Enabled")
+@VariantZhCN(id = "enabled", value = "已恢复工作")
+@VariantEnUS(id = "disabled", value = "Working Disabled")
+@VariantZhCN(id = "disabled", value = "已暂停工作")
+@VariantEnUS(id = "disabled_cycle", value = "Working Disabled after current cycle")
+@VariantZhCN(id = "disabled_cycle", value = "本运行周期后暂停工作")
 public interface IControllable {
 
     /**

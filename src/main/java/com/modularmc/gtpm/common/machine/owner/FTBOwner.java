@@ -1,8 +1,8 @@
 package com.modularmc.gtpm.common.machine.owner;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 
@@ -20,8 +20,8 @@ import java.util.UUID;
 
 public non-sealed class FTBOwner extends MachineOwner {
 
-    @Trans(source = "FTB Teams",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "FTB团队"))
+    @EnUS("FTB Teams")
+    @ZhCN("FTB团队")
     private static final Component displayName = Component.translatable("gtpm.ownership.name.ftb");
 
     public FTBOwner(UUID playerUUID) {
@@ -113,8 +113,8 @@ public non-sealed class FTBOwner extends MachineOwner {
         return object instanceof FTBOwner && super.equals(object);
     }
 
-    @Trans(key = "behavior.portable_scanner.team_name",
-           source = "§2Team Name: %s§r",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§2团队名称：%s§r"))
+    @TransKey("behavior.portable_scanner.team_name")
+    @EnUS("§2Team Name: %s§r")
+    @ZhCN("§2团队名称：%s§r")
     private static final class BehaviorTranslations {}
 }
