@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.machine.multiblock
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.machine.MetaMachine
-import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource
@@ -12,7 +11,6 @@ import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.position
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner.Companion.problem
-import com.modularmc.gtpm.api.multiblock.pattern.match.PatternDiagnostic
 import com.modularmc.gtpm.api.team.MachineAction
 import com.modularmc.gtpm.common.machine.owner.MachineOwner
 import com.modularmc.gtpm.common.team.machine.allowed
@@ -63,8 +61,7 @@ internal object BatchExecutor {
 		val order = plan.executionOrder()
 		val front = controller.frontFacing
 		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it, BOUND_RANGE_SQUARED) }
-		finalizeSuccessfulBuilds(controller, results, request, order, front)
-		return BatchResult.of(results)
+		return ConstructionChecks(controller, results, request, order, front).use { checkNotNull(it.advance()) }
 	}
 
 	@field:EnUS("Spectators cannot execute automatic building.")
@@ -748,57 +745,6 @@ internal object BatchExecutor {
 			)
 		}
 		return null
-	}
-
-	private fun commitExactStructure(controller: MultiblockControllerMachine, options: StructureRequest, plan: StructurePlan, noHatchMode: Boolean, front: Direction): Boolean {
-		val pattern = controller.getPattern(options.structureName)
-		if (options.repetitions.size != pattern.getRepeatDescriptors().size) return false
-		val state = controller.getMultiblockState(options.structureName)
-		pattern.beginExactCheck(
-			state,
-			front,
-			controller.upwardsFacing,
-			options.flipMode,
-			options.repetitions.toIntArray(),
-			options.choices,
-		).use { check ->
-			val matched = check.finish()
-			if (controller.commitStructure(check.state, matched)) return true
-			// A shell can be complete while its controller still reports the missing hatches.
-			if (!noHatchMode || matched || state.matchResult !== check.state.matchResult) return false
-			val failures = state.matchResult?.diagnostics ?: return false
-			if (failures.isEmpty() || !failures.all { it.isOmittedHatch(plan) }) return false
-			if (ConstructionQueue.isBuilding(controller, plan.structureName)) {
-				MultiblockWorldSavedData.getOrCreate(state.world as ServerLevel).onShellBuilt(state, controller)
-			}
-			return true
-		}
-	}
-
-	private fun PatternDiagnostic.isOmittedHatch(plan: StructurePlan): Boolean {
-		val candidates = issue?.minimumCandidates?.invoke()
-		return if (candidates != null) {
-			candidates.isNotEmpty() && candidates.all { CandidateExpansion.isHatch(it.block) }
-		} else {
-			plan.cells.any { it.worldPos == world && it.hatchReplaceable && it.action == CellAction.IGNORE_ANY }
-		}
-	}
-
-	@field:EnUS("Auto-built structure failed final pattern check: %s.")
-	@field:ZhCN("自动搭建后的结构检查失败：%s。")
-	private const val STRUCTURE_CHECK_FAILED = "gtpm.multiblock.autobuild.structure_check_failed"
-
-	fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, request: BatchRequest, plans: ObjectList<StructurePlan>, front: Direction) {
-		val optionsByName = request.structures.associateByTo(Object2ObjectOpenHashMap(request.structures.size)) { it.structureName }
-		for ([index, result] in results.withIndex()) {
-			if (!result.success || result.mode != StructureOperation.BUILD) continue
-			val options = optionsByName.getValue(result.structureName)
-			val plan = plans[index]
-			if (commitExactStructure(controller, options, plan, request.noHatchMode, front) || plan.cells.any { it.action == CellAction.SKIP }) continue
-			val problems = ObjectArrayList(result.problems)
-			problems.add(problem(controller.blockPos, STRUCTURE_CHECK_FAILED, result.structureName))
-			results[index] = StructureResult(result.structureName, result.mode, false, result.placed, result.removed, problems)
-		}
 	}
 
 	fun failAll(plan: BatchPlan, problem: BuildProblem): BatchResult = failAll(plan, ObjectList.of(problem))

@@ -30,6 +30,8 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 /** Only the server thread owns a job. The world and inventory contain every committed slice at tick boundaries. */
 @EventBusSubscriber(modid = GTPM.MOD_ID)
 internal object ConstructionQueue {
+	private const val CHECK_BUDGET_NANOS = 10_000_000L
+
 	@field:EnUS("Construction is already in progress at this controller.")
 	@field:ZhCN("该主机正在施工。")
 	const val BUSY = "gtpm.multiblock.autobuild.construction_busy"
@@ -63,16 +65,19 @@ internal object ConstructionQueue {
 	@SubscribeEvent
 	fun tick(event: ServerTickEvent.Post) {
 		if (jobs.isEmpty()) return
+		// Large final checks share the remaining time after the due placement slices.
+		val deadlineNanos = System.nanoTime() + CHECK_BUDGET_NANOS
 		// Placement callbacks may enqueue a different controller.
 		for (job in jobs.values.toTypedArray()) {
 			if (job.level.server !== event.server) continue
 			val result = try {
-				job.advance() ?: continue
+				job.advance(deadlineNanos) ?: continue
 			} catch (exception: RuntimeException) {
 				GTPM.LOGGER.error("Construction failed at {}", job.controller.blockPos, exception)
 				job.failure(problem(job.controller.blockPos, "gtpm.multiblock.autobuild.execution_failed"))
 			}
 			jobs.remove(job.controller)
+			job.close()
 			job.show(result)
 			try {
 				job.finish(result)
@@ -85,11 +90,16 @@ internal object ConstructionQueue {
 	@JvmStatic
 	@SubscribeEvent
 	fun unload(event: LevelEvent.Unload) {
-		if (event.level is ServerLevel) jobs.values.removeIf { it.level === event.level }
+		if (event.level !is ServerLevel) return
+		jobs.values.removeIf { job ->
+			if (job.level !== event.level) return@removeIf false
+			job.close()
+			true
+		}
 	}
 }
 
-private class Construction(val controller: MultiblockControllerMachine, private val player: ServerPlayer, private val request: BatchRequest, plan: BatchPlan, private val front: Direction, private val range: Double, val finish: (BatchResult) -> Unit) {
+private class Construction(val controller: MultiblockControllerMachine, private val player: ServerPlayer, private val request: BatchRequest, plan: BatchPlan, private val front: Direction, private val range: Double, val finish: (BatchResult) -> Unit) : AutoCloseable {
 	val level: ServerLevel = player.serverLevel()
 	private val start = level.gameTime
 	private val patternGeneration = generation()
@@ -101,6 +111,7 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 	private val bounds = ConstructionBounds.of(plan.mergedCells.values.asSequence().filter { it.representative().action != CellAction.IGNORE_ANY }.map { it.relativePos }).at(controller.blockPos)
 	private val audience = ConstructionAudience(level)
 	private val stages = order.associateTo(Object2ObjectLinkedOpenHashMap(order.size)) { it.structureName to Stage(it) }
+	private var checks: ConstructionChecks? = null
 
 	private class Stage(val plan: StructurePlan) {
 		val slice = ObjectArrayList<PlannedCell>()
@@ -116,7 +127,7 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 
 	fun isBuilding(name: String) = stages[name]?.problems?.isEmpty() == true
 
-	fun advance(): BatchResult? {
+	fun advance(deadlineNanos: Long): BatchResult? {
 		BatchExecutor.validateTarget(controller, player, range)?.let { return failure(it) }
 		if (!player.isAlive || player.hasDisconnected() || player.isCreative != creative || patternGeneration != generation() ||
 			controller.frontFacing != initialFront || controller.upwardsFacing != up
@@ -125,6 +136,21 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 		}
 		val elapsed = level.gameTime - start
 		val previous = schedule.progress
+		if (checks == null) {
+			placeDue(elapsed)
+			if (schedule.finished || stages.values.none { it.problems.isEmpty() }) {
+				val results = stages.values.mapTo(ObjectArrayList(order.size)) { it.result() }
+				checks = ConstructionChecks(controller, results, request, order, front)
+			}
+		} else if (!canBuild(player, controller, StructureOperation.BUILD)) {
+			return failure(problem(controller.blockPos, "gtpm.multiblock.autobuild.permission_denied", controller.blockPos.toShortString()))
+		}
+		checks?.advance(deadlineNanos)?.let { return it }
+		if (previous != schedule.progress || (elapsed > 0 && elapsed % 10L == 0L)) show()
+		return null
+	}
+
+	private fun placeDue(elapsed: Long) {
 		schedule.advance(elapsed) { cell ->
 			val stage = stages.getValue(cell.structureName)
 			if (stage.problems.isEmpty()) stage.slice.add(cell)
@@ -139,13 +165,10 @@ private class Construction(val controller: MultiblockControllerMachine, private 
 			schedule.record(result.placed, corrected)
 			stage.slice.clear()
 		}
-		if (!schedule.finished && stages.values.any { it.problems.isEmpty() }) {
-			if (previous != schedule.progress || (elapsed > 0 && elapsed % 10L == 0L)) show()
-			return null
-		}
-		val results = stages.values.mapTo(ObjectArrayList(order.size)) { it.result() }
-		BatchExecutor.finalizeSuccessfulBuilds(controller, results, request, order, front)
-		return BatchResult.of(results)
+	}
+
+	override fun close() {
+		checks?.close()
 	}
 
 	fun failure(error: BuildProblem) = BatchResult.of(stages.values.mapTo(ObjectArrayList(order.size)) { it.result(error) })

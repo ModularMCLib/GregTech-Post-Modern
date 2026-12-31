@@ -149,6 +149,13 @@ public class MultiblockWorldSavedData extends SavedData {
             return;
         }
         PendingPatternCheck pending = scheduledChecks.get(state);
+        // A pending full search will run if construction is interrupted. The search radius can be much
+        // larger than the selected layout. Its unrelated changes must not invalidate the exact check.
+        // The chunk index still notifies all read positions and previously confirmed blocks directly.
+        if (pending != null && state.lastController != null &&
+                ConstructionQueue.isBuilding(state.lastController, state.getStructureName()) &&
+                !state.lastController.isStructureFormed(state.getStructureName()))
+            return;
         if (pending != null && pending.session != null && state.getMatchCache() == null &&
                 !pending.session.getState().hasReadPosition(position))
             return;
@@ -308,7 +315,7 @@ public class MultiblockWorldSavedData extends SavedData {
         }
         try {
             String structureName = state.getStructureName();
-            // The terminal performs an exact check on the final slice. Keep one pending search for
+            // The terminal performs an exact check after placement. Keep one pending search for
             // interruptions and partial builds, without repeatedly matching an unfinished shell.
             if (ConstructionQueue.isBuilding(controller, structureName) &&
                     !controller.isStructureFormed(structureName)) {
