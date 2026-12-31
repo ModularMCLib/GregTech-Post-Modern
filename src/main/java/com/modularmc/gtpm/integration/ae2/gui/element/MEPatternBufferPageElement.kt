@@ -23,6 +23,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectList
@@ -131,11 +133,13 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 					lines.add(materialHint)
 					if (wildcard.materials.size > 18) lines.add(scrollHint)
 				}
-				addEventListener(UIEvents.TICK) {
+				fun refreshMaterial() {
 					val stack = wildcard.materials.getOrNull(scroll + position) ?: ItemStack.EMPTY
 					setItem(stack, false)
 					setBackgroundTexture(if (!stack.isEmpty && wildcard.isExcluded(stack)) GuiTextures.SLOT_DARK else GuiTextures.SLOT)
 				}
+				refreshMaterial()
+				addEventListener(UIEvents.TICK) { refreshMaterial() }
 				addEventListener(UIEvents.MOUSE_WHEEL, { event ->
 					val rows = Math.ceilDiv(wildcard.materials.size, 9)
 					scroll = (scroll + if (event.deltaY > 0) -9 else 9).coerceIn(0, (rows - 2).coerceAtLeast(0) * 9)
@@ -174,6 +178,13 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 			GTScrollerViewElement.scrollByRow(this, SLOT_SIZE)
 			verticalContainer { it.getLayout().minHeight(0f) }
 			addScrollViewChild(grid)
+			// 滚动只改变容器的位置，子槽位自身的布局不会触发原版 Slot 坐标更新。
+			val refreshSlots = UIEventListener {
+				grid.selfAndAllChildren().forEach { if (it is ItemSlot) it.updateSlotPosition() }
+			}
+			viewContainer.addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots)
+			viewPort.addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots)
+			addEventListener(UIEvents.LAYOUT_CHANGED, refreshSlots)
 		}
 
 		private fun networkStatus(machine: MEPatternBufferPartMachine): Component = Component.translatable(if (machine.isOnline()) "gtpm.gui.me_network.online" else "gtpm.gui.me_network.offline")
