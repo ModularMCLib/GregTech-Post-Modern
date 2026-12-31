@@ -92,17 +92,6 @@ public class ResourceBorderTexture extends ResourceTexture {
                     2f / imageSize.width(), 2 * pixel, 1 - 4f / imageSize.width(), 1 - 5 * pixel);
             return;
         }
-        if (role == Sprite.INSET || role == Sprite.SLOT || role == Sprite.FLUID_SLOT || role == Sprite.SLOT_DARK) {
-            float u = 1f / imageSize.width();
-            float v = 1f / imageSize.height();
-            var palette = MachineUIStyles.palette();
-            int rim = FastColor.ARGB32.multiply(drawColor,
-                    role == Sprite.INSET ? palette.frameTint() : palette.slotBorderTint());
-            super.emitQuads(buffer, matrix, rim, x, y, width, height, 0.5f, 1 - 0.5f * v, 0, 0);
-            super.emitQuads(buffer, matrix, drawColor, x + 1, y + 1, width - 2, height - 2,
-                    u, v, 1 - 2 * u, 1 - 2 * v);
-            return;
-        }
         if (role == Sprite.SCREEN_FRAME) {
             // Fill transparent corner texels behind the screen's own decorative border.
             super.emitQuads(buffer, matrix, drawColor, x, y, width, 1, 0.5f, 0, 0, 0);

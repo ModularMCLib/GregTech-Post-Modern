@@ -52,8 +52,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		val y = viewPort.getContentY()
 		context.drawTexture(GuiTextures.SLOT_GRID, x, y, ROW_WIDTH.toFloat(), QUEUE_HEIGHT.toFloat())
 		for (row in 0..<VISIBLE_ROWS) {
-			val height = if (row == VISIBLE_ROWS - 1) ROW_HEIGHT - 2 else ROW_HEIGHT - 1
-			context.drawTexture(amountFace, x + ROW_HEIGHT + 1, y + row * ROW_HEIGHT + 1, AMOUNT_WIDTH - 2f, height.toFloat())
+			context.drawTexture(amountFace, x + ROW_HEIGHT + 1, y + row * ROW_HEIGHT + 1, AMOUNT_WIDTH - 2f, ROW_HEIGHT - 2f)
 		}
 	}
 
