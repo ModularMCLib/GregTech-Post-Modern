@@ -63,6 +63,9 @@ import org.lwjgl.glfw.GLFW
 )
 class MEInputPage(private val machine: MENormalInputPartMachine, private val shell: FancyMachineUIWidget) : UIElement() {
 	private val player = shell.openingPlayer
+	private val manualBackground = GuiTextures.group(if (machine.isFluid()) GuiTextures.FLUID_SLOT else GuiTextures.SLOT, GuiTextures.CONFIG_ARROW)
+	private val autoPullBackground = GuiTextures.group(GuiTextures.SLOT_DARK, GuiTextures.CONFIG_ARROW_DARK)
+	private val configBackground get() = if (machine.isAutoPull()) autoPullBackground else manualBackground
 
 	init {
 		UITemplate.setBounds(this, 0, 0, machine.getPageWidth(), machine.getPageHeight())
@@ -305,13 +308,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			}
 
 			private fun refresh() {
-				setBackgroundTexture(
-					if (machine.isAutoPull()) {
-						GuiTextures.group(GuiTextures.SLOT_DARK, GuiTextures.CONFIG_ARROW_DARK)
-					} else {
-						GuiTextures.group(GuiTextures.SLOT, GuiTextures.CONFIG_ARROW)
-					},
-				)
+				setBackgroundTexture(configBackground)
 				setItem(displayItem(machine.slot(index).getConfig()), false)
 			}
 
@@ -421,13 +418,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			override fun setFluid(fluid: FluidStack): ConfigFluidElement = apply { sendSetConfig(fluid) }
 
 			private fun refresh() {
-				setBackgroundTexture(
-					if (machine.isAutoPull()) {
-						GuiTextures.group(GuiTextures.SLOT_DARK, GuiTextures.CONFIG_ARROW_DARK)
-					} else {
-						GuiTextures.group(GuiTextures.FLUID_SLOT, GuiTextures.CONFIG_ARROW)
-					},
-				)
+				setBackgroundTexture(configBackground)
 				setShowAmount(!machine.isStocking())
 				super.setFluid(displayFluid(machine.slot(index).getConfig()))
 			}
