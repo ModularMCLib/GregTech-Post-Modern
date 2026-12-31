@@ -40,6 +40,8 @@ import java.util.stream.Stream;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import static com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture.EMPTY;
+
 /**
  * LDLib2 item slot element for GTM recipe XML metadata.
  */
@@ -295,6 +297,18 @@ public class GTItemSlotElement extends ItemSlot {
             onAddedTooltips.accept(this, tooltips);
         }
         return tooltips;
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    protected void drawSlotOverlay(GUIContext guiContext) {
+        var overlay = getSlotStyle().slotOverlay();
+        if (overlay == EMPTY) return;
+        // LDLib2 shifts item rendering back by 200. Keep the hint on the slot face, above the grid.
+        guiContext.pose.pushPose();
+        guiContext.pose.translate(0, 0, 200);
+        guiContext.drawTexture(overlay, 0, 0, 16, 16);
+        guiContext.pose.popPose();
     }
 
     @Override

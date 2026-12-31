@@ -258,7 +258,7 @@ public class GuiTextures {
     public static final ResourceTexture IO_CONFIG_COVER_SETTINGS = new ResourceTexture(Sprite.COVER_SETTINGS);
 
     public static final ResourceTexture PATTERN_OVERLAY = new ResourceTexture(
-            "gtpm:textures/gui/widget/pattern_overlay.png");
+            "gtpm:textures/gui/widget/pattern_overlay.png").getSubTexture(1f / 18, 1f / 18, 16f / 18, 16f / 18);
     public static final ResourceTexture REFUND_OVERLAY = new ResourceTexture(Sprite.REFUND);
     // INDICATORS & ICONS
     public static final ResourceTexture INDICATOR_NO_ENERGY = new ResourceTexture(
