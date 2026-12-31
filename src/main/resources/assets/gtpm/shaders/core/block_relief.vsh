@@ -7,6 +7,7 @@ in vec3 Position;
 in vec4 Color;
 in vec2 UV0;
 in ivec2 UV2;
+in vec4 Normal;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
@@ -19,6 +20,7 @@ out vec2 texCoord;
 out vec2 lighting;
 out vec4 vertexColor;
 out float distanceToCamera;
+flat out float normalMask;
 
 void main() {
     worldPosition = Position + ChunkOffset;
@@ -28,4 +30,6 @@ void main() {
     lighting = vec2(float(UV2.y) / 240.0, dot(light.rgb, vec3(0.2126, 0.7152, 0.0722)));
     distanceToCamera = fog_distance(worldPosition, FogShape);
     texCoord = UV0;
+    // 普通三分量法线的 w 默认为 1，混合透明区段的非目标面显式写入负值。
+    normalMask = Normal.w;
 }

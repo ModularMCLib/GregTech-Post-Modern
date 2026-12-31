@@ -6,31 +6,28 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.ProgramManager;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 import java.nio.ByteBuffer;
-import java.util.BitSet;
 
-/** 只用于原版区段的半透明缓冲。沿用原排序和索引，只在材质归属变化时分段。 */
+import static org.lwjgl.opengl.GL11C.GL_BYTE;
+
+/** 沿用原版半透明区段的索引和排序。归属随顶点保存，重新排序无需重新判定或拆分绘制。 */
 @NullMarked
 public final class TranslucentBuffer extends VertexBuffer {
 
     private static final int STRIDE = DefaultVertexFormat.BLOCK.getVertexSize();
     private static final int UV = DefaultVertexFormat.BLOCK.getOffset(VertexFormatElement.UV0);
+    private static final int NORMAL = DefaultVertexFormat.BLOCK.getOffset(VertexFormatElement.NORMAL);
+    private static final int NORMAL_INDEX = DefaultVertexFormat.BLOCK.getElements().indexOf(VertexFormatElement.NORMAL);
 
-    private @Nullable BitSet normals;
-    private VertexFormat.@Nullable IndexType type;
-    private @Nullable IntArrayList ranges;
+    private boolean hasNormals;
 
     public TranslucentBuffer() {
         super(Usage.STATIC);
@@ -38,61 +35,46 @@ public final class TranslucentBuffer extends VertexBuffer {
 
     @Override
     public void upload(MeshData mesh) {
-        normals = null;
-        ranges = null;
-        var tiles = NormalAtlas.translucentTiles();
         var state = mesh.drawState();
-        var indices = mesh.indexBuffer();
-        if (tiles != null && indices != null && state.format() == DefaultVertexFormat.BLOCK &&
-                state.mode() == VertexFormat.Mode.QUADS) {
-            var vertices = mesh.vertexBuffer();
-            for (int quad = 0; quad < state.vertexCount() / 4; quad++) {
-                int start = quad * 4 * STRIDE + UV;
-                float u = 0, v = 0;
-                for (int i = 0; i < 4; i++) {
-                    u += vertices.getFloat(start + i * STRIDE);
-                    v += vertices.getFloat(start + i * STRIDE + Float.BYTES);
-                }
-                if (tiles.contains(u * 0.25f, v * 0.25f)) {
-                    if (normals == null) normals = new BitSet();
-                    normals.set(quad);
-                }
-            }
-            type = state.indexType();
-            sort(indices);
-        }
+        var tiles = NormalAtlas.translucentTiles();
+        boolean block = state.format() == DefaultVertexFormat.BLOCK && state.mode() == VertexFormat.Mode.QUADS;
+        boolean marked = block && tiles != null && mark(mesh.vertexBuffer(), state.vertexCount(), tiles);
         super.upload(mesh);
+        if (block && marked != hasNormals && !isInvalid()) {
+            // 上传结束时区段 VAO 和顶点缓冲仍处于绑定状态。把法线后的填充字节作为第四分量读取，
+            // 不变更 BLOCK 格式、步长及原有三个分量。区段缓冲复用为普通材质时恢复原绑定。
+            GlStateManager._vertexAttribPointer(NORMAL_INDEX, marked ? 4 : 3, GL_BYTE, true, STRIDE, NORMAL);
+        }
+        hasNormals = marked;
     }
 
-    @Override
-    public void uploadIndexBuffer(ByteBufferBuilder.Result result) {
-        if (normals != null) sort(result.byteBuffer());
-        super.uploadIndexBuffer(result);
-    }
-
-    private void sort(ByteBuffer indices) {
-        if (normals == null || type == null) return;
-        if (ranges == null) ranges = new IntArrayList();
-        else ranges.clear();
-        // 每段记录结束索引。首段从普通材质开始，第一面就带法线时允许首段长度为零。
-        boolean normal = false;
-        int count = indices.remaining() / type.bytes;
-        for (int i = 0; i < count; i += 6) {
-            int p = indices.position() + i * type.bytes;
-            int vertex = type == VertexFormat.IndexType.SHORT ? Short.toUnsignedInt(indices.getShort(p)) :
-                    indices.getInt(p);
-            if (normals.get(vertex / 4) != normal) {
-                ranges.add(i);
-                normal = !normal;
+    private static boolean mark(ByteBuffer vertices, int count, NormalTiles tiles) {
+        boolean found = false;
+        for (int quad = 0; quad < count; quad += 4) {
+            float u = 0, v = 0;
+            for (int i = 0; i < 4; i++) {
+                int offset = (quad + i) * STRIDE + UV;
+                u += vertices.getFloat(offset);
+                v += vertices.getFloat(offset + Float.BYTES);
+            }
+            boolean owned = tiles.contains(u * 0.25f, v * 0.25f);
+            if (!found) {
+                if (!owned) continue;
+                // 直到遇到第一个目标面才回填之前的顶点，纯普通区段不写缓冲。
+                for (int i = 0; i < quad; i++) vertices.put(i * STRIDE + NORMAL + 3, (byte) -127);
+                found = true;
+            }
+            for (int i = quad; i < quad + 4; i++) {
+                vertices.put(i * STRIDE + NORMAL + 3, (byte) (owned ? 127 : -127));
             }
         }
-        ranges.add(count);
+        return found;
     }
 
     /** 原版已绑定当前区段及透明程序。只临时切换着色器，原有混合、深度和输出目标保持不变。 */
     public boolean drawNormals(ShaderInstance original, Matrix4f view, Matrix4f projection, BlockPos origin,
                                double x, double y, double z) {
-        if (ranges == null || type == null || original != GameRenderer.getRendertypeTranslucentShader() ||
+        if (!hasNormals || original != GameRenderer.getRendertypeTranslucentShader() ||
                 NormalAtlas.texture() == 0 || !NormalAtlas.drawLayers())
             return false;
         var shader = NormalLighting.shader(0, true);
@@ -105,16 +87,7 @@ public final class TranslucentBuffer extends VertexBuffer {
             shader.CHUNK_OFFSET.set((float) (origin.getX() - x), (float) (origin.getY() - y),
                     (float) (origin.getZ() - z));
             shader.apply();
-            int start = 0;
-            for (int i = 0; i < ranges.size(); i++) {
-                int end = ranges.getInt(i);
-                if (end > start) {
-                    ProgramManager.glUseProgram((i & 1) == 0 ? original.getId() : shader.getId());
-                    GlStateManager._drawElements(VertexFormat.Mode.QUADS.asGLMode, end - start, type.asGLType,
-                            (long) start * type.bytes);
-                }
-                start = end;
-            }
+            draw();
         } finally {
             original.apply();
             NormalLighting.bind(previous, unit);
