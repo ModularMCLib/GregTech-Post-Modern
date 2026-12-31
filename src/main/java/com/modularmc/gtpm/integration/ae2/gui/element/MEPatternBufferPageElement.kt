@@ -81,7 +81,7 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 			slots.add(slot)
 		}
 		patternSlots = ObjectLists.unmodifiable(slots)
-		if (rows <= MIN_ROWS) {
+		if (rows <= VISIBLE_ROWS) {
 			if (fullRows) UITemplate.setBackgroundTexture(grid, GuiTextures.SLOT_GRID)
 			place(grid, INSET, GRID_TOP, GRID_WIDTH, rows * SLOT_SIZE)
 		} else {
@@ -164,18 +164,16 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		const val WIDTH = 178
 		private const val INSET = 8
 		private const val GRID_TOP = 14
-		private const val GRID_BOTTOM = 2
 		private const val COLUMNS = 9
-		private const val MIN_ROWS = 3
 		private const val VISIBLE_ROWS = 6
+		private const val SLOT_SIZE = 18
 		private const val GRID_WIDTH = COLUMNS * SLOT_SIZE
 		private const val EDITOR_X = WIDTH - INSET - MEPatternBufferNameEditorElement.WIDTH
 
 		@JvmStatic
-		fun height(count: Int): Int = GRID_TOP + SLOT_SIZE * Math.ceilDiv(count, COLUMNS).coerceIn(MIN_ROWS, VISIBLE_ROWS) + GRID_BOTTOM
+		fun height(count: Int): Int = GRID_TOP + SLOT_SIZE * minOf(VISIBLE_ROWS, Math.ceilDiv(count, COLUMNS)) + 2
 
 		private fun scrollingGrid(grid: UIElement): GTScrollerViewElement = GTScrollerViewElement(INSET, GRID_TOP, GRID_WIDTH, VISIBLE_ROWS * SLOT_SIZE).apply {
-			fitSlotViewport(GRID_BOTTOM)
 			scrollBySlot(ScrollerMode.VERTICAL, SLOT_SIZE)
 			verticalContainer { it.getLayout().minHeight(0f) }
 			addScrollViewChild(grid)

@@ -26,17 +26,7 @@ import org.w3c.dom.Node;
 
 public class UITemplate {
 
-    private static final class PlayerInventoryElement extends UIElement {
-
-        @Override
-        protected void onLayoutChanged() {
-            super.onLayoutChanged();
-            // The inventory moves as a group when the upper page changes height.
-            for (var child : getChildren()) {
-                if (child instanceof GTItemSlotElement slot) slot.updateSlotPosition();
-            }
-        }
-    }
+    private static final class PlayerInventoryElement extends UIElement {}
 
     public static boolean isPlayerInventory(UIElement element) {
         return element instanceof PlayerInventoryElement;
