@@ -8,6 +8,8 @@ import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.integration.ae2.utils.KeyStorage
 
+import com.modularmc.mmclutils.utils.NumberUtils
+
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
@@ -50,16 +52,17 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		super.drawBackgroundAdditional(context)
 		val x = viewPort.getContentX()
 		val y = viewPort.getContentY()
-		context.drawTexture(GuiTextures.SLOT_GRID, x, y, ROW_WIDTH.toFloat(), QUEUE_HEIGHT.toFloat())
+		context.drawTexture(GuiTextures.SLOT_GRID, x, y, ROW_HEIGHT.toFloat(), QUEUE_HEIGHT.toFloat())
 		for (row in 0..<VISIBLE_ROWS) {
-			context.drawTexture(amountFace, x + ROW_HEIGHT + 1, y + row * ROW_HEIGHT + 1, AMOUNT_WIDTH - 2f, ROW_HEIGHT - 2f)
+			context.drawTexture(GuiTextures.SLOT_DARK, x + ROW_HEIGHT, y + row * ROW_HEIGHT, AMOUNT_WIDTH.toFloat(), ROW_HEIGHT.toFloat())
 		}
 	}
 
 	private fun createRow(entry: KeyStorage.Entry): UIElement = UITemplate.setBounds(UIElement(), 0, 0, ROW_WIDTH, ROW_HEIGHT).apply {
 		val key = entry.key
-		val amount = String.format("%,d", entry.amount)
+		val amount = NumberUtils.formatGrouped(entry.amount)
 		val tooltipAmount = if (key is AEFluidKey) "$amount mB" else amount
+		val displayAmount = if (key is AEFluidKey) tooltipAmount else "x$amount"
 		val icon = object : GTImageElement(0, 0, ROW_HEIGHT, ROW_HEIGHT, IGuiTexture.EMPTY) {
 			override fun drawBackgroundAdditional(context: GUIContext) {
 				super.drawBackgroundAdditional(context)
@@ -71,7 +74,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		}
 		addChildren(
 			icon,
-			GTLabelElement(ROW_HEIGHT + 3, 0, AMOUNT_WIDTH - 6, ROW_HEIGHT, Component.literal("x$amount")).apply {
+			GTLabelElement(ROW_HEIGHT + 3, 0, AMOUNT_WIDTH - 6, ROW_HEIGHT, Component.literal(displayAmount)).apply {
 				setTextColor(-1).setTextShadow(true).setTextAlignHorizontal(Horizontal.LEFT).setTextAlignVertical(Vertical.CENTER)
 				setAllowHitTest(false)
 			},
@@ -79,7 +82,6 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 	}
 
 	companion object {
-		private val amountFace = GuiTextures.NUMBER_BACKGROUND.getSubTexture(1f / 60, 1f / 16, 58f / 60, 14f / 16)
 		const val INSET = 4
 		private const val TOP = INSET + 20
 		private const val ROW_HEIGHT = 18
