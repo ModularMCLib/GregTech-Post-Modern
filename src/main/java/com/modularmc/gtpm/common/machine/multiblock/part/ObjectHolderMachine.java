@@ -96,9 +96,9 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
                                              IGuiTexture overlay) {
         GTItemSlotElement slot = new GTItemSlotElement(handler, 0)
                 .setBackgroundTexture(GuiTextures.SLOT)
-                .setContentOverlay(overlay)
                 .setCanPut(stack -> !isLocked())
                 .setCanTake(player -> !isLocked());
+        slot.slotStyle(style -> style.slotOverlay(overlay).showSlotOverlayOnlyEmpty(true));
         UITemplate.setBounds(slot, x, y, 18, 18);
         return slot;
     }
