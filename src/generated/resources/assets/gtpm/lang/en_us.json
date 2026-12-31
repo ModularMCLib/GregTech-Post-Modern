@@ -3229,6 +3229,7 @@
     "gtpm.multiblock.autobuild.break_event_denied": "A block-break event denied automatic building at %s.",
     "gtpm.multiblock.autobuild.commit_material_failed": "Could not commit material for %s.",
     "gtpm.multiblock.autobuild.constraint_unsatisfied": "The selected pattern constraints cannot be satisfied.",
+    "gtpm.multiblock.autobuild.construction_busy": "Construction is already in progress at this controller.",
     "gtpm.multiblock.autobuild.controller_changed": "The bound multiblock controller changed before execution.",
     "gtpm.multiblock.autobuild.controller_protected": "The controller cannot be removed.",
     "gtpm.multiblock.autobuild.controller_unloaded": "The bound multiblock controller is not loaded.",

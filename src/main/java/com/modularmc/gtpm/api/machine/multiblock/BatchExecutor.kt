@@ -46,30 +46,22 @@ import it.unimi.dsi.fastutil.objects.*
 
 /** Executes an already resolved batch without selecting new candidates. */
 internal object BatchExecutor {
-	private const val BOUND_RANGE_SQUARED = 8.0 * 8.0
-	private const val PLACEMENT_RANGE_SQUARED = 64.0 * 64.0
+	const val BOUND_RANGE_SQUARED = 8.0 * 8.0
+	const val PLACEMENT_RANGE_SQUARED = 64.0 * 64.0
 
 	@field:EnUS("The automatic-build preview changed before execution.")
 	@field:ZhCN("自动搭建预览在执行前已发生变化。")
-	private const val STALE_PLAN = "gtpm.multiblock.autobuild.stale_plan"
+	const val STALE_PLAN = "gtpm.multiblock.autobuild.stale_plan"
 
 	@JvmStatic
 	fun execute(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, expectedFingerprint: Long): BatchResult {
 		validateTarget(controller, player)?.let { return failAll(plan, it) }
 		if (plan.fingerprint != expectedFingerprint) return failAll(plan, problem(controller.blockPos, STALE_PLAN))
-		return executePlan(controller, player, request, plan, controller.frontFacing, BOUND_RANGE_SQUARED)
-	}
-
-	/** The terminal checked the source fingerprint before placing this controller and resolving the target plan. */
-	fun executePlacement(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction): BatchResult {
-		validateTarget(controller, player, PLACEMENT_RANGE_SQUARED)?.let { return failAll(plan, it) }
-		return executePlan(controller, player, request, plan, front, PLACEMENT_RANGE_SQUARED)
-	}
-
-	private fun executePlan(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, plan: BatchPlan, front: Direction, rangeSquared: Double): BatchResult {
+		if (ConstructionQueue.active(controller)) return failAll(plan, problem(controller.blockPos, ConstructionQueue.BUSY))
 		if (plan.sharedProblems.isNotEmpty()) return failAll(plan, plan.sharedProblems)
 		val order = plan.executionOrder()
-		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it, rangeSquared) }
+		val front = controller.frontFacing
+		val results = order.mapTo(ObjectArrayList(order.size)) { executeStructure(controller, player, request, it, BOUND_RANGE_SQUARED) }
 		finalizeSuccessfulBuilds(controller, results, request, order, front)
 		return BatchResult.of(results)
 	}
@@ -111,7 +103,7 @@ internal object BatchExecutor {
 		return null
 	}
 
-	private fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer, rangeSquared: Double): BuildProblem? {
+	fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer, rangeSquared: Double): BuildProblem? {
 		val pos = controller.blockPos
 		if (controller.level !== player.level()) return problem(pos, INVALID_TARGET_LEVEL)
 		validatePosition(player, pos, rangeSquared)?.let { return it }
@@ -135,7 +127,8 @@ internal object BatchExecutor {
 		}
 	}
 
-	private fun executeStructure(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, structure: StructurePlan, rangeSquared: Double): StructureResult {
+	/** A slice owns its reservations through commit or compensation. No storage session crosses a tick. */
+	fun executeStructure(controller: MultiblockControllerMachine, player: ServerPlayer, request: BatchRequest, structure: StructurePlan, rangeSquared: Double, cells: ObjectList<PlannedCell> = structure.cells): StructureResult {
 		fun validateOperation(): BuildProblem? {
 			validateTarget(controller, player, rangeSquared)?.let { return it }
 			if (!canBuild(player, controller, structure.mode)) return problem(controller.blockPos, PERMISSION_DENIED, position(controller.blockPos))
@@ -154,7 +147,7 @@ internal object BatchExecutor {
 			sessions.add(session)
 			bindings.add(MaterialRequest.Result(providerId, source, session, excludedContainer, materials))
 		}
-		val work = assess(controller, player, level, request, structure, sessions)
+		val work = assess(controller, player, level, request, structure, cells, sessions)
 		if (work.problems.isNotEmpty()) return failed(structure, work.problems)
 		if (!player.isCreative && !reserveMaterials(player, bindings, work)) {
 			return failed(structure, work.problems)
@@ -229,9 +222,9 @@ internal object BatchExecutor {
 	@field:ZhCN("位置 %s 没有可放置候选。")
 	private const val NO_CANDIDATE = "gtpm.multiblock.autobuild.no_candidate"
 
-	private fun assess(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, request: BatchRequest, structure: StructurePlan, sessions: ObjectList<MaterialSource.Session>): StructureWork {
+	private fun assess(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, request: BatchRequest, structure: StructurePlan, cells: ObjectList<PlannedCell>, sessions: ObjectList<MaterialSource.Session>): StructureWork {
 		val work = StructureWork(player, sessions)
-		for (cell in structure.cells) {
+		for (cell in cells) {
 			val pos = cell.worldPos
 			if (pos == null || !level.isLoaded(pos)) {
 				work.problems.add(
@@ -789,7 +782,7 @@ internal object BatchExecutor {
 	@field:ZhCN("自动搭建后的结构检查失败：%s。")
 	private const val STRUCTURE_CHECK_FAILED = "gtpm.multiblock.autobuild.structure_check_failed"
 
-	private fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, request: BatchRequest, plans: ObjectList<StructurePlan>, front: Direction) {
+	fun finalizeSuccessfulBuilds(controller: MultiblockControllerMachine, results: ObjectList<StructureResult>, request: BatchRequest, plans: ObjectList<StructurePlan>, front: Direction) {
 		val optionsByName = request.structures.associateByTo(Object2ObjectOpenHashMap(request.structures.size)) { it.structureName }
 		for ([index, result] in results.withIndex()) {
 			if (!result.success || result.mode != StructureOperation.BUILD) continue
@@ -802,9 +795,9 @@ internal object BatchExecutor {
 		}
 	}
 
-	private fun failAll(plan: BatchPlan, problem: BuildProblem): BatchResult = failAll(plan, ObjectList.of(problem))
+	fun failAll(plan: BatchPlan, problem: BuildProblem): BatchResult = failAll(plan, ObjectList.of(problem))
 
-	private fun failAll(plan: BatchPlan, problems: ObjectList<BuildProblem>) = BatchResult.of(plan.executionOrder().mapTo(ObjectArrayList()) { failed(it, problems) })
+	fun failAll(plan: BatchPlan, problems: ObjectList<BuildProblem>) = BatchResult.of(plan.executionOrder().mapTo(ObjectArrayList()) { failed(it, problems) })
 
 	private fun failed(structure: StructurePlan, problems: ObjectList<BuildProblem>) = StructureResult(structure.structureName, structure.mode, false, 0, 0, problems)
 

@@ -3229,6 +3229,7 @@
     "gtpm.multiblock.autobuild.break_event_denied": "˙%1$s ʇɐ buıpןınq ɔıʇɐɯoʇnɐ pǝıuǝp ʇuǝʌǝ ʞɐǝɹq-ʞɔoןq Ɐ",
     "gtpm.multiblock.autobuild.commit_material_failed": "˙%1$s ɹoɟ ןɐıɹǝʇɐɯ ʇıɯɯoɔ ʇou pןnoƆ",
     "gtpm.multiblock.autobuild.constraint_unsatisfied": "˙pǝıɟsıʇɐs ǝq ʇouuɐɔ sʇuıɐɹʇsuoɔ uɹǝʇʇɐd pǝʇɔǝןǝs ǝɥ⟘",
+    "gtpm.multiblock.autobuild.construction_busy": "˙ɹǝןןoɹʇuoɔ sıɥʇ ʇɐ ssǝɹboɹd uı ʎpɐǝɹןɐ sı uoıʇɔnɹʇsuoƆ",
     "gtpm.multiblock.autobuild.controller_changed": "˙uoıʇnɔǝxǝ ǝɹoɟǝq pǝbuɐɥɔ ɹǝןןoɹʇuoɔ ʞɔoןqıʇןnɯ punoq ǝɥ⟘",
     "gtpm.multiblock.autobuild.controller_protected": "˙pǝʌoɯǝɹ ǝq ʇouuɐɔ ɹǝןןoɹʇuoɔ ǝɥ⟘",
     "gtpm.multiblock.autobuild.controller_unloaded": "˙pǝpɐoן ʇou sı ɹǝןןoɹʇuoɔ ʞɔoןqıʇןnɯ punoq ǝɥ⟘",

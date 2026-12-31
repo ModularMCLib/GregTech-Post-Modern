@@ -3229,6 +3229,7 @@
     "gtpm.multiblock.autobuild.break_event_denied": "方塊破壞事件拒絕了對 %s 的自動搭建操作。",
     "gtpm.multiblock.autobuild.commit_material_failed": "無法提交位置 %s 的材料。",
     "gtpm.multiblock.autobuild.constraint_unsatisfied": "所選樣式約束無法全部滿足。",
+    "gtpm.multiblock.autobuild.construction_busy": "該主機正在施工。",
     "gtpm.multiblock.autobuild.controller_changed": "綁定的多方塊主機在執行前已發生變化。",
     "gtpm.multiblock.autobuild.controller_protected": "不能移除多方塊主機。",
     "gtpm.multiblock.autobuild.controller_unloaded": "綁定的多方塊主機未加載。",

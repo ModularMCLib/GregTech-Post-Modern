@@ -3229,6 +3229,7 @@
     "gtpm.multiblock.autobuild.break_event_denied": "方块破坏事件拒绝了对 %s 的自动搭建操作。",
     "gtpm.multiblock.autobuild.commit_material_failed": "无法提交位置 %s 的材料。",
     "gtpm.multiblock.autobuild.constraint_unsatisfied": "所选样式约束无法全部满足。",
+    "gtpm.multiblock.autobuild.construction_busy": "该主机正在施工。",
     "gtpm.multiblock.autobuild.controller_changed": "绑定的多方块主机在执行前已发生变化。",
     "gtpm.multiblock.autobuild.controller_protected": "不能移除多方块主机。",
     "gtpm.multiblock.autobuild.controller_unloaded": "绑定的多方块主机未加载。",
