@@ -15,11 +15,11 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.ink
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.primary
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.styleInput
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -307,54 +307,74 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 	}
 
 	companion object {
-		@field:Trans(source = "+ New rule", translations = [Translation(MinecraftLocale.ZH_CN, "+ 新建规则")])
+		@field:EnUS("+ New rule")
+		@field:ZhCN("+ 新建规则")
 		private const val NEW = "new"
 
-		@field:Trans(source = "Rule", translations = [Translation(MinecraftLocale.ZH_CN, "规则")])
+		@field:EnUS("Rule")
+		@field:ZhCN("规则")
 		private const val RULE = "rule"
 
-		@field:Trans(source = "Remove rule", translations = [Translation(MinecraftLocale.ZH_CN, "移除规则")])
+		@field:EnUS("Remove rule")
+		@field:ZhCN("移除规则")
 		private const val REMOVE = "remove"
 
-		@field:Trans(source = "Enter two integers between %s and %s, in ascending order.", translations = [Translation(MinecraftLocale.ZH_CN, "请输入 %s 到 %s 之间的整数，左值不能大于右值。")])
+		@field:EnUS("Enter two integers between %s and %s, in ascending order.")
+		@field:ZhCN("请输入 %s 到 %s 之间的整数，左值不能大于右值。")
 		private const val RANGE = "range"
 
-		@field:Trans(source = "Minimum", translations = [Translation(MinecraftLocale.ZH_CN, "最小值")])
+		@field:EnUS("Minimum")
+		@field:ZhCN("最小值")
 		private const val MIN = "min"
 
-		@field:Trans(source = "Maximum", translations = [Translation(MinecraftLocale.ZH_CN, "最大值")])
+		@field:EnUS("Maximum")
+		@field:ZhCN("最大值")
 		private const val MAX = "max"
 
-		@field:Trans(source = "Section · W × H × D", translations = [Translation(MinecraftLocale.ZH_CN, "区段 · 宽 × 高 × 深")])
+		@field:EnUS("Section · W × H × D")
+		@field:ZhCN("区段 · 宽 × 高 × 深")
 		private const val SECTION = "section"
 
-		@field:Trans(source = "Width · right to left", translations = [Translation(MinecraftLocale.ZH_CN, "宽度 · 从右向左")])
+		@field:EnUS("Width · right to left")
+		@field:ZhCN("宽度 · 从右向左")
 		private const val WIDTH = "width"
 
-		@field:Trans(source = "Height · bottom to top", translations = [Translation(MinecraftLocale.ZH_CN, "高度 · 自下向上")])
+		@field:EnUS("Height · bottom to top")
+		@field:ZhCN("高度 · 自下向上")
 		private const val HEIGHT = "height"
 
-		@field:Trans(source = "Depth · back to front", translations = [Translation(MinecraftLocale.ZH_CN, "深度 · 从后向前")])
+		@field:EnUS("Depth · back to front")
+		@field:ZhCN("深度 · 从后向前")
 		private const val DEPTH = "depth"
 
-		@field:Trans(source = "Use width, height, depth, [parameter], integers and + - * / ( ). Division rounds down.", translations = [Translation(MinecraftLocale.ZH_CN, "可用 width、height、depth、[参数名]、整数和 + - * / ( )，除法向下取整。")])
+		@field:EnUS("Use width, height, depth, [parameter], integers and + - * / ( ). Division rounds down.")
+		@field:ZhCN("可用 width、height、depth、[参数名]、整数和 + - * / ( )，除法向下取整。")
 		private const val EXPRESSION_TIP = "expression_tip"
 
 		private const val PAGE = 64
 		private const val VISIBLE_CHOICES = 5
 		private const val CHOICE_HEIGHT = MultiblockLayout.ROW - 2
 
-		@field:Variant("front", "Front", [Translation(MinecraftLocale.ZH_CN, "前")])
-		@field:Variant("back_dir", "Back", [Translation(MinecraftLocale.ZH_CN, "后")])
-		@field:Variant("up", "Up", [Translation(MinecraftLocale.ZH_CN, "上")])
-		@field:Variant("down", "Down", [Translation(MinecraftLocale.ZH_CN, "下")])
-		@field:Variant("left", "Left", [Translation(MinecraftLocale.ZH_CN, "左")])
-		@field:Variant("right", "Right", [Translation(MinecraftLocale.ZH_CN, "右")])
+		@field:VariantEnUS("front", "Front")
+		@field:VariantZhCN("front", "前")
+		@field:VariantEnUS("back_dir", "Back")
+		@field:VariantZhCN("back_dir", "后")
+		@field:VariantEnUS("up", "Up")
+		@field:VariantZhCN("up", "上")
+		@field:VariantEnUS("down", "Down")
+		@field:VariantZhCN("down", "下")
+		@field:VariantEnUS("left", "Left")
+		@field:VariantZhCN("left", "左")
+		@field:VariantEnUS("right", "Right")
+		@field:VariantZhCN("right", "右")
 		private val DIRECTIONS = ObjectList.of<PatternDirection>(*PatternDirection.values())
 
-		@field:Variant("name", "Rule ID", [Translation(MinecraftLocale.ZH_CN, "规则 ID")])
-		@field:Variant("invalid_name", "Use letters, numbers, dots, underscores or hyphens.", [Translation(MinecraftLocale.ZH_CN, "请用字母、数字、点、下划线或短横线填写 ID。")])
-		@field:Variant("duplicate", "Duplicate rule ID %s", [Translation(MinecraftLocale.ZH_CN, "规则 ID 重复，%s")])
+		@field:VariantEnUS("name", "Rule ID")
+		@field:VariantZhCN("name", "规则 ID")
+		@field:VariantEnUS("invalid_name", "Use letters, numbers, dots, underscores or hyphens.")
+		@field:VariantZhCN("invalid_name", "请用字母、数字、点、下划线或短横线填写 ID。")
+		@field:VariantEnUS("duplicate", "Duplicate rule ID %s")
+		@field:VariantZhCN("duplicate", "规则 ID 重复，%s")
 		private val IDENTIFIER: Pattern = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}")
 
 		fun identifier(input: GTTextFieldElement): String {
@@ -363,7 +383,8 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 			return id
 		}
 
-		@field:Trans(source = "Enter an integer between %s and %s.", translations = [Translation(MinecraftLocale.ZH_CN, "请输入 %s 到 %s 之间的整数。")])
+		@field:EnUS("Enter an integer between %s and %s.")
+		@field:ZhCN("请输入 %s 到 %s 之间的整数。")
 		private const val INTEGER = "integer"
 
 		fun integer(input: GTTextFieldElement, min: Int, max: Int): Int {

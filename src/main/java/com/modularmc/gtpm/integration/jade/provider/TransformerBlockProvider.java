@@ -4,10 +4,9 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.common.machine.electric.TransformerMachine;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -19,21 +18,15 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-@TransVariants(keyPrefix = "gtpm.top",
-               value = {
-                       @Variant(id = "transform_down",
-                                source = "§aStep Down§r %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a降压§r %s")),
-                       @Variant(id = "transform_input",
-                                source = "§6Input:§r %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6输入：§r%s")),
-                       @Variant(id = "transform_output",
-                                source = "§9Output:§r %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9输出：§r%s")),
-                       @Variant(id = "transform_up",
-                                source = "§cStep Up§r %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c升压§r %s")),
-               })
+@TransPrefix(valuePrefix = "gtpm.top")
+@VariantEnUS(id = "transform_down", value = "§aStep Down§r %s")
+@VariantZhCN(id = "transform_down", value = "§a降压§r %s")
+@VariantEnUS(id = "transform_input", value = "§6Input:§r %s")
+@VariantZhCN(id = "transform_input", value = "§6输入：§r%s")
+@VariantEnUS(id = "transform_output", value = "§9Output:§r %s")
+@VariantZhCN(id = "transform_output", value = "§9输出：§r%s")
+@VariantEnUS(id = "transform_up", value = "§cStep Up§r %s")
+@VariantZhCN(id = "transform_up", value = "§c升压§r %s")
 public class TransformerBlockProvider extends MachineInfoProvider<TransformerMachine, CompoundTag> {
 
     public TransformerBlockProvider() {

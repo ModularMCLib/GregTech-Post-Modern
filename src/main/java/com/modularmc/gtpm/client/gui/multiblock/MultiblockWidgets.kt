@@ -9,10 +9,9 @@ import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -121,13 +120,16 @@ object MultiblockWidgets {
 		return slot
 	}
 
-	@field:Trans(source = "%s: %s", translations = [Translation(MinecraftLocale.ZH_CN, "%s：%s")])
+	@field:EnUS("%s: %s")
+	@field:ZhCN("%s：%s")
 	private const val TOGGLE = "toggle"
 
-	@field:Trans(source = "ON", translations = [Translation(MinecraftLocale.ZH_CN, "开")])
+	@field:EnUS("ON")
+	@field:ZhCN("开")
 	private const val ON = "on"
 
-	@field:Trans(source = "OFF", translations = [Translation(MinecraftLocale.ZH_CN, "关")])
+	@field:EnUS("OFF")
+	@field:ZhCN("关")
 	private const val OFF = "off"
 
 	@JvmStatic
@@ -182,7 +184,8 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun text(key: String, vararg arguments: Any): Component = Component.translatable("gtpm.multiblock.configuration." + key, *arguments)
 
-	@field:Trans(source = "Main structure", translations = [Translation(MinecraftLocale.ZH_CN, "主体结构")])
+	@field:EnUS("Main structure")
+	@field:ZhCN("主体结构")
 	private const val MAIN = "main"
 
 	@JvmStatic

@@ -14,10 +14,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -29,15 +28,13 @@ public class CreativeComputationProviderMachine extends MetaMachine
                                                 implements IFancyUIMachine,
                                                 ComputationProducer {
 
-    @Variant(id = "limit",
-             source = "Output Limit (CWU/t)",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "算力上限（CWU/t）"))
+    @VariantEnUS(id = "limit", value = "Output Limit (CWU/t)")
+    @VariantZhCN(id = "limit", value = "算力上限（CWU/t）")
     @SaveField
     @SyncBoth
     private long maxCWUt;
-    @Variant(id = "average",
-             source = "Average Demand",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均算力需求"))
+    @VariantEnUS(id = "average", value = "Average Demand")
+    @VariantZhCN(id = "average", value = "平均算力需求")
     @SyncToClient
     private long lastRequestedCWUt;
     private long averageCWUt;

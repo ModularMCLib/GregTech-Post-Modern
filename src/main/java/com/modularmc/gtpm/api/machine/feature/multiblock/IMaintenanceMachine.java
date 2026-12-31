@@ -9,9 +9,9 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -20,9 +20,9 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 import java.util.ArrayList;
 
-@Trans(key = "gtpm.multiblock.universal.has_problems_header",
-       source = "Fix the following issues in a Maintenance Hatch:",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "在维护仓中修复以下问题："))
+@TransKey("gtpm.multiblock.universal.has_problems_header")
+@EnUS("Fix the following issues in a Maintenance Hatch:")
+@ZhCN("在维护仓中修复以下问题：")
 public interface IMaintenanceMachine extends IMultiPart {
 
     BooleanProperty MAINTENANCE_TAPED_PROPERTY = GTMachineModelProperties.IS_TAPED;

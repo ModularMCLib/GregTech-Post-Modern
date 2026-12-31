@@ -8,10 +8,9 @@ import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.integration.jade.recipe.ThreadProgress;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -32,18 +31,13 @@ import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.BoxStyle;
 import snownee.jade.api.ui.IElementHelper;
 
-@TransVariants(keyPrefix = "gtpm.jade",
-               value = {
-                       @Variant(id = "progress_computation",
-                                source = "%s / %s CWU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s / %s CWU")),
-                       @Variant(id = "progress_sec",
-                                source = "%s / %s s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s / %s s")),
-                       @Variant(id = "progress_tick",
-                                source = "%s / %s t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s / %s t")),
-               })
+@TransPrefix(valuePrefix = "gtpm.jade")
+@VariantEnUS(id = "progress_computation", value = "%s / %s CWU")
+@VariantZhCN(id = "progress_computation", value = "%s / %s CWU")
+@VariantEnUS(id = "progress_sec", value = "%s / %s s")
+@VariantZhCN(id = "progress_sec", value = "%s / %s s")
+@VariantEnUS(id = "progress_tick", value = "%s / %s t")
+@VariantZhCN(id = "progress_tick", value = "%s / %s t")
 public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogicMachine> {
 
     private static final String ACTIVE = "Active";

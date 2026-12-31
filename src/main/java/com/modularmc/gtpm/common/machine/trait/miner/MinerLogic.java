@@ -22,11 +22,12 @@ import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
@@ -56,15 +57,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.LinkedList;
 import java.util.List;
 
-@Trans(key = "gtpm.machine.miner.progress",
-       source = "Progress: %d/%d",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "进度：%d/%d"))
-@TransVariants(keyPrefix = "gtpm.recipe_logic",
-               value = {
-                       @Variant(id = "insufficient_out",
-                                source = "Insufficient Outputs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出堵塞")),
-               })
+@TransKey("gtpm.machine.miner.progress")
+@EnUS("Progress: %d/%d")
+@ZhCN("进度：%d/%d")
+@TransPrefix(valuePrefix = "gtpm.recipe_logic")
+@VariantEnUS(id = "insufficient_out", value = "Insufficient Outputs")
+@VariantZhCN(id = "insufficient_out", value = "输出堵塞")
 public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
 
     private static final short MAX_SPEED = Short.MAX_VALUE;

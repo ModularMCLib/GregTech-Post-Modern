@@ -10,11 +10,12 @@ import com.modularmc.gtpm.client.HudGuiOverlay;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.utils.input.SyncedKeyMappings;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.NonNullList;
@@ -40,28 +41,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@Trans(key = "metaarmor.nms.share.error",
-       source = "NanoMuscle™ Suite: §cNot enough power for charging!",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纳米肌体™套装：§c能量不足，无法供能！"))
-@TransVariants(keyPrefix = "metaarmor.energy_share",
-               value = {
-                       @Variant(id = "disable",
-                                source = "Energy Supply: Gadgets charging disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量供给：工具充能已禁用")),
-                       @Variant(id = "enable",
-                                source = "Energy Supply: Gadgets charging enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量供给：工具充能已启用")),
-                       @Variant(id = "error",
-                                source = "Energy Supply: §cNot enough power for gadgets charging!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "能量供给：§c能量不足，无法为工具充能！")),
-                       @Variant(id = "tooltip",
-                                source = "Supply mode: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "供能模式：%s")),
-                       @Variant(id = "tooltip.guide",
-                                source = "To change mode shift-right click when holding item",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "手持物品并潜行右击以更换模式")),
-               })
+@TransKey("metaarmor.nms.share.error")
+@EnUS("NanoMuscle™ Suite: §cNot enough power for charging!")
+@ZhCN("纳米肌体™套装：§c能量不足，无法供能！")
+@TransPrefix(valuePrefix = "metaarmor.energy_share")
+@VariantEnUS(id = "disable", value = "Energy Supply: Gadgets charging disabled")
+@VariantZhCN(id = "disable", value = "能量供给：工具充能已禁用")
+@VariantEnUS(id = "enable", value = "Energy Supply: Gadgets charging enabled")
+@VariantZhCN(id = "enable", value = "能量供给：工具充能已启用")
+@VariantEnUS(id = "error", value = "Energy Supply: §cNot enough power for gadgets charging!")
+@VariantZhCN(id = "error", value = "能量供给：§c能量不足，无法为工具充能！")
+@VariantEnUS(id = "tooltip", value = "Supply mode: %s")
+@VariantZhCN(id = "tooltip", value = "供能模式：%s")
+@VariantEnUS(id = "tooltip.guide", value = "To change mode shift-right click when holding item")
+@VariantZhCN(id = "tooltip.guide", value = "手持物品并潜行右击以更换模式")
 public class AdvancedNanoMuscleSuite extends NanoMuscleSuite implements IJetpack {
 
     // A replacement for checking the current world time, to get around the gamerule that stops it

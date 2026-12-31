@@ -47,10 +47,9 @@ import com.modularmc.gtpm.common.team.machine.MonitorViews;
 import com.modularmc.gtpm.data.pattern.StructurePatternKey;
 import com.modularmc.gtpm.data.pattern.StructurePatternResolver;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
@@ -78,28 +77,19 @@ import java.util.stream.Stream;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "central_monitor.size",
-                                source = "Size: (%d+1+%d)x(%d+1+%d)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "尺寸：（%d+1+%d）x（%d+1+%d）")),
-                       @Variant(id = "gui.central_monitor.group_default_name",
-                                source = "Group #%d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "组#%d")),
-                       @Variant(id = "multiblock.central_monitor.low_power",
-                                source = "Low Power",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "供能不足")),
-                       @Variant(id = "multiblock.central_monitor.height",
-                                source = "Screen Height:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "屏幕高度：%d")),
-                       @Variant(id = "multiblock.central_monitor.width",
-                                source = "Screen Width: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "屏幕宽度：%d")),
-                       @Variant(id = "multiblock.central_monitor.height_modify",
-                                source = "Modify Height: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "调整高度：%d")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "central_monitor.size", value = "Size: (%d+1+%d)x(%d+1+%d)")
+@VariantZhCN(id = "central_monitor.size", value = "尺寸：（%d+1+%d）x（%d+1+%d）")
+@VariantEnUS(id = "gui.central_monitor.group_default_name", value = "Group #%d")
+@VariantZhCN(id = "gui.central_monitor.group_default_name", value = "组#%d")
+@VariantEnUS(id = "multiblock.central_monitor.low_power", value = "Low Power")
+@VariantZhCN(id = "multiblock.central_monitor.low_power", value = "供能不足")
+@VariantEnUS(id = "multiblock.central_monitor.height", value = "Screen Height:")
+@VariantZhCN(id = "multiblock.central_monitor.height", value = "屏幕高度：%d")
+@VariantEnUS(id = "multiblock.central_monitor.width", value = "Screen Width: %d")
+@VariantZhCN(id = "multiblock.central_monitor.width", value = "屏幕宽度：%d")
+@VariantEnUS(id = "multiblock.central_monitor.height_modify", value = "Modify Height: %d")
+@VariantZhCN(id = "multiblock.central_monitor.height_modify", value = "调整高度：%d")
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class CentralMonitorMachine extends WorkableElectricMultiblockMachine

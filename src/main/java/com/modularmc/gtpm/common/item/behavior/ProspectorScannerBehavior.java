@@ -15,10 +15,9 @@ import com.modularmc.gtpm.api.item.component.IItemUIFactory;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -40,15 +39,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-@TransVariants(keyPrefix = "metaitem.prospector.tooltip",
-               value = {
-                       @Variant(id = "modes",
-                                source = "Available Modes:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可用模式：")),
-                       @Variant(id = "radius",
-                                source = "Scans range in a %s Chunk Radius",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "扫描半径：%s")),
-               })
+@TransPrefix(valuePrefix = "metaitem.prospector.tooltip")
+@VariantEnUS(id = "modes", value = "Available Modes:")
+@VariantZhCN(id = "modes", value = "可用模式：")
+@VariantEnUS(id = "radius", value = "Scans range in a %s Chunk Radius")
+@VariantZhCN(id = "radius", value = "扫描半径：%s")
 public class ProspectorScannerBehavior implements IItemUIFactory, IInteractionItem, IAddInformation {
 
     private final int radius;

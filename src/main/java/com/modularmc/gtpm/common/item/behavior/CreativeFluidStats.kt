@@ -23,10 +23,9 @@ import com.modularmc.gtpm.api.sync_system.managed.SyncItem
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 import com.modularmc.gtpm.common.data.GTDataComponents
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.chat.Component
@@ -53,21 +52,28 @@ class CreativeFluidStats private constructor(stack: ItemStack, registries: Regis
 	IAddInformation,
 	IItemUIFactory,
 	SyncItem {
-	@field:Variant("tooltip.3", "Enabled Accurate output(%1\$d mB)", [Translation(MinecraftLocale.ZH_CN, "已启用精确输出(%1\$d mB)")])
-	@field:Variant("gui.button.1", "Enable Accurate output", [Translation(MinecraftLocale.ZH_CN, "启用精确输出")])
-	@field:Variant("gui.button.2", "Disable Accurate output", [Translation(MinecraftLocale.ZH_CN, "禁用精确输出")])
-	@field:Variant("gui.accurate", "Accurate Output", [Translation(MinecraftLocale.ZH_CN, "精确输出")])
+	@field:VariantEnUS("tooltip.3", "Enabled Accurate output(%1\$d mB)")
+	@field:VariantZhCN("tooltip.3", "已启用精确输出(%1\$d mB)")
+	@field:VariantEnUS("gui.button.1", "Enable Accurate output")
+	@field:VariantZhCN("gui.button.1", "启用精确输出")
+	@field:VariantEnUS("gui.button.2", "Disable Accurate output")
+	@field:VariantZhCN("gui.button.2", "禁用精确输出")
+	@field:VariantEnUS("gui.accurate", "Accurate Output")
+	@field:VariantZhCN("gui.accurate", "精确输出")
 	@SaveField
 	@SyncBoth
 	private var accurate = false
 
-	@field:Variant("gui.capacity", "Output Amount (mB)", [Translation(MinecraftLocale.ZH_CN, "精确输出量（mB）")])
+	@field:VariantEnUS("gui.capacity", "Output Amount (mB)")
+	@field:VariantZhCN("gui.capacity", "精确输出量（mB）")
 	@SaveField
 	@SyncBoth
 	private var capacity = FluidType.BUCKET_VOLUME
 
-	@field:Variant("tooltip.1", "§2Fluid Stored: §f%s", [Translation(MinecraftLocale.ZH_CN, "§2内部流体：§f%1\$s")])
-	@field:Variant("tooltip.2", "Right click to open GUI to set fluid.", [Translation(MinecraftLocale.ZH_CN, "右键打开设置窗口来指定流体。")])
+	@field:VariantEnUS("tooltip.1", "§2Fluid Stored: §f%s")
+	@field:VariantZhCN("tooltip.1", "§2内部流体：§f%1\$s")
+	@field:VariantEnUS("tooltip.2", "Right click to open GUI to set fluid.")
+	@field:VariantZhCN("tooltip.2", "右键打开设置窗口来指定流体。")
 	@SyncToClient
 	private var fluid: FluidStack = getStored(stack)
 

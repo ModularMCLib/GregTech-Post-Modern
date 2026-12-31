@@ -3,11 +3,12 @@ package com.modularmc.gtpm.api.recipe;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 
@@ -17,15 +18,12 @@ import org.jetbrains.annotations.Nullable;
  * @param isSuccess is action success
  * @param reason    if fail, fail reason
  */
-@Trans(key = "gtpm.recipe_logic.no_contents",
-       source = "Recipe has no Contents",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配方无内容"))
-@TransVariants(keyPrefix = "gtpm.recipe_logic",
-               value = {
-                       @Variant(id = "no_capabilities",
-                                source = "Machine has no Capabilities",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器无功能")),
-               })
+@TransKey("gtpm.recipe_logic.no_contents")
+@EnUS("Recipe has no Contents")
+@ZhCN("配方无内容")
+@TransPrefix(valuePrefix = "gtpm.recipe_logic")
+@VariantEnUS(id = "no_capabilities", value = "Machine has no Capabilities")
+@VariantZhCN(id = "no_capabilities", value = "机器无功能")
 public record ActionResult(boolean isSuccess, @Nullable Component reason, @Nullable RecipeCapability<?> capability,
                            @Nullable IO io) {
 

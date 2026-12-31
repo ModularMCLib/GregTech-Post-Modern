@@ -2,56 +2,39 @@ package com.modularmc.gtpm.api.capability;
 
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "machine.miner.startx",
-                                source = "sX: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "sX：%d")),
-                       @Variant(id = "machine.miner.starty",
-                                source = "sY: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "sY：%d")),
-                       @Variant(id = "machine.miner.startz",
-                                source = "sZ: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "sZ：%d")),
-                       @Variant(id = "machine.miner.minex",
-                                source = "mX: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "mX：%d")),
-                       @Variant(id = "machine.miner.miney",
-                                source = "mY: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "mY：%d")),
-                       @Variant(id = "machine.miner.minez",
-                                source = "mZ: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "mZ：%d")),
-                       @Variant(id = "machine.miner.radius",
-                                source = "Radius: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "半径：%d")),
-                       @Variant(id = "machine.miner.chunkradius",
-                                source = "Chunk Radius: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区块半径：%d")),
-                       @Variant(id = "multiblock.large_miner.done",
-                                source = "Done!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "完成！")),
-                       @Variant(id = "multiblock.large_miner.working",
-                                source = "Working...",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "工作中……")),
-                       @Variant(id = "multiblock.large_miner.invfull",
-                                source = "Inventory Full!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储空间已满！")),
-                       @Variant(id = "multiblock.large_miner.radius",
-                                source = "Radius: §a%d§r Blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "半径：§a%d§r格")),
-                       @Variant(id = "multiblock.large_miner.errorradius",
-                                source = "§cCannot change radius while working!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c工作中不能调整半径！")),
-                       @Variant(id = "multiblock.large_miner.needsfluid",
-                                source = "Needs Drilling Fluid",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要钻井液")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "machine.miner.startx", value = "sX: %d")
+@VariantZhCN(id = "machine.miner.startx", value = "sX：%d")
+@VariantEnUS(id = "machine.miner.starty", value = "sY: %d")
+@VariantZhCN(id = "machine.miner.starty", value = "sY：%d")
+@VariantEnUS(id = "machine.miner.startz", value = "sZ: %d")
+@VariantZhCN(id = "machine.miner.startz", value = "sZ：%d")
+@VariantEnUS(id = "machine.miner.minex", value = "mX: %d")
+@VariantZhCN(id = "machine.miner.minex", value = "mX：%d")
+@VariantEnUS(id = "machine.miner.miney", value = "mY: %d")
+@VariantZhCN(id = "machine.miner.miney", value = "mY：%d")
+@VariantEnUS(id = "machine.miner.minez", value = "mZ: %d")
+@VariantZhCN(id = "machine.miner.minez", value = "mZ：%d")
+@VariantEnUS(id = "machine.miner.radius", value = "Radius: %d")
+@VariantZhCN(id = "machine.miner.radius", value = "半径：%d")
+@VariantEnUS(id = "machine.miner.chunkradius", value = "Chunk Radius: %d")
+@VariantZhCN(id = "machine.miner.chunkradius", value = "区块半径：%d")
+@VariantEnUS(id = "multiblock.large_miner.done", value = "Done!")
+@VariantZhCN(id = "multiblock.large_miner.done", value = "完成！")
+@VariantEnUS(id = "multiblock.large_miner.working", value = "Working...")
+@VariantZhCN(id = "multiblock.large_miner.working", value = "工作中……")
+@VariantEnUS(id = "multiblock.large_miner.invfull", value = "Inventory Full!")
+@VariantZhCN(id = "multiblock.large_miner.invfull", value = "存储空间已满！")
+@VariantEnUS(id = "multiblock.large_miner.radius", value = "Radius: §a%d§r Blocks")
+@VariantZhCN(id = "multiblock.large_miner.radius", value = "半径：§a%d§r格")
+@VariantEnUS(id = "multiblock.large_miner.errorradius", value = "§cCannot change radius while working!")
+@VariantZhCN(id = "multiblock.large_miner.errorradius", value = "§c工作中不能调整半径！")
+@VariantEnUS(id = "multiblock.large_miner.needsfluid", value = "Needs Drilling Fluid")
+@VariantZhCN(id = "multiblock.large_miner.needsfluid", value = "需要钻井液")
 public interface IMiner extends IRecipeLogicMachine {
 
     boolean drainInput(boolean simulate);

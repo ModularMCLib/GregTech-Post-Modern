@@ -40,10 +40,12 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
@@ -71,16 +73,11 @@ import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 // Preserve the keys for the legacy machine hatch.
-@TransVariants(keyPrefix = "gtpm.machine.machine_hatch",
-               value = {
-                       @Variant(id = "locked",
-                                source = "Machine Interface Locked",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器接口已锁定")),
-                       @Variant(id = "processing_array",
-                                source = "When in the §eProcessing Array§7, only holds machines that work in the §eProcessing Array",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "当在§e处理阵列§7中时，仅可搭载适用于§e处理阵列§7的机器")),
-               })
+@VariantEnUS(id = "gtpm.machine.machine_hatch.locked", value = "Machine Interface Locked")
+@VariantZhCN(id = "gtpm.machine.machine_hatch.locked", value = "机器接口已锁定")
+@VariantEnUS(id = "gtpm.machine.machine_hatch.processing_array",
+             value = "When in the §eProcessing Array§7, only holds machines that work in the §eProcessing Array")
+@VariantZhCN(id = "gtpm.machine.machine_hatch.processing_array", value = "当在§e处理阵列§7中时，仅可搭载适用于§e处理阵列§7的机器")
 public class GTMachines {
 
     static {
@@ -150,8 +147,8 @@ public class GTMachines {
             "alloy_smelter", GTRecipeTypes.ALLOY_SMELTER_RECIPES);
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_ROCK_CRUSHER = registerSimpleSteamMachines(
             "rock_crusher", GTRecipeTypes.ROCK_BREAKER_RECIPES);
-    @Trans(source = "§7takes §f%ss §7per Block",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7每个方块需要§f%s§7秒。"))
+    @EnUS("§7takes §f%ss §7per Block")
+    @ZhCN("§7每个方块需要§f%s§7秒。")
     private static final String MINER_PER_BLOCK_KEY = "gtpm.machine.miner.per_block";
 
     public static final Pair<MachineDefinition, MachineDefinition> STEAM_MINER = registerSteamMachines(
@@ -176,10 +173,9 @@ public class GTMachines {
     //////////////////////////////////////
     // *** SimpleTieredMachine ***//
     //////////////////////////////////////
-    @Trans(key = "gtpm.machine.hull.tooltip",
-           source = "§7You just need §5I§dm§4a§cg§ei§an§ba§3t§7i§1o§5n§7 to use this",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§7你需要§5绝§d对§4天§c马§e行§a空§b的§3想§9象§1能§5力§7来使用它"))
+    @TransKey("gtpm.machine.hull.tooltip")
+    @EnUS("§7You just need §5I§dm§4a§cg§ei§an§ba§3t§7i§1o§5n§7 to use this")
+    @ZhCN("§7你需要§5绝§d对§4天§c马§e行§a空§b的§3想§9象§1能§5力§7来使用它")
     public static final MachineDefinition[] HULL = GTMachineUtils.registerTieredMachines("machine_hull",
             HullMachine::new,
             (tier, builder) -> builder
@@ -605,9 +601,9 @@ public class GTMachines {
 
     public static final MachineDefinition[] CHARGER_4 = registerCharger(4);
 
-    @Trans(key = "gtpm.machine.pump.tooltip",
-           source = "§7The best way to empty Oceans!",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7抽干大海的最佳手段！"))
+    @TransKey("gtpm.machine.pump.tooltip")
+    @EnUS("§7The best way to empty Oceans!")
+    @ZhCN("§7抽干大海的最佳手段！")
     public static final MachineDefinition[] PUMP = registerTieredMachines("pump", PumpMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.ALL)
@@ -624,19 +620,13 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV);
 
-    @TransVariants(keyPrefix = "gtpm.machine.fisher",
-                   value = {
-                           @Variant(id = "requirement",
-                                    source = "Requires a %sx%s centered square of water directly below.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "需要以机器正下方为中心的%sx%s正方形水源。")),
-                           @Variant(id = "speed",
-                                    source = "Catches something every %s ticks",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每%s刻抓到一些东西")),
-                           @Variant(id = "tooltip",
-                                    source = "Costs string to fish. Consumes one string each time.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次消耗一根线捕鱼")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.machine.fisher")
+    @VariantEnUS(id = "requirement", value = "Requires a %sx%s centered square of water directly below.")
+    @VariantZhCN(id = "requirement", value = "需要以机器正下方为中心的%sx%s正方形水源。")
+    @VariantEnUS(id = "speed", value = "Catches something every %s ticks")
+    @VariantZhCN(id = "speed", value = "每%s刻抓到一些东西")
+    @VariantEnUS(id = "tooltip", value = "Costs string to fish. Consumes one string each time.")
+    @VariantZhCN(id = "tooltip", value = "每次消耗一根线捕鱼")
     public static final MachineDefinition[] FISHER = registerTieredMachines("fisher", FisherMachine::new,
             (tier, builder) -> builder
                     .rotationState(RotationState.ALL)
@@ -652,17 +642,11 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV, IV, LuV);
 
-    @TransVariants(keyPrefix = "gtpm.machine.block_breaker",
-                   value = {
-                           @Variant(id = "speed_bonus",
-                                    source = "§eSpeed Bonus: §f%s%%",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§e速度奖励：§f%s%%")),
-                           @Variant(id = "tooltip",
-                                    source = "§7Mines block on front face and collects its drops",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7挖掘正面的方块并收集掉落物")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.machine.block_breaker")
+    @VariantEnUS(id = "speed_bonus", value = "§eSpeed Bonus: §f%s%%")
+    @VariantZhCN(id = "speed_bonus", value = "§e速度奖励：§f%s%%")
+    @VariantEnUS(id = "tooltip", value = "§7Mines block on front face and collects its drops")
+    @VariantZhCN(id = "tooltip", value = "§7挖掘正面的方块并收集掉落物")
     public static final MachineDefinition[] BLOCK_BREAKER = registerTieredMachines("block_breaker",
             BlockBreakerMachine::new,
             (tier, builder) -> builder
@@ -679,10 +663,9 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV);
 
-    @Trans(key = "gtpm.machine.miner.tooltip",
-           source = "§7Mines ores below the Miner! Starts as §f%sx%s §7area",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§7只挖掘机器下方的矿石！工作范围默认为§f%sx%s§7。"))
+    @TransKey("gtpm.machine.miner.tooltip")
+    @EnUS("§7Mines ores below the Miner! Starts as §f%sx%s §7area")
+    @ZhCN("§7只挖掘机器下方的矿石！工作范围默认为§f%sx%s§7。")
     public static final MachineDefinition[] MINER = registerTieredMachines("miner",
             MinerMachine::new,
             (tier, builder) -> builder
@@ -706,20 +689,13 @@ public class GTMachines {
                     .register(),
             LV, MV, HV);
 
-    @TransVariants(keyPrefix = "gtpm.machine.world_accelerator",
-                   value = {
-                           @Variant(id = "working_area",
-                                    source = "§bWorking Area:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b作用范围：")),
-                           @Variant(id = "working_area_random",
-                                    source = "  Random Tick Mode:§f %sx%s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "  随机刻模式：§f%sx%s")),
-                           @Variant(id = "working_area_tile",
-                                    source = "  Block Entity Mode:§f Adjacent Blocks",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "  方块实体模式：§f相邻方块")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.machine.world_accelerator")
+    @VariantEnUS(id = "working_area", value = "§bWorking Area:")
+    @VariantZhCN(id = "working_area", value = "§b作用范围：")
+    @VariantEnUS(id = "working_area_random", value = "  Random Tick Mode:§f %sx%s")
+    @VariantZhCN(id = "working_area_random", value = "  随机刻模式：§f%sx%s")
+    @VariantEnUS(id = "working_area_tile", value = "  Block Entity Mode:§f Adjacent Blocks")
+    @VariantZhCN(id = "working_area_tile", value = "  方块实体模式：§f相邻方块")
     public static final MachineDefinition[] WORLD_ACCELERATOR = registerTieredMachines("world_accelerator",
             WorldAcceleratorMachine::new,
             (tier, builder) -> builder
@@ -741,15 +717,11 @@ public class GTMachines {
                     .register(),
             LV, MV, HV, EV, IV, LuV, ZPM, UV);
 
-    @TransVariants(keyPrefix = "gtpm.machine.item_collector",
-                   value = {
-                           @Variant(id = "gui.collect_range",
-                                    source = "Collect within an area of %sx%s blocks",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "作用区域：%sx%s格")),
-                           @Variant(id = "tooltip",
-                                    source = "Collects Items around itself",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸取它周围的掉落物")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.machine.item_collector")
+    @VariantEnUS(id = "gui.collect_range", value = "Collect within an area of %sx%s blocks")
+    @VariantZhCN(id = "gui.collect_range", value = "作用区域：%sx%s格")
+    @VariantEnUS(id = "tooltip", value = "Collects Items around itself")
+    @VariantZhCN(id = "tooltip", value = "吸取它周围的掉落物")
     public static final MachineDefinition[] ITEM_COLLECTOR = registerTieredMachines("item_collector",
             ItemCollectorMachine::new,
             (tier, builder) -> builder
@@ -772,9 +744,9 @@ public class GTMachines {
     // ********* Storage *********//
     //////////////////////////////////////
 
-    @Trans(key = "gtpm.machine.buffer.tooltip",
-           source = "A Small Buffer to store Items and Fluids",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存储物品和流体的小小缓冲器"))
+    @TransKey("gtpm.machine.buffer.tooltip")
+    @EnUS("A Small Buffer to store Items and Fluids")
+    @ZhCN("存储物品和流体的小小缓冲器")
     public static final MachineDefinition[] BUFFER = registerTieredMachines("buffer",
             BufferMachine::new,
             (tier, builder) -> builder

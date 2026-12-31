@@ -11,10 +11,9 @@ import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.data.materials.*;
 import com.modularmc.gtpm.utils.memoization.MemoizedBlockSupplier;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
@@ -460,67 +459,47 @@ public class GTMaterials {
     public static Material Andradite;
     public static Material AnnealedCopper;
     public static Material Asbestos;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "ash_dust",
-                                    source = "Ashes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "灰烬")),
-                           @Variant(id = "small_ash_dust",
-                                    source = "Small Pile of Ashes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆灰烬")),
-                           @Variant(id = "tiny_ash_dust",
-                                    source = "Tiny Pile of Ashes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮灰烬")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "ash_dust", value = "Ashes")
+    @VariantZhCN(id = "ash_dust", value = "灰烬")
+    @VariantEnUS(id = "small_ash_dust", value = "Small Pile of Ashes")
+    @VariantZhCN(id = "small_ash_dust", value = "小堆灰烬")
+    @VariantEnUS(id = "tiny_ash_dust", value = "Tiny Pile of Ashes")
+    @VariantZhCN(id = "tiny_ash_dust", value = "小撮灰烬")
     public static Material Ash;
     public static Material Hematite;
     public static Material BatteryAlloy;
     public static Material BlueTopaz;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "bone_dust",
-                                    source = "Bone Meal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "骨粉")),
-                           @Variant(id = "small_bone_dust",
-                                    source = "Small Pile of Bone Meal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆骨粉")),
-                           @Variant(id = "tiny_bone_dust",
-                                    source = "Tiny Pile of Bone Meal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮骨粉")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "bone_dust", value = "Bone Meal")
+    @VariantZhCN(id = "bone_dust", value = "骨粉")
+    @VariantEnUS(id = "small_bone_dust", value = "Small Pile of Bone Meal")
+    @VariantZhCN(id = "small_bone_dust", value = "小堆骨粉")
+    @VariantEnUS(id = "tiny_bone_dust", value = "Tiny Pile of Bone Meal")
+    @VariantZhCN(id = "tiny_bone_dust", value = "小撮骨粉")
     public static Material Bone;
     public static Material Brass;
     public static Material Bronze;
     public static Material Goethite;
     public static Material Calcite;
     public static Material Cassiterite;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "cassiterite_sand_dust",
-                                    source = "Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锡石矿砂")),
-                           @Variant(id = "crushed_cassiterite_sand_ore",
-                                    source = "Ground Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粉碎锡石矿砂")),
-                           @Variant(id = "impure_cassiterite_sand_dust",
-                                    source = "Impure Pile of Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂锡石矿砂")),
-                           @Variant(id = "pure_cassiterite_sand_dust",
-                                    source = "Purified Pile of Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净锡石矿砂")),
-                           @Variant(id = "purified_cassiterite_sand_ore",
-                                    source = "Purified Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净锡石矿砂")),
-                           @Variant(id = "refined_cassiterite_sand_ore",
-                                    source = "Refined Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精炼锡石矿砂")),
-                           @Variant(id = "small_cassiterite_sand_dust",
-                                    source = "Small Pile of Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆锡石矿砂")),
-                           @Variant(id = "tiny_cassiterite_sand_dust",
-                                    source = "Tiny Pile of Cassiterite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮锡石矿砂")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "cassiterite_sand_dust", value = "Cassiterite Sand")
+    @VariantZhCN(id = "cassiterite_sand_dust", value = "锡石矿砂")
+    @VariantEnUS(id = "crushed_cassiterite_sand_ore", value = "Ground Cassiterite Sand")
+    @VariantZhCN(id = "crushed_cassiterite_sand_ore", value = "粉碎锡石矿砂")
+    @VariantEnUS(id = "impure_cassiterite_sand_dust", value = "Impure Pile of Cassiterite Sand")
+    @VariantZhCN(id = "impure_cassiterite_sand_dust", value = "含杂锡石矿砂")
+    @VariantEnUS(id = "pure_cassiterite_sand_dust", value = "Purified Pile of Cassiterite Sand")
+    @VariantZhCN(id = "pure_cassiterite_sand_dust", value = "纯净锡石矿砂")
+    @VariantEnUS(id = "purified_cassiterite_sand_ore", value = "Purified Cassiterite Sand")
+    @VariantZhCN(id = "purified_cassiterite_sand_ore", value = "纯净锡石矿砂")
+    @VariantEnUS(id = "refined_cassiterite_sand_ore", value = "Refined Cassiterite Sand")
+    @VariantZhCN(id = "refined_cassiterite_sand_ore", value = "精炼锡石矿砂")
+    @VariantEnUS(id = "small_cassiterite_sand_dust", value = "Small Pile of Cassiterite Sand")
+    @VariantZhCN(id = "small_cassiterite_sand_dust", value = "小堆锡石矿砂")
+    @VariantEnUS(id = "tiny_cassiterite_sand_dust", value = "Tiny Pile of Cassiterite Sand")
+    @VariantZhCN(id = "tiny_cassiterite_sand_dust", value = "小撮锡石矿砂")
     public static Material CassiteriteSand;
     public static Material Chalcopyrite;
     public static Material Charcoal;
@@ -531,18 +510,13 @@ public class GTMaterials {
     public static Material Cobaltite;
     public static Material Cooperite;
     public static Material Cupronickel;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "dark_ash_dust",
-                                    source = "Dark Ashes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "黑色灰烬")),
-                           @Variant(id = "small_dark_ash_dust",
-                                    source = "Small Pile of Dark Ashes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆黑色灰烬")),
-                           @Variant(id = "tiny_dark_ash_dust",
-                                    source = "Tiny Pile of Dark Ashes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮黑色灰烬")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "dark_ash_dust", value = "Dark Ashes")
+    @VariantZhCN(id = "dark_ash_dust", value = "黑色灰烬")
+    @VariantEnUS(id = "small_dark_ash_dust", value = "Small Pile of Dark Ashes")
+    @VariantZhCN(id = "small_dark_ash_dust", value = "小堆黑色灰烬")
+    @VariantEnUS(id = "tiny_dark_ash_dust", value = "Tiny Pile of Dark Ashes")
+    @VariantZhCN(id = "tiny_dark_ash_dust", value = "小撮黑色灰烬")
     public static Material DarkAsh;
     public static Material Diamond;
     public static Material Electrum;
@@ -551,18 +525,13 @@ public class GTMaterials {
     public static Material Garnierite;
     public static Material GreenSapphire;
     public static Material Grossular;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "ice_dust",
-                                    source = "Crushed Ice",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "碎冰")),
-                           @Variant(id = "small_ice_dust",
-                                    source = "Small Pile of Crushed Ice",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆碎冰")),
-                           @Variant(id = "tiny_ice_dust",
-                                    source = "Tiny Pile of Crushed Ice",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮碎冰")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "ice_dust", value = "Crushed Ice")
+    @VariantZhCN(id = "ice_dust", value = "碎冰")
+    @VariantEnUS(id = "small_ice_dust", value = "Small Pile of Crushed Ice")
+    @VariantZhCN(id = "small_ice_dust", value = "小堆碎冰")
+    @VariantEnUS(id = "tiny_ice_dust", value = "Tiny Pile of Crushed Ice")
+    @VariantZhCN(id = "tiny_ice_dust", value = "小撮碎冰")
     public static Material Ice;
     public static Material Ilmenite;
     public static Material Rutile;
@@ -588,47 +557,33 @@ public class GTMaterials {
     public static Material Pyrite;
     public static Material Pyrolusite;
     public static Material Pyrope;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "impure_rock_salt_dust",
-                                    source = "Impure Pile of Rock Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂岩盐")),
-                           @Variant(id = "pure_rock_salt_dust",
-                                    source = "Purified Pile of Rock Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净岩盐")),
-                           @Variant(id = "rock_salt_dust",
-                                    source = "Rock Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "岩盐")),
-                           @Variant(id = "small_rock_salt_dust",
-                                    source = "Small Pile of Rock Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆岩盐")),
-                           @Variant(id = "tiny_rock_salt_dust",
-                                    source = "Tiny Pile of Rock Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮岩盐")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "impure_rock_salt_dust", value = "Impure Pile of Rock Salt")
+    @VariantZhCN(id = "impure_rock_salt_dust", value = "含杂岩盐")
+    @VariantEnUS(id = "pure_rock_salt_dust", value = "Purified Pile of Rock Salt")
+    @VariantZhCN(id = "pure_rock_salt_dust", value = "纯净岩盐")
+    @VariantEnUS(id = "rock_salt_dust", value = "Rock Salt")
+    @VariantZhCN(id = "rock_salt_dust", value = "岩盐")
+    @VariantEnUS(id = "small_rock_salt_dust", value = "Small Pile of Rock Salt")
+    @VariantZhCN(id = "small_rock_salt_dust", value = "小堆岩盐")
+    @VariantEnUS(id = "tiny_rock_salt_dust", value = "Tiny Pile of Rock Salt")
+    @VariantZhCN(id = "tiny_rock_salt_dust", value = "小撮岩盐")
     public static Material RockSalt;
     public static Material RTMAlloy;
     public static Material Ruridit;
     public static Material Rubber;
     public static Material Ruby;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "impure_salt_dust",
-                                    source = "Impure Pile of Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂盐")),
-                           @Variant(id = "pure_salt_dust",
-                                    source = "Purified Pile of Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净盐")),
-                           @Variant(id = "salt_dust",
-                                    source = "Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "盐")),
-                           @Variant(id = "small_salt_dust",
-                                    source = "Small Pile of Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆盐")),
-                           @Variant(id = "tiny_salt_dust",
-                                    source = "Tiny Pile of Salt",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮盐")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "impure_salt_dust", value = "Impure Pile of Salt")
+    @VariantZhCN(id = "impure_salt_dust", value = "含杂盐")
+    @VariantEnUS(id = "pure_salt_dust", value = "Purified Pile of Salt")
+    @VariantZhCN(id = "pure_salt_dust", value = "纯净盐")
+    @VariantEnUS(id = "salt_dust", value = "Salt")
+    @VariantZhCN(id = "salt_dust", value = "盐")
+    @VariantEnUS(id = "small_salt_dust", value = "Small Pile of Salt")
+    @VariantZhCN(id = "small_salt_dust", value = "小堆盐")
+    @VariantEnUS(id = "tiny_salt_dust", value = "Tiny Pile of Salt")
+    @VariantZhCN(id = "tiny_salt_dust", value = "小撮盐")
     public static Material Salt;
     public static Material Saltpeter;
     public static Material Sapphire;
@@ -682,18 +637,13 @@ public class GTMaterials {
     public static Material SodiumBisulfate;
     public static Material FerriteMixture;
     public static Material Magnesia;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "platinum_group_sludge_dust",
-                                    source = "Platinum Group Sludge",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "铂系矿泥")),
-                           @Variant(id = "small_platinum_group_sludge_dust",
-                                    source = "Small Clump of Platinum Group Sludge",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆铂系矿泥")),
-                           @Variant(id = "tiny_platinum_group_sludge_dust",
-                                    source = "Tiny Clump of Platinum Group Sludge",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮铂系矿泥")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "platinum_group_sludge_dust", value = "Platinum Group Sludge")
+    @VariantZhCN(id = "platinum_group_sludge_dust", value = "铂系矿泥")
+    @VariantEnUS(id = "small_platinum_group_sludge_dust", value = "Small Clump of Platinum Group Sludge")
+    @VariantZhCN(id = "small_platinum_group_sludge_dust", value = "小堆铂系矿泥")
+    @VariantEnUS(id = "tiny_platinum_group_sludge_dust", value = "Tiny Clump of Platinum Group Sludge")
+    @VariantZhCN(id = "tiny_platinum_group_sludge_dust", value = "小撮铂系矿泥")
     public static Material PlatinumGroupSludge;
     public static Material Realgar;
     public static Material SodiumBicarbonate;
@@ -713,50 +663,35 @@ public class GTMaterials {
     public static Material Pentlandite;
     public static Material Spodumene;
     public static Material Lepidolite;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "glauconite_sand_dust",
-                                    source = "Glauconite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "海绿石砂")),
-                           @Variant(id = "small_glauconite_sand_dust",
-                                    source = "Small Pile of Glauconite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆海绿石砂")),
-                           @Variant(id = "tiny_glauconite_sand_dust",
-                                    source = "Tiny Pile of Glauconite Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮海绿石砂")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "glauconite_sand_dust", value = "Glauconite Sand")
+    @VariantZhCN(id = "glauconite_sand_dust", value = "海绿石砂")
+    @VariantEnUS(id = "small_glauconite_sand_dust", value = "Small Pile of Glauconite Sand")
+    @VariantZhCN(id = "small_glauconite_sand_dust", value = "小堆海绿石砂")
+    @VariantEnUS(id = "tiny_glauconite_sand_dust", value = "Tiny Pile of Glauconite Sand")
+    @VariantZhCN(id = "tiny_glauconite_sand_dust", value = "小撮海绿石砂")
     public static Material GlauconiteSand;
     public static Material Malachite;
     public static Material Mica;
     public static Material Barite;
     public static Material Alunite;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "crushed_talc_ore_ore",
-                                    source = "Ground Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精研滑石")),
-                           @Variant(id = "impure_talc_dust",
-                                    source = "Impure Pile of Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂滑石")),
-                           @Variant(id = "pure_talc_dust",
-                                    source = "Purified Pile of Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净滑石")),
-                           @Variant(id = "purified_talc_ore",
-                                    source = "Purified Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净滑石")),
-                           @Variant(id = "refined_talc_ore",
-                                    source = "Refined Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精炼滑石")),
-                           @Variant(id = "small_talc_dust",
-                                    source = "Small Pile of Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆滑石")),
-                           @Variant(id = "talc_dust",
-                                    source = "Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "滑石")),
-                           @Variant(id = "tiny_talc_dust",
-                                    source = "Tiny Pile of Talc",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮滑石")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "crushed_talc_ore_ore", value = "Ground Talc")
+    @VariantZhCN(id = "crushed_talc_ore_ore", value = "精研滑石")
+    @VariantEnUS(id = "impure_talc_dust", value = "Impure Pile of Talc")
+    @VariantZhCN(id = "impure_talc_dust", value = "含杂滑石")
+    @VariantEnUS(id = "pure_talc_dust", value = "Purified Pile of Talc")
+    @VariantZhCN(id = "pure_talc_dust", value = "纯净滑石")
+    @VariantEnUS(id = "purified_talc_ore", value = "Purified Talc")
+    @VariantZhCN(id = "purified_talc_ore", value = "纯净滑石")
+    @VariantEnUS(id = "refined_talc_ore", value = "Refined Talc")
+    @VariantZhCN(id = "refined_talc_ore", value = "精炼滑石")
+    @VariantEnUS(id = "small_talc_dust", value = "Small Pile of Talc")
+    @VariantZhCN(id = "small_talc_dust", value = "小堆滑石")
+    @VariantEnUS(id = "talc_dust", value = "Talc")
+    @VariantZhCN(id = "talc_dust", value = "滑石")
+    @VariantEnUS(id = "tiny_talc_dust", value = "Tiny Pile of Talc")
+    @VariantZhCN(id = "tiny_talc_dust", value = "小撮滑石")
     public static Material Talc;
     public static Material Soapstone;
     public static Material Kyanite;
@@ -799,31 +734,21 @@ public class GTMaterials {
     public static Material UraniumRhodiumDinaquadide;
     public static Material EnrichedNaquadahTriniumEuropiumDuranide;
     public static Material RutheniumTriniumAmericiumNeutronate;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "platinum_raw_dust",
-                                    source = "Raw Platinum Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粗铂粉")),
-                           @Variant(id = "small_platinum_raw_dust",
-                                    source = "Small Pile of Raw Platinum Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆粗铂粉")),
-                           @Variant(id = "tiny_platinum_raw_dust",
-                                    source = "Tiny Pile of Raw Platinum Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮粗铂粉")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "platinum_raw_dust", value = "Raw Platinum Powder")
+    @VariantZhCN(id = "platinum_raw_dust", value = "粗铂粉")
+    @VariantEnUS(id = "small_platinum_raw_dust", value = "Small Pile of Raw Platinum Powder")
+    @VariantZhCN(id = "small_platinum_raw_dust", value = "小堆粗铂粉")
+    @VariantEnUS(id = "tiny_platinum_raw_dust", value = "Tiny Pile of Raw Platinum Powder")
+    @VariantZhCN(id = "tiny_platinum_raw_dust", value = "小撮粗铂粉")
     public static Material PlatinumRaw;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "inert_metal_mixture_dust",
-                                    source = "Inert Metal Mixture",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "惰性金属混合物")),
-                           @Variant(id = "small_inert_metal_mixture_dust",
-                                    source = "Small Pile of Inert Metal Mixture",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆惰性金属混合物")),
-                           @Variant(id = "tiny_inert_metal_mixture_dust",
-                                    source = "Tiny Pile of Inert Metal Mixture",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮惰性金属混合物")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "inert_metal_mixture_dust", value = "Inert Metal Mixture")
+    @VariantZhCN(id = "inert_metal_mixture_dust", value = "惰性金属混合物")
+    @VariantEnUS(id = "small_inert_metal_mixture_dust", value = "Small Pile of Inert Metal Mixture")
+    @VariantZhCN(id = "small_inert_metal_mixture_dust", value = "小堆惰性金属混合物")
+    @VariantEnUS(id = "tiny_inert_metal_mixture_dust", value = "Tiny Pile of Inert Metal Mixture")
+    @VariantZhCN(id = "tiny_inert_metal_mixture_dust", value = "小撮惰性金属混合物")
     public static Material InertMetalMixture;
     public static Material RhodiumSulfate;
     public static Material RutheniumTetroxide;
@@ -879,24 +804,17 @@ public class GTMaterials {
     public static Material Epoxy;
     public static Material Polycaprolactam;
     public static Material Polytetrafluoroethylene;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "chipped_sugar_gem",
-                                    source = "Small Sugar Cubes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小块方糖")),
-                           @Variant(id = "flawed_sugar_gem",
-                                    source = "Tiny Sugar Cube",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小颗方糖")),
-                           @Variant(id = "small_sugar_dust",
-                                    source = "Small Pile of Sugar",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆糖")),
-                           @Variant(id = "sugar_gem",
-                                    source = "Sugar Cube",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方糖")),
-                           @Variant(id = "tiny_sugar_dust",
-                                    source = "Tiny Pile of Sugar",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮糖")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "chipped_sugar_gem", value = "Small Sugar Cubes")
+    @VariantZhCN(id = "chipped_sugar_gem", value = "小块方糖")
+    @VariantEnUS(id = "flawed_sugar_gem", value = "Tiny Sugar Cube")
+    @VariantZhCN(id = "flawed_sugar_gem", value = "小颗方糖")
+    @VariantEnUS(id = "small_sugar_dust", value = "Small Pile of Sugar")
+    @VariantZhCN(id = "small_sugar_dust", value = "小堆糖")
+    @VariantEnUS(id = "sugar_gem", value = "Sugar Cube")
+    @VariantZhCN(id = "sugar_gem", value = "方糖")
+    @VariantEnUS(id = "tiny_sugar_dust", value = "Tiny Pile of Sugar")
+    @VariantZhCN(id = "tiny_sugar_dust", value = "小撮糖")
     public static Material Sugar;
     public static Material Methane;
     public static Material Epichlorohydrin;
@@ -951,44 +869,29 @@ public class GTMaterials {
     public static Material NitrosylChloride;
     public static Material CyclohexanoneOxime;
     public static Material Caprolactam;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "platinum_sludge_residue_dust",
-                                    source = "Platinum Sludge Residue",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "铂泥渣")),
-                           @Variant(id = "small_platinum_sludge_residue_dust",
-                                    source = "Small Pile of Platinum Sludge Residue",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆铂泥渣")),
-                           @Variant(id = "tiny_platinum_sludge_residue_dust",
-                                    source = "Tiny Pile of Platinum Sludge Residue",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮铂泥渣")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "platinum_sludge_residue_dust", value = "Platinum Sludge Residue")
+    @VariantZhCN(id = "platinum_sludge_residue_dust", value = "铂泥渣")
+    @VariantEnUS(id = "small_platinum_sludge_residue_dust", value = "Small Pile of Platinum Sludge Residue")
+    @VariantZhCN(id = "small_platinum_sludge_residue_dust", value = "小堆铂泥渣")
+    @VariantEnUS(id = "tiny_platinum_sludge_residue_dust", value = "Tiny Pile of Platinum Sludge Residue")
+    @VariantZhCN(id = "tiny_platinum_sludge_residue_dust", value = "小撮铂泥渣")
     public static Material PlatinumSludgeResidue;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "palladium_raw_dust",
-                                    source = "Raw Palladium Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "粗钯粉")),
-                           @Variant(id = "small_palladium_raw_dust",
-                                    source = "Small Pile of Raw Palladium Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆粗钯粉")),
-                           @Variant(id = "tiny_palladium_raw_dust",
-                                    source = "Tiny Pile of Raw Palladium Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮粗钯粉")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "palladium_raw_dust", value = "Raw Palladium Powder")
+    @VariantZhCN(id = "palladium_raw_dust", value = "粗钯粉")
+    @VariantEnUS(id = "small_palladium_raw_dust", value = "Small Pile of Raw Palladium Powder")
+    @VariantZhCN(id = "small_palladium_raw_dust", value = "小堆粗钯粉")
+    @VariantEnUS(id = "tiny_palladium_raw_dust", value = "Tiny Pile of Raw Palladium Powder")
+    @VariantZhCN(id = "tiny_palladium_raw_dust", value = "小撮粗钯粉")
     public static Material PalladiumRaw;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "rarest_metal_mixture_dust",
-                                    source = "Rarest Metal Mixture",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "稀有金属混合物")),
-                           @Variant(id = "small_rarest_metal_mixture_dust",
-                                    source = "Small Pile of Rarest Metal Mixture",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆稀有金属混合物")),
-                           @Variant(id = "tiny_rarest_metal_mixture_dust",
-                                    source = "Tiny Pile of Rarest Metal Mixture",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮稀有金属混合物")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "rarest_metal_mixture_dust", value = "Rarest Metal Mixture")
+    @VariantZhCN(id = "rarest_metal_mixture_dust", value = "稀有金属混合物")
+    @VariantEnUS(id = "small_rarest_metal_mixture_dust", value = "Small Pile of Rarest Metal Mixture")
+    @VariantZhCN(id = "small_rarest_metal_mixture_dust", value = "小堆稀有金属混合物")
+    @VariantEnUS(id = "tiny_rarest_metal_mixture_dust", value = "Tiny Pile of Rarest Metal Mixture")
+    @VariantZhCN(id = "tiny_rarest_metal_mixture_dust", value = "小撮稀有金属混合物")
     public static Material RarestMetalMixture;
     public static Material AmmoniumChloride;
     public static Material AcidicOsmiumSolution;
@@ -1081,29 +984,20 @@ public class GTMaterials {
     public static Material HighOctaneGasoline;
     public static Material CoalGas;
     public static Material CoalTar;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "small_gunpowder_dust",
-                                    source = "Small Pile of Gunpowder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆火药")),
-                           @Variant(id = "tiny_gunpowder_dust",
-                                    source = "Tiny Pile of Gunpowder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮火药")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "small_gunpowder_dust", value = "Small Pile of Gunpowder")
+    @VariantZhCN(id = "small_gunpowder_dust", value = "小堆火药")
+    @VariantEnUS(id = "tiny_gunpowder_dust", value = "Tiny Pile of Gunpowder")
+    @VariantZhCN(id = "tiny_gunpowder_dust", value = "小撮火药")
     public static Material Gunpowder;
     public static Material Oilsands;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "rare_earth_dust",
-                                    source = "Rare Earth",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "稀土")),
-                           @Variant(id = "small_rare_earth_dust",
-                                    source = "Small Pile of Rare Earth",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆稀土")),
-                           @Variant(id = "tiny_rare_earth_dust",
-                                    source = "Tiny Pile of Rare Earth",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮稀土")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "rare_earth_dust", value = "Rare Earth")
+    @VariantZhCN(id = "rare_earth_dust", value = "稀土")
+    @VariantEnUS(id = "small_rare_earth_dust", value = "Small Pile of Rare Earth")
+    @VariantZhCN(id = "small_rare_earth_dust", value = "小堆稀土")
+    @VariantEnUS(id = "tiny_rare_earth_dust", value = "Tiny Pile of Rare Earth")
+    @VariantZhCN(id = "tiny_rare_earth_dust", value = "小撮稀土")
     public static Material RareEarth;
     public static Material Stone;
     public static Material Lava;
@@ -1118,91 +1012,59 @@ public class GTMaterials {
     public static Material Andesite;
     public static Material Milk;
     public static Material Cocoa;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "small_wheat_dust",
-                                    source = "Small Pile of Flour",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆面粉")),
-                           @Variant(id = "tiny_wheat_dust",
-                                    source = "Tiny Pile of Flour",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮面粉")),
-                           @Variant(id = "wheat_dust",
-                                    source = "Flour",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "面粉")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "small_wheat_dust", value = "Small Pile of Flour")
+    @VariantZhCN(id = "small_wheat_dust", value = "小堆面粉")
+    @VariantEnUS(id = "tiny_wheat_dust", value = "Tiny Pile of Flour")
+    @VariantZhCN(id = "tiny_wheat_dust", value = "小撮面粉")
+    @VariantEnUS(id = "wheat_dust", value = "Flour")
+    @VariantZhCN(id = "wheat_dust", value = "面粉")
     public static Material Wheat;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "meat_dust",
-                                    source = "Mince Meat",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "肉末")),
-                           @Variant(id = "small_meat_dust",
-                                    source = "Small Pile of Mince Meat",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆肉末")),
-                           @Variant(id = "tiny_meat_dust",
-                                    source = "Tiny Pile of Mince Meat",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮肉末")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "meat_dust", value = "Mince Meat")
+    @VariantZhCN(id = "meat_dust", value = "肉末")
+    @VariantEnUS(id = "small_meat_dust", value = "Small Pile of Mince Meat")
+    @VariantZhCN(id = "small_meat_dust", value = "小堆肉末")
+    @VariantEnUS(id = "tiny_meat_dust", value = "Tiny Pile of Mince Meat")
+    @VariantZhCN(id = "tiny_meat_dust", value = "小撮肉末")
     public static Material Meat;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "long_wood_rod",
-                                    source = "Long Wood Stick",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "长木棍")),
-                           @Variant(id = "small_wood_dust",
-                                    source = "Small Pile of Wood Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆木浆")),
-                           @Variant(id = "tiny_wood_dust",
-                                    source = "Tiny Pile of Wood Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮木浆")),
-                           @Variant(id = "wood_bolt",
-                                    source = "Short Wood Stick",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "短木棍")),
-                           @Variant(id = "wood_dust",
-                                    source = "Wood Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "木浆")),
-                           @Variant(id = "wood_plate",
-                                    source = "Wood Plank",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "木板")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "long_wood_rod", value = "Long Wood Stick")
+    @VariantZhCN(id = "long_wood_rod", value = "长木棍")
+    @VariantEnUS(id = "small_wood_dust", value = "Small Pile of Wood Pulp")
+    @VariantZhCN(id = "small_wood_dust", value = "小堆木浆")
+    @VariantEnUS(id = "tiny_wood_dust", value = "Tiny Pile of Wood Pulp")
+    @VariantZhCN(id = "tiny_wood_dust", value = "小撮木浆")
+    @VariantEnUS(id = "wood_bolt", value = "Short Wood Stick")
+    @VariantZhCN(id = "wood_bolt", value = "短木棍")
+    @VariantEnUS(id = "wood_dust", value = "Wood Pulp")
+    @VariantZhCN(id = "wood_dust", value = "木浆")
+    @VariantEnUS(id = "wood_plate", value = "Wood Plank")
+    @VariantZhCN(id = "wood_plate", value = "木板")
     public static Material Wood;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "long_treated_wood_rod",
-                                    source = "Long Treated Wood Stick",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "长防腐木棍")),
-                           @Variant(id = "small_treated_wood_dust",
-                                    source = "Small Pile of Treated Wood Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆防腐木浆")),
-                           @Variant(id = "tiny_treated_wood_dust",
-                                    source = "Tiny Pile of Treated Wood Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮防腐木浆")),
-                           @Variant(id = "treated_wood_bolt",
-                                    source = "Short Treated Wood Stick",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "短防腐木棍")),
-                           @Variant(id = "treated_wood_dust",
-                                    source = "Treated Wood Pulp",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防腐木浆")),
-                           @Variant(id = "treated_wood_plate",
-                                    source = "Treated Wood Plank",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防腐木板")),
-                           @Variant(id = "treated_wood_rod",
-                                    source = "Treated Wood Stick",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防腐木棍")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "long_treated_wood_rod", value = "Long Treated Wood Stick")
+    @VariantZhCN(id = "long_treated_wood_rod", value = "长防腐木棍")
+    @VariantEnUS(id = "small_treated_wood_dust", value = "Small Pile of Treated Wood Pulp")
+    @VariantZhCN(id = "small_treated_wood_dust", value = "小堆防腐木浆")
+    @VariantEnUS(id = "tiny_treated_wood_dust", value = "Tiny Pile of Treated Wood Pulp")
+    @VariantZhCN(id = "tiny_treated_wood_dust", value = "小撮防腐木浆")
+    @VariantEnUS(id = "treated_wood_bolt", value = "Short Treated Wood Stick")
+    @VariantZhCN(id = "treated_wood_bolt", value = "短防腐木棍")
+    @VariantEnUS(id = "treated_wood_dust", value = "Treated Wood Pulp")
+    @VariantZhCN(id = "treated_wood_dust", value = "防腐木浆")
+    @VariantEnUS(id = "treated_wood_plate", value = "Treated Wood Plank")
+    @VariantZhCN(id = "treated_wood_plate", value = "防腐木板")
+    @VariantEnUS(id = "treated_wood_rod", value = "Treated Wood Stick")
+    @VariantZhCN(id = "treated_wood_rod", value = "防腐木棍")
     public static Material TreatedWood;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "paper_dust",
-                                    source = "Chad",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纸屑")),
-                           @Variant(id = "small_paper_dust",
-                                    source = "Small Pile of Chad",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆纸屑")),
-                           @Variant(id = "tiny_paper_dust",
-                                    source = "Tiny Pile of Chad",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮纸屑")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "paper_dust", value = "Chad")
+    @VariantZhCN(id = "paper_dust", value = "纸屑")
+    @VariantEnUS(id = "small_paper_dust", value = "Small Pile of Chad")
+    @VariantZhCN(id = "small_paper_dust", value = "小堆纸屑")
+    @VariantEnUS(id = "tiny_paper_dust", value = "Tiny Pile of Chad")
+    @VariantZhCN(id = "tiny_paper_dust", value = "小撮纸屑")
     public static Material Paper;
     public static Material FishOil;
     public static Material RubySlurry;
@@ -1247,27 +1109,19 @@ public class GTMaterials {
     /**
      * Second Degree Compounds
      */
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "chipped_glass_gem",
-                                    source = "Chipped Glass Crystal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "破碎的玻璃晶体")),
-                           @Variant(id = "exquisite_glass_gem",
-                                    source = "Exquisite Glass Crystal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精致的玻璃晶体")),
-                           @Variant(id = "flawed_glass_gem",
-                                    source = "Flawed Glass Crystal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "有瑕的玻璃晶体")),
-                           @Variant(id = "flawless_glass_gem",
-                                    source = "Flawless Glass Crystal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无瑕的玻璃晶体")),
-                           @Variant(id = "glass_gem",
-                                    source = "Glass Crystal",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玻璃晶体")),
-                           @Variant(id = "glass_plate",
-                                    source = "Glass Pane",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玻璃板")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "chipped_glass_gem", value = "Chipped Glass Crystal")
+    @VariantZhCN(id = "chipped_glass_gem", value = "破碎的玻璃晶体")
+    @VariantEnUS(id = "exquisite_glass_gem", value = "Exquisite Glass Crystal")
+    @VariantZhCN(id = "exquisite_glass_gem", value = "精致的玻璃晶体")
+    @VariantEnUS(id = "flawed_glass_gem", value = "Flawed Glass Crystal")
+    @VariantZhCN(id = "flawed_glass_gem", value = "有瑕的玻璃晶体")
+    @VariantEnUS(id = "flawless_glass_gem", value = "Flawless Glass Crystal")
+    @VariantZhCN(id = "flawless_glass_gem", value = "无瑕的玻璃晶体")
+    @VariantEnUS(id = "glass_gem", value = "Glass Crystal")
+    @VariantZhCN(id = "glass_gem", value = "玻璃晶体")
+    @VariantEnUS(id = "glass_plate", value = "Glass Pane")
+    @VariantZhCN(id = "glass_plate", value = "玻璃板")
     public static Material Glass;
     public static Material Perlite;
     public static Material Borax;
@@ -1276,15 +1130,11 @@ public class GTMaterials {
     public static Material Amethyst;
     public static Material EchoShard;
     public static Material Lapis;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "small_blaze_dust",
-                                    source = "Small Pile of Blaze Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆烈焰粉")),
-                           @Variant(id = "tiny_blaze_dust",
-                                    source = "Tiny Pile of Blaze Powder",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮烈焰粉")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "small_blaze_dust", value = "Small Pile of Blaze Powder")
+    @VariantZhCN(id = "small_blaze_dust", value = "小堆烈焰粉")
+    @VariantEnUS(id = "tiny_blaze_dust", value = "Tiny Pile of Blaze Powder")
+    @VariantZhCN(id = "tiny_blaze_dust", value = "小撮烈焰粉")
     public static Material Blaze;
     public static Material Apatite;
     public static Material BlackSteel;
@@ -1299,88 +1149,58 @@ public class GTMaterials {
     public static Material RedGranite;
     public static Material Blackstone;
     public static Material VanadiumMagnetite;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "quartz_sand_dust",
-                                    source = "Quartz Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "石英砂")),
-                           @Variant(id = "small_quartz_sand_dust",
-                                    source = "Small Pile of Quartz Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆石英砂")),
-                           @Variant(id = "tiny_quartz_sand_dust",
-                                    source = "Tiny Pile of Quartz Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮石英砂")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "quartz_sand_dust", value = "Quartz Sand")
+    @VariantZhCN(id = "quartz_sand_dust", value = "石英砂")
+    @VariantEnUS(id = "small_quartz_sand_dust", value = "Small Pile of Quartz Sand")
+    @VariantZhCN(id = "small_quartz_sand_dust", value = "小堆石英砂")
+    @VariantEnUS(id = "tiny_quartz_sand_dust", value = "Tiny Pile of Quartz Sand")
+    @VariantZhCN(id = "tiny_quartz_sand_dust", value = "小撮石英砂")
     public static Material QuartzSand;
     public static Material Pollucite;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "bentonite_dust",
-                                    source = "Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "膨润土")),
-                           @Variant(id = "crushed_bentonite_ore",
-                                    source = "Ground Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精研膨润土")),
-                           @Variant(id = "impure_bentonite_dust",
-                                    source = "Impure Pile of Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂膨润土")),
-                           @Variant(id = "pure_bentonite_dust",
-                                    source = "Purified Pile of Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净膨润土")),
-                           @Variant(id = "purified_bentonite_ore",
-                                    source = "Purified Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净膨润土")),
-                           @Variant(id = "refined_bentonite_ore",
-                                    source = "Refined Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精炼膨润土")),
-                           @Variant(id = "small_bentonite_dust",
-                                    source = "Small Pile of Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆膨润土")),
-                           @Variant(id = "tiny_bentonite_dust",
-                                    source = "Tiny Pile of Bentonite",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮膨润土")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "bentonite_dust", value = "Bentonite")
+    @VariantZhCN(id = "bentonite_dust", value = "膨润土")
+    @VariantEnUS(id = "crushed_bentonite_ore", value = "Ground Bentonite")
+    @VariantZhCN(id = "crushed_bentonite_ore", value = "精研膨润土")
+    @VariantEnUS(id = "impure_bentonite_dust", value = "Impure Pile of Bentonite")
+    @VariantZhCN(id = "impure_bentonite_dust", value = "含杂膨润土")
+    @VariantEnUS(id = "pure_bentonite_dust", value = "Purified Pile of Bentonite")
+    @VariantZhCN(id = "pure_bentonite_dust", value = "纯净膨润土")
+    @VariantEnUS(id = "purified_bentonite_ore", value = "Purified Bentonite")
+    @VariantZhCN(id = "purified_bentonite_ore", value = "纯净膨润土")
+    @VariantEnUS(id = "refined_bentonite_ore", value = "Refined Bentonite")
+    @VariantZhCN(id = "refined_bentonite_ore", value = "精炼膨润土")
+    @VariantEnUS(id = "small_bentonite_dust", value = "Small Pile of Bentonite")
+    @VariantZhCN(id = "small_bentonite_dust", value = "小堆膨润土")
+    @VariantEnUS(id = "tiny_bentonite_dust", value = "Tiny Pile of Bentonite")
+    @VariantZhCN(id = "tiny_bentonite_dust", value = "小撮膨润土")
     public static Material Bentonite;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "fullers_earth_dust",
-                                    source = "Fullers Earth",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "漂白土")),
-                           @Variant(id = "small_fullers_earth_dust",
-                                    source = "Small Pile of Fullers Earth",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆漂白土")),
-                           @Variant(id = "tiny_fullers_earth_dust",
-                                    source = "Tiny Pile of Fullers Earth",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮漂白土")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "fullers_earth_dust", value = "Fullers Earth")
+    @VariantZhCN(id = "fullers_earth_dust", value = "漂白土")
+    @VariantEnUS(id = "small_fullers_earth_dust", value = "Small Pile of Fullers Earth")
+    @VariantZhCN(id = "small_fullers_earth_dust", value = "小堆漂白土")
+    @VariantEnUS(id = "tiny_fullers_earth_dust", value = "Tiny Pile of Fullers Earth")
+    @VariantZhCN(id = "tiny_fullers_earth_dust", value = "小撮漂白土")
     public static Material FullersEarth;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "crushed_pitchblende_ore",
-                                    source = "Ground Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精研沥青铀矿")),
-                           @Variant(id = "impure_pitchblende_dust",
-                                    source = "Impure Pile of Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "含杂沥青铀矿")),
-                           @Variant(id = "pitchblende_dust",
-                                    source = "Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "沥青铀矿")),
-                           @Variant(id = "pure_pitchblende_dust",
-                                    source = "Purified Pile of Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净沥青铀矿")),
-                           @Variant(id = "purified_pitchblende_ore",
-                                    source = "Purified Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "纯净沥青铀矿")),
-                           @Variant(id = "refined_pitchblende_ore",
-                                    source = "Refined Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精炼沥青铀矿")),
-                           @Variant(id = "small_pitchblende_dust",
-                                    source = "Small Pile of Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆沥青铀矿")),
-                           @Variant(id = "tiny_pitchblende_dust",
-                                    source = "Tiny Pile of Pitchblende",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮沥青铀矿")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "crushed_pitchblende_ore", value = "Ground Pitchblende")
+    @VariantZhCN(id = "crushed_pitchblende_ore", value = "精研沥青铀矿")
+    @VariantEnUS(id = "impure_pitchblende_dust", value = "Impure Pile of Pitchblende")
+    @VariantZhCN(id = "impure_pitchblende_dust", value = "含杂沥青铀矿")
+    @VariantEnUS(id = "pitchblende_dust", value = "Pitchblende")
+    @VariantZhCN(id = "pitchblende_dust", value = "沥青铀矿")
+    @VariantEnUS(id = "pure_pitchblende_dust", value = "Purified Pile of Pitchblende")
+    @VariantZhCN(id = "pure_pitchblende_dust", value = "纯净沥青铀矿")
+    @VariantEnUS(id = "purified_pitchblende_ore", value = "Purified Pitchblende")
+    @VariantZhCN(id = "purified_pitchblende_ore", value = "纯净沥青铀矿")
+    @VariantEnUS(id = "refined_pitchblende_ore", value = "Refined Pitchblende")
+    @VariantZhCN(id = "refined_pitchblende_ore", value = "精炼沥青铀矿")
+    @VariantEnUS(id = "small_pitchblende_dust", value = "Small Pile of Pitchblende")
+    @VariantZhCN(id = "small_pitchblende_dust", value = "小堆沥青铀矿")
+    @VariantEnUS(id = "tiny_pitchblende_dust", value = "Tiny Pile of Pitchblende")
+    @VariantZhCN(id = "tiny_pitchblende_dust", value = "小撮沥青铀矿")
     public static Material Pitchblende;
     public static Material Monazite;
     public static Material Mirabilite;
@@ -1392,15 +1212,11 @@ public class GTMaterials {
     public static Material SteelMagnetic;
     public static Material VanadiumSteel;
     public static Material Potin;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "borosilicate_glass_ingot",
-                                    source = "Borosilicate Glass Bar",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "硼硅玻璃条")),
-                           @Variant(id = "fine_borosilicate_glass_wire",
-                                    source = "Borosilicate Glass Fibers",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "硼硅玻璃纤维")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "borosilicate_glass_ingot", value = "Borosilicate Glass Bar")
+    @VariantZhCN(id = "borosilicate_glass_ingot", value = "硼硅玻璃条")
+    @VariantEnUS(id = "fine_borosilicate_glass_wire", value = "Borosilicate Glass Fibers")
+    @VariantZhCN(id = "fine_borosilicate_glass_wire", value = "硼硅玻璃纤维")
     public static Material BorosilicateGlass;
     public static Material NaquadahAlloy;
     public static Material SulfuricNickelSolution;
@@ -1433,46 +1249,31 @@ public class GTMaterials {
     public static Material RedSteel;
     public static Material BlueSteel;
     public static Material Basalt;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "granitic_mineral_sand_dust",
-                                    source = "Granitic Mineral Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "花岗岩矿砂")),
-                           @Variant(id = "small_granitic_mineral_sand_dust",
-                                    source = "Small Pile of Granitic Mineral Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆花岗岩矿砂")),
-                           @Variant(id = "tiny_granitic_mineral_sand_dust",
-                                    source = "Tiny Pile of Granitic Mineral Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮花岗岩矿砂")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "granitic_mineral_sand_dust", value = "Granitic Mineral Sand")
+    @VariantZhCN(id = "granitic_mineral_sand_dust", value = "花岗岩矿砂")
+    @VariantEnUS(id = "small_granitic_mineral_sand_dust", value = "Small Pile of Granitic Mineral Sand")
+    @VariantZhCN(id = "small_granitic_mineral_sand_dust", value = "小堆花岗岩矿砂")
+    @VariantEnUS(id = "tiny_granitic_mineral_sand_dust", value = "Tiny Pile of Granitic Mineral Sand")
+    @VariantZhCN(id = "tiny_granitic_mineral_sand_dust", value = "小撮花岗岩矿砂")
     public static Material GraniticMineralSand;
     public static Material Redrock;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "garnet_sand_dust",
-                                    source = "Garnet Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "石榴石砂")),
-                           @Variant(id = "small_garnet_sand_dust",
-                                    source = "Small Pile of Garnet Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆石榴石砂")),
-                           @Variant(id = "tiny_garnet_sand_dust",
-                                    source = "Tiny Pile of Garnet Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮石榴石砂")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "garnet_sand_dust", value = "Garnet Sand")
+    @VariantZhCN(id = "garnet_sand_dust", value = "石榴石砂")
+    @VariantEnUS(id = "small_garnet_sand_dust", value = "Small Pile of Garnet Sand")
+    @VariantZhCN(id = "small_garnet_sand_dust", value = "小堆石榴石砂")
+    @VariantEnUS(id = "tiny_garnet_sand_dust", value = "Tiny Pile of Garnet Sand")
+    @VariantZhCN(id = "tiny_garnet_sand_dust", value = "小撮石榴石砂")
     public static Material GarnetSand;
     public static Material HSSG;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "iridium_metal_residue_dust",
-                                    source = "Iridium Metal Residue",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "铱金属渣")),
-                           @Variant(id = "small_iridium_metal_residue_dust",
-                                    source = "Small Pile of Iridium Metal Residue",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆铱金属渣")),
-                           @Variant(id = "tiny_iridium_metal_residue_dust",
-                                    source = "Tiny Pile of Iridium Metal Residue",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮铱金属渣")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "iridium_metal_residue_dust", value = "Iridium Metal Residue")
+    @VariantZhCN(id = "iridium_metal_residue_dust", value = "铱金属渣")
+    @VariantEnUS(id = "small_iridium_metal_residue_dust", value = "Small Pile of Iridium Metal Residue")
+    @VariantZhCN(id = "small_iridium_metal_residue_dust", value = "小堆铱金属渣")
+    @VariantEnUS(id = "tiny_iridium_metal_residue_dust", value = "Tiny Pile of Iridium Metal Residue")
+    @VariantZhCN(id = "tiny_iridium_metal_residue_dust", value = "小撮铱金属渣")
     public static Material IridiumMetalResidue;
     public static Material Granite;
     public static Material Brick;
@@ -1484,18 +1285,13 @@ public class GTMaterials {
      */
     public static Material RedAlloy;
     public static Material BlueAlloy;
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "basaltic_mineral_sand_dust",
-                                    source = "Basaltic Mineral Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玄武岩矿砂")),
-                           @Variant(id = "small_basaltic_mineral_sand_dust",
-                                    source = "Small Pile of Basaltic Mineral Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小堆玄武岩矿砂")),
-                           @Variant(id = "tiny_basaltic_mineral_sand_dust",
-                                    source = "Tiny Pile of Basaltic Mineral Sand",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小撮玄武岩矿砂")),
-                   })
+    @TransPrefix(valuePrefix = "item.gtpm")
+    @VariantEnUS(id = "basaltic_mineral_sand_dust", value = "Basaltic Mineral Sand")
+    @VariantZhCN(id = "basaltic_mineral_sand_dust", value = "玄武岩矿砂")
+    @VariantEnUS(id = "small_basaltic_mineral_sand_dust", value = "Small Pile of Basaltic Mineral Sand")
+    @VariantZhCN(id = "small_basaltic_mineral_sand_dust", value = "小堆玄武岩矿砂")
+    @VariantEnUS(id = "tiny_basaltic_mineral_sand_dust", value = "Tiny Pile of Basaltic Mineral Sand")
+    @VariantZhCN(id = "tiny_basaltic_mineral_sand_dust", value = "小撮玄武岩矿砂")
     public static Material BasalticMineralSand;
     public static Material HSSE;
     public static Material HSSS;

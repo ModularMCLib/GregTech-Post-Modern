@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -18,24 +17,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
 import org.lwjgl.glfw.GLFW
 
-@TransVariants(
-	keyPrefix = "gui.gtpm.rename",
-	value = [
-		Variant(
-			id = "desc",
-			source = "Rename Pattern Buffer",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "重命名样板总成")],
-		), Variant(
-			id = "confirm",
-			source = "Save name",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "保存名称")],
-		), Variant(
-			id = "keys",
-			source = "Enter to save, Esc to cancel",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "回车保存，Esc 取消")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gui.gtpm.rename")
+@VariantEnUS("desc", "Rename Pattern Buffer")
+@VariantZhCN("desc", "重命名样板总成")
+@VariantEnUS("confirm", "Save name")
+@VariantZhCN("confirm", "保存名称")
+@VariantEnUS("keys", "Enter to save, Esc to cancel")
+@VariantZhCN("keys", "回车保存，Esc 取消")
 class MEPatternBufferNameEditorElement(x: Int, y: Int, private val machine: MEPatternBufferPartMachine) : UIElement() {
 	var isEditing = false
 		private set

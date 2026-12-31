@@ -14,9 +14,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.common.cover.data.VoidingMode;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -33,9 +33,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
-@Trans(key = "cover.item.voiding.advanced.title",
-       source = "Advanced Item Voiding Settings",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "高级物品销毁设置"))
+@TransKey("cover.item.voiding.advanced.title")
+@EnUS("Advanced Item Voiding Settings")
+@ZhCN("高级物品销毁设置")
 public class AdvancedItemVoidingCover extends ItemVoidingCover {
 
     @SaveField

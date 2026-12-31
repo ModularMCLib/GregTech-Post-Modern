@@ -5,9 +5,8 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -25,8 +24,8 @@ import snownee.jade.api.config.IPluginConfig;
 
 public class MachineModeProvider extends MachineInfoProvider<MetaMachine, CompoundTag> {
 
-    @Trans(source = "Machine Mode: ",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器模式："))
+    @EnUS("Machine Mode: ")
+    @ZhCN("机器模式：")
     private static final String MACHINE_MODE_KEY = "gtpm.top.machine_mode";
 
     public MachineModeProvider() {

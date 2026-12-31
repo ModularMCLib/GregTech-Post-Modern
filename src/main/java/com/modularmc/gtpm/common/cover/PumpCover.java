@@ -33,11 +33,12 @@ import com.modularmc.gtpm.common.cover.data.ManualIOMode;
 import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -65,24 +66,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 import java.util.List;
 
-@Trans(key = "cover.pump.title",
-       source = "Pump Cover Settings (%s)",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泵覆盖板设置（%s）"))
-@TransVariants(keyPrefix = "cover.pump",
-               value = {
-                       @Variant(id = "fluid_filter.title",
-                                source = "Fluid Filter",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体过滤")),
-                       @Variant(id = "mode.export",
-                                source = "Mode: Export",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模式：输出")),
-                       @Variant(id = "mode.import",
-                                source = "Mode: Import",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模式：输入")),
-                       @Variant(id = "transfer_rate",
-                                source = "%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s")),
-               })
+@TransKey("cover.pump.title")
+@EnUS("Pump Cover Settings (%s)")
+@ZhCN("泵覆盖板设置（%s）")
+@TransPrefix(valuePrefix = "cover.pump")
+@VariantEnUS(id = "fluid_filter.title", value = "Fluid Filter")
+@VariantZhCN(id = "fluid_filter.title", value = "流体过滤")
+@VariantEnUS(id = "mode.export", value = "Mode: Export")
+@VariantZhCN(id = "mode.export", value = "模式：输出")
+@VariantEnUS(id = "mode.import", value = "Mode: Import")
+@VariantZhCN(id = "mode.import", value = "模式：输入")
+@VariantEnUS(id = "transfer_rate", value = "%s")
+@VariantZhCN(id = "transfer_rate", value = "%s")
 public class PumpCover extends CoverBehavior
                        implements IIOCover, CoverUIProvider, IControllable {
 
@@ -531,8 +526,8 @@ public class PumpCover extends CoverBehavior
         super.pasteConfig(player, registries, config);
     }
 
-    @Trans(key = "gtpm.gui.content.units.per_tick",
-           source = "/t",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "/t"))
+    @TransKey("gtpm.gui.content.units.per_tick")
+    @EnUS("/t")
+    @ZhCN("/t")
     private static final class GtpmTranslations {}
 }

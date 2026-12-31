@@ -6,25 +6,20 @@ import com.modularmc.gtpm.data.recipe.CustomTags;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.mmclutils.utils.RedstoneUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import org.jetbrains.annotations.Nullable;
 
-@TransVariants(keyPrefix = "gtpm.cover.item_detector",
-               value = {
-                       @Variant(id = "message_item_storage_inverted",
-                                source = "Monitoring Inverted Item Storage",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "正在以反相模式监控物品存储")),
-                       @Variant(id = "message_item_storage_normal",
-                                source = "Monitoring Normal Item Storage",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "正在以普通模式监控物品存储")),
-               })
+@TransPrefix(valuePrefix = "gtpm.cover.item_detector")
+@VariantEnUS(id = "message_item_storage_inverted", value = "Monitoring Inverted Item Storage")
+@VariantZhCN(id = "message_item_storage_inverted", value = "正在以反相模式监控物品存储")
+@VariantEnUS(id = "message_item_storage_normal", value = "Monitoring Normal Item Storage")
+@VariantZhCN(id = "message_item_storage_normal", value = "正在以普通模式监控物品存储")
 public class ItemDetectorCover extends DetectorCover {
 
     public ItemDetectorCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {

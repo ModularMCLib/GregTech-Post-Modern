@@ -7,10 +7,9 @@ import com.modularmc.gtpm.common.blockentity.FluidPipeBlockEntity;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.integration.jade.provider.*;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.util.entry.ItemProviderEntry;
 
 import net.minecraft.world.item.Item;
@@ -25,79 +24,53 @@ import java.util.List;
 import java.util.Objects;
 
 @WailaPlugin
-@TransVariants(keyPrefix = "config",
-               value = {
-                       @Variant(id = "jade.plugin_gtpm.auto_output_info",
-                                source = "[GTPM] Auto Output Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 自动输出信息")),
-                       @Variant(id = "jade.plugin_gtpm.battery_info",
-                                source = "[GTPM] Battery info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 电池信息")),
-                       @Variant(id = "jade.plugin_gtpm.cable_info",
-                                source = "[GTPM] Cable Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 线缆信息")),
-                       @Variant(id = "jade.plugin_gtpm.controllable_provider",
-                                source = "[GTPM] Controllable",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 是否停工")),
-                       @Variant(id = "jade.plugin_gtpm.data_bank",
-                                source = "[GTPM] Data Bank Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 数据库信息")),
-                       @Variant(id = "jade.plugin_gtpm.electric_container_provider",
-                                source = "[GTPM] Electric Container",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 电力槽")),
-                       @Variant(id = "jade.plugin_gtpm.energy_converter_provider",
-                                source = "[GTPM] Energy Converter Mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 能量转换器模式")),
-                       @Variant(id = "jade.plugin_gtpm.exhaust_vent_info",
-                                source = "[GTPM] Exhaust Vent Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 排气口信息")),
-                       @Variant(id = "jade.plugin_gtpm.hazard_cleaner_provider",
-                                source = "[GTPM] Hazard Cleaner",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 污染清理")),
-                       @Variant(id = "jade.plugin_gtpm.ldp_endpoint",
-                                source = "[GTPM] Long Distance Pipeline Endpoint Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "[GTCEu] 长距离管道接口信息")),
-                       @Variant(id = "jade.plugin_gtpm.machine_mode",
-                                source = "[GTPM] Machine Mode",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 机器模式")),
-                       @Variant(id = "jade.plugin_gtpm.maintenance_info",
-                                source = "[GTPM] Maintenance Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 维护信息")),
-                       @Variant(id = "jade.plugin_gtpm.me_pattern_buffer",
-                                source = "[GTPM] Pattern Buffer Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 样板总成信息")),
-                       @Variant(id = "jade.plugin_gtpm.me_pattern_buffer_proxy",
-                                source = "[GTPM] Pattern Buffer Proxy Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 样板总成镜像信息")),
-                       @Variant(id = "jade.plugin_gtpm.multiblock_structure",
-                                source = "[GTPM] MultiBlock Structure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 多方块结构")),
-                       @Variant(id = "jade.plugin_gtpm.parallel_info",
-                                source = "[GTPM] Parallel Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 并行信息")),
-                       @Variant(id = "jade.plugin_gtpm.primitive_pump",
-                                source = "[GTPM] Primitive Pump Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 原始水泵信息")),
-                       @Variant(id = "jade.plugin_gtpm.recipe_logic_provider",
-                                source = "[GTPM] Recipe Logic",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 配方信息")),
-                       @Variant(id = "jade.plugin_gtpm.recipe_output_info",
-                                source = "[GTPM] Recipe Output Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 配方输出信息")),
-                       @Variant(id = "jade.plugin_gtpm.stained_color",
-                                source = "[GTPM] Stained Block Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 染色方块信息")),
-                       @Variant(id = "jade.plugin_gtpm.steam_boiler_info",
-                                source = "[GTPM] Steam Boiler Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 蒸汽锅炉信息")),
-                       @Variant(id = "jade.plugin_gtpm.transformer",
-                                source = "[GTPM] Transformer Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 变压器信息")),
-                       @Variant(id = "jade.plugin_gtpm.workable_provider",
-                                source = "[GTPM] Workable",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "[GTCEu] 工作信息")),
-               })
+@TransPrefix(valuePrefix = "config")
+@VariantEnUS(id = "jade.plugin_gtpm.auto_output_info", value = "[GTPM] Auto Output Info")
+@VariantZhCN(id = "jade.plugin_gtpm.auto_output_info", value = "[GTCEu] 自动输出信息")
+@VariantEnUS(id = "jade.plugin_gtpm.battery_info", value = "[GTPM] Battery info")
+@VariantZhCN(id = "jade.plugin_gtpm.battery_info", value = "[GTCEu] 电池信息")
+@VariantEnUS(id = "jade.plugin_gtpm.cable_info", value = "[GTPM] Cable Info")
+@VariantZhCN(id = "jade.plugin_gtpm.cable_info", value = "[GTCEu] 线缆信息")
+@VariantEnUS(id = "jade.plugin_gtpm.controllable_provider", value = "[GTPM] Controllable")
+@VariantZhCN(id = "jade.plugin_gtpm.controllable_provider", value = "[GTCEu] 是否停工")
+@VariantEnUS(id = "jade.plugin_gtpm.data_bank", value = "[GTPM] Data Bank Info")
+@VariantZhCN(id = "jade.plugin_gtpm.data_bank", value = "[GTCEu] 数据库信息")
+@VariantEnUS(id = "jade.plugin_gtpm.electric_container_provider", value = "[GTPM] Electric Container")
+@VariantZhCN(id = "jade.plugin_gtpm.electric_container_provider", value = "[GTCEu] 电力槽")
+@VariantEnUS(id = "jade.plugin_gtpm.energy_converter_provider", value = "[GTPM] Energy Converter Mode")
+@VariantZhCN(id = "jade.plugin_gtpm.energy_converter_provider", value = "[GTCEu] 能量转换器模式")
+@VariantEnUS(id = "jade.plugin_gtpm.exhaust_vent_info", value = "[GTPM] Exhaust Vent Info")
+@VariantZhCN(id = "jade.plugin_gtpm.exhaust_vent_info", value = "[GTCEu] 排气口信息")
+@VariantEnUS(id = "jade.plugin_gtpm.hazard_cleaner_provider", value = "[GTPM] Hazard Cleaner")
+@VariantZhCN(id = "jade.plugin_gtpm.hazard_cleaner_provider", value = "[GTCEu] 污染清理")
+@VariantEnUS(id = "jade.plugin_gtpm.ldp_endpoint", value = "[GTPM] Long Distance Pipeline Endpoint Info")
+@VariantZhCN(id = "jade.plugin_gtpm.ldp_endpoint", value = "[GTCEu] 长距离管道接口信息")
+@VariantEnUS(id = "jade.plugin_gtpm.machine_mode", value = "[GTPM] Machine Mode")
+@VariantZhCN(id = "jade.plugin_gtpm.machine_mode", value = "[GTCEu] 机器模式")
+@VariantEnUS(id = "jade.plugin_gtpm.maintenance_info", value = "[GTPM] Maintenance Info")
+@VariantZhCN(id = "jade.plugin_gtpm.maintenance_info", value = "[GTCEu] 维护信息")
+@VariantEnUS(id = "jade.plugin_gtpm.me_pattern_buffer", value = "[GTPM] Pattern Buffer Info")
+@VariantZhCN(id = "jade.plugin_gtpm.me_pattern_buffer", value = "[GTCEu] 样板总成信息")
+@VariantEnUS(id = "jade.plugin_gtpm.me_pattern_buffer_proxy", value = "[GTPM] Pattern Buffer Proxy Info")
+@VariantZhCN(id = "jade.plugin_gtpm.me_pattern_buffer_proxy", value = "[GTCEu] 样板总成镜像信息")
+@VariantEnUS(id = "jade.plugin_gtpm.multiblock_structure", value = "[GTPM] MultiBlock Structure")
+@VariantZhCN(id = "jade.plugin_gtpm.multiblock_structure", value = "[GTCEu] 多方块结构")
+@VariantEnUS(id = "jade.plugin_gtpm.parallel_info", value = "[GTPM] Parallel Info")
+@VariantZhCN(id = "jade.plugin_gtpm.parallel_info", value = "[GTCEu] 并行信息")
+@VariantEnUS(id = "jade.plugin_gtpm.primitive_pump", value = "[GTPM] Primitive Pump Info")
+@VariantZhCN(id = "jade.plugin_gtpm.primitive_pump", value = "[GTCEu] 原始水泵信息")
+@VariantEnUS(id = "jade.plugin_gtpm.recipe_logic_provider", value = "[GTPM] Recipe Logic")
+@VariantZhCN(id = "jade.plugin_gtpm.recipe_logic_provider", value = "[GTCEu] 配方信息")
+@VariantEnUS(id = "jade.plugin_gtpm.recipe_output_info", value = "[GTPM] Recipe Output Info")
+@VariantZhCN(id = "jade.plugin_gtpm.recipe_output_info", value = "[GTCEu] 配方输出信息")
+@VariantEnUS(id = "jade.plugin_gtpm.stained_color", value = "[GTPM] Stained Block Info")
+@VariantZhCN(id = "jade.plugin_gtpm.stained_color", value = "[GTCEu] 染色方块信息")
+@VariantEnUS(id = "jade.plugin_gtpm.steam_boiler_info", value = "[GTPM] Steam Boiler Info")
+@VariantZhCN(id = "jade.plugin_gtpm.steam_boiler_info", value = "[GTCEu] 蒸汽锅炉信息")
+@VariantEnUS(id = "jade.plugin_gtpm.transformer", value = "[GTPM] Transformer Info")
+@VariantZhCN(id = "jade.plugin_gtpm.transformer", value = "[GTCEu] 变压器信息")
+@VariantEnUS(id = "jade.plugin_gtpm.workable_provider", value = "[GTPM] Workable")
+@VariantZhCN(id = "jade.plugin_gtpm.workable_provider", value = "[GTCEu] 工作信息")
 public class GTJadePlugin implements IWailaPlugin {
 
     @Override
@@ -205,53 +178,36 @@ public class GTJadePlugin implements IWailaPlugin {
         });
     }
 
-    @TransVariants(keyPrefix = "gtpm.top",
-                   value = {
-                           @Variant(id = "working_disabled",
-                                    source = "Working Disabled",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已暂停工作")),
-                           @Variant(id = "fuel_min_consume",
-                                    source = "Needs",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要")),
-                           @Variant(id = "fuel_none",
-                                    source = "No fuel",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无燃料")),
-                           @Variant(id = "obstructed_structure",
-                                    source = "Structure Obstructed",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构受阻")),
-                           @Variant(id = "filter.label",
-                                    source = "Filter:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "过滤：")),
-                           @Variant(id = "link_cover.color",
-                                    source = "Color:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "颜色：")),
-                           @Variant(id = "mode.export",
-                                    source = "Exporting",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出")),
-                           @Variant(id = "mode.import",
-                                    source = "Importing",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输入")),
-                           @Variant(id = "unit.items",
-                                    source = "Items",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品")),
-                           @Variant(id = "unit.fluid_milibuckets",
-                                    source = "L",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "L")),
-                           @Variant(id = "unit.fluid_buckets",
-                                    source = "kL",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "kL")),
-                           @Variant(id = "energy_stored",
-                                    source = " / %d EU",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " / %d EU")),
-                           @Variant(id = "progress_computation",
-                                    source = " / %s CWU",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " / %s CWU")),
-                           @Variant(id = "progress_sec",
-                                    source = " / %s s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " / %s s")),
-                           @Variant(id = "progress_tick",
-                                    source = " / %s t",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " / %s t")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.top")
+    @VariantEnUS(id = "working_disabled", value = "Working Disabled")
+    @VariantZhCN(id = "working_disabled", value = "已暂停工作")
+    @VariantEnUS(id = "fuel_min_consume", value = "Needs")
+    @VariantZhCN(id = "fuel_min_consume", value = "需要")
+    @VariantEnUS(id = "fuel_none", value = "No fuel")
+    @VariantZhCN(id = "fuel_none", value = "无燃料")
+    @VariantEnUS(id = "obstructed_structure", value = "Structure Obstructed")
+    @VariantZhCN(id = "obstructed_structure", value = "结构受阻")
+    @VariantEnUS(id = "filter.label", value = "Filter:")
+    @VariantZhCN(id = "filter.label", value = "过滤：")
+    @VariantEnUS(id = "link_cover.color", value = "Color:")
+    @VariantZhCN(id = "link_cover.color", value = "颜色：")
+    @VariantEnUS(id = "mode.export", value = "Exporting")
+    @VariantZhCN(id = "mode.export", value = "输出")
+    @VariantEnUS(id = "mode.import", value = "Importing")
+    @VariantZhCN(id = "mode.import", value = "输入")
+    @VariantEnUS(id = "unit.items", value = "Items")
+    @VariantZhCN(id = "unit.items", value = "物品")
+    @VariantEnUS(id = "unit.fluid_milibuckets", value = "L")
+    @VariantZhCN(id = "unit.fluid_milibuckets", value = "L")
+    @VariantEnUS(id = "unit.fluid_buckets", value = "kL")
+    @VariantZhCN(id = "unit.fluid_buckets", value = "kL")
+    @VariantEnUS(id = "energy_stored", value = " / %d EU")
+    @VariantZhCN(id = "energy_stored", value = " / %d EU")
+    @VariantEnUS(id = "progress_computation", value = " / %s CWU")
+    @VariantZhCN(id = "progress_computation", value = " / %s CWU")
+    @VariantEnUS(id = "progress_sec", value = " / %s s")
+    @VariantZhCN(id = "progress_sec", value = " / %s s")
+    @VariantEnUS(id = "progress_tick", value = " / %s t")
+    @VariantZhCN(id = "progress_tick", value = " / %s t")
     private static final class LegacyLabels {}
 }

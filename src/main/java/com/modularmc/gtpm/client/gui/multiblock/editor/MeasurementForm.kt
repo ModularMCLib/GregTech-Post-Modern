@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternParameter
 import com.modularmc.gtpm.api.multiblock.pattern.model.measurement.PatternMeasurement
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftPalette.predicate
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
@@ -20,22 +19,28 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object MeasurementForm {
-	@field:Trans(source = "Parameter", translations = [Translation(MinecraftLocale.ZH_CN, "参数名")])
+	@field:EnUS("Parameter")
+	@field:ZhCN("参数名")
 	private const val PARAMETER = "parameter"
 
-	@field:Trans(source = "Start · W / H / D from controller", translations = [Translation(MinecraftLocale.ZH_CN, "起点 · 相对主机的宽 / 高 / 深")])
+	@field:EnUS("Start · W / H / D from controller")
+	@field:ZhCN("起点 · 相对主机的宽 / 高 / 深")
 	private const val START = "start"
 
-	@field:Trans(source = "Min / max distance", translations = [Translation(MinecraftLocale.ZH_CN, "最短 / 最长距离")])
+	@field:EnUS("Min / max distance")
+	@field:ZhCN("最短 / 最长距离")
 	private const val DISTANCE = "distance"
 
-	@field:Trans(source = "Stop at first match", translations = [Translation(MinecraftLocale.ZH_CN, "遇到此谓词时停止")])
+	@field:EnUS("Stop at first match")
+	@field:ZhCN("遇到此谓词时停止")
 	private const val UNTIL = "until"
 
-	@field:Trans(source = "Use this parameter in a repeat or a size constraint.", translations = [Translation(MinecraftLocale.ZH_CN, "此参数可用于重复次数和尺寸约束。")])
+	@field:EnUS("Use this parameter in a repeat or a size constraint.")
+	@field:ZhCN("此参数可用于重复次数和尺寸约束。")
 	private const val MEASURE_HELP = "measure_help"
 
-	@field:Trans(source = "Direction", translations = [Translation(MinecraftLocale.ZH_CN, "方向")])
+	@field:EnUS("Direction")
+	@field:ZhCN("方向")
 	private const val DIR = "dir"
 
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {

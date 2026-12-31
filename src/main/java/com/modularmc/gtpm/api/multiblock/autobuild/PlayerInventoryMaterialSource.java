@@ -2,9 +2,8 @@ package com.modularmc.gtpm.api.multiblock.autobuild;
 
 import com.modularmc.gtpm.GTPM;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,8 +29,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class PlayerInventoryMaterialSource implements MaterialSource {
 
-    @Trans(source = "Materials in the player inventory changed before extraction.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "提取前玩家物品栏中的材料已变化。"))
+    @EnUS("Materials in the player inventory changed before extraction.")
+    @ZhCN("提取前玩家物品栏中的材料已变化。")
     private static final String MATERIAL_CHANGED_KEY = "gtpm.multiblock.autobuild.material_changed";
 
     private final @Nullable IItemHandler root;

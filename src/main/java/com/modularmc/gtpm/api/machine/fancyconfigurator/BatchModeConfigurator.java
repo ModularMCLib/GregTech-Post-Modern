@@ -5,10 +5,9 @@ import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.machine.feature.multiblock.BatchModeMachine;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.network.chat.Component;
 
@@ -20,15 +19,11 @@ import java.util.List;
  * <p>
  * The button updates the client field; the owning UI synchronizes the change.
  */
-@TransVariants(keyPrefix = "gtpm.machine",
-               value = {
-                       @Variant(id = "batch_disabled",
-                                source = "Batching Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "批处理已禁用")),
-                       @Variant(id = "batch_enabled",
-                                source = "Batching Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "批处理已启用")),
-               })
+@TransPrefix(valuePrefix = "gtpm.machine")
+@VariantEnUS(id = "batch_disabled", value = "Batching Disabled")
+@VariantZhCN(id = "batch_disabled", value = "批处理已禁用")
+@VariantEnUS(id = "batch_enabled", value = "Batching Enabled")
+@VariantZhCN(id = "batch_enabled", value = "批处理已启用")
 public final class BatchModeConfigurator {
 
     private BatchModeConfigurator() {}

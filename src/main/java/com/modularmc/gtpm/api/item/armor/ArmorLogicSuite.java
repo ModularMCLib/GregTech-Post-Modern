@@ -5,9 +5,9 @@ import com.modularmc.gtpm.api.capability.IElectricItem;
 import com.modularmc.gtpm.api.item.component.ElectricStats;
 import com.modularmc.gtpm.api.item.component.IItemHUDProvider;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,9 +31,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-@Trans(key = "metaarmor.hud.energy_lvl",
-       source = "Energy Level: %s",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量存储：%s"))
+@TransKey("metaarmor.hud.energy_lvl")
+@EnUS("Energy Level: %s")
+@ZhCN("能量存储：%s")
 public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
 
     protected final int energyPerUse;

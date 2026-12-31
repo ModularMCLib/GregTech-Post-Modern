@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternSizeCon
 import com.modularmc.gtpm.client.gui.multiblock.editor.SizeExpression.Companion.parse
 import com.modularmc.gtpm.client.gui.multiblock.editor.SizeExpression.Companion.render
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -23,13 +22,16 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object SizeForm {
-	@field:Trans(source = "Left side", translations = [Translation(MinecraftLocale.ZH_CN, "左侧表达式")])
+	@field:EnUS("Left side")
+	@field:ZhCN("左侧表达式")
 	private const val LHS = "lhs"
 
-	@field:Trans(source = "Right side", translations = [Translation(MinecraftLocale.ZH_CN, "右侧表达式")])
+	@field:EnUS("Right side")
+	@field:ZhCN("右侧表达式")
 	private const val RHS = "rhs"
 
-	@field:Trans(source = "Comparison", translations = [Translation(MinecraftLocale.ZH_CN, "比较方式")])
+	@field:EnUS("Comparison")
+	@field:ZhCN("比较方式")
 	private const val COMPARISON = "comparison"
 
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
@@ -79,7 +81,8 @@ internal object SizeForm {
 		}
 	}
 
-	@field:Trans(source = "Custom expression", translations = [Translation(MinecraftLocale.ZH_CN, "自定义表达式")])
+	@field:EnUS("Custom expression")
+	@field:ZhCN("自定义表达式")
 	private const val EXPRESSION = "expression"
 
 	private fun expression(form: RuleForm, label: Component, values: ObjectList<String>, text: String): GTTextFieldElement {

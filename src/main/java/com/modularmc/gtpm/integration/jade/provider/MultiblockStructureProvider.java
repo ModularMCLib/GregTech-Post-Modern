@@ -5,10 +5,9 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 import com.modularmc.gtpm.api.multiblock.MultiblockState;
 import com.modularmc.gtpm.api.multiblock.error.StructureIssue;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -26,94 +25,63 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 /** Reads confirmed diagnostics only; looking at a controller never starts a structure scan. */
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "structure.issue.at_least",
-                                source = "At least %s, found %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "至少 %s 个，当前 %s 个")),
-                       @Variant(id = "structure.issue.at_most",
-                                source = "At most %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "至多 %s 个")),
-                       @Variant(id = "structure.issue.coils",
-                                source = "Heating coils",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "线圈")),
-                       @Variant(id = "structure.issue.expected",
-                                source = "Expected: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "需要：%s")),
-                       @Variant(id = "structure.issue.filters",
-                                source = "Filters",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "过滤器")),
-                       @Variant(id = "structure.issue.forbidden",
-                                source = "Forbidden block inside",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "存在不允许的方块")),
-                       @Variant(id = "structure.issue.found",
-                                source = "Found: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "实际：%s")),
-                       @Variant(id = "structure.issue.matching",
-                                source = "matching blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "匹配方块")),
-                       @Variant(id = "structure.issue.mismatch",
-                                source = "Wrong block",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块不符")),
-                       @Variant(id = "structure.issue.mixed",
-                                source = "Mixed %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s不一致")),
-                       @Variant(id = "structure.issue.more",
-                                source = "%s (%s kinds)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s 等 %s 种")),
-                       @Variant(id = "structure.issue.orientation",
-                                source = "Block facing does not match the structure",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方块朝向不符合结构要求")),
-                       @Variant(id = "structure.issue.position",
-                                source = "(%s, %s, %s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "(%s, %s, %s)")),
-                       @Variant(id = "structure.issue.shared",
-                                source = "Part used by another multiblock",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "部件已被其他多方块占用")),
-                       @Variant(id = "structure.issue.size",
-                                source = "Invalid size",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "尺寸不符")),
-                       @Variant(id = "structure.issue.size.combination",
-                                source = "Size combination not allowed",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "尺寸组合不满足要求")),
-                       @Variant(id = "structure.issue.size.range",
-                                source = "%s: %s~%s allowed, measured %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%s：允许 %s~%s，实测 %s")),
-                       @Variant(id = "structure.issue.size.unmeasured",
-                                source = "%s: no boundary within %s blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s 格内未找到边界")),
-                       @Variant(id = "structure.issue.too_few",
-                                source = "Not enough %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s数量不足")),
-                       @Variant(id = "structure.issue.too_few_layer",
-                                source = "Not enough %s in a layer",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s单层数量不足")),
-                       @Variant(id = "structure.issue.too_many",
-                                source = "Too many %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s数量过多")),
-                       @Variant(id = "structure.issue.too_many_layer",
-                                source = "Too many %s in a layer",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s单层数量过多")),
-                       @Variant(id = "structure.issue.unloaded",
-                                source = "Chunk not loaded",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区块未加载")),
-                       @Variant(id = "structure.issue.variants",
-                                source = "%s (%s variants)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s 等 %s 种")),
-                       @Variant(id = "structure.issue.condition",
-                                source = "Requirement not met",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "条件不满足")),
-                       @Variant(id = "structure.issue.unchecked",
-                                source = "Waiting for structure check",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "等待结构检查")),
-                       @Variant(id = "top.invalid_structure",
-                                source = "Structure Incomplete",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构不完整")),
-                       @Variant(id = "top.valid_structure",
-                                source = "Structure Formed",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "结构已成型")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "structure.issue.at_least", value = "At least %s, found %s")
+@VariantZhCN(id = "structure.issue.at_least", value = "至少 %s 个，当前 %s 个")
+@VariantEnUS(id = "structure.issue.at_most", value = "At most %s")
+@VariantZhCN(id = "structure.issue.at_most", value = "至多 %s 个")
+@VariantEnUS(id = "structure.issue.coils", value = "Heating coils")
+@VariantZhCN(id = "structure.issue.coils", value = "线圈")
+@VariantEnUS(id = "structure.issue.expected", value = "Expected: %s")
+@VariantZhCN(id = "structure.issue.expected", value = "需要：%s")
+@VariantEnUS(id = "structure.issue.filters", value = "Filters")
+@VariantZhCN(id = "structure.issue.filters", value = "过滤器")
+@VariantEnUS(id = "structure.issue.forbidden", value = "Forbidden block inside")
+@VariantZhCN(id = "structure.issue.forbidden", value = "存在不允许的方块")
+@VariantEnUS(id = "structure.issue.found", value = "Found: %s")
+@VariantZhCN(id = "structure.issue.found", value = "实际：%s")
+@VariantEnUS(id = "structure.issue.matching", value = "matching blocks")
+@VariantZhCN(id = "structure.issue.matching", value = "匹配方块")
+@VariantEnUS(id = "structure.issue.mismatch", value = "Wrong block")
+@VariantZhCN(id = "structure.issue.mismatch", value = "方块不符")
+@VariantEnUS(id = "structure.issue.mixed", value = "Mixed %s")
+@VariantZhCN(id = "structure.issue.mixed", value = "%s不一致")
+@VariantEnUS(id = "structure.issue.more", value = "%s (%s kinds)")
+@VariantZhCN(id = "structure.issue.more", value = "%s 等 %s 种")
+@VariantEnUS(id = "structure.issue.orientation", value = "Block facing does not match the structure")
+@VariantZhCN(id = "structure.issue.orientation", value = "方块朝向不符合结构要求")
+@VariantEnUS(id = "structure.issue.position", value = "(%s, %s, %s)")
+@VariantZhCN(id = "structure.issue.position", value = "(%s, %s, %s)")
+@VariantEnUS(id = "structure.issue.shared", value = "Part used by another multiblock")
+@VariantZhCN(id = "structure.issue.shared", value = "部件已被其他多方块占用")
+@VariantEnUS(id = "structure.issue.size", value = "Invalid size")
+@VariantZhCN(id = "structure.issue.size", value = "尺寸不符")
+@VariantEnUS(id = "structure.issue.size.combination", value = "Size combination not allowed")
+@VariantZhCN(id = "structure.issue.size.combination", value = "尺寸组合不满足要求")
+@VariantEnUS(id = "structure.issue.size.range", value = "%s: %s~%s allowed, measured %s")
+@VariantZhCN(id = "structure.issue.size.range", value = "%s：允许 %s~%s，实测 %s")
+@VariantEnUS(id = "structure.issue.size.unmeasured", value = "%s: no boundary within %s blocks")
+@VariantZhCN(id = "structure.issue.size.unmeasured", value = "%s：%s 格内未找到边界")
+@VariantEnUS(id = "structure.issue.too_few", value = "Not enough %s")
+@VariantZhCN(id = "structure.issue.too_few", value = "%s数量不足")
+@VariantEnUS(id = "structure.issue.too_few_layer", value = "Not enough %s in a layer")
+@VariantZhCN(id = "structure.issue.too_few_layer", value = "%s单层数量不足")
+@VariantEnUS(id = "structure.issue.too_many", value = "Too many %s")
+@VariantZhCN(id = "structure.issue.too_many", value = "%s数量过多")
+@VariantEnUS(id = "structure.issue.too_many_layer", value = "Too many %s in a layer")
+@VariantZhCN(id = "structure.issue.too_many_layer", value = "%s单层数量过多")
+@VariantEnUS(id = "structure.issue.unloaded", value = "Chunk not loaded")
+@VariantZhCN(id = "structure.issue.unloaded", value = "区块未加载")
+@VariantEnUS(id = "structure.issue.variants", value = "%s (%s variants)")
+@VariantZhCN(id = "structure.issue.variants", value = "%s 等 %s 种")
+@VariantEnUS(id = "structure.issue.condition", value = "Requirement not met")
+@VariantZhCN(id = "structure.issue.condition", value = "条件不满足")
+@VariantEnUS(id = "structure.issue.unchecked", value = "Waiting for structure check")
+@VariantZhCN(id = "structure.issue.unchecked", value = "等待结构检查")
+@VariantEnUS(id = "top.invalid_structure", value = "Structure Incomplete")
+@VariantZhCN(id = "top.invalid_structure", value = "结构不完整")
+@VariantEnUS(id = "top.valid_structure", value = "Structure Formed")
+@VariantZhCN(id = "top.valid_structure", value = "结构已成型")
 public class MultiblockStructureProvider extends MachineInfoProvider<MultiblockControllerMachine, CompoundTag> {
 
     public MultiblockStructureProvider() {

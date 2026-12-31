@@ -2,11 +2,12 @@ package com.modularmc.gtpm.integration.map.journeymap;
 
 import com.modularmc.gtpm.GTPM;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import journeymap.api.client.impl.OptionsDisplayFactory;
@@ -25,20 +26,16 @@ import java.util.Map;
 
 public class JourneymapOptions {
 
-    @Trans(source = "Prospection layers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "勘探层"))
-    @TransVariants(keyPrefix = JourneymapOptions.PROSPECTION_LAYERS_KEY,
-                   value = {
-                           @Variant(id = "bedrock_fluids",
-                                    source = "Show Bedrock Fluid Veins",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示基岩流体矿脉")),
-                           @Variant(id = "hide_depleted",
-                                    source = "Hide Depleted Veins",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "隐藏枯竭的矿脉")),
-                           @Variant(id = "ore_veins",
-                                    source = "Show Ore Veins",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示矿脉")),
-                   })
+    @TransKey(JourneymapOptions.PROSPECTION_LAYERS_KEY)
+    @EnUS("Prospection layers")
+    @ZhCN("勘探层")
+    @TransPrefix(valuePrefix = JourneymapOptions.PROSPECTION_LAYERS_KEY)
+    @VariantEnUS(id = "bedrock_fluids", value = "Show Bedrock Fluid Veins")
+    @VariantZhCN(id = "bedrock_fluids", value = "显示基岩流体矿脉")
+    @VariantEnUS(id = "hide_depleted", value = "Hide Depleted Veins")
+    @VariantZhCN(id = "hide_depleted", value = "隐藏枯竭的矿脉")
+    @VariantEnUS(id = "ore_veins", value = "Show Ore Veins")
+    @VariantZhCN(id = "ore_veins", value = "显示矿脉")
     private static final String PROSPECTION_LAYERS_KEY = "gtpm.journeymap.options.layers";
 
     private final Map<String, BooleanOption> layerOptions = new Object2ObjectArrayMap<>(2);

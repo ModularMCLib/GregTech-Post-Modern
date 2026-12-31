@@ -9,10 +9,9 @@ import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -23,15 +22,11 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 
-@TransVariants(keyPrefix = "cover.shutter.message",
-               value = {
-                       @Variant(id = "disabled",
-                                source = "Opened shutter",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "扇板已开启")),
-                       @Variant(id = "enabled",
-                                source = "Closed shutter",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "扇板已关闭")),
-               })
+@TransPrefix(valuePrefix = "cover.shutter.message")
+@VariantEnUS(id = "disabled", value = "Opened shutter")
+@VariantZhCN(id = "disabled", value = "扇板已开启")
+@VariantEnUS(id = "enabled", value = "Closed shutter")
+@VariantZhCN(id = "enabled", value = "扇板已关闭")
 public class ShutterCover extends CoverBehavior implements IControllable {
 
     @SaveField

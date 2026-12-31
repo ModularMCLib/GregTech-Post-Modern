@@ -18,9 +18,9 @@ import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.mmclutils.utils.MathUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -44,9 +44,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
-@Trans(key = "cover.fluid.voiding.title",
-       source = "Fluid Voiding Settings",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体销毁设置"))
+@TransKey("cover.fluid.voiding.title")
+@EnUS("Fluid Voiding Settings")
+@ZhCN("流体销毁设置")
 public class FluidVoidingCover extends PumpCover {
 
     public FluidVoidingCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {

@@ -8,10 +8,9 @@ import com.modularmc.gtpm.common.team.MachineAssets;
 import com.modularmc.gtpm.common.team.TeamDirectory;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -30,16 +29,11 @@ import org.jetbrains.annotations.UnmodifiableView;
 import java.util.*;
 import java.util.function.Function;
 
-@TransVariants(keyPrefix = "behavior.portable_scanner",
-               value = {
-                       @Variant(id = "machine_ownership",
-                                source = "§2Machine Owner Type: %s§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§2机器所有者类型：%s§r")),
-                       @Variant(id = "player_name",
-                                source = "§2Player Name: %s§r, §7Player Online: %s§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§2玩家姓名：%s§r，§7玩家在线：%s§r")),
-               })
+@TransPrefix(valuePrefix = "behavior.portable_scanner")
+@VariantEnUS(id = "machine_ownership", value = "§2Machine Owner Type: %s§r")
+@VariantZhCN(id = "machine_ownership", value = "§2机器所有者类型：%s§r")
+@VariantEnUS(id = "player_name", value = "§2Player Name: %s§r, §7Player Online: %s§r")
+@VariantZhCN(id = "player_name", value = "§2玩家姓名：%s§r，§7玩家在线：%s§r")
 public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, ArgonautsOwner, TeamOwner {
 
     private static Function<UUID, MachineOwner> machineOwnerGenerator;

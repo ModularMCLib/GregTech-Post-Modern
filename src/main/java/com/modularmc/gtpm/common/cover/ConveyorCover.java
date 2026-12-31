@@ -33,11 +33,12 @@ import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -68,47 +69,34 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 
-@Trans(key = "cover.conveyor.title",
-       source = "Conveyor Cover Settings (%s)",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "传送带覆盖板配置（%s）"))
-@TransVariants(keyPrefix = "cover.conveyor",
-               value = {
-                       @Variant(id = "blocks_input.disabled.0",
-                                source = "If enabled, items will not be inserted when cover is set to pull items from the inventory into pipe.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "若启用，覆盖板设置为将物品从存储空间输出至管道时将阻止物品从所在面输入。")),
-                       @Variant(id = "blocks_input.disabled.1",
-                                source = "§cDisabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c已禁用")),
-                       @Variant(id = "blocks_input.enabled.0",
-                                source = "If enabled, items will not be inserted when cover is set to pull items from the inventory into pipe.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "若启用，覆盖板设置为将物品从存储空间输出至管道时将阻止物品从所在面输入。")),
-                       @Variant(id = "blocks_input.enabled.1",
-                                source = "§aEnabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a已启用")),
-                       @Variant(id = "item_filter.title",
-                                source = "Item Filter",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品过滤")),
-                       @Variant(id = "mode",
-                                source = "Mode: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模式：%s")),
-                       @Variant(id = "mode.export",
-                                source = "Mode: Export",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模式：输出")),
-                       @Variant(id = "mode.import",
-                                source = "Mode: Import",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模式：输入")),
-                       @Variant(id = "tag.title.0",
-                                source = "Tag Name",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "标签名称")),
-                       @Variant(id = "tag.title.1",
-                                source = "(use * for wildcard)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "（*可作通配符）")),
-                       @Variant(id = "transfer_rate",
-                                source = "§7items/sec",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7物品/秒")),
-               })
+@TransKey("cover.conveyor.title")
+@EnUS("Conveyor Cover Settings (%s)")
+@ZhCN("传送带覆盖板配置（%s）")
+@TransPrefix(valuePrefix = "cover.conveyor")
+@VariantEnUS(id = "blocks_input.disabled.0",
+             value = "If enabled, items will not be inserted when cover is set to pull items from the inventory into pipe.")
+@VariantZhCN(id = "blocks_input.disabled.0", value = "若启用，覆盖板设置为将物品从存储空间输出至管道时将阻止物品从所在面输入。")
+@VariantEnUS(id = "blocks_input.disabled.1", value = "§cDisabled")
+@VariantZhCN(id = "blocks_input.disabled.1", value = "§c已禁用")
+@VariantEnUS(id = "blocks_input.enabled.0",
+             value = "If enabled, items will not be inserted when cover is set to pull items from the inventory into pipe.")
+@VariantZhCN(id = "blocks_input.enabled.0", value = "若启用，覆盖板设置为将物品从存储空间输出至管道时将阻止物品从所在面输入。")
+@VariantEnUS(id = "blocks_input.enabled.1", value = "§aEnabled")
+@VariantZhCN(id = "blocks_input.enabled.1", value = "§a已启用")
+@VariantEnUS(id = "item_filter.title", value = "Item Filter")
+@VariantZhCN(id = "item_filter.title", value = "物品过滤")
+@VariantEnUS(id = "mode", value = "Mode: %s")
+@VariantZhCN(id = "mode", value = "模式：%s")
+@VariantEnUS(id = "mode.export", value = "Mode: Export")
+@VariantZhCN(id = "mode.export", value = "模式：输出")
+@VariantEnUS(id = "mode.import", value = "Mode: Import")
+@VariantZhCN(id = "mode.import", value = "模式：输入")
+@VariantEnUS(id = "tag.title.0", value = "Tag Name")
+@VariantZhCN(id = "tag.title.0", value = "标签名称")
+@VariantEnUS(id = "tag.title.1", value = "(use * for wildcard)")
+@VariantZhCN(id = "tag.title.1", value = "（*可作通配符）")
+@VariantEnUS(id = "transfer_rate", value = "§7items/sec")
+@VariantZhCN(id = "transfer_rate", value = "§7物品/秒")
 public class ConveyorCover extends CoverBehavior
                            implements IIOCover, CoverUIProvider, IControllable {
 

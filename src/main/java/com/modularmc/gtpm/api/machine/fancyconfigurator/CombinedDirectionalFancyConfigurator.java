@@ -22,10 +22,9 @@ import com.modularmc.gtpm.api.machine.feature.DirectionalAutoOutputMachine;
 import com.modularmc.gtpm.client.gui.fancy.DirectionalSceneFactory;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -47,62 +46,45 @@ import java.util.List;
 /**
  * Fancy side page that composes directional machine controls around one shared scene.
  */
-@TransVariants(keyPrefix = "gtpm.gui",
-               value = {
-                       @Variant(id = "auto_output.name",
-                                source = "auto",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自动")),
-                       @Variant(id = "directional_setting.tab_tooltip",
-                                source = "Change Directional Setting",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "更改方向设置")),
-                       @Variant(id = "directional_setting.title",
-                                source = "Directional Setting",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "方向设置")),
-                       @Variant(id = "fluid_auto_output.disabled",
-                                source = "Fluid Auto Output: §cDisabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输出：§c已禁用")),
-                       @Variant(id = "fluid_auto_output.enabled",
-                                source = "Fluid Auto Output: §aEnabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输出：§a已启用")),
-                       @Variant(id = "fluid_auto_output.other_direction.0",
-                                source = "Fluid Auto Output: §6Other Direction",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输出：§6其他面")),
-                       @Variant(id = "fluid_auto_output.other_direction.1",
-                                source = "§7The machine's fluid output is set to another direction.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7本机器的流体输出口不在当前面。")),
-                       @Variant(id = "fluid_auto_output.other_direction.2",
-                                source = "§7Click to move the output to the currently selected side.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7单击将输出口移动至当前面。")),
-                       @Variant(id = "fluid_auto_output.unselected.0",
-                                source = "Fluid Auto Output",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输出")),
-                       @Variant(id = "fluid_auto_output.unselected.1",
-                                source = "§7Select a side of the machine to configure its output.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7选择机器的一面来配置输出。")),
-                       @Variant(id = "item_auto_output.disabled",
-                                source = "Item Auto Output: §cDisabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输出：§c已禁用")),
-                       @Variant(id = "item_auto_output.enabled",
-                                source = "Item Auto Output: §aEnabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输出：§a已启用")),
-                       @Variant(id = "item_auto_output.other_direction.0",
-                                source = "Item Auto Output: §6Other Direction",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输出：§6其他面")),
-                       @Variant(id = "item_auto_output.other_direction.1",
-                                source = "§7The machine's item output is set to another direction.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7本机器的物品输出口不在当前面。")),
-                       @Variant(id = "item_auto_output.other_direction.2",
-                                source = "§7Click to move the output to the currently selected side.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7单击将输出口移动至当前面。")),
-                       @Variant(id = "item_auto_output.unselected.0",
-                                source = "Item Auto Output",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输出")),
-                       @Variant(id = "item_auto_output.unselected.1",
-                                source = "§7Select a side of the machine to configure its output.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7选择机器的一面来配置输出。")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui")
+@VariantEnUS(id = "auto_output.name", value = "auto")
+@VariantZhCN(id = "auto_output.name", value = "自动")
+@VariantEnUS(id = "directional_setting.tab_tooltip", value = "Change Directional Setting")
+@VariantZhCN(id = "directional_setting.tab_tooltip", value = "更改方向设置")
+@VariantEnUS(id = "directional_setting.title", value = "Directional Setting")
+@VariantZhCN(id = "directional_setting.title", value = "方向设置")
+@VariantEnUS(id = "fluid_auto_output.disabled", value = "Fluid Auto Output: §cDisabled")
+@VariantZhCN(id = "fluid_auto_output.disabled", value = "流体自动输出：§c已禁用")
+@VariantEnUS(id = "fluid_auto_output.enabled", value = "Fluid Auto Output: §aEnabled")
+@VariantZhCN(id = "fluid_auto_output.enabled", value = "流体自动输出：§a已启用")
+@VariantEnUS(id = "fluid_auto_output.other_direction.0", value = "Fluid Auto Output: §6Other Direction")
+@VariantZhCN(id = "fluid_auto_output.other_direction.0", value = "流体自动输出：§6其他面")
+@VariantEnUS(id = "fluid_auto_output.other_direction.1",
+             value = "§7The machine's fluid output is set to another direction.")
+@VariantZhCN(id = "fluid_auto_output.other_direction.1", value = "§7本机器的流体输出口不在当前面。")
+@VariantEnUS(id = "fluid_auto_output.other_direction.2",
+             value = "§7Click to move the output to the currently selected side.")
+@VariantZhCN(id = "fluid_auto_output.other_direction.2", value = "§7单击将输出口移动至当前面。")
+@VariantEnUS(id = "fluid_auto_output.unselected.0", value = "Fluid Auto Output")
+@VariantZhCN(id = "fluid_auto_output.unselected.0", value = "流体自动输出")
+@VariantEnUS(id = "fluid_auto_output.unselected.1", value = "§7Select a side of the machine to configure its output.")
+@VariantZhCN(id = "fluid_auto_output.unselected.1", value = "§7选择机器的一面来配置输出。")
+@VariantEnUS(id = "item_auto_output.disabled", value = "Item Auto Output: §cDisabled")
+@VariantZhCN(id = "item_auto_output.disabled", value = "物品自动输出：§c已禁用")
+@VariantEnUS(id = "item_auto_output.enabled", value = "Item Auto Output: §aEnabled")
+@VariantZhCN(id = "item_auto_output.enabled", value = "物品自动输出：§a已启用")
+@VariantEnUS(id = "item_auto_output.other_direction.0", value = "Item Auto Output: §6Other Direction")
+@VariantZhCN(id = "item_auto_output.other_direction.0", value = "物品自动输出：§6其他面")
+@VariantEnUS(id = "item_auto_output.other_direction.1",
+             value = "§7The machine's item output is set to another direction.")
+@VariantZhCN(id = "item_auto_output.other_direction.1", value = "§7本机器的物品输出口不在当前面。")
+@VariantEnUS(id = "item_auto_output.other_direction.2",
+             value = "§7Click to move the output to the currently selected side.")
+@VariantZhCN(id = "item_auto_output.other_direction.2", value = "§7单击将输出口移动至当前面。")
+@VariantEnUS(id = "item_auto_output.unselected.0", value = "Item Auto Output")
+@VariantZhCN(id = "item_auto_output.unselected.0", value = "物品自动输出")
+@VariantEnUS(id = "item_auto_output.unselected.1", value = "§7Select a side of the machine to configure its output.")
+@VariantZhCN(id = "item_auto_output.unselected.1", value = "§7选择机器的一面来配置输出。")
 public final class CombinedDirectionalFancyConfigurator implements IFancyUIProvider {
 
     public static final int PAGE_WIDTH = 168;

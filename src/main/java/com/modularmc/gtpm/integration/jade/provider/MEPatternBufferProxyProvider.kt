@@ -4,10 +4,9 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.client.util.TooltipHelper
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferProxyPartMachine
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.ChatFormatting
 import net.minecraft.nbt.CompoundTag
@@ -19,20 +18,11 @@ import snownee.jade.api.BlockAccessor
 import snownee.jade.api.ITooltip
 import snownee.jade.api.config.IPluginConfig
 
-@TransVariants(
-	keyPrefix = "gtpm.top",
-	value = [
-		Variant(
-			id = "buffer_bound_pos",
-			source = "Bound To - X: %s, Y: %s, Z: %s",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "已绑定至 - X：%s；Y：%s；Z：%s")],
-		), Variant(
-			id = "buffer_not_bound",
-			source = "Buffer Not Currently Bound",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "尚未绑定总成")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.top")
+@VariantEnUS("buffer_bound_pos", "Bound To - X: %s, Y: %s, Z: %s")
+@VariantZhCN("buffer_bound_pos", "已绑定至 - X：%s；Y：%s；Z：%s")
+@VariantEnUS("buffer_not_bound", "Buffer Not Currently Bound")
+@VariantZhCN("buffer_not_bound", "尚未绑定总成")
 open class MEPatternBufferProxyProvider :
 	MachineInfoProvider<MEPatternBufferProxyPartMachine, CompoundTag>(
 		GTPM.id("me_pattern_buffer_proxy"),

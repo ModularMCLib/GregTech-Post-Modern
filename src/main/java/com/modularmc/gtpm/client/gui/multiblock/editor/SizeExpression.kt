@@ -5,10 +5,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression
 import com.modularmc.gtpm.api.multiblock.pattern.model.expression.PatternIntegerExpression.*
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 /** Text notation for the existing bounded integer expression tree. Brackets disambiguate hyphens in parameter IDs. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
@@ -69,10 +68,12 @@ internal class SizeExpression private constructor(private val text: String) {
 	}
 
 	companion object {
-		@field:Trans(source = "Invalid expression at character %s.", translations = [Translation(MinecraftLocale.ZH_CN, "表达式第 %s 个字符有误。")])
+		@field:EnUS("Invalid expression at character %s.")
+		@field:ZhCN("表达式第 %s 个字符有误。")
 		private const val EXPRESSION_ERROR = "expression_error"
 
-		@field:Trans(source = "Unknown measurement [%s]. Check the size constraint.", translations = [Translation(MinecraftLocale.ZH_CN, "找不到测量参数 [%s]，请检查尺寸约束。")])
+		@field:EnUS("Unknown measurement [%s]. Check the size constraint.")
+		@field:ZhCN("找不到测量参数 [%s]，请检查尺寸约束。")
 		private const val PARAMETER_MISSING = "parameter_missing"
 
 		@JvmStatic

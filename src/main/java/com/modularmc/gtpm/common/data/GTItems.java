@@ -36,10 +36,12 @@ import com.modularmc.gtpm.utils.GTUtil;
 import com.modularmc.mmclutils.api.function.Memoization;
 import com.modularmc.registrate.builders.ItemBuilder;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.ItemEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
@@ -91,36 +93,25 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
 
 // Preserve the tooltip keys for foam sprayers and extended-tier coils.
-@TransVariants(keyPrefix = "item.gtpm",
-               value = {
-                       @Variant(id = "foam_sprayer.tooltip.0",
-                                source = "§7Sprays Construction Foam",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7喷射建筑泡沫")),
-                       @Variant(id = "foam_sprayer.tooltip.1",
-                                source = "Use on a frame to foam connected frames",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击框架来给框架喷涂泡沫")),
-                       @Variant(id = "foam_sprayer.tooltip.2",
-                                source = "Foam can be colored",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "泡沫可以染色")),
-                       @Variant(id = "max_voltage_coil.tooltip",
-                                source = "Maximum Coil",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "至高线圈")),
-                       @Variant(id = "opv_voltage_coil.tooltip",
-                                source = "Legendary Coil",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "传奇线圈")),
-                       @Variant(id = "uev_voltage_coil.tooltip",
-                                source = "Unreal Coil",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超凡线圈")),
-                       @Variant(id = "uhv_voltage_coil.tooltip",
-                                source = "Ultra Coil",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "极致线圈")),
-                       @Variant(id = "uiv_voltage_coil.tooltip",
-                                source = "Insane Coil",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "疯狂线圈")),
-                       @Variant(id = "uxv_voltage_coil.tooltip",
-                                source = "Epic Coil",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "史诗线圈")),
-               })
+@TransPrefix(valuePrefix = "item.gtpm")
+@VariantEnUS(id = "foam_sprayer.tooltip.0", value = "§7Sprays Construction Foam")
+@VariantZhCN(id = "foam_sprayer.tooltip.0", value = "§7喷射建筑泡沫")
+@VariantEnUS(id = "foam_sprayer.tooltip.1", value = "Use on a frame to foam connected frames")
+@VariantZhCN(id = "foam_sprayer.tooltip.1", value = "右击框架来给框架喷涂泡沫")
+@VariantEnUS(id = "foam_sprayer.tooltip.2", value = "Foam can be colored")
+@VariantZhCN(id = "foam_sprayer.tooltip.2", value = "泡沫可以染色")
+@VariantEnUS(id = "max_voltage_coil.tooltip", value = "Maximum Coil")
+@VariantZhCN(id = "max_voltage_coil.tooltip", value = "至高线圈")
+@VariantEnUS(id = "opv_voltage_coil.tooltip", value = "Legendary Coil")
+@VariantZhCN(id = "opv_voltage_coil.tooltip", value = "传奇线圈")
+@VariantEnUS(id = "uev_voltage_coil.tooltip", value = "Unreal Coil")
+@VariantZhCN(id = "uev_voltage_coil.tooltip", value = "超凡线圈")
+@VariantEnUS(id = "uhv_voltage_coil.tooltip", value = "Ultra Coil")
+@VariantZhCN(id = "uhv_voltage_coil.tooltip", value = "极致线圈")
+@VariantEnUS(id = "uiv_voltage_coil.tooltip", value = "Insane Coil")
+@VariantZhCN(id = "uiv_voltage_coil.tooltip", value = "疯狂线圈")
+@VariantEnUS(id = "uxv_voltage_coil.tooltip", value = "Epic Coil")
+@VariantZhCN(id = "uxv_voltage_coil.tooltip", value = "史诗线圈")
 public class GTItems {
 
     //////////////////////////////////////
@@ -145,9 +136,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "压缩耐火黏土"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Fireclay, GTValues.M))))
             .register();
-    @Trans(key = "item.gtpm.firebrick.tooltip",
-           source = "§7Heat resistant",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7耐热"))
+    @TransKey("item.gtpm.firebrick.tooltip")
+    @EnUS("§7Heat resistant")
+    @ZhCN("§7耐热")
     public static ItemEntry<Item> FIRECLAY_BRICK = REGISTRATE.item("firebrick", Item::new)
             .localization(text -> text
                     .source("Firebrick")
@@ -172,9 +163,9 @@ public class GTItems {
             .properties(p -> p.stacksTo(1))
             .onRegister(attach((IRecipeRemainder) ItemStack::copy)).register();
 
-    @Trans(key = "item.gtpm.empty_mold.tooltip",
-           source = "§7Raw Plate to make Molds and Extrude Shapes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用以制作模具与压模器的模头"))
+    @TransKey("item.gtpm.empty_mold.tooltip")
+    @EnUS("§7Raw Plate to make Molds and Extrude Shapes")
+    @ZhCN("§7用以制作模具与压模器的模头")
     public static ItemEntry<Item> SHAPE_EMPTY = REGISTRATE.item("empty_mold", Item::new)
             .localization(text -> text
                     .source("Empty Mold")
@@ -182,79 +173,79 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Steel, GTValues.M * 4))))
             .register();
 
-    @Trans(key = "item.gtpm.casing_casting_mold.tooltip",
-           source = "§7Mold for making Item Casings",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作外壳的模具"))
+    @TransKey("item.gtpm.casing_casting_mold.tooltip")
+    @EnUS("§7Mold for making Item Casings")
+    @ZhCN("§7用来制作外壳的模具")
     @SuppressWarnings("unchecked")
     public static final ItemEntry<Item>[] SHAPE_MOLDS = new ItemEntry[18];
-    @Trans(key = "item.gtpm.plate_casting_mold.tooltip",
-           source = "§7Mold for making Plates",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作板的模具"))
+    @TransKey("item.gtpm.plate_casting_mold.tooltip")
+    @EnUS("§7Mold for making Plates")
+    @ZhCN("§7用来制作板的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_PLATE;
-    @Trans(key = "item.gtpm.gear_casting_mold.tooltip",
-           source = "§7Mold for making Gears",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作齿轮的模具"))
+    @TransKey("item.gtpm.gear_casting_mold.tooltip")
+    @EnUS("§7Mold for making Gears")
+    @ZhCN("§7用来制作齿轮的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_GEAR;
-    @Trans(key = "item.gtpm.bottle_casting_mold.tooltip",
-           source = "§7Mold for making Bottles",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作瓶的模具"))
+    @TransKey("item.gtpm.bottle_casting_mold.tooltip")
+    @EnUS("§7Mold for making Bottles")
+    @ZhCN("§7用来制作瓶的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_BOTTLE;
-    @Trans(key = "item.gtpm.ingot_casting_mold.tooltip",
-           source = "§7Mold for making Ingots",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锭的模具"))
+    @TransKey("item.gtpm.ingot_casting_mold.tooltip")
+    @EnUS("§7Mold for making Ingots")
+    @ZhCN("§7用来制作锭的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_INGOT;
-    @Trans(key = "item.gtpm.ball_casting_mold.tooltip",
-           source = "§7Mold for making Balls",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作球的模具"))
+    @TransKey("item.gtpm.ball_casting_mold.tooltip")
+    @EnUS("§7Mold for making Balls")
+    @ZhCN("§7用来制作球的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_BALL;
-    @Trans(key = "item.gtpm.block_casting_mold.tooltip",
-           source = "§7Mold for making Blocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作块的模具"))
+    @TransKey("item.gtpm.block_casting_mold.tooltip")
+    @EnUS("§7Mold for making Blocks")
+    @ZhCN("§7用来制作块的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_BLOCK;
-    @Trans(key = "item.gtpm.nugget_casting_mold.tooltip",
-           source = "§7Mold for making Nuggets",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作粒的模具"))
+    @TransKey("item.gtpm.nugget_casting_mold.tooltip")
+    @EnUS("§7Mold for making Nuggets")
+    @ZhCN("§7用来制作粒的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_NUGGET;
-    @Trans(key = "item.gtpm.cylinder_casting_mold.tooltip",
-           source = "§7Mold for shaping Cylinders",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作圆柱的模具"))
+    @TransKey("item.gtpm.cylinder_casting_mold.tooltip")
+    @EnUS("§7Mold for shaping Cylinders")
+    @ZhCN("§7用来制作圆柱的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_CYLINDER;
-    @Trans(key = "item.gtpm.anvil_casting_mold.tooltip",
-           source = "§7Mold for shaping Anvils",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作砧的模具"))
+    @TransKey("item.gtpm.anvil_casting_mold.tooltip")
+    @EnUS("§7Mold for shaping Anvils")
+    @ZhCN("§7用来制作砧的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_ANVIL;
-    @Trans(key = "item.gtpm.name_casting_mold.tooltip",
-           source = "§7Mold for naming Items in the Forming Press (rename Mold with Anvil)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来在冲压机床中为物品命名的模具（用铁砧重命名模具）"))
+    @TransKey("item.gtpm.name_casting_mold.tooltip")
+    @EnUS("§7Mold for naming Items in the Forming Press (rename Mold with Anvil)")
+    @ZhCN("§7用来在冲压机床中为物品命名的模具（用铁砧重命名模具）")
     public static final ItemEntry<Item> SHAPE_MOLD_NAME;
-    @Trans(key = "item.gtpm.small_gear_casting_mold.tooltip",
-           source = "§7Mold for making small Gears",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作小型齿轮的模具"))
+    @TransKey("item.gtpm.small_gear_casting_mold.tooltip")
+    @EnUS("§7Mold for making small Gears")
+    @ZhCN("§7用来制作小型齿轮的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_GEAR_SMALL;
-    @Trans(key = "item.gtpm.rotor_casting_mold.tooltip",
-           source = "§7Mold for making Rotors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作转子的模具"))
+    @TransKey("item.gtpm.rotor_casting_mold.tooltip")
+    @EnUS("§7Mold for making Rotors")
+    @ZhCN("§7用来制作转子的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_ROTOR;
     public static final ItemEntry<Item> SHAPE_MOLD_PILL;
-    @Trans(key = "item.gtpm.tiny_pipe_casting_mold.tooltip",
-           source = "§7Mold for making tiny Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作微型管道的模具"))
+    @TransKey("item.gtpm.tiny_pipe_casting_mold.tooltip")
+    @EnUS("§7Mold for making tiny Pipes")
+    @ZhCN("§7用来制作微型管道的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_PIPE_TINY;
-    @Trans(key = "item.gtpm.small_pipe_casting_mold.tooltip",
-           source = "§7Mold for making small Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作小型管道的模具"))
+    @TransKey("item.gtpm.small_pipe_casting_mold.tooltip")
+    @EnUS("§7Mold for making small Pipes")
+    @ZhCN("§7用来制作小型管道的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_PIPE_SMALL;
-    @Trans(key = "item.gtpm.normal_pipe_casting_mold.tooltip",
-           source = "§7Mold for making Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作管道的模具"))
+    @TransKey("item.gtpm.normal_pipe_casting_mold.tooltip")
+    @EnUS("§7Mold for making Pipes")
+    @ZhCN("§7用来制作管道的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_PIPE_NORMAL;
-    @Trans(key = "item.gtpm.large_pipe_casting_mold.tooltip",
-           source = "§7Mold for making large Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作大型管道的模具"))
+    @TransKey("item.gtpm.large_pipe_casting_mold.tooltip")
+    @EnUS("§7Mold for making large Pipes")
+    @ZhCN("§7用来制作大型管道的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_PIPE_LARGE;
-    @Trans(key = "item.gtpm.huge_pipe_casting_mold.tooltip",
-           source = "§7Mold for making full Block Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作巨型管道的模具"))
+    @TransKey("item.gtpm.huge_pipe_casting_mold.tooltip")
+    @EnUS("§7Mold for making full Block Pipes")
+    @ZhCN("§7用来制作巨型管道的模具")
     public static final ItemEntry<Item> SHAPE_MOLD_PIPE_HUGE;
 
     static {
@@ -368,112 +359,99 @@ public class GTItems {
                 .register();
     }
 
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "axe_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Axes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作斧的模头")),
-                           @Variant(id = "casing_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Item Casings",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作外壳的模头")),
-                           @Variant(id = "file_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Files",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锉的模头")),
-                           @Variant(id = "hammer_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Hammers",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锤的模头")),
-                           @Variant(id = "hoe_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Hoes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锄的模头")),
-                           @Variant(id = "long_rod_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Long Rods",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作长杆的模头")),
-                           @Variant(id = "pickaxe_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Pickaxes",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作镐的模头")),
-                           @Variant(id = "saw_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Saws",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锯的模头")),
-                           @Variant(id = "shovel_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Shovels",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作锹的模头")),
-                           @Variant(id = "sword_extruder_mold.tooltip",
-                                    source = "§7Extruder Shape for making Swords",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作剑刃的模头")),
-                   })
+    @VariantEnUS(id = "axe_extruder_mold.tooltip", value = "§7Extruder Shape for making Axes")
+    @VariantZhCN(id = "axe_extruder_mold.tooltip", value = "§7用来制作斧的模头")
+    @VariantEnUS(id = "casing_extruder_mold.tooltip", value = "§7Extruder Shape for making Item Casings")
+    @VariantZhCN(id = "casing_extruder_mold.tooltip", value = "§7用来制作外壳的模头")
+    @VariantEnUS(id = "file_extruder_mold.tooltip", value = "§7Extruder Shape for making Files")
+    @VariantZhCN(id = "file_extruder_mold.tooltip", value = "§7用来制作锉的模头")
+    @VariantEnUS(id = "hammer_extruder_mold.tooltip", value = "§7Extruder Shape for making Hammers")
+    @VariantZhCN(id = "hammer_extruder_mold.tooltip", value = "§7用来制作锤的模头")
+    @VariantEnUS(id = "hoe_extruder_mold.tooltip", value = "§7Extruder Shape for making Hoes")
+    @VariantZhCN(id = "hoe_extruder_mold.tooltip", value = "§7用来制作锄的模头")
+    @VariantEnUS(id = "long_rod_extruder_mold.tooltip", value = "§7Extruder Shape for making Long Rods")
+    @VariantZhCN(id = "long_rod_extruder_mold.tooltip", value = "§7用来制作长杆的模头")
+    @VariantEnUS(id = "pickaxe_extruder_mold.tooltip", value = "§7Extruder Shape for making Pickaxes")
+    @VariantZhCN(id = "pickaxe_extruder_mold.tooltip", value = "§7用来制作镐的模头")
+    @VariantEnUS(id = "saw_extruder_mold.tooltip", value = "§7Extruder Shape for making Saws")
+    @VariantZhCN(id = "saw_extruder_mold.tooltip", value = "§7用来制作锯的模头")
+    @VariantEnUS(id = "shovel_extruder_mold.tooltip", value = "§7Extruder Shape for making Shovels")
+    @VariantZhCN(id = "shovel_extruder_mold.tooltip", value = "§7用来制作锹的模头")
+    @VariantEnUS(id = "sword_extruder_mold.tooltip", value = "§7Extruder Shape for making Swords")
+    @VariantZhCN(id = "sword_extruder_mold.tooltip", value = "§7用来制作剑刃的模头")
     @SuppressWarnings("unchecked")
     public static final ItemEntry<Item>[] SHAPE_EXTRUDERS = new ItemEntry[27];
-    @Trans(key = "item.gtpm.plate_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Plates",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作板的模头"))
+    @TransKey("item.gtpm.plate_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Plates")
+    @ZhCN("§7用来制作板的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_PLATE;
-    @Trans(key = "item.gtpm.rod_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Rods",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作杆的模头"))
+    @TransKey("item.gtpm.rod_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Rods")
+    @ZhCN("§7用来制作杆的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_ROD;
-    @Trans(key = "item.gtpm.bolt_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Bolts",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作螺栓的模头"))
+    @TransKey("item.gtpm.bolt_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Bolts")
+    @ZhCN("§7用来制作螺栓的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_BOLT;
-    @Trans(key = "item.gtpm.ring_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Rings",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作环的模头"))
+    @TransKey("item.gtpm.ring_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Rings")
+    @ZhCN("§7用来制作环的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_RING;
-    @Trans(key = "item.gtpm.cell_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Cells",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作单元的模头"))
+    @TransKey("item.gtpm.cell_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Cells")
+    @ZhCN("§7用来制作单元的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_CELL;
-    @Trans(key = "item.gtpm.ingot_extruder_mold.tooltip",
-           source = "§7Extruder Shape for, wait, can't we just use a Furnace?",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来……等会，用熔炉不好吗？"))
+    @TransKey("item.gtpm.ingot_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for, wait, can't we just use a Furnace?")
+    @ZhCN("§7用来……等会，用熔炉不好吗？")
     public static ItemEntry<Item> SHAPE_EXTRUDER_INGOT;
-    @Trans(key = "item.gtpm.wire_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Wires",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作导线的模头"))
+    @TransKey("item.gtpm.wire_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Wires")
+    @ZhCN("§7用来制作导线的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_WIRE;
-    @Trans(key = "item.gtpm.tiny_pipe_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making tiny Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作微型管道的模头"))
+    @TransKey("item.gtpm.tiny_pipe_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making tiny Pipes")
+    @ZhCN("§7用来制作微型管道的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_PIPE_TINY;
-    @Trans(key = "item.gtpm.small_pipe_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making small Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作小型管道的模头"))
+    @TransKey("item.gtpm.small_pipe_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making small Pipes")
+    @ZhCN("§7用来制作小型管道的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_PIPE_SMALL;
-    @Trans(key = "item.gtpm.normal_pipe_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作管道的模头"))
+    @TransKey("item.gtpm.normal_pipe_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Pipes")
+    @ZhCN("§7用来制作管道的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_PIPE_NORMAL;
-    @Trans(key = "item.gtpm.large_pipe_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making large Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作大型管道的模头"))
+    @TransKey("item.gtpm.large_pipe_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making large Pipes")
+    @ZhCN("§7用来制作大型管道的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_PIPE_LARGE;
-    @Trans(key = "item.gtpm.huge_pipe_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making full Block Pipes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作巨型管道的模头"))
+    @TransKey("item.gtpm.huge_pipe_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making full Block Pipes")
+    @ZhCN("§7用来制作巨型管道的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_PIPE_HUGE;
-    @Trans(key = "item.gtpm.block_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Blocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作块的模头"))
+    @TransKey("item.gtpm.block_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Blocks")
+    @ZhCN("§7用来制作块的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_BLOCK;
-    @Trans(key = "item.gtpm.gear_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Gears",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作齿轮的模头"))
+    @TransKey("item.gtpm.gear_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Gears")
+    @ZhCN("§7用来制作齿轮的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_GEAR;
-    @Trans(key = "item.gtpm.bottle_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Bottles",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作瓶子的模头"))
+    @TransKey("item.gtpm.bottle_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Bottles")
+    @ZhCN("§7用来制作瓶子的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_BOTTLE;
-    @Trans(key = "item.gtpm.foil_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Foils from Non-Metals",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作箔的模头"))
+    @TransKey("item.gtpm.foil_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Foils from Non-Metals")
+    @ZhCN("§7用来制作箔的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_FOIL;
-    @Trans(key = "item.gtpm.small_gear_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Small Gears",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作小型齿轮的模头"))
+    @TransKey("item.gtpm.small_gear_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Small Gears")
+    @ZhCN("§7用来制作小型齿轮的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_GEAR_SMALL;
-    @Trans(key = "item.gtpm.rotor_extruder_mold.tooltip",
-           source = "§7Extruder Shape for making Rotors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来制作转子的模头"))
+    @TransKey("item.gtpm.rotor_extruder_mold.tooltip")
+    @EnUS("§7Extruder Shape for making Rotors")
+    @ZhCN("§7用来制作转子的模头")
     public static ItemEntry<Item> SHAPE_EXTRUDER_ROTOR;
 
     static {
@@ -587,9 +565,9 @@ public class GTItems {
                 .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Steel, GTValues.M * 4))))
                 .register();
     }
-    @Trans(key = "item.gtpm.empty_spray_can.tooltip",
-           source = "§7Can be filled with sprays of various colors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充入各种颜色的喷剂"))
+    @TransKey("item.gtpm.empty_spray_can.tooltip")
+    @EnUS("§7Can be filled with sprays of various colors")
+    @ZhCN("§7可充入各种颜色的喷剂")
     public static ItemEntry<Item> SPRAY_EMPTY = REGISTRATE.item("empty_spray_can", Item::new)
             .localization(text -> text
                     .source("Spray Can (Empty)")
@@ -776,9 +754,9 @@ public class GTItems {
                     .source("Carbon Fiber Plate")
                     .translation(MinecraftLocale.ZH_CN, "碳板"))
             .register();
-    @Trans(key = "item.gtpm.duct_tape.tooltip",
-           source = "§7If you can't fix it with this, use more of it!",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7如果一卷修不好，那就再来一卷！"))
+    @TransKey("item.gtpm.duct_tape.tooltip")
+    @EnUS("§7If you can't fix it with this, use more of it!")
+    @ZhCN("§7如果一卷修不好，那就再来一卷！")
     public static ItemEntry<ComponentItem> DUCT_TAPE = REGISTRATE
             .item("duct_tape", ComponentItem::new)
             .localization(text -> text
@@ -786,9 +764,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "布莱恩科技航空专用强化胶带FAL-84型"))
             .onRegister(attach(new TapeBehaviour()))
             .register();
-    @Trans(key = "item.gtpm.basic_tape.tooltip",
-           source = "§7Not strong enough for mechanical issues\nCan be used to pick up crates without dropping their items",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7强度不足，无法解决机械故障\n可以带走板条箱，且不丢失物品"))
+    @TransKey("item.gtpm.basic_tape.tooltip")
+    @EnUS("§7Not strong enough for mechanical issues\nCan be used to pick up crates without dropping their items")
+    @ZhCN("§7强度不足，无法解决机械故障\n可以带走板条箱，且不丢失物品")
     public static ItemEntry<ComponentItem> BASIC_TAPE = REGISTRATE
             .item("basic_tape", ComponentItem::new)
             .localization(text -> text
@@ -797,81 +775,81 @@ public class GTItems {
             .onRegister(attach(new TapeBehaviour()))
             .register();
 
-    @Trans(key = "item.gtpm.neutron_reflector.tooltip",
-           source = "§7Indestructible",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7坚不可摧"))
+    @TransKey("item.gtpm.neutron_reflector.tooltip")
+    @EnUS("§7Indestructible")
+    @ZhCN("§7坚不可摧")
     public static ItemEntry<Item> NEUTRON_REFLECTOR = REGISTRATE.item("neutron_reflector", Item::new)
             .localization(text -> text
                     .source("Iridium Neutron Reflector")
                     .translation(MinecraftLocale.ZH_CN, "铱中子反射板"))
             .register();
 
-    @Trans(key = "item.gtpm.lv_battery_hull.tooltip",
-           source = "§7An empty LV Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§7LV§7电池外壳"))
+    @TransKey("item.gtpm.lv_battery_hull.tooltip")
+    @EnUS("§7An empty LV Battery Hull")
+    @ZhCN("§7一个空的§7LV§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_LV = REGISTRATE.item("lv_battery_hull", Item::new)
             .localization(text -> text
                     .source("Small Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "小型电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.BatteryAlloy, GTValues.M))))
             .register();
-    @Trans(key = "item.gtpm.mv_battery_hull.tooltip",
-           source = "§7An empty §bMV §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§bMV§7电池外壳"))
+    @TransKey("item.gtpm.mv_battery_hull.tooltip")
+    @EnUS("§7An empty §bMV §7Battery Hull")
+    @ZhCN("§7一个空的§bMV§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_MV = REGISTRATE.item("mv_battery_hull", Item::new)
             .localization(text -> text
                     .source("Medium Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "中型电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.BatteryAlloy, GTValues.M * 3))))
             .register();
-    @Trans(key = "item.gtpm.hv_battery_hull.tooltip",
-           source = "§7An empty §6HV §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§6HV§7电池外壳"))
+    @TransKey("item.gtpm.hv_battery_hull.tooltip")
+    @EnUS("§7An empty §6HV §7Battery Hull")
+    @ZhCN("§7一个空的§6HV§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_HV = REGISTRATE.item("hv_battery_hull", Item::new)
             .localization(text -> text
                     .source("Large Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "大型电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.BatteryAlloy, GTValues.M * 9))))
             .register();
-    @Trans(key = "item.gtpm.ev_battery_hull.tooltip",
-           source = "§7An empty §5EV §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§5EV§7电池外壳"))
+    @TransKey("item.gtpm.ev_battery_hull.tooltip")
+    @EnUS("§7An empty §5EV §7Battery Hull")
+    @ZhCN("§7一个空的§5EV§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_SMALL_VANADIUM = REGISTRATE.item("ev_battery_hull", Item::new)
             .localization(text -> text
                     .source("Small Vanadium Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "小型钒电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.RedSteel, GTValues.M * 2))))
             .register();
-    @Trans(key = "item.gtpm.iv_battery_hull.tooltip",
-           source = "§7An empty §1IV §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§1IV§7电池外壳"))
+    @TransKey("item.gtpm.iv_battery_hull.tooltip")
+    @EnUS("§7An empty §1IV §7Battery Hull")
+    @ZhCN("§7一个空的§1IV§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_MEDIUM_VANADIUM = REGISTRATE.item("iv_battery_hull", Item::new)
             .localization(text -> text
                     .source("Medium Vanadium Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "中型钒电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.RoseGold, GTValues.M * 6))))
             .register();
-    @Trans(key = "item.gtpm.luv_battery_hull.tooltip",
-           source = "§7An empty §dLuV §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§dLuV§r电池外壳"))
+    @TransKey("item.gtpm.luv_battery_hull.tooltip")
+    @EnUS("§7An empty §dLuV §7Battery Hull")
+    @ZhCN("§7一个空的§dLuV§r电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_LARGE_VANADIUM = REGISTRATE.item("luv_battery_hull", Item::new)
             .localization(text -> text
                     .source("Large Vanadium Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "大型钒电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.BlueSteel, GTValues.M * 18))))
             .register();
-    @Trans(key = "item.gtpm.zpm_battery_hull.tooltip",
-           source = "§7An empty §fZPM §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§fZPM§7电池外壳"))
+    @TransKey("item.gtpm.zpm_battery_hull.tooltip")
+    @EnUS("§7An empty §fZPM §7Battery Hull")
+    @ZhCN("§7一个空的§fZPM§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_MEDIUM_NAQUADRIA = REGISTRATE.item("zpm_battery_hull", Item::new)
             .localization(text -> text
                     .source("Medium Naquadria Battery Hull")
                     .translation(MinecraftLocale.ZH_CN, "中型超能硅岩电池外壳"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Europium, GTValues.M * 6))))
             .register();
-    @Trans(key = "item.gtpm.uv_battery_hull.tooltip",
-           source = "§7An empty §3UV §7Battery Hull",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个空的§3UV§7电池外壳"))
+    @TransKey("item.gtpm.uv_battery_hull.tooltip")
+    @EnUS("§7An empty §3UV §7Battery Hull")
+    @ZhCN("§7一个空的§3UV§7电池外壳")
     public static ItemEntry<Item> BATTERY_HULL_LARGE_NAQUADRIA = REGISTRATE.item("uv_battery_hull", Item::new)
             .localization(text -> text
                     .source("Large Naquadria Battery Hull")
@@ -879,9 +857,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Americium, GTValues.M * 18))))
             .register();
 
-    @Trans(key = "item.gtpm.ulv_tantalum_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.ulv_tantalum_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_ULV_TANTALUM = REGISTRATE
             .item("tantalum_capacitor", ComponentItem::new)
             .localization(text -> text
@@ -890,9 +868,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(1000, GTValues.ULV)))
             .tag(CustomTags.ULV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.lv_sodium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.lv_sodium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_LV_SODIUM = REGISTRATE
             .item("lv_sodium_battery", ComponentItem::new)
             .localization(text -> text
@@ -902,9 +880,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(80000, GTValues.LV)))
             .tag(CustomTags.LV_BATTERIES).register();
-    @Trans(key = "item.gtpm.mv_sodium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.mv_sodium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_MV_SODIUM = REGISTRATE
             .item("mv_sodium_battery", ComponentItem::new)
             .localization(text -> text
@@ -914,9 +892,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(360000, GTValues.MV)))
             .tag(CustomTags.MV_BATTERIES).register();
-    @Trans(key = "item.gtpm.hv_sodium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.hv_sodium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_HV_SODIUM = REGISTRATE
             .item("hv_sodium_battery", ComponentItem::new)
             .localization(text -> text
@@ -927,9 +905,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(1200000, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.lv_lithium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.lv_lithium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_LV_LITHIUM = REGISTRATE
             .item("lv_lithium_battery", ComponentItem::new)
             .localization(text -> text
@@ -939,9 +917,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(120000, GTValues.LV)))
             .tag(CustomTags.LV_BATTERIES).register();
-    @Trans(key = "item.gtpm.mv_lithium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.mv_lithium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_MV_LITHIUM = REGISTRATE
             .item("mv_lithium_battery", ComponentItem::new)
             .localization(text -> text
@@ -951,9 +929,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(420000, GTValues.MV)))
             .tag(CustomTags.MV_BATTERIES).register();
-    @Trans(key = "item.gtpm.hv_lithium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.hv_lithium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_HV_LITHIUM = REGISTRATE
             .item("hv_lithium_battery", ComponentItem::new)
             .localization(text -> text
@@ -964,9 +942,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(1800000, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.lv_cadmium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.lv_cadmium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_LV_CADMIUM = REGISTRATE
             .item("lv_cadmium_battery", ComponentItem::new)
             .localization(text -> text
@@ -976,9 +954,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(100000, GTValues.LV)))
             .tag(CustomTags.LV_BATTERIES).register();
-    @Trans(key = "item.gtpm.mv_cadmium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.mv_cadmium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_MV_CADMIUM = REGISTRATE
             .item("mv_cadmium_battery", ComponentItem::new)
             .localization(text -> text
@@ -988,9 +966,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(400000, GTValues.MV)))
             .tag(CustomTags.MV_BATTERIES).register();
-    @Trans(key = "item.gtpm.hv_cadmium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.hv_cadmium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_HV_CADMIUM = REGISTRATE
             .item("hv_cadmium_battery", ComponentItem::new)
             .localization(text -> text
@@ -1001,9 +979,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(1600000, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.energy_crystal.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.energy_crystal.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> ENERGIUM_CRYSTAL = REGISTRATE.item("energy_crystal", ComponentItem::new)
             .localization(text -> text
                     .source("Energium Crystal")
@@ -1012,9 +990,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(6_400_000L, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
-    @Trans(key = "item.gtpm.lapotron_crystal.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.lapotron_crystal.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> LAPOTRON_CRYSTAL = REGISTRATE.item("lapotron_crystal", ComponentItem::new)
             .localization(text -> text
                     .source("Lapotron Crystal")
@@ -1024,9 +1002,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(25_000_000L, GTValues.EV)))
             .tag(CustomTags.EV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.ev_vanadium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.ev_vanadium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_EV_VANADIUM = REGISTRATE
             .item("ev_vanadium_battery", ComponentItem::new)
             .localization(text -> text
@@ -1036,9 +1014,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(10_240_000L, GTValues.EV)))
             .tag(CustomTags.EV_BATTERIES).register();
-    @Trans(key = "item.gtpm.iv_vanadium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.iv_vanadium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_IV_VANADIUM = REGISTRATE
             .item("iv_vanadium_battery", ComponentItem::new)
             .localization(text -> text
@@ -1048,9 +1026,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(40_960_000L, GTValues.IV)))
             .tag(CustomTags.IV_BATTERIES).register();
-    @Trans(key = "item.gtpm.luv_vanadium_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.luv_vanadium_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_LuV_VANADIUM = REGISTRATE
             .item("luv_vanadium_battery", ComponentItem::new)
             .localization(text -> text
@@ -1061,9 +1039,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(163_840_000L, GTValues.LuV)))
             .tag(CustomTags.LuV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.zpm_naquadria_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.zpm_naquadria_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_ZPM_NAQUADRIA = REGISTRATE
             .item("zpm_naquadria_battery", ComponentItem::new)
             .localization(text -> text
@@ -1073,9 +1051,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(655_360_000L, GTValues.ZPM)))
             .tag(CustomTags.ZPM_BATTERIES).register();
-    @Trans(key = "item.gtpm.uv_naquadria_battery.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.uv_naquadria_battery.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> BATTERY_UV_NAQUADRIA = REGISTRATE
             .item("uv_naquadria_battery", ComponentItem::new)
             .localization(text -> text
@@ -1086,9 +1064,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(2_621_440_000L, GTValues.UV)))
             .tag(CustomTags.UV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.lapotronic_energy_orb.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.lapotronic_energy_orb.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> ENERGY_LAPOTRONIC_ORB = REGISTRATE
             .item("lapotronic_energy_orb", ComponentItem::new)
             .localization(text -> text
@@ -1098,9 +1076,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(250_000_000L, GTValues.IV)))
             .tag(CustomTags.IV_BATTERIES).register();
-    @Trans(key = "item.gtpm.lapotronic_energy_orb_cluster.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.lapotronic_energy_orb_cluster.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> ENERGY_LAPOTRONIC_ORB_CLUSTER = REGISTRATE
             .item("lapotronic_energy_orb_cluster", ComponentItem::new)
             .localization(text -> text
@@ -1111,9 +1089,9 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createRechargeableBattery(1_000_000_000L, GTValues.LuV)))
             .tag(CustomTags.LuV_BATTERIES).register();
 
-    @Trans(key = "item.gtpm.energy_module.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.energy_module.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> ENERGY_MODULE = REGISTRATE.item("energy_module", ComponentItem::new)
             .localization(text -> text
                     .source("Energy Module")
@@ -1122,9 +1100,9 @@ public class GTItems {
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createRechargeableBattery(4_000_000_000L, GTValues.ZPM)))
             .tag(CustomTags.ZPM_BATTERIES).register();
-    @Trans(key = "item.gtpm.energy_cluster.tooltip",
-           source = "§7Reusable Battery",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7可充电电池"))
+    @TransKey("item.gtpm.energy_cluster.tooltip")
+    @EnUS("§7Reusable Battery")
+    @ZhCN("§7可充电电池")
     public static ItemEntry<ComponentItem> ENERGY_CLUSTER = REGISTRATE.item("energy_cluster", ComponentItem::new)
             .localization(text -> text
                     .source("Energy Cluster")
@@ -1142,9 +1120,9 @@ public class GTItems {
             .model(() -> overrideModel(GTPM.id("battery"), 8))
             .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
             .onRegister(attach(ElectricStats.createBattery(2000000000000L, GTValues.ZPM, true))).register();
-    @Trans(key = "item.gtpm.max_battery.tooltip",
-           source = "§7Fill this to win Minecraft",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7填满就能通关Minecraft"))
+    @TransKey("item.gtpm.max_battery.tooltip")
+    @EnUS("§7Fill this to win Minecraft")
+    @ZhCN("§7填满就能通关Minecraft")
     public static ItemEntry<ComponentItem> ULTIMATE_BATTERY = REGISTRATE.item("max_battery", ComponentItem::new)
             .localization(text -> text
                     .source("Ultimate Battery")
@@ -2066,9 +2044,9 @@ public class GTItems {
             .tag(CustomTags.SENSORS)
             .register();
 
-    @Trans(key = "item.gtpm.data_stick.tooltip",
-           source = "§7A Low Capacity Data Storage",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7小容量的数据容器"))
+    @TransKey("item.gtpm.data_stick.tooltip")
+    @EnUS("§7A Low Capacity Data Storage")
+    @ZhCN("§7小容量的数据容器")
     public static ItemEntry<ComponentItem> TOOL_DATA_STICK = REGISTRATE.item("data_stick", ComponentItem::new)
             .localization(text -> text
                     .source("Data Stick")
@@ -2076,9 +2054,9 @@ public class GTItems {
             .onRegister(attach(DataItemBehavior.INSTANCE))
             .properties(p -> p.component(GTDataComponents.DATA_ITEM, new DataItem(false, 8)))
             .register();
-    @Trans(key = "item.gtpm.data_orb.tooltip",
-           source = "§7A High Capacity Data Storage",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7大容量的数据容器"))
+    @TransKey("item.gtpm.data_orb.tooltip")
+    @EnUS("§7A High Capacity Data Storage")
+    @ZhCN("§7大容量的数据容器")
     public static ItemEntry<ComponentItem> TOOL_DATA_ORB = REGISTRATE.item("data_orb", ComponentItem::new)
             .localization(text -> text
                     .source("Data Orb")
@@ -2094,9 +2072,9 @@ public class GTItems {
             .properties(p -> p.component(GTDataComponents.DATA_ITEM, new DataItem(true, 256)))
             .register();
 
-    @Trans(key = "item.glass_lens",
-           source = "Glass Lens (White)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "玻璃透镜（白色）"))
+    @TransKey("item.glass_lens")
+    @EnUS("Glass Lens (White)")
+    @ZhCN("玻璃透镜（白色）")
     public static final Map<MarkerMaterial, ItemEntry<Item>> GLASS_LENSES = new HashMap<>();
 
     static {
@@ -2119,203 +2097,203 @@ public class GTItems {
         }
     }
 
-    @Trans(key = "item.gtpm.silicon_boule.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.silicon_boule.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> SILICON_BOULE = REGISTRATE.item("silicon_boule", Item::new)
             .localization(text -> text
                     .source("Monocrystalline Silicon Boule")
                     .translation(MinecraftLocale.ZH_CN, "单晶硅"))
             .register();
-    @Trans(key = "item.gtpm.phosphorus_boule.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.phosphorus_boule.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> PHOSPHORUS_BOULE = REGISTRATE.item("phosphorus_boule", Item::new)
             .localization(text -> text
                     .source("Phosphorus-doped Monocrystalline Silicon Boule")
                     .translation(MinecraftLocale.ZH_CN, "磷掺杂的单晶硅"))
             .register();
-    @Trans(key = "item.gtpm.naquadah_boule.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.naquadah_boule.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> NAQUADAH_BOULE = REGISTRATE.item("naquadah_boule", Item::new)
             .localization(text -> text
                     .source("Naquadah-doped Monocrystalline Silicon Boule")
                     .translation(MinecraftLocale.ZH_CN, "硅岩掺杂的单晶硅"))
             .register();
-    @Trans(key = "item.gtpm.neutronium_boule.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.neutronium_boule.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> NEUTRONIUM_BOULE = REGISTRATE.item("neutronium_boule", Item::new)
             .localization(text -> text
                     .source("Neutronium-doped Monocrystalline Silicon Boule")
                     .translation(MinecraftLocale.ZH_CN, "中子素掺杂的单晶硅"))
             .register();
-    @Trans(key = "item.gtpm.silicon_wafer.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.silicon_wafer.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> SILICON_WAFER = REGISTRATE.item("silicon_wafer", Item::new)
             .localization(text -> text
                     .source("Silicon Wafer")
                     .translation(MinecraftLocale.ZH_CN, "硅晶圆"))
             .register();
-    @Trans(key = "item.gtpm.phosphorus_wafer.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.phosphorus_wafer.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> PHOSPHORUS_WAFER = REGISTRATE.item("phosphorus_wafer", Item::new)
             .localization(text -> text
                     .source("Phosphorus-doped Wafer")
                     .translation(MinecraftLocale.ZH_CN, "磷掺杂的晶圆"))
             .register();
-    @Trans(key = "item.gtpm.naquadah_wafer.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.naquadah_wafer.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> NAQUADAH_WAFER = REGISTRATE.item("naquadah_wafer", Item::new)
             .localization(text -> text
                     .source("Naquadah-doped Wafer")
                     .translation(MinecraftLocale.ZH_CN, "硅岩掺杂的晶圆"))
             .register();
-    @Trans(key = "item.gtpm.neutronium_wafer.tooltip",
-           source = "§7Raw Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路原料"))
+    @TransKey("item.gtpm.neutronium_wafer.tooltip")
+    @EnUS("§7Raw Circuit")
+    @ZhCN("§7电路原料")
     public static ItemEntry<Item> NEUTRONIUM_WAFER = REGISTRATE.item("neutronium_wafer", Item::new)
             .localization(text -> text
                     .source("Neutronium-doped Wafer")
                     .translation(MinecraftLocale.ZH_CN, "中子素掺杂的晶圆"))
             .register();
 
-    @Trans(key = "item.gtpm.cpu_wafer.tooltip",
-           source = "§7Raw Processing Unit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7中央处理器原料"))
+    @TransKey("item.gtpm.cpu_wafer.tooltip")
+    @EnUS("§7Raw Processing Unit")
+    @ZhCN("§7中央处理器原料")
     public static ItemEntry<Item> CENTRAL_PROCESSING_UNIT_WAFER = REGISTRATE.item("cpu_wafer", Item::new)
             .localization(text -> text
                     .source("CPU Wafer")
                     .translation(MinecraftLocale.ZH_CN, "CPU晶圆"))
             .register();
-    @Trans(key = "item.gtpm.ram_wafer.tooltip",
-           source = "§7Raw Memory",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7内存原料"))
+    @TransKey("item.gtpm.ram_wafer.tooltip")
+    @EnUS("§7Raw Memory")
+    @ZhCN("§7内存原料")
     public static ItemEntry<Item> RANDOM_ACCESS_MEMORY_WAFER = REGISTRATE.item("ram_wafer", Item::new)
             .localization(text -> text
                     .source("RAM Wafer")
                     .translation(MinecraftLocale.ZH_CN, "RAM晶圆"))
             .register();
-    @Trans(key = "item.gtpm.ilc_wafer.tooltip",
-           source = "§7Raw Integrated Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7集成电路原料"))
+    @TransKey("item.gtpm.ilc_wafer.tooltip")
+    @EnUS("§7Raw Integrated Circuit")
+    @ZhCN("§7集成电路原料")
     public static ItemEntry<Item> INTEGRATED_LOGIC_CIRCUIT_WAFER = REGISTRATE.item("ilc_wafer", Item::new)
             .localization(text -> text
                     .source("ILC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "ILC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.nano_cpu_wafer.tooltip",
-           source = "§7Raw Nano Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7纳米电路原料"))
+    @TransKey("item.gtpm.nano_cpu_wafer.tooltip")
+    @EnUS("§7Raw Nano Circuit")
+    @ZhCN("§7纳米电路原料")
     public static ItemEntry<Item> NANO_CENTRAL_PROCESSING_UNIT_WAFER = REGISTRATE.item("nano_cpu_wafer", Item::new)
             .localization(text -> text
                     .source("Nano CPU Wafer")
                     .translation(MinecraftLocale.ZH_CN, "纳米CPU晶圆"))
             .register();
-    @Trans(key = "item.gtpm.qbit_cpu_wafer.tooltip",
-           source = "§7Raw Qubit Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7量子位电路原料"))
+    @TransKey("item.gtpm.qbit_cpu_wafer.tooltip")
+    @EnUS("§7Raw Qubit Circuit")
+    @ZhCN("§7量子位电路原料")
     public static ItemEntry<Item> QUBIT_CENTRAL_PROCESSING_UNIT_WAFER = REGISTRATE.item("qbit_cpu_wafer", Item::new)
             .localization(text -> text
                     .source("Qubit CPU Wafer")
                     .translation(MinecraftLocale.ZH_CN, "量子位CPU晶圆"))
             .register();
-    @Trans(key = "item.gtpm.simple_soc_wafer.tooltip",
-           source = "§7Raw Simple Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7简易电路原料"))
+    @TransKey("item.gtpm.simple_soc_wafer.tooltip")
+    @EnUS("§7Raw Simple Circuit")
+    @ZhCN("§7简易电路原料")
     public static ItemEntry<Item> SIMPLE_SYSTEM_ON_CHIP_WAFER = REGISTRATE.item("simple_soc_wafer", Item::new)
             .localization(text -> text
                     .source("Simple SoC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "简易SoC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.soc_wafer.tooltip",
-           source = "§7Raw Basic Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7基础电路原料"))
+    @TransKey("item.gtpm.soc_wafer.tooltip")
+    @EnUS("§7Raw Basic Circuit")
+    @ZhCN("§7基础电路原料")
     public static ItemEntry<Item> SYSTEM_ON_CHIP_WAFER = REGISTRATE.item("soc_wafer", Item::new)
             .localization(text -> text
                     .source("SoC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "SoC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.advanced_soc_wafer.tooltip",
-           source = "§7Raw Advanced Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7先进电路原料"))
+    @TransKey("item.gtpm.advanced_soc_wafer.tooltip")
+    @EnUS("§7Raw Advanced Circuit")
+    @ZhCN("§7先进电路原料")
     public static ItemEntry<Item> ADVANCED_SYSTEM_ON_CHIP_WAFER = REGISTRATE.item("advanced_soc_wafer", Item::new)
             .localization(text -> text
                     .source("ASoC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "ASoC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.highly_advanced_soc_wafer.tooltip",
-           source = "§7Raw Highly Advanced Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高度先进的电路原料"))
+    @TransKey("item.gtpm.highly_advanced_soc_wafer.tooltip")
+    @EnUS("§7Raw Highly Advanced Circuit")
+    @ZhCN("§7高度先进的电路原料")
     public static ItemEntry<Item> HIGHLY_ADVANCED_SOC_WAFER = REGISTRATE.item("highly_advanced_soc_wafer", Item::new)
             .localization(text -> text
                     .source("HASoC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "HASoC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.nand_memory_wafer.tooltip",
-           source = "§7Raw Logic Gate",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7逻辑门原料"))
+    @TransKey("item.gtpm.nand_memory_wafer.tooltip")
+    @EnUS("§7Raw Logic Gate")
+    @ZhCN("§7逻辑门原料")
     public static ItemEntry<Item> NAND_MEMORY_CHIP_WAFER = REGISTRATE.item("nand_memory_wafer", Item::new)
             .localization(text -> text
                     .source("NAND Memory Wafer")
                     .translation(MinecraftLocale.ZH_CN, "NAND存储器晶圆"))
             .register();
-    @Trans(key = "item.gtpm.nor_memory_wafer.tooltip",
-           source = "§7Raw Logic Gate",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7逻辑门原料"))
+    @TransKey("item.gtpm.nor_memory_wafer.tooltip")
+    @EnUS("§7Raw Logic Gate")
+    @ZhCN("§7逻辑门原料")
     public static ItemEntry<Item> NOR_MEMORY_CHIP_WAFER = REGISTRATE.item("nor_memory_wafer", Item::new)
             .localization(text -> text
                     .source("NOR Memory Wafer")
                     .translation(MinecraftLocale.ZH_CN, "NOR存储器晶圆"))
             .register();
-    @Trans(key = "item.gtpm.ulpic_wafer.tooltip",
-           source = "§7Raw Ultra Low Power Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7超低功率集成电路原料"))
+    @TransKey("item.gtpm.ulpic_wafer.tooltip")
+    @EnUS("§7Raw Ultra Low Power Circuit")
+    @ZhCN("§7超低功率集成电路原料")
     public static ItemEntry<Item> ULTRA_LOW_POWER_INTEGRATED_CIRCUIT_WAFER = REGISTRATE.item("ulpic_wafer", Item::new)
             .localization(text -> text
                     .source("ULPIC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "ULPIC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.lpic_wafer.tooltip",
-           source = "§7Raw Low Power Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7低功率集成电路原料"))
+    @TransKey("item.gtpm.lpic_wafer.tooltip")
+    @EnUS("§7Raw Low Power Circuit")
+    @ZhCN("§7低功率集成电路原料")
     public static ItemEntry<Item> LOW_POWER_INTEGRATED_CIRCUIT_WAFER = REGISTRATE.item("lpic_wafer", Item::new)
             .localization(text -> text
                     .source("LPIC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "LPIC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.mpic_wafer.tooltip",
-           source = "§7Raw Power Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7功率集成电路原料"))
+    @TransKey("item.gtpm.mpic_wafer.tooltip")
+    @EnUS("§7Raw Power Circuit")
+    @ZhCN("§7功率集成电路原料")
     public static ItemEntry<Item> POWER_INTEGRATED_CIRCUIT_WAFER = REGISTRATE.item("mpic_wafer", Item::new)
             .localization(text -> text
                     .source("MPIC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "MPIC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.hpic_wafer.tooltip",
-           source = "§7Raw High Power Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高功率集成电路原料"))
+    @TransKey("item.gtpm.hpic_wafer.tooltip")
+    @EnUS("§7Raw High Power Circuit")
+    @ZhCN("§7高功率集成电路原料")
     public static ItemEntry<Item> HIGH_POWER_INTEGRATED_CIRCUIT_WAFER = REGISTRATE.item("hpic_wafer", Item::new)
             .localization(text -> text
                     .source("HPIC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "HPIC晶圆"))
             .register();
-    @Trans(key = "item.gtpm.uhpic_wafer.tooltip",
-           source = "§7Raw Ultra High Power Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7超高功率集成电路原料"))
+    @TransKey("item.gtpm.uhpic_wafer.tooltip")
+    @EnUS("§7Raw Ultra High Power Circuit")
+    @ZhCN("§7超高功率集成电路原料")
     public static ItemEntry<Item> ULTRA_HIGH_POWER_INTEGRATED_CIRCUIT_WAFER = REGISTRATE.item("uhpic_wafer", Item::new)
             .localization(text -> text
                     .source("UHPIC Wafer")
                     .translation(MinecraftLocale.ZH_CN, "UHPIC晶圆"))
             .register();
 
-    @Trans(key = "item.gtpm.engraved_crystal_chip.tooltip",
-           source = "§7Needed for Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7晶体电路所需"))
+    @TransKey("item.gtpm.engraved_crystal_chip.tooltip")
+    @EnUS("§7Needed for Circuits")
+    @ZhCN("§7晶体电路所需")
     public static ItemEntry<Item> ENGRAVED_CRYSTAL_CHIP = REGISTRATE.item("engraved_crystal_chip", Item::new)
             .localization(text -> text
                     .source("Engraved Crystal Chip")
@@ -2327,294 +2305,290 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "刻蚀兰波顿芯片"))
             .register();
 
-    @Trans(key = "item.gtpm.cpu_chip.tooltip",
-           source = "§7Central Processing Unit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7中央处理器"))
+    @TransKey("item.gtpm.cpu_chip.tooltip")
+    @EnUS("§7Central Processing Unit")
+    @ZhCN("§7中央处理器")
     public static ItemEntry<Item> CENTRAL_PROCESSING_UNIT = REGISTRATE.item("cpu_chip", Item::new)
             .localization(text -> text
                     .source("CPU Chip")
                     .translation(MinecraftLocale.ZH_CN, "CPU芯片"))
             .register();
-    @Trans(key = "item.gtpm.ram_chip.tooltip",
-           source = "§7Random Access Memory",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7随机存取存储器"))
+    @TransKey("item.gtpm.ram_chip.tooltip")
+    @EnUS("§7Random Access Memory")
+    @ZhCN("§7随机存取存储器")
     public static ItemEntry<Item> RANDOM_ACCESS_MEMORY = REGISTRATE.item("ram_chip", Item::new)
             .localization(text -> text
                     .source("RAM Chip")
                     .translation(MinecraftLocale.ZH_CN, "RAM芯片"))
             .register();
-    @Trans(key = "item.gtpm.ilc_chip.tooltip",
-           source = "§7Integrated Logic Circuit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7集成逻辑电路"))
+    @TransKey("item.gtpm.ilc_chip.tooltip")
+    @EnUS("§7Integrated Logic Circuit")
+    @ZhCN("§7集成逻辑电路")
     public static ItemEntry<Item> INTEGRATED_LOGIC_CIRCUIT = REGISTRATE.item("ilc_chip", Item::new)
             .localization(text -> text
                     .source("IC Chip")
                     .translation(MinecraftLocale.ZH_CN, "IC芯片"))
             .register();
-    @Trans(key = "item.gtpm.nano_cpu_chip.tooltip",
-           source = "§7Nano Central Processing Unit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7纳米中央处理器"))
+    @TransKey("item.gtpm.nano_cpu_chip.tooltip")
+    @EnUS("§7Nano Central Processing Unit")
+    @ZhCN("§7纳米中央处理器")
     public static ItemEntry<Item> NANO_CENTRAL_PROCESSING_UNIT = REGISTRATE.item("nano_cpu_chip", Item::new)
             .localization(text -> text
                     .source("Nano CPU Chip")
                     .translation(MinecraftLocale.ZH_CN, "纳米CPU芯片"))
             .register();
-    @Trans(key = "item.gtpm.qbit_cpu_chip.tooltip",
-           source = "§7Qubit Central Processing Unit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7量子位中央处理器"))
+    @TransKey("item.gtpm.qbit_cpu_chip.tooltip")
+    @EnUS("§7Qubit Central Processing Unit")
+    @ZhCN("§7量子位中央处理器")
     public static ItemEntry<Item> QUBIT_CENTRAL_PROCESSING_UNIT = REGISTRATE.item("qbit_cpu_chip", Item::new)
             .localization(text -> text
                     .source("Qubit CPU Chip")
                     .translation(MinecraftLocale.ZH_CN, "量子位CPU芯片"))
             .register();
-    @Trans(key = "item.gtpm.simple_soc.tooltip",
-           source = "§7Simple System on Chip",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7简易系统级芯片"))
+    @TransKey("item.gtpm.simple_soc.tooltip")
+    @EnUS("§7Simple System on Chip")
+    @ZhCN("§7简易系统级芯片")
     public static ItemEntry<Item> SIMPLE_SYSTEM_ON_CHIP = REGISTRATE.item("simple_soc", Item::new)
             .localization(text -> text
                     .source("Simple SoC")
                     .translation(MinecraftLocale.ZH_CN, "简易SoC"))
             .register();
-    @Trans(key = "item.gtpm.soc.tooltip",
-           source = "§7System on Chip",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7系统级芯片"))
+    @TransKey("item.gtpm.soc.tooltip")
+    @EnUS("§7System on Chip")
+    @ZhCN("§7系统级芯片")
     public static ItemEntry<Item> SYSTEM_ON_CHIP = REGISTRATE.item("soc", Item::new)
             .localization(text -> text
                     .source("SoC")
                     .translation(MinecraftLocale.ZH_CN, "SoC"))
             .register();
-    @Trans(key = "item.gtpm.advanced_soc.tooltip",
-           source = "§7Advanced System on Chip",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7先进系统级芯片"))
+    @TransKey("item.gtpm.advanced_soc.tooltip")
+    @EnUS("§7Advanced System on Chip")
+    @ZhCN("§7先进系统级芯片")
     public static ItemEntry<Item> ADVANCED_SYSTEM_ON_CHIP = REGISTRATE.item("advanced_soc", Item::new)
             .localization(text -> text
                     .source("ASoC")
                     .translation(MinecraftLocale.ZH_CN, "ASoC"))
             .register();
-    @Trans(key = "item.gtpm.highly_advanced_soc.tooltip",
-           source = "§7Highly Advanced System on Chip",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高度先进的系统级芯片"))
+    @TransKey("item.gtpm.highly_advanced_soc.tooltip")
+    @EnUS("§7Highly Advanced System on Chip")
+    @ZhCN("§7高度先进的系统级芯片")
     public static ItemEntry<Item> HIGHLY_ADVANCED_SOC = REGISTRATE.item("highly_advanced_soc", Item::new)
             .localization(text -> text
                     .source("HASoC")
                     .translation(MinecraftLocale.ZH_CN, "HASoC"))
             .register();
-    @Trans(key = "item.gtpm.nand_memory_chip.tooltip",
-           source = "§7NAND Logic Gate",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7与非逻辑门"))
+    @TransKey("item.gtpm.nand_memory_chip.tooltip")
+    @EnUS("§7NAND Logic Gate")
+    @ZhCN("§7与非逻辑门")
     public static ItemEntry<Item> NAND_MEMORY_CHIP = REGISTRATE.item("nand_memory_chip", Item::new)
             .localization(text -> text
                     .source("NAND Memory Chip")
                     .translation(MinecraftLocale.ZH_CN, "NAND存储器芯片"))
             .register();
-    @Trans(key = "item.gtpm.nor_memory_chip.tooltip",
-           source = "§7NOR Logic Gate",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7或非逻辑门"))
+    @TransKey("item.gtpm.nor_memory_chip.tooltip")
+    @EnUS("§7NOR Logic Gate")
+    @ZhCN("§7或非逻辑门")
     public static ItemEntry<Item> NOR_MEMORY_CHIP = REGISTRATE.item("nor_memory_chip", Item::new)
             .localization(text -> text
                     .source("NOR Memory Chip")
                     .translation(MinecraftLocale.ZH_CN, "NOR存储器芯片"))
             .register();
-    @Trans(key = "item.gtpm.ulpic_chip.tooltip",
-           source = "§7Ultra Low Power IC",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7超低功率集成电路"))
+    @TransKey("item.gtpm.ulpic_chip.tooltip")
+    @EnUS("§7Ultra Low Power IC")
+    @ZhCN("§7超低功率集成电路")
     public static ItemEntry<Item> ULTRA_LOW_POWER_INTEGRATED_CIRCUIT = REGISTRATE.item("ulpic_chip", Item::new)
             .localization(text -> text
                     .source("ULPIC Chip")
                     .translation(MinecraftLocale.ZH_CN, "ULPIC芯片"))
             .register();
-    @Trans(key = "item.gtpm.lpic_chip.tooltip",
-           source = "§7Low Power IC",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7低功率集成电路"))
+    @TransKey("item.gtpm.lpic_chip.tooltip")
+    @EnUS("§7Low Power IC")
+    @ZhCN("§7低功率集成电路")
     public static ItemEntry<Item> LOW_POWER_INTEGRATED_CIRCUIT = REGISTRATE.item("lpic_chip", Item::new)
             .localization(text -> text
                     .source("LPIC Chip")
                     .translation(MinecraftLocale.ZH_CN, "LPIC芯片"))
             .register();
-    @Trans(key = "item.gtpm.mpic_chip.tooltip",
-           source = "§7Power IC",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7功率集成电路"))
+    @TransKey("item.gtpm.mpic_chip.tooltip")
+    @EnUS("§7Power IC")
+    @ZhCN("§7功率集成电路")
     public static ItemEntry<Item> POWER_INTEGRATED_CIRCUIT = REGISTRATE.item("mpic_chip", Item::new)
             .localization(text -> text
                     .source("MPIC Chip")
                     .translation(MinecraftLocale.ZH_CN, "MPIC芯片"))
             .register();
-    @Trans(key = "item.gtpm.hpic_chip.tooltip",
-           source = "§7High Power IC",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高功率集成电路"))
+    @TransKey("item.gtpm.hpic_chip.tooltip")
+    @EnUS("§7High Power IC")
+    @ZhCN("§7高功率集成电路")
     public static ItemEntry<Item> HIGH_POWER_INTEGRATED_CIRCUIT = REGISTRATE.item("hpic_chip", Item::new)
             .localization(text -> text
                     .source("HPIC Chip")
                     .translation(MinecraftLocale.ZH_CN, "HPIC芯片"))
             .register();
-    @Trans(key = "item.gtpm.uhpic_chip.tooltip",
-           source = "§7Ultra High Power IC",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7超高功率集成电路"))
+    @TransKey("item.gtpm.uhpic_chip.tooltip")
+    @EnUS("§7Ultra High Power IC")
+    @ZhCN("§7超高功率集成电路")
     public static ItemEntry<Item> ULTRA_HIGH_POWER_INTEGRATED_CIRCUIT = REGISTRATE.item("uhpic_chip", Item::new)
             .localization(text -> text
                     .source("UHPIC Chip")
                     .translation(MinecraftLocale.ZH_CN, "UHPIC芯片"))
             .register();
 
-    @Trans(key = "item.gtpm.raw_crystal_chip.tooltip",
-           source = "§7Raw Crystal Processor",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7晶体处理器原料"))
+    @TransKey("item.gtpm.raw_crystal_chip.tooltip")
+    @EnUS("§7Raw Crystal Processor")
+    @ZhCN("§7晶体处理器原料")
     public static ItemEntry<Item> RAW_CRYSTAL_CHIP = REGISTRATE.item("raw_crystal_chip", Item::new)
             .localization(text -> text
                     .source("Raw Crystal Chip")
                     .translation(MinecraftLocale.ZH_CN, "晶体芯片原料"))
             .register();
-    @Trans(key = "item.gtpm.raw_crystal_chip_parts.tooltip",
-           source = "§7Raw Crystal Processor Parts",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7晶体处理器部件原料"))
+    @TransKey("item.gtpm.raw_crystal_chip_parts.tooltip")
+    @EnUS("§7Raw Crystal Processor Parts")
+    @ZhCN("§7晶体处理器部件原料")
     public static ItemEntry<Item> RAW_CRYSTAL_CHIP_PART = REGISTRATE.item("raw_crystal_chip_parts", Item::new)
             .localization(text -> text
                     .source("Raw Crystal Chip Parts")
                     .translation(MinecraftLocale.ZH_CN, "晶体芯片部件原料"))
             .register();
-    @Trans(key = "item.gtpm.crystal_cpu.tooltip",
-           source = "§7Crystal Processing Unit",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7晶体处理器"))
+    @TransKey("item.gtpm.crystal_cpu.tooltip")
+    @EnUS("§7Crystal Processing Unit")
+    @ZhCN("§7晶体处理器")
     public static ItemEntry<Item> CRYSTAL_CENTRAL_PROCESSING_UNIT = REGISTRATE.item("crystal_cpu", Item::new)
             .localization(text -> text
                     .source("Crystal CPU")
                     .translation(MinecraftLocale.ZH_CN, "晶体CPU"))
             .register();
-    @Trans(key = "item.gtpm.crystal_soc.tooltip",
-           source = "§7Crystal System on Chip",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7晶体系统级芯片"))
+    @TransKey("item.gtpm.crystal_soc.tooltip")
+    @EnUS("§7Crystal System on Chip")
+    @ZhCN("§7晶体系统级芯片")
     public static ItemEntry<Item> CRYSTAL_SYSTEM_ON_CHIP = REGISTRATE.item("crystal_soc", Item::new)
             .localization(text -> text
                     .source("Crystal SoC")
                     .translation(MinecraftLocale.ZH_CN, "晶体SoC"))
             .register();
 
-    @Trans(key = "item.gtpm.resin_circuit_board.tooltip",
-           source = "§7A Coated Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电路的基底"))
+    @TransKey("item.gtpm.resin_circuit_board.tooltip")
+    @EnUS("§7A Coated Board")
+    @ZhCN("§7电路的基底")
     public static ItemEntry<Item> COATED_BOARD = REGISTRATE.item("resin_circuit_board", Item::new)
             .localization(text -> text
                     .source("Resin Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "覆膜电路基板"))
             .register();
-    @Trans(key = "item.gtpm.phenolic_circuit_board.tooltip",
-           source = "§7A Good Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更好的基板"))
+    @TransKey("item.gtpm.phenolic_circuit_board.tooltip")
+    @EnUS("§7A Good Board")
+    @ZhCN("§7更好的基板")
     public static ItemEntry<Item> PHENOLIC_BOARD = REGISTRATE.item("phenolic_circuit_board", Item::new)
             .localization(text -> text
                     .source("Phenolic Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "酚醛树脂电路基板"))
             .register();
-    @Trans(key = "item.gtpm.plastic_circuit_board.tooltip",
-           source = "§7A Good Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更好的基板"))
+    @TransKey("item.gtpm.plastic_circuit_board.tooltip")
+    @EnUS("§7A Good Board")
+    @ZhCN("§7更好的基板")
     public static ItemEntry<Item> PLASTIC_BOARD = REGISTRATE.item("plastic_circuit_board", Item::new)
             .localization(text -> text
                     .source("Plastic Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "塑料电路基板"))
             .register();
-    @Trans(key = "item.gtpm.epoxy_circuit_board.tooltip",
-           source = "§7An Advanced Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7进阶电路基板"))
+    @TransKey("item.gtpm.epoxy_circuit_board.tooltip")
+    @EnUS("§7An Advanced Board")
+    @ZhCN("§7进阶电路基板")
     public static ItemEntry<Item> EPOXY_BOARD = REGISTRATE.item("epoxy_circuit_board", Item::new)
             .localization(text -> text
                     .source("Epoxy Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "环氧树脂基板"))
             .register();
-    @Trans(key = "item.gtpm.fiber_reinforced_circuit_board.tooltip",
-           source = "§7An Extreme Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7超级电路基板"))
+    @TransKey("item.gtpm.fiber_reinforced_circuit_board.tooltip")
+    @EnUS("§7An Extreme Board")
+    @ZhCN("§7超级电路基板")
     public static ItemEntry<Item> FIBER_BOARD = REGISTRATE.item("fiber_reinforced_circuit_board", Item::new)
             .localization(text -> text
                     .source("Fiber-Reinforced Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "纤维强化电路基板"))
             .register();
-    @Trans(key = "item.gtpm.multilayer_fiber_reinforced_circuit_board.tooltip",
-           source = "§7An Elite Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7精英电路基板"))
+    @TransKey("item.gtpm.multilayer_fiber_reinforced_circuit_board.tooltip")
+    @EnUS("§7An Elite Board")
+    @ZhCN("§7精英电路基板")
     public static ItemEntry<Item> MULTILAYER_FIBER_BOARD = REGISTRATE
             .item("multilayer_fiber_reinforced_circuit_board", Item::new)
             .localization(text -> text
                     .source("Multi-layer Fiber-Reinforced Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "多层纤维强化电路基板"))
             .register();
-    @Trans(key = "item.gtpm.wetware_circuit_board.tooltip",
-           source = "§7The Board that keeps life",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7维生之板"))
+    @TransKey("item.gtpm.wetware_circuit_board.tooltip")
+    @EnUS("§7The Board that keeps life")
+    @ZhCN("§7维生之板")
     public static ItemEntry<Item> WETWARE_BOARD = REGISTRATE.item("wetware_circuit_board", Item::new)
             .localization(text -> text
                     .source("Wetware Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "湿件电路基板"))
             .register();
 
-    @Trans(key = "item.gtpm.resin_printed_circuit_board.tooltip",
-           source = "§7A Basic Circuit Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7基础电路基板"))
+    @TransKey("item.gtpm.resin_printed_circuit_board.tooltip")
+    @EnUS("§7A Basic Circuit Board")
+    @ZhCN("§7基础电路基板")
     public static ItemEntry<Item> BASIC_CIRCUIT_BOARD = REGISTRATE.item("resin_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Resin Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "覆膜印刷电路基板"))
             .register();
-    @Trans(key = "item.gtpm.phenolic_printed_circuit_board.tooltip",
-           source = "§7A Good Circuit Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7优质电路基板"))
+    @TransKey("item.gtpm.phenolic_printed_circuit_board.tooltip")
+    @EnUS("§7A Good Circuit Board")
+    @ZhCN("§7优质电路基板")
     public static ItemEntry<Item> GOOD_CIRCUIT_BOARD = REGISTRATE.item("phenolic_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Phenolic Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "酚醛树脂印刷电路基板"))
             .register();
-    @Trans(key = "item.gtpm.plastic_printed_circuit_board.tooltip",
-           source = "§7A Good Circuit Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7优质电路基板"))
+    @TransKey("item.gtpm.plastic_printed_circuit_board.tooltip")
+    @EnUS("§7A Good Circuit Board")
+    @ZhCN("§7优质电路基板")
     public static ItemEntry<Item> PLASTIC_CIRCUIT_BOARD = REGISTRATE.item("plastic_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Plastic Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "塑料印刷电路基板"))
             .register();
-    @Trans(key = "item.gtpm.epoxy_printed_circuit_board.tooltip",
-           source = "§7An Advanced Circuit Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更高级的电路基板"))
+    @TransKey("item.gtpm.epoxy_printed_circuit_board.tooltip")
+    @EnUS("§7An Advanced Circuit Board")
+    @ZhCN("§7更高级的电路基板")
     public static ItemEntry<Item> ADVANCED_CIRCUIT_BOARD = REGISTRATE.item("epoxy_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Epoxy Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "环氧树脂印刷电路基板"))
             .register();
-    @Trans(key = "item.gtpm.fiber_reinforced_printed_circuit_board.tooltip",
-           source = "§7A More Advanced Circuit Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更高级的电路基板"))
+    @TransKey("item.gtpm.fiber_reinforced_printed_circuit_board.tooltip")
+    @EnUS("§7A More Advanced Circuit Board")
+    @ZhCN("§7更高级的电路基板")
     public static ItemEntry<Item> EXTREME_CIRCUIT_BOARD = REGISTRATE
             .item("fiber_reinforced_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Fiber-Reinforced Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "纤维强化印刷电路基板"))
             .register();
-    @Trans(key = "item.gtpm.multilayer_fiber_reinforced_printed_circuit_board.tooltip",
-           source = "§7An Elite Circuit Board",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7精英级电路基板"))
+    @TransKey("item.gtpm.multilayer_fiber_reinforced_printed_circuit_board.tooltip")
+    @EnUS("§7An Elite Circuit Board")
+    @ZhCN("§7精英级电路基板")
     public static ItemEntry<Item> ELITE_CIRCUIT_BOARD = REGISTRATE
             .item("multilayer_fiber_reinforced_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Multi-layer Fiber-Reinforced Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "多层纤维强化印刷电路基板"))
             .register();
-    @Trans(key = "item.gtpm.wetware_printed_circuit_board.tooltip",
-           source = "§7The Board that keeps life",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7维生之板"))
+    @TransKey("item.gtpm.wetware_printed_circuit_board.tooltip")
+    @EnUS("§7The Board that keeps life")
+    @ZhCN("§7维生之板")
     public static ItemEntry<Item> WETWARE_CIRCUIT_BOARD = REGISTRATE.item("wetware_printed_circuit_board", Item::new)
             .localization(text -> text
                     .source("Wetware Printed Circuit Board")
                     .translation(MinecraftLocale.ZH_CN, "湿件印刷电路基板"))
             .register();
 
-    @TransVariants(keyPrefix = "item.gtpm.vacuum_tube",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Technically a Diode",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7技术上是二极管")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§cULV-Tier",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§cULV等级")),
-                   })
+    @TransPrefix(valuePrefix = "vacuum_tube")
+    @VariantEnUS(id = "tooltip.0", value = "§7Technically a Diode")
+    @VariantZhCN(id = "tooltip.0", value = "§7技术上是二极管")
+    @VariantEnUS(id = "tooltip.1", value = "§cULV-Tier")
+    @VariantZhCN(id = "tooltip.1", value = "§cULV等级")
     public static ItemEntry<Item> VACUUM_TUBE = REGISTRATE.item("vacuum_tube", Item::new)
             .localization(text -> text
                     .source("Vacuum Tube")
@@ -2626,126 +2600,126 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "玻璃管"))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Glass, GTValues.M))))
             .register();
-    @Trans(key = "item.gtpm.transistor.tooltip",
-           source = "§7Basic Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7基础电子元件"))
+    @TransKey("item.gtpm.transistor.tooltip")
+    @EnUS("§7Basic Electronic Component")
+    @ZhCN("§7基础电子元件")
     public static ItemEntry<Item> TRANSISTOR = REGISTRATE.item("transistor", Item::new)
             .localization(text -> text
                     .source("Transistor")
                     .translation(MinecraftLocale.ZH_CN, "晶体管"))
             .tag(CustomTags.TRANSISTORS)
             .register();
-    @Trans(key = "item.gtpm.resistor.tooltip",
-           source = "§7Basic Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7基础电子元件"))
+    @TransKey("item.gtpm.resistor.tooltip")
+    @EnUS("§7Basic Electronic Component")
+    @ZhCN("§7基础电子元件")
     public static ItemEntry<Item> RESISTOR = REGISTRATE.item("resistor", Item::new)
             .localization(text -> text
                     .source("Resistor")
                     .translation(MinecraftLocale.ZH_CN, "电阻"))
             .tag(CustomTags.RESISTORS)
             .register();
-    @Trans(key = "item.gtpm.capacitor.tooltip",
-           source = "§7Basic Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7基础电子元件"))
+    @TransKey("item.gtpm.capacitor.tooltip")
+    @EnUS("§7Basic Electronic Component")
+    @ZhCN("§7基础电子元件")
     public static ItemEntry<Item> CAPACITOR = REGISTRATE.item("capacitor", Item::new)
             .localization(text -> text
                     .source("Capacitor")
                     .translation(MinecraftLocale.ZH_CN, "电容"))
             .tag(CustomTags.CAPACITORS)
             .register();
-    @Trans(key = "item.gtpm.diode.tooltip",
-           source = "§7Basic Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7基础电子元件"))
+    @TransKey("item.gtpm.diode.tooltip")
+    @EnUS("§7Basic Electronic Component")
+    @ZhCN("§7基础电子元件")
     public static ItemEntry<Item> DIODE = REGISTRATE.item("diode", Item::new)
             .localization(text -> text
                     .source("Diode")
                     .translation(MinecraftLocale.ZH_CN, "二极管"))
             .tag(CustomTags.DIODES)
             .register();
-    @Trans(key = "item.gtpm.inductor.tooltip",
-           source = "§7A Small Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7一个小线圈"))
+    @TransKey("item.gtpm.inductor.tooltip")
+    @EnUS("§7A Small Coil")
+    @ZhCN("§7一个小线圈")
     public static ItemEntry<Item> INDUCTOR = REGISTRATE.item("inductor", Item::new)
             .localization(text -> text
                     .source("Inductor")
                     .translation(MinecraftLocale.ZH_CN, "电感"))
             .tag(CustomTags.INDUCTORS)
             .register();
-    @Trans(key = "item.gtpm.smd_transistor.tooltip",
-           source = "§7Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电子元件"))
+    @TransKey("item.gtpm.smd_transistor.tooltip")
+    @EnUS("§7Electronic Component")
+    @ZhCN("§7电子元件")
     public static ItemEntry<Item> SMD_TRANSISTOR = REGISTRATE.item("smd_transistor", Item::new)
             .localization(text -> text
                     .source("SMD Transistor")
                     .translation(MinecraftLocale.ZH_CN, "贴片晶体管"))
             .tag(CustomTags.TRANSISTORS).register();
-    @Trans(key = "item.gtpm.smd_resistor.tooltip",
-           source = "§7Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电子元件"))
+    @TransKey("item.gtpm.smd_resistor.tooltip")
+    @EnUS("§7Electronic Component")
+    @ZhCN("§7电子元件")
     public static ItemEntry<Item> SMD_RESISTOR = REGISTRATE.item("smd_resistor", Item::new)
             .localization(text -> text
                     .source("SMD Resistor")
                     .translation(MinecraftLocale.ZH_CN, "贴片电阻"))
             .tag(CustomTags.RESISTORS).register();
-    @Trans(key = "item.gtpm.smd_capacitor.tooltip",
-           source = "§7Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电子元件"))
+    @TransKey("item.gtpm.smd_capacitor.tooltip")
+    @EnUS("§7Electronic Component")
+    @ZhCN("§7电子元件")
     public static ItemEntry<Item> SMD_CAPACITOR = REGISTRATE.item("smd_capacitor", Item::new)
             .localization(text -> text
                     .source("SMD Capacitor")
                     .translation(MinecraftLocale.ZH_CN, "贴片电容"))
             .tag(CustomTags.CAPACITORS).register();
-    @Trans(key = "item.gtpm.smd_diode.tooltip",
-           source = "§7Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电子元件"))
+    @TransKey("item.gtpm.smd_diode.tooltip")
+    @EnUS("§7Electronic Component")
+    @ZhCN("§7电子元件")
     public static ItemEntry<Item> SMD_DIODE = REGISTRATE.item("smd_diode", Item::new)
             .localization(text -> text
                     .source("SMD Diode")
                     .translation(MinecraftLocale.ZH_CN, "贴片二极管"))
             .tag(CustomTags.DIODES).register();
-    @Trans(key = "item.gtpm.smd_inductor.tooltip",
-           source = "§7Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7电子元件"))
+    @TransKey("item.gtpm.smd_inductor.tooltip")
+    @EnUS("§7Electronic Component")
+    @ZhCN("§7电子元件")
     public static ItemEntry<Item> SMD_INDUCTOR = REGISTRATE.item("smd_inductor", Item::new)
             .localization(text -> text
                     .source("SMD Inductor")
                     .translation(MinecraftLocale.ZH_CN, "贴片电感"))
             .tag(CustomTags.INDUCTORS).register();
-    @Trans(key = "item.gtpm.advanced_smd_transistor.tooltip",
-           source = "§7Advanced Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高级电子元件"))
+    @TransKey("item.gtpm.advanced_smd_transistor.tooltip")
+    @EnUS("§7Advanced Electronic Component")
+    @ZhCN("§7高级电子元件")
     public static ItemEntry<Item> ADVANCED_SMD_TRANSISTOR = REGISTRATE.item("advanced_smd_transistor", Item::new)
             .localization(text -> text
                     .source("Advanced SMD Transistor")
                     .translation(MinecraftLocale.ZH_CN, "高级贴片晶体管"))
             .register();
-    @Trans(key = "item.gtpm.advanced_smd_resistor.tooltip",
-           source = "§7Advanced Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高级电子元件"))
+    @TransKey("item.gtpm.advanced_smd_resistor.tooltip")
+    @EnUS("§7Advanced Electronic Component")
+    @ZhCN("§7高级电子元件")
     public static ItemEntry<Item> ADVANCED_SMD_RESISTOR = REGISTRATE.item("advanced_smd_resistor", Item::new)
             .localization(text -> text
                     .source("Advanced SMD Resistor")
                     .translation(MinecraftLocale.ZH_CN, "高级贴片电阻"))
             .register();
-    @Trans(key = "item.gtpm.advanced_smd_capacitor.tooltip",
-           source = "§7Advanced Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高级电子元件"))
+    @TransKey("item.gtpm.advanced_smd_capacitor.tooltip")
+    @EnUS("§7Advanced Electronic Component")
+    @ZhCN("§7高级电子元件")
     public static ItemEntry<Item> ADVANCED_SMD_CAPACITOR = REGISTRATE.item("advanced_smd_capacitor", Item::new)
             .localization(text -> text
                     .source("Advanced SMD Capacitor")
                     .translation(MinecraftLocale.ZH_CN, "高级贴片电容"))
             .register();
-    @Trans(key = "item.gtpm.advanced_smd_diode.tooltip",
-           source = "§7Advanced Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高级电子元件"))
+    @TransKey("item.gtpm.advanced_smd_diode.tooltip")
+    @EnUS("§7Advanced Electronic Component")
+    @ZhCN("§7高级电子元件")
     public static ItemEntry<Item> ADVANCED_SMD_DIODE = REGISTRATE.item("advanced_smd_diode", Item::new)
             .localization(text -> text
                     .source("Advanced SMD Diode")
                     .translation(MinecraftLocale.ZH_CN, "高级贴片二极管"))
             .register();
-    @Trans(key = "item.gtpm.advanced_smd_inductor.tooltip",
-           source = "§7Advanced Electronic Component",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7高级电子元件"))
+    @TransKey("item.gtpm.advanced_smd_inductor.tooltip")
+    @EnUS("§7Advanced Electronic Component")
+    @ZhCN("§7高级电子元件")
     public static ItemEntry<Item> ADVANCED_SMD_INDUCTOR = REGISTRATE.item("advanced_smd_inductor", Item::new)
             .localization(text -> text
                     .source("Advanced SMD Inductor")
@@ -2753,30 +2727,22 @@ public class GTItems {
             .register();
 
     // T1: Electronic
-    @TransVariants(keyPrefix = "item.gtpm.basic_electronic_circuit",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Your First Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7你的第一块电路")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§cLV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§cLV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "basic_electronic_circuit")
+    @VariantEnUS(id = "tooltip.0", value = "§7Your First Circuit")
+    @VariantZhCN(id = "tooltip.0", value = "§7你的第一块电路")
+    @VariantEnUS(id = "tooltip.1", value = "§cLV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§cLV级电路")
     public static ItemEntry<Item> ELECTRONIC_CIRCUIT_LV = REGISTRATE.item("basic_electronic_circuit", Item::new)
             .localization(text -> text
                     .source("Basic Electronic Circuit")
                     .translation(MinecraftLocale.ZH_CN, "基础电子电路"))
             .tag(CustomTags.LV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.good_electronic_circuit",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Your Second Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7你的第二块电路")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§cMV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§cMV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "good_electronic_circuit")
+    @VariantEnUS(id = "tooltip.0", value = "§7Your Second Circuit")
+    @VariantZhCN(id = "tooltip.0", value = "§7你的第二块电路")
+    @VariantEnUS(id = "tooltip.1", value = "§cMV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§cMV级电路")
     public static ItemEntry<Item> ELECTRONIC_CIRCUIT_MV = REGISTRATE.item("good_electronic_circuit", Item::new)
             .localization(text -> text
                     .source("Good Electronic Circuit")
@@ -2785,45 +2751,33 @@ public class GTItems {
             .register();
 
     // T2: Integrated
-    @TransVariants(keyPrefix = "item.gtpm.basic_integrated_circuit",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller and more powerful",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更小也更强")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§6LV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6LV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "basic_integrated_circuit")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller and more powerful")
+    @VariantZhCN(id = "tooltip.0", value = "§7更小也更强")
+    @VariantEnUS(id = "tooltip.1", value = "§6LV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§6LV级电路")
     public static ItemEntry<Item> INTEGRATED_CIRCUIT_LV = REGISTRATE.item("basic_integrated_circuit", Item::new)
             .localization(text -> text
                     .source("Basic Integrated Circuit")
                     .translation(MinecraftLocale.ZH_CN, "基础集成电路"))
             .tag(CustomTags.LV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.good_integrated_circuit",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller and more powerful",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更小也更强")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§6MV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6MV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "good_integrated_circuit")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller and more powerful")
+    @VariantZhCN(id = "tooltip.0", value = "§7更小也更强")
+    @VariantEnUS(id = "tooltip.1", value = "§6MV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§6MV级电路")
     public static ItemEntry<Item> INTEGRATED_CIRCUIT_MV = REGISTRATE.item("good_integrated_circuit", Item::new)
             .localization(text -> text
                     .source("Good Integrated Circuit")
                     .translation(MinecraftLocale.ZH_CN, "优质集成电路"))
             .tag(CustomTags.MV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.advanced_integrated_circuit",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller and more powerful",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7更小也更强")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§6HV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6HV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "advanced_integrated_circuit")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller and more powerful")
+    @VariantZhCN(id = "tooltip.0", value = "§7更小也更强")
+    @VariantEnUS(id = "tooltip.1", value = "§6HV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§6HV级电路")
     public static ItemEntry<Item> INTEGRATED_CIRCUIT_HV = REGISTRATE.item("advanced_integrated_circuit", Item::new)
             .localization(text -> text
                     .source("Advanced Integrated Circuit")
@@ -2832,29 +2786,21 @@ public class GTItems {
             .register();
 
     // ULV/LV easier circuits
-    @TransVariants(keyPrefix = "item.gtpm.nand_chip",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7A Superior Simple Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7卓越的简单电路")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§6ULV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6ULV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "nand_chip")
+    @VariantEnUS(id = "tooltip.0", value = "§7A Superior Simple Circuit")
+    @VariantZhCN(id = "tooltip.0", value = "§7卓越的简单电路")
+    @VariantEnUS(id = "tooltip.1", value = "§6ULV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§6ULV级电路")
     public static ItemEntry<Item> NAND_CHIP_ULV = REGISTRATE.item("nand_chip", Item::new)
             .localization(text -> text
                     .source("NAND Chip")
                     .translation(MinecraftLocale.ZH_CN, "NAND芯片"))
             .tag(CustomTags.ULV_CIRCUITS).register();
-    @TransVariants(keyPrefix = "item.gtpm.microchip_processor",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7A Superior Basic Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7卓越的基础电路")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§eLV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§eLV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "microchip_processor")
+    @VariantEnUS(id = "tooltip.0", value = "§7A Superior Basic Circuit")
+    @VariantZhCN(id = "tooltip.0", value = "§7卓越的基础电路")
+    @VariantEnUS(id = "tooltip.1", value = "§eLV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§eLV级电路")
     public static ItemEntry<Item> MICROPROCESSOR_LV = REGISTRATE.item("microchip_processor", Item::new)
             .localization(text -> text
                     .source("Microchip Processor")
@@ -2863,59 +2809,43 @@ public class GTItems {
             .register();
 
     // T3: Processor
-    @TransVariants(keyPrefix = "item.gtpm.micro_processor",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Amazing Computation Speed!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7运算速度惊人！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§eMV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§eMV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "micro_processor")
+    @VariantEnUS(id = "tooltip.0", value = "§7Amazing Computation Speed!")
+    @VariantZhCN(id = "tooltip.0", value = "§7运算速度惊人！")
+    @VariantEnUS(id = "tooltip.1", value = "§eMV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§eMV级电路")
     public static ItemEntry<Item> PROCESSOR_MV = REGISTRATE.item("micro_processor", Item::new)
             .localization(text -> text
                     .source("Microprocessor")
                     .translation(MinecraftLocale.ZH_CN, "微型处理器"))
             .tag(CustomTags.MV_CIRCUITS).register();
-    @TransVariants(keyPrefix = "item.gtpm.micro_processor_assembly",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Amazing Computation Speed!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7运算速度惊人！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§eHV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§eHV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "micro_processor_assembly")
+    @VariantEnUS(id = "tooltip.0", value = "§7Amazing Computation Speed!")
+    @VariantZhCN(id = "tooltip.0", value = "§7运算速度惊人！")
+    @VariantEnUS(id = "tooltip.1", value = "§eHV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§eHV级电路")
     public static ItemEntry<Item> PROCESSOR_ASSEMBLY_HV = REGISTRATE.item("micro_processor_assembly", Item::new)
             .localization(text -> text
                     .source("Microprocessor Assembly")
                     .translation(MinecraftLocale.ZH_CN, "微型处理器集群"))
             .tag(CustomTags.HV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.micro_processor_computer",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Amazing Computation Speed!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7运算速度惊人！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§eEV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§eEV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "micro_processor_computer")
+    @VariantEnUS(id = "tooltip.0", value = "§7Amazing Computation Speed!")
+    @VariantZhCN(id = "tooltip.0", value = "§7运算速度惊人！")
+    @VariantEnUS(id = "tooltip.1", value = "§eEV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§eEV级电路")
     public static ItemEntry<Item> WORKSTATION_EV = REGISTRATE.item("micro_processor_computer", Item::new)
             .localization(text -> text
                     .source("Microprocessor Supercomputer")
                     .translation(MinecraftLocale.ZH_CN, "微型处理器超级计算机"))
             .tag(CustomTags.EV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.micro_processor_mainframe",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Amazing Computation Speed!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7运算速度惊人！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§eIV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§eIV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "micro_processor_mainframe")
+    @VariantEnUS(id = "tooltip.0", value = "§7Amazing Computation Speed!")
+    @VariantZhCN(id = "tooltip.0", value = "§7运算速度惊人！")
+    @VariantEnUS(id = "tooltip.1", value = "§eIV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§eIV级电路")
     public static ItemEntry<Item> MAINFRAME_IV = REGISTRATE.item("micro_processor_mainframe", Item::new)
             .localization(text -> text
                     .source("Microprocessor Mainframe")
@@ -2924,59 +2854,43 @@ public class GTItems {
             .register();
 
     // T4: Nano
-    @TransVariants(keyPrefix = "item.gtpm.nano_processor",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller than ever",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7比小更小")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§bHV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§bHV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "nano_processor")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller than ever")
+    @VariantZhCN(id = "tooltip.0", value = "§7比小更小")
+    @VariantEnUS(id = "tooltip.1", value = "§bHV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§bHV级电路")
     public static ItemEntry<Item> NANO_PROCESSOR_HV = REGISTRATE.item("nano_processor", Item::new)
             .localization(text -> text
                     .source("Nanoprocessor")
                     .translation(MinecraftLocale.ZH_CN, "纳米处理器"))
             .tag(CustomTags.HV_CIRCUITS).register();
-    @TransVariants(keyPrefix = "item.gtpm.nano_processor_assembly",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller than ever",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7比小更小")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§bEV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§bEV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "nano_processor_assembly")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller than ever")
+    @VariantZhCN(id = "tooltip.0", value = "§7比小更小")
+    @VariantEnUS(id = "tooltip.1", value = "§bEV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§bEV级电路")
     public static ItemEntry<Item> NANO_PROCESSOR_ASSEMBLY_EV = REGISTRATE.item("nano_processor_assembly", Item::new)
             .localization(text -> text
                     .source("Nanoprocessor Assembly")
                     .translation(MinecraftLocale.ZH_CN, "纳米处理器集群"))
             .tag(CustomTags.EV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.nano_processor_computer",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller than ever",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7比小更小")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§bIV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§bIV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "nano_processor_computer")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller than ever")
+    @VariantZhCN(id = "tooltip.0", value = "§7比小更小")
+    @VariantEnUS(id = "tooltip.1", value = "§bIV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§bIV级电路")
     public static ItemEntry<Item> NANO_COMPUTER_IV = REGISTRATE.item("nano_processor_computer", Item::new)
             .localization(text -> text
                     .source("Nanoprocessor Supercomputer")
                     .translation(MinecraftLocale.ZH_CN, "纳米处理器超级计算机"))
             .tag(CustomTags.IV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.nano_processor_mainframe",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Smaller than ever",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7比小更小")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§bLuV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§bLuV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "nano_processor_mainframe")
+    @VariantEnUS(id = "tooltip.0", value = "§7Smaller than ever")
+    @VariantZhCN(id = "tooltip.0", value = "§7比小更小")
+    @VariantEnUS(id = "tooltip.1", value = "§bLuV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§bLuV级电路")
     public static ItemEntry<Item> NANO_MAINFRAME_LuV = REGISTRATE.item("nano_processor_mainframe", Item::new)
             .localization(text -> text
                     .source("Nanoprocessor Mainframe")
@@ -2985,60 +2899,44 @@ public class GTItems {
             .register();
 
     // T5: Quantum
-    @TransVariants(keyPrefix = "item.gtpm.quantum_processor",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Quantum Computing comes to life!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7量子计算终成现实！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§aEV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§aEV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "quantum_processor")
+    @VariantEnUS(id = "tooltip.0", value = "§7Quantum Computing comes to life!")
+    @VariantZhCN(id = "tooltip.0", value = "§7量子计算终成现实！")
+    @VariantEnUS(id = "tooltip.1", value = "§aEV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§aEV级电路")
     public static ItemEntry<Item> QUANTUM_PROCESSOR_EV = REGISTRATE.item("quantum_processor", Item::new)
             .localization(text -> text
                     .source("Quantum Processor")
                     .translation(MinecraftLocale.ZH_CN, "量子处理器"))
             .tag(CustomTags.EV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.quantum_processor_assembly",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Quantum Computing comes to life!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7量子计算终成现实！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§aIV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§aIV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "quantum_processor_assembly")
+    @VariantEnUS(id = "tooltip.0", value = "§7Quantum Computing comes to life!")
+    @VariantZhCN(id = "tooltip.0", value = "§7量子计算终成现实！")
+    @VariantEnUS(id = "tooltip.1", value = "§aIV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§aIV级电路")
     public static ItemEntry<Item> QUANTUM_ASSEMBLY_IV = REGISTRATE.item("quantum_processor_assembly", Item::new)
             .localization(text -> text
                     .source("Quantum Processor Assembly")
                     .translation(MinecraftLocale.ZH_CN, "量子处理器集群"))
             .tag(CustomTags.IV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.quantum_processor_computer",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Quantum Computing comes to life!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7量子计算终成现实！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§aLuV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§aLuV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "quantum_processor_computer")
+    @VariantEnUS(id = "tooltip.0", value = "§7Quantum Computing comes to life!")
+    @VariantZhCN(id = "tooltip.0", value = "§7量子计算终成现实！")
+    @VariantEnUS(id = "tooltip.1", value = "§aLuV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§aLuV级电路")
     public static ItemEntry<Item> QUANTUM_COMPUTER_LuV = REGISTRATE.item("quantum_processor_computer", Item::new)
             .localization(text -> text
                     .source("Quantum Processor Supercomputer")
                     .translation(MinecraftLocale.ZH_CN, "量子处理器超级计算机"))
             .tag(CustomTags.LuV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.quantum_processor_mainframe",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Quantum Computing comes to life!",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7量子计算终成现实！")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§aZPM-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§aZPM级电路")),
-                   })
+    @TransPrefix(valuePrefix = "quantum_processor_mainframe")
+    @VariantEnUS(id = "tooltip.0", value = "§7Quantum Computing comes to life!")
+    @VariantZhCN(id = "tooltip.0", value = "§7量子计算终成现实！")
+    @VariantEnUS(id = "tooltip.1", value = "§aZPM-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§aZPM级电路")
     public static ItemEntry<Item> QUANTUM_MAINFRAME_ZPM = REGISTRATE.item("quantum_processor_mainframe", Item::new)
             .localization(text -> text
                     .source("Quantum Processor Mainframe")
@@ -3047,60 +2945,44 @@ public class GTItems {
             .register();
 
     // T6: Crystal
-    @TransVariants(keyPrefix = "item.gtpm.crystal_processor",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Taking Advantage of Crystal Engraving",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7得益于晶体蚀刻技术")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§9IV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9IV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "crystal_processor")
+    @VariantEnUS(id = "tooltip.0", value = "§7Taking Advantage of Crystal Engraving")
+    @VariantZhCN(id = "tooltip.0", value = "§7得益于晶体蚀刻技术")
+    @VariantEnUS(id = "tooltip.1", value = "§9IV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§9IV级电路")
     public static ItemEntry<Item> CRYSTAL_PROCESSOR_IV = REGISTRATE.item("crystal_processor", Item::new)
             .localization(text -> text
                     .source("Crystal Processor")
                     .translation(MinecraftLocale.ZH_CN, "晶体处理器"))
             .tag(CustomTags.IV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.crystal_processor_assembly",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Taking Advantage of Crystal Engraving",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7得益于晶体蚀刻技术")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§9LuV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9LuV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "crystal_processor_assembly")
+    @VariantEnUS(id = "tooltip.0", value = "§7Taking Advantage of Crystal Engraving")
+    @VariantZhCN(id = "tooltip.0", value = "§7得益于晶体蚀刻技术")
+    @VariantEnUS(id = "tooltip.1", value = "§9LuV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§9LuV级电路")
     public static ItemEntry<Item> CRYSTAL_ASSEMBLY_LuV = REGISTRATE.item("crystal_processor_assembly", Item::new)
             .localization(text -> text
                     .source("Crystal Processor Assembly")
                     .translation(MinecraftLocale.ZH_CN, "晶体处理器集群"))
             .tag(CustomTags.LuV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.crystal_processor_computer",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Taking Advantage of Crystal Engraving",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7得益于晶体蚀刻技术")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§9ZPM-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9ZPM级电路")),
-                   })
+    @TransPrefix(valuePrefix = "crystal_processor_computer")
+    @VariantEnUS(id = "tooltip.0", value = "§7Taking Advantage of Crystal Engraving")
+    @VariantZhCN(id = "tooltip.0", value = "§7得益于晶体蚀刻技术")
+    @VariantEnUS(id = "tooltip.1", value = "§9ZPM-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§9ZPM级电路")
     public static ItemEntry<Item> CRYSTAL_COMPUTER_ZPM = REGISTRATE.item("crystal_processor_computer", Item::new)
             .localization(text -> text
                     .source("Crystal Processor Supercomputer")
                     .translation(MinecraftLocale.ZH_CN, "晶体处理器超级计算机"))
             .tag(CustomTags.ZPM_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.crystal_processor_mainframe",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Taking Advantage of Crystal Engraving",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7得益于晶体蚀刻技术")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§9UV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9UV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "crystal_processor_mainframe")
+    @VariantEnUS(id = "tooltip.0", value = "§7Taking Advantage of Crystal Engraving")
+    @VariantZhCN(id = "tooltip.0", value = "§7得益于晶体蚀刻技术")
+    @VariantEnUS(id = "tooltip.1", value = "§9UV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§9UV级电路")
     public static ItemEntry<Item> CRYSTAL_MAINFRAME_UV = REGISTRATE.item("crystal_processor_mainframe", Item::new)
             .localization(text -> text
                     .source("Crystal Processor Mainframe")
@@ -3109,61 +2991,44 @@ public class GTItems {
             .register();
 
     // T7: Wetware
-    @TransVariants(keyPrefix = "item.gtpm.wetware_processor",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7You have a feeling like it's watching you",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7祂在看我吗？")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§4LuV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4LuV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "wetware_processor")
+    @VariantEnUS(id = "tooltip.0", value = "§7You have a feeling like it's watching you")
+    @VariantZhCN(id = "tooltip.0", value = "§7祂在看我吗？")
+    @VariantEnUS(id = "tooltip.1", value = "§4LuV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§4LuV级电路")
     public static ItemEntry<Item> WETWARE_PROCESSOR_LuV = REGISTRATE.item("wetware_processor", Item::new)
             .localization(text -> text
                     .source("Wetware Processor")
                     .translation(MinecraftLocale.ZH_CN, "湿件处理器"))
             .tag(CustomTags.LuV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.wetware_processor_assembly",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Can run Minecraft",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7可以玩Minecraft")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§4ZPM-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4ZPM级电路")),
-                   })
+    @TransPrefix(valuePrefix = "wetware_processor_assembly")
+    @VariantEnUS(id = "tooltip.0", value = "§7Can run Minecraft")
+    @VariantZhCN(id = "tooltip.0", value = "§7可以玩Minecraft")
+    @VariantEnUS(id = "tooltip.1", value = "§4ZPM-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§4ZPM级电路")
     public static ItemEntry<Item> WETWARE_PROCESSOR_ASSEMBLY_ZPM = REGISTRATE
             .item("wetware_processor_assembly", Item::new)
             .localization(text -> text
                     .source("Wetware Processor Assembly")
                     .translation(MinecraftLocale.ZH_CN, "湿件处理器集群"))
             .tag(CustomTags.ZPM_CIRCUITS).register();
-    @TransVariants(keyPrefix = "item.gtpm.wetware_processor_computer",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Ultimate fusion of Flesh and Machine",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7肉体与机器的终极结合")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§4UV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4UV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "wetware_processor_computer")
+    @VariantEnUS(id = "tooltip.0", value = "§7Ultimate fusion of Flesh and Machine")
+    @VariantZhCN(id = "tooltip.0", value = "§7肉体与机器的终极结合")
+    @VariantEnUS(id = "tooltip.1", value = "§4UV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§4UV级电路")
     public static ItemEntry<Item> WETWARE_SUPER_COMPUTER_UV = REGISTRATE.item("wetware_processor_computer", Item::new)
             .localization(text -> text
                     .source("Wetware Processor Supercomputer")
                     .translation(MinecraftLocale.ZH_CN, "湿件处理器超级计算机"))
             .tag(CustomTags.UV_CIRCUITS)
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.wetware_processor_mainframe",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7The best Man has ever seen",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7千载独步，惟公一人")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§4UHV-Tier Circuit",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4UHV级电路")),
-                   })
+    @TransPrefix(valuePrefix = "wetware_processor_mainframe")
+    @VariantEnUS(id = "tooltip.0", value = "§7The best Man has ever seen")
+    @VariantZhCN(id = "tooltip.0", value = "§7千载独步，惟公一人")
+    @VariantEnUS(id = "tooltip.1", value = "§4UHV-Tier Circuit")
+    @VariantZhCN(id = "tooltip.1", value = "§4UHV级电路")
     public static ItemEntry<Item> WETWARE_MAINFRAME_UHV = REGISTRATE.item("wetware_processor_mainframe", Item::new)
             .localization(text -> text
                     .source("Wetware Processor Mainframe")
@@ -3200,25 +3065,25 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Steel, GTValues.M))))
             .register();
 
-    @Trans(key = "item.gtpm.quantum_eye.tooltip",
-           source = "§7Improved Ender Eye",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7改良的末影之眼"))
+    @TransKey("item.gtpm.quantum_eye.tooltip")
+    @EnUS("§7Improved Ender Eye")
+    @ZhCN("§7改良的末影之眼")
     public static ItemEntry<Item> QUANTUM_EYE = REGISTRATE.item("quantum_eye", Item::new)
             .localization(text -> text
                     .source("Quantum Eye")
                     .translation(MinecraftLocale.ZH_CN, "量子之眼"))
             .register();
-    @Trans(key = "item.gtpm.quantum_star.tooltip",
-           source = "§7Improved Nether Star",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7改良的下界之星"))
+    @TransKey("item.gtpm.quantum_star.tooltip")
+    @EnUS("§7Improved Nether Star")
+    @ZhCN("§7改良的下界之星")
     public static ItemEntry<Item> QUANTUM_STAR = REGISTRATE.item("quantum_star", Item::new)
             .localization(text -> text
                     .source("Quantum Star")
                     .translation(MinecraftLocale.ZH_CN, "量子之星"))
             .register();
-    @Trans(key = "item.gtpm.gravi_star.tooltip",
-           source = "§7Ultimate Nether Star",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7终极下界之星"))
+    @TransKey("item.gtpm.gravi_star.tooltip")
+    @EnUS("§7Ultimate Nether Star")
+    @ZhCN("§7终极下界之星")
     public static ItemEntry<Item> GRAVI_STAR = REGISTRATE.item("gravi_star", Item::new)
             .localization(text -> text
                     .source("Gravi-Star")
@@ -3229,17 +3094,11 @@ public class GTItems {
     // *********** COVERS ***********//
     /////////////////////////////////////////
 
-    @TransVariants(keyPrefix = "item.gtpm.item_filter",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Filters §fItem§7 I/O as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时过滤§f物品§7的输入/输出。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "亦可为§f传送带§7和§f机械臂§7提供此功能。")),
-                   })
+    @TransPrefix(valuePrefix = "item_filter")
+    @VariantEnUS(id = "tooltip.0", value = "§7Filters §fItem§7 I/O as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时过滤§f物品§7的输入/输出。")
+    @VariantEnUS(id = "tooltip.1", value = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.")
+    @VariantZhCN(id = "tooltip.1", value = "亦可为§f传送带§7和§f机械臂§7提供此功能。")
     public static ItemEntry<ComponentItem> ITEM_FILTER = REGISTRATE.item("item_filter", ComponentItem::new)
             .localization(text -> text
                     .source("Item Filter")
@@ -3249,25 +3108,16 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Zinc, GTValues.M * 2),
                     new MaterialStack(GTMaterials.Steel, GTValues.M))))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm",
-                   value = {
-                           @Variant(id = "item_tag_filter.tooltip.0",
-                                    source = "§7Filters §fItem§7 I/O with §fItem Tags§7 as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时以§f物品标签§7过滤§f物品§7的输入/输出。")),
-                           @Variant(id = "item_tag_filter.tooltip.1",
-                                    source = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "亦可为§f传送带§7和§f机械臂§7提供此功能。")),
-                           @Variant(id = "tag_filter.tooltip.0",
-                                    source = "§7Filters §fItem§7 I/O with §fTag§7 as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "作§f覆盖板§7时以§f标签§7过滤§f物品§7的输入/输出。")),
-                           @Variant(id = "tag_filter.tooltip.1",
-                                    source = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "亦可为§f传送带§7和§f机械臂§7提供此功能。")),
-                   })
+    @VariantEnUS(id = "item_tag_filter.tooltip.0", value = "§7Filters §fItem§7 I/O with §fItem Tags§7 as §fCover§7.")
+    @VariantZhCN(id = "item_tag_filter.tooltip.0", value = "§7作§f覆盖板§7时以§f物品标签§7过滤§f物品§7的输入/输出。")
+    @VariantEnUS(id = "item_tag_filter.tooltip.1",
+                 value = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.")
+    @VariantZhCN(id = "item_tag_filter.tooltip.1", value = "亦可为§f传送带§7和§f机械臂§7提供此功能。")
+    @VariantEnUS(id = "tag_filter.tooltip.0", value = "§7Filters §fItem§7 I/O with §fTag§7 as §fCover§7.")
+    @VariantZhCN(id = "tag_filter.tooltip.0", value = "作§f覆盖板§7时以§f标签§7过滤§f物品§7的输入/输出。")
+    @VariantEnUS(id = "tag_filter.tooltip.1",
+                 value = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.")
+    @VariantZhCN(id = "tag_filter.tooltip.1", value = "亦可为§f传送带§7和§f机械臂§7提供此功能。")
     public static ItemEntry<ComponentItem> TAG_FILTER = REGISTRATE
             .item("item_tag_filter", ComponentItem::new)
             .localization(text -> text
@@ -3277,17 +3127,11 @@ public class GTItems {
                     new CoverPlaceBehavior(GTCovers.ITEM_FILTER)))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Zinc, GTValues.M * 2))))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.smart_item_filter",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Filters §fItem§7 I/O with §fMachine Recipes§7 as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时以§f机器的配方§7过滤§f物品§7的输入/输出。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "亦可为§f传送带§7和§f机械臂§7提供此功能。")),
-                   })
+    @TransPrefix(valuePrefix = "smart_item_filter")
+    @VariantEnUS(id = "tooltip.0", value = "§7Filters §fItem§7 I/O with §fMachine Recipes§7 as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时以§f机器的配方§7过滤§f物品§7的输入/输出。")
+    @VariantEnUS(id = "tooltip.1", value = "Can be used as a §fConveyor Module§7 and §fRobotic Arm§7 upgrade.")
+    @VariantZhCN(id = "tooltip.1", value = "亦可为§f传送带§7和§f机械臂§7提供此功能。")
     public static ItemEntry<ComponentItem> SMART_ITEM_FILTER = REGISTRATE
             .item("smart_item_filter", ComponentItem::new)
             .localization(text -> text
@@ -3297,17 +3141,11 @@ public class GTItems {
                     new CoverPlaceBehavior(GTCovers.ITEM_FILTER)))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Zinc, GTValues.M * 3 / 2))))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.fluid_filter",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Filters §fFluid§7 I/O as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时过滤§流体§7的输入/输出。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Can be used as an §fElectric Pump§7 and §fFluid Regulator§7 upgrade.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "亦可为§f电动泵§7和§f流体校准器§7提供此功能。")),
-                   })
+    @TransPrefix(valuePrefix = "fluid_filter")
+    @VariantEnUS(id = "tooltip.0", value = "§7Filters §fFluid§7 I/O as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时过滤§流体§7的输入/输出。")
+    @VariantEnUS(id = "tooltip.1", value = "Can be used as an §fElectric Pump§7 and §fFluid Regulator§7 upgrade.")
+    @VariantZhCN(id = "tooltip.1", value = "亦可为§f电动泵§7和§f流体校准器§7提供此功能。")
     public static ItemEntry<ComponentItem> FLUID_FILTER = REGISTRATE.item("fluid_filter", ComponentItem::new)
             .localization(text -> text
                     .source("Fluid Filter")
@@ -3316,17 +3154,11 @@ public class GTItems {
                     new CoverPlaceBehavior(GTCovers.FLUID_FILTER)))
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Zinc, GTValues.M * 2))))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.fluid_tag_filter",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Filters §fFluid§7 I/O with §fFluid Tags§7 as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时以§f流体标签§7过滤§f流体§7的输入/输出。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Can be used as an §fElectric Pump§7 and §fFluid Regulator§7 upgrade.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7可用于升级§f电动泵§7与§f流体校准器§7。")),
-                   })
+    @TransPrefix(valuePrefix = "fluid_tag_filter")
+    @VariantEnUS(id = "tooltip.0", value = "§7Filters §fFluid§7 I/O with §fFluid Tags§7 as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时以§f流体标签§7过滤§f流体§7的输入/输出。")
+    @VariantEnUS(id = "tooltip.1", value = "Can be used as an §fElectric Pump§7 and §fFluid Regulator§7 upgrade.")
+    @VariantZhCN(id = "tooltip.1", value = "§7可用于升级§f电动泵§7与§f流体校准器§7。")
     public static ItemEntry<ComponentItem> TAG_FLUID_FILTER = REGISTRATE.item("fluid_tag_filter", ComponentItem::new)
             .localization(text -> text
                     .source("Fluid Tag Filter")
@@ -3343,10 +3175,9 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.WIRELESS_TRANSMITTER)))
             .register();
 
-    @Trans(key = "item.gtpm.machine_controller.tooltip",
-           source = "§7Turns Machines §fON/OFF§7 as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§7作§f覆盖板§7时可以§f开/关§7机器。"))
+    @TransKey("item.gtpm.machine_controller.tooltip")
+    @EnUS("§7Turns Machines §fON/OFF§7 as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时可以§f开/关§7机器。")
     public static ItemEntry<ComponentItem> COVER_MACHINE_CONTROLLER = REGISTRATE
             .item("machine_controller_cover", ComponentItem::new)
             .localization(text -> text
@@ -3355,9 +3186,9 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.MACHINE_CONTROLLER)))
             .register();
 
-    @Trans(key = "item.gtpm.activity_detector_cover.tooltip",
-           source = "§7Gives out §fActivity Status§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时依照§f机器活跃状态§7发出红石信号。"))
+    @TransKey("item.gtpm.activity_detector_cover.tooltip")
+    @EnUS("§7Gives out §fActivity Status§7 as Redstone as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时依照§f机器活跃状态§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_ACTIVITY_DETECTOR = REGISTRATE
             .item("activity_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3365,9 +3196,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "活跃探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ACTIVITY_DETECTOR)))
             .register();
-    @Trans(key = "item.gtpm.advanced_activity_detector_cover.tooltip",
-           source = "§7Gives out §fMachine Progress§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时依照§f机器处理进度§7发出红石信号。"))
+    @TransKey("item.gtpm.advanced_activity_detector_cover.tooltip")
+    @EnUS("§7Gives out §fMachine Progress§7 as Redstone as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时依照§f机器处理进度§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_ACTIVITY_DETECTOR_ADVANCED = REGISTRATE
             .item("advanced_activity_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3375,9 +3206,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "进阶活跃状态探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ACTIVITY_DETECTOR_ADVANCED)))
             .register();
-    @Trans(key = "item.gtpm.fluid_detector_cover.tooltip",
-           source = "§7Gives out §fFluid Amount§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时依照§f流体储量§7发出红石信号。"))
+    @TransKey("item.gtpm.fluid_detector_cover.tooltip")
+    @EnUS("§7Gives out §fFluid Amount§7 as Redstone as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时依照§f流体储量§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_FLUID_DETECTOR = REGISTRATE
             .item("fluid_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3385,10 +3216,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "流体探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_DETECTOR)))
             .register();
-    @Trans(key = "item.gtpm.advanced_fluid_detector_cover.tooltip",
-           source = "§7Gives §fRS-Latch§7 controlled §fFluid Storage Status§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "作§f覆盖板§7时依照由§fRS锁存器§7控制的§f流体存储状态§7发出红石信号。"))
+    @TransKey("item.gtpm.advanced_fluid_detector_cover.tooltip")
+    @EnUS("§7Gives §fRS-Latch§7 controlled §fFluid Storage Status§7 as Redstone as §fCover§7.")
+    @ZhCN("作§f覆盖板§7时依照由§fRS锁存器§7控制的§f流体存储状态§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_FLUID_DETECTOR_ADVANCED = REGISTRATE
             .item("advanced_fluid_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3396,9 +3226,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "进阶流体探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_DETECTOR_ADVANCED)))
             .register();
-    @Trans(key = "item.gtpm.item_detector_cover.tooltip",
-           source = "§7Gives out §fItem Amount§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时依照§f物品储量§7发出红石信号。"))
+    @TransKey("item.gtpm.item_detector_cover.tooltip")
+    @EnUS("§7Gives out §fItem Amount§7 as Redstone as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时依照§f物品储量§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_ITEM_DETECTOR = REGISTRATE
             .item("item_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3406,10 +3236,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "物品探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ITEM_DETECTOR)))
             .register();
-    @Trans(key = "item.gtpm.advanced_item_detector_cover.tooltip",
-           source = "§7Gives §fRS-Latch§7 controlled §fItem Storage Status§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "作§f覆盖板§7时依照由§fRS锁存器§7控制的§f物品存储状态§7发出红石信号。"))
+    @TransKey("item.gtpm.advanced_item_detector_cover.tooltip")
+    @EnUS("§7Gives §fRS-Latch§7 controlled §fItem Storage Status§7 as Redstone as §fCover§7.")
+    @ZhCN("作§f覆盖板§7时依照由§fRS锁存器§7控制的§f物品存储状态§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_ITEM_DETECTOR_ADVANCED = REGISTRATE
             .item("advanced_item_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3417,9 +3246,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "进阶物品探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ITEM_DETECTOR_ADVANCED)))
             .register();
-    @Trans(key = "item.gtpm.energy_detector_cover.tooltip",
-           source = "§7Gives out §fEnergy Amount§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时依照§f能量储量§7发出红石信号。"))
+    @TransKey("item.gtpm.energy_detector_cover.tooltip")
+    @EnUS("§7Gives out §fEnergy Amount§7 as Redstone as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时依照§f能量储量§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_ENERGY_DETECTOR = REGISTRATE
             .item("energy_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3427,10 +3256,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "能量探测覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ENERGY_DETECTOR)))
             .register();
-    @Trans(key = "item.gtpm.advanced_energy_detector_cover.tooltip",
-           source = "§7Gives §fRS-Latch§7 controlled §fEnergy Status§7 as Redstone as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§7作§f覆盖板§7时依照由§fRS锁存器§7控制的§f能量状态§7发出红石信号。"))
+    @TransKey("item.gtpm.advanced_energy_detector_cover.tooltip")
+    @EnUS("§7Gives §fRS-Latch§7 controlled §fEnergy Status§7 as Redstone as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时依照由§fRS锁存器§7控制的§f能量状态§7发出红石信号。")
     public static ItemEntry<ComponentItem> COVER_ENERGY_DETECTOR_ADVANCED = REGISTRATE
             .item("advanced_energy_detector_cover", ComponentItem::new)
             .localization(text -> text
@@ -3446,9 +3274,9 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.MAINTENANCE_DETECTOR)))
             .register();
 
-    @Trans(key = "item.gtpm.computer_monitor_cover.tooltip",
-           source = "§7Displays §fData§7 as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时显示§f数据§7。"))
+    @TransKey("item.gtpm.computer_monitor_cover.tooltip")
+    @EnUS("§7Displays §fData§7 as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时显示§f数据§7。")
     public static ItemEntry<ComponentItem> COVER_SCREEN = REGISTRATE
             .item("computer_monitor_cover", ComponentItem::new)
             .localization(text -> text
@@ -3463,9 +3291,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "存储覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.COVER_STORAGE)))
             .register();
-    @Trans(key = "item.gtpm.shutter_module_cover.tooltip",
-           source = "§fBlocks Transfer§7 through attached Side as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时§f阻止§7机器侧面的任何§f传输§7行为。"))
+    @TransKey("item.gtpm.shutter_module_cover.tooltip")
+    @EnUS("§fBlocks Transfer§7 through attached Side as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时§f阻止§7机器侧面的任何§f传输§7行为。")
     public static ItemEntry<ComponentItem> COVER_SHUTTER = REGISTRATE
             .item("shutter_module_cover", ComponentItem::new)
             .localization(text -> text
@@ -3482,9 +3310,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "无限水覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.INFINITE_WATER))).register();
 
-    @Trans(key = "item.gtpm.ender_fluid_link_cover.tooltip",
-           source = "§7Transports §fFluids§7 with a §fWireless §dEnder§f Connection§7 as §fCover§7.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7作§f覆盖板§7时利用§f无线§7§d末影§f连接§7传输§f流体§7。"))
+    @TransKey("item.gtpm.ender_fluid_link_cover.tooltip")
+    @EnUS("§7Transports §fFluids§7 with a §fWireless §dEnder§f Connection§7 as §fCover§7.")
+    @ZhCN("§7作§f覆盖板§7时利用§f无线§7§d末影§f连接§7传输§f流体§7。")
     public static ItemEntry<ComponentItem> COVER_ENDER_FLUID_LINK = REGISTRATE
             .item("ender_fluid_link_cover", ComponentItem::new)
             .localization(text -> text
@@ -3508,17 +3336,11 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ENDER_REDSTONE_LINK)))
             .register();
 
-    @TransVariants(keyPrefix = "item.gtpm.fluid_voiding_cover",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Voids §fFluids§7 as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时允许销毁§f流体§7。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Activate with §fSoft Mallet§7 after placement.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7加装后使用§f软锤§7激活")),
-                   })
+    @TransPrefix(valuePrefix = "fluid_voiding_cover")
+    @VariantEnUS(id = "tooltip.0", value = "§7Voids §fFluids§7 as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时允许销毁§f流体§7。")
+    @VariantEnUS(id = "tooltip.1", value = "Activate with §fSoft Mallet§7 after placement.")
+    @VariantZhCN(id = "tooltip.1", value = "§7加装后使用§f软锤§7激活")
     public static ItemEntry<ComponentItem> COVER_FLUID_VOIDING = REGISTRATE
             .item("fluid_voiding_cover", ComponentItem::new)
             .localization(text -> text
@@ -3526,17 +3348,11 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "流体销毁覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_VOIDING)))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.advanced_fluid_voiding_cover",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Voids §fFluids§7 with amount control as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时允许按数量销毁§f流体§7。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Activate with §fSoft Mallet§7 after placement.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "加装后使用§f软锤§7激活")),
-                   })
+    @TransPrefix(valuePrefix = "advanced_fluid_voiding_cover")
+    @VariantEnUS(id = "tooltip.0", value = "§7Voids §fFluids§7 with amount control as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时允许按数量销毁§f流体§7。")
+    @VariantEnUS(id = "tooltip.1", value = "Activate with §fSoft Mallet§7 after placement.")
+    @VariantZhCN(id = "tooltip.1", value = "加装后使用§f软锤§7激活")
     public static ItemEntry<ComponentItem> COVER_FLUID_VOIDING_ADVANCED = REGISTRATE
             .item("advanced_fluid_voiding_cover", ComponentItem::new)
             .localization(text -> text
@@ -3544,17 +3360,11 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "进阶流体销毁覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.FLUID_VOIDING_ADVANCED)))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.item_voiding_cover",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Voids §fItems§7 as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时销毁物品。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Activate with §fSoft Mallet§7 after placement.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7加装后使用§f软锤§7激活")),
-                   })
+    @TransPrefix(valuePrefix = "item_voiding_cover")
+    @VariantEnUS(id = "tooltip.0", value = "§7Voids §fItems§7 as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时销毁物品。")
+    @VariantEnUS(id = "tooltip.1", value = "Activate with §fSoft Mallet§7 after placement.")
+    @VariantZhCN(id = "tooltip.1", value = "§7加装后使用§f软锤§7激活")
     public static ItemEntry<ComponentItem> COVER_ITEM_VOIDING = REGISTRATE
             .item("item_voiding_cover", ComponentItem::new)
             .localization(text -> text
@@ -3562,17 +3372,11 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "物品销毁覆盖板"))
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ITEM_VOIDING)))
             .register();
-    @TransVariants(keyPrefix = "item.gtpm.advanced_item_voiding_cover",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Voids §fItems§7 with amount control as §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7作§f覆盖板§7时销毁物品。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Activate with §fSoft Mallet§7 after placement.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "加装后使用§f软锤§7激活")),
-                   })
+    @TransPrefix(valuePrefix = "advanced_item_voiding_cover")
+    @VariantEnUS(id = "tooltip.0", value = "§7Voids §fItems§7 with amount control as §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7作§f覆盖板§7时销毁物品。")
+    @VariantEnUS(id = "tooltip.1", value = "Activate with §fSoft Mallet§7 after placement.")
+    @VariantZhCN(id = "tooltip.1", value = "加装后使用§f软锤§7激活")
     public static ItemEntry<ComponentItem> COVER_ITEM_VOIDING_ADVANCED = REGISTRATE
             .item("advanced_item_voiding_cover", ComponentItem::new)
             .localization(text -> text
@@ -3581,17 +3385,11 @@ public class GTItems {
             .onRegister(attach(new CoverPlaceBehavior(GTCovers.ITEM_VOIDING_ADVANCED)))
             .register();
 
-    @TransVariants(keyPrefix = "item.gtpm.facade_cover",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "§7Decorative Outfit §fCover§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7可作为§f覆盖板§7加装的装饰性外壳。")),
-                           @Variant(id = "tooltip.1",
-                                    source = "§7Crafted using an Iron Plate and any block",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "§7使用铁板与任意方块合成")),
-                   })
+    @TransPrefix(valuePrefix = "facade_cover")
+    @VariantEnUS(id = "tooltip.0", value = "§7Decorative Outfit §fCover§7.")
+    @VariantZhCN(id = "tooltip.0", value = "§7可作为§f覆盖板§7加装的装饰性外壳。")
+    @VariantEnUS(id = "tooltip.1", value = "§7Crafted using an Iron Plate and any block")
+    @VariantZhCN(id = "tooltip.1", value = "§7使用铁板与任意方块合成")
     public static ItemEntry<ComponentItem> COVER_FACADE = REGISTRATE.item("facade_cover", ComponentItem::new)
             .localization(text -> text
                     .source("%s Cover Facade")
@@ -3687,24 +3485,18 @@ public class GTItems {
     public static ItemEntry<Item> PLUGIN_FAKE_GUI;
     public static ItemEntry<Item> PLUGIN_ADVANCED_MONITOR;
 
-    @Trans(key = "item.gtpm.circuit.integrated.gui",
-           source = "§7Programmed Circuit Configuration",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7编程电路配置"))
-    @TransVariants(keyPrefix = "item.gtpm.programmed_circuit",
-                   value = {
-                           @Variant(id = "tooltip.0",
-                                    source = "Use to open configuration GUI",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "右击打开配置页面")),
-                           @Variant(id = "tooltip.1",
-                                    source = "Shift-Right-Click on a machine",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "潜行右击有虚拟电路槽的")),
-                           @Variant(id = "tooltip.2",
-                                    source = "with a circuit slot to set it to",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机器，将其设置为本电路")),
-                           @Variant(id = "tooltip.3",
-                                    source = "this circuit's value.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "的值。")),
-                   })
+    @TransKey("item.gtpm.circuit.integrated.gui")
+    @EnUS("§7Programmed Circuit Configuration")
+    @ZhCN("§7编程电路配置")
+    @TransPrefix(valuePrefix = "programmed_circuit")
+    @VariantEnUS(id = "tooltip.0", value = "Use to open configuration GUI")
+    @VariantZhCN(id = "tooltip.0", value = "右击打开配置页面")
+    @VariantEnUS(id = "tooltip.1", value = "Shift-Right-Click on a machine")
+    @VariantZhCN(id = "tooltip.1", value = "潜行右击有虚拟电路槽的")
+    @VariantEnUS(id = "tooltip.2", value = "with a circuit slot to set it to")
+    @VariantZhCN(id = "tooltip.2", value = "机器，将其设置为本电路")
+    @VariantEnUS(id = "tooltip.3", value = "this circuit's value.")
+    @VariantZhCN(id = "tooltip.3", value = "的值。")
     public static ItemEntry<ComponentItem> PROGRAMMED_CIRCUIT = REGISTRATE
             .item("programmed_circuit", ComponentItem::new)
             .localization(text -> text
@@ -3719,19 +3511,18 @@ public class GTItems {
 
     // public static ItemEntry<ComponentItem> FOAM_SPRAYER = REGISTRATE.item("foam_sprayer",
     // ComponentItem::new).onRegister(attach(new FoamSprayerBehavior()).setMaxStackSize(1);
-    @Trans(key = "item.gtpm.gelled_toluene.tooltip",
-           source = "§7Raw Explosive",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7炸药原料"))
+    @TransKey("item.gtpm.gelled_toluene.tooltip")
+    @EnUS("§7Raw Explosive")
+    @ZhCN("§7炸药原料")
     public static ItemEntry<Item> GELLED_TOLUENE = REGISTRATE.item("gelled_toluene", Item::new)
             .localization(text -> text
                     .source("Gelled Toluene")
                     .translation(MinecraftLocale.ZH_CN, "胶凝甲苯"))
             .register();
 
-    @Trans(key = "item.gtpm.bottle.purple.drink.tooltip",
-           source = "§7How about Lemonade. Or some Ice Tea? I got Purple Drink!",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                       text = "§7来点柠檬汽水，还是冰红茶？我手里这瓶可是紫色饮料！"))
+    @TransKey("item.gtpm.bottle.purple.drink.tooltip")
+    @EnUS("§7How about Lemonade. Or some Ice Tea? I got Purple Drink!")
+    @ZhCN("§7来点柠檬汽水，还是冰红茶？我手里这瓶可是紫色饮料！")
     public static ItemEntry<ComponentItem> BOTTLE_PURPLE_DRINK = REGISTRATE.item("purple_drink", ComponentItem::new)
             .localization(text -> text
                     .source("Purple Drink")
@@ -3839,9 +3630,9 @@ public class GTItems {
             .onRegister(attach(new AntidoteBehavior(50, GTMedicalConditions.CARCINOGEN)))
             .register();
 
-    @Trans(key = "item.gtpm.nano_saber.tooltip",
-           source = "§7Ryujin no ken wo kurae!",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7尝尝龙神之剑！"))
+    @TransKey("item.gtpm.nano_saber.tooltip")
+    @EnUS("§7Ryujin no ken wo kurae!")
+    @ZhCN("§7尝尝龙神之剑！")
     public static ItemEntry<ComponentItem> NANO_SABER = REGISTRATE.item("nano_saber", ComponentItem::new)
             .localization(text -> text
                     .source("Nano Saber")
@@ -3915,9 +3706,9 @@ public class GTItems {
 
     public static ItemEntry<Item> WIRELESS;
     public static ItemEntry<Item> CAMERA;
-    @Trans(key = "item.gtpm.terminal.tooltip",
-           source = "Shift + right-click a controller to bind the terminal.",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "Shift + 右键主机绑定终端。"))
+    @TransKey("item.gtpm.terminal.tooltip")
+    @EnUS("Shift + right-click a controller to bind the terminal.")
+    @ZhCN("Shift + 右键主机绑定终端。")
     public static ItemEntry<ComponentItem> TERMINAL = REGISTRATE.item("terminal", ComponentItem::new)
             .tips(GTTooltips.TERMINAL)
             .localization(text -> text
@@ -3989,9 +3780,9 @@ public class GTItems {
         SPRAY_CAN_DYES = Collections.unmodifiableMap(sprays);
     }
 
-    @Trans(key = "item.gtpm.turbine_rotor.tooltip",
-           source = "Turbine Rotors for your power station",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "供涡轮机使用的涡轮转子"))
+    @TransKey("item.gtpm.turbine_rotor.tooltip")
+    @EnUS("Turbine Rotors for your power station")
+    @ZhCN("供涡轮机使用的涡轮转子")
     public static ItemEntry<ComponentItem> TURBINE_ROTOR = REGISTRATE.item("turbine_rotor", ComponentItem::new)
             .localization(text -> text
                     .source("%s Turbine Rotor")
@@ -4001,34 +3792,34 @@ public class GTItems {
             .color(() -> IMaterialPartItem::getItemStackColor)
             .onRegister(attach(new TurbineRotorBehaviour())).register();
 
-    @Trans(key = "item.gtpm.neuro_processing_unit.tooltip",
-           source = "§7Neuro CPU",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7神经CPU"))
+    @TransKey("item.gtpm.neuro_processing_unit.tooltip")
+    @EnUS("§7Neuro CPU")
+    @ZhCN("§7神经CPU")
     public static ItemEntry<Item> NEURO_PROCESSOR = REGISTRATE.item("neuro_processing_unit", Item::new)
             .localization(text -> text
                     .source("Neuro Processing Unit")
                     .translation(MinecraftLocale.ZH_CN, "神经处理单元"))
             .register();
-    @Trans(key = "item.gtpm.stem_cells.tooltip",
-           source = "§7Raw Intelligence",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7智慧原料"))
+    @TransKey("item.gtpm.stem_cells.tooltip")
+    @EnUS("§7Raw Intelligence")
+    @ZhCN("§7智慧原料")
     public static ItemEntry<Item> STEM_CELLS = REGISTRATE.item("stem_cells", Item::new)
             .localization(text -> text
                     .source("Stem Cells")
                     .translation(MinecraftLocale.ZH_CN, "干细胞"))
             .register();
-    @Trans(key = "item.gtpm.petri_dish.tooltip",
-           source = "§7For cultivating Cells",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7用来培育细胞"))
+    @TransKey("item.gtpm.petri_dish.tooltip")
+    @EnUS("§7For cultivating Cells")
+    @ZhCN("§7用来培育细胞")
     public static ItemEntry<Item> PETRI_DISH = REGISTRATE.item("petri_dish", Item::new)
             .localization(text -> text
                     .source("Petri Dish")
                     .translation(MinecraftLocale.ZH_CN, "培养皿"))
             .register();
 
-    @Trans(key = "item.gtpm.ulv_voltage_coil.tooltip",
-           source = "Primitive Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "初级线圈"))
+    @TransKey("item.gtpm.ulv_voltage_coil.tooltip")
+    @EnUS("Primitive Coil")
+    @ZhCN("初级线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_ULV = REGISTRATE.item("ulv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Ultra Low Voltage Coil")
@@ -4036,9 +3827,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Lead, GTValues.M * 2),
                     new MaterialStack(GTMaterials.IronMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.lv_voltage_coil.tooltip",
-           source = "Basic Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "基础线圈"))
+    @TransKey("item.gtpm.lv_voltage_coil.tooltip")
+    @EnUS("Basic Coil")
+    @ZhCN("基础线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_LV = REGISTRATE.item("lv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Low Voltage Coil")
@@ -4046,9 +3837,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Steel, GTValues.M * 2),
                     new MaterialStack(GTMaterials.IronMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.mv_voltage_coil.tooltip",
-           source = "Good Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "优质线圈"))
+    @TransKey("item.gtpm.mv_voltage_coil.tooltip")
+    @EnUS("Good Coil")
+    @ZhCN("优质线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_MV = REGISTRATE.item("mv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Medium Voltage Coil")
@@ -4056,9 +3847,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Aluminium, GTValues.M * 2),
                     new MaterialStack(GTMaterials.SteelMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.hv_voltage_coil.tooltip",
-           source = "Advanced Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "高级线圈"))
+    @TransKey("item.gtpm.hv_voltage_coil.tooltip")
+    @EnUS("Advanced Coil")
+    @ZhCN("高级线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_HV = REGISTRATE.item("hv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("High Voltage Coil")
@@ -4066,9 +3857,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.BlackSteel, GTValues.M * 2),
                     new MaterialStack(GTMaterials.SteelMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.ev_voltage_coil.tooltip",
-           source = "Extreme Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "极限线圈"))
+    @TransKey("item.gtpm.ev_voltage_coil.tooltip")
+    @EnUS("Extreme Coil")
+    @ZhCN("极限线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_EV = REGISTRATE.item("ev_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Extreme Voltage Coil")
@@ -4076,9 +3867,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Platinum, GTValues.M * 2),
                     new MaterialStack(GTMaterials.NeodymiumMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.iv_voltage_coil.tooltip",
-           source = "Elite Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "精英线圈"))
+    @TransKey("item.gtpm.iv_voltage_coil.tooltip")
+    @EnUS("Elite Coil")
+    @ZhCN("精英线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_IV = REGISTRATE.item("iv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Insane Voltage Coil")
@@ -4086,9 +3877,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Iridium, GTValues.M * 2),
                     new MaterialStack(GTMaterials.NeodymiumMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.luv_voltage_coil.tooltip",
-           source = "Master Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "大师线圈"))
+    @TransKey("item.gtpm.luv_voltage_coil.tooltip")
+    @EnUS("Master Coil")
+    @ZhCN("大师线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_LuV = REGISTRATE.item("luv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Ludicrous Voltage Coil")
@@ -4096,9 +3887,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Osmiridium, GTValues.M * 2),
                     new MaterialStack(GTMaterials.SamariumMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.zpm_voltage_coil.tooltip",
-           source = "Super Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超级线圈"))
+    @TransKey("item.gtpm.zpm_voltage_coil.tooltip")
+    @EnUS("Super Coil")
+    @ZhCN("超级线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_ZPM = REGISTRATE.item("zpm_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Zero Point Module Voltage Coil")
@@ -4106,9 +3897,9 @@ public class GTItems {
             .onRegister(materialInfo(new ItemMaterialInfo(new MaterialStack(GTMaterials.Europium, GTValues.M * 2),
                     new MaterialStack(GTMaterials.SamariumMagnetic, GTValues.M / 2))))
             .register();
-    @Trans(key = "item.gtpm.uv_voltage_coil.tooltip",
-           source = "Ultimate Coil",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "终极线圈"))
+    @TransKey("item.gtpm.uv_voltage_coil.tooltip")
+    @EnUS("Ultimate Coil")
+    @ZhCN("终极线圈")
     public static ItemEntry<ComponentItem> VOLTAGE_COIL_UV = REGISTRATE.item("uv_voltage_coil", ComponentItem::new)
             .localization(text -> text
                     .source("Ultimate Voltage Coil")
@@ -4117,9 +3908,9 @@ public class GTItems {
                     new MaterialStack(GTMaterials.SamariumMagnetic, GTValues.M / 2))))
             .register();
 
-    @Trans(key = "metaitem.clipboard.tooltip",
-           source = "Can be written on (without any writing Instrument). Right-click on Wall to place, and Shift-Right-Click to remove",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可以在上面书写（无需任何书写工具）。手持右键在墙面上放置，潜行右击取下。"))
+    @TransKey("metaitem.clipboard.tooltip")
+    @EnUS("Can be written on (without any writing Instrument). Right-click on Wall to place, and Shift-Right-Click to remove")
+    @ZhCN("可以在上面书写（无需任何书写工具）。手持右键在墙面上放置，潜行右击取下。")
     public static ItemEntry<Item> CLIPBOARD;
 
     public static ItemEntry<ArmorComponentItem> NIGHTVISION_GOGGLES = REGISTRATE
@@ -4433,9 +4224,9 @@ public class GTItems {
                     .translation(MinecraftLocale.ZH_CN, "音乐唱片"))
             .properties(p -> p.jukeboxPlayable(GTJukeboxSongs.SUS))
             .register();
-    @Trans(key = "item.gtpm.nan_certificate.tooltip",
-           source = "Challenge Accepted!",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已接受挑战！"))
+    @TransKey("item.gtpm.nan_certificate.tooltip")
+    @EnUS("Challenge Accepted!")
+    @ZhCN("已接受挑战！")
     public static ItemEntry<Item> NAN_CERTIFICATE = REGISTRATE.item("nan_certificate", Item::new)
             .localization(text -> text
                     .source("Certificate of Not Being a Noob Anymore")
@@ -4448,9 +4239,9 @@ public class GTItems {
                     .source("Fertilizer")
                     .translation(MinecraftLocale.ZH_CN, "肥料"))
             .onRegister(attach(new FertilizerBehavior())).register();
-    @Trans(key = "item.gtpm.blacklight.tooltip",
-           source = "Long-Wave §dUltraviolet§7 light source",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7长波§d紫外线§7光源"))
+    @TransKey("item.gtpm.blacklight.tooltip")
+    @EnUS("Long-Wave §dUltraviolet§7 light source")
+    @ZhCN("§7长波§d紫外线§7光源")
     public static ItemEntry<Item> BLACKLIGHT = REGISTRATE.item("blacklight", Item::new)
             .localization(text -> text
                     .source("Blacklight")

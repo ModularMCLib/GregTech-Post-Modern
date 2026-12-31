@@ -11,10 +11,9 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.multiblock.ParallelSetting;
 import com.modularmc.gtpm.common.data.machines.GCYMMachines;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button.State;
@@ -26,27 +25,19 @@ import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm.gui.parallel",
-               value = {
-                       @Variant(id = "title",
-                                source = "Parallel limit",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "并行设置")),
-                       @Variant(id = "capacity",
-                                source = "Capacity %s  Active %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "上限 %s  运行中 %s")),
-                       @Variant(id = "auto",
-                                source = "Automatic",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "自动")),
-                       @Variant(id = "manual",
-                                source = "Manual (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "手动（%s）")),
-                       @Variant(id = "hint",
-                                source = "Applies to the next recipe",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "下一轮配方生效")),
-                       @Variant(id = "unformed",
-                                source = "Form structure first",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "请先完成结构"))
-               })
+@TransPrefix(valuePrefix = "gtpm.gui.parallel")
+@VariantEnUS(id = "title", value = "Parallel limit")
+@VariantZhCN(id = "title", value = "并行设置")
+@VariantEnUS(id = "capacity", value = "Capacity %s  Active %s")
+@VariantZhCN(id = "capacity", value = "上限 %s  运行中 %s")
+@VariantEnUS(id = "auto", value = "Automatic")
+@VariantZhCN(id = "auto", value = "自动")
+@VariantEnUS(id = "manual", value = "Manual (%s)")
+@VariantZhCN(id = "manual", value = "手动（%s）")
+@VariantEnUS(id = "hint", value = "Applies to the next recipe")
+@VariantZhCN(id = "hint", value = "下一轮配方生效")
+@VariantEnUS(id = "unformed", value = "Form structure first")
+@VariantZhCN(id = "unformed", value = "请先完成结构")
 @NullMarked
 @RequiredArgsConstructor
 public final class ParallelConfigurator implements IFancyConfigurator {

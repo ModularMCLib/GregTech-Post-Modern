@@ -45,8 +45,9 @@ import com.modularmc.gtpm.utils.FormattingUtil
 import com.modularmc.mmclutils.utils.NumberUtils
 import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.TranslationKey
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.TransKey
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -208,11 +209,9 @@ object GTTooltips {
 		tips.line(TipRole.FEATURE, text.localized("Scans blocks and machines for information.", "扫描方块和机器以获取信息。"))
 	}
 
-	@field:Trans(
-		key = "gtpm.multiblock.autobuild.terminal.open",
-		source = "Use in the air to open the terminal. Shift + left-click to clear the binding.",
-		translations = [Translation(MinecraftLocale.ZH_CN, "对空右键打开终端，Shift + 左键清除绑定。")],
-	)
+	@field:TransKey("gtpm.multiblock.autobuild.terminal.open")
+	@field:EnUS("Use in the air to open the terminal. Shift + left-click to clear the binding.")
+	@field:ZhCN("对空右键打开终端，Shift + 左键清除绑定。")
 	@JvmField
 	val TERMINAL: TipSpec = TipSpec.builder()
 		.lines(TipRole.KEY, Component.translatable("item.gtpm.terminal.tooltip"), Component.translatable("gtpm.multiblock.autobuild.terminal.open"))

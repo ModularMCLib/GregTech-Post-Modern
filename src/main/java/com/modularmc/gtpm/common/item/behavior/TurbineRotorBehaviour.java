@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.item.component.IMaterialPartItem;
 import com.modularmc.gtpm.api.item.component.ISubItemHandler;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -26,15 +25,11 @@ import java.util.List;
 
 import static com.modularmc.gtpm.api.data.tag.TagPrefix.turbineBlade;
 
-@TransVariants(keyPrefix = "metaitem.tool.tooltip.rotor",
-               value = {
-                       @Variant(id = "efficiency",
-                                source = "Turbine Efficiency: §9%d%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "涡轮效率：§9%d%%")),
-                       @Variant(id = "power",
-                                source = "Turbine Power: §9%d%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "涡轮产能：§9%d%%")),
-               })
+@TransPrefix(valuePrefix = "metaitem.tool.tooltip.rotor")
+@VariantEnUS(id = "efficiency", value = "Turbine Efficiency: §9%d%%")
+@VariantZhCN(id = "efficiency", value = "涡轮效率：§9%d%%")
+@VariantEnUS(id = "power", value = "Turbine Power: §9%d%%")
+@VariantZhCN(id = "power", value = "涡轮产能：§9%d%%")
 public class TurbineRotorBehaviour implements IMaterialPartItem, ISubItemHandler {
 
     @Override

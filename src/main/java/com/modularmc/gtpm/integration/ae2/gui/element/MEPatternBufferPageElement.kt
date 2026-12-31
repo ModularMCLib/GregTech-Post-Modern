@@ -11,10 +11,9 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferPartMachine
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine
 import com.modularmc.gtpm.integration.ae2.machine.MEWildcardPatternBufferPartMachine
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -29,20 +28,11 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectLists
 import org.lwjgl.glfw.GLFW
 
-@TransVariants(
-	keyPrefix = "gtpm.gui.me_pattern",
-	value = [
-		Variant(
-			id = "scroll",
-			source = "Scroll to view more rows",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "滚动查看其他行")],
-		), Variant(
-			id = "material_hint",
-			source = "Right-click to include or exclude this material",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "右键允许或排除此材料")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui.me_pattern")
+@VariantEnUS("scroll", "Scroll to view more rows")
+@VariantZhCN("scroll", "滚动查看其他行")
+@VariantEnUS("material_hint", "Right-click to include or exclude this material")
+@VariantZhCN("material_hint", "右键允许或排除此材料")
 class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEPatternPartMachine, shell: FancyMachineUIWidget) : UIElement() {
 	val patternSlots: ObjectList<AEPatternViewSlotElement>
 	val nameEditor = MEPatternBufferNameEditorElement(EDITOR_X, 2, machine)

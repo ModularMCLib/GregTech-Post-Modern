@@ -11,11 +11,11 @@ import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.nodes
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftModules.change
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftModules.entries
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -29,46 +29,62 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object ModuleForm {
-	@field:Variant("one", "Required", [Translation(MinecraftLocale.ZH_CN, "必选")])
-	@field:Variant("optional", "Optional", [Translation(MinecraftLocale.ZH_CN, "可选")])
-	@field:Variant("chain", "Chain", [Translation(MinecraftLocale.ZH_CN, "链式")])
-	@field:Variant("ordered_choice", "Ordered choice", [Translation(MinecraftLocale.ZH_CN, "顺序选择")])
+	@field:VariantEnUS("one", "Required")
+	@field:VariantZhCN("one", "必选")
+	@field:VariantEnUS("optional", "Optional")
+	@field:VariantZhCN("optional", "可选")
+	@field:VariantEnUS("chain", "Chain")
+	@field:VariantZhCN("chain", "链式")
+	@field:VariantEnUS("ordered_choice", "Ordered choice")
+	@field:VariantZhCN("ordered_choice", "顺序选择")
 	private val KINDS = ObjectList.of<PatternModuleDescriptor.Kind>(*PatternModuleDescriptor.Kind.values())
 
-	@field:Trans(source = "Attachment", translations = [Translation(MinecraftLocale.ZH_CN, "连接方式")])
+	@field:EnUS("Attachment")
+	@field:ZhCN("连接方式")
 	private const val KIND = "kind"
 
-	@field:Trans(source = "Host face", translations = [Translation(MinecraftLocale.ZH_CN, "主结构连接面")])
+	@field:EnUS("Host face")
+	@field:ZhCN("主结构连接面")
 	private const val FACE = "face"
 
-	@field:Trans(source = "Port offset · W / H / D", translations = [Translation(MinecraftLocale.ZH_CN, "端口偏移 · 宽 / 高 / 深")])
+	@field:EnUS("Port offset · W / H / D")
+	@field:ZhCN("端口偏移 · 宽 / 高 / 深")
 	private const val PORT = "port"
 
-	@field:Trans(source = "Relative to the first cell of the selected face. The port follows the face when resized.", translations = [Translation(MinecraftLocale.ZH_CN, "以所选面第一格为原点。尺寸变化时，端口跟随该面移动。")])
+	@field:EnUS("Relative to the first cell of the selected face. The port follows the face when resized.")
+	@field:ZhCN("以所选面第一格为原点。尺寸变化时，端口跟随该面移动。")
 	private const val PORT_TIP = "port_tip"
 
-	@field:Trans(source = "Module template", translations = [Translation(MinecraftLocale.ZH_CN, "模块模板")])
+	@field:EnUS("Module template")
+	@field:ZhCN("模块模板")
 	private const val UNIT = "unit"
 
-	@field:Trans(source = "Alternative template", translations = [Translation(MinecraftLocale.ZH_CN, "备选模板")])
+	@field:EnUS("Alternative template")
+	@field:ZhCN("备选模板")
 	private const val ALTERNATE = "alternate"
 
-	@field:Trans(source = "Current module", translations = [Translation(MinecraftLocale.ZH_CN, "当前模块")])
+	@field:EnUS("Current module")
+	@field:ZhCN("当前模块")
 	private const val TEMPLATE = "template"
 
-	@field:Trans(source = "Min / max chain length", translations = [Translation(MinecraftLocale.ZH_CN, "最短 / 最长链")])
+	@field:EnUS("Min / max chain length")
+	@field:ZhCN("最短 / 最长链")
 	private const val LENGTH = "length"
 
-	@field:Trans(source = "Chain matching", translations = [Translation(MinecraftLocale.ZH_CN, "链匹配方式")])
+	@field:EnUS("Chain matching")
+	@field:ZhCN("链匹配方式")
 	private const val SEARCH = "search"
 
-	@field:Trans(source = "Allow backtracking", translations = [Translation(MinecraftLocale.ZH_CN, "允许回溯")])
+	@field:EnUS("Allow backtracking")
+	@field:ZhCN("允许回溯")
 	private const val BACKTRACK = "backtrack"
 
-	@field:Trans(source = "Longest first, no backtracking", translations = [Translation(MinecraftLocale.ZH_CN, "优先最长，不回溯")])
+	@field:EnUS("Longest first, no backtracking")
+	@field:ZhCN("优先最长，不回溯")
 	private const val GREEDY = "greedy"
 
-	@field:Trans(source = "Scan at least one block besides the controller.", translations = [Translation(MinecraftLocale.ZH_CN, "请在主机之外至少扫描一个方块。")])
+	@field:EnUS("Scan at least one block besides the controller.")
+	@field:ZhCN("请在主机之外至少扫描一个方块。")
 	private const val NO_TEMPLATE = "no_template"
 
 	fun show(form: RuleForm, source: PatternDefinition, draft: PatternDefinition, index: Int): Supplier<PatternDefinition>? {
@@ -154,10 +170,12 @@ internal object ModuleForm {
 		}
 	}
 
-	@field:Trans(source = "Scanned face · %s", translations = [Translation(MinecraftLocale.ZH_CN, "扫描面 · %s")])
+	@field:EnUS("Scanned face · %s")
+	@field:ZhCN("扫描面 · %s")
 	private const val SURFACE = "surface"
 
-	@field:Trans(source = "Section %s · %s × %s × %s", translations = [Translation(MinecraftLocale.ZH_CN, "区段 %s · %s × %s × %s")])
+	@field:EnUS("Section %s · %s × %s × %s")
+	@field:ZhCN("区段 %s · %s × %s × %s")
 	private const val SECTION_TEMPLATE = "section_template"
 
 	private fun templates(source: PatternDefinition, draft: PatternDefinition): ObjectList<Template> {

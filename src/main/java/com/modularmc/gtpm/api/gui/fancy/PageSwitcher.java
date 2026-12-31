@@ -8,10 +8,9 @@ import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -29,12 +28,9 @@ import java.util.stream.Collectors;
 /**
  * LDLib2 page switcher page for the Fancy shell.
  */
-@TransVariants(keyPrefix = "gtpm.gui.title_bar",
-               value = {
-                       @Variant(id = "page_switcher",
-                                source = "Pages",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "页面")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui.title_bar")
+@VariantEnUS(id = "page_switcher", value = "Pages")
+@VariantZhCN(id = "page_switcher", value = "页面")
 public class PageSwitcher implements IFancyUIProvider {
 
     private static final int WIDTH = 176;

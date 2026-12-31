@@ -10,38 +10,24 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.common.data.GTItems
 import com.modularmc.gtpm.integration.ae2.machine.MEStockingTagInputPartMachine
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
 
-@TransVariants(
-	keyPrefix = "gtpm.gui.me_tag",
-	value = [
-		Variant(
-			id = "filter",
-			source = "Tag filter",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "标签过滤")],
-		), Variant(
-			id = "allow",
-			source = "Include",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "允许标签")],
-		), Variant(
-			id = "deny",
-			source = "Exclude",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "排除标签")],
-		), Variant(
-			id = "minimum",
-			source = "Minimum",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "最低可用量")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui.me_tag")
+@VariantEnUS("filter", "Tag filter")
+@VariantZhCN("filter", "标签过滤")
+@VariantEnUS("allow", "Include")
+@VariantZhCN("allow", "允许标签")
+@VariantEnUS("deny", "Exclude")
+@VariantZhCN("deny", "排除标签")
+@VariantEnUS("minimum", "Minimum")
+@VariantZhCN("minimum", "最低可用量")
 @JvmRecord
 data class METagConfigurator(val machine: MEStockingTagInputPartMachine) : IFancyConfigurator {
 	override fun getTitle(): Component = text("filter")

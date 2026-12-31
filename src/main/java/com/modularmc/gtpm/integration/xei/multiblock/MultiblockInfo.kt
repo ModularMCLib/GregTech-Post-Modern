@@ -11,9 +11,9 @@ import com.modularmc.gtpm.api.multiblock.preview.PatternGenerationGuard
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.TransKey
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
@@ -28,11 +28,9 @@ import kotlin.concurrent.Volatile
  * Shared recipe data. Live configuration and solved previews belong to the client thread; candidate indexing
  * may run on a recipe viewer's loading worker and never creates a UI or enumerates structure variants.
  */
-@Trans(
-	key = "gtpm.multiblock.title",
-	source = "Multiblock Pattern",
-	translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "多方块结构")],
-)
+@TransKey("gtpm.multiblock.title")
+@EnUS("Multiblock Pattern")
+@ZhCN("多方块结构")
 class MultiblockInfo(val definition: MultiblockMachineDefinition) {
 	private val requests = Object2ObjectLinkedOpenHashMap<String, StructureRequest>()
 	private val selectedNames = ObjectLinkedOpenHashSet<String>()

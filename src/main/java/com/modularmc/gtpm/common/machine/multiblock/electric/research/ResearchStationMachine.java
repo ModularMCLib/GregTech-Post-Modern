@@ -12,11 +12,12 @@ import com.modularmc.gtpm.common.computation.ComputationNetworkManager;
 import com.modularmc.gtpm.common.machine.multiblock.part.ObjectHolderMachine;
 import com.modularmc.gtpm.common.machine.multiblock.part.OpticalComputationHatchMachine;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -28,15 +29,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-@Trans(key = "gtpm.multiblock.research_station.researching",
-       source = "§6Researching.",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6研究中…"))
-@TransVariants(keyPrefix = "gtpm.machine.research_station",
-               value = {
-                       @Variant(id = "researching",
-                                source = "Researching.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "研究中。")),
-               })
+@TransKey("gtpm.multiblock.research_station.researching")
+@EnUS("§6Researching.")
+@ZhCN("§6研究中…")
+@TransPrefix(valuePrefix = "gtpm.machine.research_station")
+@VariantEnUS(id = "researching", value = "Researching.")
+@VariantZhCN(id = "researching", value = "研究中。")
 public class ResearchStationMachine extends WorkableElectricMultiblockMachine {
 
     @Getter
