@@ -2,9 +2,9 @@ package com.modularmc.gtpm.common.commands.arguments;
 
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
@@ -19,9 +19,9 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
-@Trans(key = "argument.medical_condition.id.invalid",
-       source = "Unknown medical condition '%s'",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "未知疾病 '%s'"))
+@TransKey("argument.medical_condition.id.invalid")
+@EnUS("Unknown medical condition '%s'")
+@ZhCN("未知疾病 '%s'")
 public class MedicalConditionParser {
 
     private static final DynamicCommandExceptionType ERROR_UNKNOWN_CONDITION = new DynamicCommandExceptionType(

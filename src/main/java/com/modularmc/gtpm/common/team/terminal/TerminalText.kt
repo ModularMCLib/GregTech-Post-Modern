@@ -1,9 +1,9 @@
 package com.modularmc.gtpm.common.team.terminal
 
-import com.modularmc.gtpm.data.lang.EnumText
-import com.modularmc.gtpm.data.lang.enumKey
-
+import com.modularmc.registrate.localization.annotation.EnumEnUS
+import com.modularmc.registrate.localization.annotation.EnumZhCN
 import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.enumKey
 
 import net.minecraft.network.chat.Component
 
@@ -11,88 +11,116 @@ private const val TERMINAL_PREFIX = "gtpm.tooltip.team.terminal"
 
 @TransPrefix(namePrefix = TERMINAL_PREFIX)
 internal enum class TerminalText {
-	@EnumText("Team terminal", "团队终端")
+	@EnumEnUS("Team terminal")
+	@EnumZhCN("团队终端")
 	TITLE,
 
-	@EnumText("Personal", "个人")
+	@EnumEnUS("Personal")
+	@EnumZhCN("个人")
 	PERSONAL,
 
-	@EnumText("Confirm", "确认操作")
+	@EnumEnUS("Confirm")
+	@EnumZhCN("确认操作")
 	CONFIRM,
 
-	@EnumText("Data changed. Review your selection.", "记录已更新，请重新确认")
+	@EnumEnUS("Data changed. Review your selection.")
+	@EnumZhCN("记录已更新，请重新确认")
 	UPDATED,
 
-	@EnumText("Viewing", "查看")
+	@EnumEnUS("Viewing")
+	@EnumZhCN("查看")
 	VIEW,
 
-	@EnumText("Browse teams", "浏览团队")
+	@EnumEnUS("Browse teams")
+	@EnumZhCN("浏览团队")
 	BROWSE,
 
-	@EnumText("Work identity", "工作身份")
+	@EnumEnUS("Work identity")
+	@EnumZhCN("工作身份")
 	IDENTITY,
 
-	@EnumText("New machines will belong to %s", "新放置的机器归属 · %s")
+	@EnumEnUS("New machines will belong to %s")
+	@EnumZhCN("新放置的机器归属 · %s")
 	PLACEMENT,
 
-	@EnumText("%s · No placement rights", "%s · 无建造权限")
+	@EnumEnUS("%s · No placement rights")
+	@EnumZhCN("%s · 无建造权限")
 	NO_BUILD,
 
-	@EnumText("Choose", "选择")
+	@EnumEnUS("Choose")
+	@EnumZhCN("选择")
 	PICK,
 
-	@EnumText("All pages", "全部功能")
+	@EnumEnUS("All pages")
+	@EnumZhCN("全部功能")
 	MENU,
 
-	@EnumText("More", "更多")
+	@EnumEnUS("More")
+	@EnumZhCN("更多")
 	MORE,
 
-	@EnumText("Close", "关闭")
+	@EnumEnUS("Close")
+	@EnumZhCN("关闭")
 	CLOSE,
 
-	@EnumText("Back", "返回")
+	@EnumEnUS("Back")
+	@EnumZhCN("返回")
 	BACK,
 
-	@EnumText("Search", "搜索")
+	@EnumEnUS("Search")
+	@EnumZhCN("搜索")
 	SEARCH,
 
-	@EnumText("Separate terms with spaces to match all. Use name: for names and id: for IDs.", "空格分隔的条件需全部匹配。用 name: 搜名称，id: 搜编号或标识。")
+	@EnumEnUS("Separate terms with spaces to match all. Use name: for names and id: for IDs.")
+	@EnumZhCN("空格分隔的条件需全部匹配。用 name: 搜名称，id: 搜编号或标识。")
 	SEARCH_HELP,
 
-	@EnumText("Clear", "清空")
+	@EnumEnUS("Clear")
+	@EnumZhCN("清空")
 	CLEAR,
 
-	@EnumText("%s / %s", "%s / %s")
+	@EnumEnUS("%s / %s")
+	@EnumZhCN("%s / %s")
 	PAGE,
 
-	@EnumText("Scroll · %s–%s / %s", "滚轮浏览 · %s–%s / %s")
+	@EnumEnUS("Scroll · %s–%s / %s")
+	@EnumZhCN("滚轮浏览 · %s–%s / %s")
 	SCROLL,
 
-	@EnumText("Actions", "操作")
+	@EnumEnUS("Actions")
+	@EnumZhCN("操作")
 	ACTIONS,
 
-	@EnumText("Details", "详情")
+	@EnumEnUS("Details")
+	@EnumZhCN("详情")
 	DETAILS,
 
-	@EnumText("Select a record", "请选择记录")
+	@EnumEnUS("Select a record")
+	@EnumZhCN("请选择记录")
 	SELECT,
 
-	@EnumText("Synced", "已同步")
+	@EnumEnUS("Synced")
+	@EnumZhCN("已同步")
 	SYNCED,
 
-	@EnumText("Loading…", "加载中…")
+	@EnumEnUS("Loading…")
+	@EnumZhCN("加载中…")
 	LOADING,
 
-	@EnumText("No results", "暂无匹配记录")
+	@EnumEnUS("No results")
+	@EnumZhCN("暂无匹配记录")
 	EMPTY,
 
-	@EnumText("All", "全部")
+	@EnumEnUS("All")
+	@EnumZhCN("全部")
 	ALL,
 
-	@EnumText("Joined", "已加入")
+	@EnumEnUS("Joined")
+	@EnumZhCN("已加入")
 	MY_TEAMS,
 
-	@EnumText("Offers", "待接收")
+	@EnumEnUS("Offers")
+	@EnumZhCN("待接收")
 	OFFERED,
 	;
 

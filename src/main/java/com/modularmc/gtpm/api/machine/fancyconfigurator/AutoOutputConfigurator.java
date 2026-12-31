@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.feature.AutoOutputMachine;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 
@@ -25,69 +24,47 @@ import java.util.function.BooleanSupplier;
  * <p>
  * The buttons update the client fields; the owning UI synchronizes their changes.
  */
-@TransVariants(keyPrefix = "gtpm.gui",
-               value = {
-                       @Variant(id = "fluid_auto_input.tooltip.disabled",
-                                source = "Fluid Auto-Input Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输入已禁用")),
-                       @Variant(id = "fluid_auto_input.tooltip.enabled",
-                                source = "Fluid Auto-Input Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输入已启用")),
-                       @Variant(id = "fluid_auto_output.allow_input.disabled",
-                                source = "disable fluids input from the output side",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "禁止从输出面输入流体")),
-                       @Variant(id = "fluid_auto_output.allow_input.enabled",
-                                source = "allow fluids input from the output side",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许从输出面输入流体")),
-                       @Variant(id = "fluid_auto_output.tooltip.disabled",
-                                source = "Fluid Auto-Output Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输出已禁用")),
-                       @Variant(id = "fluid_auto_output.tooltip.enabled",
-                                source = "Fluid Auto-Output Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体自动输出已启用")),
-                       @Variant(id = "fluid_lock.tooltip.disabled",
-                                source = "Fluid Locking Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体锁定已禁用")),
-                       @Variant(id = "fluid_lock.tooltip.enabled",
-                                source = "Fluid Locking Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体锁定已启用")),
-                       @Variant(id = "fluid_voiding_partial.tooltip.disabled",
-                                source = "Fluid Voiding Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "过量流体销毁已禁用")),
-                       @Variant(id = "fluid_voiding_partial.tooltip.enabled",
-                                source = "Fluid Voiding Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "过量流体销毁已启用")),
-                       @Variant(id = "item_auto_input.tooltip.disabled",
-                                source = "Item Auto-Input Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输入已禁用")),
-                       @Variant(id = "item_auto_input.tooltip.enabled",
-                                source = "Item Auto-Input Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输入已启用")),
-                       @Variant(id = "item_auto_output.allow_input.disabled",
-                                source = "disable items input from the output side",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "禁止从输出面输入物品")),
-                       @Variant(id = "item_auto_output.allow_input.enabled",
-                                source = "allow items input from the output side",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许从输出面输入物品")),
-                       @Variant(id = "item_auto_output.tooltip.disabled",
-                                source = "Item Auto-Output Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输出已禁用")),
-                       @Variant(id = "item_auto_output.tooltip.enabled",
-                                source = "Item Auto-Output Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品自动输出已启用")),
-                       @Variant(id = "item_lock.tooltip.disabled",
-                                source = "Item Locking Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品锁定已禁用")),
-                       @Variant(id = "item_lock.tooltip.enabled",
-                                source = "Item Locking Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品锁定已启用")),
-                       @Variant(id = "item_voiding_partial.tooltip.disabled",
-                                source = "Item Voiding Disabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品过量销毁已禁用")),
-                       @Variant(id = "item_voiding_partial.tooltip.enabled",
-                                source = "Item Voiding Enabled",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品过量销毁已开启")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui")
+@VariantEnUS(id = "fluid_auto_input.tooltip.disabled", value = "Fluid Auto-Input Disabled")
+@VariantZhCN(id = "fluid_auto_input.tooltip.disabled", value = "流体自动输入已禁用")
+@VariantEnUS(id = "fluid_auto_input.tooltip.enabled", value = "Fluid Auto-Input Enabled")
+@VariantZhCN(id = "fluid_auto_input.tooltip.enabled", value = "流体自动输入已启用")
+@VariantEnUS(id = "fluid_auto_output.allow_input.disabled", value = "disable fluids input from the output side")
+@VariantZhCN(id = "fluid_auto_output.allow_input.disabled", value = "禁止从输出面输入流体")
+@VariantEnUS(id = "fluid_auto_output.allow_input.enabled", value = "allow fluids input from the output side")
+@VariantZhCN(id = "fluid_auto_output.allow_input.enabled", value = "允许从输出面输入流体")
+@VariantEnUS(id = "fluid_auto_output.tooltip.disabled", value = "Fluid Auto-Output Disabled")
+@VariantZhCN(id = "fluid_auto_output.tooltip.disabled", value = "流体自动输出已禁用")
+@VariantEnUS(id = "fluid_auto_output.tooltip.enabled", value = "Fluid Auto-Output Enabled")
+@VariantZhCN(id = "fluid_auto_output.tooltip.enabled", value = "流体自动输出已启用")
+@VariantEnUS(id = "fluid_lock.tooltip.disabled", value = "Fluid Locking Disabled")
+@VariantZhCN(id = "fluid_lock.tooltip.disabled", value = "流体锁定已禁用")
+@VariantEnUS(id = "fluid_lock.tooltip.enabled", value = "Fluid Locking Enabled")
+@VariantZhCN(id = "fluid_lock.tooltip.enabled", value = "流体锁定已启用")
+@VariantEnUS(id = "fluid_voiding_partial.tooltip.disabled", value = "Fluid Voiding Disabled")
+@VariantZhCN(id = "fluid_voiding_partial.tooltip.disabled", value = "过量流体销毁已禁用")
+@VariantEnUS(id = "fluid_voiding_partial.tooltip.enabled", value = "Fluid Voiding Enabled")
+@VariantZhCN(id = "fluid_voiding_partial.tooltip.enabled", value = "过量流体销毁已启用")
+@VariantEnUS(id = "item_auto_input.tooltip.disabled", value = "Item Auto-Input Disabled")
+@VariantZhCN(id = "item_auto_input.tooltip.disabled", value = "物品自动输入已禁用")
+@VariantEnUS(id = "item_auto_input.tooltip.enabled", value = "Item Auto-Input Enabled")
+@VariantZhCN(id = "item_auto_input.tooltip.enabled", value = "物品自动输入已启用")
+@VariantEnUS(id = "item_auto_output.allow_input.disabled", value = "disable items input from the output side")
+@VariantZhCN(id = "item_auto_output.allow_input.disabled", value = "禁止从输出面输入物品")
+@VariantEnUS(id = "item_auto_output.allow_input.enabled", value = "allow items input from the output side")
+@VariantZhCN(id = "item_auto_output.allow_input.enabled", value = "允许从输出面输入物品")
+@VariantEnUS(id = "item_auto_output.tooltip.disabled", value = "Item Auto-Output Disabled")
+@VariantZhCN(id = "item_auto_output.tooltip.disabled", value = "物品自动输出已禁用")
+@VariantEnUS(id = "item_auto_output.tooltip.enabled", value = "Item Auto-Output Enabled")
+@VariantZhCN(id = "item_auto_output.tooltip.enabled", value = "物品自动输出已启用")
+@VariantEnUS(id = "item_lock.tooltip.disabled", value = "Item Locking Disabled")
+@VariantZhCN(id = "item_lock.tooltip.disabled", value = "物品锁定已禁用")
+@VariantEnUS(id = "item_lock.tooltip.enabled", value = "Item Locking Enabled")
+@VariantZhCN(id = "item_lock.tooltip.enabled", value = "物品锁定已启用")
+@VariantEnUS(id = "item_voiding_partial.tooltip.disabled", value = "Item Voiding Disabled")
+@VariantZhCN(id = "item_voiding_partial.tooltip.disabled", value = "物品过量销毁已禁用")
+@VariantEnUS(id = "item_voiding_partial.tooltip.enabled", value = "Item Voiding Enabled")
+@VariantZhCN(id = "item_voiding_partial.tooltip.enabled", value = "物品过量销毁已开启")
 public final class AutoOutputConfigurator {
 
     private AutoOutputConfigurator() {}

@@ -1,10 +1,11 @@
 package com.modularmc.gtpm.common.team
 
 import com.modularmc.gtpm.api.team.*
-import com.modularmc.gtpm.data.lang.EnumText
-import com.modularmc.gtpm.data.lang.enumKey
 
+import com.modularmc.registrate.localization.annotation.EnumEnUS
+import com.modularmc.registrate.localization.annotation.EnumZhCN
 import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.enumKey
 
 import net.minecraft.network.chat.Component
 
@@ -15,82 +16,108 @@ private const val RECORD_PREFIX = "gtpm.tooltip.team.record"
 
 @TransPrefix(namePrefix = RECORD_PREFIX)
 internal enum class TeamText {
-	@EnumText("%s · %s · revision %s", "%s · %s · 版本 %s")
+	@EnumEnUS("%s · %s · revision %s")
+	@EnumZhCN("%s · %s · 版本 %s")
 	TEAM,
 
-	@EnumText("%s · %s", "%s · %s")
+	@EnumEnUS("%s · %s")
+	@EnumZhCN("%s · %s")
 	MEMBER,
 
-	@EnumText("%s · %s · %s", "%s · %s · %s")
+	@EnumEnUS("%s · %s · %s")
+	@EnumZhCN("%s · %s · %s")
 	INVITATION,
 
-	@EnumText("%s · %s · %s", "%s · %s · %s")
+	@EnumEnUS("%s · %s · %s")
+	@EnumZhCN("%s · %s · %s")
 	ASSET,
 
-	@EnumText("%s · %s", "%s · %s")
+	@EnumEnUS("%s · %s")
+	@EnumZhCN("%s · %s")
 	ITEM,
 
-	@EnumText("%s   %s", "%s   %s")
+	@EnumEnUS("%s   %s")
+	@EnumZhCN("%s   %s")
 	ACCESS,
 
-	@EnumText("%s   %s   %s", "%s   %s   %s")
+	@EnumEnUS("%s   %s   %s")
+	@EnumZhCN("%s   %s   %s")
 	DETAIL,
 
-	@EnumText("%s   %s   #%s", "%s   %s   #%s")
+	@EnumEnUS("%s   %s   #%s")
+	@EnumZhCN("%s   %s   #%s")
 	STATUS,
 
-	@EnumText("Assignment  %s  %s", "任职  %s  %s")
+	@EnumEnUS("Assignment  %s  %s")
+	@EnumZhCN("任职  %s  %s")
 	ASSIGNMENT,
 
-	@EnumText("Department  %s", "部门  %s")
+	@EnumEnUS("Department  %s")
+	@EnumZhCN("部门  %s")
 	DEPARTMENT,
 
-	@EnumText("Role  %s  %s", "角色  %s  %s")
+	@EnumEnUS("Role  %s  %s")
+	@EnumZhCN("角色  %s  %s")
 	ROLE,
 
-	@EnumText("%s · %s · scope %s · expires %s", "%s · %s · 范围 %s · 到期 %s")
+	@EnumEnUS("%s · %s · scope %s · expires %s")
+	@EnumZhCN("%s · %s · 范围 %s · 到期 %s")
 	GRANT,
 
-	@EnumText("Contribute quest progress", "贡献任务进度")
+	@EnumEnUS("Contribute quest progress")
+	@EnumZhCN("贡献任务进度")
 	QUEST_CONTRIBUTE,
 
-	@EnumText("Never", "永久")
+	@EnumEnUS("Never")
+	@EnumZhCN("永久")
 	PERMANENT,
 
-	@EnumText("%s · %s · %s · %s · %s", "%s · %s · %s · %s · %s")
+	@EnumEnUS("%s · %s · %s · %s · %s")
+	@EnumZhCN("%s · %s · %s · %s · %s")
 	AUDIT,
 
-	@EnumText("Position  %s", "岗位  %s")
+	@EnumEnUS("Position  %s")
+	@EnumZhCN("岗位  %s")
 	POSITION,
 
-	@EnumText("Project  %s", "项目  %s")
+	@EnumEnUS("Project  %s")
+	@EnumZhCN("项目  %s")
 	PROJECT,
 
-	@EnumText("Application", "申请")
+	@EnumEnUS("Application")
+	@EnumZhCN("申请")
 	APPLICATION,
 
-	@EnumText("Invitation", "邀请")
+	@EnumEnUS("Invitation")
+	@EnumZhCN("邀请")
 	INVITED,
 
-	@EnumText("Allowed", "允许")
+	@EnumEnUS("Allowed")
+	@EnumZhCN("允许")
 	ALLOW,
 
-	@EnumText("Restricted", "受限")
+	@EnumEnUS("Restricted")
+	@EnumZhCN("受限")
 	DENY,
 
-	@EnumText("Loaded", "已加载")
+	@EnumEnUS("Loaded")
+	@EnumZhCN("已加载")
 	ONLINE,
 
-	@EnumText("Unloaded", "未加载")
+	@EnumEnUS("Unloaded")
+	@EnumZhCN("未加载")
 	OFFLINE,
 
-	@EnumText("Group", "集团")
+	@EnumEnUS("Group")
+	@EnumZhCN("集团")
 	GROUP,
 
-	@EnumText("Team leader", "队长")
+	@EnumEnUS("Team leader")
+	@EnumZhCN("队长")
 	LEADER,
 
-	@EnumText("Team  %s", "团队  %s")
+	@EnumEnUS("Team  %s")
+	@EnumZhCN("团队  %s")
 	NAME,
 	;
 

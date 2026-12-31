@@ -38,10 +38,9 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.CentralMoni
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -75,69 +74,50 @@ import java.util.function.Consumer;
 /**
  * Owns one Central Monitor LDLib2 opening, including its local selection draft and acknowledged group page.
  */
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "central_monitor.gui.clear_target",
-                                source = "Unlink target",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "解除绑定")),
-                       @Variant(id = "central_monitor.gui.create_group",
-                                source = "Create group",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "创建组")),
-                       @Variant(id = "central_monitor.gui.currently_editing",
-                                source = "Currently editing: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "当前编辑：%s")),
-                       @Variant(id = "central_monitor.gui.data_slot",
-                                source = "Data slot",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "数据槽位")),
-                       @Variant(id = "central_monitor.gui.remove_from_group",
-                                source = "Remove from group",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "从组中移除")),
-                       @Variant(id = "central_monitor.gui.set_target",
-                                source = "Set target",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "设置目标")),
-                       @Variant(id = "central_monitor.info_tooltip.0",
-                                source = "In order to use monitors, you have to split them into groups first. A group may only have 1 module in it.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "若需使用监控器，你须先将它们分组。每个组中只能包含一个模块。")),
-                       @Variant(id = "central_monitor.info_tooltip.1",
-                                source = "Select them by left-clicking, then click 'Create group'.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "单击左键选中它们，然后点击“创建组”。")),
-                       @Variant(id = "central_monitor.info_tooltip.2",
-                                source = "Then in the settings page for the group you can insert a module, you can configure it in the same page.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "然后在该组的设置界面中，你可以插入一个模块，并在同一页面对其配置。")),
-                       @Variant(id = "central_monitor.info_tooltip.3",
-                                source = "To delete a group, select all of it's components and click 'Remove from group'.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "要删除一个组，请选中它的所有组件，并点击“从组中移除”。")),
-                       @Variant(id = "central_monitor.info_tooltip.4",
-                                source = "You can quickly select all components of a group by clicking on it's name. Click again to unselect.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "你可以通过点击组的名称一键选择此组的所有组件。再次点击可取消。")),
-                       @Variant(id = "central_monitor.info_tooltip.5",
-                                source = "Some modules may display things depending on the block they target, to set a target for a group select any component of that group and right-click on the target component.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "某些模块可能会根据它们的目标方块显示相关信息。如需为某一组设置目标，请先选择该组中的任意组件，然后右键点击目标组件。")),
-                       @Variant(id = "central_monitor.info_tooltip.6",
-                                source = "You may wish to select a target that is not in the multiblock, you have to use the wireless transmitter cover for that.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "若需选择不在多方块结构上的目标，则必须使用无线发信器覆盖板。")),
-                       @Variant(id = "central_monitor.info_tooltip.7",
-                                source = "Place the cover on the target block, right-click it with a data stick and put that data stick into a data access hatch in the multiblock.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "将覆盖板装在目标方块上，使用闪存右键点击绑定，并放入多方块结构的数据访问仓内。")),
-                       @Variant(id = "central_monitor.info_tooltip.8",
-                                source = "Then select the data access hatch as the target, and set the slot index of your data stick in the number field that appeared.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "然后选择数据访问仓作为目标，并在弹出的数字栏中设为闪存所在的插槽的索引编号。")),
-                       @Variant(id = "gui.central_monitor.group",
-                                source = "Group: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "组：%s")),
-                       @Variant(id = "gui.central_monitor.none",
-                                source = "none",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "空")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "central_monitor.gui.clear_target", value = "Unlink target")
+@VariantZhCN(id = "central_monitor.gui.clear_target", value = "解除绑定")
+@VariantEnUS(id = "central_monitor.gui.create_group", value = "Create group")
+@VariantZhCN(id = "central_monitor.gui.create_group", value = "创建组")
+@VariantEnUS(id = "central_monitor.gui.currently_editing", value = "Currently editing: %s")
+@VariantZhCN(id = "central_monitor.gui.currently_editing", value = "当前编辑：%s")
+@VariantEnUS(id = "central_monitor.gui.data_slot", value = "Data slot")
+@VariantZhCN(id = "central_monitor.gui.data_slot", value = "数据槽位")
+@VariantEnUS(id = "central_monitor.gui.remove_from_group", value = "Remove from group")
+@VariantZhCN(id = "central_monitor.gui.remove_from_group", value = "从组中移除")
+@VariantEnUS(id = "central_monitor.gui.set_target", value = "Set target")
+@VariantZhCN(id = "central_monitor.gui.set_target", value = "设置目标")
+@VariantEnUS(id = "central_monitor.info_tooltip.0",
+             value = "In order to use monitors, you have to split them into groups first. A group may only have 1 module in it.")
+@VariantZhCN(id = "central_monitor.info_tooltip.0", value = "若需使用监控器，你须先将它们分组。每个组中只能包含一个模块。")
+@VariantEnUS(id = "central_monitor.info_tooltip.1", value = "Select them by left-clicking, then click 'Create group'.")
+@VariantZhCN(id = "central_monitor.info_tooltip.1", value = "单击左键选中它们，然后点击“创建组”。")
+@VariantEnUS(id = "central_monitor.info_tooltip.2",
+             value = "Then in the settings page for the group you can insert a module, you can configure it in the same page.")
+@VariantZhCN(id = "central_monitor.info_tooltip.2", value = "然后在该组的设置界面中，你可以插入一个模块，并在同一页面对其配置。")
+@VariantEnUS(id = "central_monitor.info_tooltip.3",
+             value = "To delete a group, select all of it's components and click 'Remove from group'.")
+@VariantZhCN(id = "central_monitor.info_tooltip.3", value = "要删除一个组，请选中它的所有组件，并点击“从组中移除”。")
+@VariantEnUS(id = "central_monitor.info_tooltip.4",
+             value = "You can quickly select all components of a group by clicking on it's name. Click again to unselect.")
+@VariantZhCN(id = "central_monitor.info_tooltip.4", value = "你可以通过点击组的名称一键选择此组的所有组件。再次点击可取消。")
+@VariantEnUS(id = "central_monitor.info_tooltip.5",
+             value = "Some modules may display things depending on the block they target, to set a target for a group select any component of that group and right-click on the target component.")
+@VariantZhCN(id = "central_monitor.info_tooltip.5",
+             value = "某些模块可能会根据它们的目标方块显示相关信息。如需为某一组设置目标，请先选择该组中的任意组件，然后右键点击目标组件。")
+@VariantEnUS(id = "central_monitor.info_tooltip.6",
+             value = "You may wish to select a target that is not in the multiblock, you have to use the wireless transmitter cover for that.")
+@VariantZhCN(id = "central_monitor.info_tooltip.6", value = "若需选择不在多方块结构上的目标，则必须使用无线发信器覆盖板。")
+@VariantEnUS(id = "central_monitor.info_tooltip.7",
+             value = "Place the cover on the target block, right-click it with a data stick and put that data stick into a data access hatch in the multiblock.")
+@VariantZhCN(id = "central_monitor.info_tooltip.7", value = "将覆盖板装在目标方块上，使用闪存右键点击绑定，并放入多方块结构的数据访问仓内。")
+@VariantEnUS(id = "central_monitor.info_tooltip.8",
+             value = "Then select the data access hatch as the target, and set the slot index of your data stick in the number field that appeared.")
+@VariantZhCN(id = "central_monitor.info_tooltip.8", value = "然后选择数据访问仓作为目标，并在弹出的数字栏中设为闪存所在的插槽的索引编号。")
+@VariantEnUS(id = "gui.central_monitor.group", value = "Group: %s")
+@VariantZhCN(id = "gui.central_monitor.group", value = "组：%s")
+@VariantEnUS(id = "gui.central_monitor.none", value = "none")
+@VariantZhCN(id = "gui.central_monitor.none", value = "空")
 public final class CentralMonitorElement extends UIElement implements IFancyUIProvider {
 
     private static final int PAGE_WIDTH = 344;
@@ -887,27 +867,19 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
         element.setActive(displayed);
     }
 
-    @TransVariants(keyPrefix = "monitor.gui.title",
-                   value = {
-                           @Variant(id = "back",
-                                    source = "Back",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "返回")),
-                           @Variant(id = "scale",
-                                    source = "Scale:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "尺寸：")),
-                           @Variant(id = "argb",
-                                    source = "ARGB:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ARGB：")),
-                           @Variant(id = "slot",
-                                    source = "Slot:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "槽位：")),
-                           @Variant(id = "plugin",
-                                    source = "Plugin:",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "插件：")),
-                           @Variant(id = "config",
-                                    source = "Config",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "配置")),
-                   })
+    @TransPrefix(valuePrefix = "monitor.gui.title")
+    @VariantEnUS(id = "back", value = "Back")
+    @VariantZhCN(id = "back", value = "返回")
+    @VariantEnUS(id = "scale", value = "Scale:")
+    @VariantZhCN(id = "scale", value = "尺寸：")
+    @VariantEnUS(id = "argb", value = "ARGB:")
+    @VariantZhCN(id = "argb", value = "ARGB：")
+    @VariantEnUS(id = "slot", value = "Slot:")
+    @VariantZhCN(id = "slot", value = "槽位：")
+    @VariantEnUS(id = "plugin", value = "Plugin:")
+    @VariantZhCN(id = "plugin", value = "插件：")
+    @VariantEnUS(id = "config", value = "Config")
+    @VariantZhCN(id = "config", value = "配置")
     private static final class LegacyScreenTranslations {}
 
     private record ComponentState(BlockPos position, boolean monitor) {}

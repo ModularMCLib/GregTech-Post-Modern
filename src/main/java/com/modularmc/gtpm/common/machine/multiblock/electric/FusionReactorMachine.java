@@ -27,10 +27,9 @@ import com.modularmc.gtpm.common.block.FusionCasingBlock;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
@@ -55,24 +54,18 @@ import java.util.List;
 import static com.modularmc.gtpm.api.GTValues.*;
 import static com.modularmc.gtpm.common.data.GTBlocks.*;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "multiblock.fusion_reactor.energy",
-                                source = "EU: %d / %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "EU：%d / %d")),
-                       @Variant(id = "multiblock.fusion_reactor.heat",
-                                source = "Heat: %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "热量：%d")),
-                       @Variant(id = "recipe_logic.insufficient_fuel",
-                                source = "Insufficient Fuel",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "燃料不足")),
-                       @Variant(id = "recipe_modifier.insufficient_eu_to_start_fusion",
-                                source = "Insufficient Energy to Initiate Fusion Reaction",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量不足以启动聚变反应")),
-                       @Variant(id = "recipe.eu_to_start",
-                                source = "EU To Start: %sEU (%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "启动耗能：%sEU（%s）")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "multiblock.fusion_reactor.energy", value = "EU: %d / %d")
+@VariantZhCN(id = "multiblock.fusion_reactor.energy", value = "EU：%d / %d")
+@VariantEnUS(id = "multiblock.fusion_reactor.heat", value = "Heat: %d")
+@VariantZhCN(id = "multiblock.fusion_reactor.heat", value = "热量：%d")
+@VariantEnUS(id = "recipe_logic.insufficient_fuel", value = "Insufficient Fuel")
+@VariantZhCN(id = "recipe_logic.insufficient_fuel", value = "燃料不足")
+@VariantEnUS(id = "recipe_modifier.insufficient_eu_to_start_fusion",
+             value = "Insufficient Energy to Initiate Fusion Reaction")
+@VariantZhCN(id = "recipe_modifier.insufficient_eu_to_start_fusion", value = "能量不足以启动聚变反应")
+@VariantEnUS(id = "recipe.eu_to_start", value = "EU To Start: %sEU (%s)")
+@VariantZhCN(id = "recipe.eu_to_start", value = "启动耗能：%sEU（%s）")
 public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
 
     public static final OverclockingLogic FUSION_OC = new OverclockingLogic(2, 2, false);

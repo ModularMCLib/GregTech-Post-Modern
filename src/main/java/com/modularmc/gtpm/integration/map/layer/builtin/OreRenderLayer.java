@@ -12,10 +12,9 @@ import com.modularmc.gtpm.integration.map.GenericMapRenderer;
 import com.modularmc.gtpm.integration.map.layer.MapRenderLayer;
 import com.modularmc.gtpm.integration.xei.widgets.GTOreVeinWidget;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -27,12 +26,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-@TransVariants(keyPrefix = "gtpm.minimap.ore_vein",
-               value = {
-                       @Variant(id = "depleted",
-                                source = "Depleted",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已枯竭")),
-               })
+@TransPrefix(valuePrefix = "gtpm.minimap.ore_vein")
+@VariantEnUS(id = "depleted", value = "Depleted")
+@VariantZhCN(id = "depleted", value = "已枯竭")
 public class OreRenderLayer extends MapRenderLayer {
 
     private static final int DEPLETED_COLOR = 0xFF222222;

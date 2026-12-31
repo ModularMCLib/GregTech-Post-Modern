@@ -11,19 +11,16 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth
 import com.modularmc.gtpm.common.data.GTItems
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
 
-@field:Trans(
-	source = "Output priority",
-	translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "输出优先级")],
-)
+@field:EnUS("Output priority")
+@field:ZhCN("输出优先级")
 private const val OUTPUT_PRIORITY_KEY = "gtpm.gui.me_pattern.output_priority"
 
 class MEOutputAssemblyPartMachine(info: BlockEntityCreationInfo) : MEOutputPartMachine(info, true, true) {

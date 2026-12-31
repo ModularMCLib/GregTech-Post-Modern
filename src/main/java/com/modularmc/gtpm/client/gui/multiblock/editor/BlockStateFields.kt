@@ -3,10 +3,9 @@ package com.modularmc.gtpm.client.gui.multiblock.editor
 import com.modularmc.gtpm.api.gui.element.GTTextFieldElement
 import com.modularmc.gtpm.api.multiblock.pattern.model.PatternPredicateDefinition
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -25,13 +24,17 @@ import java.util.function.Function
 /** Only expose values from the selected block's state definition. An empty selection leaves the property free. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal class BlockStateFields(form: RuleForm, current: PatternPredicateDefinition, mode: Selector<String>, id: GTTextFieldElement) {
-	@field:Variant("block_state", "Block state", [Translation(MinecraftLocale.ZH_CN, "方块状态")])
-	@field:Variant("any_value", "Any value", [Translation(MinecraftLocale.ZH_CN, "不限")])
+	@field:VariantEnUS("block_state", "Block state")
+	@field:VariantZhCN("block_state", "方块状态")
+	@field:VariantEnUS("any_value", "Any value")
+	@field:VariantZhCN("any_value", "不限")
 	private val fields: Object2ObjectMap<String, Selector<String>> =
 		Object2ObjectLinkedOpenHashMap<String, Selector<String>>()
 
-	@field:Variant("missing_block", "Unknown block ID", [Translation(MinecraftLocale.ZH_CN, "未找到该方块 ID")])
-	@field:Variant("no_properties", "No state properties", [Translation(MinecraftLocale.ZH_CN, "该方块没有可选状态")])
+	@field:VariantEnUS("missing_block", "Unknown block ID")
+	@field:VariantZhCN("missing_block", "未找到该方块 ID")
+	@field:VariantEnUS("no_properties", "No state properties")
+	@field:VariantZhCN("no_properties", "该方块没有可选状态")
 	private var block: ResourceLocation? = null
 
 	init {

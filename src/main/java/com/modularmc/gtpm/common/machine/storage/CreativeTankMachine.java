@@ -17,10 +17,9 @@ import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -43,19 +42,16 @@ import java.util.List;
 @TransPrefix(valuePrefix = "gtpm.creative.tank")
 public class CreativeTankMachine extends QuantumTankMachine {
 
-    @Variant(id = "mbpc",
-             source = "mB per Cycle",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "每次输出量（mB）"))
-    @Variant(id = "fluid",
-             source = "Fluid",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体"))
+    @VariantEnUS(id = "mbpc", value = "mB per Cycle")
+    @VariantZhCN(id = "mbpc", value = "每次输出量（mB）")
+    @VariantEnUS(id = "fluid", value = "Fluid")
+    @VariantZhCN(id = "fluid", value = "流体")
     @Getter
     @SaveField
     @SyncBoth
     private int mBPerCycle = 1000;
-    @Variant(id = "tpc",
-             source = "Ticks per Cycle",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出间隔（tick）"))
+    @VariantEnUS(id = "tpc", value = "Ticks per Cycle")
+    @VariantZhCN(id = "tpc", value = "输出间隔（tick）")
     @Getter
     @SaveField
     @SyncBoth

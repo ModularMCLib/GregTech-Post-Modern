@@ -23,10 +23,9 @@ import com.modularmc.gtpm.integration.ae2.gui.element.MEOutputQueueElement.Compa
 import com.modularmc.gtpm.integration.ae2.machine.feature.IGridConnectedMachine
 import com.modularmc.gtpm.integration.ae2.utils.KeyStorage
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.neoforged.neoforge.common.crafting.SizedIngredient
@@ -37,24 +36,13 @@ import appeng.api.stacks.AEItemKey
 import appeng.api.stacks.AEKey
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 
-@TransVariants(
-	keyPrefix = "gtpm.gui",
-	value = [
-		Variant(
-			id = "me_network.offline",
-			source = "Network Status: §4Offline§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "网络状态：§4离线§r")],
-		), Variant(
-			id = "me_network.online",
-			source = "Network Status: §2Online§r",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "网络状态：§2在线§r")],
-		), Variant(
-			id = "waiting_list",
-			source = "Sending Queue:",
-			translations = [Translation(locale = MinecraftLocale.ZH_CN, text = "发送队列：")],
-		),
-	],
-)
+@TransPrefix(valuePrefix = "gtpm.gui")
+@VariantEnUS("me_network.offline", "Network Status: §4Offline§r")
+@VariantZhCN("me_network.offline", "网络状态：§4离线§r")
+@VariantEnUS("me_network.online", "Network Status: §2Online§r")
+@VariantZhCN("me_network.online", "网络状态：§2在线§r")
+@VariantEnUS("waiting_list", "Sending Queue:")
+@VariantZhCN("waiting_list", "发送队列：")
 abstract class MEOutputPartMachine protected constructor(info: BlockEntityCreationInfo, items: Boolean, fluids: Boolean) :
 	MEPartMachine(info, IO.OUT),
 	IGridConnectedMachine {

@@ -3,39 +3,41 @@ package com.modularmc.gtpm.common.team
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
-import com.modularmc.gtpm.data.lang.EnumText
 
-import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
+import com.modularmc.registrate.localization.annotation.EnumEnUS
+import com.modularmc.registrate.localization.annotation.EnumZhCN
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
 import java.util.Optional
 import java.util.UUID
 
-@field:TransVariants(
-	keyPrefix = TEAM_ACTION,
-	value = [
-		Variant("approve", "Approve", [Translation(ZH_CN, "批准")]),
-		Variant("reject", "Reject", [Translation(ZH_CN, "驳回")]),
-		Variant("reviewer", "Reviewer", [Translation(ZH_CN, "设置审批人")]),
-		Variant("quorum", "Votes required", [Translation(ZH_CN, "审批人数")]),
-		Variant("cancel", "Cancel", [Translation(ZH_CN, "撤回")]),
-	],
-)
+@field:TransPrefix(valuePrefix = TEAM_ACTION)
+@field:VariantEnUS("approve", "Approve")
+@field:VariantZhCN("approve", "批准")
+@field:VariantEnUS("reject", "Reject")
+@field:VariantZhCN("reject", "驳回")
+@field:VariantEnUS("reviewer", "Reviewer")
+@field:VariantZhCN("reviewer", "设置审批人")
+@field:VariantEnUS("quorum", "Votes required")
+@field:VariantZhCN("quorum", "审批人数")
+@field:VariantEnUS("cancel", "Cancel")
+@field:VariantZhCN("cancel", "撤回")
 internal val reviewActions = setOf("approve", "reject", "cancel", "requests", "reviewer", "quorum")
 
 @TransPrefix(namePrefix = TEAM_VALUE)
 internal enum class Execution {
-	@EnumText("Waiting", "等待执行")
+	@EnumEnUS("Waiting")
+	@EnumZhCN("等待执行")
 	WAITING,
 	APPLIED,
 	FAILED,
 
-	@EnumText("Cancelled", "已取消")
+	@EnumEnUS("Cancelled")
+	@EnumZhCN("已取消")
 	CANCELLED,
 }
 

@@ -9,11 +9,11 @@ import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTToolBehaviors;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -39,22 +39,16 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm.mode",
-               value = {
-                       @Variant(id = "both",
-                                source = "§dBoth (Fluid And Item)§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§d全部（流体和物品）§r")),
-                       @Variant(id = "fluid",
-                                source = "§9Fluid§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9流体§r")),
-                       @Variant(id = "item",
-                                source = "§6Item§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6物品§r")),
-               })
+@VariantEnUS(id = "gtpm.mode.both", value = "§dBoth (Fluid And Item)§r")
+@VariantZhCN(id = "gtpm.mode.both", value = "§d全部（流体和物品）§r")
+@VariantEnUS(id = "gtpm.mode.fluid", value = "§9Fluid§r")
+@VariantZhCN(id = "gtpm.mode.fluid", value = "§9流体§r")
+@VariantEnUS(id = "gtpm.mode.item", value = "§6Item§r")
+@VariantZhCN(id = "gtpm.mode.item", value = "§6物品§r")
 public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehavior> {
 
-    @Trans(source = "§aConfiguration Mode:§r %s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a配置模式：§r%s"))
+    @EnUS("§aConfiguration Mode:§r %s")
+    @ZhCN("§a配置模式：§r%s")
     private static final String CONFIGURATION_MODE_KEY = "metaitem.machine_configuration.mode";
 
     public static final ToolModeSwitchBehavior INSTANCE = new ToolModeSwitchBehavior();
@@ -156,14 +150,10 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
         }
     }
 
-    @TransVariants(keyPrefix = "metaitem.behavior.mode_switch",
-                   value = {
-                           @Variant(id = "mode_switched",
-                                    source = "§eMode Set to: %s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e模式设置为：%s")),
-                           @Variant(id = "current_mode",
-                                    source = "Mode: %s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "模式：%s")),
-                   })
+    @TransPrefix(valuePrefix = "metaitem.behavior.mode_switch")
+    @VariantEnUS(id = "mode_switched", value = "§eMode Set to: %s")
+    @VariantZhCN(id = "mode_switched", value = "§e模式设置为：%s")
+    @VariantEnUS(id = "current_mode", value = "Mode: %s")
+    @VariantZhCN(id = "current_mode", value = "模式：%s")
     private static final class MetaitemTranslations {}
 }

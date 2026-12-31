@@ -5,9 +5,9 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
@@ -16,9 +16,9 @@ import org.jspecify.annotations.Nullable;
 
 public enum CannerLogic implements GTRecipeType.ICustomRecipeLogic {
 
-    @Trans(key = "gtpm.machine.canner.jei_description",
-           source = "You can fill and empty any fluid containers with the Fluid Canner (e.g. Buckets or Fluid Cells)",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "填入或倒空流体容器，例如桶和流体单元"))
+    @TransKey("gtpm.machine.canner.jei_description")
+    @EnUS("You can fill and empty any fluid containers with the Fluid Canner (e.g. Buckets or Fluid Cells)")
+    @ZhCN("填入或倒空流体容器，例如桶和流体单元")
     INSTANCE;
 
     @Override

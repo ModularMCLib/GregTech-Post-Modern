@@ -1,9 +1,8 @@
 package com.modularmc.gtpm.common.data;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
@@ -17,25 +16,17 @@ import net.minecraft.world.item.enchantment.providers.SingleEnchantment;
 
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@TransVariants(keyPrefix = "enchantment",
-               value = {
-                       @Variant(id = "damage.disjunction",
-                                source = "Disjunction",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "末影离析")),
-                       @Variant(id = "disjunction",
-                                source = "Disjunction",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "末影离析")),
-                       @Variant(id = "gtpm.disjunction.description",
-                                source = "Applies Weakness and Slowness to Ender-related mobs.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "对末影生物施加虚弱和缓慢效果。")),
-                       @Variant(id = "gtpm.hard_hammer.description",
-                                source = "Breaks blocks as if they were mined with a GregTech Hammer.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "像格雷科技的锤一样粉碎所采掘的方块。")),
-                       @Variant(id = "hard_hammer",
-                                source = "Hammering",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锤碎")),
-               })
+@TransPrefix(valuePrefix = "enchantment")
+@VariantEnUS(id = "damage.disjunction", value = "Disjunction")
+@VariantZhCN(id = "damage.disjunction", value = "末影离析")
+@VariantEnUS(id = "disjunction", value = "Disjunction")
+@VariantZhCN(id = "disjunction", value = "末影离析")
+@VariantEnUS(id = "gtpm.disjunction.description", value = "Applies Weakness and Slowness to Ender-related mobs.")
+@VariantZhCN(id = "gtpm.disjunction.description", value = "对末影生物施加虚弱和缓慢效果。")
+@VariantEnUS(id = "gtpm.hard_hammer.description", value = "Breaks blocks as if they were mined with a GregTech Hammer.")
+@VariantZhCN(id = "gtpm.hard_hammer.description", value = "像格雷科技的锤一样粉碎所采掘的方块。")
+@VariantEnUS(id = "hard_hammer", value = "Hammering")
+@VariantZhCN(id = "hard_hammer", value = "锤碎")
 public class GTEnchantmentProviders {
 
     // spotless:off

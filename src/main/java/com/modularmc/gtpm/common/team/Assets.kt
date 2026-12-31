@@ -5,10 +5,9 @@ import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
-import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
@@ -22,19 +21,23 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import java.util.Locale
 import java.util.UUID
 
-@field:TransVariants(
-	keyPrefix = TEAM_ACTION,
-	value = [
-		Variant("dispose", "Dispose", [Translation(ZH_CN, "处置资产")]),
-		Variant("plan", "Plan", [Translation(ZH_CN, "归档计划")]),
-		Variant("archive", "Archive", [Translation(ZH_CN, "归档")]),
-		Variant("classify", "Classify", [Translation(ZH_CN, "分类")]),
-		Variant("port", "Port", [Translation(ZH_CN, "自动化端口")]),
-		Variant("offer", "Offer", [Translation(ZH_CN, "提交移交")]),
-		Variant("acceptasset", "Accept asset", [Translation(ZH_CN, "接收资产")]),
-		Variant("recover", "Recover", [Translation(ZH_CN, "恢复团队")]),
-	],
-)
+@field:TransPrefix(valuePrefix = TEAM_ACTION)
+@field:VariantEnUS("dispose", "Dispose")
+@field:VariantZhCN("dispose", "处置资产")
+@field:VariantEnUS("plan", "Plan")
+@field:VariantZhCN("plan", "归档计划")
+@field:VariantEnUS("archive", "Archive")
+@field:VariantZhCN("archive", "归档")
+@field:VariantEnUS("classify", "Classify")
+@field:VariantZhCN("classify", "分类")
+@field:VariantEnUS("port", "Port")
+@field:VariantZhCN("port", "自动化端口")
+@field:VariantEnUS("offer", "Offer")
+@field:VariantZhCN("offer", "提交移交")
+@field:VariantEnUS("acceptasset", "Accept asset")
+@field:VariantZhCN("acceptasset", "接收资产")
+@field:VariantEnUS("recover", "Recover")
+@field:VariantZhCN("recover", "恢复团队")
 internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offer", "acceptasset", "classify", "port")
 internal val machines = GTPM.id("machines")
 internal val AssetSummary.key get() = "$provider|$instanceId"

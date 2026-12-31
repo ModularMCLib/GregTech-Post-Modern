@@ -21,10 +21,9 @@ import com.modularmc.gtpm.client.gui.multiblock.terminal.terminal
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
@@ -72,8 +71,10 @@ object MultiblockInWorldRenderer {
 	private var previewDuration = 0
 	private var terminalFingerprint: String? = null
 
-	@field:Variant("placement_moving", "Adjusting", [Translation(MinecraftLocale.ZH_CN, "调整中")])
-	@field:Variant("placement_locked", "Locked", [Translation(MinecraftLocale.ZH_CN, "已固定")])
+	@field:VariantEnUS("placement_moving", "Adjusting")
+	@field:VariantZhCN("placement_moving", "调整中")
+	@field:VariantEnUS("placement_locked", "Locked")
+	@field:VariantZhCN("placement_locked", "已固定")
 	private var placement: PlacementState? = null
 
 	private class PlacementState(val preview: ResolvedStructure, var anchor: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
@@ -165,11 +166,16 @@ object MultiblockInWorldRenderer {
 		cleanPreview()
 	}
 
-	@field:Variant("placement_wheel", "Wheel", [Translation(MinecraftLocale.ZH_CN, "滚轮")])
-	@field:Variant("placement_forward", "Forward / back", [Translation(MinecraftLocale.ZH_CN, "前后移动")])
-	@field:Variant("placement_side", "Left / right", [Translation(MinecraftLocale.ZH_CN, "左右移动")])
-	@field:Variant("placement_vertical", "Up / down", [Translation(MinecraftLocale.ZH_CN, "上下移动")])
-	@field:Variant("placement_rotate", "Rotate 90°", [Translation(MinecraftLocale.ZH_CN, "旋转 90°")])
+	@field:VariantEnUS("placement_wheel", "Wheel")
+	@field:VariantZhCN("placement_wheel", "滚轮")
+	@field:VariantEnUS("placement_forward", "Forward / back")
+	@field:VariantZhCN("placement_forward", "前后移动")
+	@field:VariantEnUS("placement_side", "Left / right")
+	@field:VariantZhCN("placement_side", "左右移动")
+	@field:VariantEnUS("placement_vertical", "Up / down")
+	@field:VariantZhCN("placement_vertical", "上下移动")
+	@field:VariantEnUS("placement_rotate", "Rotate 90°")
+	@field:VariantZhCN("placement_rotate", "旋转 90°")
 	private val wheelActions = arrayOf(
 		"" to terminal("placement_forward"),
 		"Shift + " to terminal("placement_side"),
@@ -402,19 +408,26 @@ object MultiblockInWorldRenderer {
 		buffer.endBatch(RenderType.lines())
 	}
 
-	@field:Variant("placement_left", "LMB", [Translation(MinecraftLocale.ZH_CN, "左键")])
-	@field:Variant("placement_lock", "Lock", [Translation(MinecraftLocale.ZH_CN, "固定")])
+	@field:VariantEnUS("placement_left", "LMB")
+	@field:VariantZhCN("placement_left", "左键")
+	@field:VariantEnUS("placement_lock", "Lock")
+	@field:VariantZhCN("placement_lock", "固定")
 	private val lockHint = terminal("placement_left") to terminal("placement_lock")
 
-	@field:Variant("placement_right", "RMB", [Translation(MinecraftLocale.ZH_CN, "右键")])
-	@field:Variant("placement_unlock", "Unlock", [Translation(MinecraftLocale.ZH_CN, "解锁")])
+	@field:VariantEnUS("placement_right", "RMB")
+	@field:VariantZhCN("placement_right", "右键")
+	@field:VariantEnUS("placement_unlock", "Unlock")
+	@field:VariantZhCN("placement_unlock", "解锁")
 	private val unlockHint = terminal("placement_right") to terminal("placement_unlock")
 
-	@field:Variant("placement_middle", "MMB", [Translation(MinecraftLocale.ZH_CN, "中键")])
-	@field:Variant("placement_place", "Place", [Translation(MinecraftLocale.ZH_CN, "放置")])
+	@field:VariantEnUS("placement_middle", "MMB")
+	@field:VariantZhCN("placement_middle", "中键")
+	@field:VariantEnUS("placement_place", "Place")
+	@field:VariantZhCN("placement_place", "放置")
 	private val placeHint = terminal("placement_middle") to terminal("placement_place")
 
-	@field:Variant("placement_cancel", "Cancel", [Translation(MinecraftLocale.ZH_CN, "取消")])
+	@field:VariantEnUS("placement_cancel", "Cancel")
+	@field:VariantZhCN("placement_cancel", "取消")
 	private val cancelHint = Component.literal("Esc") to terminal("placement_cancel")
 	private val movingLabel = terminal("placement_moving")
 	private val lockedLabel = terminal("placement_locked")

@@ -25,9 +25,9 @@ import com.modularmc.gtpm.integration.emi.recipe.GTRecipeEMICategory;
 import com.modularmc.gtpm.integration.jei.GTJEIPlugin;
 import com.modularmc.gtpm.integration.jei.recipe.GTRecipeJEICategory;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -59,9 +59,9 @@ import java.util.List;
 import java.util.function.DoubleSupplier;
 import java.util.stream.Collectors;
 
-@Trans(key = "gtpm.recipe_type.show_recipes",
-       source = "Show Recipes",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "查看配方"))
+@TransKey("gtpm.recipe_type.show_recipes")
+@EnUS("Show Recipes")
+@ZhCN("查看配方")
 @SuppressWarnings("UnusedReturnValue")
 public class GTRecipeTypeUI {
 

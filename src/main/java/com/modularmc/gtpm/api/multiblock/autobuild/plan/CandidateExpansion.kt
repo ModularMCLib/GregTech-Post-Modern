@@ -25,11 +25,11 @@ import com.modularmc.gtpm.api.multiblock.structurepredicate.RestrictedPredicate
 import com.modularmc.gtpm.api.multiblock.structurepredicate.StructurePredicate
 import com.modularmc.gtpm.api.multiblock.structurepredicate.StructurePreviewConstraint
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -87,7 +87,8 @@ object CandidateExpansion {
 		return Object2ObjectMaps.unmodifiable(result)
 	}
 
-	@field:Trans(source = "Invalid layout for structure %s: %s.", translations = [Translation(MinecraftLocale.ZH_CN, "结构 %s 的布局无效：%s。")])
+	@field:EnUS("Invalid layout for structure %s: %s.")
+	@field:ZhCN("结构 %s 的布局无效：%s。")
 	private const val INVALID_LAYOUT = "gtpm.multiblock.autobuild.invalid_layout"
 
 	fun expandStructure(definition: MultiblockMachineDefinition, pattern: MultiBlockPattern, options: StructureRequest, context: ResolutionContext, ids: ConstraintIds, requirements: ObjectList<ConstraintLimit>, problems: ObjectList<BuildProblem>): ObjectList<UnresolvedCell> {
@@ -286,10 +287,12 @@ object CandidateExpansion {
 
 	fun isHatch(block: Block) = PartAbility.values().any { it.isApplicable(block) }
 
-	@field:Trans(source = "Block %1\$s is not a candidate of tier group %2\$s in structure %3\$s.", translations = [Translation(MinecraftLocale.ZH_CN, "方块 %1\$s 不是结构 %3\$s 中等级组 %2\$s 的候选。")])
+	@field:EnUS("Block %1\$s is not a candidate of tier group %2\$s in structure %3\$s.")
+	@field:ZhCN("方块 %1\$s 不是结构 %3\$s 中等级组 %2\$s 的候选。")
 	private const val TIER_CANDIDATE_INVALID = "gtpm.multiblock.autobuild.tier_candidate_invalid"
 
-	@field:Trans(source = "The tier selection removed every candidate at pattern cell %s.", translations = [Translation(MinecraftLocale.ZH_CN, "等级选择移除了样式单元 %s 的全部候选。")])
+	@field:EnUS("The tier selection removed every candidate at pattern cell %s.")
+	@field:ZhCN("等级选择移除了样式单元 %s 的全部候选。")
 	private const val TIER_DOMAIN_EMPTY = "gtpm.multiblock.autobuild.tier_domain_empty"
 
 	fun validateTierChoices(definition: MultiblockMachineDefinition, options: StructureRequest, cells: ObjectList<UnresolvedCell>, problems: ObjectList<BuildProblem>, pos: BlockPos?) {
@@ -322,8 +325,10 @@ object CandidateExpansion {
 	}
 
 	@TransPrefix(valuePrefix = "gtpm.multiblock.autobuild")
-	@Variant("outside_build_height", "Target position is outside the world's build height: %s.", [Translation(MinecraftLocale.ZH_CN, "目标位置超出世界可建造高度：%s。")])
-	@Variant("unsupported_liquid_candidate", "Liquid candidate is not supported: %s.", [Translation(MinecraftLocale.ZH_CN, "暂不支持流体候选：%s。")])
+	@VariantEnUS("outside_build_height", "Target position is outside the world's build height: %s.")
+	@VariantZhCN("outside_build_height", "目标位置超出世界可建造高度：%s。")
+	@VariantEnUS("unsupported_liquid_candidate", "Liquid candidate is not supported: %s.")
+	@VariantZhCN("unsupported_liquid_candidate", "暂不支持流体候选：%s。")
 	@JvmRecord
 	data class UnresolvedCell(
 		val structureName: String,

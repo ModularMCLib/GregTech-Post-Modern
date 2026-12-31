@@ -17,10 +17,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldNormalizer;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -32,18 +31,13 @@ import org.jspecify.annotations.NullMarked;
 import java.util.List;
 
 @NullMarked
-@TransVariants(keyPrefix = "gtpm.machine.hyperthread_hatch",
-               value = {
-                       @Variant(id = "duplicates",
-                                source = "Allow duplicate recipes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "允许重复配方")),
-                       @Variant(id = "duplicates.enabled",
-                                source = "Threads may run the same recipe.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "不同线程可以运行同一配方。")),
-                       @Variant(id = "duplicates.disabled",
-                                source = "New jobs must use different recipes.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "新任务不能与其他线程的配方重复。"))
-               })
+@TransPrefix(valuePrefix = "gtpm.machine.hyperthread_hatch")
+@VariantEnUS(id = "duplicates", value = "Allow duplicate recipes")
+@VariantZhCN(id = "duplicates", value = "允许重复配方")
+@VariantEnUS(id = "duplicates.enabled", value = "Threads may run the same recipe.")
+@VariantZhCN(id = "duplicates.enabled", value = "不同线程可以运行同一配方。")
+@VariantEnUS(id = "duplicates.disabled", value = "New jobs must use different recipes.")
+@VariantZhCN(id = "duplicates.disabled", value = "新任务不能与其他线程的配方重复。")
 public final class HyperthreadHatchPartMachine extends MultiblockPartMachine
                                                implements ITieredMachine, RecipeThreadSource {
 

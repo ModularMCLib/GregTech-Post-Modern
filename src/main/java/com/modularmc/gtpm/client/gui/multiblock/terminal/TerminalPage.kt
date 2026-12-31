@@ -38,10 +38,9 @@ import com.modularmc.gtpm.config.GTPMConfigHolder
 import com.modularmc.gtpm.utils.TextSearch
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -72,38 +71,50 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val title = label(24, 7, 120, definition.block.name)
 	private val machine = itemIcon(definition.block.asItem().defaultInstance, GAP, GAP)
 
-	@field:Variant("more", "More options", [Translation(MinecraftLocale.ZH_CN, "更多设置")])
+	@field:VariantEnUS("more", "More options")
+	@field:VariantZhCN("more", "更多设置")
 	private val panel = action(0, 0, 44, text("parameters")) { togglePanel() }
 	private val expand = action(0, 0, 40, text("fullscreen")) { expand() }
 
-	@field:Variant("stock", "Materials", [Translation(MinecraftLocale.ZH_CN, "用料")])
+	@field:VariantEnUS("stock", "Materials")
+	@field:VariantZhCN("stock", "用料")
 	private val stock = action(0, 0, 44, terminal("stock")) { toggleStock() }
 
-	@field:Variant("build_now", "Build now", [Translation(MinecraftLocale.ZH_CN, "开始搭建")])
-	@field:Variant("build_hint", "Fill empty positions and leave installed blocks in place.", [Translation(MinecraftLocale.ZH_CN, "仅补齐空位。已占用的位置会跳过。")])
+	@field:VariantEnUS("build_now", "Build now")
+	@field:VariantZhCN("build_now", "开始搭建")
+	@field:VariantEnUS("build_hint", "Fill empty positions and leave installed blocks in place.")
+	@field:VariantZhCN("build_hint", "仅补齐空位。已占用的位置会跳过。")
 	private val fill = action(0, 0, 40, text("mode.build")) { mode(dismantle = false, overwrite = false) }
 
-	@field:Variant("replace_now", "Replace", [Translation(MinecraftLocale.ZH_CN, "替换搭建")])
-	@field:Variant("replace_hint", "Fill gaps and replace mismatches. Keep matching blocks and hatches.", [Translation(MinecraftLocale.ZH_CN, "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。")])
+	@field:VariantEnUS("replace_now", "Replace")
+	@field:VariantZhCN("replace_now", "替换搭建")
+	@field:VariantEnUS("replace_hint", "Fill gaps and replace mismatches. Keep matching blocks and hatches.")
+	@field:VariantZhCN("replace_hint", "补齐缺格，只替换不符合要求的方块。保留匹配的方块和舱室。")
 	private val replace = action(0, 0, 40, text("replace")) { mode(dismantle = false, overwrite = true) }
 
-	@field:Variant("dismantle", "Dismantle", [Translation(MinecraftLocale.ZH_CN, "执行拆除")])
-	@field:Variant("demolish_hint", "Only remove matching blocks. Skip the controller, air and wildcard positions.", [Translation(MinecraftLocale.ZH_CN, "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。")])
+	@field:VariantEnUS("dismantle", "Dismantle")
+	@field:VariantZhCN("dismantle", "执行拆除")
+	@field:VariantEnUS("demolish_hint", "Only remove matching blocks. Skip the controller, air and wildcard positions.")
+	@field:VariantZhCN("demolish_hint", "只拆除符合原结构规则的方块。跳过主机及标为“空气”或“任意”的位置。")
 	private val remove = action(0, 0, 40, text("mode.demolish")) { mode(dismantle = true, overwrite = false) }
 
-	@field:Variant("projection", "Project", [Translation(MinecraftLocale.ZH_CN, "投影")])
+	@field:VariantEnUS("projection", "Project")
+	@field:VariantZhCN("projection", "投影")
 	private val project = action(0, 0, 40, terminal("projection")) { project() }
 
-	@field:Variant("whole", "Entire structure", [Translation(MinecraftLocale.ZH_CN, "整个结构")])
+	@field:VariantEnUS("whole", "Entire structure")
+	@field:VariantZhCN("whole", "整个结构")
 	private val whole = action(0, 0, 52, terminal("whole")) { placeWhole() }
 	private val run = action(0, 0, 64, Component.empty()) { execute() }
 
-	@field:Variant("result", "%s · P:%s R:%s", [Translation(MinecraftLocale.ZH_CN, "%s · 放置:%s 拆除:%s")])
+	@field:VariantEnUS("result", "%s · P:%s R:%s")
+	@field:VariantZhCN("result", "%s · 放置:%s 拆除:%s")
 	private val feedback = label(0, 0, 100, Component.empty()).setFontSize(8f)
 	private val pending = Enum2IntMap(PatternAxis::class.java)
 	private val pendingMeasurements = Object2ObjectOpenHashMap<String, String>()
 
-	@field:Variant("scope", "Selection (%s)", [Translation(MinecraftLocale.ZH_CN, "仅选区 %s 格")])
+	@field:VariantEnUS("scope", "Selection (%s)")
+	@field:VariantZhCN("scope", "仅选区 %s 格")
 	private val order = definition.structureOrder
 	private val demolish get() = state.mode == StructureOperation.DEMOLISH
 	private val duration get() = GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20
@@ -113,12 +124,15 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private var panelOpen = false
 	private var showStock = false
 
-	@field:Variant("confirm", "Confirm", [Translation(MinecraftLocale.ZH_CN, "确认拆除")])
-	@field:Variant("confirm_hint", "Click again within three seconds to dismantle the selected structures.", [Translation(MinecraftLocale.ZH_CN, "请在三秒内再次点击，确认拆除所选结构。")])
+	@field:VariantEnUS("confirm", "Confirm")
+	@field:VariantZhCN("confirm", "确认拆除")
+	@field:VariantEnUS("confirm_hint", "Click again within three seconds to dismantle the selected structures.")
+	@field:VariantZhCN("confirm_hint", "请在三秒内再次点击，确认拆除所选结构。")
 	private var confirm = 0
 	private var editTicks = 0
 
-	@field:Variant("review", "Review changes", [Translation(MinecraftLocale.ZH_CN, "核对差异")])
+	@field:VariantEnUS("review", "Review changes")
+	@field:VariantZhCN("review", "核对差异")
 	private var review: TerminalReview? = null
 	private var frame = MultiblockLayout.COMPACT
 	private val ready get() = review != null && review?.plan?.fingerprint == state.preview?.fingerprint && editTicks == 0 && state.acceptedRevision == state.settingsRevision
@@ -516,8 +530,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 /** Selects a registered structure before the terminal is attached to a world controller. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
 internal class TerminalDefinitionPage private constructor(private val state: TerminalBehavior) : UIElement() {
-	@field:Variant("choose_definition", "Select controller", [Translation(MinecraftLocale.ZH_CN, "选择多方块主机")])
-	@field:Variant("no_definitions", "No multiblock definitions are available.", [Translation(MinecraftLocale.ZH_CN, "没有可用的多方块结构定义。")])
+	@field:VariantEnUS("choose_definition", "Select controller")
+	@field:VariantZhCN("choose_definition", "选择多方块主机")
+	@field:VariantEnUS("no_definitions", "No multiblock definitions are available.")
+	@field:VariantZhCN("no_definitions", "没有可用的多方块结构定义。")
 	private val results = GTScrollerViewElement(INSET, LIST_TOP, LIST_WIDTH, LIST_HEIGHT)
 	private val count = label(INSET + LIST_WIDTH - 82, INSET, 82, Component.empty()).setTextAlignHorizontal(Horizontal.RIGHT).setFontSize(8f)
 	private val rows = ObjectArrayList<Pair<MultiblockMachineDefinition, GTButtonElement>>()
@@ -531,10 +547,14 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 		field("#") { it.tooltip() }
 	}
 
-	@field:Variant("choose_definition_hint", "Name or ID   @mod   #tooltip   \$tag", [Translation(MinecraftLocale.ZH_CN, "名称或 ID   @模组   #提示文本   \$标签")])
-	@field:Variant("search_help", "Separate terms with spaces to match all of them.", [Translation(MinecraftLocale.ZH_CN, "空格分隔多个条件，显示同时匹配的主机。")])
-	@field:Variant("search_clear", "Clear search", [Translation(MinecraftLocale.ZH_CN, "清空搜索")])
-	@field:Variant("search_empty", "No matching controllers.", [Translation(MinecraftLocale.ZH_CN, "没有匹配的主机。")])
+	@field:VariantEnUS("choose_definition_hint", "Name or ID   @mod   #tooltip   \$tag")
+	@field:VariantZhCN("choose_definition_hint", "名称或 ID   @模组   #提示文本   \$标签")
+	@field:VariantEnUS("search_help", "Separate terms with spaces to match all of them.")
+	@field:VariantZhCN("search_help", "空格分隔多个条件，显示同时匹配的主机。")
+	@field:VariantEnUS("search_clear", "Clear search")
+	@field:VariantZhCN("search_clear", "清空搜索")
+	@field:VariantEnUS("search_empty", "No matching controllers.")
+	@field:VariantZhCN("search_empty", "没有匹配的主机。")
 	private val search = GTTextFieldElement(INSET, SEARCH_TOP, COLUMN_WIDTH, ROW).setAnyString().useMachineInset()
 
 	init {

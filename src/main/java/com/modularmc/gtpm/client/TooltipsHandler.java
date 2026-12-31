@@ -17,10 +17,9 @@ import com.modularmc.gtpm.common.fluid.potion.PotionFluidHelper;
 import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
@@ -40,56 +39,38 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.function.Consumer;
 
-@TransVariants(keyPrefix = "gtpm",
-               value = {
-                       @Variant(id = "tooltip.hold_shift",
-                                source = "§7Hold SHIFT for more info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§7按住§6SHIFT§7获得更多信息")),
-                       @Variant(id = "tooltip.hold_ctrl",
-                                source = "§7Hold CTRL for more info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7按住CTRL获得更多信息")),
-                       @Variant(id = "debug.f3_h.enabled",
-                                source = "GregTech has modified the debug info! For Developers: enable the misc:debug config option in the GregTech config file to see more",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "格雷科技修改了调试信息！对于开发人员：在GregTech配置文件中启用misc:debug以查看更多信息")),
-                       @Variant(id = "universal.kiloliters",
-                                source = "%s B",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s B")),
-                       @Variant(id = "universal.parentheses",
-                                source = "(%s)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "(%s)")),
-                       @Variant(id = "universal.spaced_parentheses",
-                                source = "( %s )",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "( %s )")),
-                       @Variant(id = "universal.padded_spaced_parentheses",
-                                source = " ( %s ) ",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " ( %s ) ")),
-                       @Variant(id = "fluid.state_gas",
-                                source = "§aState: Gaseous",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a状态：气态")),
-                       @Variant(id = "fluid.state_liquid",
-                                source = "§aState: Liquid",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a状态：液态")),
-                       @Variant(id = "fluid.state_plasma",
-                                source = "§aState: Plasma",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a状态：等离子态")),
-                       @Variant(id = "tooltip.status.trinary.false",
-                                source = "False",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "假")),
-                       @Variant(id = "tooltip.status.trinary.true",
-                                source = "True",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "真")),
-                       @Variant(id = "tooltip.status.trinary.unknown",
-                                source = "Unknown",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "未知")),
-                       @Variant(id = "fluid.temperature",
-                                source = "§cTemperature: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c温度：%s")),
-                       @Variant(id = "fluid.temperature.cryogenic",
-                                source = "§bCryogenic! Handle with care!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b低温流体！轻拿轻放！")),
-               })
+@TransPrefix(valuePrefix = "gtpm")
+@VariantEnUS(id = "tooltip.hold_shift", value = "§7Hold SHIFT for more info")
+@VariantZhCN(id = "tooltip.hold_shift", value = "§7按住§6SHIFT§7获得更多信息")
+@VariantEnUS(id = "tooltip.hold_ctrl", value = "§7Hold CTRL for more info")
+@VariantZhCN(id = "tooltip.hold_ctrl", value = "§7按住CTRL获得更多信息")
+@VariantEnUS(id = "debug.f3_h.enabled",
+             value = "GregTech has modified the debug info! For Developers: enable the misc:debug config option in the GregTech config file to see more")
+@VariantZhCN(id = "debug.f3_h.enabled", value = "格雷科技修改了调试信息！对于开发人员：在GregTech配置文件中启用misc:debug以查看更多信息")
+@VariantEnUS(id = "universal.kiloliters", value = "%s B")
+@VariantZhCN(id = "universal.kiloliters", value = "%s B")
+@VariantEnUS(id = "universal.parentheses", value = "(%s)")
+@VariantZhCN(id = "universal.parentheses", value = "(%s)")
+@VariantEnUS(id = "universal.spaced_parentheses", value = "( %s )")
+@VariantZhCN(id = "universal.spaced_parentheses", value = "( %s )")
+@VariantEnUS(id = "universal.padded_spaced_parentheses", value = " ( %s ) ")
+@VariantZhCN(id = "universal.padded_spaced_parentheses", value = " ( %s ) ")
+@VariantEnUS(id = "fluid.state_gas", value = "§aState: Gaseous")
+@VariantZhCN(id = "fluid.state_gas", value = "§a状态：气态")
+@VariantEnUS(id = "fluid.state_liquid", value = "§aState: Liquid")
+@VariantZhCN(id = "fluid.state_liquid", value = "§a状态：液态")
+@VariantEnUS(id = "fluid.state_plasma", value = "§aState: Plasma")
+@VariantZhCN(id = "fluid.state_plasma", value = "§a状态：等离子态")
+@VariantEnUS(id = "tooltip.status.trinary.false", value = "False")
+@VariantZhCN(id = "tooltip.status.trinary.false", value = "假")
+@VariantEnUS(id = "tooltip.status.trinary.true", value = "True")
+@VariantZhCN(id = "tooltip.status.trinary.true", value = "真")
+@VariantEnUS(id = "tooltip.status.trinary.unknown", value = "Unknown")
+@VariantZhCN(id = "tooltip.status.trinary.unknown", value = "未知")
+@VariantEnUS(id = "fluid.temperature", value = "§cTemperature: %s")
+@VariantZhCN(id = "fluid.temperature", value = "§c温度：%s")
+@VariantEnUS(id = "fluid.temperature.cryogenic", value = "§bCryogenic! Handle with care!")
+@VariantZhCN(id = "fluid.temperature.cryogenic", value = "§b低温流体！轻拿轻放！")
 @OnlyIn(Dist.CLIENT)
 public class TooltipsHandler {
 

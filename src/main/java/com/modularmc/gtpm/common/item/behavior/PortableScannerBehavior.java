@@ -29,11 +29,12 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -65,167 +66,105 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-@TransVariants(keyPrefix = "behavior.portable_scanner",
-               value = {
-                       @Variant(id = "block_name",
-                                source = "Name: %s MetaData: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "名称：%s；元数据：%s")),
-                       @Variant(id = "debug_cpu_load",
-                                source = "Average CPU load of ~%sns over %s ticks with worst time of %sns.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "%2$s刻内平均CPU负载约%1$sns，最差情况为%3$sns。")),
-                       @Variant(id = "debug_cpu_load_seconds",
-                                source = "This is %s seconds.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "负载秒数为%s秒。")),
-                       @Variant(id = "debug_lag_count",
-                                source = "Caused %s Lag Spike Warnings (anything taking longer than %sms) on the Server.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "已在服务器中造成%s次延迟尖峰警告（任何大于%sms的情况）。")),
-                       @Variant(id = "debug_machine",
-                                source = "Meta-ID: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "元ID：%s")),
-                       @Variant(id = "debug_machine_invalid",
-                                source = " invalid!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = " 无效！")),
-                       @Variant(id = "debug_machine_invalid_null",
-                                source = " invalid! MetaTileEntity = null!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "无效！MetaTileEntity == null！")),
-                       @Variant(id = "debug_machine_valid",
-                                source = " valid",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无效！")),
-                       @Variant(id = "machine_power_loss",
-                                source = "Shut down due to power loss.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "因断电而停止工作。")),
-                       @Variant(id = "multiblock_energy_input",
-                                source = "Max Energy Income: %s EU/t Tier: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "最大输入：%s EU/t，电压等级 %s")),
-                       @Variant(id = "multiblock_energy_output",
-                                source = "Max Energy Output: %s EU/t Tier: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "最大输出：%s EU/t，电压等级 %s")),
-                       @Variant(id = "multiblock_maintenance",
-                                source = "Problems: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "故障：%s")),
-                       @Variant(id = "multiblock_parallel",
-                                source = "Multi Processing: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "并行处理：%s")),
-                       @Variant(id = "tank",
-                                source = "Tank %s: %s mB / %s mB %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "流体储量（槽位%s）：%s mB / %s mB %s")),
-                       @Variant(id = "tanks_empty",
-                                source = "All Tanks Empty",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "未存储流体")),
-                       @Variant(id = "workable_progress",
-                                source = "Progress: %s s / %s s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "处理进度：%s s / %s s")),
-                       @Variant(id = "workable_stored_energy",
-                                source = "Stored Energy: %s EU / %s EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "能量缓存：%s EU / %s EU")),
-                       @Variant(id = "bedrock_fluid.amount",
-                                source = "Fluid In Deposit: %s %s - %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "流体储量：%s %s - %s%%")),
-                       @Variant(id = "bedrock_fluid.amount_unknown",
-                                source = "Fluid In Deposit: %s%%",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体储量：%s%%")),
-                       @Variant(id = "bedrock_fluid.nothing",
-                                source = "Fluid In Deposit: §6Nothing§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体储量：§6无§r")),
-                       @Variant(id = "block_hardness",
-                                source = "Hardness: %s Blast Resistance: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "硬度：%s；爆炸抗性：%s")),
-                       @Variant(id = "divider",
-                                source = "=========================",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "=========================")),
-                       @Variant(id = "energy_container_in",
-                                source = "Max IN: %s (%s) EU at %s A",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "输入上限：%s（%s）EU，%s A")),
-                       @Variant(id = "energy_container_out",
-                                source = "Max OUT: %s (%s) EU at %s A",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "输出上限：%s（%s）EU，%s A")),
-                       @Variant(id = "energy_container_storage",
-                                source = "Energy: %s EU / %s EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量：%s EU / %s EU")),
-                       @Variant(id = "environmental_hazard",
-                                source = "Environmental Hazard In Chunk: %s§r - %s ppm",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "区块内的环境污染：%s§r - %s ppm")),
-                       @Variant(id = "environmental_hazard.nothing",
-                                source = "Environmental Hazard In Chunk: §6Nothing§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区块内的环境污染：§6无§r")),
-                       @Variant(id = "local_hazard",
-                                source = "Local Hazard In Area: %s§r - %s ppm",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "区域内的其他污染：%s§r - %s ppm")),
-                       @Variant(id = "local_hazard.nothing",
-                                source = "Local Hazard In Area: §6Nothing§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区域内的其他污染：§6无§r")),
-                       @Variant(id = "machine_disabled",
-                                source = "Disabled.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已停止。")),
-                       @Variant(id = "machine_front_facing",
-                                source = "Front Facing: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "控制器面向：%s")),
-                       @Variant(id = "machine_progress",
-                                source = "Progress/Load: %s / %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "处理进度/总计：%s / %s")),
-                       @Variant(id = "machine_upwards_facing",
-                                source = "Upwards Facing: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "控制器正面朝向：%s")),
-                       @Variant(id = "mode.caption",
-                                source = "Display mode: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示模式：%s")),
-                       @Variant(id = "mode.show_all_info",
-                                source = "Show all info (excluding internal info)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示所有信息")),
-                       @Variant(id = "mode.show_block_info",
-                                source = "Show block info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示方块信息")),
-                       @Variant(id = "mode.show_electrical_info",
-                                source = "Show electrical info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示电器信息")),
-                       @Variant(id = "mode.show_environmental_info",
-                                source = "Show environmental info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示环境信息")),
-                       @Variant(id = "mode.show_internal_info",
-                                source = "Show internal debugging info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示内部调试信息")),
-                       @Variant(id = "mode.show_machine_info",
-                                source = "Show machine info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示机器信息")),
-                       @Variant(id = "mode.show_recipe_info",
-                                source = "Show recipe info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "显示配方信息")),
-                       @Variant(id = "muffled",
-                                source = "Muffled.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "已静音。")),
-                       @Variant(id = "position",
-                                source = "----- X: %s Y: %s Z: %s D: %s -----",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "----- X：%s；Y：%s；Z：%s；D：%s -----")),
-                       @Variant(id = "state",
-                                source = "%s: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s：%s")),
-                       @Variant(id = "workable_consumption",
-                                source = "Probably Uses: %s EU/t at %s A",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "预计耗能：%s EU/t，%s A")),
-                       @Variant(id = "workable_production",
-                                source = "Probably Produces: %s EU/t at %s A",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "预计产能：%s EU/t，%s A")),
-               })
+@TransPrefix(valuePrefix = "behavior.portable_scanner")
+@VariantEnUS(id = "block_name", value = "Name: %s MetaData: %s")
+@VariantZhCN(id = "block_name", value = "名称：%s；元数据：%s")
+@VariantEnUS(id = "debug_cpu_load", value = "Average CPU load of ~%sns over %s ticks with worst time of %sns.")
+@VariantZhCN(id = "debug_cpu_load", value = "%2$s刻内平均CPU负载约%1$sns，最差情况为%3$sns。")
+@VariantEnUS(id = "debug_cpu_load_seconds", value = "This is %s seconds.")
+@VariantZhCN(id = "debug_cpu_load_seconds", value = "负载秒数为%s秒。")
+@VariantEnUS(id = "debug_lag_count",
+             value = "Caused %s Lag Spike Warnings (anything taking longer than %sms) on the Server.")
+@VariantZhCN(id = "debug_lag_count", value = "已在服务器中造成%s次延迟尖峰警告（任何大于%sms的情况）。")
+@VariantEnUS(id = "debug_machine", value = "Meta-ID: %s")
+@VariantZhCN(id = "debug_machine", value = "元ID：%s")
+@VariantEnUS(id = "debug_machine_invalid", value = " invalid!")
+@VariantZhCN(id = "debug_machine_invalid", value = " 无效！")
+@VariantEnUS(id = "debug_machine_invalid_null", value = " invalid! MetaTileEntity = null!")
+@VariantZhCN(id = "debug_machine_invalid_null", value = "无效！MetaTileEntity == null！")
+@VariantEnUS(id = "debug_machine_valid", value = " valid")
+@VariantZhCN(id = "debug_machine_valid", value = "无效！")
+@VariantEnUS(id = "machine_power_loss", value = "Shut down due to power loss.")
+@VariantZhCN(id = "machine_power_loss", value = "因断电而停止工作。")
+@VariantEnUS(id = "multiblock_energy_input", value = "Max Energy Income: %s EU/t Tier: %s")
+@VariantZhCN(id = "multiblock_energy_input", value = "最大输入：%s EU/t，电压等级 %s")
+@VariantEnUS(id = "multiblock_energy_output", value = "Max Energy Output: %s EU/t Tier: %s")
+@VariantZhCN(id = "multiblock_energy_output", value = "最大输出：%s EU/t，电压等级 %s")
+@VariantEnUS(id = "multiblock_maintenance", value = "Problems: %s")
+@VariantZhCN(id = "multiblock_maintenance", value = "故障：%s")
+@VariantEnUS(id = "multiblock_parallel", value = "Multi Processing: %s")
+@VariantZhCN(id = "multiblock_parallel", value = "并行处理：%s")
+@VariantEnUS(id = "tank", value = "Tank %s: %s mB / %s mB %s")
+@VariantZhCN(id = "tank", value = "流体储量（槽位%s）：%s mB / %s mB %s")
+@VariantEnUS(id = "tanks_empty", value = "All Tanks Empty")
+@VariantZhCN(id = "tanks_empty", value = "未存储流体")
+@VariantEnUS(id = "workable_progress", value = "Progress: %s s / %s s")
+@VariantZhCN(id = "workable_progress", value = "处理进度：%s s / %s s")
+@VariantEnUS(id = "workable_stored_energy", value = "Stored Energy: %s EU / %s EU")
+@VariantZhCN(id = "workable_stored_energy", value = "能量缓存：%s EU / %s EU")
+@VariantEnUS(id = "bedrock_fluid.amount", value = "Fluid In Deposit: %s %s - %s%%")
+@VariantZhCN(id = "bedrock_fluid.amount", value = "流体储量：%s %s - %s%%")
+@VariantEnUS(id = "bedrock_fluid.amount_unknown", value = "Fluid In Deposit: %s%%")
+@VariantZhCN(id = "bedrock_fluid.amount_unknown", value = "流体储量：%s%%")
+@VariantEnUS(id = "bedrock_fluid.nothing", value = "Fluid In Deposit: §6Nothing§r")
+@VariantZhCN(id = "bedrock_fluid.nothing", value = "流体储量：§6无§r")
+@VariantEnUS(id = "block_hardness", value = "Hardness: %s Blast Resistance: %s")
+@VariantZhCN(id = "block_hardness", value = "硬度：%s；爆炸抗性：%s")
+@VariantEnUS(id = "divider", value = "=========================")
+@VariantZhCN(id = "divider", value = "=========================")
+@VariantEnUS(id = "energy_container_in", value = "Max IN: %s (%s) EU at %s A")
+@VariantZhCN(id = "energy_container_in", value = "输入上限：%s（%s）EU，%s A")
+@VariantEnUS(id = "energy_container_out", value = "Max OUT: %s (%s) EU at %s A")
+@VariantZhCN(id = "energy_container_out", value = "输出上限：%s（%s）EU，%s A")
+@VariantEnUS(id = "energy_container_storage", value = "Energy: %s EU / %s EU")
+@VariantZhCN(id = "energy_container_storage", value = "能量：%s EU / %s EU")
+@VariantEnUS(id = "environmental_hazard", value = "Environmental Hazard In Chunk: %s§r - %s ppm")
+@VariantZhCN(id = "environmental_hazard", value = "区块内的环境污染：%s§r - %s ppm")
+@VariantEnUS(id = "environmental_hazard.nothing", value = "Environmental Hazard In Chunk: §6Nothing§r")
+@VariantZhCN(id = "environmental_hazard.nothing", value = "区块内的环境污染：§6无§r")
+@VariantEnUS(id = "local_hazard", value = "Local Hazard In Area: %s§r - %s ppm")
+@VariantZhCN(id = "local_hazard", value = "区域内的其他污染：%s§r - %s ppm")
+@VariantEnUS(id = "local_hazard.nothing", value = "Local Hazard In Area: §6Nothing§r")
+@VariantZhCN(id = "local_hazard.nothing", value = "区域内的其他污染：§6无§r")
+@VariantEnUS(id = "machine_disabled", value = "Disabled.")
+@VariantZhCN(id = "machine_disabled", value = "已停止。")
+@VariantEnUS(id = "machine_front_facing", value = "Front Facing: %s")
+@VariantZhCN(id = "machine_front_facing", value = "控制器面向：%s")
+@VariantEnUS(id = "machine_progress", value = "Progress/Load: %s / %s")
+@VariantZhCN(id = "machine_progress", value = "处理进度/总计：%s / %s")
+@VariantEnUS(id = "machine_upwards_facing", value = "Upwards Facing: %s")
+@VariantZhCN(id = "machine_upwards_facing", value = "控制器正面朝向：%s")
+@VariantEnUS(id = "mode.caption", value = "Display mode: %s")
+@VariantZhCN(id = "mode.caption", value = "显示模式：%s")
+@VariantEnUS(id = "mode.show_all_info", value = "Show all info (excluding internal info)")
+@VariantZhCN(id = "mode.show_all_info", value = "显示所有信息")
+@VariantEnUS(id = "mode.show_block_info", value = "Show block info")
+@VariantZhCN(id = "mode.show_block_info", value = "显示方块信息")
+@VariantEnUS(id = "mode.show_electrical_info", value = "Show electrical info")
+@VariantZhCN(id = "mode.show_electrical_info", value = "显示电器信息")
+@VariantEnUS(id = "mode.show_environmental_info", value = "Show environmental info")
+@VariantZhCN(id = "mode.show_environmental_info", value = "显示环境信息")
+@VariantEnUS(id = "mode.show_internal_info", value = "Show internal debugging info")
+@VariantZhCN(id = "mode.show_internal_info", value = "显示内部调试信息")
+@VariantEnUS(id = "mode.show_machine_info", value = "Show machine info")
+@VariantZhCN(id = "mode.show_machine_info", value = "显示机器信息")
+@VariantEnUS(id = "mode.show_recipe_info", value = "Show recipe info")
+@VariantZhCN(id = "mode.show_recipe_info", value = "显示配方信息")
+@VariantEnUS(id = "muffled", value = "Muffled.")
+@VariantZhCN(id = "muffled", value = "已静音。")
+@VariantEnUS(id = "position", value = "----- X: %s Y: %s Z: %s D: %s -----")
+@VariantZhCN(id = "position", value = "----- X：%s；Y：%s；Z：%s；D：%s -----")
+@VariantEnUS(id = "state", value = "%s: %s")
+@VariantZhCN(id = "state", value = "%s：%s")
+@VariantEnUS(id = "workable_consumption", value = "Probably Uses: %s EU/t at %s A")
+@VariantZhCN(id = "workable_consumption", value = "预计耗能：%s EU/t，%s A")
+@VariantEnUS(id = "workable_production", value = "Probably Produces: %s EU/t at %s A")
+@VariantZhCN(id = "workable_production", value = "预计产能：%s EU/t，%s A")
 public class PortableScannerBehavior implements IInteractionItem, IAddInformation {
 
-    @Trans(source = "Not Enough Energy!",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "能量不足！"))
+    @TransKey(PortableScannerBehavior.NOT_ENOUGH_ENERGY_KEY)
+    @EnUS("Not Enough Energy!")
+    @ZhCN("能量不足！")
     static final String NOT_ENOUGH_ENERGY_KEY = "behavior.prospector.not_enough_energy";
 
     private int debugLevel = 0;
@@ -658,8 +597,8 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
                 Component.translatable(getMode(stack).getLangKey()).withStyle(ChatFormatting.AQUA)));
     }
 
-    @Trans(key = "metaitem.behavior.mode_switch.tooltip",
-           source = "Use while sneaking to switch mode",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "潜行右击以切换模式"))
+    @TransKey("metaitem.behavior.mode_switch.tooltip")
+    @EnUS("Use while sneaking to switch mode")
+    @ZhCN("潜行右击以切换模式")
     private static final class MetaitemTranslations {}
 }

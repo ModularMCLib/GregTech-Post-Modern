@@ -3,9 +3,8 @@ package com.modularmc.gtpm.common.item;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.fluids.GTFluid;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BucketItem;
@@ -18,8 +17,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class GTBucketItem extends BucketItem {
 
-    @Trans(source = "%s Bucket",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s桶"))
+    @EnUS("%s Bucket")
+    @ZhCN("%s桶")
     private static final String DESCRIPTION_KEY = "item.gtpm.bucket";
 
     final Material material;

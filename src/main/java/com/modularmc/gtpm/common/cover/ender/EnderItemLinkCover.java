@@ -19,11 +19,12 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.ItemHandlerDelegate;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -40,19 +41,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@Trans(key = "cover.ender_item_link.title",
-       source = "Ender Item Link",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "末影物品连接"))
-@TransVariants(keyPrefix = "gtpm.ender_item_link_cover",
-               value = {
-                       @Variant(id = "title",
-                                source = "Ender Item Link",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "末影物品连接")),
-                       @Variant(id = "tooltip",
-                                source = "§7Transports §fItems§7 with a §fWireless §dEnder§f Connection§7 as §fCover§7.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "作§f覆盖板§7时利用§f无线§7§d末影§f连接§7传输§f物品§7。")),
-               })
+@TransKey("cover.ender_item_link.title")
+@EnUS("Ender Item Link")
+@ZhCN("末影物品连接")
+@TransPrefix(valuePrefix = "gtpm.ender_item_link_cover")
+@VariantEnUS(id = "title", value = "Ender Item Link")
+@VariantZhCN(id = "title", value = "末影物品连接")
+@VariantEnUS(id = "tooltip", value = "§7Transports §fItems§7 with a §fWireless §dEnder§f Connection§7 as §fCover§7.")
+@VariantZhCN(id = "tooltip", value = "作§f覆盖板§7时利用§f无线§7§d末影§f连接§7传输§f物品§7。")
 public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorage> {
 
     @Getter

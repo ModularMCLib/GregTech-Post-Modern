@@ -17,10 +17,9 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.common.gui.creative.CreativeEnergyPage;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -31,41 +30,35 @@ import net.minecraft.world.level.Level;
 public class CreativeEnergyContainerMachine extends MetaMachine
                                             implements ITieredMachine, ILaserContainer, IFancyUIMachine {
 
-    @Variant(id = "voltage",
-             source = "Voltage (EU)",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电压（EU）"))
+    @VariantEnUS(id = "voltage", value = "Voltage (EU)")
+    @VariantZhCN(id = "voltage", value = "电压（EU）")
     @SaveField
     @SyncToClient
     private long voltage = 0;
-    @Variant(id = "amperage",
-             source = "Amperage (A)",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电流（A）"))
+    @VariantEnUS(id = "amperage", value = "Amperage (A)")
+    @VariantZhCN(id = "amperage", value = "电流（A）")
     @SaveField
     @SyncBoth
     private int amps = 1;
-    @Variant(id = "tier",
-             source = "Voltage Tier",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "选择电压等级"))
+    @VariantEnUS(id = "tier", value = "Voltage Tier")
+    @VariantZhCN(id = "tier", value = "选择电压等级")
     @SaveField
     @SyncToClient
     private int setTier = 0;
     @SaveField
     @SyncBoth
     private boolean active = false;
-    @Variant(id = "source",
-             source = "Source",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出"))
-    @Variant(id = "sink",
-             source = "Sink",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "吸收"))
+    @VariantEnUS(id = "source", value = "Source")
+    @VariantZhCN(id = "source", value = "输出")
+    @VariantEnUS(id = "sink", value = "Sink")
+    @VariantZhCN(id = "sink", value = "吸收")
     @SaveField
     @SyncBoth
     private boolean source = true;
     @SaveField
     private long energyIOPerSec = 0;
-    @Variant(id = "average",
-             source = "Average Power",
-             translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "平均功率"))
+    @VariantEnUS(id = "average", value = "Average Power")
+    @VariantZhCN(id = "average", value = "平均功率")
     @SyncToClient
     private long lastAverageEnergyIOPerTick = 0;
     private long ampsReceived = 0;

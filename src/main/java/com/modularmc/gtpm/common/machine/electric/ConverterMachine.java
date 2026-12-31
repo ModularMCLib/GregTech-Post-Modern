@@ -11,10 +11,9 @@ import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.common.machine.trait.ConverterTrait;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,17 +26,11 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 import java.util.Set;
 
-@TransVariants(keyPrefix = "gtpm.machine.energy_converter",
-               value = {
-                       @Variant(id = "message_conversion_eu",
-                                source = "Converting EU, In: %dA %d EU, Out: %d Native",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "EU转为FE，输入：%dA %d EU，输出：%d FE")),
-                       @Variant(id = "message_conversion_native",
-                                source = "Converting Native Energy, In: %d FE, Out: %dA %d EU",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "FE转为EU，输入：%dFE，输出：%dA %d EU")),
-               })
+@TransPrefix(valuePrefix = "gtpm.machine.energy_converter")
+@VariantEnUS(id = "message_conversion_eu", value = "Converting EU, In: %dA %d EU, Out: %d Native")
+@VariantZhCN(id = "message_conversion_eu", value = "EU转为FE，输入：%dA %d EU，输出：%d FE")
+@VariantEnUS(id = "message_conversion_native", value = "Converting Native Energy, In: %d FE, Out: %dA %d EU")
+@VariantZhCN(id = "message_conversion_native", value = "FE转为EU，输入：%dFE，输出：%dA %d EU")
 public class ConverterMachine extends TieredEnergyMachine {
 
     public static final BooleanProperty FE_TO_EU_PROPERTY = GTMachineModelProperties.IS_FE_TO_EU;

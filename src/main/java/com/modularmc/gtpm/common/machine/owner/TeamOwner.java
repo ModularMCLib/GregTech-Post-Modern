@@ -4,10 +4,9 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.team.TeamId;
 import com.modularmc.gtpm.common.team.TeamDirectory;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
+import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
 
@@ -20,10 +19,12 @@ import java.util.UUID;
 @TransPrefix(valuePrefix = "gtpm.tooltip.team.owner")
 public final class TeamOwner extends MachineOwner {
 
-    @Trans(source = "GTPM team", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "GTPM 团队"))
+    @EnUS("GTPM team")
+    @ZhCN("GTPM 团队")
     private static final String TYPE = "type";
 
-    @Trans(source = "Team ID  %s", translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "团队 ID  %s"))
+    @EnUS("Team ID  %s")
+    @ZhCN("团队 ID  %s")
     private static final String ID = "id";
 
     private final TeamId teamId;

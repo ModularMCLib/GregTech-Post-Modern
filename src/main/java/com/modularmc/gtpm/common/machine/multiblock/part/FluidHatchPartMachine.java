@@ -32,10 +32,9 @@ import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
@@ -73,12 +72,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@TransVariants(keyPrefix = "gtpm.gui",
-               value = {
-                       @Variant(id = "fluid_amount",
-                                source = "Fluid Amount:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体总量：")),
-               })
+@TransPrefix(valuePrefix = "gtpm.gui")
+@VariantEnUS(id = "fluid_amount", value = "Fluid Amount:")
+@VariantZhCN(id = "fluid_amount", value = "流体总量：")
 public class FluidHatchPartMachine extends TieredIOPartMachine
                                    implements IHasCircuitSlot {
 

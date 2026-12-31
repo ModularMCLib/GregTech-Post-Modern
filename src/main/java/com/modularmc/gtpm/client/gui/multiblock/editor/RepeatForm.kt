@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternNode.Fixed
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.nodes
 import com.modularmc.gtpm.client.gui.multiblock.editor.DraftGeometry.replace
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
+import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.network.chat.Component
 
@@ -24,13 +23,16 @@ import java.util.function.Supplier
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.editor")
 internal object RepeatForm {
-	@field:Trans(source = "Repeat axis", translations = [Translation(MinecraftLocale.ZH_CN, "重复轴")])
+	@field:EnUS("Repeat axis")
+	@field:ZhCN("重复轴")
 	private const val AXIS = "axis"
 
-	@field:Trans(source = "First / last layer (from 1)", translations = [Translation(MinecraftLocale.ZH_CN, "起始层 / 结束层（从 1 开始）")])
+	@field:EnUS("First / last layer (from 1)")
+	@field:ZhCN("起始层 / 结束层（从 1 开始）")
 	private const val SLICE = "slice"
 
-	@field:Trans(source = "Min / max repetitions", translations = [Translation(MinecraftLocale.ZH_CN, "最少 / 最多重复次数")])
+	@field:EnUS("Min / max repetitions")
+	@field:ZhCN("最少 / 最多重复次数")
 	private const val COUNTS = "counts"
 
 	fun show(form: RuleForm, draft: PatternDefinition, index: Int): Supplier<PatternDefinition> {
@@ -110,16 +112,20 @@ internal object RepeatForm {
 		}
 	}
 
-	@field:Trans(source = "Repeat count", translations = [Translation(MinecraftLocale.ZH_CN, "次数来源")])
+	@field:EnUS("Repeat count")
+	@field:ZhCN("次数来源")
 	private const val COUNT_SOURCE = "count_source"
 
-	@field:Trans(source = "Automatic", translations = [Translation(MinecraftLocale.ZH_CN, "自动匹配")])
+	@field:EnUS("Automatic")
+	@field:ZhCN("自动匹配")
 	private const val AUTO = "auto"
 
-	@field:Trans(source = "Offset / divisor", translations = [Translation(MinecraftLocale.ZH_CN, "偏移量 / 除数")])
+	@field:EnUS("Offset / divisor")
+	@field:ZhCN("偏移量 / 除数")
 	private const val ADJUST = "adjust"
 
-	@field:Trans(source = "Round (measurement + offset) / divisor down.", translations = [Translation(MinecraftLocale.ZH_CN, "次数为（测量值 + 偏移量）÷ 除数，向下取整。")])
+	@field:EnUS("Round (measurement + offset) / divisor down.")
+	@field:ZhCN("次数为（测量值 + 偏移量）÷ 除数，向下取整。")
 	private const val FORMULA = "formula"
 
 	private fun count(form: RuleForm, draft: PatternDefinition, current: PatternNode.Repeat.Count): Supplier<PatternNode.Repeat.Count> {

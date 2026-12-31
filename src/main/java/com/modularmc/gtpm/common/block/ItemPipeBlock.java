@@ -15,9 +15,9 @@ import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.pipelike.item.ItemPipeType;
 import com.modularmc.gtpm.common.pipelike.item.LevelItemPipeNet;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,9 +33,9 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 import java.util.List;
 
-@Trans(key = "gtpm.item_pipe.priority",
-       source = "§9Priority: §f%d",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9优先级：§f%d"))
+@TransKey("gtpm.item_pipe.priority")
+@EnUS("§9Priority: §f%d")
+@ZhCN("§9优先级：§f%d")
 public class ItemPipeBlock extends MaterialPipeBlock<ItemPipeType, ItemPipeProperties, LevelItemPipeNet> {
 
     public ItemPipeBlock(Properties properties, ItemPipeType itemPipeType, Material material) {

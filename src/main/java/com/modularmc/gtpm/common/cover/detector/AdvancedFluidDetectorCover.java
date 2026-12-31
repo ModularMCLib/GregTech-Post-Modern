@@ -18,10 +18,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -44,44 +43,31 @@ import java.util.List;
 import static com.modularmc.mmclutils.utils.RedstoneUtils.computeLatchedRedstoneBetweenValues;
 import static com.modularmc.mmclutils.utils.RedstoneUtils.computeRedstoneBetweenValues;
 
-@TransVariants(keyPrefix = "cover.advanced_fluid_detector",
-               value = {
-                       @Variant(id = "invert.disabled.0",
-                                source = "Output: Normal",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出：普通")),
-                       @Variant(id = "invert.disabled.1",
-                                source = "",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "")),
-                       @Variant(id = "invert.disabled.2",
-                                source = "Toggle to invert the redstone logic",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换以反转红石逻辑")),
-                       @Variant(id = "invert.disabled.3",
-                                source = "By default, redstone stops emitting when less than the minimum mB of fluid, and starts emitting when greater than the min mB of fluid up to the set maximum",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "默认情况下，流体量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")),
-                       @Variant(id = "invert.enabled.0",
-                                source = "Output: Inverted",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出：反相")),
-                       @Variant(id = "invert.enabled.1",
-                                source = "",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "")),
-                       @Variant(id = "invert.enabled.2",
-                                source = "Toggle to invert the redstone logic",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "切换以反转红石逻辑")),
-                       @Variant(id = "invert.enabled.3",
-                                source = "By default, redstone stops emitting when less than the minimum mB of fluid, and starts emitting when greater than the min mB of fluid up to the set maximum",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "默认情况下，流体量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")),
-                       @Variant(id = "label",
-                                source = "Advanced Fluid Detector",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "进阶流体探测覆盖板")),
-                       @Variant(id = "max",
-                                source = "Max Fluid (mB)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最大流体量（mB）")),
-                       @Variant(id = "min",
-                                source = "Min Fluid (mB)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "最小流体量（mB）")),
-               })
+@TransPrefix(valuePrefix = "cover.advanced_fluid_detector")
+@VariantEnUS(id = "invert.disabled.0", value = "Output: Normal")
+@VariantZhCN(id = "invert.disabled.0", value = "输出：普通")
+@VariantEnUS(id = "invert.disabled.1", value = "")
+@VariantZhCN(id = "invert.disabled.1", value = "")
+@VariantEnUS(id = "invert.disabled.2", value = "Toggle to invert the redstone logic")
+@VariantZhCN(id = "invert.disabled.2", value = "切换以反转红石逻辑")
+@VariantEnUS(id = "invert.disabled.3",
+             value = "By default, redstone stops emitting when less than the minimum mB of fluid, and starts emitting when greater than the min mB of fluid up to the set maximum")
+@VariantZhCN(id = "invert.disabled.3", value = "默认情况下，流体量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")
+@VariantEnUS(id = "invert.enabled.0", value = "Output: Inverted")
+@VariantZhCN(id = "invert.enabled.0", value = "输出：反相")
+@VariantEnUS(id = "invert.enabled.1", value = "")
+@VariantZhCN(id = "invert.enabled.1", value = "")
+@VariantEnUS(id = "invert.enabled.2", value = "Toggle to invert the redstone logic")
+@VariantZhCN(id = "invert.enabled.2", value = "切换以反转红石逻辑")
+@VariantEnUS(id = "invert.enabled.3",
+             value = "By default, redstone stops emitting when less than the minimum mB of fluid, and starts emitting when greater than the min mB of fluid up to the set maximum")
+@VariantZhCN(id = "invert.enabled.3", value = "默认情况下，流体量介于所设定的最小值和最大值之间时覆盖板将发出红石信号，小于最小值时则停止发出红石信号")
+@VariantEnUS(id = "label", value = "Advanced Fluid Detector")
+@VariantZhCN(id = "label", value = "进阶流体探测覆盖板")
+@VariantEnUS(id = "max", value = "Max Fluid (mB)")
+@VariantZhCN(id = "max", value = "最大流体量（mB）")
+@VariantEnUS(id = "min", value = "Min Fluid (mB)")
+@VariantZhCN(id = "min", value = "最小流体量（mB）")
 public class AdvancedFluidDetectorCover extends FluidDetectorCover implements CoverUIProvider {
 
     private static final int DEFAULT_MIN = 64;

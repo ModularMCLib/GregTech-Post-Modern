@@ -13,9 +13,9 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner.canUpda
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.StructurePlanner.matchesCandidateDomain
 import com.modularmc.gtpm.api.multiblock.pattern.constraint.PropertyBindings
 
-import com.modularmc.registrate.localization.MinecraftLocale
-import com.modularmc.registrate.localization.annotation.Trans
-import com.modularmc.registrate.localization.annotation.Translation
+import com.modularmc.registrate.localization.annotation.EnUS
+import com.modularmc.registrate.localization.annotation.TransKey
+import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -37,7 +37,9 @@ internal class CandidateSearch(private val noHatchMode: Boolean, private val mat
 	private val globalCounts = Reference2IntOpenHashMap<Any>()
 	private val layerCounts = Int2ObjectOpenHashMap<Reference2IntOpenHashMap<Any>>()
 
-	@field:Trans(key = "gtpm.multiblock.autobuild.constraint_unsatisfied", source = "The selected pattern constraints cannot be satisfied.", translations = [Translation(MinecraftLocale.ZH_CN, "所选样式约束无法全部满足。")])
+	@field:TransKey("gtpm.multiblock.autobuild.constraint_unsatisfied")
+	@field:EnUS("The selected pattern constraints cannot be satisfied.")
+	@field:ZhCN("所选样式约束无法全部满足。")
 	private val limits = Reference2ObjectOpenHashMap<Any, ConstraintLimit>()
 	private val layerLimits = Int2ObjectOpenHashMap<Reference2ObjectOpenHashMap<Any, ConstraintLimit>>()
 	private val visitedStates = Object2ObjectOpenHashMap<SearchState, SelectionScore>()

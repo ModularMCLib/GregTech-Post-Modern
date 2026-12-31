@@ -4,8 +4,9 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.common.team.*
-import com.modularmc.gtpm.data.lang.EnumText
 
+import com.modularmc.registrate.localization.annotation.EnumEnUS
+import com.modularmc.registrate.localization.annotation.EnumZhCN
 import com.modularmc.registrate.localization.annotation.TransPrefix
 
 import net.minecraft.network.chat.Component
@@ -19,31 +20,39 @@ import java.util.concurrent.ConcurrentHashMap
 
 @TransPrefix(namePrefix = TEAM_VALUE)
 enum class ResearchSharing {
-	@EnumText("Share with members", "在队共享")
+	@EnumEnUS("Share with members")
+	@EnumZhCN("在队共享")
 	MEMBERS,
 
-	@EnumText("Permanent for participants", "参与者永久授予")
+	@EnumEnUS("Permanent for participants")
+	@EnumZhCN("参与者永久授予")
 	PARTICIPANTS,
 
-	@EnumText("By position", "按岗位授权")
+	@EnumEnUS("By position")
+	@EnumZhCN("按岗位授权")
 	POSITION,
 
-	@EnumText("By project", "按项目授权")
+	@EnumEnUS("By project")
+	@EnumZhCN("按项目授权")
 	PROJECT,
 }
 
 @TransPrefix(namePrefix = TEAM_VALUE)
 enum class ArchivePolicy {
-	@EnumText("Finish current step", "完成本步骤")
+	@EnumEnUS("Finish current step")
+	@EnumZhCN("完成本步骤")
 	CONTINUE_CURRENT,
 
-	@EnumText("Finish work in progress", "完成在途任务")
+	@EnumEnUS("Finish work in progress")
+	@EnumZhCN("完成在途任务")
 	CONTINUE_IN_FLIGHT,
 
-	@EnumText("Pause", "暂停")
+	@EnumEnUS("Pause")
+	@EnumZhCN("暂停")
 	PAUSE,
 
-	@EnumText("Cancel and settle", "取消并结算")
+	@EnumEnUS("Cancel and settle")
+	@EnumZhCN("取消并结算")
 	CANCEL_AND_SETTLE,
 }
 

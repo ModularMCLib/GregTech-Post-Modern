@@ -17,11 +17,11 @@ import com.modularmc.gtpm.data.recipe.builder.GTRecipeBuilder;
 
 import com.modularmc.mmclutils.utils.ItemUtils;
 import com.modularmc.mmclutils.utils.StringUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -43,22 +43,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.function.Consumer;
 
-@TransVariants(keyPrefix = "gtpm.scanner",
-               value = {
-                       @Variant(id = "copy_stick_empty",
-                                source = "§oEmpty Stick",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o空闪存")),
-                       @Variant(id = "copy_stick_from",
-                                source = "§oStick to Copy",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o要复制的闪存")),
-                       @Variant(id = "copy_stick_to",
-                                source = "§oCopy of Stick",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§o闪存（已复制）")),
-               })
+@VariantEnUS(id = "gtpm.scanner.copy_stick_empty", value = "§oEmpty Stick")
+@VariantZhCN(id = "gtpm.scanner.copy_stick_empty", value = "§o空闪存")
+@VariantEnUS(id = "gtpm.scanner.copy_stick_from", value = "§oStick to Copy")
+@VariantZhCN(id = "gtpm.scanner.copy_stick_from", value = "§o要复制的闪存")
+@VariantEnUS(id = "gtpm.scanner.copy_stick_to", value = "§oCopy of Stick")
+@VariantZhCN(id = "gtpm.scanner.copy_stick_to", value = "§o闪存（已复制）")
 public final class ResearchManager {
 
-    @Trans(source = "§n%s Construction Data:",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§n%s结构数据："))
+    @EnUS("§n%s Construction Data:")
+    @ZhCN("§n%s结构数据：")
     public static final String CONSTRUCTION_DATA_TITLE_KEY = "behavior.data_item.title";
 
     public static ItemStack getDefaultScannerItem() {
@@ -248,8 +242,8 @@ public final class ResearchManager {
         }
     }
 
-    @Trans(key = "behavior.data_item.data",
-           source = "- §a%s",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "- §a%s"))
+    @TransKey("behavior.data_item.data")
+    @EnUS("- §a%s")
+    @ZhCN("- §a%s")
     private static final class BehaviorTranslations {}
 }

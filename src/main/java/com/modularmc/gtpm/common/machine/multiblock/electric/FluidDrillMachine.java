@@ -9,10 +9,9 @@ import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.common.machine.trait.FluidDrillLogic;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -23,24 +22,17 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "gtpm.multiblock.fluid_rig",
-               value = {
-                       @Variant(id = "drilled_fluid",
-                                source = "Fluid: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体：%s")),
-                       @Variant(id = "fluid_amount",
-                                source = "Pumping Rate: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "抽取速率：%s")),
-                       @Variant(id = "no_fluid_in_area",
-                                source = "None in Area.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "区域内没有。")),
-                       @Variant(id = "vein_depletion",
-                                source = "Vein Size: %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿脉大小：%s")),
-                       @Variant(id = "vein_depleted",
-                                source = "Vein Depleted.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "矿脉已枯竭")),
-               })
+@TransPrefix(valuePrefix = "gtpm.multiblock.fluid_rig")
+@VariantEnUS(id = "drilled_fluid", value = "Fluid: %s")
+@VariantZhCN(id = "drilled_fluid", value = "流体：%s")
+@VariantEnUS(id = "fluid_amount", value = "Pumping Rate: %s")
+@VariantZhCN(id = "fluid_amount", value = "抽取速率：%s")
+@VariantEnUS(id = "no_fluid_in_area", value = "None in Area.")
+@VariantZhCN(id = "no_fluid_in_area", value = "区域内没有。")
+@VariantEnUS(id = "vein_depletion", value = "Vein Size: %s")
+@VariantZhCN(id = "vein_depletion", value = "矿脉大小：%s")
+@VariantEnUS(id = "vein_depleted", value = "Vein Depleted.")
+@VariantZhCN(id = "vein_depleted", value = "矿脉已枯竭")
 public class FluidDrillMachine extends MiningMultiblockMachine {
 
     public FluidDrillMachine(BlockEntityCreationInfo info) {

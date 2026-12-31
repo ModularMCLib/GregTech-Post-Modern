@@ -5,10 +5,9 @@ import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.machine.feature.multiblock.DistinctPart;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -22,18 +21,13 @@ import java.util.List;
  * <p>
  * The button updates the annotated distinct field; the owning UI synchronizes the change.
  */
-@TransVariants(keyPrefix = "gtpm.multiblock.universal",
-               value = {
-                       @Variant(id = "distinct",
-                                source = "Distinct Buses:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "总线隔离：")),
-                       @Variant(id = "distinct.no",
-                                source = "No",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "否")),
-                       @Variant(id = "distinct.yes",
-                                source = "Yes",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "是")),
-               })
+@TransPrefix(valuePrefix = "gtpm.multiblock.universal")
+@VariantEnUS(id = "distinct", value = "Distinct Buses:")
+@VariantZhCN(id = "distinct", value = "总线隔离：")
+@VariantEnUS(id = "distinct.no", value = "No")
+@VariantZhCN(id = "distinct.no", value = "否")
+@VariantEnUS(id = "distinct.yes", value = "Yes")
+@VariantZhCN(id = "distinct.yes", value = "是")
 public final class DistinctPartConfigurator {
 
     private DistinctPartConfigurator() {}

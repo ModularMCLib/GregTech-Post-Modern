@@ -31,8 +31,9 @@ import com.modularmc.gtpm.utils.ResearchManager;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
@@ -58,9 +59,9 @@ import java.util.List;
 import static com.modularmc.gtpm.api.gui.texture.ProgressTexture.FillDirection.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
-@Trans(key = "gtpm.recipe.byproduct_tier",
-       source = "Byproducts from %s§r+",
-       translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s§r+时有副产品"))
+@TransKey("gtpm.recipe.byproduct_tier")
+@EnUS("Byproducts from %s§r+")
+@ZhCN("%s§r+时有副产品")
 @ExtensionMethod(SizedIngredientExtensions.class)
 public class GTRecipeTypes {
 

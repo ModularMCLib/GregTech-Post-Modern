@@ -4,10 +4,9 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.machine.steam.SteamBoilerMachine;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -20,18 +19,13 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-@TransVariants(keyPrefix = "gtpm.machine.boiler.info",
-               value = {
-                       @Variant(id = "cooling.down",
-                                source = "§9Cooling§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9冷却中§r")),
-                       @Variant(id = "heating.up",
-                                source = "§cHeating§r",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c加热中§r")),
-                       @Variant(id = "production.data",
-                                source = "§aProducing %s§a mB/t",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a产出速率：%s§a mB/t")),
-               })
+@TransPrefix(valuePrefix = "gtpm.machine.boiler.info")
+@VariantEnUS(id = "cooling.down", value = "§9Cooling§r")
+@VariantZhCN(id = "cooling.down", value = "§9冷却中§r")
+@VariantEnUS(id = "heating.up", value = "§cHeating§r")
+@VariantZhCN(id = "heating.up", value = "§c加热中§r")
+@VariantEnUS(id = "production.data", value = "§aProducing %s§a mB/t")
+@VariantZhCN(id = "production.data", value = "§a产出速率：%s§a mB/t")
 public class SteamBoilerBlockProvider extends MachineInfoProvider<SteamBoilerMachine, CompoundTag> {
 
     public SteamBoilerBlockProvider() {

@@ -4,10 +4,9 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
-import com.modularmc.registrate.localization.MinecraftLocale.ZH_CN
-import com.modularmc.registrate.localization.annotation.TransVariants
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.TransPrefix
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
@@ -26,24 +25,33 @@ internal const val TEAM_ACTION = "gtpm.tooltip.team.action"
 
 internal fun actionLabel(action: String): Component = Component.translatable("$TEAM_ACTION.$action")
 
-@field:TransVariants(
-	keyPrefix = TEAM_ACTION,
-	value = [
-		Variant("research", "Research policy", [Translation(ZH_CN, "科研策略")]),
-		Variant("business", "Business request", [Translation(ZH_CN, "业务申请")]),
-		Variant("profile", "Edit profile", [Translation(ZH_CN, "编辑档案")]),
-		Variant("admission", "Admission", [Translation(ZH_CN, "加入策略")]),
-		Variant("leave", "Leave", [Translation(ZH_CN, "退出团队")]),
-		Variant("primary", "Apply for primary", [Translation(ZH_CN, "申请主职")]),
-		Variant("join", "Apply part-time", [Translation(ZH_CN, "申请兼职")]),
-		Variant("invite", "Invite", [Translation(ZH_CN, "邀请")]),
-		Variant("transfer", "Transfer", [Translation(ZH_CN, "移交队长")]),
-		Variant("remove", "Remove", [Translation(ZH_CN, "移除")]),
-		Variant("ban", "Ban", [Translation(ZH_CN, "封禁")]),
-		Variant("unban", "Unban", [Translation(ZH_CN, "解封")]),
-		Variant("allow", "Allow sync", [Translation(ZH_CN, "允许同步")]),
-	],
-)
+@field:TransPrefix(valuePrefix = TEAM_ACTION)
+@field:VariantEnUS("research", "Research policy")
+@field:VariantZhCN("research", "科研策略")
+@field:VariantEnUS("business", "Business request")
+@field:VariantZhCN("business", "业务申请")
+@field:VariantEnUS("profile", "Edit profile")
+@field:VariantZhCN("profile", "编辑档案")
+@field:VariantEnUS("admission", "Admission")
+@field:VariantZhCN("admission", "加入策略")
+@field:VariantEnUS("leave", "Leave")
+@field:VariantZhCN("leave", "退出团队")
+@field:VariantEnUS("primary", "Apply for primary")
+@field:VariantZhCN("primary", "申请主职")
+@field:VariantEnUS("join", "Apply part-time")
+@field:VariantZhCN("join", "申请兼职")
+@field:VariantEnUS("invite", "Invite")
+@field:VariantZhCN("invite", "邀请")
+@field:VariantEnUS("transfer", "Transfer")
+@field:VariantZhCN("transfer", "移交队长")
+@field:VariantEnUS("remove", "Remove")
+@field:VariantZhCN("remove", "移除")
+@field:VariantEnUS("ban", "Ban")
+@field:VariantZhCN("ban", "封禁")
+@field:VariantEnUS("unban", "Unban")
+@field:VariantZhCN("unban", "解封")
+@field:VariantEnUS("allow", "Allow sync")
+@field:VariantZhCN("allow", "允许同步")
 internal val teamActions = setOf(
 	"info", "join", "primary", "invite", "leave", "transfer", "remove", "ban", "unban", "allow",
 	"profile", "admission", "members", "assets", "inbox", "audit", "research", "business",

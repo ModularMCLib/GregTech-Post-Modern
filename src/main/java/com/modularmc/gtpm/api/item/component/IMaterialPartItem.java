@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTMaterials;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.core.component.DataComponents;
@@ -25,15 +24,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "metaitem.tool.tooltip",
-               value = {
-                       @Variant(id = "durability",
-                                source = "§fDurability: §a%d / %d",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§f耐久度：§a%d / %d")),
-                       @Variant(id = "primary_material",
-                                source = "§fMaterial: §e%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§f材料：§e%s")),
-               })
+@TransPrefix(valuePrefix = "metaitem.tool.tooltip")
+@VariantEnUS(id = "durability", value = "§fDurability: §a%d / %d")
+@VariantZhCN(id = "durability", value = "§f耐久度：§a%d / %d")
+@VariantEnUS(id = "primary_material", value = "§fMaterial: §e%s")
+@VariantZhCN(id = "primary_material", value = "§f材料：§e%s")
 public interface IMaterialPartItem extends IItemComponent, IDurabilityBar, IAddInformation, ICustomDescriptionId {
 
     int getPartMaxDurability(ItemStack itemStack);

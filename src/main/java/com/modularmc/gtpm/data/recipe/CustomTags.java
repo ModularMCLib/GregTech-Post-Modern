@@ -6,10 +6,12 @@ import com.modularmc.gtpm.utils.TagUtil;
 
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -24,41 +26,36 @@ import net.neoforged.neoforge.common.Tags;
 
 import org.jetbrains.annotations.ApiStatus;
 
-@TransVariants(keyPrefix = "tag.item.c",
-               value = {
-                       @Variant(id = "silicon",
-                                source = "Silicon",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "硅")),
-                       @Variant(id = "silicon.plates",
-                                source = "Silicon Plates",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "硅板")),
-                       @Variant(id = "treated_wood",
-                                source = "Treated Wood",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "防腐木")),
-               })
+@TransPrefix(valuePrefix = "tag.item.c")
+@VariantEnUS(id = "silicon", value = "Silicon")
+@VariantZhCN(id = "silicon", value = "硅")
+@VariantEnUS(id = "silicon.plates", value = "Silicon Plates")
+@VariantZhCN(id = "silicon.plates", value = "硅板")
+@VariantEnUS(id = "treated_wood", value = "Treated Wood")
+@VariantZhCN(id = "treated_wood", value = "防腐木")
 public class CustomTags {
 
     // Added Vanilla tags
-    @Trans(key = "tag.item.c.pistons",
-           source = "Pistons",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "活塞"))
+    @TransKey("tag.item.c.pistons")
+    @EnUS("Pistons")
+    @ZhCN("活塞")
     public static final TagKey<Item> PISTONS = TagUtil.createItemTag("pistons");
     // common/mod compat tags
-    @Trans(key = "tag.item.c.doughs",
-           source = "Doughs",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "面团"))
+    @TransKey("tag.item.c.doughs")
+    @EnUS("Doughs")
+    @ZhCN("面团")
     public static final TagKey<Item> DOUGHS = TagUtil.createItemTag("doughs");
-    @Trans(key = "tag.item.c.doughs.wheat",
-           source = "Wheat Doughs",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小麦面团"))
+    @TransKey("tag.item.c.doughs.wheat")
+    @EnUS("Wheat Doughs")
+    @ZhCN("小麦面团")
     public static final TagKey<Item> WHEAT_DOUGHS = TagUtil.createItemTag("doughs/wheat");
-    @Trans(key = "tag.item.c.grains",
-           source = "Grains",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "谷物"))
+    @TransKey("tag.item.c.grains")
+    @EnUS("Grains")
+    @ZhCN("谷物")
     public static final TagKey<Item> GRAINS = TagUtil.createItemTag("grains");
-    @Trans(key = "tag.item.c.grains.wheat",
-           source = "Wheat Grains",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "小麦谷粒"))
+    @TransKey("tag.item.c.grains.wheat")
+    @EnUS("Wheat Grains")
+    @ZhCN("小麦谷粒")
     public static final TagKey<Item> WHEAT_GRAINS = TagUtil.createItemTag("grains/wheat");
 
     // Why did I put them all here? Why not? Science isn't about why, it's about why NOT!
@@ -66,140 +63,140 @@ public class CustomTags {
     // IN FACT, WHY NOT INVENT A SAFETY DOOR THAT WON'T HIT YOU ON THE BUTT ON THE WAY OUT BECAUSE YOU'RE FIRED!!!
     // Not you test subject, you're doing fine.
     // YES, YOU. BOX. YOUR STUFF. OUT THE FRONT DOOR. PARKING LOT. CAR. GOODBYE!
-    @Trans(key = "tag.item.c.coral_blocks.alive",
-           source = "Living Coral Blocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "活珊瑚块"))
+    @TransKey("tag.item.c.coral_blocks.alive")
+    @EnUS("Living Coral Blocks")
+    @ZhCN("活珊瑚块")
     public static final TagKey<Item> ALIVE_CORAL_BLOCK_ITEMS = TagUtil.createItemTag("coral_blocks/alive");
-    @Trans(key = "tag.item.c.coral_blocks.dead",
-           source = "Dead Coral Blocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "失活珊瑚块"))
+    @TransKey("tag.item.c.coral_blocks.dead")
+    @EnUS("Dead Coral Blocks")
+    @ZhCN("失活珊瑚块")
     public static final TagKey<Item> DEAD_CORAL_BLOCK_ITEMS = TagUtil.createItemTag("coral_blocks/dead");
-    @Trans(key = "tag.item.c.coral_blocks",
-           source = "Coral Blocks",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "珊瑚块"))
+    @TransKey("tag.item.c.coral_blocks")
+    @EnUS("Coral Blocks")
+    @ZhCN("珊瑚块")
     public static final TagKey<Item> CORAL_BLOCK_ITEMS = TagUtil.createItemTag("coral_blocks");
-    @Trans(key = "tag.item.c.coral_plants.alive",
-           source = "Living Coral Plants",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "活珊瑚植株"))
+    @TransKey("tag.item.c.coral_plants.alive")
+    @EnUS("Living Coral Plants")
+    @ZhCN("活珊瑚植株")
     public static final TagKey<Item> ALIVE_CORAL_PLANT_ITEMS = TagUtil.createItemTag("coral_plants/alive");
-    @Trans(key = "tag.item.c.coral_plants.dead",
-           source = "Dead Coral Plants",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "失活珊瑚植株"))
+    @TransKey("tag.item.c.coral_plants.dead")
+    @EnUS("Dead Coral Plants")
+    @ZhCN("失活珊瑚植株")
     public static final TagKey<Item> DEAD_CORAL_PLANT_ITEMS = TagUtil.createItemTag("coral_plants/dead");
-    @Trans(key = "tag.item.c.coral_plants",
-           source = "Coral Plants",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "珊瑚植株"))
+    @TransKey("tag.item.c.coral_plants")
+    @EnUS("Coral Plants")
+    @ZhCN("珊瑚植株")
     public static final TagKey<Item> CORAL_PLANT_ITEMS = TagUtil.createItemTag("coral_plants");
-    @Trans(key = "tag.item.c.coral_fans.alive",
-           source = "Living Coral Fans",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "活珊瑚扇"))
+    @TransKey("tag.item.c.coral_fans.alive")
+    @EnUS("Living Coral Fans")
+    @ZhCN("活珊瑚扇")
     public static final TagKey<Item> ALIVE_CORAL_FAN_ITEMS = TagUtil.createItemTag("coral_fans/alive");
-    @Trans(key = "tag.item.c.coral_fans.dead",
-           source = "Dead Coral Fans",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "失活珊瑚扇"))
+    @TransKey("tag.item.c.coral_fans.dead")
+    @EnUS("Dead Coral Fans")
+    @ZhCN("失活珊瑚扇")
     public static final TagKey<Item> DEAD_CORAL_FAN_ITEMS = TagUtil.createItemTag("coral_fans/dead");
-    @Trans(key = "tag.item.c.coral_fans",
-           source = "Coral Fans",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "珊瑚扇"))
+    @TransKey("tag.item.c.coral_fans")
+    @EnUS("Coral Fans")
+    @ZhCN("珊瑚扇")
     public static final TagKey<Item> CORAL_FAN_ITEMS = TagUtil.createItemTag("coral_fans");
-    @Trans(key = "tag.item.c.corals.alive",
-           source = "Living Corals",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "活珊瑚"))
+    @TransKey("tag.item.c.corals.alive")
+    @EnUS("Living Corals")
+    @ZhCN("活珊瑚")
     public static final TagKey<Item> ALIVE_CORAL_ITEMS = TagUtil.createItemTag("corals/alive");
-    @Trans(key = "tag.item.c.corals.dead",
-           source = "Dead Corals",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "失活珊瑚"))
+    @TransKey("tag.item.c.corals.dead")
+    @EnUS("Dead Corals")
+    @ZhCN("失活珊瑚")
     public static final TagKey<Item> DEAD_CORAL_ITEMS = TagUtil.createItemTag("corals/dead");
-    @Trans(key = "tag.item.c.corals",
-           source = "Corals",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "珊瑚"))
+    @TransKey("tag.item.c.corals")
+    @EnUS("Corals")
+    @ZhCN("珊瑚")
     public static final TagKey<Item> CORAL_ITEMS = TagUtil.createItemTag("corals");
 
     // Added Gregtech tags
-    @Trans(key = "tag.item.c.transistors",
-           source = "Transistors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "晶体管"))
+    @TransKey("tag.item.c.transistors")
+    @EnUS("Transistors")
+    @ZhCN("晶体管")
     public static final TagKey<Item> TRANSISTORS = TagUtil.createItemTag("transistors");
-    @Trans(key = "tag.item.c.resistors",
-           source = "Resistors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电阻"))
+    @TransKey("tag.item.c.resistors")
+    @EnUS("Resistors")
+    @ZhCN("电阻")
     public static final TagKey<Item> RESISTORS = TagUtil.createItemTag("resistors");
-    @Trans(key = "tag.item.c.capacitors",
-           source = "Capacitors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电容"))
+    @TransKey("tag.item.c.capacitors")
+    @EnUS("Capacitors")
+    @ZhCN("电容")
     public static final TagKey<Item> CAPACITORS = TagUtil.createItemTag("capacitors");
-    @Trans(key = "tag.item.c.diodes",
-           source = "Diodes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "二极管"))
+    @TransKey("tag.item.c.diodes")
+    @EnUS("Diodes")
+    @ZhCN("二极管")
     public static final TagKey<Item> DIODES = TagUtil.createItemTag("diodes");
-    @Trans(key = "tag.item.c.inductors",
-           source = "Inductors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电感"))
+    @TransKey("tag.item.c.inductors")
+    @EnUS("Inductors")
+    @ZhCN("电感")
     public static final TagKey<Item> INDUCTORS = TagUtil.createItemTag("inductors");
 
-    @Trans(key = "tag.item.c.circuits",
-           source = "Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电路"))
+    @TransKey("tag.item.c.circuits")
+    @EnUS("Circuits")
+    @ZhCN("电路")
     public static final TagKey<Item> CIRCUITS = TagUtil.createItemTag("circuits");
-    @Trans(key = "tag.item.c.circuits.ulv",
-           source = "ULV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ULV电路"))
+    @TransKey("tag.item.c.circuits.ulv")
+    @EnUS("ULV Circuits")
+    @ZhCN("ULV电路")
     public static final TagKey<Item> ULV_CIRCUITS = TagUtil.createItemTag("circuits/ulv");
-    @Trans(key = "tag.item.c.circuits.lv",
-           source = "LV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "LV电路"))
+    @TransKey("tag.item.c.circuits.lv")
+    @EnUS("LV Circuits")
+    @ZhCN("LV电路")
     public static final TagKey<Item> LV_CIRCUITS = TagUtil.createItemTag("circuits/lv");
-    @Trans(key = "tag.item.c.circuits.mv",
-           source = "MV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "MV电路"))
+    @TransKey("tag.item.c.circuits.mv")
+    @EnUS("MV Circuits")
+    @ZhCN("MV电路")
     public static final TagKey<Item> MV_CIRCUITS = TagUtil.createItemTag("circuits/mv");
-    @Trans(key = "tag.item.c.circuits.hv",
-           source = "HV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "HV电路"))
+    @TransKey("tag.item.c.circuits.hv")
+    @EnUS("HV Circuits")
+    @ZhCN("HV电路")
     public static final TagKey<Item> HV_CIRCUITS = TagUtil.createItemTag("circuits/hv");
-    @Trans(key = "tag.item.c.circuits.ev",
-           source = "EV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "EV电路"))
+    @TransKey("tag.item.c.circuits.ev")
+    @EnUS("EV Circuits")
+    @ZhCN("EV电路")
     public static final TagKey<Item> EV_CIRCUITS = TagUtil.createItemTag("circuits/ev");
-    @Trans(key = "tag.item.c.circuits.iv",
-           source = "IV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "IV电路"))
+    @TransKey("tag.item.c.circuits.iv")
+    @EnUS("IV Circuits")
+    @ZhCN("IV电路")
     public static final TagKey<Item> IV_CIRCUITS = TagUtil.createItemTag("circuits/iv");
-    @Trans(key = "tag.item.c.circuits.luv",
-           source = "LuV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "LuV电路"))
+    @TransKey("tag.item.c.circuits.luv")
+    @EnUS("LuV Circuits")
+    @ZhCN("LuV电路")
     public static final TagKey<Item> LuV_CIRCUITS = TagUtil.createItemTag("circuits/luv");
-    @Trans(key = "tag.item.c.circuits.zpm",
-           source = "ZPM Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ZPM电路"))
+    @TransKey("tag.item.c.circuits.zpm")
+    @EnUS("ZPM Circuits")
+    @ZhCN("ZPM电路")
     public static final TagKey<Item> ZPM_CIRCUITS = TagUtil.createItemTag("circuits/zpm");
-    @Trans(key = "tag.item.c.circuits.uv",
-           source = "UV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UV电路"))
+    @TransKey("tag.item.c.circuits.uv")
+    @EnUS("UV Circuits")
+    @ZhCN("UV电路")
     public static final TagKey<Item> UV_CIRCUITS = TagUtil.createItemTag("circuits/uv");
-    @Trans(key = "tag.item.c.circuits.uhv",
-           source = "UHV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UHV电路"))
+    @TransKey("tag.item.c.circuits.uhv")
+    @EnUS("UHV Circuits")
+    @ZhCN("UHV电路")
     public static final TagKey<Item> UHV_CIRCUITS = TagUtil.createItemTag("circuits/uhv");
-    @Trans(key = "tag.item.c.circuits.uev",
-           source = "UEV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UEV电路"))
+    @TransKey("tag.item.c.circuits.uev")
+    @EnUS("UEV Circuits")
+    @ZhCN("UEV电路")
     public static final TagKey<Item> UEV_CIRCUITS = TagUtil.createItemTag("circuits/uev");
-    @Trans(key = "tag.item.c.circuits.uiv",
-           source = "UIV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UIV电路"))
+    @TransKey("tag.item.c.circuits.uiv")
+    @EnUS("UIV Circuits")
+    @ZhCN("UIV电路")
     public static final TagKey<Item> UIV_CIRCUITS = TagUtil.createItemTag("circuits/uiv");
-    @Trans(key = "tag.item.c.circuits.uxv",
-           source = "UXV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UXV电路"))
+    @TransKey("tag.item.c.circuits.uxv")
+    @EnUS("UXV Circuits")
+    @ZhCN("UXV电路")
     public static final TagKey<Item> UXV_CIRCUITS = TagUtil.createItemTag("circuits/uxv");
-    @Trans(key = "tag.item.c.circuits.opv",
-           source = "OpV Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "OpV电路"))
+    @TransKey("tag.item.c.circuits.opv")
+    @EnUS("OpV Circuits")
+    @ZhCN("OpV电路")
     public static final TagKey<Item> OpV_CIRCUITS = TagUtil.createItemTag("circuits/opv");
-    @Trans(key = "tag.item.c.circuits.max",
-           source = "MAX Circuits",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "MAX电路"))
+    @TransKey("tag.item.c.circuits.max")
+    @EnUS("MAX Circuits")
+    @ZhCN("MAX电路")
     public static final TagKey<Item> MAX_CIRCUITS = TagUtil.createItemTag("circuits/max");
 
     @SuppressWarnings("unchecked")
@@ -221,49 +218,49 @@ public class CustomTags {
             MAX_CIRCUITS
     };
 
-    @Trans(key = "tag.item.c.batteries",
-           source = "Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电池"))
+    @TransKey("tag.item.c.batteries")
+    @EnUS("Batteries")
+    @ZhCN("电池")
     public static final TagKey<Item> BATTERIES = TagUtil.createItemTag("batteries");
-    @Trans(key = "tag.item.c.batteries.ulv",
-           source = "ULV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ULV电池"))
+    @TransKey("tag.item.c.batteries.ulv")
+    @EnUS("ULV Batteries")
+    @ZhCN("ULV电池")
     public static final TagKey<Item> ULV_BATTERIES = TagUtil.createItemTag("batteries/ulv");
-    @Trans(key = "tag.item.c.batteries.lv",
-           source = "LV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "LV电池"))
+    @TransKey("tag.item.c.batteries.lv")
+    @EnUS("LV Batteries")
+    @ZhCN("LV电池")
     public static final TagKey<Item> LV_BATTERIES = TagUtil.createItemTag("batteries/lv");
-    @Trans(key = "tag.item.c.batteries.mv",
-           source = "MV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "MV电池"))
+    @TransKey("tag.item.c.batteries.mv")
+    @EnUS("MV Batteries")
+    @ZhCN("MV电池")
     public static final TagKey<Item> MV_BATTERIES = TagUtil.createItemTag("batteries/mv");
-    @Trans(key = "tag.item.c.batteries.hv",
-           source = "HV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "HV电池"))
+    @TransKey("tag.item.c.batteries.hv")
+    @EnUS("HV Batteries")
+    @ZhCN("HV电池")
     public static final TagKey<Item> HV_BATTERIES = TagUtil.createItemTag("batteries/hv");
-    @Trans(key = "tag.item.c.batteries.ev",
-           source = "EV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "EV电池"))
+    @TransKey("tag.item.c.batteries.ev")
+    @EnUS("EV Batteries")
+    @ZhCN("EV电池")
     public static final TagKey<Item> EV_BATTERIES = TagUtil.createItemTag("batteries/ev");
-    @Trans(key = "tag.item.c.batteries.iv",
-           source = "IV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "IV电池"))
+    @TransKey("tag.item.c.batteries.iv")
+    @EnUS("IV Batteries")
+    @ZhCN("IV电池")
     public static final TagKey<Item> IV_BATTERIES = TagUtil.createItemTag("batteries/iv");
-    @Trans(key = "tag.item.c.batteries.luv",
-           source = "LuV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "LuV电池"))
+    @TransKey("tag.item.c.batteries.luv")
+    @EnUS("LuV Batteries")
+    @ZhCN("LuV电池")
     public static final TagKey<Item> LuV_BATTERIES = TagUtil.createItemTag("batteries/luv");
-    @Trans(key = "tag.item.c.batteries.zpm",
-           source = "ZPM Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "ZPM电池"))
+    @TransKey("tag.item.c.batteries.zpm")
+    @EnUS("ZPM Batteries")
+    @ZhCN("ZPM电池")
     public static final TagKey<Item> ZPM_BATTERIES = TagUtil.createItemTag("batteries/zpm");
-    @Trans(key = "tag.item.c.batteries.uv",
-           source = "UV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UV电池"))
+    @TransKey("tag.item.c.batteries.uv")
+    @EnUS("UV Batteries")
+    @ZhCN("UV电池")
     public static final TagKey<Item> UV_BATTERIES = TagUtil.createItemTag("batteries/uv");
-    @Trans(key = "tag.item.c.batteries.uhv",
-           source = "UHV Batteries",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "UHV电池"))
+    @TransKey("tag.item.c.batteries.uhv")
+    @EnUS("UHV Batteries")
+    @ZhCN("UHV电池")
     public static final TagKey<Item> UHV_BATTERIES = TagUtil.createItemTag("batteries/uhv");
 
     @SuppressWarnings("unchecked")
@@ -280,61 +277,61 @@ public class CustomTags {
             UHV_BATTERIES
     };
 
-    @Trans(key = "tag.item.c.electric_motors",
-           source = "Electric Motors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电动马达"))
+    @TransKey("tag.item.c.electric_motors")
+    @EnUS("Electric Motors")
+    @ZhCN("电动马达")
     public static final TagKey<Item> ELECTRIC_MOTORS = TagUtil.createItemTag("electric_motors");
-    @Trans(key = "tag.item.c.electric_pumps",
-           source = "Electric Pumps",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电动泵"))
+    @TransKey("tag.item.c.electric_pumps")
+    @EnUS("Electric Pumps")
+    @ZhCN("电动泵")
     public static final TagKey<Item> ELECTRIC_PUMPS = TagUtil.createItemTag("electric_pumps");
-    @Trans(key = "tag.item.c.fluid_regulators",
-           source = "Fluid Regulators",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "流体校准器"))
+    @TransKey("tag.item.c.fluid_regulators")
+    @EnUS("Fluid Regulators")
+    @ZhCN("流体校准器")
     public static final TagKey<Item> FLUID_REGULATORS = TagUtil.createItemTag("fluid_regulators");
-    @Trans(key = "tag.item.c.conveyor_modules",
-           source = "Conveyor Modules",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "传送带"))
+    @TransKey("tag.item.c.conveyor_modules")
+    @EnUS("Conveyor Modules")
+    @ZhCN("传送带")
     public static final TagKey<Item> CONVEYOR_MODULES = TagUtil.createItemTag("conveyor_modules");
-    @Trans(key = "tag.item.c.electric_pistons",
-           source = "Electric Pistons",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电力活塞"))
+    @TransKey("tag.item.c.electric_pistons")
+    @EnUS("Electric Pistons")
+    @ZhCN("电力活塞")
     public static final TagKey<Item> ELECTRIC_PISTONS = TagUtil.createItemTag("electric_pistons");
-    @Trans(key = "tag.item.c.robot_arms",
-           source = "Robot Arms",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "机械臂"))
+    @TransKey("tag.item.c.robot_arms")
+    @EnUS("Robot Arms")
+    @ZhCN("机械臂")
     public static final TagKey<Item> ROBOT_ARMS = TagUtil.createItemTag("robot_arms");
-    @Trans(key = "tag.item.c.field_generators",
-           source = "Field Generators",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "力场发生器"))
+    @TransKey("tag.item.c.field_generators")
+    @EnUS("Field Generators")
+    @ZhCN("力场发生器")
     public static final TagKey<Item> FIELD_GENERATORS = TagUtil.createItemTag("field_generators");
-    @Trans(key = "tag.item.c.emitters",
-           source = "Emitters",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "发射器"))
+    @TransKey("tag.item.c.emitters")
+    @EnUS("Emitters")
+    @ZhCN("发射器")
     public static final TagKey<Item> EMITTERS = TagUtil.createItemTag("emitters");
-    @Trans(key = "tag.item.c.sensors",
-           source = "Sensors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "传感器"))
+    @TransKey("tag.item.c.sensors")
+    @EnUS("Sensors")
+    @ZhCN("传感器")
     public static final TagKey<Item> SENSORS = TagUtil.createItemTag("sensors");
 
-    @Trans(key = "tag.item.c.ppe_armor",
-           source = "Personal Protective Equipment",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "个人防护装备"))
+    @TransKey("tag.item.c.ppe_armor")
+    @EnUS("Personal Protective Equipment")
+    @ZhCN("个人防护装备")
     public static final TagKey<Item> PPE_ARMOR = TagUtil.createItemTag("ppe_armor");
-    @Trans(key = "tag.item.c.step_boots",
-           source = "Step-Assist Boots",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "辅助跨步靴"))
+    @TransKey("tag.item.c.step_boots")
+    @EnUS("Step-Assist Boots")
+    @ZhCN("辅助跨步靴")
     public static final TagKey<Item> STEP_BOOTS = TagUtil.createItemTag("step_boots");
-    @Trans(key = "tag.item.c.rubber_logs",
-           source = "Rubber Logs",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "橡胶原木"))
+    @TransKey("tag.item.c.rubber_logs")
+    @EnUS("Rubber Logs")
+    @ZhCN("橡胶原木")
     public static final TagKey<Item> RUBBER_LOGS = TagUtil.createItemTag("rubber_logs");
 
     public static final TagKey<Block> CLEANROOM_DOORS = TagUtil.createModBlockTag("cleanroom_doors");
 
-    @Trans(key = "tag.item.c.chemical_bath_washable",
-           source = "Chemical Bath Washable Ores",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "可化学洗浴矿石"))
+    @TransKey("tag.item.c.chemical_bath_washable")
+    @EnUS("Chemical Bath Washable Ores")
+    @ZhCN("可化学洗浴矿石")
     public static final TagKey<Item> CHEM_BATH_WASHABLE = TagUtil.createItemTag("chemical_bath_washable");
     private static final LocalizationDeclaration CHEM_BATH_WASHABLE_NAME = new LocalizationDeclaration.Builder()
             .source("Ores Washable in %s")
@@ -353,9 +350,9 @@ public class CustomTags {
                 () -> washFluid.formatLocalization(CHEM_BATH_WASHABLE_NAME));
     }
 
-    @Trans(key = "tag.item.c.skip_item_detector",
-           source = "Items Ignored by Item Detectors",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品检测器忽略的物品"))
+    @TransKey("tag.item.c.skip_item_detector")
+    @EnUS("Items Ignored by Item Detectors")
+    @ZhCN("物品检测器忽略的物品")
     public static final TagKey<Item> SKIP_ITEM_DETECTOR = TagUtil.createItemTag("skip_item_detector");
 
     // Mineability tags
@@ -379,121 +376,121 @@ public class CustomTags {
             .createModBlockTag("incorrect_for_neutronium_tool");
 
     // Tool tags
-    @Trans(key = "tag.item.c.tools.igniter",
-           source = "Igniters",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "打火器"))
+    @TransKey("tag.item.c.tools.igniter")
+    @EnUS("Igniters")
+    @ZhCN("打火器")
     public static final TagKey<Item> TOOLS_IGNITER = TagUtil.createItemTag("tools/igniter");
-    @Trans(key = "tag.item.c.tools.butchery_knife",
-           source = "Butchery Knives",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "屠刀"))
+    @TransKey("tag.item.c.tools.butchery_knife")
+    @EnUS("Butchery Knives")
+    @ZhCN("屠刀")
     public static final TagKey<Item> TOOLS_BUTCHERY_KNIFE = TagUtil.createItemTag("tools/butchery_knife");
-    @Trans(key = "tag.item.c.tools.buzzsaw",
-           source = "Buzzsaws",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "圆锯"))
+    @TransKey("tag.item.c.tools.buzzsaw")
+    @EnUS("Buzzsaws")
+    @ZhCN("圆锯")
     public static final TagKey<Item> TOOLS_BUZZSAW = TagUtil.createItemTag("tools/buzzsaw");
-    @Trans(key = "tag.item.c.tools.chainsaw",
-           source = "Chainsaws",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "链锯"))
+    @TransKey("tag.item.c.tools.chainsaw")
+    @EnUS("Chainsaws")
+    @ZhCN("链锯")
     public static final TagKey<Item> TOOLS_CHAINSAW = TagUtil.createItemTag("tools/chainsaw");
-    @Trans(key = "tag.item.c.tools.crowbar",
-           source = "Crowbars",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "撬棍"))
+    @TransKey("tag.item.c.tools.crowbar")
+    @EnUS("Crowbars")
+    @ZhCN("撬棍")
     public static final TagKey<Item> TOOLS_CROWBAR = TagUtil.createItemTag("tools/crowbar");
-    @Trans(key = "tag.item.c.tools.drill",
-           source = "Drills",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "电钻"))
+    @TransKey("tag.item.c.tools.drill")
+    @EnUS("Drills")
+    @ZhCN("电钻")
     public static final TagKey<Item> TOOLS_DRILL = TagUtil.createItemTag("tools/drill");
-    @Trans(key = "tag.item.c.tools.file",
-           source = "Files",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锉"))
+    @TransKey("tag.item.c.tools.file")
+    @EnUS("Files")
+    @ZhCN("锉")
     public static final TagKey<Item> TOOLS_FILE = TagUtil.createItemTag("tools/file");
-    @Trans(key = "tag.item.c.tools.hammer",
-           source = "Hammers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锻造锤"))
+    @TransKey("tag.item.c.tools.hammer")
+    @EnUS("Hammers")
+    @ZhCN("锻造锤")
     public static final TagKey<Item> TOOLS_HAMMER = TagUtil.createItemTag("tools/hammer");
-    @Trans(key = "tag.item.c.tools.knife",
-           source = "Knives",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "刀"))
+    @TransKey("tag.item.c.tools.knife")
+    @EnUS("Knives")
+    @ZhCN("刀")
     public static final TagKey<Item> TOOLS_KNIFE = TagUtil.createItemTag("tools/knife");
-    @Trans(key = "tag.item.c.tools.mallet",
-           source = "Soft Mallets",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "软锤"))
+    @TransKey("tag.item.c.tools.mallet")
+    @EnUS("Soft Mallets")
+    @ZhCN("软锤")
     public static final TagKey<Item> TOOLS_MALLET = TagUtil.createItemTag("tools/mallet");
-    @Trans(key = "tag.item.c.tools.mining_hammer",
-           source = "Mining Hammers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "采矿锤"))
+    @TransKey("tag.item.c.tools.mining_hammer")
+    @EnUS("Mining Hammers")
+    @ZhCN("采矿锤")
     public static final TagKey<Item> TOOLS_MINING_HAMMER = TagUtil.createItemTag("tools/mining_hammer");
-    @Trans(key = "tag.item.c.tools.mortar",
-           source = "Mortars",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "研钵"))
+    @TransKey("tag.item.c.tools.mortar")
+    @EnUS("Mortars")
+    @ZhCN("研钵")
     public static final TagKey<Item> TOOLS_MORTAR = TagUtil.createItemTag("tools/mortar");
-    @Trans(key = "tag.item.c.tools.plunger",
-           source = "Plungers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "搋子"))
+    @TransKey("tag.item.c.tools.plunger")
+    @EnUS("Plungers")
+    @ZhCN("搋子")
     public static final TagKey<Item> TOOLS_PLUNGER = TagUtil.createItemTag("tools/plunger");
-    @Trans(key = "tag.item.c.tools.saw",
-           source = "Saws",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "锯"))
+    @TransKey("tag.item.c.tools.saw")
+    @EnUS("Saws")
+    @ZhCN("锯")
     public static final TagKey<Item> TOOLS_SAW = TagUtil.createItemTag("tools/saw");
-    @Trans(key = "tag.item.c.tools.screwdriver",
-           source = "Screwdrivers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "螺丝刀"))
+    @TransKey("tag.item.c.tools.screwdriver")
+    @EnUS("Screwdrivers")
+    @ZhCN("螺丝刀")
     public static final TagKey<Item> TOOLS_SCREWDRIVER = TagUtil.createItemTag("tools/screwdriver");
-    @Trans(key = "tag.item.c.tools.scythe",
-           source = "Scythes",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "镰刀"))
+    @TransKey("tag.item.c.tools.scythe")
+    @EnUS("Scythes")
+    @ZhCN("镰刀")
     public static final TagKey<Item> TOOLS_SCYTHE = TagUtil.createItemTag("tools/scythe");
     public static final TagKey<Item> TOOLS_SHEAR = Tags.Items.TOOLS_SHEAR;
-    @Trans(key = "tag.item.c.tools.spade",
-           source = "Spades",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "铲"))
+    @TransKey("tag.item.c.tools.spade")
+    @EnUS("Spades")
+    @ZhCN("铲")
     public static final TagKey<Item> TOOLS_SPADE = TagUtil.createItemTag("tools/spade");
-    @Trans(key = "tag.item.c.tools.wire_cutter",
-           source = "Wire Cutters",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "剪线钳"))
+    @TransKey("tag.item.c.tools.wire_cutter")
+    @EnUS("Wire Cutters")
+    @ZhCN("剪线钳")
     public static final TagKey<Item> TOOLS_WIRE_CUTTER = TagUtil.createItemTag("tools/wire_cutter");
     public static final TagKey<Item> TOOLS_WRENCH = Tags.Items.TOOLS_WRENCH;
 
     // Crafting Tool Tags
-    @Trans(key = "tag.item.c.crafting_tools.crowbar",
-           source = "Crafting Crowbars",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用撬棍"))
+    @TransKey("tag.item.c.crafting_tools.crowbar")
+    @EnUS("Crafting Crowbars")
+    @ZhCN("合成用撬棍")
     public static final TagKey<Item> CRAFTING_CROWBARS = TagUtil.createItemTag("crafting_tools/crowbar");
-    @Trans(key = "tag.item.c.crafting_tools.file",
-           source = "Crafting Files",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用锉"))
+    @TransKey("tag.item.c.crafting_tools.file")
+    @EnUS("Crafting Files")
+    @ZhCN("合成用锉")
     public static final TagKey<Item> CRAFTING_FILES = TagUtil.createItemTag("crafting_tools/file");
-    @Trans(key = "tag.item.c.crafting_tools.hammer",
-           source = "Crafting Hammers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用锻造锤"))
+    @TransKey("tag.item.c.crafting_tools.hammer")
+    @EnUS("Crafting Hammers")
+    @ZhCN("合成用锻造锤")
     public static final TagKey<Item> CRAFTING_HAMMERS = TagUtil.createItemTag("crafting_tools/hammer");
-    @Trans(key = "tag.item.c.crafting_tools.knife",
-           source = "Crafting Knives",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用刀"))
+    @TransKey("tag.item.c.crafting_tools.knife")
+    @EnUS("Crafting Knives")
+    @ZhCN("合成用刀")
     public static final TagKey<Item> CRAFTING_KNIVES = TagUtil.createItemTag("crafting_tools/knife");
-    @Trans(key = "tag.item.c.crafting_tools.mallet",
-           source = "Crafting Mallets",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用软锤"))
+    @TransKey("tag.item.c.crafting_tools.mallet")
+    @EnUS("Crafting Mallets")
+    @ZhCN("合成用软锤")
     public static final TagKey<Item> CRAFTING_MALLETS = TagUtil.createItemTag("crafting_tools/mallet");
-    @Trans(key = "tag.item.c.crafting_tools.mortar",
-           source = "Crafting Mortars",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用研钵"))
+    @TransKey("tag.item.c.crafting_tools.mortar")
+    @EnUS("Crafting Mortars")
+    @ZhCN("合成用研钵")
     public static final TagKey<Item> CRAFTING_MORTARS = TagUtil.createItemTag("crafting_tools/mortar");
-    @Trans(key = "tag.item.c.crafting_tools.saw",
-           source = "Crafting Saws",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用锯"))
+    @TransKey("tag.item.c.crafting_tools.saw")
+    @EnUS("Crafting Saws")
+    @ZhCN("合成用锯")
     public static final TagKey<Item> CRAFTING_SAWS = TagUtil.createItemTag("crafting_tools/saw");
-    @Trans(key = "tag.item.c.crafting_tools.screwdriver",
-           source = "Crafting Screwdrivers",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用螺丝刀"))
+    @TransKey("tag.item.c.crafting_tools.screwdriver")
+    @EnUS("Crafting Screwdrivers")
+    @ZhCN("合成用螺丝刀")
     public static final TagKey<Item> CRAFTING_SCREWDRIVERS = TagUtil.createItemTag("crafting_tools/screwdriver");
-    @Trans(key = "tag.item.c.crafting_tools.wire_cutter",
-           source = "Crafting Wire Cutters",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用剪线钳"))
+    @TransKey("tag.item.c.crafting_tools.wire_cutter")
+    @EnUS("Crafting Wire Cutters")
+    @ZhCN("合成用剪线钳")
     public static final TagKey<Item> CRAFTING_WIRE_CUTTERS = TagUtil.createItemTag("crafting_tools/wire_cutter");
-    @Trans(key = "tag.item.c.crafting_tools.wrench",
-           source = "Crafting Wrenches",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "合成用扳手"))
+    @TransKey("tag.item.c.crafting_tools.wrench")
+    @EnUS("Crafting Wrenches")
+    @ZhCN("合成用扳手")
     public static final TagKey<Item> CRAFTING_WRENCHES = TagUtil.createItemTag("crafting_tools/wrench");
 
     @SuppressWarnings("unchecked")
@@ -539,27 +536,27 @@ public class CustomTags {
             false);
     public static final TagKey<EntityType<?>> SPIDERS = TagUtil.createTag(Registries.ENTITY_TYPE, "spiders", false);
 
-    @Trans(key = "tag.fluid.gtpm.lighter_fluids",
-           source = "Lighter Fluids",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "打火机燃料"))
+    @TransKey("tag.fluid.gtpm.lighter_fluids")
+    @EnUS("Lighter Fluids")
+    @ZhCN("打火机燃料")
     public static final TagKey<Fluid> LIGHTER_FLUIDS = TagUtil.createModFluidTag("lighter_fluids");
     public static final TagKey<Fluid> POTION_FLUIDS = TagUtil.createFluidTag("potion");
 
-    @Trans(key = "tag.fluid.c.molten",
-           source = "Molten Fluids",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "熔融流体"))
+    @TransKey("tag.fluid.c.molten")
+    @EnUS("Molten Fluids")
+    @ZhCN("熔融流体")
     public static final TagKey<Fluid> MOLTEN_FLUIDS = TagUtil.createFluidTag("molten");
-    @Trans(key = "tag.fluid.c.liquid",
-           source = "Liquid Fluids",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "液态流体"))
+    @TransKey("tag.fluid.c.liquid")
+    @EnUS("Liquid Fluids")
+    @ZhCN("液态流体")
     public static final TagKey<Fluid> LIQUID_FLUIDS = TagUtil.createFluidTag("liquid");
-    @Trans(key = "tag.fluid.c.plasmatic",
-           source = "Plasma Fluids",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "等离子体流体"))
+    @TransKey("tag.fluid.c.plasmatic")
+    @EnUS("Plasma Fluids")
+    @ZhCN("等离子体流体")
     public static final TagKey<Fluid> PLASMA_FLUIDS = TagUtil.createFluidTag("plasmatic");
 
-    @Trans(key = "tag.fluid.gtpm.hpca_coolants",
-           source = "HPCA Coolants",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "高性能计算机冷却液"))
+    @TransKey("tag.fluid.gtpm.hpca_coolants")
+    @EnUS("HPCA Coolants")
+    @ZhCN("高性能计算机冷却液")
     public static final TagKey<Fluid> HPCA_COOLANTS = TagUtil.createModFluidTag("hpca_coolants");
 }

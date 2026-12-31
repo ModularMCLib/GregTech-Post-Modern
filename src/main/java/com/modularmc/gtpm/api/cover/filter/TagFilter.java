@@ -6,10 +6,9 @@ import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.utils.TagExprFilter.TagExprParser;
 
 import com.modularmc.mmclutils.utils.TagUtils.TagExprParser.MatchExpr;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -23,66 +22,39 @@ import java.util.regex.Pattern;
 
 import static com.modularmc.gtpm.api.gui.UITemplate.setBounds;
 
-@TransVariants(keyPrefix = "cover.tag_filter",
-               value = {
-                       @Variant(id = "matches",
-                                source = "Item matches",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品匹配")),
-                       @Variant(id = "matches_not",
-                                source = "Item does not match",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "物品不匹配")),
-                       @Variant(id = "test_slot.info",
-                                source = "Insert a item to test if it matches the filter expression",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "放入一件物品以测试是否匹配过滤表达式")),
-                       @Variant(id = "title",
-                                source = "Tag Filter",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "标签过滤")),
-                       @Variant(id = "info.0",
-                                source = "§bAccepts complex expressions",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b接受复杂表达式")),
-                       @Variant(id = "info.1",
-                                source = "§6a & b§r = AND",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§6a & b§r = 且（AND）")),
-                       @Variant(id = "info.10",
-                                source = "§bExample: §6*dusts/gold | (c:circuits & !*lv)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§b使用范例：§6*dusts/gold | (c:circuits & !*lv)")),
-                       @Variant(id = "info.11",
-                                source = "This matches all gold dusts or all circuits except LV ones",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "这将匹配所有种类的金粉或LV以外的电路")),
-                       @Variant(id = "info.2",
-                                source = "§6a | b§r = OR",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§6a | b§r = 或（OR）")),
-                       @Variant(id = "info.3",
-                                source = "§6a ^ b§r = XOR",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§6a ^ b§r = 异或（XOR）")),
-                       @Variant(id = "info.4",
-                                source = "§6!a§r = NOT",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6!a§r = 非（NOT）")),
-                       @Variant(id = "info.5",
-                                source = "§6(a)§r for grouping",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6(a)§r 改变优先级")),
-                       @Variant(id = "info.6",
-                                source = "§6*§r for wildcard",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6*§r 为通配符")),
-                       @Variant(id = "info.7",
-                                source = "§6$§r for untagged",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§6$§r 为没有标签的物品/流体等")),
-                       @Variant(id = "info.8",
-                                source = "§bTags come in the form 'namespace:tag/subtype'.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§b标签的格式为'命名空间:标签/子类型'。")),
-                       @Variant(id = "info.9",
-                                source = "The 'c:' namespace is assumed if one isn't provided.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "如果没有提供命名空间，则为'c:'。")),
-               })
+@TransPrefix(valuePrefix = "cover.tag_filter")
+@VariantEnUS(id = "matches", value = "Item matches")
+@VariantZhCN(id = "matches", value = "物品匹配")
+@VariantEnUS(id = "matches_not", value = "Item does not match")
+@VariantZhCN(id = "matches_not", value = "物品不匹配")
+@VariantEnUS(id = "test_slot.info", value = "Insert a item to test if it matches the filter expression")
+@VariantZhCN(id = "test_slot.info", value = "放入一件物品以测试是否匹配过滤表达式")
+@VariantEnUS(id = "title", value = "Tag Filter")
+@VariantZhCN(id = "title", value = "标签过滤")
+@VariantEnUS(id = "info.0", value = "§bAccepts complex expressions")
+@VariantZhCN(id = "info.0", value = "§b接受复杂表达式")
+@VariantEnUS(id = "info.1", value = "§6a & b§r = AND")
+@VariantZhCN(id = "info.1", value = "§6a & b§r = 且（AND）")
+@VariantEnUS(id = "info.10", value = "§bExample: §6*dusts/gold | (c:circuits & !*lv)")
+@VariantZhCN(id = "info.10", value = "§b使用范例：§6*dusts/gold | (c:circuits & !*lv)")
+@VariantEnUS(id = "info.11", value = "This matches all gold dusts or all circuits except LV ones")
+@VariantZhCN(id = "info.11", value = "这将匹配所有种类的金粉或LV以外的电路")
+@VariantEnUS(id = "info.2", value = "§6a | b§r = OR")
+@VariantZhCN(id = "info.2", value = "§6a | b§r = 或（OR）")
+@VariantEnUS(id = "info.3", value = "§6a ^ b§r = XOR")
+@VariantZhCN(id = "info.3", value = "§6a ^ b§r = 异或（XOR）")
+@VariantEnUS(id = "info.4", value = "§6!a§r = NOT")
+@VariantZhCN(id = "info.4", value = "§6!a§r = 非（NOT）")
+@VariantEnUS(id = "info.5", value = "§6(a)§r for grouping")
+@VariantZhCN(id = "info.5", value = "§6(a)§r 改变优先级")
+@VariantEnUS(id = "info.6", value = "§6*§r for wildcard")
+@VariantZhCN(id = "info.6", value = "§6*§r 为通配符")
+@VariantEnUS(id = "info.7", value = "§6$§r for untagged")
+@VariantZhCN(id = "info.7", value = "§6$§r 为没有标签的物品/流体等")
+@VariantEnUS(id = "info.8", value = "§bTags come in the form 'namespace:tag/subtype'.")
+@VariantZhCN(id = "info.8", value = "§b标签的格式为'命名空间:标签/子类型'。")
+@VariantEnUS(id = "info.9", value = "The 'c:' namespace is assumed if one isn't provided.")
+@VariantZhCN(id = "info.9", value = "如果没有提供命名空间，则为'c:'。")
 public abstract class TagFilter<T, S extends Filter<T, S>> implements Filter<T, S> {
 
     private static final int MAX_FILTER_LENGTH = 64;

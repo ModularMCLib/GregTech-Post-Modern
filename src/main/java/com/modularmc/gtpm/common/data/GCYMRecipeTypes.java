@@ -8,9 +8,9 @@ import com.modularmc.gtpm.api.recipe.RecipeData;
 import com.modularmc.gtpm.utils.FormattingUtil;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
 
@@ -25,15 +25,11 @@ public class GCYMRecipeTypes {
     //////////////////////////////////////
     // ******* Multiblock *******//
     //////////////////////////////////////
-    @TransVariants(keyPrefix = "gtpm.recipe",
-                   value = {
-                           @Variant(id = "coil.tier",
-                                    source = "Coil: %s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "线圈：%s")),
-                           @Variant(id = "temperature",
-                                    source = "Temp: %s",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "温度：%s")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.recipe")
+    @VariantEnUS(id = "coil.tier", value = "Coil: %s")
+    @VariantZhCN(id = "coil.tier", value = "线圈：%s")
+    @VariantEnUS(id = "temperature", value = "Temp: %s")
+    @VariantZhCN(id = "temperature", value = "温度：%s")
     public final static GTRecipeType ALLOY_BLAST_RECIPES = REGISTRATE.recipeType("alloy_blast_smelter")
             .group(MULTIBLOCK)
             .localization(text -> text

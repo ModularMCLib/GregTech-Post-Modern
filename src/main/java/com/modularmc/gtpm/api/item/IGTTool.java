@@ -33,10 +33,9 @@ import com.modularmc.gtpm.utils.FormattingUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
@@ -78,209 +77,135 @@ import java.util.stream.Collectors;
 
 import static com.modularmc.gtpm.api.item.tool.ToolHelper.*;
 
-@TransVariants(keyPrefix = "item.gtpm.tool",
-               value = {
-                       @Variant(id = "aoe.columns",
-                                source = "Columns",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "列")),
-                       @Variant(id = "aoe.layers",
-                                source = "Layers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "层")),
-                       @Variant(id = "aoe.rows",
-                                source = "Rows",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "行")),
-                       @Variant(id = "behavior.aoe_mining",
-                                source = "§5Area-of-Effect: §f%sx%sx%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§5作用范围：§f%sx%sx%s")),
-                       @Variant(id = "behavior.block_rotation",
-                                source = "§2Mechanic: §fRotates Blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§2精械师傅：§f旋转方块")),
-                       @Variant(id = "behavior.crop_harvesting",
-                                source = "§aHarvester: §fHarvests Crops",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a庄稼收割：§f收获成熟的作物")),
-                       @Variant(id = "behavior.damage_boost",
-                                source = "§4Damage Boost: §fExtra damage against %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§4伤害增益：§f对%s造成额外伤害")),
-                       @Variant(id = "behavior.dowse_campfire",
-                                source = "§1Firefighter: §fDowses Campfires",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§1消防战士：§f扑灭营火")),
-                       @Variant(id = "behavior.grass_path",
-                                source = "§eLandscaper: §fCreates Grass Paths",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e园林策划：§f制造草径")),
-                       @Variant(id = "behavior.ground_tilling",
-                                source = "§eFarmer: §fTills Ground",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e耕地农夫：§f耕耘土地")),
-                       @Variant(id = "behavior.plunger",
-                                source = "§9Plumber: §fDrains Fluids",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9水管工人：§f清除流体")),
-                       @Variant(id = "behavior.prospecting.air",
-                                source = "Found an air pocket",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "找到个空腔")),
-                       @Variant(id = "behavior.prospecting.changing",
-                                source = "Detected material change",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "探测到材质有所改变")),
-                       @Variant(id = "behavior.rail_rotation",
-                                source = "§eRailroad Engineer: §fRotates Rails",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e铁路技工：§f旋转轨道")),
-                       @Variant(id = "behavior.relocate_mining",
-                                source = "§2Magnetic: §fRelocates Mined Blocks and Mob Drops",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§2磁力吸引：§f吸入采掘的方块与生物掉落物")),
-                       @Variant(id = "behavior.remove_wax",
-                                source = "§6Cleaner: §fRemoves Wax",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§6清洁试剂：§f脱蜡")),
-                       @Variant(id = "behavior.scrape",
-                                source = "§bPolisher: §fRemoves Oxidation",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b抛光工艺：§f除锈")),
-                       @Variant(id = "behavior.shield_disable",
-                                source = "§cBrute: §fDisables Shields",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c野兽蛮攻：§f无视盾牌")),
-                       @Variant(id = "behavior.silk_ice",
-                                source = "§bIce Cutter: §fSilk Harvests Ice",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b切冰利刃：§f精准采集冰块")),
-                       @Variant(id = "behavior.strip_log",
-                                source = "§5Artisan: §fStrips Logs",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§5林业工匠：§f剥去原木的表皮")),
-                       @Variant(id = "behavior.torch_place",
-                                source = "§eSpelunker: §fPlaces Torches on Right-Click",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e洞窟探客：§f右击放置火把")),
-                       @Variant(id = "behavior.tree_felling",
-                                source = "§4Lumberjack: §fTree Felling",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§4伐木好手：§f连锁砍树")),
-                       @Variant(id = "butchery_knife.tooltip",
-                                source = "§8Has a slow Attack Rate",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8攻击速度较慢")),
-                       @Variant(id = "crowbar.tooltip",
-                                source = "§8Dismounts Covers",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8卸下覆盖板")),
-                       @Variant(id = "hammer.tooltip",
-                                source = "§8Crushes Blocks when harvesting them",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8锤碎而非采掘方块")),
-                       @Variant(id = "harvest_level.0",
-                                source = "§8Wood",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8木")),
-                       @Variant(id = "harvest_level.1",
-                                source = "§7Stone",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7石头")),
-                       @Variant(id = "harvest_level.2",
-                                source = "§aIron",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a铁")),
-                       @Variant(id = "harvest_level.3",
-                                source = "§bDiamond",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b钻石")),
-                       @Variant(id = "harvest_level.4",
-                                source = "§dNetherite",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§d下界合金")),
-                       @Variant(id = "harvest_level.5",
-                                source = "§9Duranium",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9铿铀")),
-                       @Variant(id = "harvest_level.6",
-                                source = "§cNeutronium",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c中子素")),
-                       @Variant(id = "hv_screwdriver.tooltip",
-                                source = "§8Adjusts Covers and Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8调整覆盖板和机器")),
-                       @Variant(id = "hv_wrench.tooltip",
-                                source = "§8Hold left click to dismantle Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8按住左键以拆卸机器")),
-                       @Variant(id = "iv_screwdriver.tooltip",
-                                source = "§8Adjusts Covers and Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8调整覆盖板和机器")),
-                       @Variant(id = "iv_wrench.tooltip",
-                                source = "§8Hold left click to dismantle Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8按住左键以拆卸机器")),
-                       @Variant(id = "lighter.platinum.tooltip",
-                                source = "§7A known Prank Master is engraved on it",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7上面刻着一位知名的恶作剧大师")),
-                       @Variant(id = "lv_buzzsaw.tooltip",
-                                source = "§8Not suitable for harvesting Blocks",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8并不适合用来采掘方块")),
-                       @Variant(id = "lv_screwdriver.tooltip",
-                                source = "§8Adjusts Covers and Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8调整覆盖板和机器")),
-                       @Variant(id = "lv_wrench.tooltip",
-                                source = "§8Hold left click to dismantle Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8按住左键以拆卸机器")),
-                       @Variant(id = "mallet.tooltip.0",
-                                source = "§8Sneak to Pause Machine After Current Recipe.",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8潜行以在当前配方完成后暂停机器。")),
-                       @Variant(id = "mallet.tooltip.1",
-                                source = "§8Stops/Starts Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8关/开机")),
-                       @Variant(id = "matchbox.tooltip",
-                                source = "§7This is not a Car",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§7别把它当成玩具车了")),
-                       @Variant(id = "mining_hammer.tooltip",
-                                source = "§8Mines a large area at once (unless you're crouching)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8一次性开采大片区域（除非你蹲下）")),
-                       @Variant(id = "mv_chainsaw",
-                                source = "%s Chainsaw (MV)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s链锯（§bMV§r）")),
-                       @Variant(id = "plunger.tooltip",
-                                source = "§8Removes Fluids from Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8从机器中抽除流体")),
-                       @Variant(id = "replace_tool_head",
-                                source = "Craft with a new Tool Head to replace it",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "在合成栏用新的工具头替换")),
-                       @Variant(id = "rolling_pin",
-                                source = "%s Rolling Pin",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "%s擀面杖")),
-                       @Variant(id = "screwdriver.tooltip",
-                                source = "§8Adjusts Covers and Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8调整覆盖板和机器")),
-                       @Variant(id = "scythe.tooltip",
-                                source = "§8Because a Scythe doesn't make Sense",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8因为镰刀（scythe）没有意义（sense）")),
-                       @Variant(id = "spade.tooltip",
-                                source = "§8Mines a large area at once (unless you're crouching)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§8一次性开采大片区域（除非你蹲下）")),
-                       @Variant(id = "tooltip.attack_damage",
-                                source = "%s §cAttack Damage",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c攻击伤害§r：%s")),
-                       @Variant(id = "tooltip.attack_speed",
-                                source = "%s §9Attack Speed",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§9攻击速度§r：%s")),
-                       @Variant(id = "tooltip.crafting_uses",
-                                source = "%s §aCrafting Uses",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§a合成耐久度§r：%s")),
-                       @Variant(id = "tooltip.general_uses",
-                                source = "%s §bDurability",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b耐久度§r：%s")),
-                       @Variant(id = "tooltip.harvest_level",
-                                source = "§eHarvest Level %s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e采掘等级：%s")),
-                       @Variant(id = "tooltip.harvest_level_extra",
-                                source = "§eHarvest Level %s §f(%s§f)",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                            text = "§e采掘等级：%s§f（%s§f）")),
-                       @Variant(id = "tooltip.innate_enchantments",
-                                source = "§5Innate Enchantments:",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§5自带附魔：")),
-                       @Variant(id = "tooltip.max_uses",
-                                source = "%s §eTotal Durability",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§e最大耐久度§r：%s")),
-                       @Variant(id = "tooltip.mining_speed",
-                                source = "%s §dMining Speed",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§d采掘速度§r：%s")),
-                       @Variant(id = "tooltip.repair_info",
-                                source = "§8Hold SHIFT to show Repair Info",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8按住SHIFT显示修复详情")),
-                       @Variant(id = "tooltip.repair_material",
-                                source = "§8Repair with: §f§a%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8修复材料§r：§f§a%s")),
-                       @Variant(id = "usable_as",
-                                source = "§8Usable as: §f%s",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8可用作§r：§f%s")),
-                       @Variant(id = "wrench.tooltip",
-                                source = "§8Hold left click to dismantle Machines",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§8按住左键以拆卸机器")),
-               })
+@TransPrefix(valuePrefix = "item.gtpm.tool")
+@VariantEnUS(id = "aoe.columns", value = "Columns")
+@VariantZhCN(id = "aoe.columns", value = "列")
+@VariantEnUS(id = "aoe.layers", value = "Layers")
+@VariantZhCN(id = "aoe.layers", value = "层")
+@VariantEnUS(id = "aoe.rows", value = "Rows")
+@VariantZhCN(id = "aoe.rows", value = "行")
+@VariantEnUS(id = "behavior.aoe_mining", value = "§5Area-of-Effect: §f%sx%sx%s")
+@VariantZhCN(id = "behavior.aoe_mining", value = "§5作用范围：§f%sx%sx%s")
+@VariantEnUS(id = "behavior.block_rotation", value = "§2Mechanic: §fRotates Blocks")
+@VariantZhCN(id = "behavior.block_rotation", value = "§2精械师傅：§f旋转方块")
+@VariantEnUS(id = "behavior.crop_harvesting", value = "§aHarvester: §fHarvests Crops")
+@VariantZhCN(id = "behavior.crop_harvesting", value = "§a庄稼收割：§f收获成熟的作物")
+@VariantEnUS(id = "behavior.damage_boost", value = "§4Damage Boost: §fExtra damage against %s")
+@VariantZhCN(id = "behavior.damage_boost", value = "§4伤害增益：§f对%s造成额外伤害")
+@VariantEnUS(id = "behavior.dowse_campfire", value = "§1Firefighter: §fDowses Campfires")
+@VariantZhCN(id = "behavior.dowse_campfire", value = "§1消防战士：§f扑灭营火")
+@VariantEnUS(id = "behavior.grass_path", value = "§eLandscaper: §fCreates Grass Paths")
+@VariantZhCN(id = "behavior.grass_path", value = "§e园林策划：§f制造草径")
+@VariantEnUS(id = "behavior.ground_tilling", value = "§eFarmer: §fTills Ground")
+@VariantZhCN(id = "behavior.ground_tilling", value = "§e耕地农夫：§f耕耘土地")
+@VariantEnUS(id = "behavior.plunger", value = "§9Plumber: §fDrains Fluids")
+@VariantZhCN(id = "behavior.plunger", value = "§9水管工人：§f清除流体")
+@VariantEnUS(id = "behavior.prospecting.air", value = "Found an air pocket")
+@VariantZhCN(id = "behavior.prospecting.air", value = "找到个空腔")
+@VariantEnUS(id = "behavior.prospecting.changing", value = "Detected material change")
+@VariantZhCN(id = "behavior.prospecting.changing", value = "探测到材质有所改变")
+@VariantEnUS(id = "behavior.rail_rotation", value = "§eRailroad Engineer: §fRotates Rails")
+@VariantZhCN(id = "behavior.rail_rotation", value = "§e铁路技工：§f旋转轨道")
+@VariantEnUS(id = "behavior.relocate_mining", value = "§2Magnetic: §fRelocates Mined Blocks and Mob Drops")
+@VariantZhCN(id = "behavior.relocate_mining", value = "§2磁力吸引：§f吸入采掘的方块与生物掉落物")
+@VariantEnUS(id = "behavior.remove_wax", value = "§6Cleaner: §fRemoves Wax")
+@VariantZhCN(id = "behavior.remove_wax", value = "§6清洁试剂：§f脱蜡")
+@VariantEnUS(id = "behavior.scrape", value = "§bPolisher: §fRemoves Oxidation")
+@VariantZhCN(id = "behavior.scrape", value = "§b抛光工艺：§f除锈")
+@VariantEnUS(id = "behavior.shield_disable", value = "§cBrute: §fDisables Shields")
+@VariantZhCN(id = "behavior.shield_disable", value = "§c野兽蛮攻：§f无视盾牌")
+@VariantEnUS(id = "behavior.silk_ice", value = "§bIce Cutter: §fSilk Harvests Ice")
+@VariantZhCN(id = "behavior.silk_ice", value = "§b切冰利刃：§f精准采集冰块")
+@VariantEnUS(id = "behavior.strip_log", value = "§5Artisan: §fStrips Logs")
+@VariantZhCN(id = "behavior.strip_log", value = "§5林业工匠：§f剥去原木的表皮")
+@VariantEnUS(id = "behavior.torch_place", value = "§eSpelunker: §fPlaces Torches on Right-Click")
+@VariantZhCN(id = "behavior.torch_place", value = "§e洞窟探客：§f右击放置火把")
+@VariantEnUS(id = "behavior.tree_felling", value = "§4Lumberjack: §fTree Felling")
+@VariantZhCN(id = "behavior.tree_felling", value = "§4伐木好手：§f连锁砍树")
+@VariantEnUS(id = "butchery_knife.tooltip", value = "§8Has a slow Attack Rate")
+@VariantZhCN(id = "butchery_knife.tooltip", value = "§8攻击速度较慢")
+@VariantEnUS(id = "crowbar.tooltip", value = "§8Dismounts Covers")
+@VariantZhCN(id = "crowbar.tooltip", value = "§8卸下覆盖板")
+@VariantEnUS(id = "hammer.tooltip", value = "§8Crushes Blocks when harvesting them")
+@VariantZhCN(id = "hammer.tooltip", value = "§8锤碎而非采掘方块")
+@VariantEnUS(id = "harvest_level.0", value = "§8Wood")
+@VariantZhCN(id = "harvest_level.0", value = "§8木")
+@VariantEnUS(id = "harvest_level.1", value = "§7Stone")
+@VariantZhCN(id = "harvest_level.1", value = "§7石头")
+@VariantEnUS(id = "harvest_level.2", value = "§aIron")
+@VariantZhCN(id = "harvest_level.2", value = "§a铁")
+@VariantEnUS(id = "harvest_level.3", value = "§bDiamond")
+@VariantZhCN(id = "harvest_level.3", value = "§b钻石")
+@VariantEnUS(id = "harvest_level.4", value = "§dNetherite")
+@VariantZhCN(id = "harvest_level.4", value = "§d下界合金")
+@VariantEnUS(id = "harvest_level.5", value = "§9Duranium")
+@VariantZhCN(id = "harvest_level.5", value = "§9铿铀")
+@VariantEnUS(id = "harvest_level.6", value = "§cNeutronium")
+@VariantZhCN(id = "harvest_level.6", value = "§c中子素")
+@VariantEnUS(id = "hv_screwdriver.tooltip", value = "§8Adjusts Covers and Machines")
+@VariantZhCN(id = "hv_screwdriver.tooltip", value = "§8调整覆盖板和机器")
+@VariantEnUS(id = "hv_wrench.tooltip", value = "§8Hold left click to dismantle Machines")
+@VariantZhCN(id = "hv_wrench.tooltip", value = "§8按住左键以拆卸机器")
+@VariantEnUS(id = "iv_screwdriver.tooltip", value = "§8Adjusts Covers and Machines")
+@VariantZhCN(id = "iv_screwdriver.tooltip", value = "§8调整覆盖板和机器")
+@VariantEnUS(id = "iv_wrench.tooltip", value = "§8Hold left click to dismantle Machines")
+@VariantZhCN(id = "iv_wrench.tooltip", value = "§8按住左键以拆卸机器")
+@VariantEnUS(id = "lighter.platinum.tooltip", value = "§7A known Prank Master is engraved on it")
+@VariantZhCN(id = "lighter.platinum.tooltip", value = "§7上面刻着一位知名的恶作剧大师")
+@VariantEnUS(id = "lv_buzzsaw.tooltip", value = "§8Not suitable for harvesting Blocks")
+@VariantZhCN(id = "lv_buzzsaw.tooltip", value = "§8并不适合用来采掘方块")
+@VariantEnUS(id = "lv_screwdriver.tooltip", value = "§8Adjusts Covers and Machines")
+@VariantZhCN(id = "lv_screwdriver.tooltip", value = "§8调整覆盖板和机器")
+@VariantEnUS(id = "lv_wrench.tooltip", value = "§8Hold left click to dismantle Machines")
+@VariantZhCN(id = "lv_wrench.tooltip", value = "§8按住左键以拆卸机器")
+@VariantEnUS(id = "mallet.tooltip.0", value = "§8Sneak to Pause Machine After Current Recipe.")
+@VariantZhCN(id = "mallet.tooltip.0", value = "§8潜行以在当前配方完成后暂停机器。")
+@VariantEnUS(id = "mallet.tooltip.1", value = "§8Stops/Starts Machines")
+@VariantZhCN(id = "mallet.tooltip.1", value = "§8关/开机")
+@VariantEnUS(id = "matchbox.tooltip", value = "§7This is not a Car")
+@VariantZhCN(id = "matchbox.tooltip", value = "§7别把它当成玩具车了")
+@VariantEnUS(id = "mining_hammer.tooltip", value = "§8Mines a large area at once (unless you're crouching)")
+@VariantZhCN(id = "mining_hammer.tooltip", value = "§8一次性开采大片区域（除非你蹲下）")
+@VariantEnUS(id = "mv_chainsaw", value = "%s Chainsaw (MV)")
+@VariantZhCN(id = "mv_chainsaw", value = "%s链锯（§bMV§r）")
+@VariantEnUS(id = "plunger.tooltip", value = "§8Removes Fluids from Machines")
+@VariantZhCN(id = "plunger.tooltip", value = "§8从机器中抽除流体")
+@VariantEnUS(id = "replace_tool_head", value = "Craft with a new Tool Head to replace it")
+@VariantZhCN(id = "replace_tool_head", value = "在合成栏用新的工具头替换")
+@VariantEnUS(id = "rolling_pin", value = "%s Rolling Pin")
+@VariantZhCN(id = "rolling_pin", value = "%s擀面杖")
+@VariantEnUS(id = "screwdriver.tooltip", value = "§8Adjusts Covers and Machines")
+@VariantZhCN(id = "screwdriver.tooltip", value = "§8调整覆盖板和机器")
+@VariantEnUS(id = "scythe.tooltip", value = "§8Because a Scythe doesn't make Sense")
+@VariantZhCN(id = "scythe.tooltip", value = "§8因为镰刀（scythe）没有意义（sense）")
+@VariantEnUS(id = "spade.tooltip", value = "§8Mines a large area at once (unless you're crouching)")
+@VariantZhCN(id = "spade.tooltip", value = "§8一次性开采大片区域（除非你蹲下）")
+@VariantEnUS(id = "tooltip.attack_damage", value = "%s §cAttack Damage")
+@VariantZhCN(id = "tooltip.attack_damage", value = "§c攻击伤害§r：%s")
+@VariantEnUS(id = "tooltip.attack_speed", value = "%s §9Attack Speed")
+@VariantZhCN(id = "tooltip.attack_speed", value = "§9攻击速度§r：%s")
+@VariantEnUS(id = "tooltip.crafting_uses", value = "%s §aCrafting Uses")
+@VariantZhCN(id = "tooltip.crafting_uses", value = "§a合成耐久度§r：%s")
+@VariantEnUS(id = "tooltip.general_uses", value = "%s §bDurability")
+@VariantZhCN(id = "tooltip.general_uses", value = "§b耐久度§r：%s")
+@VariantEnUS(id = "tooltip.harvest_level", value = "§eHarvest Level %s")
+@VariantZhCN(id = "tooltip.harvest_level", value = "§e采掘等级：%s")
+@VariantEnUS(id = "tooltip.harvest_level_extra", value = "§eHarvest Level %s §f(%s§f)")
+@VariantZhCN(id = "tooltip.harvest_level_extra", value = "§e采掘等级：%s§f（%s§f）")
+@VariantEnUS(id = "tooltip.innate_enchantments", value = "§5Innate Enchantments:")
+@VariantZhCN(id = "tooltip.innate_enchantments", value = "§5自带附魔：")
+@VariantEnUS(id = "tooltip.max_uses", value = "%s §eTotal Durability")
+@VariantZhCN(id = "tooltip.max_uses", value = "§e最大耐久度§r：%s")
+@VariantEnUS(id = "tooltip.mining_speed", value = "%s §dMining Speed")
+@VariantZhCN(id = "tooltip.mining_speed", value = "§d采掘速度§r：%s")
+@VariantEnUS(id = "tooltip.repair_info", value = "§8Hold SHIFT to show Repair Info")
+@VariantZhCN(id = "tooltip.repair_info", value = "§8按住SHIFT显示修复详情")
+@VariantEnUS(id = "tooltip.repair_material", value = "§8Repair with: §f§a%s")
+@VariantZhCN(id = "tooltip.repair_material", value = "§8修复材料§r：§f§a%s")
+@VariantEnUS(id = "usable_as", value = "§8Usable as: §f%s")
+@VariantZhCN(id = "usable_as", value = "§8可用作§r：§f%s")
+@VariantEnUS(id = "wrench.tooltip", value = "§8Hold left click to dismantle Machines")
+@VariantZhCN(id = "wrench.tooltip", value = "§8按住左键以拆卸机器")
 public interface IGTTool extends HeldItemUIProvider, ItemLike {
 
     GTToolType getToolType();

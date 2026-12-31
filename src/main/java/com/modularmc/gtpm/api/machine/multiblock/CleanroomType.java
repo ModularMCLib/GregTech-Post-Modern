@@ -2,10 +2,9 @@ package com.modularmc.gtpm.api.machine.multiblock;
 
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -16,15 +15,11 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-@TransVariants(keyPrefix = "gtpm.recipe",
-               value = {
-                       @Variant(id = "cleanroom_sterile.display_name",
-                                source = "Sterile Cleanroom",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无菌超净间")),
-                       @Variant(id = "cleanroom.display_name",
-                                source = "Cleanroom",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "超净间")),
-               })
+@TransPrefix(valuePrefix = "gtpm.recipe")
+@VariantEnUS(id = "cleanroom_sterile.display_name", value = "Sterile Cleanroom")
+@VariantZhCN(id = "cleanroom_sterile.display_name", value = "无菌超净间")
+@VariantEnUS(id = "cleanroom.display_name", value = "Cleanroom")
+@VariantZhCN(id = "cleanroom.display_name", value = "超净间")
 public record CleanroomType(String name, String translationKey) {
 
     private static final Map<String, CleanroomType> CLEANROOM_TYPES = new Object2ObjectOpenHashMap<>();

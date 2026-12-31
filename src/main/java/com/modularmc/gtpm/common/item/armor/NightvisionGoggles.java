@@ -9,10 +9,9 @@ import com.modularmc.gtpm.api.item.datacomponents.GTArmor;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.utils.input.SyncedKeyMappings;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,18 +30,13 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-@TransVariants(keyPrefix = "metaarmor.message.nightvision",
-               value = {
-                       @Variant(id = "disabled",
-                                source = "§bNightVision: §cOff",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b夜视：§c关闭")),
-                       @Variant(id = "enabled",
-                                source = "§bNightVision: §aOn",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§b夜视：§a开启")),
-                       @Variant(id = "error",
-                                source = "§cNot enough power!",
-                                translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "§c能量不足！")),
-               })
+@TransPrefix(valuePrefix = "metaarmor.message.nightvision")
+@VariantEnUS(id = "disabled", value = "§bNightVision: §cOff")
+@VariantZhCN(id = "disabled", value = "§b夜视：§c关闭")
+@VariantEnUS(id = "enabled", value = "§bNightVision: §aOn")
+@VariantZhCN(id = "enabled", value = "§b夜视：§a开启")
+@VariantEnUS(id = "error", value = "§cNot enough power!")
+@VariantZhCN(id = "error", value = "§c能量不足！")
 public class NightvisionGoggles extends ArmorLogicSuite {
 
     public NightvisionGoggles(int energyPerUse, long capacity, int voltageTier, ArmorItem.Type slot) {

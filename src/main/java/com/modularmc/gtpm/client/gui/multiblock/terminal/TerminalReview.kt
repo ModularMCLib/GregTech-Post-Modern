@@ -12,10 +12,9 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.itemIcon
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.label
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 
-import com.modularmc.registrate.localization.MinecraftLocale
 import com.modularmc.registrate.localization.annotation.TransPrefix
-import com.modularmc.registrate.localization.annotation.Translation
-import com.modularmc.registrate.localization.annotation.Variant
+import com.modularmc.registrate.localization.annotation.VariantEnUS
+import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.block.Block
@@ -29,14 +28,17 @@ internal fun terminal(key: String, vararg values: Any): Component = Component.tr
 /** Use the same classification for the whole plan and a single visible layer. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
 internal class ActionCounts {
-	@field:Variant("added", "Fill %s · Replace %s · Skip %s", [Translation(MinecraftLocale.ZH_CN, "补 %s · 换 %s · 跳过 %s")])
+	@field:VariantEnUS("added", "Fill %s · Replace %s · Skip %s")
+	@field:VariantZhCN("added", "补 %s · 换 %s · 跳过 %s")
 	private var fills = 0
 	private var changes = 0
 
-	@field:Variant("no_changes", "No changes", [Translation(MinecraftLocale.ZH_CN, "无需更改")])
+	@field:VariantEnUS("no_changes", "No changes")
+	@field:VariantZhCN("no_changes", "无需更改")
 	private var skipped = 0
 
-	@field:Variant("targets", "Remove %s blocks", [Translation(MinecraftLocale.ZH_CN, "待拆 %s 个方块")])
+	@field:VariantEnUS("targets", "Remove %s blocks")
+	@field:VariantZhCN("targets", "待拆 %s 个方块")
 	private var removals = 0
 	val hasWork get() = fills + changes + removals > 0
 
@@ -64,16 +66,20 @@ internal class TerminalReview(val plan: ResolvedStructure, state: TerminalBehavi
 
 	private val groups = Object2ObjectLinkedOpenHashMap<String, Group>()
 
-	@field:Variant("materials", "Need %s · Short %s", [Translation(MinecraftLocale.ZH_CN, "需 %s · 缺 %s")])
-	@field:Variant("items", "%s × %s", [Translation(MinecraftLocale.ZH_CN, "%s × %s")])
+	@field:VariantEnUS("materials", "Need %s · Short %s")
+	@field:VariantZhCN("materials", "需 %s · 缺 %s")
+	@field:VariantEnUS("items", "%s × %s")
+	@field:VariantZhCN("items", "%s × %s")
 	private val totals = Reference2IntOpenHashMap<Block>()
 	private val counts = ActionCounts()
 
-	@field:Variant("protect", "Protected", [Translation(MinecraftLocale.ZH_CN, "已保护")])
+	@field:VariantEnUS("protect", "Protected")
+	@field:VariantZhCN("protect", "已保护")
 	private var protectedCount = 0
 	val missing = plan.materials.sumOf { it.missing }
 
-	@field:Variant("demand", "%s needed · %s available · %s missing", [Translation(MinecraftLocale.ZH_CN, "需要 %s · 可用 %s · 缺 %s")])
+	@field:VariantEnUS("demand", "%s needed · %s available · %s missing")
+	@field:VariantZhCN("demand", "需要 %s · 可用 %s · 缺 %s")
 	val required = plan.materials.sumOf { it.required }
 	val hasWork get() = counts.hasWork
 

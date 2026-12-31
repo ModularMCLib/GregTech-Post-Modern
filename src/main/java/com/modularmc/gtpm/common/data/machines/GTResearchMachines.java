@@ -28,9 +28,9 @@ import com.modularmc.gtpm.common.machine.multiblock.part.hpca.*;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.TransVariants;
-import com.modularmc.registrate.localization.annotation.Translation;
-import com.modularmc.registrate.localization.annotation.Variant;
+import com.modularmc.registrate.localization.annotation.TransPrefix;
+import com.modularmc.registrate.localization.annotation.VariantEnUS;
+import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 
@@ -83,27 +83,17 @@ public class GTResearchMachines {
                     }))
             .register();
 
-    @TransVariants(keyPrefix = "gtpm.machine.data_bank.tooltip",
-                   value = {
-                           @Variant(id = "0",
-                                    source = "Your Personal NAS",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "你的个人网络存储器")),
-                           @Variant(id = "1",
-                                    source = "Bulk Data Storage. Transfer with Optical Cables.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "大容量数据存储，使用光缆传输。")),
-                           @Variant(id = "2",
-                                    source = "Data Banks can be chained together.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "数据库间可以相互连接。")),
-                           @Variant(id = "3",
-                                    source = "Uses §f%s EU/t§7 per Data/Optical Hatch normally.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "每个数据/光学仓耗能 %s EU/t。")),
-                           @Variant(id = "4",
-                                    source = "Uses §f%s EU/t§7 per Data/Optical Hatch when chained.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "装有靶仓时，每仓耗能 %s EU/t。")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.machine.data_bank.tooltip")
+    @VariantEnUS(id = "0", value = "Your Personal NAS")
+    @VariantZhCN(id = "0", value = "你的个人网络存储器")
+    @VariantEnUS(id = "1", value = "Bulk Data Storage. Transfer with Optical Cables.")
+    @VariantZhCN(id = "1", value = "大容量数据存储，使用光缆传输。")
+    @VariantEnUS(id = "2", value = "Data Banks can be chained together.")
+    @VariantZhCN(id = "2", value = "数据库间可以相互连接。")
+    @VariantEnUS(id = "3", value = "Uses §f%s EU/t§7 per Data/Optical Hatch normally.")
+    @VariantZhCN(id = "3", value = "每个数据/光学仓耗能 %s EU/t。")
+    @VariantEnUS(id = "4", value = "Uses §f%s EU/t§7 per Data/Optical Hatch when chained.")
+    @VariantZhCN(id = "4", value = "装有靶仓时，每仓耗能 %s EU/t。")
     public static final MachineDefinition DATA_BANK = REGISTRATE.multiblock("data_bank", DataBankMachine::new)
             .localization(text -> text
                     .source("Data Bank")
@@ -125,24 +115,16 @@ public class GTResearchMachines {
                     GTPM.id("block/multiblock/data_bank"))
             .register();
 
-    @TransVariants(keyPrefix = "gtpm.machine.network_switch.tooltip",
-                   value = {
-                           @Variant(id = "0",
-                                    source = "Ethernet Hub",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "以太网集线器")),
-                           @Variant(id = "1",
-                                    source = "Used to route and distribute §fComputation§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "用于路由与分发§f算力§7。")),
-                           @Variant(id = "2",
-                                    source = "Can combine any number of Computation §fReceivers§7 into any number of Computation §fTransmitters§7.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "可以将任意数量的算力§f输入§7整合为任意数量的算力§f输出§7。")),
-                           @Variant(id = "3",
-                                    source = "Uses §f%s EU/t§7 per Computation Data Hatch.",
-                                    translations = @Translation(locale = MinecraftLocale.ZH_CN,
-                                                                text = "每个算力数据仓使用§f%s EU/t§7。")),
-                   })
+    @TransPrefix(valuePrefix = "gtpm.machine.network_switch.tooltip")
+    @VariantEnUS(id = "0", value = "Ethernet Hub")
+    @VariantZhCN(id = "0", value = "以太网集线器")
+    @VariantEnUS(id = "1", value = "Used to route and distribute §fComputation§7.")
+    @VariantZhCN(id = "1", value = "用于路由与分发§f算力§7。")
+    @VariantEnUS(id = "2",
+                 value = "Can combine any number of Computation §fReceivers§7 into any number of Computation §fTransmitters§7.")
+    @VariantZhCN(id = "2", value = "可以将任意数量的算力§f输入§7整合为任意数量的算力§f输出§7。")
+    @VariantEnUS(id = "3", value = "Uses §f%s EU/t§7 per Computation Data Hatch.")
+    @VariantZhCN(id = "3", value = "每个算力数据仓使用§f%s EU/t§7。")
     public static final MachineDefinition NETWORK_SWITCH = REGISTRATE
             .multiblock("network_switch", NetworkSwitchMachine::new)
             .localization(text -> text

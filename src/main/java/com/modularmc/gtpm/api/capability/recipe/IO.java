@@ -4,9 +4,9 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.SelectableEnum;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
-import com.modularmc.registrate.localization.MinecraftLocale;
-import com.modularmc.registrate.localization.annotation.Trans;
-import com.modularmc.registrate.localization.annotation.Translation;
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import lombok.Getter;
 
@@ -15,21 +15,21 @@ import lombok.Getter;
  */
 public enum IO implements SelectableEnum {
 
-    @Trans(key = "gtpm.io.import",
-           source = "Import",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输入"))
+    @TransKey("gtpm.io.import")
+    @EnUS("Import")
+    @ZhCN("输入")
     IN("gtpm.io.import", "import"),
-    @Trans(key = "gtpm.io.export",
-           source = "Export",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "输出"))
+    @TransKey("gtpm.io.export")
+    @EnUS("Export")
+    @ZhCN("输出")
     OUT("gtpm.io.export", "export"),
-    @Trans(key = "gtpm.io.both",
-           source = "Both",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "同时"))
+    @TransKey("gtpm.io.both")
+    @EnUS("Both")
+    @ZhCN("同时")
     BOTH("gtpm.io.both", "both"),
-    @Trans(key = "gtpm.io.none",
-           source = "None",
-           translations = @Translation(locale = MinecraftLocale.ZH_CN, text = "无"))
+    @TransKey("gtpm.io.none")
+    @EnUS("None")
+    @ZhCN("无")
     NONE("gtpm.io.none", "none");
 
     @Getter
