@@ -57,10 +57,12 @@ class PatternPreparation private constructor(
 	val input: PreparedPatternInput,
 ) {
 	private var confirmed: Array<PreparedGroupContribution>? = null
-	private val dependencyCells = Long2ObjectOpenHashMap<IntArrayList>().also { index ->
+	private val dependencyCells by lazy(LazyThreadSafetyMode.NONE) {
+		val index = Long2ObjectOpenHashMap<IntArrayList>()
 		for (cell in captures.indices) {
 			for (position in captures[cell].dependencies) index.computeIfAbsent(position) { IntArrayList() }.add(cell)
 		}
+		index
 	}
 
 	/** Restores an evaluated selection once. Matching and position observers are never executed here. */
@@ -84,7 +86,7 @@ class PatternPreparation private constructor(
 		for ([cell, leaf, renderMask, slot] in result.effects) {
 			val [position, block, entity] = captures[cell]
 			if (lastEffectCell != cell) {
-				state.updateCached(position, layout.cells[cell].predicate, block!!, entity)
+				state.updateCached(position, layout.predicate(cell), block!!, entity)
 				lastEffectCell = cell
 			}
 			if (leaf >= 0) compiler.applyLeaf(leaf, state)
@@ -99,25 +101,32 @@ class PatternPreparation private constructor(
 		facts.ensureScopes(ObjectArrayList.wrap(result.scopes))
 		for ([scope, fact, count] in result.scopedCounts) facts.addScopedCount(scope, fact, count)
 		for ((val key, val reference) in result.properties) facts.set(key, compiler.value(reference))
-		val cache = PatternMatchCache(pattern, layout, center, front, up, flipped, repetitions.copyOf(), selections)
+		state.cache.ensureCapacity(captures.size)
+		val cache = if (result.matched) PatternMatchCache(pattern, layout, center, front, up, flipped, repetitions.copyOf(), selections) else null
 		var matchedPositions = 0
-		for ([index, observation, io] in result.accepted) {
-			val [position, block, entity, part] = captures[index]
-			val cell = layout.cells[index]
-			state.updateCached(position, cell.predicate, block!!, entity)
-			state.io = decodeIO(io)
-			state.addPosCache(position)
-			if (part != null && !cell.predicate.isAny()) facts.getOrCreate("parts") { ObjectOpenHashSet<IMultiPart>() }.add(part)
-			pattern.saveMatch(facts, state, cell.predicate, position, save)
-			if (block.block is ActiveBlock) facts.getOrCreate("vaBlocks") { LongOpenHashSet() }.add(position.asLong())
-			facts.getOrCreate("ioMap") { Long2ObjectOpenHashMap<IO?>() }[position.asLong()] = state.io
-			cache.add(state, cell, compiler.restore(observation))
-			if (!cell.predicate.isAny()) matchedPositions++
+		if (result.accepted.isNotEmpty()) {
+			val ioMap = facts.getOrCreate("ioMap") { Long2ObjectOpenHashMap<IO?>(result.accepted.size) }
+			for ([index, observation, io] in result.accepted) {
+				val [position, block, entity, part] = captures[index]
+				val predicate = layout.predicate(index)
+				state.updateCached(position, predicate, block!!, entity)
+				state.io = decodeIO(io)
+				if (!predicate.isAny()) {
+					matchedPositions++
+					if (part != null) facts.getOrCreate("parts") { ObjectOpenHashSet<IMultiPart>() }.add(part)
+				}
+				pattern.saveMatch(facts, state, predicate, position, save)
+				if (block.block is ActiveBlock) facts.getOrCreate("vaBlocks") { LongOpenHashSet() }.add(position.asLong())
+				ioMap[position.asLong()] = state.io
+				cache?.add(state, layout.cells[index], compiler.restore(observation))
+			}
 		}
-		// A failed position is part of the observed frontier, even when it contributed no successful cell.
-		for (capture in captures) for (dependency in capture.dependencies) state.addPosCache(BlockPos.of(dependency))
+		// Each capture includes its own position, even when the predicate failed.
+		for ((val dependencies) in captures) {
+			for (dependency in dependencies) state.cache.add(dependency)
+		}
 		captures.getOrNull(result.lastCell)?.let { [position, block, entity] ->
-			val predicate = layout.cells[result.lastCell].predicate
+			val predicate = layout.predicate(result.lastCell)
 			if (block == null) state.update(position, predicate) else state.updateCached(position, predicate, block, entity)
 			state.io = decodeIO(result.lastIO)
 		}
@@ -137,7 +146,7 @@ class PatternPreparation private constructor(
 			)
 			val described = when (problem.kind) {
 				PreparedProblemKind.PREDICATE, PreparedProblemKind.MIXED -> {
-					val predicate = layout.cells[cell].predicate
+					val predicate = layout.predicate(cell)
 					state.updateCached(capture!!.position, predicate, capture.block!!, capture.entity)
 					predicate.diagnose(state, diagnostic)
 				}
@@ -157,9 +166,9 @@ class PatternPreparation private constructor(
 		val match = PatternMatchResult(result.matched, facts, ObjectLists.unmodifiable(diagnostics), matchedPositions)
 		facts.set("pattern.diagnostics", match.diagnostics)
 		state.matchResult = match
-		if (result.matched) {
+		if (cache != null) {
 			confirmed = result.contributions
-			cache.preparation = this
+			if (confirmed != null) cache.preparation = this
 			state.matchCache = cache
 		}
 		state.setError(if (result.matched) null else PatternStringError("gtpm.multiblock.pattern.error.constraint"))
@@ -188,7 +197,9 @@ class PatternPreparation private constructor(
 			collection: PatternWorldCollection? = null,
 		): PatternPreparation? {
 			if (layout.rejections.isNotEmpty()) return null
-			for (index in layout.cells.indices) if (!PreparedRuleCompiler.trusted(layout.predicate(index))) return null
+			layout.packedCells.forEachPredicate { predicate ->
+				if (!PreparedRuleCompiler.trusted(predicate)) return null
+			}
 			val flags = if (GTPMConfigHolder.INSTANCE.machines.enableResearch) 2 else 0
 			val reusable = previous?.takeIf {
 				changed.isNotEmpty() && it.confirmed != null && it.pattern === pattern && it.layout === layout && it.target.world === target.world &&
@@ -216,15 +227,18 @@ class PatternPreparation private constructor(
 			val height = pattern.getActualRelativeOffset(0, 1, 0, front, up, flipped)
 			val depth = pattern.getActualRelativeOffset(0, 0, 1, front, up, flipped)
 			fun position(x: Int, y: Int, z: Int): BlockPos = BlockPos(center.x + x * width.x + y * height.x + z * depth.x, center.y + x * width.y + y * height.y + z * depth.y, center.z + x * width.z + y * height.z + z * depth.z)
-			val positions = Array(layout.cells.size) { position(layout.width(it), layout.height(it), layout.depth(it)) }
+			fun cellPosition(index: Int) = position(layout.width(index), layout.height(index), layout.depth(index))
+			// A fixed layout has no other candidates to share sorted reads or dependency groups with.
+			val direct = collection == null && previous == null && bounds === layout
+			val positions = if (direct) null else Array(layout.cells.size, ::cellPosition)
 			val blocks = if (reusable != null && !hasAffectedCells) reusable.capturedBlocks else CapturedPatternBlocks(reusable?.capturedBlocks)
 			fun record(pos: BlockPos) {
 				target.recordRead(pos)
 				target.addPosCache(pos)
 			}
 			fun capture(pos: BlockPos, refresh: Boolean = false) {
-				record(pos)
 				if (!refresh && blocks[pos.asLong()] != null) return
+				record(pos)
 				if (collection != null) {
 					blocks[pos.asLong()] = collection.read(target, pos)
 					return
@@ -236,11 +250,14 @@ class PatternPreparation private constructor(
 			// Section locality affects capture only; the instruction array retains declared layout order.
 			// Every reused frontier is subscribed by the new attempt before it consumes the old input.
 			reusable?.capturedBlocks?.registerReads(target)
-			val refreshed = LongOpenHashSet(positions.size)
-			for (index in positions.indices) if (affected[index]) refreshed.add(positions[index].asLong())
-			val orderedPositions = refreshed.toLongArray()
-			LongArrays.quickSort(orderedPositions, READ_ORDER)
-			for (packed in orderedPositions) capture(BlockPos.of(packed), true)
+			val refreshed = LongOpenHashSet()
+			if (positions != null) {
+				refreshed.ensureCapacity(positions.size)
+				for (index in positions.indices) if (affected[index]) refreshed.add(positions[index].asLong())
+				val orderedPositions = refreshed.toLongArray()
+				LongArrays.quickSort(orderedPositions, READ_ORDER)
+				for (packed in orderedPositions) capture(BlockPos.of(packed), true)
+			}
 			record(target.controllerPos)
 			val scratch = MultiblockState(target.world, target.controllerPos, target.structureName)
 			scratch.lastController = target.lastController
@@ -250,35 +267,34 @@ class PatternPreparation private constructor(
 			scratch.facts.set("pattern.width", bounds.size(PatternAxis.WIDTH))
 			scratch.facts.set("pattern.height", bounds.size(PatternAxis.HEIGHT))
 			scratch.facts.set("pattern.depth", bounds.size(PatternAxis.DEPTH))
-			val dependencies = Array(positions.size) { index -> if (reusable != null && !affected[index]) LongOpenHashSet(reusable.captures[index].dependencies) else LongOpenHashSet() }
-			for (index in positions.indices) {
-				if (!affected[index]) continue
-				val pos = positions[index]
+			val dependencies = LongOpenHashSet(2)
+			val dependencyPositions = LongOpenHashSet()
+			val captures = Array(layout.cells.size) { index ->
+				if (reusable != null && !affected[index]) return@Array reusable.captures[index]
+				val pos = positions?.get(index) ?: cellPosition(index).also { capture(it) }
 				val [block, entity] = blocks[pos.asLong()]!!
-				dependencies[index].add(pos.asLong())
+				dependencies.clear()
+				dependencies.add(pos.asLong())
 				if (block != null) {
 					scratch.updateCached(pos, layout.predicate(index), block, entity)
-					PreparedRuleCompiler.dependencies(layout.predicate(index), scratch, dependencies[index])
+					PreparedRuleCompiler.dependencies(layout.predicate(index), scratch, dependencies)
 				}
-			}
-			val dependencyPositions = LongOpenHashSet()
-			for (index in dependencies.indices) {
-				if (affected[index]) {
-					val entries = dependencies[index].iterator()
-					while (entries.hasNext()) dependencyPositions.add(entries.nextLong())
+				val reads = dependencies.toLongArray()
+				for (dependency in reads) {
+					if (dependency == pos.asLong()) continue
+					if (direct) {
+						capture(BlockPos.of(dependency))
+					} else if (!refreshed.contains(dependency)) {
+						dependencyPositions.add(dependency)
+					}
 				}
+				CapturedPatternCell(pos, block, entity, entity as? IMultiPart, reads)
 			}
 			val orderedDependencies = dependencyPositions.toLongArray()
 			LongArrays.quickSort(orderedDependencies, READ_ORDER)
-			for (packed in orderedDependencies) capture(BlockPos.of(packed), reusable != null && changed.contains(packed) && !refreshed.contains(packed))
+			for (packed in orderedDependencies) capture(BlockPos.of(packed), reusable != null && changed.contains(packed))
 			val compiler = if (reusable != null && !hasAffectedCells) reusable.compiler else reusable?.compiler?.extend(blocks) ?: PreparedRuleCompiler(blocks)
-			val captures = Array(positions.size) { index ->
-				if (reusable != null && !affected[index]) return@Array reusable.captures[index]
-				val pos = positions[index]
-				val [block, entity] = blocks[pos.asLong()]!!
-				CapturedPatternCell(pos, block, entity, entity as? IMultiPart, dependencies[index].toLongArray())
-			}
-			val cells = Array(positions.size) { index ->
+			val cells = Array(captures.size) { index ->
 				if (reusable != null && !affected[index]) return@Array reusable.input.cells[index]
 				(val path, val repeatPath, val depth1 = depth, val height1 = height, val width1 = width, val predicate, val token, val scopes) = layout.cells[index]
 				val [pos, block, entity, part] = captures[index]
@@ -304,7 +320,7 @@ class PatternPreparation private constructor(
 				val [path, descriptor, z, y, x] = layout.repeats[index]
 				PreparedScope("repeat:${descriptor.id}@$path", -1, z, y, x, position(x, y, z).asLong(), path)
 			}
-			val groups = PreparedDependencyGroups.build(cells, Array(captures.size) { captures[it].dependencies }, requirements, affected, reusable?.confirmed)
+			val groups = if (direct) null else PreparedDependencyGroups.build(cells, Array(captures.size) { captures[it].dependencies }, requirements, affected, reusable?.confirmed)
 			val orientationValid = definition.orientation.accepts(front, flipped)
 			val input = PreparedPatternInput(cells, compiler.counterDefinitions(), requirements, scopes, orientationValid, center.asLong(), groups)
 			return PatternPreparation(pattern, layout, target, center.immutable(), front, up, flipped, save, repetitions.copyOf(), selections, captures, blocks, compiler, flags, input)

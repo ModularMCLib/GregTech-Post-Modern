@@ -80,7 +80,7 @@ internal class PatternWork<T>(action: suspend PatternWork<T>.() -> T) {
 	fun result(): T = completed!!.getOrThrow()
 
 	fun finish(): T {
-		while (!advance()) {}
+		check(advance()) { "An inline pattern check cannot wait for a worker" }
 		return result()
 	}
 }

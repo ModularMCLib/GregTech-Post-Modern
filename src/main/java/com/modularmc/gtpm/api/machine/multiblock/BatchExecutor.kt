@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.machine.multiblock
 
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.machine.MetaMachine
+import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData
 import com.modularmc.gtpm.api.multiblock.autobuild.BuildProblem
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource
@@ -47,7 +48,7 @@ import it.unimi.dsi.fastutil.objects.*
 /** Executes an already resolved batch without selecting new candidates. */
 internal object BatchExecutor {
 	private const val BOUND_RANGE_SQUARED = 8.0 * 8.0
-	private const val PLACEMENT_RANGE_SQUARED = 64.0 * 64.0
+	const val PLACEMENT_RANGE_SQUARED = 64.0 * 64.0
 
 	@field:EnUS("The automatic-build preview changed before execution.")
 	@field:ZhCN("自动搭建预览在执行前已发生变化。")
@@ -111,7 +112,7 @@ internal object BatchExecutor {
 		return null
 	}
 
-	private fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer, rangeSquared: Double): BuildProblem? {
+	fun validateTarget(controller: MultiblockControllerMachine, player: ServerPlayer, rangeSquared: Double): BuildProblem? {
 		val pos = controller.blockPos
 		if (controller.level !== player.level()) return problem(pos, INVALID_TARGET_LEVEL)
 		validatePosition(player, pos, rangeSquared)?.let { return it }
@@ -170,7 +171,8 @@ internal object BatchExecutor {
 				return failed(structure, work.problems)
 			}
 
-			val removed = clearBlocks(controller, player, level, structure, work)
+			clearBlocks(controller, player, level, structure, work)
+			val removed = work.removed
 			if (work.problems.isNotEmpty() || !applyStateCorrections(player, level, work)) {
 				refundCommitted(controller.blockPos, work, 0)
 				return StructureResult(structure.structureName, structure.mode, false, 0, removed, work.problems)
@@ -213,7 +215,9 @@ internal object BatchExecutor {
 				)
 			}
 			controller.invalidateStructure(structure.structureName)
-			throw exception
+			// Report any blocks already changed before a placement hook failed.
+			work.problems.add(problem(controller.blockPos, "gtpm.multiblock.autobuild.execution_failed"))
+			return StructureResult(structure.structureName, structure.mode, false, work.consumedPlacements, work.removed, work.problems)
 		}
 	}
 
@@ -428,9 +432,8 @@ internal object BatchExecutor {
 	@field:ZhCN("无法拆除位置 %s 的方块。")
 	private const val DEMOLITION_FAILED = "gtpm.multiblock.autobuild.demolition_failed"
 
-	private fun clearBlocks(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, structure: StructurePlan, work: StructureWork): Int {
-		if (work.clears.isEmpty) return 0
-		var removed = 0
+	private fun clearBlocks(controller: MultiblockControllerMachine, player: ServerPlayer, level: ServerLevel, structure: StructurePlan, work: StructureWork) {
+		if (work.clears.isEmpty) return
 		val match = if (structure.mode == StructureOperation.DEMOLISH) {
 			StructureCellMatcher(
 				controller,
@@ -448,11 +451,11 @@ internal object BatchExecutor {
 				// Break callbacks and earlier removals can change a later position after preflight.
 				if (state != cell.observedState || (matcher != null && !matcher.matches(pos, cell.predicate))) {
 					work.problems.add(problem(pos, STALE_PLAN))
-					return removed
+					return
 				}
 				validateClear(controller, player, level, pos, state)?.let {
 					work.problems.add(it)
-					return removed
+					return
 				}
 				val drops = Block.getDrops(
 					state,
@@ -470,13 +473,12 @@ internal object BatchExecutor {
 							position(pos),
 						),
 					)
-					return removed
+					return
 				}
+				work.removed++
 				for (drop in drops) insertOrDrop(work, drop, null)
-				removed++
 			}
 		}
-		return removed
 	}
 
 	@field:EnUS("Could not apply the required block direction at %s.")
@@ -772,7 +774,9 @@ internal object BatchExecutor {
 			// A shell can be complete while its controller still reports the missing hatches.
 			if (!noHatchMode || matched || state.matchResult !== check.state.matchResult) return false
 			val failures = state.matchResult?.diagnostics ?: return false
-			return failures.isNotEmpty() && failures.all { it.isOmittedHatch(plan) }
+			if (failures.isEmpty() || !failures.all { it.isOmittedHatch(plan) }) return false
+			MultiblockWorldSavedData.getOrCreate(state.world as ServerLevel).onShellBuilt(state, controller)
+			return true
 		}
 	}
 
@@ -818,6 +822,7 @@ internal object BatchExecutor {
 		val stateCorrections = ObjectArrayList<PlannedCell>()
 		val placements = ObjectArrayList<Placement>()
 		val problems = ObjectArrayList<BuildProblem>()
+		var removed = 0
 		var consumedPlacements = 0
 		var refundStarted = false
 		var activePlacement: Placement? = null
