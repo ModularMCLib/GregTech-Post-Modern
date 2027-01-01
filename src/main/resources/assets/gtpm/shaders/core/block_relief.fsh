@@ -25,8 +25,8 @@ void main() {
         fragColor = linear_fog(color, distanceToCamera, FogStart, FogEnd, FogColor);
         return;
     }
-    color.rgb = blockRelief(color.rgb, worldPosition, texCoord, lighting, CutoffAndBias.y,
-                            int(round(normalMask * 127.0)), vec2(textureSize(Sampler0, 0)));
+    color = blockRelief(color, vertexColor.a * ColorModulator.a, worldPosition, texCoord, lighting,
+                        CutoffAndBias.y, int(round(normalMask * 127.0)), vec2(textureSize(Sampler0, 0)));
     if (color.a < CutoffAndBias.x) discard;
     fragColor = linear_fog(color, distanceToCamera, FogStart, FogEnd, FogColor);
 }

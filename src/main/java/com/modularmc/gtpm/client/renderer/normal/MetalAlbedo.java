@@ -14,11 +14,11 @@ import java.util.Arrays;
 @NullMarked
 public final class MetalAlbedo {
 
-    /** 增益以 128 为中性值。像素副本可直接交给法线生成器覆盖，不改动原精灵。 */
-    public record Correction(int[] pixels, byte[] gain) {
+    /** 增益以 128 为中性值，染色权重记录有符号差值。像素副本可直接交给法线生成器覆盖。 */
+    public record Correction(int[] pixels, byte[] gain, byte[] tintShift) {
 
         private Correction(int[] source) {
-            this(source.clone(), new byte[source.length]);
+            this(source.clone(), new byte[source.length], new byte[source.length]);
             Arrays.fill(gain, (byte) 128);
         }
     }
@@ -59,11 +59,12 @@ public final class MetalAlbedo {
         int w = frame.width() / grid, h = frame.height() / grid;
         if (w < 5 || h < 5) return null;
 
+        boolean storage = specular == null && BlockSurface.isStorageLayer(id);
         var tile = new MetalAlbedo(w, h, stride, source);
         for (int y = 0; y < source.length / stride; y += h) {
             for (int x = 0; x < stride; x += w) {
                 tile.start = y * stride + x;
-                tile.process(specular);
+                tile.process(specular, storage);
             }
         }
         return tile.output;
@@ -73,18 +74,33 @@ public final class MetalAlbedo {
         return start + i / width * stride + i % width;
     }
 
-    private void process(int @Nullable [] specular) {
+    private void process(int @Nullable [] specular, boolean storage) {
+        boolean gray = storage;
+        int covered = 0;
         for (int i = 0; i < tone.length; i++) {
             int pos = offset(i);
             int pixel = source[pos];
-            boolean opaque = (pixel >>> 24) == 255;
-            boolean metal = specular == null || (specular[pos] >>> 8 & 255) >= 230;
-            tone[i] = opaque && metal ? luminance(pixel) : -1;
+            int alpha = pixel >>> 24;
+            boolean metal = specular == null || (specular[pos] >>> 8 & 255) >= 230 && specular[pos] >>> 24 == 255;
+            tone[i] = metal && (alpha == 255 || storage && alpha > 0) ? luminance(pixel) : -1;
+            if (tone[i] < 0) continue;
+            covered++;
+            if (gray && ((pixel & 255) != (pixel >>> 8 & 255) || (pixel & 255) != (pixel >>> 16 & 255))) gray = false;
         }
+        if (covered < 6 || storage && (!gray || covered < tone.length * 0.9)) return;
 
         // 同一行或列上同向的阶跃属于板缝或折边；不允许斜向匹配跨过它们。
         for (int y = 1; y < height - 2; y++) horizontal[y] = step(y * width, width, 1, width);
         for (int x = 1; x < width - 2; x++) vertical[x] = step(x, height, width, 1);
+        if (gray) {
+            int seams = 0;
+            for (boolean edge : horizontal) if (edge) seams++;
+            if (seams >= 3) {
+                // 横向叠板保留各自的亮暗梯级，只去除同一行内跨板移动的亮带。
+                tintPanel(true);
+                return;
+            }
+        }
         Arrays.fill(diagonal, (byte) 0);
         int rising = 0, falling = 0;
         for (int y = 1; y < height - 2; y++) {
@@ -108,6 +124,10 @@ public final class MetalAlbedo {
             }
         }
         if (Math.max(rising, falling) < 4 || Math.max(rising, falling) * 4 < Math.min(rising, falling) * 5) return;
+        if (gray) {
+            tintPanel(false);
+            return;
+        }
         select(rising > falling ? 1 : -1);
         for (int i = 0; i < tone.length; i++) {
             if (diagonal[i] == 2) flatten(i);
@@ -166,17 +186,40 @@ public final class MetalAlbedo {
         int size = 1;
         region[0] = seed;
         diagonal[seed] = 0;
-        long sum = 0;
         for (int j = 0; j < size; j++) {
             int i = region[j], x = i % width, y = i / width;
-            sum += tone[i];
             if (!vertical[x - 1]) size = visit(i, i - 1, size);
             if (!vertical[x]) size = visit(i, i + 1, size);
             if (!horizontal[y - 1]) size = visit(i, i - width, size);
             if (!horizontal[y]) size = visit(i, i + width, size);
         }
-        if (size < 6) return;
+        if (size >= 6) correct(size);
+    }
+
+    private void tintPanel(boolean striped) {
+        int size = 0;
+        for (int y = 1; y < height - 1; y++) {
+            for (int x = 1; x < width - 1; x++) {
+                int i = y * width + x;
+                if (tone[i] >= 24) region[size++] = i;
+            }
+            if (striped) {
+                if (size >= 4) correct(size);
+                size = 0;
+            }
+        }
+        if (size >= 6) correct(size);
+    }
+
+    private void correct(int size) {
+        long sum = 0, weights = 0;
+        for (int j = 0; j < size; j++) {
+            int i = region[j];
+            sum += tone[i];
+            weights += source[offset(i)] >>> 24;
+        }
         float mean = (float) sum / size;
+        float weight = (float) weights / size;
         if (output == null) output = new Correction(source);
         for (int j = 0; j < size; j++) {
             int i = region[j], pos = offset(i);
@@ -186,8 +229,11 @@ public final class MetalAlbedo {
             int r = Math.min(255, ((color & 255) * gain + 64) >> 7);
             int g = Math.min(255, ((color >>> 8 & 255) * gain + 64) >> 7);
             int b = Math.min(255, ((color >>> 16 & 255) * gain + 64) >> 7);
+            int alpha = color >>> 24;
+            int shift = alpha == 255 ? 0 : Math.clamp(Math.round((weight - alpha) * 0.875f), -127, 127);
             output.gain[pos] = (byte) gain;
-            output.pixels[pos] = color & 0xff000000 | b << 16 | g << 8 | r;
+            output.tintShift[pos] = (byte) shift;
+            output.pixels[pos] = (alpha + shift) << 24 | b << 16 | g << 8 | r;
         }
     }
 

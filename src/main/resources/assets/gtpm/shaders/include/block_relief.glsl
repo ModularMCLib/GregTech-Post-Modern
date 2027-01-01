@@ -21,7 +21,7 @@ vec3 reflectedLight(float elevation, float rough, float sky, float day, float wa
     return mix(indoors, outdoors, sky);
 }
 
-vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surface, vec2 size) {
+vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, float bias, int surface, vec2 size) {
     // 第一平面存放法线和 AO，第二平面的内部布局与 NormalSprite.packSurface 一致。
     vec2 pixel = uv * size;
     vec2 ratio = size / vec2(textureSize(NormalAtlas, 0));
@@ -34,7 +34,7 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     vec3 face = cross(dx, dy);
     float amount = SunAndStrength.w;
     if (amount <= 0.0 || abs(det) < 1e-16 || dot(face, face) < 1e-18 || all(equal(normalData, vec4(0.0)))) {
-        return color;
+        return original;
     }
 
     // LabPBR 的 G 从 230 开始代表导体，不能把金属编号作为介质 F0。
@@ -51,9 +51,13 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     }
 
     // 同一增益同时用于底色和导体 F0。共享灰度图仅在金属面选用去光照后的法线。
-    vec3 original = color;
+    vec3 color = original.rgb;
+    float opacity = original.a;
     if (metal > 0.0 && (paired || hasSpecular)) {
-        if (paired) normalData.rgb = specData.rgb;
+        if (paired) {
+            opacity = clamp(opacity + (normalData.a - 128.0 / 255.0) * tintAlpha, 0.0, tintAlpha);
+            normalData.rgb = specData.rgb;
+        }
         color *= (paired ? specData.a : specData.b) * (255.0 / 128.0);
     }
     float ao = normalData.b;
@@ -113,9 +117,9 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     vec3 result = (diffuse + specular * specOcc * light.y) * ao;
 
     // 用几何面约束背光侧，即使法线向光源倾斜，环境反射也不能把它抬亮。
-    result = mix(min(original, result), result, lit);
+    result = mix(min(original.rgb, result), result, lit);
     float peak = max(result.r, max(result.g, result.b));
     float excess = max(0.0, peak - 0.90);
     result *= 1.0 - excess * excess / ((0.10 + excess) * max(peak, 0.01));
-    return mix(original, result, min(amount, 1.0));
+    return mix(original, vec4(result, opacity), min(amount, 1.0));
 }

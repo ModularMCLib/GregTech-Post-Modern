@@ -16,8 +16,12 @@ import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.utils.TagUtil;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,14 +29,19 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.CompositeModel;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty.*;
 
@@ -44,6 +53,7 @@ public final class BlockSurface {
     private static final int INSULATION = POLYMER.pack4Bit();
     private static volatile Surfaces surfaces = new Surfaces(new Reference2IntOpenHashMap<>(),
             new Reference2IntOpenHashMap<>());
+    private static volatile Set<ResourceLocation> storageLayers = Set.of();
 
     private record Surfaces(Reference2IntMap<Block> bound, Reference2IntMap<Block> fallback) {}
 
@@ -52,6 +62,30 @@ public final class BlockSurface {
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.BakingCompleted event) {
         surfaces = resolve();
+        // 从实际模型取染色层，图标集继承与资源包替换均已在此时解析完毕。
+        var layers = new ObjectOpenHashSet<ResourceLocation>();
+        var seen = new ReferenceOpenHashSet<BakedModel>();
+        var shaper = event.getModelManager().getBlockModelShaper();
+        var random = RandomSource.create(0);
+        for (var block : surfaces.bound.keySet()) {
+            if (!(block instanceof MaterialBlock storage) || storage.tagPrefix != TagPrefix.block ||
+                    !storage.material.getSurface().metallic())
+                continue;
+            var state = block.defaultBlockState();
+            var model = shaper.getBlockModel(state);
+            if (!(model instanceof CompositeModel.Baked) || !seen.add(model)) continue;
+            for (var face : Direction.values()) {
+                for (var quad : model.getQuads(state, face, random, ModelData.EMPTY, null)) {
+                    if (quad.isTinted()) layers.add(quad.getSprite().contents().name());
+                }
+            }
+        }
+        storageLayers = layers;
+    }
+
+    /** 只有储存块的灰度染色层才允许把透明度当作两种金属色的混合权重。 */
+    public static boolean isStorageLayer(ResourceLocation sprite) {
+        return storageLayers.contains(sprite);
     }
 
     @SubscribeEvent
