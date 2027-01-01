@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class NormalAtlas {
 
-    private static final int MAX_PENDING = 64;
+    private static final int MAX_PENDING = 192;
     private static final int MAX_PENDING_PIXELS = 1024 * 1024;
     private static @Nullable NormalAtlas current;
     private static volatile boolean routing;
