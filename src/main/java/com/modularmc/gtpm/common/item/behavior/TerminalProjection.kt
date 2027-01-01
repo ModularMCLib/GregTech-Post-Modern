@@ -39,8 +39,11 @@ internal object TerminalProjection {
 		val patternGeneration = generation()
 		var lastUpdate = level.gameTime - 1
 
+		fun held(player: ServerPlayer) = player.mainHandItem === stack || player.offhandItem === stack
+
 		fun valid(player: ServerPlayer) = level === player.level() && !player.hasDisconnected() && player.isAlive && !player.isSpectator &&
-			(player.mainHandItem === stack || player.offhandItem === stack) && patternGeneration == generation() && level.gameTime - lastUpdate < 40
+			patternGeneration == generation() && level.gameTime - lastUpdate < 40 && !stack.isEmpty &&
+			(held(player) || player.inventory.items.any { it === stack })
 	}
 
 	fun prepare(player: ServerPlayer, stack: ItemStack, preview: ResolvedStructure, fixed: BlockPos? = null, selected: Set<String>? = null) {
@@ -78,7 +81,8 @@ internal object TerminalProjection {
 		val level = projection.level
 		if (projection.lastUpdate == level.gameTime) return
 		projection.lastUpdate = level.gameTime
-		if (anchor.distToCenterSqr(player.position()) > BatchExecutor.PLACEMENT_RANGE_SQUARED || !level.isInWorldBounds(anchor)) {
+		// Keep the menu's authorization alive while the terminal is stowed, without showing a frame to others.
+		if (!projection.held(player) || anchor.distToCenterSqr(player.position()) > BatchExecutor.PLACEMENT_RANGE_SQUARED || !level.isInWorldBounds(anchor)) {
 			projection.audience.hide()
 			return
 		}

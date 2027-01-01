@@ -12,7 +12,7 @@ import net.minecraft.world.InteractionHand
 @RPCPacket("clear_terminal_binding")
 fun clearTerminalBinding(sender: RPCSender, hand: InteractionHand) {
 	val player = sender.asPlayer() ?: return
-	if (player.isSpectator || player.containerMenu !== player.inventoryMenu) return
+	if (!player.isAlive || player.isSpectator || player.containerMenu !== player.inventoryMenu) return
 	val terminal = ItemSyncHolder.create(player.getItemInHand(hand), player.registryAccess()) as? TerminalBehavior ?: return
 	terminal.clearBinding(player)
 }
@@ -21,6 +21,7 @@ fun clearTerminalBinding(sender: RPCSender, hand: InteractionHand) {
 @RPCPacket("place_multiblock")
 fun placeMultiblock(sender: RPCSender, anchor: BlockPos, front: Direction, up: Direction, fingerprint: Long) {
 	val player = sender.asPlayer() ?: return
+	if (!player.isAlive || player.isSpectator || player.containerMenu !== player.inventoryMenu) return
 	val behavior = (ItemSyncHolder.create(player.mainHandItem, player.registryAccess()) as? TerminalBehavior)
 		?: (ItemSyncHolder.create(player.offhandItem, player.registryAccess()) as? TerminalBehavior)
 	behavior?.placeWhole(player, anchor, front, up, fingerprint)

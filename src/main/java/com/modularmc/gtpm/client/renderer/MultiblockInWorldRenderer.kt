@@ -105,7 +105,6 @@ object MultiblockInWorldRenderer {
 		private var cursor = 0
 		var collision = ConstructionPhase.LOCATING
 			private set
-		val phase get() = if (locked && collision == ConstructionPhase.CLEAR) ConstructionPhase.LOCATING else collision
 
 		fun invalidate() {
 			cursor = 0
@@ -169,7 +168,7 @@ object MultiblockInWorldRenderer {
 			return
 		}
 		val client = Minecraft.getInstance()
-		if (terminalFingerprint != null && sourceLevel === client.level && client.connection != null) {
+		if (terminalFingerprint != null && sourceLevel === client.level && client.connection?.connection?.isConnected == true) {
 			RPCPacketDistributor.rpcToServer("hide_terminal_projection", terminalFingerprint!!.toULong(16).toLong())
 		}
 		releasePreviewLevel()
@@ -257,10 +256,10 @@ object MultiblockInWorldRenderer {
 	)
 	private val wheelLabel = terminal("placement_wheel")
 
-	internal fun scrollPlacement(delta: Double, shift: Boolean, control: Boolean) {
-		val current = placement ?: return
-		if (current.locked) return
-		val forward = Minecraft.getInstance().player?.direction ?: return
+	internal fun scrollPlacement(delta: Double, shift: Boolean, control: Boolean): Boolean {
+		val current = placement ?: return false
+		if (current.locked) return false
+		val forward = Minecraft.getInstance().player?.direction ?: return false
 		val direction = when {
 			control && shift -> null
 			control -> Direction.UP
@@ -272,7 +271,7 @@ object MultiblockInWorldRenderer {
 		current.wheelDirection = direction
 		current.wheelRemainder += delta
 		val steps = current.wheelRemainder.toInt()
-		if (steps == 0) return
+		if (steps == 0) return true
 		current.wheelRemainder -= steps
 		if (direction == null) {
 			rotatePlacement(steps)
@@ -280,6 +279,7 @@ object MultiblockInWorldRenderer {
 			current.anchor = current.anchor.relative(direction, steps)
 			current.invalidate()
 		}
+		return true
 	}
 
 	internal fun rotatePlacement(steps: Int) {
@@ -434,13 +434,14 @@ object MultiblockInWorldRenderer {
 		if (source !== client.level || (remainingTicks > 0 && --remainingTicks == 0)) return cleanPreview()
 		val fingerprint = terminalFingerprint ?: return
 		val player = client.player ?: return cleanPreview()
-		if (!player.isAlive || player.isSpectator || !player.isHolding(GTItems.TERMINAL.get())) return cleanPreview()
+		if (!player.isAlive || player.isSpectator || client.connection?.connection?.isConnected != true) return cleanPreview()
 		val current = placement
+		if (current?.locked == false && !player.isHolding(GTItems.TERMINAL.get())) return cleanPreview()
 		val report = if (current == null) {
 			ProjectionReport(BlockPos.of(lastPosition), Rotation.NONE, ConstructionPhase.LOCATING)
 		} else {
 			current.tick(source, checkNotNull(level))
-			ProjectionReport(current.anchor, current.rotation, current.phase)
+			ProjectionReport(current.anchor, current.rotation, current.collision)
 		}
 		if (lastReport == report && source.gameTime - lastReportTick < 10) return
 		lastReport = report
@@ -471,7 +472,7 @@ object MultiblockInWorldRenderer {
 			}
 			// The frame remains responsive while the mesh compiles over multiple frames.
 			if (current != null) {
-				ConstructionFrame.draw(poseStack, eye, current.bounds.move(offset), current.phase)
+				ConstructionFrame.draw(poseStack, eye, current.bounds.move(offset), current.collision)
 			} else {
 				fixedBounds?.let { ConstructionFrame.draw(poseStack, eye, it, ConstructionPhase.LOCATING) }
 			}
@@ -501,7 +502,17 @@ object MultiblockInWorldRenderer {
 
 	@field:VariantEnUS("placement_cancel", "Cancel")
 	@field:VariantZhCN("placement_cancel", "取消")
-	private val cancelHint = Component.literal("Esc") to terminal("placement_cancel")
+	@field:VariantEnUS("placement_cancel_keys", "Shift + LMB / Esc")
+	@field:VariantZhCN("placement_cancel_keys", "Shift + 左键 / Esc")
+	private val cancelHint = terminal("placement_cancel_keys") to terminal("placement_cancel")
+
+	@field:VariantEnUS("placement_switch", "Scroll to switch items · Mining disabled")
+	@field:VariantZhCN("placement_switch", "滚轮切换物品 · 左键不会挖掘")
+	private val switchHint = terminal("placement_switch")
+
+	@field:VariantEnUS("placement_resume", "Projection locked · Hold the terminal to resume")
+	@field:VariantZhCN("placement_resume", "投影已固定 · 手持终端可继续操作")
+	private val resumeHint = terminal("placement_resume")
 	private val movingLabel = terminal("placement_moving")
 	private val lockedLabel = terminal("placement_locked")
 
@@ -515,6 +526,12 @@ object MultiblockInWorldRenderer {
 		val palette = MachineUIStyles.palette()
 		val ink = palette.textColor
 		val accent = palette.fluidLabel()
+		if (locked && client.player?.isHolding(GTItems.TERMINAL.get()) != true) {
+			GuiTextures.BACKGROUND.draw(graphics, 0, 0, 7f, 7f, font.width(resumeHint) + 30, 21)
+			GuiTextures.BUTTON_LOCK.draw(graphics, 0, 0, 12f, 11f, 13, 13)
+			graphics.drawString(font, resumeHint, 29, 13, ink, false)
+			return
+		}
 		val status = if (locked) lockedLabel else movingLabel
 		val icon = if (locked) GuiTextures.BUTTON_LOCK else GuiTextures.BUTTON_UNLOCK
 		val coords = "X ${anchor.x}   Y ${anchor.y}   Z ${anchor.z}"
@@ -525,10 +542,10 @@ object MultiblockInWorldRenderer {
 		val first = toggle.width()
 		val second = placeHint.width()
 		val last = cancelHint.width()
-		val wheelWidth = wheelActions.maxOf { [modifier, action] -> font.width(modifier) + font.width(action) } + font.width(wheel) + 28
-		val width = maxOf(152, maxOf(lockHint.width(), unlockHint.width()) + second + last + 30, font.width(coords) + 50, wheelWidth)
+		val hintWidth = if (locked) font.width(switchHint) + 18 else wheelActions.maxOf { [modifier, action] -> font.width(modifier) + font.width(action) } + font.width(wheel) + 28
+		val width = maxOf(152, first + second + last + 30, font.width(coords) + 50, hintWidth)
 		val right = width - 7
-		val footer = if (locked) 42 else 94
+		val footer = if (locked) 56 else 94
 		val pose = graphics.pose()
 		pose.pushPose()
 		try {
@@ -544,7 +561,9 @@ object MultiblockInWorldRenderer {
 			graphics.drawString(font, status, statusX, 9, if (locked) accent else MultiblockWidgets.success(), false)
 			graphics.drawString(font, coords, 10, 27, ink, false)
 			graphics.drawString(font, angle, right - 3 - font.width(angle), 27, accent, false)
-			if (!locked) {
+			if (locked) {
+				graphics.drawString(font, switchHint, 9, 43, ink, false)
+			} else {
 				var y = 43
 				for ([modifier, action] in wheelActions) {
 					graphics.drawString(font, modifier + wheel, 9, y, accent, false)

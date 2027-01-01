@@ -17,21 +17,23 @@ import net.neoforged.neoforge.client.event.InputEvent
 import com.mojang.blaze3d.platform.InputConstants
 import org.lwjgl.glfw.GLFW
 
-/** Owns world input while the terminal's movable placement projection is active. */
+/** A pinned placement only takes controls while the player holds the terminal. */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = [Dist.CLIENT])
 object MultiblockPlacementInput {
+	private fun holdingTerminal() = Minecraft.getInstance().player?.isHolding(GTItems.TERMINAL.get()) == true
+
 	@JvmStatic
 	@SubscribeEvent
 	fun onMouseButton(event: InputEvent.MouseButton.Pre) {
 		if (event.action != InputConstants.PRESS) return
 		val client = Minecraft.getInstance()
 		if (client.screen != null) return
+		val player = client.player ?: return
+		if (!player.isAlive || player.isSpectator) return
 		val shift = event.modifiers and GLFW.GLFW_MOD_SHIFT != 0 || client.options.keyShift.isDown
 		if (!MultiblockInWorldRenderer.placementActive()) {
 			if (!shift || event.button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return
-			val player = client.player ?: return
-			if (player.isSpectator) return
 			val hand = when {
 				player.mainHandItem.`is`(GTItems.TERMINAL.get()) -> InteractionHand.MAIN_HAND
 				player.mainHandItem.isEmpty && player.offhandItem.`is`(GTItems.TERMINAL.get()) -> InteractionHand.OFF_HAND
@@ -42,6 +44,7 @@ object MultiblockPlacementInput {
 			event.setCanceled(true)
 			return
 		}
+		if (!holdingTerminal()) return
 		when (event.button) {
 			GLFW.GLFW_MOUSE_BUTTON_LEFT -> {
 				if (shift) {
@@ -63,15 +66,14 @@ object MultiblockPlacementInput {
 	@JvmStatic
 	@SubscribeEvent
 	fun onScroll(event: InputEvent.MouseScrollingEvent) {
-		if (!MultiblockInWorldRenderer.placementActive() || Minecraft.getInstance().screen != null || event.scrollDeltaY == 0.0) return
-		MultiblockInWorldRenderer.scrollPlacement(event.scrollDeltaY, Screen.hasShiftDown(), Screen.hasControlDown())
-		event.setCanceled(true)
+		if (!MultiblockInWorldRenderer.placementActive() || Minecraft.getInstance().screen != null || event.scrollDeltaY == 0.0 || !holdingTerminal()) return
+		if (MultiblockInWorldRenderer.scrollPlacement(event.scrollDeltaY, Screen.hasShiftDown(), Screen.hasControlDown())) event.setCanceled(true)
 	}
 
 	@JvmStatic
 	@SubscribeEvent
 	fun onKey(event: InputEvent.Key) {
-		if (!MultiblockInWorldRenderer.placementActive() || event.action != InputConstants.PRESS) return
+		if (!MultiblockInWorldRenderer.placementActive() || event.action != InputConstants.PRESS || !holdingTerminal()) return
 		val screen = Minecraft.getInstance().screen
 		when (event.key) {
 			GLFW.GLFW_KEY_ESCAPE -> if (screen == null || screen is PauseScreen) MultiblockInWorldRenderer.cancelPlacement()

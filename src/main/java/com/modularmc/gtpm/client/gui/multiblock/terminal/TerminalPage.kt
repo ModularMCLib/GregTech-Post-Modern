@@ -34,7 +34,6 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
-import com.modularmc.gtpm.config.GTPMConfigHolder
 import com.modularmc.gtpm.utils.TextSearch
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
@@ -117,7 +116,6 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	@field:VariantZhCN("scope", "仅选区 %s 格")
 	private val order = definition.structureOrder
 	private val demolish get() = state.mode == StructureOperation.DEMOLISH
-	private val duration get() = GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20
 	private var index = 0
 	private val name get() = order[index]
 	private val canProject get() = definition.isRenderWorldPreview && worldBound
@@ -228,7 +226,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun project() {
 		if (!canProject || !ready) return
-		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
+		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration = -1)
 		shareProjection()
 		updateProjection()
 	}
@@ -240,10 +238,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun placeWhole() {
 		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
+		val plan = state.placementPreview() ?: return
+		if (plan.cells.isEmpty()) return
 		val client = Minecraft.getInstance()
 		val controller = client.player?.let(state::boundController)
 		MultiblockInWorldRenderer.beginPlacement(
-			checkNotNull(review).plan,
+			plan,
 			controller?.frontFacing ?: state.placementFront,
 			controller?.upwardsFacing ?: state.placementUp,
 		)
@@ -498,7 +498,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		val enabled = ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
 		project.setActive(canProject && ready && name in state.included)
-		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
+		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && !report?.plan?.cells.isNullOrEmpty())
 		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
 			?: state.firstProblem?.takeIf { report?.missing == 0L }
 			?: report?.summary(demolish) ?: Component.literal("…")
@@ -528,7 +528,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			review = TerminalReview(plan, state)
 			view.setPreview(plan)
 			if (canProject && MultiblockInWorldRenderer.hasTerminalProjection(state.position)) {
-				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
+				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration = -1)
 				shareProjection()
 			}
 			state.refreshUI = true

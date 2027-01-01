@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlanAssembly
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
@@ -61,6 +62,7 @@ import net.minecraft.world.phys.Vec3
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.*
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild")
@@ -192,6 +194,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SyncToClient
 	internal var preview: ResolvedStructure? = null
 
+	@SyncToClient
+	private var placementFingerprint = 0L
+
 	@field:TransPrefix(valuePrefix = "status")
 	@field:VariantEnUS("failed", "Failed")
 	@field:VariantZhCN("failed", "失败")
@@ -298,8 +303,13 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		placementHatches.clear()
 		placementHatches.putAll(hatches)
 		saveToStack()
-		preview?.let { TerminalProjection.prepare(player, stack, it) }
+		placementPreview()?.let { TerminalProjection.prepare(player, stack, it) }
 	}
+
+	internal fun placementPreview() = preview?.copy(fingerprint = placementFingerprint.toULong().toString(16))
+
+	// Restocking may change the source counts and allocation, but must not change the projected cells.
+	private fun BatchPlan.placementFingerprint() = PlanAssembly.fingerprint(demolitionPlans, buildPlans, mergedCells, LongList.of(), Object2ObjectMaps.emptyMap())
 
 	@RPCMethod
 	fun shareProjection(sender: RPCSender, revision: Int, selected: ObjectSet<String>) {
@@ -407,7 +417,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		} else {
 			planner.resolveUnbound(definition, player, liveRequest, position, placementFront, placementUp)
 		}
-		if (livePlan.plan.fingerprint != fingerprint) {
+		if (livePlan.plan.placementFingerprint() != fingerprint) {
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.stale_plan"), true)
 			return
 		}
@@ -553,6 +563,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
 			status = null
 			preview = ResolvedStructure.bound(definition.id, resolved)
+			placementFingerprint = resolved.plan.placementFingerprint()
 		}
 		acceptedRevision = settingsRevision
 	}
@@ -600,6 +611,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	internal fun clearBinding(player: ServerPlayer) {
+		TerminalProjection.cancel(player)
 		selectMachine(null)
 		worldBound = false
 		position = BlockPos.ZERO
