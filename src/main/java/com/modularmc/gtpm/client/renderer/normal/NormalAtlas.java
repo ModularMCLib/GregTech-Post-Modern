@@ -56,7 +56,7 @@ public final class NormalAtlas {
 
     private NormalAtlas(TextureAtlas blocks) {
         for (var sprite : blocks.getTextures().values()) {
-            if (!BlockNormals.accepts(sprite.contents().name())) continue;
+            if (!BlockNormals.needsNormals(sprite.contents().name())) continue;
             if (!visible(sprite)) hidden.add(sprite);
             else waiting.add(sprite);
         }

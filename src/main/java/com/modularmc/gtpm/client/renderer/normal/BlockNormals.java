@@ -24,9 +24,14 @@ public final class BlockNormals {
 
     private BlockNormals() {}
 
+    /** 同一模型的底图与共面发光覆层必须写入同一地形批次，保留模型的绘制顺序。 */
     public static boolean accepts(ResourceLocation sprite) {
-        return NormalMap.accepts(sprite.getNamespace(), sprite.getPath(), ADDONS) &&
-                !NormalMap.emissive(sprite.getPath());
+        return NormalMap.accepts(sprite.getNamespace(), sprite.getPath(), ADDONS);
+    }
+
+    /** 发光层在法线图集里保留清空值，着色器直接输出原色。 */
+    public static boolean needsNormals(ResourceLocation sprite) {
+        return accepts(sprite) && !NormalMap.emissive(sprite.getPath());
     }
 
     /** 仅在原 _n.png 查找失败时调用。派生标准 LabPBR 法线图，沿用原图动画时序。 */
