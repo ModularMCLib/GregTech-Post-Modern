@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.multiblock.autobuild.bindSources
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlan
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.BatchPlanner
 import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.PlanAssembly
 import com.modularmc.gtpm.api.multiblock.pattern.layout.PatternAxis
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
@@ -61,6 +62,7 @@ import net.minecraft.world.phys.Vec3
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import it.unimi.dsi.fastutil.ints.IntArrayList
+import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.*
 
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild")
@@ -92,7 +94,10 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SyncToClient
 	private var planOwner: ResourceLocation? = null
 
-	internal val canReusePlan get() = worldBound && planOwner == definitionId
+	private val selectedDefinition get() = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
+	internal val canSavePlan get() = mode == StructureOperation.BUILD && area.isEmpty()
+	internal val canReusePlan get() = canSavePlan && worldBound && planOwner == definitionId
+	internal val canPlaceWhole get() = canSavePlan && !replaceMode
 
 	@field:VariantEnUS("terminal.preset", "Save plan")
 	@field:VariantZhCN("terminal.preset", "保存方案")
@@ -192,6 +197,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@SyncToClient
 	internal var preview: ResolvedStructure? = null
 
+	@SyncToClient
+	private var placementFingerprint = 0L
+
 	@field:TransPrefix(valuePrefix = "status")
 	@field:VariantEnUS("failed", "Failed")
 	@field:VariantZhCN("failed", "失败")
@@ -256,16 +264,18 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		refresh()
 	}
 
+	private fun RPCSender.menuPlayer(revision: Int = acceptedRevision) = asPlayer()?.takeIf {
+		it === openedPlayer && revision == acceptedRevision && it.containerMenu.stillValid(it)
+	}
+
 	@RPCMethod
 	fun savePlan(sender: RPCSender, revision: Int) {
 		val player = sender.asPlayer() ?: return
-		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition } ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty()) return
-		// Structure requests are immutable snapshots. Retain neither the menu's live selections nor its storage sessions.
+		if (player !== openedPlayer || acceptedRevision != revision || !canSavePlan) return
+		val definition = selectedDefinition ?: return
+		// Save only immutable structure requests, never the menu's live material sources.
 		savedPlan.clear()
-		for (name in definition.structureOrder) {
-			if (name in included) savedPlan.add(structures.getValue(name))
-		}
+		selectedRequests(savedPlan)
 		planOwner = definition.id
 		savedHatches.clear()
 		if (!noHatchMode) savedHatches.putAll(hatches)
@@ -277,9 +287,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@RPCMethod
 	fun applySavedPlan(sender: RPCSender, revision: Int) {
-		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || mode != StructureOperation.BUILD || area.isNotEmpty() || !canReusePlan || !player.containerMenu.stillValid(player)) return
+		if (!canReusePlan) return
+		val player = sender.menuPlayer(revision) ?: return
 		try {
 			val request = savedRequest(controller.definition, player) ?: return
 			executeBound(controller, player, request)
@@ -291,20 +301,25 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	@RPCMethod
 	fun preparePlacement(sender: RPCSender, revision: Int) {
-		val player = sender.asPlayer() ?: return
-		if (player !== openedPlayer || !player.containerMenu.stillValid(player) || acceptedRevision != revision || mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
+		if (!canPlaceWhole) return
+		val player = sender.menuPlayer(revision) ?: return
 		placementTiers.clear()
 		placementTiers.putAll(tierChoices)
 		placementHatches.clear()
 		placementHatches.putAll(hatches)
 		saveToStack()
-		preview?.let { TerminalProjection.prepare(player, stack, it) }
+		placementPreview()?.let { TerminalProjection.prepare(player, stack, it) }
 	}
+
+	internal fun placementPreview() = preview?.copy(fingerprint = placementFingerprint.toULong().toString(16))
+
+	// Restocking may change the source counts and allocation, but must not change the projected cells.
+	private fun BatchPlan.placementFingerprint() = PlanAssembly.fingerprint(demolitionPlans, buildPlans, mergedCells, LongList.of(), Object2ObjectMaps.emptyMap())
 
 	@RPCMethod
 	fun shareProjection(sender: RPCSender, revision: Int, selected: ObjectSet<String>) {
-		val player = sender.asPlayer() ?: return
-		if (player !== openedPlayer || acceptedRevision != revision || !player.containerMenu.stillValid(player)) return
+		if (!worldBound || openedController?.definition?.isRenderWorldPreview != true) return
+		val player = sender.menuPlayer(revision) ?: return
 		if (selected.isEmpty()) return TerminalProjection.cancel(player)
 		if (!included.containsAll(selected)) return
 		val plan = preview ?: return
@@ -315,29 +330,21 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	fun selectDefinition(sender: RPCSender, id: ResourceLocation) {
 		val player = sender.asPlayer() ?: return
 		if (player !== openedPlayer || player.isSpectator || definitionId != null) return
-		val hand = when {
-			player.mainHandItem === stack -> InteractionHand.MAIN_HAND
-			player.offhandItem === stack -> InteractionHand.OFF_HAND
-			else -> return
-		}
+		val hand = player.terminalHand(stack) ?: return
 		val definition = GTRegistries.MACHINES.get(id) as? MultiblockMachineDefinition ?: return
 		selectMachine(definition.id)
-		position = player.blockPosition().relative(player.direction).immutable()
-		dimension = player.level().dimension().location()
-		placementFront = if (definition.rotationState == RotationState.Y_AXIS) Direction.UP else player.direction
-		placementUp = BatchPlanner.CANONICAL_UP
-		saveToStack()
+		prepareUnbound(player, if (definition.rotationState == RotationState.Y_AXIS) Direction.UP else player.direction)
 		player.closeContainer()
-		if (!openConfigured(player, hand)) reject(player, OPEN_FAILED)
+		open(player, hand)
 	}
 
 	@RPCMethod
 	fun execute(sender: RPCSender, fingerprint: Long) {
-		val player = sender.asPlayer() ?: return
 		val controller = openedController ?: return
-		if (player !== openedPlayer || !player.containerMenu.stillValid(player) || preview?.fingerprint?.toULong(16)?.toLong() != fingerprint) return
+		val player = sender.menuPlayer() ?: return
+		if (preview?.fingerprintValue != fingerprint) return
 		try {
-			executeBound(controller, player, request(controller.definition), fingerprint)
+			executeBound(controller, player, request(), fingerprint)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Terminal execution failed for {}", definitionId, exception)
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.execution_failed"), true)
@@ -378,21 +385,16 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	/** Place a fresh controller at a client-selected anchor, then reuse the normal batch transaction. */
 	internal fun placeWhole(player: ServerPlayer, anchor: BlockPos, front: Direction, up: Direction, fingerprint: Long) {
 		TerminalProjection.cancel(player)
-		val hand = when {
-			player.mainHandItem === stack -> InteractionHand.MAIN_HAND
-			player.offhandItem === stack -> InteractionHand.OFF_HAND
-			else -> return
-		}
-		if (mode != StructureOperation.BUILD || replaceMode || area.isNotEmpty()) return
+		val hand = player.terminalHand(stack) ?: return
+		if (!canPlaceWhole) return
 		if (dimension != player.level().dimension().location()) return player.terminalError(WRONG_DIMENSION)
 		val bound = boundController(player)
 		if (worldBound && bound == null) return player.terminalError(CONTROLLER_MISSING)
-		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
-			?: return player.terminalError(UNBOUND)
+		val definition = selectedDefinition ?: return player.terminalError(UNBOUND)
 		if (bound != null && !canAccess(bound, player, hand)) return player.terminalError(ACCESS_DENIED)
 		BatchExecutor.validatePlacement(player, anchor)?.let { return player.displayClientMessage(it.message, true) }
 
-		if (placementTiers.isNotEmpty()) tierChoices.putAll(placementTiers)
+		tierChoices.putAll(placementTiers)
 		if (placementHatches.isNotEmpty()) {
 			hatches.clear()
 			hatches.putAll(placementHatches)
@@ -400,13 +402,9 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		initialize(definition)
 		boundSources = sources(player, wireless)
 		val planner = BatchPlanner()
-		val liveRequest = request(definition)
-		val livePlan = if (bound != null) {
-			planner.resolveBatch(bound, player, liveRequest)
-		} else {
-			planner.resolveUnbound(definition, player, liveRequest, position, placementFront, placementUp)
-		}
-		if (livePlan.plan.fingerprint != fingerprint) {
+		val liveRequest = request()
+		val livePlan = planner.resolvePreview(definition, player, bound, liveRequest).plan
+		if (livePlan.placementFingerprint() != fingerprint) {
 			player.displayClientMessage(Component.translatable("gtpm.multiblock.autobuild.stale_plan"), true)
 			return
 		}
@@ -484,15 +482,15 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		}
 		val shared = Object2ObjectLinkedOpenHashMap<String, ObjectList<ResourceLocation>>()
 		for (name in definition.structureOrder) {
-			var request = planner.defaultStructureOptions(definition, name)
+			val defaults = planner.defaultStructureOptions(definition, name)
 			val pattern = definition.getPattern(name)
+			var restored = PatternSelections.of(defaults.choices)
 			for ([id, path, alternatives] in pattern.getChoiceDescriptors()) {
 				val branch = choices[id] ?: continue
-				if (branch in alternatives) request = request.withChoice(path, branch)
+				if (branch in alternatives) restored = restored.with(path, branch)
 			}
-			var restored = PatternSelections.of(request.choices)
 			for ([key, value] in choices) restored = restored.with(key, value)
-			request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, request.repetitions, request.tierChoices, definition.isAllowFlip && flipMode, mode, restored))
+			var request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, defaults.repetitions, defaults.tierChoices, definition.isAllowFlip && flipMode, mode, restored))
 			var repetitions = request.repetitions.toIntArray()
 			val axes = pattern.getSourceDefinition().axes
 			for ((val index, val axis, val minimum, val maximum) in pattern.getRepeatDescriptors()) {
@@ -500,7 +498,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 				val relative = axis.relativeTo(axes)
 				if (relative in dimensions) repetitions = pattern.resizeLayout(repetitions, request.choices, index, dimensions.getInt(relative))
 			}
-			request = BatchPlanner.normalizeChoices(pattern, StructureRequest(name, IntArrayList(repetitions), request.tierChoices, request.flipMode, mode, request.choices))
+			request = BatchPlanner.normalizeChoices(pattern, request.withRepetitions(IntArrayList(repetitions)))
 			structures[name] = request
 			val available = planner.activeTierChoiceOptions(definition, request)
 			gradeOptions[name] = if (name in included && included.size > 1) Object2ObjectLinkedOpenHashMap(available) else available
@@ -527,11 +525,13 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		patternGeneration = generation()
 	}
 
-	private fun request(definition: MultiblockMachineDefinition): BatchRequest {
-		val ordered = ObjectArrayList<StructureRequest>(included.size)
-		for (name in definition.structureOrder) if (name in included) ordered.add(structures.getValue(name))
-		return BatchRequest(ordered, BuildScope(replaceMode, retained, area, hatches), noHatchMode, boundSources)
-	}
+	// initialize() inserts structures in definition order, including dependencies selected implicitly.
+	private fun selectedRequests(target: ObjectList<StructureRequest>) = structures.values.filterTo(target) { it.structureName in included }
+
+	private fun request() = BatchRequest(selectedRequests(ObjectArrayList(included.size)), BuildScope(replaceMode, retained, area, hatches), noHatchMode, boundSources)
+
+	private fun BatchPlanner.resolvePreview(definition: MultiblockMachineDefinition, player: ServerPlayer, controller: MultiblockControllerMachine?, request: BatchRequest) =
+		if (controller != null) resolveBatch(controller, player, request) else resolveUnbound(definition, player, request, position, placementFront, placementUp)
 
 	private fun BatchPlan.firstProblem() = sharedProblems.firstOrNull()
 		?: demolitionPlans.firstNotNullOfOrNull { it.problems.firstOrNull() }
@@ -539,19 +539,18 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 
 	private fun refresh() {
 		val player = checkNotNull(openedPlayer)
-		val definition = definitionId?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
-			?: return
+		val definition = selectedDefinition ?: return
 		if (settingsRevision != acceptedRevision || patternGeneration != generation()) initialize(definition)
 		boundSources = sources(player, wireless)
-		val resolved = openedController?.let { BatchPlanner().resolveBatch(it, player, request(definition)) }
-			?: BatchPlanner().resolveUnbound(definition, player, request(definition), position, placementFront, placementUp)
+		val resolved = BatchPlanner().resolvePreview(definition, player, openedController, request())
 		// Execution errors describe the previous attempt. Recheck the live plan even after a failed build.
 		val problem = resolved.plan.firstProblem()?.message
 		if (problem != firstProblem) status = null
 		firstProblem = problem
-		if (preview?.fingerprint?.toULong(16)?.toLong() != resolved.plan.fingerprint) {
+		if (preview?.fingerprintValue != resolved.plan.fingerprint) {
 			status = null
 			preview = ResolvedStructure.bound(definition.id, resolved)
+			placementFingerprint = resolved.plan.placementFingerprint()
 		}
 		acceptedRevision = settingsRevision
 	}
@@ -599,6 +598,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	}
 
 	internal fun clearBinding(player: ServerPlayer) {
+		TerminalProjection.cancel(player)
 		selectMachine(null)
 		worldBound = false
 		position = BlockPos.ZERO
@@ -628,27 +628,18 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	override fun use(item: ItemStack, level: Level, player: Player, usedHand: InteractionHand): InteractionResultHolder<ItemStack> {
 		if (player is ServerPlayer) {
 			val state = create(item, player.registryAccess()) as TerminalBehavior
-			val opened = when {
-				state.definitionId == null -> state.openUnbound(player, usedHand)
-				state.worldBound -> state.openBound(player, usedHand)
-				else -> state.openConfigured(player, usedHand)
-			}
-			if (!opened) return InteractionResultHolder.fail(item)
+			if (!state.open(player, usedHand)) return InteractionResultHolder.fail(item)
 		}
 		return InteractionResultHolder.sidedSuccess(item, level.isClientSide)
 	}
 
-	override fun canCreateUI(holder: HeldItemUIHolder, player: Player): Boolean {
-		val id = definitionId
-		return (id == null || GTRegistries.MACHINES.get(id) is MultiblockMachineDefinition) && isUIStillValid(holder, player)
-	}
+	override fun canCreateUI(holder: HeldItemUIHolder, player: Player) = (definitionId == null || selectedDefinition != null) && isUIStillValid(holder, player)
 
 	override fun isUIStillValid(holder: HeldItemUIHolder, player: Player): Boolean {
 		if (definitionId == null) return holder.isHoldingOpenedStack && !player.isSpectator
 		if (!ItemStack.isSameItem(holder.held, holder.openedStack) || dimension != player.level().dimension().location()) return false
 		if (player.level().isClientSide) return true
 		if (!worldBound) return holder.held === stack && !player.isSpectator
-		if (!player.level().isLoaded(position)) return false
 		val controller = boundController(player) ?: return false
 		return (openedController == null || openedController === controller) && holder.held === stack && canAccess(controller, player, holder.hand)
 	}
@@ -698,42 +689,29 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 		return (MetaMachine.getMachine(player.level(), position) as? MultiblockControllerMachine)?.takeIf { it.definition.id == definitionId }
 	}
 
-	private fun openUnbound(player: ServerPlayer, hand: InteractionHand): Boolean {
-		if (player.isSpectator || player.getItemInHand(hand) !== stack) return false
+	private fun prepareUnbound(player: ServerPlayer, front: Direction) {
 		dimension = player.level().dimension().location()
 		position = player.blockPosition().relative(player.direction).immutable()
-		placementFront = player.direction
+		placementFront = front
 		placementUp = BatchPlanner.CANONICAL_UP
 		saveToStack()
+	}
+
+	private fun open(player: ServerPlayer, hand: InteractionHand): Boolean {
+		if (definitionId != null && worldBound) {
+			if (dimension != player.level().dimension().location()) return reject(player, WRONG_DIMENSION)
+			if (!player.level().isLoaded(position)) return reject(player, UNLOADED)
+			val controller = boundController(player) ?: return reject(player, CONTROLLER_MISSING)
+			if (player.distanceToSqr(Vec3.atCenterOf(position)) > 64) return reject(player, OUT_OF_RANGE)
+			if (!canAccess(controller, player, hand)) return reject(player, ACCESS_DENIED)
+		} else {
+			if (player.isSpectator || player.getItemInHand(hand) !== stack) return false
+			if (definitionId == null) prepareUnbound(player, player.direction)
+		}
 		return try {
 			HeldItemUIHelper.open(player, hand) || reject(player, OPEN_FAILED)
 		} catch (exception: RuntimeException) {
-			GTPM.LOGGER.error("Failed to open unbound terminal for {}", player.gameProfile.name, exception)
-			reject(player, OPEN_FAILED)
-		}
-	}
-
-	private fun openConfigured(player: ServerPlayer, hand: InteractionHand): Boolean {
-		if (definitionId == null || player.isSpectator || player.getItemInHand(hand) !== stack) return false
-		return try {
-			HeldItemUIHelper.open(player, hand) || reject(player, OPEN_FAILED)
-		} catch (exception: RuntimeException) {
-			GTPM.LOGGER.error("Failed to open terminal builder for {}", player.gameProfile.name, exception)
-			reject(player, OPEN_FAILED)
-		}
-	}
-
-	private fun openBound(player: ServerPlayer, hand: InteractionHand): Boolean {
-		if (definitionId == null) return reject(player, UNBOUND)
-		if (dimension != player.level().dimension().location()) return reject(player, WRONG_DIMENSION)
-		if (!player.level().isLoaded(position)) return reject(player, UNLOADED)
-		val controller = boundController(player) ?: return reject(player, CONTROLLER_MISSING)
-		if (player.distanceToSqr(Vec3.atCenterOf(position)) > 64) return reject(player, OUT_OF_RANGE)
-		if (!canAccess(controller, player, hand)) return reject(player, ACCESS_DENIED)
-		return try {
-			openConfigured(player, hand)
-		} catch (exception: RuntimeException) {
-			GTPM.LOGGER.error("Failed to open terminal bound to {} at {} for {}", definitionId, position, player.gameProfile.name, exception)
+			GTPM.LOGGER.error("Failed to open terminal for {} at {} for {}", definitionId, position, player.gameProfile.name, exception)
 			reject(player, OPEN_FAILED)
 		}
 	}
