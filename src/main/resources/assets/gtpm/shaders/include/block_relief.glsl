@@ -14,7 +14,7 @@ vec3 reflectedLight(float elevation, float rough, float sky, float day, float wa
     float up = smoothstep(-blur, blur, elevation);
     float horizon = exp(-abs(elevation) * mix(5.5, 1.6, rough)) * (1.0 - rough * 0.65);
     vec3 zenith = mix(vec3(0.28, 0.34, 0.42), vec3(0.76, 0.85, 0.96), day);
-    vec3 ground = mix(vec3(0.10, 0.11, 0.12), vec3(0.24, 0.23, 0.20), day);
+    vec3 ground = mix(vec3(0.14, 0.15, 0.16), vec3(0.32, 0.31, 0.28), day);
     vec3 rim = mix(vec3(0.26, 0.28, 0.30), vec3(0.42, 0.28, 0.16), warm);
     vec3 outdoors = mix(ground, zenith, up) + rim * (horizon * day);
     vec3 indoors = mix(vec3(0.20, 0.21, 0.23), vec3(0.46, 0.45, 0.42), up);
@@ -78,8 +78,9 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     float modulation = clamp(1.0 + delta * mix(0.82, 0.55, metal), 0.58, 1.38);
     vec3 diffuse = color * modulation * mix(1.0, 0.48 + 0.32 * rough, metal);
 
-    // color 已包含光照图。先还原受染色的基色，再给反射施加一次局部照度。
-    vec3 conductor = clamp(color * (1.15 / max(light.y, 0.12)), 0.0, 1.0);
+    // 顶点颜色已含原版分面明暗。估算导体底色时去掉这层衰减，避免侧面反射再次被压暗。
+    float faceShade = dot(N * N, vec3(0.60, N.y < 0.0 ? 0.50 : 1.0, 0.80));
+    vec3 conductor = clamp(color * (1.15 / max(light.y * faceShade, 0.12)), 0.0, 1.0);
     vec3 f0 = mix(vec3(dielectricF0), conductor, metal);
     float nv = clamp(dot(specN, V), 0.0, 1.0);
     float vh = clamp(dot(V, H), 0.0, 1.0);
@@ -88,6 +89,7 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     vec3 sunF = f0 + (grazing - f0) * pow(1.0 - vh, 5.0);
     float elevation = reflect(-V, specN).y;
     float response = mix(0.28 * (1.0 - rough * 0.85), 0.95 * (1.0 - rough * 0.52), metal);
+    response *= mix(1.0, 0.45 + 0.55 * faceShade, metal);
     vec3 env = reflectedLight(elevation, rough, sky, day, warm) * envF * response;
 
     float nh = clamp(dot(specN, H), 0.0, 1.0);
