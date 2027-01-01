@@ -4,6 +4,8 @@ import com.modularmc.gtpm.api.addon.AddonFinder;
 import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
+import com.modularmc.mmclutils.client.texture.TextureMetadata;
+
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -35,36 +37,24 @@ public final class BlockNormals {
         return accepts(sprite) && !NormalMap.emissive(sprite.getPath());
     }
 
-    /** 仅在原 _n.png 查找失败时调用。派生标准 LabPBR 法线图，沿用原图动画时序。 */
-    public static Optional<Resource> missingNormal(ResourceManager resources, ResourceLocation id) {
-        String file = id.getPath();
+    private static boolean supplyToIris(ResourceLocation sprite) {
         var options = GTPMConfigHolder.INSTANCE.client.normals;
-        if (!file.startsWith("textures/block/") || !file.endsWith("_n.png") ||
-                !options.enableNormals || !options.provideToIris) {
-            return Optional.empty();
-        }
-        String path = file.substring("textures/".length(), file.length() - "_n.png".length());
-        if (!NormalMap.accepts(id.getNamespace(), path, ADDONS)) return Optional.empty();
-        var diffuse = id.withPath("textures/" + path + ".png");
-        return resources.getResource(diffuse)
-                .map(base -> new Resource(base.source(), () -> encodeNormal(base, path), base::metadata));
+        return options.enableNormals && options.provideToIris && needsNormals(sprite);
+    }
+
+    /** 缺少手工法线时从原始精灵派生，沿用底图动画时序。 */
+    public static Optional<Resource> missingNormal(ResourceManager resources, ResourceLocation sprite) {
+        if (!supplyToIris(sprite)) return Optional.empty();
+        return resources.getResource(TextureMetadata.textureFile(sprite))
+                .map(base -> new Resource(base.source(), () -> encodeNormal(base, sprite.getPath()), base::metadata));
     }
 
     /** Iris 没有方块上下文，只为明确声明了固定表面的纹理提供内存高光图。 */
-    public static Optional<Resource> missingSpecular(ResourceManager resources, ResourceLocation id) {
-        String file = id.getPath();
-        var options = GTPMConfigHolder.INSTANCE.client.normals;
-        if (!file.startsWith("textures/block/") || !file.endsWith("_s.png") ||
-                !options.enableNormals || !options.provideToIris) {
-            return Optional.empty();
-        }
-        String path = file.substring("textures/".length(), file.length() - "_s.png".length());
-        var sprite = id.withPath(path);
-        if (!needsNormals(sprite)) return Optional.empty();
+    public static Optional<Resource> missingSpecular(ResourceManager resources, ResourceLocation sprite) {
+        if (!supplyToIris(sprite)) return Optional.empty();
         var surface = ModelEventHelper.textureSurface(sprite);
         if (surface == null) return Optional.empty();
-        var diffuse = id.withPath("textures/" + path + ".png");
-        return resources.getResource(diffuse)
+        return resources.getResource(TextureMetadata.textureFile(sprite))
                 .map(base -> new Resource(base.source(), () -> encodeSpecular(base, surface.labPbrSpecular()),
                         base::metadata));
     }
