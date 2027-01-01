@@ -17,45 +17,40 @@ import net.neoforged.neoforge.client.event.InputEvent
 import com.mojang.blaze3d.platform.InputConstants
 import org.lwjgl.glfw.GLFW
 
-/** Owns world input while the terminal's movable placement projection is active. */
+import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer as Renderer
+
+/** A pinned placement only takes controls while the player holds the terminal. */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = [Dist.CLIENT])
 object MultiblockPlacementInput {
+	private fun controlsPlacement() = Renderer.placementActive() && Minecraft.getInstance().player?.isHolding(GTItems.TERMINAL.get()) == true
+
 	@JvmStatic
 	@SubscribeEvent
 	fun onMouseButton(event: InputEvent.MouseButton.Pre) {
 		if (event.action != InputConstants.PRESS) return
 		val client = Minecraft.getInstance()
 		if (client.screen != null) return
+		val player = client.player ?: return
+		if (!player.isAlive || player.isSpectator) return
 		val shift = event.modifiers and GLFW.GLFW_MOD_SHIFT != 0 || client.options.keyShift.isDown
-		if (!MultiblockInWorldRenderer.placementActive()) {
+		if (!Renderer.placementActive()) {
 			if (!shift || event.button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return
-			val player = client.player ?: return
-			if (player.isSpectator) return
 			val hand = when {
 				player.mainHandItem.`is`(GTItems.TERMINAL.get()) -> InteractionHand.MAIN_HAND
 				player.mainHandItem.isEmpty && player.offhandItem.`is`(GTItems.TERMINAL.get()) -> InteractionHand.OFF_HAND
 				else -> return
 			}
 			RPCPacketDistributor.rpcToServer("clear_terminal_binding", hand)
-			MultiblockInWorldRenderer.cleanPreview()
-			event.setCanceled(true)
-			return
-		}
-		when (event.button) {
-			GLFW.GLFW_MOUSE_BUTTON_LEFT -> {
-				if (shift) {
-					MultiblockInWorldRenderer.cancelPlacement()
-				} else {
-					MultiblockInWorldRenderer.lockPlacement(true)
-				}
+			Renderer.cleanPreview()
+		} else {
+			if (!player.isHolding(GTItems.TERMINAL.get())) return
+			when (event.button) {
+				GLFW.GLFW_MOUSE_BUTTON_LEFT -> if (shift) Renderer.cleanPreview() else Renderer.lockPlacement(true)
+				GLFW.GLFW_MOUSE_BUTTON_RIGHT -> Renderer.lockPlacement(false)
+				GLFW.GLFW_MOUSE_BUTTON_MIDDLE -> Renderer.confirmPlacement()
+				else -> return
 			}
-
-			GLFW.GLFW_MOUSE_BUTTON_RIGHT -> MultiblockInWorldRenderer.lockPlacement(false)
-
-			GLFW.GLFW_MOUSE_BUTTON_MIDDLE -> MultiblockInWorldRenderer.confirmPlacement()
-
-			else -> return
 		}
 		event.setCanceled(true)
 	}
@@ -63,19 +58,18 @@ object MultiblockPlacementInput {
 	@JvmStatic
 	@SubscribeEvent
 	fun onScroll(event: InputEvent.MouseScrollingEvent) {
-		if (!MultiblockInWorldRenderer.placementActive() || Minecraft.getInstance().screen != null || event.scrollDeltaY == 0.0) return
-		MultiblockInWorldRenderer.scrollPlacement(event.scrollDeltaY, Screen.hasShiftDown(), Screen.hasControlDown())
-		event.setCanceled(true)
+		if (event.scrollDeltaY == 0.0 || Minecraft.getInstance().screen != null || !controlsPlacement()) return
+		if (Renderer.scrollPlacement(event.scrollDeltaY, Screen.hasShiftDown(), Screen.hasControlDown())) event.setCanceled(true)
 	}
 
 	@JvmStatic
 	@SubscribeEvent
 	fun onKey(event: InputEvent.Key) {
-		if (!MultiblockInWorldRenderer.placementActive() || event.action != InputConstants.PRESS) return
+		if (event.action != InputConstants.PRESS || !controlsPlacement()) return
 		val screen = Minecraft.getInstance().screen
 		when (event.key) {
-			GLFW.GLFW_KEY_ESCAPE -> if (screen == null || screen is PauseScreen) MultiblockInWorldRenderer.cancelPlacement()
-			GLFW.GLFW_KEY_R -> if (screen == null) MultiblockInWorldRenderer.rotatePlacement(if (Screen.hasShiftDown()) -1 else 1)
+			GLFW.GLFW_KEY_ESCAPE -> if (screen == null || screen is PauseScreen) Renderer.cleanPreview()
+			GLFW.GLFW_KEY_R -> if (screen == null) Renderer.rotatePlacement(if (Screen.hasShiftDown()) -1 else 1)
 		}
 	}
 }

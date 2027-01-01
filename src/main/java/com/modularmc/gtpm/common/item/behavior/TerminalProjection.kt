@@ -26,6 +26,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 
+internal val ResolvedStructure.fingerprintValue get() = fingerprint.toULong(16).toLong()
+
 /** The menu authorizes the geometry. Subsequent client input can only move that footprint and report a preview color. */
 @EventBusSubscriber(modid = GTPM.MOD_ID)
 internal object TerminalProjection {
@@ -35,12 +37,15 @@ internal object TerminalProjection {
 		val level: ServerLevel = player.serverLevel()
 		val audience = ConstructionAudience(level, player)
 		val bounds = ConstructionBounds.of(preview, selected)
-		val fingerprint = preview.fingerprint.toULong(16).toLong()
+		val fingerprint = preview.fingerprintValue
 		val patternGeneration = generation()
 		var lastUpdate = level.gameTime - 1
 
+		fun held(player: ServerPlayer) = player.terminalHand(stack) != null
+
 		fun valid(player: ServerPlayer) = level === player.level() && !player.hasDisconnected() && player.isAlive && !player.isSpectator &&
-			(player.mainHandItem === stack || player.offhandItem === stack) && patternGeneration == generation() && level.gameTime - lastUpdate < 40
+			patternGeneration == generation() && level.gameTime - lastUpdate < 40 && !stack.isEmpty &&
+			(held(player) || player.inventory.items.any { it === stack })
 	}
 
 	fun prepare(player: ServerPlayer, stack: ItemStack, preview: ResolvedStructure, fixed: BlockPos? = null, selected: Set<String>? = null) {
@@ -78,7 +83,8 @@ internal object TerminalProjection {
 		val level = projection.level
 		if (projection.lastUpdate == level.gameTime) return
 		projection.lastUpdate = level.gameTime
-		if (anchor.distToCenterSqr(player.position()) > BatchExecutor.PLACEMENT_RANGE_SQUARED || !level.isInWorldBounds(anchor)) {
+		// Keep the menu's authorization alive while the terminal is stowed, without showing a frame to others.
+		if (!projection.held(player) || anchor.distToCenterSqr(player.position()) > BatchExecutor.PLACEMENT_RANGE_SQUARED || !level.isInWorldBounds(anchor)) {
 			projection.audience.hide()
 			return
 		}
