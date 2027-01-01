@@ -304,6 +304,7 @@ class TerminalBehavior(stack: ItemStack = ItemStack.EMPTY, registries: RegistryA
 	@RPCMethod
 	fun shareProjection(sender: RPCSender, revision: Int, selected: ObjectSet<String>) {
 		val player = sender.asPlayer() ?: return
+		if (!worldBound || openedController?.definition?.isRenderWorldPreview != true) return
 		if (player !== openedPlayer || acceptedRevision != revision || !player.containerMenu.stillValid(player)) return
 		if (selected.isEmpty()) return TerminalProjection.cancel(player)
 		if (!included.containsAll(selected)) return

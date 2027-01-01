@@ -120,6 +120,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val duration get() = GTPMConfigHolder.INSTANCE.client.inWorldPreviewDuration * 20
 	private var index = 0
 	private val name get() = order[index]
+	private val canProject get() = definition.isRenderWorldPreview && worldBound
 	private var expanded = false
 	private var panelOpen = false
 	private var showStock = false
@@ -140,8 +141,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	init {
 		style.backgroundTexture(GuiTextures.BACKGROUND)
 		setOverflowVisible(true)
-		title.style.tooltips(definition.block.name, Component.literal("${state.dimension} @ ${state.position.toShortString()}"))
-		project.setDisplay(definition.isRenderWorldPreview)
+		if (worldBound) {
+			title.style.tooltips(definition.block.name, Component.literal("${state.dimension} @ ${state.position.toShortString()}"))
+		} else {
+			title.style.tooltips(definition.block.name)
+		}
+		project.setDisplay(canProject)
 		project.style.tooltips(text("world_preview"))
 		view.setActions(::actions)
 		addChildren(machine, title, stock, panel, expand, view, options, fill, replace, remove, feedback, project, whole, run)
@@ -174,11 +179,16 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		setBounds(remove, start + 2 * (modeWidth + GAP), y, right - start - 2 * (modeWidth + GAP), ROW)
 		options.setDisplay(panelOpen)
 		val footerEnd = if (panelOpen) right else start - GAP
-		val runWidth = if (definition.isRenderWorldPreview) minOf(92, footerEnd - (if (panelOpen) split else GAP) - 46) else 84
-		setBounds(run, footerEnd - runWidth, bottom, runWidth, ROW)
-		setBounds(project, footerEnd - runWidth - 46, bottom, 42, ROW)
-		setBounds(whole, footerEnd - runWidth - 46 - 58, bottom, 54, ROW)
 		val statusX = if (panelOpen) split else GAP
+		val footerWidth = footerEnd - statusX
+		val projectSpace = if (canProject) minOf(42, (footerWidth - 2 * GAP) / 3) + GAP else 0
+		val available = footerWidth - projectSpace - GAP
+		val wholeWidth = minOf(54, available / 2)
+		val runWidth = minOf(92, available - wholeWidth)
+		val runX = footerEnd - runWidth
+		setBounds(run, runX, bottom, runWidth, ROW)
+		if (canProject) setBounds(project, runX - projectSpace, bottom, projectSpace - GAP, ROW)
+		setBounds(whole, runX - projectSpace - GAP - wholeWidth, bottom, wholeWidth, ROW)
 		setBounds(feedback, statusX, bottom - STEP + 3, right - statusX, 10)
 		frame.placePreview(view, panelOpen, if (panelOpen) 0 else 2 * STEP)
 		view.setFullscreen(expanded)
@@ -217,13 +227,14 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun project() {
-		if (!ready) return
+		if (!canProject || !ready) return
 		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration)
 		shareProjection()
 		updateProjection()
 	}
 
 	private fun shareProjection() {
+		if (!canProject) return
 		state.rpcToServer("shareProjection", state.settingsRevision, MultiblockInWorldRenderer.projectedStructures())
 	}
 
@@ -280,7 +291,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			}
 		}
 		menu.item(terminal("stock"), ::toggleStock)
-		if (definition.isRenderWorldPreview) menu.item(terminal("projection"), ::project)
+		if (canProject) menu.item(terminal("projection"), ::project)
 		menu.more(terminal("more")) {
 			it.item(text(if (panelOpen) "collapse" else "parameters"), ::togglePanel)
 			if (definition.isAllowFlip) it.toggle(text("flip_name"), state.flipMode, ::flip)
@@ -486,7 +497,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		run.style.tooltips(terminal(hint))
 		val enabled = ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
-		project.setActive(ready && name in state.included)
+		project.setActive(canProject && ready && name in state.included)
 		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && report?.missing == 0L)
 		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
 			?: state.firstProblem?.takeIf { report?.missing == 0L }
@@ -501,7 +512,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	override fun screenTick() {
 		super.screenTick()
-		if (definition.isRenderWorldPreview) updateProjection()
+		if (canProject) updateProjection()
 		if (confirm > 0 && --confirm == 0) updateAction()
 		if (editTicks > 0 && !options.hasError() && --editTicks == 0) {
 			state.dimensions.putAll(pending)
@@ -516,7 +527,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			confirm = 0
 			review = TerminalReview(plan, state)
 			view.setPreview(plan)
-			if (MultiblockInWorldRenderer.hasTerminalProjection(state.position)) {
+			if (canProject && MultiblockInWorldRenderer.hasTerminalProjection(state.position)) {
 				MultiblockInWorldRenderer.updatePreview(state.position, plan, duration)
 				shareProjection()
 			}
