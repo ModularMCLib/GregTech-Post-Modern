@@ -99,7 +99,10 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     float ggx = a2 / (3.14159265 * d * d);
     float direct = min(ggx * max(dot(mapped, L), 0.0) * 0.52, 1.45) * lit;
     vec3 sunTint = mix(vec3(1.0, 0.99, 0.96), vec3(1.0, 0.76, 0.52), warm);
-    vec3 specular = env + sunTint * sunF * direct * mix(0.75, 1.05, metal);
+    // GGX 峰值限幅后，粗糙金属的宽光斑也容易整片饱和。以工业抛光档为基准衰减定向反射。
+    float polished = SURFACE_ROUGHNESS[3];
+    float metalResponse = min(1.0, polished * polished / a);
+    vec3 specular = env + sunTint * sunF * direct * mix(0.75, 1.05 * metalResponse, metal);
     vec3 result = (diffuse + specular * specOcc * light.y) * ao;
 
     // 用几何面约束背光侧，即使法线向光源倾斜，环境反射也不能把它抬亮。
