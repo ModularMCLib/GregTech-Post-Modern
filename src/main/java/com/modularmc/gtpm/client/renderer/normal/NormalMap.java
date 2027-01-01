@@ -87,6 +87,11 @@ public final class NormalMap {
                 path.endsWith("_bloom") || path.endsWith("_bloom_ctm");
     }
 
+    /** 底色和法线必须按相同的动画帧和连接纹理子图划分采样范围。 */
+    public static int tileGrid(ResourceLocation sprite, FrameSize frame) {
+        return sprite.getPath().endsWith("_ctm") && frame.width() % 4 == 0 && frame.height() % 4 == 0 ? 4 : 1;
+    }
+
     /** 同尺寸的高光图提供逐像素材质。没有声明的共享底图使用中性起伏，由顶点材质控制最终强度。 */
     public static void generateNormal(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
                                       int @Nullable [] specular) {
@@ -101,10 +106,10 @@ public final class NormalMap {
         }
         var fixed = ModelEventHelper.textureSurface(sprite);
         var fallback = fixed == null ? Relief.SHARED : Relief.of(fixed.roughness(), fixed.metallic());
-        boolean ctm = sprite.getPath().endsWith("_ctm") && frame.width() % 4 == 0 && frame.height() % 4 == 0;
+        int grid = tileGrid(sprite, frame);
+        boolean ctm = grid > 1;
         // CTM 模型的默认面也会切成四个象限，每个象限都可能与另一张图相接。
         boolean split = ctm || ModelEventHelper.CTM_SPRITE_CACHE.containsKey(sprite);
-        int grid = ctm ? 4 : 1;
         int w = frame.width() / grid, h = frame.height() / grid;
         var field = new NormalMap(w, h);
         for (int y = 0; y < height; y += h) {

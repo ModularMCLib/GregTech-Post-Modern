@@ -22,7 +22,7 @@ vec3 reflectedLight(float elevation, float rough, float sky, float day, float wa
 }
 
 vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surface, vec2 size) {
-    // NormalAtlas 沿短轴拼两块等大区域：前半为标准 LabPBR _n（Nx, Ny, AO, Height），后半为手工 _s（Smoothness, F0/Metal）。
+    // 第一平面存放法线和 AO，第二平面的内部布局与 NormalSprite.packSurface 一致。
     vec2 pixel = uv * size;
     vec2 ratio = size / vec2(textureSize(NormalAtlas, 0));
     vec4 normalData = texture(NormalAtlas, uv * ratio, bias);
@@ -38,7 +38,8 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     }
 
     // LabPBR 的 G 从 230 开始代表导体，不能把金属编号作为介质 F0。
-    bool hasSpecular = specData.r + specData.g > 0.004;
+    bool paired = specData.a > 0.0;
+    bool hasSpecular = !paired && specData.r + specData.g > 0.004;
     float baseRough = SURFACE_ROUGHNESS[surface & 7];
     float metal = (surface & 8) != 0 ? 1.0 : 0.0;
     float dielectricF0 = (surface == 1 ? 13.0 : surface == 3 ? 18.0 : 10.0) / 255.0;
@@ -49,6 +50,12 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
         dielectricF0 = clamp(specData.g, 0.02, 0.25);
     }
 
+    // 同一增益同时用于底色和导体 F0。共享灰度图仅在金属面选用去光照后的法线。
+    vec3 original = color;
+    if (metal > 0.0 && (paired || hasSpecular)) {
+        if (paired) normalData.rgb = specData.rgb;
+        color *= (paired ? specData.a : specData.b) * (255.0 / 128.0);
+    }
     float ao = normalData.b;
     float cavity = clamp((1.0 - ao) * 2.4, 0.0, 1.0);
     float rough = mix(baseRough, max(baseRough, 0.62), cavity);
@@ -106,9 +113,9 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     vec3 result = (diffuse + specular * specOcc * light.y) * ao;
 
     // 用几何面约束背光侧，即使法线向光源倾斜，环境反射也不能把它抬亮。
-    result = mix(min(color, result), result, lit);
+    result = mix(min(original, result), result, lit);
     float peak = max(result.r, max(result.g, result.b));
     float excess = max(0.0, peak - 0.90);
     result *= 1.0 - excess * excess / ((0.10 + excess) * max(peak, 0.01));
-    return mix(color, result, min(amount, 1.0));
+    return mix(original, result, min(amount, 1.0));
 }

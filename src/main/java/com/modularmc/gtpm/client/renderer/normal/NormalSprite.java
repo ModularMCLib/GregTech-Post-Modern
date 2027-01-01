@@ -128,8 +128,34 @@ public final class NormalSprite {
         }
 
         int[] specular = loadSpecular(resources, id, w, h, size);
+        var albedo = manualNormal.isPresent() ? null : MetalAlbedo.separate(id, normals, w, size, specular);
         if (manualNormal.isEmpty()) NormalMap.generateNormal(id, normals, w, h, size, specular);
+        if (albedo != null) NormalMap.generateNormal(id, albedo.pixels(), w, h, size, specular);
+        specular = packSurface(normals, specular, albedo);
         return new NormalSprite(source, normals, specular, w, h, animation);
+    }
+
+    /**
+     * 仅内置图集复用第二平面。混合图保留 RG，B 为增益，A 为零。没有高光图时保留原法线，
+     * 第二平面改存金属用的法线、AO 和非零增益；共享纹理在绘制时才知道实际材质。
+     */
+    private static int @Nullable [] packSurface(int[] normals, int @Nullable [] specular,
+                                                MetalAlbedo.@Nullable Correction albedo) {
+        if (specular != null) {
+            for (int i = 0; i < specular.length; i++) {
+                int pixel = specular[i];
+                if (albedo != null && (pixel >>> 8 & 255) >= 230) normals[i] = albedo.pixels()[i];
+                int gain = albedo == null ? 128 : albedo.gain()[i] & 255;
+                specular[i] = pixel & 0xffff | gain << 16;
+            }
+            return specular;
+        }
+        if (albedo == null) return null;
+        int[] metal = albedo.pixels();
+        for (int i = 0; i < metal.length; i++) {
+            metal[i] = metal[i] & 0xffffff | albedo.gain()[i] << 24;
+        }
+        return metal;
     }
 
     /** 两套渲染器共用帧布局。单帧掩码在每帧重复，不能把一帧拉伸到整条动画上。 */

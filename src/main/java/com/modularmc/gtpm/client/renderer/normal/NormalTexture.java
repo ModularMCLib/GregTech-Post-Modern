@@ -24,7 +24,7 @@ public final class NormalTexture implements AutoCloseable {
 
     public NormalTexture(int width, int height, int levels) {
         this.levels = levels;
-        // 沿短轴扩展一倍：前一半存放标准 LabPBR 法线图（_n），后一半存放手工高光图（_s，缺省为 0）。
+        // 沿短轴拼接法线与材质平面，未上传的精灵始终为零。
         specularX = width < height ? width : 0;
         specularY = width < height ? 0 : height;
         id = TextureUtil.generateTextureId();
