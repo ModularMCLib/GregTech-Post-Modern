@@ -23,6 +23,15 @@ import org.joml.Matrix4f
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+internal inline fun PoseStack.withPose(draw: PoseStack.() -> Unit) {
+	pushPose()
+	try {
+		draw()
+	} finally {
+		popPose()
+	}
+}
+
 /** The four walls share one vertical layout, including at the corners of non-square footprints. */
 @OnlyIn(Dist.CLIENT)
 internal object ConstructionFrame {
@@ -69,49 +78,37 @@ internal object ConstructionFrame {
 				for (side in -1..1 step 2) strip(matrix, quads, half, side * offset, tape, band, tapeAlpha, phase == COMPLETE)
 			}
 			pair(width / 2, (height - tape) / 2)
-			pose.pushPose()
-			try {
-				pose.mulPose(Axis.ZP.rotationDegrees(90f))
+			pose.withPose {
+				mulPose(Axis.ZP.rotationDegrees(90f))
 				pair(height / 2 - tape, (width - tape) / 2)
-			} finally {
-				pose.popPose()
 			}
 		}
 
-		fun wall(px: Double, pz: Double, angle: Float, width: Float, facing: Boolean) {
-			pose.pushPose()
-			try {
-				pose.translate(px, center.y, pz)
-				pose.mulPose(Axis.YP.rotationDegrees(if (inside) angle + 180f else angle))
-				val quads = buffers.getBuffer(RenderType.debugQuads())
-				// Observers see an empty frame, so keep the far edges visible without repeating the label.
-				if (!inside && !facing) return border(quads, width, height, alpha / 2)
-				border(quads, width, height, alpha)
-				val matrix = pose.last().pose()
-				val half = width / 2
-				for (side in -1..1 step 2) {
-					val y = side * size * 0.168f
-					strip(matrix, quads, half, y, size * 0.052f, band, alpha, phase == COMPLETE)
-					chevron(matrix, quads, side * marker, 0f, side * size * 0.018f, color)
-					chevron(matrix, quads, side * (marker + size * 0.032f), 0f, side * size * 0.018f, tint or ((alpha * 3 / 5) shl 24))
-				}
-				buffers.endBatch(RenderType.debugQuads())
-				pose.translate(0f, 0f, 0.002f)
-				pose.scale(scale, -scale, scale)
-				text(pose, buffers, font, label, labelWidth, color, shade)
-			} finally {
-				pose.popPose()
+		fun wall(px: Double, pz: Double, angle: Float, width: Float, facing: Boolean) = pose.withPose {
+			translate(px, center.y, pz)
+			mulPose(Axis.YP.rotationDegrees(if (inside) angle + 180f else angle))
+			val quads = buffers.getBuffer(RenderType.debugQuads())
+			// Observers see an empty frame, so keep the far edges visible without repeating the label.
+			if (!inside && !facing) return@withPose border(quads, width, height, alpha / 2)
+			border(quads, width, height, alpha)
+			val matrix = last().pose()
+			val half = width / 2
+			for (side in -1..1 step 2) {
+				val y = side * size * 0.168f
+				strip(matrix, quads, half, y, size * 0.052f, band, alpha, phase == COMPLETE)
+				chevron(matrix, quads, side * marker, 0f, side * size * 0.018f, color)
+				chevron(matrix, quads, side * (marker + size * 0.032f), 0f, side * size * 0.018f, tint or ((alpha * 3 / 5) shl 24))
 			}
+			buffers.endBatch(RenderType.debugQuads())
+			translate(0f, 0f, 0.002f)
+			scale(scale, -scale, scale)
+			text(this, buffers, font, label, labelWidth, color, shade)
 		}
-		fun cap(y: Double) {
-			pose.pushPose()
-			try {
-				pose.translate(center.x, y, center.z)
-				pose.mulPose(Axis.XP.rotationDegrees(90f))
-				border(buffers.getBuffer(RenderType.debugQuads()), x, z, alpha)
-			} finally {
-				pose.popPose()
-			}
+
+		fun cap(y: Double) = pose.withPose {
+			translate(center.x, y, center.z)
+			mulPose(Axis.XP.rotationDegrees(90f))
+			border(buffers.getBuffer(RenderType.debugQuads()), x, z, alpha)
 		}
 		if (inside || box.maxY <= 0) cap(box.maxY)
 		if (inside || box.minY >= 0) cap(box.minY)
@@ -150,7 +147,13 @@ internal object ConstructionFrame {
 		val high = y + height / 2
 		val low = y - height / 2
 		val opaque = alpha shl 24
-		if (solid) return rect(matrix, quads, -half, low, half, high, color or opaque)
+		fun segment(startTop: Float, startBottom: Float, endTop: Float, endBottom: Float, ink: Int) {
+			quads.addVertex(matrix, startTop, high, 0f).setColor(ink)
+			quads.addVertex(matrix, startBottom, low, 0f).setColor(ink)
+			quads.addVertex(matrix, endBottom, low, 0f).setColor(ink)
+			quads.addVertex(matrix, endTop, high, 0f).setColor(ink)
+		}
+		if (solid) return segment(-half, -half, half, half, color or opaque)
 		val stripes = (half * 2 / height).roundToInt().coerceIn(8, 128)
 		val step = half * 2 / stripes
 		var top = -half
@@ -159,19 +162,9 @@ internal object ConstructionFrame {
 			val nextTop = minOf(half, i * step - half)
 			val nextBottom = minOf(half, (i - 0.72f) * step - half)
 			val ink = (if (i % 2 == 0) BLACK else color) or opaque
-			quads.addVertex(matrix, top, high, 0f).setColor(ink)
-			quads.addVertex(matrix, bottom, low, 0f).setColor(ink)
-			quads.addVertex(matrix, nextBottom, low, 0f).setColor(ink)
-			quads.addVertex(matrix, nextTop, high, 0f).setColor(ink)
+			segment(top, bottom, nextTop, nextBottom, ink)
 			top = nextTop
 			bottom = nextBottom
 		}
-	}
-
-	private fun rect(matrix: Matrix4f, quads: VertexConsumer, left: Float, low: Float, right: Float, high: Float, color: Int) {
-		quads.addVertex(matrix, left, low, 0f).setColor(color)
-		quads.addVertex(matrix, left, high, 0f).setColor(color)
-		quads.addVertex(matrix, right, high, 0f).setColor(color)
-		quads.addVertex(matrix, right, low, 0f).setColor(color)
 	}
 }

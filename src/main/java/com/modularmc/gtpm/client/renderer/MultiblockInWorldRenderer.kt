@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
+import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BatchRequest
 import com.modularmc.gtpm.api.multiblock.autobuild.batch.BuildScope
@@ -23,7 +24,9 @@ import com.modularmc.gtpm.client.gui.multiblock.terminal.terminal
 import com.modularmc.gtpm.client.renderer.preview.ConstructionFrame
 import com.modularmc.gtpm.client.renderer.preview.ConstructionOverlays
 import com.modularmc.gtpm.client.renderer.preview.PreviewMesh
+import com.modularmc.gtpm.client.renderer.preview.withPose
 import com.modularmc.gtpm.common.data.GTItems
+import com.modularmc.gtpm.common.item.behavior.fingerprintValue
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry.generation
 
 import com.modularmc.registrate.localization.annotation.TransPrefix
@@ -42,7 +45,6 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.api.distmarker.OnlyIn
@@ -53,7 +55,6 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.ints.IntAVLTreeSet
 import it.unimi.dsi.fastutil.longs.LongArrayList
-import it.unimi.dsi.fastutil.longs.LongList
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList
 import it.unimi.dsi.fastutil.objects.ObjectList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
@@ -67,29 +68,56 @@ object MultiblockInWorldRenderer {
 	private val cameraView = Matrix4f()
 	private val modelView = Matrix4f()
 	private val visible = ObjectOpenHashSet<String>()
-	private var level: MultiblockPreviewLevel? = null
-	private var sourceLevel: Level? = null
-	private var mesh: PreviewMesh? = null
-	private var loadedPositions: LongList = LongList.of()
-	private var lastPosition = 0L
-	private var lastLayer = -1
-	private var remainingTicks = -1
-	private var previewDuration = 0
-	private var terminalFingerprint: String? = null
-	private var fixedBounds: AABB? = null
-	private var lastReport: ProjectionReport? = null
-	private var lastReportTick = 0L
-
-	private data class ProjectionReport(val anchor: BlockPos, val rotation: Rotation, val phase: ConstructionPhase)
+	private val placement get() = active?.placement
 
 	@field:VariantEnUS("placement_moving", "Adjusting")
 	@field:VariantZhCN("placement_moving", "调整中")
 	@field:VariantEnUS("placement_locked", "Locked")
 	@field:VariantZhCN("placement_locked", "已固定")
-	private var placement: PlacementState? = null
+	private var active: WorldPreview? = null
+		set(value) {
+			field?.close()
+			field = value
+		}
+
+	private class ProjectionReport(val anchor: BlockPos, val rotation: Rotation, val phase: ConstructionPhase, val tick: Long)
+
+	/** One lifetime for the dummy level, its block entities and the mesh backed by those positions. */
+	private class WorldPreview(val source: Level, pos: BlockPos, capacity: Int, val layer: Int = -1, val duration: Int = -1, val placement: PlacementState? = null, terminal: ResolvedStructure? = placement?.preview) {
+		val origin = pos.immutable()
+		val world = MultiblockPreviewLevel(source)
+		val fingerprint = terminal?.fingerprintValue
+		val fixedBounds = if (terminal != null && placement == null) ConstructionBounds.of(terminal, visible).at(origin) else null
+		private val positions = LongArrayList(capacity)
+		private val tint = when {
+			placement != null -> Tint.PLACEMENT
+			terminal != null -> Tint.PROJECTION
+			else -> null
+		}
+		val mesh = PreviewMesh(world, positions, tint, 0.8f)
+		var remainingTicks = -1
+		var lastReport: ProjectionReport? = null
+
+		fun add(at: BlockPos, info: MultiblockBlockInfo, target: BlockPos = at) {
+			world.addBlock(at, info)
+			world.copyMachineAppearance(source, target, at)
+			positions.add(at.asLong())
+		}
+
+		fun publish() {
+			world.setRenderBlocks(positions)
+			active = this
+		}
+
+		fun close() {
+			mesh.close()
+			world.setBlockFilter(null)
+			val pos = BlockPos.MutableBlockPos()
+			for (i in positions.indices) world.getBlockEntity(pos.set(positions.getLong(i)))?.setRemoved()
+		}
+	}
 
 	private class PlacementState(val preview: ResolvedStructure, var anchor: BlockPos, private val baseFront: Direction, private val baseUp: Direction) {
-		val fingerprint = preview.fingerprint.toULong(16).toLong()
 		val controller: ItemStack = preview.cells.firstOrNull { it.controller() }?.state()?.block?.asItem()?.defaultInstance ?: ItemStack.EMPTY
 		val shape = ConstructionBounds.of(preview)
 		var bounds = shape.at(BlockPos.ZERO)
@@ -149,15 +177,13 @@ object MultiblockInWorldRenderer {
 		}
 	}
 
-	private object Projection : ISceneBlockRenderHook {
-		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
-			wrapper.setColorMultiplier(0.42f, 0.93f, 1f, 1f)
-		}
-	}
+	private enum class Tint(val red: Float, val green: Float, val blue: Float, val alpha: Float) : ISceneBlockRenderHook {
+		PROJECTION(0.42f, 0.93f, 1f, 1f),
+		PLACEMENT(0.35f, 1f, 0.78f, 0.9f),
+		;
 
-	private object PlacementProjection : ISceneBlockRenderHook {
 		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
-			wrapper.setColorMultiplier(0.35f, 1f, 0.78f, 0.9f)
+			wrapper.setColorMultiplier(red, green, blue, alpha)
 		}
 	}
 
@@ -168,34 +194,26 @@ object MultiblockInWorldRenderer {
 			return
 		}
 		val client = Minecraft.getInstance()
-		if (terminalFingerprint != null && sourceLevel === client.level && client.connection?.connection?.isConnected == true) {
-			RPCPacketDistributor.rpcToServer("hide_terminal_projection", terminalFingerprint!!.toULong(16).toLong())
+		val preview = active
+		if (preview?.fingerprint != null && preview.source === client.level && client.connection?.connection?.isConnected == true) {
+			RPCPacketDistributor.rpcToServer("hide_terminal_projection", preview.fingerprint)
 		}
-		releasePreviewLevel()
-		level = null
-		sourceLevel = null
-		loadedPositions = LongList.of()
-		remainingTicks = -1
-		lastLayer = -1
+		active = null
 		visible.clear()
-		terminalFingerprint = null
-		fixedBounds = null
-		lastReport = null
-		placement = null
 	}
 
 	@JvmStatic
 	fun removePreview(pos: BlockPos) {
-		if (placement == null && mesh != null && lastPosition == pos.asLong()) cleanPreview()
+		if (placement == null && active?.origin == pos) cleanPreview()
 	}
 
-	private fun sameController(pos: BlockPos) = sourceLevel === Minecraft.getInstance().level && lastPosition == pos.asLong()
+	private fun sameController(pos: BlockPos) = active?.origin == pos && active?.source === Minecraft.getInstance().level
 
 	fun isPreviewVisible(pos: BlockPos, structure: String) = sameController(pos) && structure in visible
 
 	internal fun projectedStructures() = ObjectOpenHashSet(visible)
 
-	internal fun hasTerminalProjection(pos: BlockPos) = fixedBounds != null && sameController(pos)
+	internal fun hasTerminalProjection(pos: BlockPos) = active?.fixedBounds != null && sameController(pos)
 
 	fun togglePreview(pos: BlockPos, preview: ResolvedStructure, structure: String, duration: Int) {
 		if (!sameController(pos)) cleanPreview()
@@ -204,7 +222,7 @@ object MultiblockInWorldRenderer {
 	}
 
 	fun updatePreview(pos: BlockPos, preview: ResolvedStructure, duration: Int) {
-		if (!sameController(pos) || preview.fingerprint == terminalFingerprint) return
+		if (!sameController(pos) || preview.fingerprintValue == active?.fingerprint) return
 		visible.removeIf { name -> preview.structures.none { it.name == name } }
 		showTerminalPreview(pos, preview, duration)
 	}
@@ -214,8 +232,7 @@ object MultiblockInWorldRenderer {
 		if (preview.cells.isEmpty() || !up.axis.isHorizontal) return
 		val origin = Minecraft.getInstance().player?.blockPosition() ?: return
 		cleanPreview()
-		placement = PlacementState(preview, origin, front, up)
-		rebuildPlacement()
+		rebuildPlacement(PlacementState(preview, origin, front, up))
 	}
 
 	fun placementActive() = placement != null
@@ -226,15 +243,13 @@ object MultiblockInWorldRenderer {
 		current.wheelRemainder = 0.0
 	}
 
-	fun cancelPlacement() = cleanPreview()
-
 	fun confirmPlacement() {
-		(val anchor, val front, val up, val fingerprint, val collision) = placement ?: return
+		(val anchor, val front, val up, val preview, val collision) = placement ?: return
 		if (collision != ConstructionPhase.CLEAR) {
 			Minecraft.getInstance().player?.displayClientMessage(Component.translatable("gtpm.multiblock.construction.${collision.name.lowercase()}"), true)
 			return
 		}
-		RPCPacketDistributor.rpcToServer("place_multiblock", anchor, front, up, fingerprint)
+		RPCPacketDistributor.rpcToServer("place_multiblock", anchor, front, up, preview.fingerprintValue)
 		cleanPreview()
 	}
 
@@ -286,14 +301,13 @@ object MultiblockInWorldRenderer {
 		val current = placement ?: return
 		if (current.locked || steps % 4 == 0) return
 		current.rotation = current.rotation.getRotated(Rotation.entries[Math.floorMod(steps, 4)])
-		rebuildPlacement()
+		rebuildPlacement(current)
 	}
 
 	private fun showTerminalPreview(pos: BlockPos, preview: ResolvedStructure, duration: Int) {
 		if (visible.isEmpty()) return cleanPreview()
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
-		val world = MultiblockPreviewLevel(source)
-		val positions = LongArrayList(preview.cells.size)
+		val model = WorldPreview(source, pos, preview.cells.size, duration = duration, terminal = preview)
 		for (cell in preview.cells) {
 			if (cell.controller()) continue
 			val at = cell.worldPos ?: continue
@@ -301,39 +315,28 @@ object MultiblockInWorldRenderer {
 				action != CellAction.IGNORE_ANY && structureName in visible
 			} ?: continue
 			if (targetState.isAir || action == CellAction.SKIP || action == CellAction.KEEP) continue
-			world.addBlock(at, renderInfo.createBlockInfo())
-			world.copyMachineAppearance(source, at, at)
-			positions.add(at.asLong())
+			model.add(at, renderInfo.createBlockInfo())
 		}
-		beginPreview(source, world, pos, positions, -1, duration, Projection)
-		fixedBounds = ConstructionBounds.of(preview, visible).at(pos)
-		terminalFingerprint = preview.fingerprint
-		lastReport = null
+		model.publish()
 	}
 
-	private fun rebuildPlacement() {
-		val current = placement ?: return
+	private fun rebuildPlacement(current: PlacementState) {
 		(val preview, val anchor, val rotation) = current
 		current.invalidate()
 		val source = Minecraft.getInstance().level ?: return cleanPreview()
-		val world = MultiblockPreviewLevel(source)
+		val model = WorldPreview(source, anchor, preview.cells.size, placement = current)
 		// Keep the complete model inside the preview level even when the player's feet are near a build limit.
 		val shape = current.shape
-		current.meshY = world.minBuildHeight + (world.height - 1 - shape.low.y - shape.high.y) / 2
+		current.meshY = model.world.minBuildHeight + (model.world.height - 1 - shape.low.y - shape.high.y) / 2
 		current.bounds = shape.at(BlockPos(0, current.meshY, 0), rotation)
-		val positions = LongArrayList(preview.cells.size)
 		for (cell in preview.cells) {
 			(val targetState, val action, val renderInfo) = cell.representative()
 			if (action == CellAction.IGNORE_ANY || targetState.isAir) continue
 			val relative = cell.relativePos.rotate(rotation)
-			val at = relative.above(current.meshY)
 			val target = anchor.offset(relative)
-			world.addBlock(at, renderInfo.createBlockInfo(source, target, rotation))
-			world.copyMachineAppearance(source, target, at)
-			positions.add(at.asLong())
+			model.add(relative.above(current.meshY), renderInfo.createBlockInfo(source, target, rotation), target)
 		}
-		beginPreview(source, world, anchor, positions, -1, -1, PlacementProjection)
-		terminalFingerprint = preview.fingerprint
+		model.publish()
 	}
 
 	/** Repeated controller use cycles through logical layers, followed by the whole structure. */
@@ -342,8 +345,7 @@ object MultiblockInWorldRenderer {
 		val definition = controller.definition
 		if (!definition.isRenderWorldPreview) return
 		val source = controller.level ?: return cleanPreview()
-		val same = sourceLevel === source && lastPosition == pos.asLong()
-		val previousLayer = lastLayer
+		val previousLayer = active?.takeIf { it.source === source && it.origin == pos }?.layer
 		val planner = BatchPlanner()
 		repeat(MAX_PATTERN_PUBLICATION_ATTEMPTS) {
 			val resolution = try {
@@ -360,54 +362,36 @@ object MultiblockInWorldRenderer {
 			val heights = IntAVLTreeSet()
 			for (relative in plan.mergedCells.keys) heights.add(relative.y)
 			val layers = heights.toIntArray()
-			val layer = if (same && previousLayer + 1 < layers.size) previousLayer + 1 else -1
-			val world = MultiblockPreviewLevel(source)
-			val positions = previewBlocks(plan, layers.getOrNull(layer), world, source)
+			val layer = if (previousLayer != null && previousLayer + 1 < layers.size) previousLayer + 1 else -1
+			val model = WorldPreview(source, pos, plan.mergedCells.size, layer, duration)
+			model.previewBlocks(plan, layers.getOrNull(layer))
 			if (generation() != resolution.generation) {
-				release(world, positions)
+				model.close()
 				return@repeat
 			}
-			if (terminalFingerprint != null) cleanPreview()
-			beginPreview(source, world, pos, positions, layer, duration, null)
+			if (active?.fingerprint != null) cleanPreview()
+			model.publish()
 			if (generation() != resolution.generation) {
 				cleanPreview()
 				return@repeat
 			}
 			visible.clear()
 			for (structure in plan.executionOrder()) visible.add(structure.structureName)
-			terminalFingerprint = null
 			return
 		}
 		cleanPreview()
 		GTPM.LOGGER.warn("Pattern generation did not stabilize while publishing the in-world preview for {}", definition.id)
 	}
 
-	private fun beginPreview(source: Level, world: MultiblockPreviewLevel, pos: BlockPos, positions: LongList, layer: Int, duration: Int, tint: ISceneBlockRenderHook?) {
-		releasePreviewLevel()
-		level = world
-		sourceLevel = source
-		loadedPositions = positions
-		lastPosition = pos.asLong()
-		lastLayer = layer
-		remainingTicks = -1
-		previewDuration = duration
-		world.setRenderBlocks(positions)
-		mesh = PreviewMesh(world, positions, tint, 0.8f)
-	}
-
-	private fun previewBlocks(plan: BatchPlan, y: Int?, world: MultiblockPreviewLevel, source: Level): LongList {
-		val positions = LongArrayList(plan.mergedCells.size)
+	private fun WorldPreview.previewBlocks(plan: BatchPlan, y: Int?) {
 		for (merged in plan.mergedCells.values) {
 			if (y != null && merged.relativePos.y != y) continue
 			val cell = renderRepresentative(merged)
 			val pos = cell.worldPos ?: continue
 			if (cell.action == CellAction.CONTROLLER || (cell.blockState.isAir && !merged.conflict())) continue
 			val info = if (cell.blockState.isAir) PlannedBlockInfo.from(Blocks.WHITE_STAINED_GLASS.defaultBlockState()) else cell.blockInfo
-			world.addBlock(pos, info.createBlockInfo())
-			world.copyMachineAppearance(source, pos, pos)
-			positions.add(pos.asLong())
+			add(pos, info.createBlockInfo())
 		}
-		return positions
 	}
 
 	private fun renderRepresentative(merged: MergedPlanCell): PlannedCell {
@@ -429,55 +413,51 @@ object MultiblockInWorldRenderer {
 	@JvmStatic
 	fun onClientTick() {
 		ConstructionOverlays.tick()
-		val source = sourceLevel ?: return
+		val model = active ?: return
 		val client = Minecraft.getInstance()
-		if (source !== client.level || (remainingTicks > 0 && --remainingTicks == 0)) return cleanPreview()
-		val fingerprint = terminalFingerprint ?: return
+		if (model.source !== client.level || (model.remainingTicks > 0 && --model.remainingTicks == 0)) return cleanPreview()
+		val fingerprint = model.fingerprint ?: return
 		val player = client.player ?: return cleanPreview()
 		if (!player.isAlive || player.isSpectator || client.connection?.connection?.isConnected != true) return cleanPreview()
-		val current = placement
+		val current = model.placement
 		if (current?.locked == false && !player.isHolding(GTItems.TERMINAL.get())) return cleanPreview()
-		val report = if (current == null) {
-			ProjectionReport(BlockPos.of(lastPosition), Rotation.NONE, ConstructionPhase.LOCATING)
-		} else {
-			current.tick(source, checkNotNull(level))
-			ProjectionReport(current.anchor, current.rotation, current.collision)
-		}
-		if (lastReport == report && source.gameTime - lastReportTick < 10) return
-		lastReport = report
-		lastReportTick = source.gameTime
-		RPCPacketDistributor.rpcToServer("move_terminal_projection", fingerprint.toULong(16).toLong(), report.anchor, report.rotation, report.phase)
+		current?.tick(model.source, model.world)
+		val anchor = current?.anchor ?: model.origin
+		val rotation = current?.rotation ?: Rotation.NONE
+		val phase = current?.collision ?: ConstructionPhase.LOCATING
+		val tick = model.source.gameTime
+		val last = model.lastReport
+		if (last != null && tick - last.tick < 10 && last.anchor == anchor && last.rotation == rotation && last.phase == phase) return
+		model.lastReport = ProjectionReport(anchor, rotation, phase, tick)
+		RPCPacketDistributor.rpcToServer("move_terminal_projection", fingerprint, anchor, rotation, phase)
 	}
 
 	@JvmStatic
 	fun renderInWorldPreview(poseStack: PoseStack, camera: Camera, partialTicks: Float) {
 		val eye = camera.position
 		ConstructionOverlays.render(poseStack, eye, partialTicks)
-		val active = mesh ?: return
-		val current = placement
+		val model = active ?: return
+		val current = model.placement
 		val offset = current?.displayOffset(partialTicks) ?: Vec3.ZERO
 		val translation = offset.subtract(eye)
 		try {
-			poseStack.pushPose()
-			try {
-				cameraView.set(RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose())
-				poseStack.translate(translation.x, translation.y, translation.z)
+			poseStack.withPose {
+				cameraView.set(RenderSystem.getModelViewMatrix()).mul(last().pose())
+				translate(translation.x, translation.y, translation.z)
 				modelView.set(cameraView).translate(translation.x.toFloat(), translation.y.toFloat(), translation.z.toFloat())
-				if (active.compile(modelView)) {
-					if (remainingTicks == -1) remainingTicks = previewDuration
-					active.render(modelView, RenderSystem.getProjectionMatrix(), poseStack, partialTicks, cameraView, translation)
+				if (model.mesh.compile(modelView)) {
+					if (model.remainingTicks == -1) model.remainingTicks = model.duration
+					model.mesh.render(modelView, RenderSystem.getProjectionMatrix(), this, partialTicks, cameraView, translation)
 				}
-			} finally {
-				poseStack.popPose()
 			}
 			// The frame remains responsive while the mesh compiles over multiple frames.
 			if (current != null) {
 				ConstructionFrame.draw(poseStack, eye, current.bounds.move(offset), current.collision)
 			} else {
-				fixedBounds?.let { ConstructionFrame.draw(poseStack, eye, it, ConstructionPhase.LOCATING) }
+				model.fixedBounds?.let { ConstructionFrame.draw(poseStack, eye, it, ConstructionPhase.LOCATING) }
 			}
 		} catch (exception: RuntimeException) {
-			GTPM.LOGGER.warn("Could not render the in-world multiblock preview at {}", BlockPos.of(lastPosition), exception)
+			GTPM.LOGGER.warn("Could not render the in-world multiblock preview at {}", model.origin, exception)
 			cleanPreview()
 		}
 	}
@@ -546,12 +526,10 @@ object MultiblockInWorldRenderer {
 		val width = maxOf(152, first + second + last + 30, font.width(coords) + 50, hintWidth)
 		val right = width - 7
 		val footer = if (locked) 56 else 94
-		val pose = graphics.pose()
-		pose.pushPose()
-		try {
-			pose.translate(7f, 7f, 0f)
+		graphics.pose().withPose {
+			translate(7f, 7f, 0f)
 			val scale = minOf(1f, (graphics.guiWidth() / 2f - 14f) / width)
-			pose.scale(scale, scale, 1f)
+			scale(scale, scale, 1f)
 			GuiTextures.BACKGROUND.draw(graphics, 0, 0, 0f, 0f, width, footer + 21)
 			GuiTextures.BACKGROUND_INVERSE.draw(graphics, 0, 0, 6f, 23f, width - 12, 15)
 			val statusX = right - font.width(status)
@@ -581,20 +559,6 @@ object MultiblockInWorldRenderer {
 			action(7, toggle)
 			action((width + first - second - last) / 2, placeHint)
 			action(right - last, cancelHint)
-		} finally {
-			pose.popPose()
 		}
-	}
-
-	private fun releasePreviewLevel() {
-		mesh?.close()
-		mesh = null
-		level?.let { release(it, loadedPositions) }
-	}
-
-	private fun release(world: MultiblockPreviewLevel, positions: LongList) {
-		world.setBlockFilter(null)
-		val pos = BlockPos.MutableBlockPos()
-		for (i in positions.indices) world.getBlockEntity(pos.set(positions.getLong(i)))?.setRemoved()
 	}
 }
