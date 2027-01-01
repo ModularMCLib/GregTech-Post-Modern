@@ -1,5 +1,6 @@
 {
 	"gtpm": {
-		"connection_texture": "gtpm:block/casings/gcym/atomic_casing_ctm"
+		"connection_texture": "gtpm:block/casings/gcym/atomic_casing_ctm",
+		"surface": "metal"
 	}
 }

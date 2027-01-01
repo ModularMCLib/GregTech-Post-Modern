@@ -31,7 +31,7 @@ public abstract class ModelBlockRendererMixin {
         if (!(original instanceof NormalBuffer buffer) || !NormalAtlas.contains(quad.getSprite())) return original;
         var layer = buffer.gtpm$normalLayer();
         if (!(layer instanceof NormalBuffer target)) return original;
-        target.gtpm$surface(BlockSurface.packed(state, quad.getTintIndex()));
+        target.gtpm$surface(BlockSurface.packed(state, quad.getTintIndex(), quad.getSprite()));
         return layer;
     }
 }

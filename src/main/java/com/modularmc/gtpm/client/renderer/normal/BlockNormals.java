@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.api.addon.AddonFinder;
+import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
@@ -49,7 +50,7 @@ public final class BlockNormals {
                 .map(base -> new Resource(base.source(), () -> encodeNormal(base, path), base::metadata));
     }
 
-    /** 仅在原 _s.png 查找失败时调用。派生标准 LabPBR 高光图（光滑度 + F0/金属度），沿用原图动画时序。 */
+    /** Iris 没有方块上下文，只为明确声明了固定表面的纹理提供内存高光图。 */
     public static Optional<Resource> missingSpecular(ResourceManager resources, ResourceLocation id) {
         String file = id.getPath();
         var options = GTPMConfigHolder.INSTANCE.client.normals;
@@ -58,10 +59,14 @@ public final class BlockNormals {
             return Optional.empty();
         }
         String path = file.substring("textures/".length(), file.length() - "_s.png".length());
-        if (!NormalMap.accepts(id.getNamespace(), path, ADDONS) || NormalMap.emissive(path)) return Optional.empty();
+        var sprite = id.withPath(path);
+        if (!needsNormals(sprite)) return Optional.empty();
+        var surface = ModelEventHelper.textureSurface(sprite);
+        if (surface == null) return Optional.empty();
         var diffuse = id.withPath("textures/" + path + ".png");
         return resources.getResource(diffuse)
-                .map(base -> new Resource(base.source(), () -> encodeSpecular(base, path), base::metadata));
+                .map(base -> new Resource(base.source(), () -> encodeSpecular(base, surface.labPbrSpecular()),
+                        base::metadata));
     }
 
     private static ByteArrayInputStream encodeNormal(Resource base, String path) throws IOException {
@@ -79,14 +84,9 @@ public final class BlockNormals {
         }
     }
 
-    private static ByteArrayInputStream encodeSpecular(Resource base, String path) throws IOException {
+    private static ByteArrayInputStream encodeSpecular(Resource base, int pixel) throws IOException {
         try (var stream = base.open(); var image = NativeImage.read(stream)) {
-            int w = image.getWidth(), h = image.getHeight();
-            int[] specular = image.getPixelsRGBA();
-            NormalMap.generateSpecular(path, specular);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, specular[y * w + x]);
-            }
+            image.fillRect(0, 0, image.getWidth(), image.getHeight(), pixel);
             return new ByteArrayInputStream(image.asByteArray());
         }
     }

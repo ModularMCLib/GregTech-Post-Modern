@@ -224,12 +224,16 @@ public final class NormalAtlas {
                 disable(error);
             }
         }
-        if (previous != routing) {
-            // 不清空旧缓冲。重编译期间专属层仍绘制已有网格，缺少图集时使用普通地形程序。
-            if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
-            else if (client.levelRenderer.viewArea != null) {
-                for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
-            }
+        if (previous != routing) rebuildTerrain();
+    }
+
+    /** 开关或材质标签改变后，在客户端线程重编译现有区段，保留旧网格直到替换完成。 */
+    public static void rebuildTerrain() {
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
+        if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
+        else if (client.levelRenderer.viewArea != null) {
+            for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
         }
     }
 

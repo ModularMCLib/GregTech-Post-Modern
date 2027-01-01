@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.client.util;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.client.model.ctm.CTMBakedModel;
 import com.modularmc.gtpm.client.model.machine.MachineModel;
 import com.modularmc.gtpm.client.renderer.cover.ICoverableRenderer;
@@ -27,8 +28,10 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import lombok.experimental.UtilityClass;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -45,6 +48,13 @@ public class ModelEventHelper {
     public static final List<EventListenerHolder<?>> EVENT_LISTENERS = new ArrayList<>();
     @ApiStatus.Internal
     public static final Map<ResourceLocation, TextureAtlasSprite> CTM_SPRITE_CACHE = new ConcurrentHashMap<>();
+
+    private static volatile Map<ResourceLocation, SurfaceProperty> textureSurfaces = Map.of();
+
+    /** 只读当前图集已声明的固定表面，区段线程不再查找资源或解析元数据。 */
+    public static @Nullable SurfaceProperty textureSurface(ResourceLocation sprite) {
+        return textureSurfaces.get(sprite);
+    }
 
     private static final Multimap<ResourceLocation, Material> SCRAPED_TEXTURES = HashMultimap.create();
     private static final Object2BooleanMap<ModelResourceLocation> WRAPPED_MODELS = new Object2BooleanOpenHashMap<>();
@@ -146,11 +156,17 @@ public class ModelEventHelper {
     public static void initInternalAssetReloadListeners() {
         registerAtlasStitchedEventListener(false, InventoryMenu.BLOCK_ATLAS, event -> {
             TextureAtlas atlas = event.getAtlas();
-            // Cache all textures' CTM metadata
-            // TODO lazy
+            var surfaces = new Object2ObjectOpenHashMap<ResourceLocation, SurfaceProperty>();
             for (ResourceLocation location : atlas.getTextures().keySet()) {
                 var sec = TextureMetadataHelper.getMetadataFromRelativeLocation(location);
                 sec.ifPresent(section -> {
+                    section.surface().ifPresent(surface -> {
+                        surfaces.put(location, surface);
+                        // 连接图继承基础图的声明，连接图自己的声明优先，不依赖遍历顺序。
+                        if (section.connectionTexture() != null) {
+                            surfaces.putIfAbsent(section.connectionTexture(), surface);
+                        }
+                    });
                     if (section.connectionTexture() != null) {
                         TextureAtlasSprite ctmSprite = atlas.getSprite(section.connectionTexture());
                         CTM_SPRITE_CACHE.put(location, ctmSprite);
@@ -158,6 +174,7 @@ public class ModelEventHelper {
                 });
             }
 
+            textureSurfaces = surfaces;
             MachineModel.initSprites(atlas);
             ICoverableRenderer.initSprites(atlas);
         });

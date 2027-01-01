@@ -41,7 +41,7 @@ public abstract class BlockRendererMixin {
         if (sprite != null && NormalAtlas.contains(sprite)) {
             var context = (AbstractBlockRenderContextAccessor) this;
             int tint = ((ModelQuadView) (Object) quad).sodium$getColorIndex();
-            surface.set(BlockSurface.packed(context.gtpm$getState(), tint));
+            surface.set(BlockSurface.packed(context.gtpm$getState(), tint, sprite));
             if (pass == DefaultTerrainRenderPasses.SOLID || pass == DefaultTerrainRenderPasses.CUTOUT) {
                 pass = GTSodiumCompat.NORMAL_RENDER_PASS;
             }

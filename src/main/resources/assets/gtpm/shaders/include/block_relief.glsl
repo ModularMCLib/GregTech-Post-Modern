@@ -1,6 +1,9 @@
 uniform vec4 SunAndStrength;
 uniform sampler2D NormalAtlas;
 
+// 与 SurfaceProperty.pack4Bit 共用的粗糙度刻度，索引 0 为流体。
+const float SURFACE_ROUGHNESS[8] = float[8](0.18, 0.10, 0.16, 0.25, 0.36, 0.48, 0.72, 0.86);
+
 vec3 unitVector(vec3 v) {
     return v * inversesqrt(max(dot(v, v), 1e-18));
 }
@@ -31,15 +34,11 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
         rough = clamp((1.0 - smoothness) * (1.0 - smoothness), 0.06, 0.96);
         metal = step(229.5 / 255.0, specData.g);
         f0 = mix(clamp(specData.g, 0.02, 0.25), 0.65, metal);
-    } else if (surface == 0) {
-        // 流体表面：光滑非金属。
-        rough = 0.18;
-        metal = 0.0;
-        f0 = 0.04;
     } else {
-        rough = clamp(float((surface & 7) - 1) / 6.0, 0.08, 0.95);
+        rough = SURFACE_ROUGHNESS[surface & 7];
         metal = (surface & 8) != 0 ? 1.0 : 0.0;
-        f0 = mix(rough <= 0.30 ? 0.06 : 0.04, 0.65, metal);
+        float dielectric = surface == 1 ? 13.0 : surface == 3 ? 18.0 : 10.0;
+        f0 = mix(dielectric / 255.0, 0.65, metal);
     }
 
     // 解码标准切线空间法线与 AO，按材质特性调节起伏幅度（玻璃最平，石材/砖起伏更明显）。

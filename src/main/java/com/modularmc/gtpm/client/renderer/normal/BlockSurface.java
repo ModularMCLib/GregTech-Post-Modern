@@ -1,21 +1,24 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.MaterialBlock;
 import com.modularmc.gtpm.api.block.MaterialPipeBlock;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
-import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
+import com.modularmc.gtpm.client.util.ModelEventHelper;
+import com.modularmc.gtpm.common.block.BatteryBlock;
 import com.modularmc.gtpm.common.block.CableBlock;
 import com.modularmc.gtpm.common.block.CoilBlock;
+import com.modularmc.gtpm.common.block.DuctPipeBlock;
 import com.modularmc.gtpm.common.block.LampBlock;
 import com.modularmc.gtpm.common.data.GTBlocks;
-import com.modularmc.gtpm.core.mixins.BlockPropertiesAccessor;
+import com.modularmc.gtpm.utils.TagUtil;
 
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
@@ -23,64 +26,108 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import org.jspecify.annotations.NullMarked;
 
-/** 区段编译时从方块对应材料或通用物理属性取表面参数，不再维护硬编码方块例外表。 */
+import java.util.List;
+
+import static com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty.*;
+
+/** 在模型或标签更新时解析表面。区段编译线程只读已发布的方块材质。 */
 @NullMarked
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class BlockSurface {
 
-    private static final int GLASS = SurfaceProperty.GLASS.pack4Bit();
-    private static final int POLYMER = SurfaceProperty.POLYMER.pack4Bit();
-    private static final int METAL = SurfaceProperty.METAL.pack4Bit();
-    private static final int WOOD = SurfaceProperty.WOOD.pack4Bit();
-    private static final int STONE = SurfaceProperty.STONE.pack4Bit();
-    private static volatile Reference2IntMap<Block> materialSurfaces = new Reference2IntOpenHashMap<>();
+    private static final int INSULATION = POLYMER.pack4Bit();
+    private static volatile Surfaces surfaces = new Surfaces(new Reference2IntOpenHashMap<>(),
+            new Reference2IntOpenHashMap<>());
+
+    private record Surfaces(Reference2IntMap<Block> bound, Reference2IntMap<Block> fallback) {}
 
     private BlockSurface() {}
 
-    /** 每次模型重载后缓存所有与 Material 绑定的方块表面，避免在区段编译线程反复解析。 */
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.BakingCompleted event) {
-        var resolved = new Reference2IntOpenHashMap<Block>();
-        GTBlocks.MATERIALS_TO_CASINGS.forEach(
-                (material, casing) -> resolved.put(casing.get(), material.getSurface().pack4Bit()));
-        for (var block : BuiltInRegistries.BLOCK) {
-            if (resolved.containsKey(block)) continue;
-            if (block instanceof MaterialBlock storage) {
-                boolean solid = storage.tagPrefix == TagPrefix.block || storage.tagPrefix == TagPrefix.frameGt;
-                resolved.put(block, solid ? storage.material.getSurface().pack4Bit() : STONE);
-            } else if (block instanceof MaterialPipeBlock<?, ?, ?> pipe) {
-                resolved.put(block, pipe.material.getSurface().pack4Bit());
-            } else if (block instanceof CoilBlock coil) {
-                resolved.put(block, coil.coilType.getMaterial().getSurface().pack4Bit());
-            }
-        }
-        materialSurfaces = resolved;
+        surfaces = resolve();
     }
 
-    /** 返回两条地形路径共用的四位材质值。线缆按 tintIndex 区分绝缘外皮与金属导体。 */
-    public static int packed(BlockState state, int tintIndex) {
+    @SubscribeEvent
+    public static void onTagsUpdated(TagsUpdatedEvent event) {
+        if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED) return;
+        var next = resolve();
+        if (next.equals(surfaces)) return;
+        surfaces = next;
+        NormalAtlas.rebuildTerrain();
+    }
+
+    private static Surfaces resolve() {
+        var bound = new Reference2IntOpenHashMap<Block>();
+        var fallback = new Reference2IntOpenHashMap<Block>();
+        int metal = METAL.pack4Bit();
+        fallback.defaultReturnValue(STONE.pack4Bit());
+        GTBlocks.MATERIALS_TO_CASINGS.forEach(
+                (material, casing) -> bound.put(casing.get(), material.getSurface().pack4Bit()));
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (block instanceof MaterialBlock storage) {
+                boolean solid = storage.tagPrefix == TagPrefix.block || storage.tagPrefix == TagPrefix.frameGt;
+                bound.put(block, (solid ? storage.material.getSurface() : STONE).pack4Bit());
+            } else if (block instanceof MaterialPipeBlock<?, ?, ?> pipe) {
+                bound.put(block, pipe.material.getSurface().pack4Bit());
+            } else if (block instanceof CoilBlock coil) {
+                bound.put(block, coil.coilType.getMaterial().getSurface().pack4Bit());
+            } else if (block instanceof TransparentBlock || block instanceof LampBlock) {
+                fallback.put(block, GLASS.pack4Bit());
+            } else if (isMetalCasing(block)) {
+                fallback.put(block, metal);
+            }
+        }
+
+        // 数据包只为没有材料绑定的特例补充表面，不改变自动生成的材料块。
+        PRESETS.forEach((name, surface) -> {
+            var tag = TagUtil.createModBlockTag("surface/" + name);
+            BuiltInRegistries.BLOCK.getTagOrEmpty(tag).forEach(b -> bound.putIfAbsent(b.value(), surface.pack4Bit()));
+        });
+
+        for (var casings : List.of(GTBlocks.MACHINE_CASINGS, GTBlocks.HERMETIC_CASINGS, GTBlocks.COMPUTER_CASINGS,
+                GTBlocks.COMPUTER_HEAT_VENTS)) {
+            casings.values().forEach(block -> fallback.put(block, metal));
+        }
+        GTBlocks.METAL_SHEETS.values().forEach(entry -> fallback.put(entry.get(), metal));
+        GTBlocks.LARGE_METAL_SHEETS.values().forEach(entry -> fallback.put(entry.get(), metal));
+        for (var tag : List.of(Tags.Blocks.GLASS_BLOCKS, Tags.Blocks.GLASS_PANES)) {
+            BuiltInRegistries.BLOCK.getTagOrEmpty(tag).forEach(b -> fallback.put(b.value(), GLASS.pack4Bit()));
+        }
+        for (var tag : List.of(BlockTags.LOGS, BlockTags.PLANKS, BlockTags.WOODEN_BUTTONS, BlockTags.WOODEN_DOORS,
+                BlockTags.WOODEN_FENCES, BlockTags.WOODEN_PRESSURE_PLATES, BlockTags.WOODEN_SLABS,
+                BlockTags.WOODEN_STAIRS, BlockTags.WOODEN_TRAPDOORS, BlockTags.ALL_SIGNS)) {
+            BuiltInRegistries.BLOCK.getTagOrEmpty(tag).forEach(b -> fallback.put(b.value(), WOOD.pack4Bit()));
+        }
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (block instanceof MetaMachineBlock machine) {
+                var casing = machine.definition.getAppearance().get().getBlock();
+                fallback.put(block, bound.getOrDefault(casing, fallback.getOrDefault(casing, metal)));
+            }
+        }
+        return new Surfaces(bound, fallback);
+    }
+
+    private static boolean isMetalCasing(Block block) {
+        return block instanceof ActiveBlock || block instanceof BatteryBlock || block instanceof DuctPipeBlock;
+    }
+
+    /** 线缆按染色索引区分绝缘层，固定贴图按实际面解析，共享贴图服从材料绑定。 */
+    public static int packed(BlockState state, int tintIndex, TextureAtlasSprite sprite) {
         var block = state.getBlock();
         if (block instanceof CableBlock cable && cable.pipeType.isCable() && (tintIndex == 0 || tintIndex == 2)) {
-            return POLYMER;
+            return INSULATION;
         }
-        int known = materialSurfaces.getInt(block);
-        if (known != 0) return known;
-        if (block instanceof TransparentBlock || block instanceof LampBlock ||
-                state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)) {
-            return GLASS;
-        }
-        if (state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS)) {
-            return WOOD;
-        }
-        var sound = ((BlockPropertiesAccessor) block.properties()).getSoundType();
-        if (sound == SoundType.GLASS) return GLASS;
-        if (sound == SoundType.WOOD || sound == SoundType.HANGING_SIGN) return WOOD;
-        if (sound == SoundType.METAL || sound == SoundType.COPPER || sound == SoundType.NETHERITE_BLOCK) return METAL;
-        return block instanceof MetaMachineBlock ? METAL : STONE;
+        var current = surfaces;
+        int bound = current.bound.getInt(block);
+        if (bound != 0) return bound;
+        var fixed = ModelEventHelper.textureSurface(sprite.contents().name());
+        return fixed == null ? current.fallback.getInt(block) : fixed.pack4Bit();
     }
 }

@@ -591,13 +591,8 @@ public class Material {
         var iconSet = getMaterialIconSet();
         if (iconSet == MaterialIconSet.GLASS) return SurfaceProperty.GLASS;
         if (hasProperty(PropertyKey.GEM)) return SurfaceProperty.CRYSTAL;
-        if (hasProperty(PropertyKey.INGOT)) {
-            if (iconSet == MaterialIconSet.SHINY || iconSet == MaterialIconSet.BRIGHT) {
-                return SurfaceProperty.POLISHED_METAL;
-            }
-            return SurfaceProperty.METAL;
-        }
-        return SurfaceProperty.STONE;
+        if (!hasProperty(PropertyKey.INGOT)) return SurfaceProperty.STONE;
+        return iconSet == MaterialIconSet.BRIGHT ? SurfaceProperty.MIRROR_METAL : SurfaceProperty.METAL;
     }
 
     public boolean isSolid() {

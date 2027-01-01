@@ -1,14 +1,13 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Arrays;
 import java.util.Set;
 
-/** 从底图生成标准 LabPBR 法线图（_n）与高光图（_s），动画帧和 CTM 子图各自独立计算。 */
+/** 从底图生成标准 LabPBR 法线图（_n），动画帧和 CTM 子图各自独立计算。 */
 @NullMarked
 public final class NormalMap {
 
@@ -59,66 +58,6 @@ public final class NormalMap {
                 field.frame(pixels, y * width + x, width);
             }
         }
-    }
-
-    /** 原地写入标准 LabPBR _s（R=Smoothness, G=F0/Metal, B=0, A=0），供缺失手工 _s.png 的 Iris 精灵使用。 */
-    public static void generateSpecular(String path, int[] pixels) {
-        if (emissive(path)) {
-            Arrays.fill(pixels, 0);
-            return;
-        }
-        var surface = defaultSurfaceForPath(path);
-        int baseSpecular = surface.labPbrSpecular();
-        int baseSmooth = baseSpecular & 255;
-        int baseF0 = (baseSpecular >>> 8) & 255;
-        for (int i = 0; i < pixels.length; i++) {
-            int pixel = pixels[i];
-            if ((pixel >>> 24) == 0) {
-                pixels[i] = 0;
-                continue;
-            }
-            int r = pixel & 255, g = (pixel >> 8) & 255, b = (pixel >> 16) & 255;
-            float luma = (54 * r + 183 * g + 19 * b) / 65280f;
-            // 极暗缝隙略微降低光滑度，避免接缝处出现过强高光。
-            float scale = 0.72f + 0.28f * Math.clamp(luma / 0.35f, 0f, 1f);
-            int smooth = Math.clamp(Math.round(baseSmooth * scale), 0, 255);
-            pixels[i] = smooth | (baseF0 << 8) | (255 << 24);
-        }
-    }
-
-    /** 仅在无法拿到 BlockState 的贴图级派生（Iris _s.png）中使用的温和默认分类。 */
-    public static SurfaceProperty defaultSurfaceForPath(String path) {
-        if (path.contains("glass") || path.contains("window") || path.contains("lamp")) {
-            return SurfaceProperty.GLASS;
-        }
-        if (path.contains("wood") || path.contains("plank") || path.contains("log")) {
-            return SurfaceProperty.WOOD;
-        }
-        if (path.contains("rubber") || path.contains("plastic") || path.contains("ptfe") ||
-                path.contains("polytetrafluoroethylene")) {
-            return SurfaceProperty.POLYMER;
-        }
-        if (path.contains("brick") || path.contains("stone") || path.contains("concrete") ||
-                path.contains("plascrete") || path.contains("ore") || path.contains("sand") ||
-                path.contains("dirt") || path.contains("granite") || path.contains("marble") ||
-                path.contains("basalt")) {
-            return SurfaceProperty.STONE;
-        }
-        if (path.contains("gem") || path.contains("crystal") || path.contains("quartz") ||
-                path.contains("diamond") || path.contains("emerald") || path.contains("ruby") ||
-                path.contains("opal")) {
-            return SurfaceProperty.CRYSTAL;
-        }
-        if (path.contains("shiny") || path.contains("bright")) {
-            return SurfaceProperty.POLISHED_METAL;
-        }
-        if (path.contains("casing") || path.contains("machine") || path.contains("pipe") ||
-                path.contains("wire") || path.contains("cable") || path.contains("coil") ||
-                path.contains("metal") || path.contains("gearbox") || path.contains("boiler") ||
-                path.contains("turbine") || path.contains("fusion")) {
-            return SurfaceProperty.METAL;
-        }
-        return SurfaceProperty.STONE;
     }
 
     private void frame(int[] pixels, int start, int stride) {
