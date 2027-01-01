@@ -34,6 +34,7 @@ import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
+import com.modularmc.gtpm.common.item.behavior.fingerprintValue
 import com.modularmc.gtpm.utils.TextSearch
 
 import com.modularmc.mmclutils.api.collection.map.enums.Enum2IntMap
@@ -118,7 +119,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private val demolish get() = state.mode == StructureOperation.DEMOLISH
 	private var index = 0
 	private val name get() = order[index]
-	private val canProject get() = definition.isRenderWorldPreview && worldBound
+	private val canProject get() = state.worldBound && definition.isRenderWorldPreview
 	private var expanded = false
 	private var panelOpen = false
 	private var showStock = false
@@ -134,12 +135,13 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	@field:VariantZhCN("review", "核对差异")
 	private var review: TerminalReview? = null
 	private var frame = MultiblockLayout.COMPACT
-	private val ready get() = review != null && review?.plan?.fingerprint == state.preview?.fingerprint && editTicks == 0 && state.acceptedRevision == state.settingsRevision
+	private val readyPlan get() = review?.plan?.takeIf { editTicks == 0 && state.acceptedRevision == state.settingsRevision && it.fingerprint == state.preview?.fingerprint }
+	private val canPlaceWhole get() = state.canPlaceWhole && !readyPlan?.cells.isNullOrEmpty()
 
 	init {
 		style.backgroundTexture(GuiTextures.BACKGROUND)
 		setOverflowVisible(true)
-		if (worldBound) {
+		if (state.worldBound) {
 			title.style.tooltips(definition.block.name, Component.literal("${state.dimension} @ ${state.position.toShortString()}"))
 		} else {
 			title.style.tooltips(definition.block.name)
@@ -162,14 +164,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	private fun arrange() {
 		val right = frame.right()
 		val bottom = frame.height - STEP
-		val split = if (panelOpen) frame.sideX() else right
-		val start = if (panelOpen) split else right - 156
+		val start = if (panelOpen) frame.sideX() else right - 156
 		setBounds(title, 24, 7, right - 164, 10)
 		setBounds(stock, right - 136, GAP, 44, ROW)
 		setBounds(panel, right - 88, GAP, 44, ROW)
 		setBounds(expand, right - 40, GAP, 40, ROW)
 		parameterButton(panel, panelOpen)
-		selected(stock, showStock && panelOpen)
 		val modeWidth = (right - start - 2 * GAP) / 3
 		val y = if (panelOpen) frame.top() else bottom
 		setBounds(fill, start, y, modeWidth, ROW)
@@ -177,7 +177,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		setBounds(remove, start + 2 * (modeWidth + GAP), y, right - start - 2 * (modeWidth + GAP), ROW)
 		options.setDisplay(panelOpen)
 		val footerEnd = if (panelOpen) right else start - GAP
-		val statusX = if (panelOpen) split else GAP
+		val statusX = if (panelOpen) start else GAP
 		val footerWidth = footerEnd - statusX
 		val projectSpace = if (canProject) minOf(42, (footerWidth - 2 * GAP) / 3) + GAP else 0
 		val available = footerWidth - projectSpace - GAP
@@ -216,7 +216,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun mode(dismantle: Boolean, overwrite: Boolean) {
-		if (!worldBound && (dismantle || overwrite)) return
+		if (!state.worldBound && (dismantle || overwrite)) return
 		state.mode = if (dismantle) StructureOperation.DEMOLISH else StructureOperation.BUILD
 		state.replaceMode = overwrite
 		state.retained.clear()
@@ -225,8 +225,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun project() {
-		if (!canProject || !ready) return
-		MultiblockInWorldRenderer.togglePreview(state.position, checkNotNull(review).plan, name, duration = -1)
+		if (!canProject) return
+		MultiblockInWorldRenderer.togglePreview(state.position, readyPlan ?: return, name, duration = -1)
 		shareProjection()
 		updateProjection()
 	}
@@ -237,9 +237,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun placeWhole() {
-		if (!ready || demolish || state.replaceMode || state.area.isNotEmpty()) return
+		if (!canPlaceWhole) return
 		val plan = state.placementPreview() ?: return
-		if (plan.cells.isEmpty()) return
 		val client = Minecraft.getInstance()
 		val controller = client.player?.let(state::boundController)
 		MultiblockInWorldRenderer.beginPlacement(
@@ -265,7 +264,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun actions(menu: PreviewMenu) {
-		if (!ready) return
+		if (readyPlan == null) return
 		val cells = view.selectedCells()
 		if (cells.isNotEmpty()) {
 			if (!demolish) HatchMenu(definition, state, ::changed).add(menu, cells)
@@ -275,19 +274,12 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				changed()
 			}
 		}
-		if (state.area.isNotEmpty()) {
-			menu.item(terminal("whole")) {
-				state.area.clear()
-				changed()
-			}
-		}
-		if (!demolish && state.area.isEmpty()) {
-			menu.item(terminal("preset"), ::savePlan)
-			if (state.canReusePlan) {
-				menu.item(terminal("reuse")) {
-					MultiblockInWorldRenderer.removePreview(state.position)
-					state.rpcToServer("applySavedPlan", state.settingsRevision)
-				}
+		if (state.area.isNotEmpty()) menu.item(terminal("whole"), ::clearArea)
+		if (state.canSavePlan) menu.item(terminal("preset"), ::savePlan)
+		if (state.canReusePlan) {
+			menu.item(terminal("reuse")) {
+				MultiblockInWorldRenderer.removePreview(state.position)
+				state.rpcToServer("applySavedPlan", state.settingsRevision)
 			}
 		}
 		menu.item(terminal("stock"), ::toggleStock)
@@ -301,6 +293,10 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun flip() {
 		state.flipMode = !state.flipMode
+		clearArea()
+	}
+
+	private fun clearArea() {
 		state.area.clear()
 		changed()
 	}
@@ -319,8 +315,8 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 
 	private fun rebuild() {
 		reviewUpdates.clear()
-		replace.setActive(worldBound)
-		remove.setActive(worldBound)
+		replace.setActive(state.worldBound)
+		remove.setActive(state.worldBound)
 		val structure = state.structures.getValue(name)
 		val pattern = definition.getPattern(name)
 		updateDimensions()
@@ -334,17 +330,14 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		selected(fill, !demolish && !state.replaceMode)
 		selected(replace, state.replaceMode)
 		selected(remove, demolish)
-		selected(stock, showStock && panelOpen)
+		selected(stock, showStock)
 		val panelHeight = frame.contentHeight() - 3 * STEP
 		options.begin(frame.sidebar)
 		if (showStock) {
 			review?.stock(options)
 		} else {
 			if (state.area.isNotEmpty()) {
-				options.row(terminal("scope", state.area.size)) {
-					state.area.clear()
-					changed()
-				}.style.tooltips(terminal("whole"))
+				options.row(terminal("scope", state.area.size), ::clearArea).style.tooltips(terminal("whole"))
 			}
 			if (order.size > 1) {
 				options.step(displayName(name), { switch(-1) }, { switch(1) }, canGoBack = true, canGoForward = true)
@@ -415,7 +408,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 			}
 			if (!demolish) {
 				options.casings(state.noHatchMode, ::casings)
-				if (state.area.isEmpty()) options.row(terminal("preset"), ::savePlan).style.tooltips(terminal("saved"))
+				if (state.canSavePlan) options.row(terminal("preset"), ::savePlan).style.tooltips(terminal("saved"))
 				reviewUpdates.add(options.readOnlyTail { review?.stock(options, panelHeight) })
 			}
 		}
@@ -464,51 +457,45 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 	}
 
 	private fun savePlan() {
-		if (ready) state.rpcToServer("savePlan", state.settingsRevision)
+		if (readyPlan != null) state.rpcToServer("savePlan", state.settingsRevision)
 	}
 
 	private fun execute() {
-		if (!ready || !worldBound) return
+		if (!state.worldBound) return
+		val plan = readyPlan ?: return
 		if (demolish && confirm == 0) {
 			confirm = 60
 		} else {
 			confirm = 0
 			if (!demolish) MultiblockInWorldRenderer.removePreview(state.position)
-			state.rpcToServer("execute", checkNotNull(review).plan.fingerprint.toULong(16).toLong())
+			state.rpcToServer("execute", plan.fingerprintValue)
 		}
 		updateAction()
 	}
 
 	private fun updateAction() {
 		val report = review
-		val caption = when {
-			confirm > 0 -> "confirm"
-			demolish -> "dismantle"
-			state.replaceMode -> "replace_now"
-			else -> "build_now"
+		val [caption, hintKey] = when {
+			confirm > 0 -> "confirm" to "confirm_hint"
+			demolish -> "dismantle" to "demolish_hint"
+			state.replaceMode -> "replace_now" to "replace_hint"
+			else -> "build_now" to "build_hint"
 		}
-		val hint = when {
-			confirm > 0 -> "confirm_hint"
-			demolish -> "demolish_hint"
-			state.replaceMode -> "replace_hint"
-			else -> "build_hint"
-		}
+		val hint = terminal(hintKey)
 		run.setText(terminal(caption))
-		run.style.tooltips(terminal(hint))
-		val enabled = ready && worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
+		run.style.tooltips(hint)
+		val ready = readyPlan != null
+		val enabled = ready && state.worldBound && report != null && report.hasWork && report.missing == 0L && state.firstProblem == null
 		primary(run, demolish, enabled)
 		project.setActive(canProject && ready && name in state.included)
-		primary(whole, false, ready && !demolish && !state.replaceMode && state.area.isEmpty() && !report?.plan?.cells.isNullOrEmpty())
+		primary(whole, false, canPlaceWhole)
 		val message = state.status?.let { terminal("result", Component.translatable("gtpm.multiblock.autobuild.status." + it.name.lowercase()), state.placed, state.removed) }
 			?: state.firstProblem?.takeIf { report?.missing == 0L }
 			?: report?.summary(demolish) ?: Component.literal("…")
 		feedback.setValue(message)
 		feedback.setTextColor(if (state.firstProblem != null || (report != null && report.missing > 0)) danger() else ink())
-		feedback.style.tooltips(message, state.firstProblem ?: terminal(hint))
+		feedback.style.tooltips(message, state.firstProblem ?: hint)
 	}
-
-	private val worldBound: Boolean
-		get() = state.worldBound
 
 	override fun screenTick() {
 		super.screenTick()
