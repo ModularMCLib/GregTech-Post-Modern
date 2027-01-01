@@ -44,8 +44,8 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
 
     // 解码标准切线空间法线与 AO，按材质特性调节起伏幅度（玻璃最平，石材/砖起伏更明显）。
     vec2 slope = (normalData.rg * 255.0 - 128.0) / 127.0;
-    float reliefScale = mix(0.35 + 0.50 * rough, 0.55, metal);
-    if (rough <= 0.16 && metal < 0.5) reliefScale = 0.15;
+    float reliefScale = mix(0.65 + 0.55 * rough, 0.78, metal);
+    if (rough <= 0.16 && metal < 0.5) reliefScale = 0.22;
     slope *= reliefScale * min(amount, 1.5);
     float z = sqrt(max(0.04, 1.0 - clamp(dot(slope, slope), 0.0, 0.96)));
 
@@ -56,33 +56,36 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
 
     vec3 V = unitVector(-pos);
     float sky = smoothstep(0.05, 0.95, light.x);
-    vec3 L = unitVector(mix(vec3(-0.36, 0.78, 0.50), SunAndStrength.xyz, sky));
+    // 给太阳方向加入轻微斜向倾角，避免正午垂直直射时顶面法线无方向差、侧面无高光。
+    vec3 sunDir = unitVector(SunAndStrength.xyz + vec3(-0.22, 0.0, 0.28));
+    vec3 L = unitVector(mix(vec3(-0.36, 0.78, 0.50), sunDir, sky));
     vec3 H = unitVector(L + V);
 
-    // 漫反射法线扰动 + 温和局部 AO，保持原版色彩与明度不发灰。
-    float ao = mix(1.0, normalData.b, min(amount, 1.0) * (1.0 - 0.30 * metal));
+    // 漫反射法线扰动 + 局部 AO
+    float ao = mix(1.0, normalData.b, min(amount, 1.0) * (1.0 - 0.25 * metal));
     float delta = dot(mapped, L) - dot(N, L);
-    float diffuse = clamp(1.0 + delta * amount * mix(0.55, 0.40, metal), 0.65, 1.35);
+    float diffuse = clamp(1.0 + delta * amount * mix(0.90, 0.72, metal), 0.52, 1.55);
     vec3 shaded = color * ao * diffuse;
 
-    // 仅使用面向主光的定向 GGX 高光，不向背光面/掠射侧面叠加无方向白雾。
+    // 仅在受光面计算定向高光（锐利 GGX 太阳高光 + 金属宽光泽带），背光侧面不叠加白雾。
     float NdotL = max(dot(mapped, L), 0.0);
+    float wrapL = clamp((dot(mapped, L) + 0.25) / 1.25, 0.0, 1.0);
     float NdotH = max(dot(mapped, H), 0.0);
     float VdotH = max(dot(V, H), 0.0);
     float fresnel = mix(f0, 1.0, pow(1.0 - VdotH, 5.0));
 
-    float a = max(rough * rough, 0.04);
+    float a = max(rough * rough, 0.03);
     float a2 = a * a;
     float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
     float ggx = a2 / (3.14159265 * denom * denom);
-    float specDirect = min(ggx * NdotL * 0.22, 0.95);
+    float specSharp = min(ggx * NdotL * 0.65, 1.35);
+    float specBroad = pow(NdotH, mix(5.0, 16.0, 1.0 - rough)) * wrapL * mix(0.08, 0.55, metal);
 
-    // 金属高光跟随自身底色，避免彩色金属发白；非金属高光为自然中性光。
+    // 金属高光严格跟随自身底色，不洗白；非金属高光保持清透中性色。
     vec3 specTint = mix(vec3(1.0), color / max(max(color.r, color.g), max(color.b, 0.08)), metal);
-    float shine = min(amount, 1.5) * ao * light.y * (1.0 - rough * 0.65);
-    vec3 specular = specTint * fresnel * specDirect * shine;
+    float shine = min(amount, 1.5) * ao * light.y * (1.0 - rough * 0.72);
+    vec3 specular = specTint * fresnel * (specSharp + specBroad) * shine;
 
-    // 仅在迎光面保留极其克制的金属光泽增强，绝不压暗侧面或刷白。
     vec3 result = shaded + specular;
     float peak = max(result.r, max(result.g, result.b));
     float excess = max(0.0, peak - 0.92);
