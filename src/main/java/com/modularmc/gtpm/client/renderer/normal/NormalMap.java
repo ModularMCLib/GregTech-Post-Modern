@@ -102,6 +102,8 @@ public final class NormalMap {
         var fixed = ModelEventHelper.textureSurface(sprite);
         var fallback = fixed == null ? Relief.SHARED : Relief.of(fixed.roughness(), fixed.metallic());
         boolean ctm = sprite.getPath().endsWith("_ctm") && frame.width() % 4 == 0 && frame.height() % 4 == 0;
+        // CTM 模型的默认面也会切成四个象限，每个象限都可能与另一张图相接。
+        boolean split = ctm || ModelEventHelper.CTM_SPRITE_CACHE.containsKey(sprite);
         int grid = ctm ? 4 : 1;
         int w = frame.width() / grid, h = frame.height() / grid;
         var field = new NormalMap(w, h);
@@ -110,7 +112,7 @@ public final class NormalMap {
                 int start = y * width + x;
                 field.read(pixels, specular, fallback, start, width, !ctm);
                 field.filter();
-                field.encode(pixels, start, width);
+                field.encode(pixels, start, width, split);
             }
         }
     }
@@ -198,7 +200,7 @@ public final class NormalMap {
         return c - median > 0.04f ? c + (median - c) * 0.65f : c;
     }
 
-    private void encode(int[] pixels, int start, int stride) {
+    private void encode(int[] pixels, int start, int stride, boolean split) {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int i = y * width + x, dst = start + y * stride + x;
@@ -213,7 +215,8 @@ public final class NormalMap {
                 float scale = 127f / (float) Math.sqrt(1f + dx * dx + dy * dy);
                 float recess = (l + r + t + b) * 0.25f - relief[i];
                 float ao = continuous ? 1f : 1f - Math.clamp(recess * surface.ao, 0f, 0.38f);
-                int h = 192 + Math.round(Math.clamp(relief[i], 0f, 1f) * 63f);
+                // 保留法线和 AO，统一分割面的高度，防止光影视差射线跨越子图边界。
+                int h = split ? 255 : 192 + Math.round(Math.clamp(relief[i], 0f, 1f) * 63f);
                 pixels[dst] = Math.round(128f + dx * scale) | Math.round(128f + dy * scale) << 8 |
                         Math.round(255f * ao) << 16 | h << 24;
             }
