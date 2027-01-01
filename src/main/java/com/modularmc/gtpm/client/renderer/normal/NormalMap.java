@@ -14,7 +14,7 @@ public final class NormalMap {
 
     /** 平面法线（Nx=0, Ny=0, AO=255, Height=255），NativeImage RGBA 字节序。 */
     public static final int FLAT = 0xffff8080;
-    private static final float NORMAL_STRENGTH = 1.6f;
+    private static final float NORMAL_STRENGTH = 0.9f;
 
     private final int width;
     private final int height;
@@ -150,19 +150,22 @@ public final class NormalMap {
                     pixels[dst] = FLAT;
                     continue;
                 }
-                float tl = sample(x - 1, y - 1, i), t = sample(x, y - 1, i), tr = sample(x + 1, y - 1, i);
                 float l = sample(x - 1, y, i), r = sample(x + 1, y, i);
-                float bl = sample(x - 1, y + 1, i), b = sample(x, y + 1, i), br = sample(x + 1, y + 1, i);
+                float t = sample(x, y - 1, i), b = sample(x, y + 1, i);
 
-                // 3x3 Sobel 梯度，比单像素差分更平滑，不产生尖锐浮雕噪点。
-                float dx = ((tl + 2f * l + bl) - (tr + 2f * r + br)) * 0.25f * NORMAL_STRENGTH;
-                float dy = ((bl + 2f * b + br) - (tl + 2f * t + tr)) * 0.25f * NORMAL_STRENGTH;
+                // 1px 紧凑中心差分，保持像素画边缘锐利；抑制底图平滑斜向渐变的微小梯度，避免整块鼓成枕头。
+                float rawDx = (l - r) * 0.5f;
+                float rawDy = (b - t) * 0.5f;
+                float grad = (float) Math.hypot(rawDx, rawDy);
+                float keep = continuous ? 1f : smoothstep(0.03f, 0.14f, grad);
+                float dx = rawDx * keep * NORMAL_STRENGTH;
+                float dy = rawDy * keep * NORMAL_STRENGTH;
                 float invLen = 1f / (float) Math.sqrt(1f + dx * dx + dy * dy);
                 float nx = dx * invLen;
                 float ny = dy * invLen;
 
                 float recess = 0.25f * (l + r + t + b) - light[i];
-                float ao = continuous ? 1f : 1f - Math.clamp(recess * 0.55f, 0f, 0.30f);
+                float ao = continuous ? 1f : 1f - Math.clamp(recess * 0.45f, 0f, 0.22f);
                 int heightValue = 192 + Math.round(light[i] * 63f);
 
                 pixels[dst] = Math.clamp(Math.round(128f + nx * 127f), 0, 255) |
@@ -171,6 +174,11 @@ public final class NormalMap {
                         (heightValue << 24);
             }
         }
+    }
+
+    private static float smoothstep(float edge0, float edge1, float x) {
+        float t = Math.clamp((x - edge0) / (edge1 - edge0), 0f, 1f);
+        return t * t * (3f - 2f * t);
     }
 
     private float sample(int x, int y, int center) {

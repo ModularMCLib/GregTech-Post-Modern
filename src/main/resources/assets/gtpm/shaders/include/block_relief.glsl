@@ -42,12 +42,12 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
         f0 = mix(rough <= 0.30 ? 0.06 : 0.04, 0.65, metal);
     }
 
-    // 解码标准切线空间法线与 AO，按材质特性调节起伏幅度（玻璃更平滑，粗糙材质起伏更明显）。
+    // 解码标准切线空间法线与 AO，按材质特性调节起伏幅度（玻璃最平，石材/砖起伏更明显）。
     vec2 slope = (normalData.rg * 255.0 - 128.0) / 127.0;
-    float reliefScale = mix(0.35 + 0.55 * rough, 0.45, metal);
-    if (rough <= 0.16 && metal < 0.5) reliefScale = 0.18;
+    float reliefScale = mix(0.35 + 0.50 * rough, 0.55, metal);
+    if (rough <= 0.16 && metal < 0.5) reliefScale = 0.15;
     slope *= reliefScale * min(amount, 1.5);
-    float z = sqrt(max(0.01, 1.0 - clamp(dot(slope, slope), 0.0, 0.99)));
+    float z = sqrt(max(0.04, 1.0 - clamp(dot(slope, slope), 0.0, 0.96)));
 
     vec3 N = unitVector(face);
     vec3 T = unitVector((dx * dv.y - dy * du.y) * sign(det));
@@ -59,36 +59,32 @@ vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surf
     vec3 L = unitVector(mix(vec3(-0.36, 0.78, 0.50), SunAndStrength.xyz, sky));
     vec3 H = unitVector(L + V);
 
-    // 漫反射法线扰动 + 局部 AO
-    float ao = mix(1.0, normalData.b, min(amount, 1.0) * (1.0 - 0.35 * metal));
+    // 漫反射法线扰动 + 温和局部 AO，保持原版色彩与明度不发灰。
+    float ao = mix(1.0, normalData.b, min(amount, 1.0) * (1.0 - 0.30 * metal));
     float delta = dot(mapped, L) - dot(N, L);
-    float diffuse = clamp(1.0 + delta * amount * mix(0.70, 0.45, metal), 0.45, 1.55);
+    float diffuse = clamp(1.0 + delta * amount * mix(0.55, 0.40, metal), 0.65, 1.35);
     vec3 shaded = color * ao * diffuse;
 
-    // 标准微表面高光（GGX 近似）+ 菲涅耳 + 天空/地平线环境反射带
-    float NdotV = max(dot(mapped, V), 0.001);
-    float NdotH = max(dot(mapped, H), 0.0);
+    // 仅使用面向主光的定向 GGX 高光，不向背光面/掠射侧面叠加无方向白雾。
     float NdotL = max(dot(mapped, L), 0.0);
-    float grazing = pow(1.0 - NdotV, 5.0);
-    float fresnel = mix(f0, 1.0, grazing);
+    float NdotH = max(dot(mapped, H), 0.0);
+    float VdotH = max(dot(V, H), 0.0);
+    float fresnel = mix(f0, 1.0, pow(1.0 - VdotH, 5.0));
 
-    float a = max(rough * rough, 0.02);
+    float a = max(rough * rough, 0.04);
     float a2 = a * a;
     float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
     float ggx = a2 / (3.14159265 * denom * denom);
-    float specDirect = min(ggx * NdotL * 0.16, 1.4);
+    float specDirect = min(ggx * NdotL * 0.22, 0.95);
 
-    vec3 R = reflect(-V, mapped);
-    float horizon = smoothstep(-rough, rough, R.y);
-    float envRefl = (0.14 + 0.26 * horizon) * (1.0 - rough * 0.85);
+    // 金属高光跟随自身底色，避免彩色金属发白；非金属高光为自然中性光。
+    vec3 specTint = mix(vec3(1.0), color / max(max(color.r, color.g), max(color.b, 0.08)), metal);
+    float shine = min(amount, 1.5) * ao * light.y * (1.0 - rough * 0.65);
+    vec3 specular = specTint * fresnel * specDirect * shine;
 
-    vec3 specTint = mix(vec3(1.0), color / max(max(color.r, color.g), max(color.b, 0.04)), metal * 0.70);
-    float shine = min(amount, 1.5) * ao * light.y;
-    vec3 specular = specTint * fresnel * (specDirect + envRefl * mix(0.35, 1.0, metal)) * shine;
-
-    // 金属漫反射略微向环境响应收拢，避免高光叠加后发灰过曝。
-    vec3 result = shaded * mix(1.0, 0.82 + 0.28 * horizon, metal * min(amount, 1.0)) + specular;
+    // 仅在迎光面保留极其克制的金属光泽增强，绝不压暗侧面或刷白。
+    vec3 result = shaded + specular;
     float peak = max(result.r, max(result.g, result.b));
-    float excess = max(0.0, peak - 0.85);
-    return result * (1.0 - excess * excess / ((0.15 + excess) * max(peak, 0.01)));
+    float excess = max(0.0, peak - 0.92);
+    return result * (1.0 - excess * excess / ((0.08 + excess) * max(peak, 0.01)));
 }
