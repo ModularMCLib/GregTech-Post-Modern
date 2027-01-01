@@ -18,15 +18,20 @@ public final class NormalTexture implements AutoCloseable {
 
     private final int id;
     private final int levels;
+    private final int specularX;
+    private final int specularY;
     private IntBuffer buffer;
 
     public NormalTexture(int width, int height, int levels) {
         this.levels = levels;
+        // 沿短轴扩展一倍：前一半存放标准 LabPBR 法线图（_n），后一半存放手工高光图（_s，缺省为 0）。
+        specularX = width < height ? width : 0;
+        specularY = width < height ? 0 : height;
         id = TextureUtil.generateTextureId();
         try {
             buffer = MemoryUtil.memAllocInt(256);
             try {
-                upload(() -> initialize(width, height));
+                upload(() -> initialize(width + specularX, height + specularY));
             } catch (RuntimeException | Error failure) {
                 MemoryUtil.memFree(buffer);
                 throw failure;
@@ -49,7 +54,7 @@ public final class NormalTexture implements AutoCloseable {
         boolean clear = caps.OpenGL44 || caps.GL_ARB_clear_texture;
         int count = clear ? 1 : width * Math.min(32, height);
         reserve(count);
-        for (int i = 0; i < count; i++) buffer.put(i, NormalMap.FLAT);
+        for (int i = 0; i < count; i++) buffer.put(i, 0);
         for (int level = 0; level <= levels; level++) {
             if (glGetTexLevelParameteri(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH) != width >> level) {
                 throw new IllegalStateException("Could not allocate normal atlas mip level " + level);
@@ -78,7 +83,7 @@ public final class NormalTexture implements AutoCloseable {
                 for (int i = 0; i < changes.size(); i++) {
                     var sprite = changes.get(i);
                     reserve(sprite.pixelCount());
-                    sprite.write(buffer, levels);
+                    sprite.write(buffer, levels, specularX, specularY);
                 }
             });
         } finally {

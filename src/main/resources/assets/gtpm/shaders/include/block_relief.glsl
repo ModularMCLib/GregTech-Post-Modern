@@ -1,40 +1,94 @@
-// 参数为相机相对世界坐标、图集坐标、线性法线数据和天空光/光照图亮度。
 uniform vec4 SunAndStrength;
+uniform sampler2D NormalAtlas;
 
 vec3 unitVector(vec3 v) {
     return v * inversesqrt(max(dot(v, v), 1e-18));
 }
 
-vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec3 data, vec2 light) {
-    // 导数必须在透明度裁剪和非一致分支之前计算。纹理的 V 向下，切线空间的 Y 向上。
-    vec3 dx = dFdx(pos), dy = dFdy(pos);
-    vec2 du = dFdx(uv), dv = dFdy(uv);
-    vec2 slope = (data.rg * 255.0 - 128.0) / 127.0;
-    float amount = SunAndStrength.w;
-    if (amount <= 0.0 || (dot(slope, slope) < 1e-8 && data.b >= 1.0)) return color;
+vec3 blockRelief(vec3 color, vec3 pos, vec2 uv, vec2 light, float bias, int surface, vec2 size) {
+    // NormalAtlas 沿短轴拼两块等大区域：前半为标准 LabPBR _n（Nx, Ny, AO, Height），后半为手工 _s（Smoothness, F0/Metal）。
+    vec2 pixel = uv * size;
+    vec2 ratio = size / vec2(textureSize(NormalAtlas, 0));
+    vec4 normalData = texture(NormalAtlas, uv * ratio, bias);
+    vec4 specData = texture(NormalAtlas, uv * ratio + (1.0 - ratio), bias);
 
+    vec3 dx = dFdx(pos), dy = dFdy(pos);
+    vec2 du = dFdx(pixel), dv = dFdy(pixel);
     float det = du.x * dv.y - du.y * dv.x;
     vec3 face = cross(dx, dy);
-    if (abs(det) < 1e-16 || dot(face, face) < 1e-18) return color;
+    float amount = SunAndStrength.w;
+    if (amount <= 0.0 || abs(det) < 1e-16 || dot(face, face) < 1e-18 || all(equal(normalData, vec4(0.0)))) {
+        return color;
+    }
+
+    // 优先使用手工 _s.png（LabPBR 1.3：R=平滑度, G>=230/255 为金属）；未提供时回退到方块表面属性。
+    float rough;
+    float metal;
+    float f0;
+    bool hasManualSpec = (specData.r + specData.g) > 0.004;
+    if (hasManualSpec) {
+        float smoothness = specData.r;
+        rough = clamp((1.0 - smoothness) * (1.0 - smoothness), 0.06, 0.96);
+        metal = step(229.5 / 255.0, specData.g);
+        f0 = mix(clamp(specData.g, 0.02, 0.25), 0.65, metal);
+    } else if (surface == 0) {
+        // 流体表面：光滑非金属。
+        rough = 0.18;
+        metal = 0.0;
+        f0 = 0.04;
+    } else {
+        rough = clamp(float((surface & 7) - 1) / 6.0, 0.08, 0.95);
+        metal = (surface & 8) != 0 ? 1.0 : 0.0;
+        f0 = mix(rough <= 0.30 ? 0.06 : 0.04, 0.65, metal);
+    }
+
+    // 解码标准切线空间法线与 AO，按材质特性调节起伏幅度（玻璃更平滑，粗糙材质起伏更明显）。
+    vec2 slope = (normalData.rg * 255.0 - 128.0) / 127.0;
+    float reliefScale = mix(0.35 + 0.55 * rough, 0.45, metal);
+    if (rough <= 0.16 && metal < 0.5) reliefScale = 0.18;
+    slope *= reliefScale * min(amount, 1.5);
+    float z = sqrt(max(0.01, 1.0 - clamp(dot(slope, slope), 0.0, 0.99)));
 
     vec3 N = unitVector(face);
-    vec3 tangent = (dx * dv.y - dy * du.y) * sign(det);
-    tangent -= N * dot(N, tangent);
-    if (dot(tangent, tangent) < 1e-18) return color;
-    vec3 T = unitVector(tangent);
+    vec3 T = unitVector((dx * dv.y - dy * du.y) * sign(det));
     vec3 B = -sign(det) * cross(N, T);
-    float z = sqrt(max(0.0, 1.0 - dot(slope, slope)));
     vec3 mapped = unitVector(T * slope.x + B * slope.y + N * z);
 
     vec3 V = unitVector(-pos);
-    vec3 indoor = unitVector(vec3(-0.48, 0.82, 0.37) + V * 0.28);
-    vec3 L = unitVector(mix(indoor, SunAndStrength.xyz, smoothstep(0.2, 0.9, light.x)));
-    float delta = dot(mapped, L) - dot(N, L);
-    float diffuse = clamp(1.0 + delta * 0.80 * amount, 0.36, 1.68);
-    float ao = mix(1.0, data.b, min(0.56 * amount, 1.0));
-
-    // 只给倒角增加随视角变化的高光，平面不增亮，暗处随光照图衰减。
+    float sky = smoothstep(0.05, 0.95, light.x);
+    vec3 L = unitVector(mix(vec3(-0.36, 0.78, 0.50), SunAndStrength.xyz, sky));
     vec3 H = unitVector(L + V);
-    float specular = pow(max(dot(mapped, H), 0.0), 24.0) * smoothstep(0.0, 0.18, length(slope));
-    return color * diffuse * ao + vec3(specular * light.y * min(0.19 * amount, 0.35));
+
+    // 漫反射法线扰动 + 局部 AO
+    float ao = mix(1.0, normalData.b, min(amount, 1.0) * (1.0 - 0.35 * metal));
+    float delta = dot(mapped, L) - dot(N, L);
+    float diffuse = clamp(1.0 + delta * amount * mix(0.70, 0.45, metal), 0.45, 1.55);
+    vec3 shaded = color * ao * diffuse;
+
+    // 标准微表面高光（GGX 近似）+ 菲涅耳 + 天空/地平线环境反射带
+    float NdotV = max(dot(mapped, V), 0.001);
+    float NdotH = max(dot(mapped, H), 0.0);
+    float NdotL = max(dot(mapped, L), 0.0);
+    float grazing = pow(1.0 - NdotV, 5.0);
+    float fresnel = mix(f0, 1.0, grazing);
+
+    float a = max(rough * rough, 0.02);
+    float a2 = a * a;
+    float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    float ggx = a2 / (3.14159265 * denom * denom);
+    float specDirect = min(ggx * NdotL * 0.16, 1.4);
+
+    vec3 R = reflect(-V, mapped);
+    float horizon = smoothstep(-rough, rough, R.y);
+    float envRefl = (0.14 + 0.26 * horizon) * (1.0 - rough * 0.85);
+
+    vec3 specTint = mix(vec3(1.0), color / max(max(color.r, color.g), max(color.b, 0.04)), metal * 0.70);
+    float shine = min(amount, 1.5) * ao * light.y;
+    vec3 specular = specTint * fresnel * (specDirect + envRefl * mix(0.35, 1.0, metal)) * shine;
+
+    // 金属漫反射略微向环境响应收拢，避免高光叠加后发灰过曝。
+    vec3 result = shaded * mix(1.0, 0.82 + 0.28 * horizon, metal * min(amount, 1.0)) + specular;
+    float peak = max(result.r, max(result.g, result.b));
+    float excess = max(0.0, peak - 0.85);
+    return result * (1.0 - excess * excess / ((0.15 + excess) * max(peak, 0.01)));
 }

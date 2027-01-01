@@ -1,138 +1,182 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Arrays;
 import java.util.Set;
 
-/** 在单帧内将漫反射像素转换为 LabPBR 1.3 数据。整数按 NativeImage 的 ABGR 顺序打包。 */
+/** 从底图生成标准 LabPBR 法线图（_n）与高光图（_s），动画帧和 CTM 子图各自独立计算。 */
 @NullMarked
 public final class NormalMap {
 
-    public static final int FLAT = 0xFFFF8080;
-    private static final float NOISE = 3f / 255;
-    private static final float CONTRAST_THRESHOLD = 0.05f;
-    private static final float MAX_STEP = 0.2f;
-    private static final float WHITE_INTENSITY = (float) Math.sqrt(3);
+    /** 平面法线（Nx=0, Ny=0, AO=255, Height=255），NativeImage RGBA 字节序。 */
+    public static final int FLAT = 0xffff8080;
+    private static final float NORMAL_STRENGTH = 1.6f;
 
-    private NormalMap() {}
+    private final int width;
+    private final int height;
+    private final float[] light;
+    private final float[] opacity;
+    private boolean continuous;
+
+    private NormalMap(int width, int height) {
+        this.width = width;
+        this.height = height;
+        int size = width * height;
+        light = new float[size];
+        opacity = new float[size];
+    }
 
     public static boolean accepts(String namespace, String path, Set<String> addons) {
         return (GTPM.MOD_ID.equals(namespace) || addons.contains(namespace)) && path.startsWith("block/");
     }
 
-    /** 每个动画帧独立平铺。连接纹理的十六个象限分别处理，禁止梯度穿过相邻子图。 */
-    public static void generate(String path, int[] pixels, int width, int height, int frameWidth, int frameHeight) {
+    /** 发光层本身已经提供光照，保留模型使用的图层命名约定。 */
+    public static boolean emissive(String path) {
+        return path.endsWith("_emissive") || path.endsWith("_emissive_layer2") || path.endsWith("/emissive") ||
+                path.endsWith("_bloom") || path.endsWith("_bloom_ctm");
+    }
+
+    /** 原地写入标准 LabPBR _n（R=Nx, G=Ny, B=AO, A=Height），内置渲染与 Iris 共用同一套输出。 */
+    public static void generateNormal(String path, int[] pixels, int width, int height,
+                                      int frameWidth, int frameHeight) {
         if (width <= 0 || height <= 0 || frameWidth <= 0 || frameHeight <= 0 ||
                 width % frameWidth != 0 || height % frameHeight != 0 || pixels.length != (long) width * height) {
-            throw new IllegalArgumentException("Invalid normal map dimensions for " + path);
+            throw new IllegalArgumentException("Invalid sprite dimensions for " + path);
         }
-        if (!path.startsWith("block/")) {
+        if (emissive(path)) {
             Arrays.fill(pixels, FLAT);
             return;
         }
         int grid = path.endsWith("_ctm") && frameWidth % 4 == 0 && frameHeight % 4 == 0 ? 4 : 1;
-        int w = frameWidth / grid;
-        int h = frameHeight / grid;
-        float strength = path.contains("/stones/") || path.contains("/material_sets/") ? 4.2f : 3.1f;
-        float[] heights = new float[w * h];
-        float[] intensity = new float[w * h];
+        int w = frameWidth / grid, h = frameHeight / grid;
+        var field = new NormalMap(w, h);
         for (int y = 0; y < height; y += h) {
             for (int x = 0; x < width; x += w) {
-                emboss(pixels, y * width + x, width, heights, intensity, w, h, strength);
+                field.frame(pixels, y * width + x, width);
             }
         }
     }
 
-    private static void emboss(int[] pixels, int start, int stride, float[] heights, float[] intensity,
-                               int w, int h, float strength) {
-        int rgb = -1, minAlpha = 255, maxAlpha = 0;
-        boolean monochrome = true;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int color = pixels[start + y * stride + x];
-                int i = y * w + x;
-                int alpha = color >>> 24;
-                if (alpha == 0) {
-                    heights[i] = intensity[i] = -1;
+    /** 原地写入标准 LabPBR _s（R=Smoothness, G=F0/Metal, B=0, A=0），供缺失手工 _s.png 的 Iris 精灵使用。 */
+    public static void generateSpecular(String path, int[] pixels) {
+        if (emissive(path)) {
+            Arrays.fill(pixels, 0);
+            return;
+        }
+        var surface = defaultSurfaceForPath(path);
+        int baseSpecular = surface.labPbrSpecular();
+        int baseSmooth = baseSpecular & 255;
+        int baseF0 = (baseSpecular >>> 8) & 255;
+        for (int i = 0; i < pixels.length; i++) {
+            int pixel = pixels[i];
+            if ((pixel >>> 24) == 0) {
+                pixels[i] = 0;
+                continue;
+            }
+            int r = pixel & 255, g = (pixel >> 8) & 255, b = (pixel >> 16) & 255;
+            float luma = (54 * r + 183 * g + 19 * b) / 65280f;
+            // 极暗缝隙略微降低光滑度，避免接缝处出现过强高光。
+            float scale = 0.72f + 0.28f * Math.clamp(luma / 0.35f, 0f, 1f);
+            int smooth = Math.clamp(Math.round(baseSmooth * scale), 0, 255);
+            pixels[i] = smooth | (baseF0 << 8) | (255 << 24);
+        }
+    }
+
+    /** 仅在无法拿到 BlockState 的贴图级派生（Iris _s.png）中使用的温和默认分类。 */
+    public static SurfaceProperty defaultSurfaceForPath(String path) {
+        if (path.contains("glass") || path.contains("window") || path.contains("lamp")) {
+            return SurfaceProperty.GLASS;
+        }
+        if (path.contains("wood") || path.contains("plank") || path.contains("log")) {
+            return SurfaceProperty.WOOD;
+        }
+        if (path.contains("rubber") || path.contains("plastic") || path.contains("ptfe") ||
+                path.contains("polytetrafluoroethylene")) {
+            return SurfaceProperty.POLYMER;
+        }
+        if (path.contains("brick") || path.contains("stone") || path.contains("concrete") ||
+                path.contains("plascrete") || path.contains("ore") || path.contains("sand") ||
+                path.contains("dirt") || path.contains("granite") || path.contains("marble") ||
+                path.contains("basalt")) {
+            return SurfaceProperty.STONE;
+        }
+        if (path.contains("gem") || path.contains("crystal") || path.contains("quartz") ||
+                path.contains("diamond") || path.contains("emerald") || path.contains("ruby") ||
+                path.contains("opal")) {
+            return SurfaceProperty.CRYSTAL;
+        }
+        if (path.contains("shiny") || path.contains("bright")) {
+            return SurfaceProperty.POLISHED_METAL;
+        }
+        if (path.contains("casing") || path.contains("machine") || path.contains("pipe") ||
+                path.contains("wire") || path.contains("cable") || path.contains("coil") ||
+                path.contains("metal") || path.contains("gearbox") || path.contains("boiler") ||
+                path.contains("turbine") || path.contains("fusion")) {
+            return SurfaceProperty.METAL;
+        }
+        return SurfaceProperty.STONE;
+    }
+
+    private void frame(int[] pixels, int start, int stride) {
+        int rgb = -1, visible = 0, translucent = 0;
+        boolean singleColor = true;
+        for (int i = 0; i < light.length; i++) {
+            int pixel = pixels[start + i / width * stride + i % width];
+            opacity[i] = (pixel >>> 24) / 255f;
+            if (opacity[i] == 0) {
+                light[i] = 0;
+                continue;
+            }
+            if (opacity[i] < 1) translucent++;
+            if (rgb == -1) rgb = pixel & 0xffffff;
+            singleColor &= rgb == (pixel & 0xffffff);
+            int r = pixel & 255, g = (pixel >> 8) & 255, b = (pixel >> 16) & 255;
+            light[i] = (54 * r + 183 * g + 19 * b) / 65280f;
+            visible++;
+        }
+
+        // 单色半透明图的细节全在 alpha，例如流体纹理。
+        continuous = translucent > visible / 2 && visible == light.length;
+        if (continuous && singleColor) System.arraycopy(opacity, 0, light, 0, light.length);
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int i = y * width + x, dst = start + y * stride + x;
+                if (opacity[i] == 0) {
+                    pixels[dst] = FLAT;
                     continue;
                 }
-                if (monochrome) {
-                    if (rgb == -1) rgb = color & 0xffffff;
-                    monochrome = rgb == (color & 0xffffff);
-                    minAlpha = Math.min(minAlpha, alpha);
-                    maxAlpha = Math.max(maxAlpha, alpha);
-                }
-                float r = (color & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color >> 16 & 255) / 255f;
-                // 高度与腔体取感知亮度。斜率参考 Complementary 的 RGB 长度，让饱和彩色面也保留纹理细节。
-                float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-                float opacity = Math.min(1, alpha * (1.5f / 255));
-                heights[i] = Math.clamp((luma - 0.5f) * 1.18f + 0.5f, 0, 1) * opacity;
-                intensity[i] = (float) Math.sqrt(r * r + g * g + b * b) * opacity;
-            }
-        }
-        // 原油等动画把全部纹理细节放在透明度里。单色帧用有效像素的透明度作高度，避免放大微小抖动。
-        if (monochrome && maxAlpha > minAlpha) {
-            float range = Math.max(16, maxAlpha - minAlpha);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int alpha = pixels[start + y * stride + x] >>> 24;
-                    if (alpha == 0) continue;
-                    float height = (alpha - minAlpha) / range;
-                    heights[y * w + x] = height;
-                    intensity[y * w + x] = height * WHITE_INTENSITY;
-                }
-            }
-        }
-        for (int y = 0; y < h; y++) {
-            int row = y * w;
-            int above = y == 0 ? (h - 1) * w : row - w;
-            int below = y == h - 1 ? 0 : row + w;
-            for (int x = 0; x < w; x++) {
-                int index = start + y * stride + x;
-                float center = heights[row + x];
-                if (center < 0) {
-                    pixels[index] = FLAT;
-                    continue;
-                }
-                int left = x == 0 ? w - 1 : x - 1;
-                int right = x == w - 1 ? 0 : x + 1;
-                // 先逐邻点去噪和限幅，再用 Scharr 权重合成。透明邻居不贡献梯度或遮蔽。
-                float value = intensity[row + x];
-                float nw = step(intensity[above + left], value);
-                float n = step(intensity[above + x], value);
-                float ne = step(intensity[above + right], value);
-                float west = step(intensity[row + left], value);
-                float east = step(intensity[row + right], value);
-                float sw = step(intensity[below + left], value);
-                float s = step(intensity[below + x], value);
-                float se = step(intensity[below + right], value);
+                float tl = sample(x - 1, y - 1, i), t = sample(x, y - 1, i), tr = sample(x + 1, y - 1, i);
+                float l = sample(x - 1, y, i), r = sample(x + 1, y, i);
+                float bl = sample(x - 1, y + 1, i), b = sample(x, y + 1, i), br = sample(x + 1, y + 1, i);
 
-                // 图像向下为正，切线空间 Y 向上为正。
-                float nx = (3 * (nw - ne + sw - se) + 10 * (west - east)) * (strength / 16);
-                float ny = (3 * (sw - nw + se - ne) + 10 * (s - n)) * (strength / 16);
-                float scale = 127f / (float) Math.sqrt(1 + nx * nx + ny * ny);
-                float cavity = (sample(heights[above + left], center) + sample(heights[above + x], center) +
-                        sample(heights[above + right], center) + sample(heights[row + left], center) +
-                        sample(heights[row + right], center) + sample(heights[below + left], center) +
-                        sample(heights[below + x], center) + sample(heights[below + right], center)) * 0.125f - center;
-                int ao = 255 - Math.clamp(Math.round((cavity - NOISE) * 250), 0, 105);
-                int height = 192 + Math.round(center * 63);
-                pixels[index] = height << 24 | ao << 16 | Math.round(128 + ny * scale) << 8 |
-                        Math.round(128 + nx * scale);
+                // 3x3 Sobel 梯度，比单像素差分更平滑，不产生尖锐浮雕噪点。
+                float dx = ((tl + 2f * l + bl) - (tr + 2f * r + br)) * 0.25f * NORMAL_STRENGTH;
+                float dy = ((bl + 2f * b + br) - (tl + 2f * t + tr)) * 0.25f * NORMAL_STRENGTH;
+                float invLen = 1f / (float) Math.sqrt(1f + dx * dx + dy * dy);
+                float nx = dx * invLen;
+                float ny = dy * invLen;
+
+                float recess = 0.25f * (l + r + t + b) - light[i];
+                float ao = continuous ? 1f : 1f - Math.clamp(recess * 0.55f, 0f, 0.30f);
+                int heightValue = 192 + Math.round(light[i] * 63f);
+
+                pixels[dst] = Math.clamp(Math.round(128f + nx * 127f), 0, 255) |
+                        (Math.clamp(Math.round(128f + ny * 127f), 0, 255) << 8) |
+                        (Math.clamp(Math.round(255f * ao), 0, 255) << 16) |
+                        (heightValue << 24);
             }
         }
     }
 
-    private static float sample(float neighbour, float center) {
-        return neighbour < 0 ? center : neighbour;
-    }
-
-    private static float step(float neighbour, float center) {
-        if (neighbour < 0) return 0;
-        float delta = neighbour - center;
-        return Math.copySign(Math.clamp(Math.abs(delta) - CONTRAST_THRESHOLD, 0, MAX_STEP), delta);
+    private float sample(int x, int y, int center) {
+        if (continuous) return light[Math.floorMod(y, height) * width + Math.floorMod(x, width)];
+        if (x < 0 || x >= width || y < 0 || y >= height) return light[center];
+        int i = y * width + x;
+        return opacity[i] == 0 ? light[center] : light[i];
     }
 }

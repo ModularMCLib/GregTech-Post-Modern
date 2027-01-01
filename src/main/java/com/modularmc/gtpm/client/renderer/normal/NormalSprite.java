@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.lwjgl.opengl.GL12C.*;
 
-/** 只保留原尺寸法线像素。动画按图集时钟直接定位，跳过不可见期间的中间帧。 */
+/** 只保留原图大小的灰度梯度和边界信息。动画按图集时钟直接定位，跳过不可见期间的中间帧。 */
 @NullMarked
 public final class NormalSprite {
 
@@ -39,7 +39,8 @@ public final class NormalSprite {
     private final int width;
     private final int height;
     private final int stride;
-    private final int[] pixels;
+    private final int[] normals;
+    private final int @Nullable [] specular;
     private final ObjectArrayList<Frame> sequence = new ObjectArrayList<>();
     private final boolean interpolate;
     private long duration;
@@ -83,13 +84,14 @@ public final class NormalSprite {
 
     private static NormalSprite load(Source source, Sheet base, ResourceManager resources) throws IOException {
         var id = source.id;
-        var manual = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
+        var manualNormal = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
+        var manualSpecular = resources.getResource(id.withPath("textures/" + id.getPath() + "_s.png"));
         var size = source.size;
         var animation = source.animation;
         int w = base.width, h = base.height;
-        int[] pixels;
-        if (manual.isPresent()) {
-            var resource = manual.get();
+        int[] normals;
+        if (manualNormal.isPresent()) {
+            var resource = manualNormal.get();
             try (var stream = resource.open(); var image = NativeImage.read(stream)) {
                 var metadata = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
                 if (metadata.isPresent()) {
@@ -107,22 +109,32 @@ public final class NormalSprite {
                     h = size.height();
                     animation = AnimationMetadataSection.EMPTY;
                 }
-                pixels = resize(image, w, h);
+                normals = resize(image, w, h);
             }
         } else {
+            var file = id.withPath("textures/" + id.getPath() + ".png");
             if (base.pixels != null) {
-                pixels = base.pixels;
+                normals = base.pixels;
             } else {
-                var file = id.withPath("textures/" + id.getPath() + ".png");
-                try (var stream = resources.open(file); var image = NativeImage.read(stream)) {
+                var diffuse = resources.getResource(file);
+                try (var stream = diffuse.orElseThrow(() -> new IOException("Missing block texture " + file)).open();
+                        var image = NativeImage.read(stream)) {
                     w = image.getWidth();
                     h = image.getHeight();
-                    pixels = image.getPixelsRGBA();
+                    normals = image.getPixelsRGBA();
                 }
             }
-            NormalMap.generate(id.getPath(), pixels, w, h, size.width(), size.height());
+            NormalMap.generateNormal(id.getPath(), normals, w, h, size.width(), size.height());
         }
-        return new NormalSprite(source, pixels, w, h, animation);
+
+        // 存在手工 _s.png 时直接载入标准 LabPBR 高光平面，供混合材质（如半金属半砖）逐像素覆盖。
+        int[] specular = null;
+        if (manualSpecular.isPresent()) {
+            try (var stream = manualSpecular.get().open(); var image = NativeImage.read(stream)) {
+                specular = resize(image, w, h);
+            }
+        }
+        return new NormalSprite(source, normals, specular, w, h, animation);
     }
 
     private static int[] resize(NativeImage image, int width, int height) {
@@ -137,13 +149,15 @@ public final class NormalSprite {
         return result;
     }
 
-    private NormalSprite(Source source, int[] pixels, int w, int h, AnimationMetadataSection animation) {
+    private NormalSprite(Source source, int[] normals, int @Nullable [] specular, int w, int h,
+                         AnimationMetadataSection animation) {
         x = source.x;
         y = source.y;
         width = source.size.width();
         height = source.size.height();
         stride = w;
-        this.pixels = pixels;
+        this.normals = normals;
+        this.specular = specular;
         if (w == width && h == height) {
             interpolate = false;
             return;
@@ -199,18 +213,23 @@ public final class NormalSprite {
     }
 
     /** 缓冲区从零开始，容量至少为单帧像素数。每级上传完成后覆盖前一级，无需保存整套 mip。 */
-    public void write(IntBuffer buffer, int levels) {
+    public void write(IntBuffer buffer, int levels, int specularX, int specularY) {
+        writePlane(buffer, levels, normals, x, y);
+        if (specular != null) writePlane(buffer, levels, specular, x + specularX, y + specularY);
+    }
+
+    private void writePlane(IntBuffer buffer, int levels, int[] data, int left, int top) {
         if (mix == 0 && stride == width) {
-            buffer.put(0, pixels, offset, pixelCount());
+            buffer.put(0, data, offset, pixelCount());
         } else {
             for (int row = 0; row < height; row++) {
                 int pos = row * stride;
                 if (mix == 0) {
-                    buffer.put(row * width, pixels, offset + pos, width);
+                    buffer.put(row * width, data, offset + pos, width);
                     continue;
                 }
                 for (int col = 0; col < width; col++) {
-                    int a = pixels[offset + pos + col], b = pixels[next + pos + col];
+                    int a = data[offset + pos + col], b = data[next + pos + col];
                     buffer.put(row * width + col, blend(a, b, mix) | blend(a >>> 8, b >>> 8, mix) << 8);
                 }
             }
@@ -218,7 +237,7 @@ public final class NormalSprite {
         for (int level = 0; level <= levels; level++) {
             int w = width >> level, h = height >> level;
             if (level > 0) downsample(buffer, w, h, width >> (level - 1));
-            glTexSubImage2D(GL_TEXTURE_2D, level, x >> level, y >> level, w, h,
+            glTexSubImage2D(GL_TEXTURE_2D, level, left >> level, top >> level, w, h,
                     GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
         }
     }

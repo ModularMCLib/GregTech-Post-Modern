@@ -28,7 +28,10 @@ public abstract class AtlasPBRLoaderMixin {
                                                    Operation<Optional<Resource>> original) {
         var resource = original.call(resources, id);
         if (resource.isPresent()) return resource;
-        return id.getPath().endsWith("_n.png") ? BlockNormals.missing(resources, id) :
-                LabPbrEmission.derive(resources, id);
+        if (id.getPath().endsWith("_n.png")) {
+            return BlockNormals.missingNormal(resources, id);
+        }
+        var emission = LabPbrEmission.derive(resources, id);
+        return emission.isPresent() ? emission : BlockNormals.missingSpecular(resources, id);
     }
 }

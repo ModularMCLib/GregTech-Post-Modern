@@ -5,7 +5,6 @@
 #import <gtpm:include/block_relief.glsl>
 
 uniform sampler2D u_BlockTex;
-uniform sampler2D NormalAtlas;
 uniform vec4 u_FogColor;
 uniform float u_FogStart;
 uniform float u_FogEnd;
@@ -29,8 +28,8 @@ void main() {
         return;
     }
 #endif
-    vec3 data = texture(NormalAtlas, texCoord, bias).rgb;
-    color.rgb = blockRelief(color.rgb, worldPosition, texCoord, data, lighting);
+    color.rgb = blockRelief(color.rgb, worldPosition, texCoord, lighting, bias,
+                            int((material >> 3u) & 15u), vec2(textureSize(u_BlockTex, 0)));
 #ifdef USE_FRAGMENT_DISCARD
     if (color.a < _material_alpha_cutoff(material)) discard;
 #endif
