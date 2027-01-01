@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.data.materials;
 import com.modularmc.gtpm.api.data.chemical.material.properties.BlastProperty.GasTier;
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.attribute.FluidAttributes;
@@ -399,6 +400,7 @@ public class SecondDegreeMaterials {
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(1921))
                 .color(0xFAFAFA).secondaryColor(0xfaf5c0).iconSet(SHINY)
+                .surface(SurfaceProperty.GLASS)
                 .flags(GENERATE_FINE_WIRE, GENERATE_PLATE)
                 .components(Boron, 1, SiliconDioxide, 7)
                 .register();

@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.ArmorProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.BlastProperty.GasTier;
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.FluidState;
@@ -956,6 +957,7 @@ public class ElementMaterials {
                         .translation(MinecraftLocale.ZH_CN, "硅"))
                 .ingot().fluid()
                 .color(0x707078).secondaryColor(0x10293b).iconSet(METALLIC)
+                .surface(SurfaceProperty.CRYSTAL)
                 .flags(GENERATE_FOIL)
                 .element(GTElements.Si)
                 .blast(2273) // no gas tier for silicon
