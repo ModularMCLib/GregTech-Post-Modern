@@ -2,6 +2,8 @@ package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
 
+import com.modularmc.mmclutils.client.texture.TextureMetadata;
+
 import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -22,7 +24,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.lwjgl.opengl.GL12C.*;
 
-/** 只保留原图大小的灰度梯度和边界信息。动画按图集时钟直接定位，跳过不可见期间的中间帧。 */
+/** 法线与可选高光图共用动画时钟，重新可见时直接定位当前帧。 */
 @NullMarked
 public final class NormalSprite {
 
@@ -84,8 +86,7 @@ public final class NormalSprite {
 
     private static NormalSprite load(Source source, Sheet base, ResourceManager resources) throws IOException {
         var id = source.id;
-        var manualNormal = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
-        var manualSpecular = resources.getResource(id.withPath("textures/" + id.getPath() + "_s.png"));
+        var manualNormal = resources.getResource(TextureMetadata.textureFile(id.withSuffix("_n")));
         var size = source.size;
         var animation = source.animation;
         int w = base.width, h = base.height;
@@ -112,7 +113,7 @@ public final class NormalSprite {
                 normals = resize(image, w, h);
             }
         } else {
-            var file = id.withPath("textures/" + id.getPath() + ".png");
+            var file = TextureMetadata.textureFile(id);
             if (base.pixels != null) {
                 normals = base.pixels;
             } else {
@@ -124,17 +125,53 @@ public final class NormalSprite {
                     normals = image.getPixelsRGBA();
                 }
             }
-            NormalMap.generateNormal(id.getPath(), normals, w, h, size.width(), size.height());
         }
 
-        // 存在手工 _s.png 时直接载入标准 LabPBR 高光平面，供混合材质（如半金属半砖）逐像素覆盖。
-        int[] specular = null;
-        if (manualSpecular.isPresent()) {
-            try (var stream = manualSpecular.get().open(); var image = NativeImage.read(stream)) {
-                specular = resize(image, w, h);
-            }
-        }
+        int[] specular = loadSpecular(resources, id, w, h, size);
+        if (manualNormal.isEmpty()) NormalMap.generateNormal(id, normals, w, h, size, specular);
         return new NormalSprite(source, normals, specular, w, h, animation);
+    }
+
+    /** 两套渲染器共用帧布局。单帧掩码在每帧重复，不能把一帧拉伸到整条动画上。 */
+    public static int @Nullable [] loadSpecular(ResourceManager resources, ResourceLocation id, int width, int height,
+                                                FrameSize frame) {
+        var file = TextureMetadata.textureFile(id.withSuffix("_s"));
+        var specular = resources.getResource(file);
+        if (specular.isEmpty()) return null;
+        var resource = specular.get();
+        try (var stream = resource.open(); var image = NativeImage.read(stream)) {
+            int w = image.getWidth(), h = image.getHeight();
+            var timing = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
+            if (timing.isEmpty() && (long) w * height == (long) h * width) return resize(image, width, height);
+            var size = timing.orElse(AnimationMetadataSection.EMPTY).calculateFrameSize(w, h);
+            if (size.width() <= 0 || size.height() <= 0 || w % size.width() != 0 || h % size.height() != 0) {
+                throw new IOException("Invalid specular frame size for " + file);
+            }
+            int columns = w / size.width(), rows = h / size.height();
+            int targets = width / frame.width() * (height / frame.height());
+            if (columns * rows != 1 && columns * rows != targets) {
+                throw new IOException("Specular frame count does not match " + id);
+            }
+            if (columns * frame.width() == width && rows * frame.height() == height) {
+                return resize(image, width, height);
+            }
+            int[] data = new int[Math.multiplyExact(width, height)];
+            for (int index = 0; index < targets; index++) {
+                int x = index % (width / frame.width()) * frame.width();
+                int y = index / (width / frame.width()) * frame.height();
+                int sx = index % columns * size.width(), sy = index / columns % rows * size.height();
+                for (int dy = 0; dy < frame.height(); dy++) {
+                    for (int dx = 0; dx < frame.width(); dx++) {
+                        data[(y + dy) * width + x + dx] = image.getPixelRGBA(sx + dx * size.width() / frame.width(),
+                                sy + dy * size.height() / frame.height());
+                    }
+                }
+            }
+            return data;
+        } catch (IOException error) {
+            GTPM.LOGGER.warn("Ignoring invalid LabPBR specular texture {}", file, error);
+            return null;
+        }
     }
 
     private static int[] resize(NativeImage image, int width, int height) {

@@ -46,7 +46,8 @@ public final class BlockNormals {
     public static Optional<Resource> missingNormal(ResourceManager resources, ResourceLocation sprite) {
         if (!supplyToIris(sprite)) return Optional.empty();
         return resources.getResource(TextureMetadata.textureFile(sprite))
-                .map(base -> new Resource(base.source(), () -> encodeNormal(base, sprite.getPath()), base::metadata));
+                .map(base -> new Resource(base.source(), () -> encodeNormal(resources, base, sprite),
+                        base::metadata));
     }
 
     /** Iris 没有方块上下文，只为明确声明了固定表面的纹理提供内存高光图。 */
@@ -59,14 +60,16 @@ public final class BlockNormals {
                         base::metadata));
     }
 
-    private static ByteArrayInputStream encodeNormal(Resource base, String path) throws IOException {
+    private static ByteArrayInputStream encodeNormal(ResourceManager resources, Resource base,
+                                                     ResourceLocation sprite) throws IOException {
         try (var stream = base.open(); var image = NativeImage.read(stream)) {
             var animation = base.metadata().getSection(AnimationMetadataSection.SERIALIZER)
                     .orElse(AnimationMetadataSection.EMPTY);
             int w = image.getWidth(), h = image.getHeight();
             var frame = animation.calculateFrameSize(w, h);
             int[] normals = image.getPixelsRGBA();
-            NormalMap.generateNormal(path, normals, w, h, frame.width(), frame.height());
+            int[] specular = NormalSprite.loadSpecular(resources, sprite, w, h, frame);
+            NormalMap.generateNormal(sprite, normals, w, h, frame, specular);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, normals[y * w + x]);
             }

@@ -40,12 +40,13 @@ public final class NormalLighting {
                 DefaultVertexFormat.BLOCK), program -> shader = program);
     }
 
+    /** xy 为日月共用的世界空间方向，z 是昼夜所需的太阳高度，w 是法线强度。 */
     public static Vector4fc sun() {
         var client = Minecraft.getInstance();
         var level = client.level;
         float angle = level == null ? 0 : level.getSunAngle(client.getTimer().getGameTimeDeltaPartialTick(false));
         float y = Mth.cos(angle);
-        return SUN.set(-Mth.sin(angle) * (y < 0 ? -1 : 1), Math.max(0.12f, Math.abs(y)), 0,
+        return SUN.set(-Mth.sin(angle) * (y < 0 ? -1 : 1), Math.max(0.12f, Math.abs(y)), y,
                 GTPMConfigHolder.INSTANCE.client.normals.normalStrength);
     }
 

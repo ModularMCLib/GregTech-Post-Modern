@@ -1,8 +1,13 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.client.util.ModelEventHelper;
+
+import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.resources.ResourceLocation;
 
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Set;
@@ -13,12 +18,53 @@ public final class NormalMap {
 
     /** 平面法线（Nx=0, Ny=0, AO=255, Height=255），NativeImage RGBA 字节序。 */
     public static final int FLAT = 0xffff8080;
-    private static final float NORMAL_STRENGTH = 1.45f;
+
+    // 亮度差只有 8 位精度。双边滤波的范围权重只在类初始化时计算一次。
+    private static final float[] RANGE = new float[256];
+
+    static {
+        for (int i = 0; i < RANGE.length; i++) {
+            double d = i / (255.0 * 0.095);
+            RANGE[i] = (float) Math.exp(-0.5 * d * d);
+        }
+    }
+
+    private record Relief(float detail, float edge, float limit, float ao) {
+
+        private static final Relief SHARED = new Relief(0.50f, 1.15f, 0.52f, 0.85f);
+        private static final Relief MIRROR = new Relief(0.12f, 0.95f, 0.40f, 0.85f);
+        private static final Relief METAL = new Relief(0.28f, 1.15f, 0.45f, 0.85f);
+        private static final Relief MATTE = new Relief(0.55f, 1.20f, 0.55f, 0.85f);
+        private static final Relief STONE = new Relief(0.85f, 1.45f, 0.68f, 1.05f);
+        private static final Relief WOOD = new Relief(0.45f, 1.00f, 0.48f, 0.85f);
+        private static final Relief POLYMER = new Relief(0.22f, 0.85f, 0.36f, 0.85f);
+        private static final Relief GLASS = new Relief(0.04f, 0.45f, 0.16f, 0.15f);
+
+        private static Relief of(float roughness, boolean metallic) {
+            if (metallic) return roughness < 0.20f ? MIRROR : roughness < 0.36f ? METAL : MATTE;
+            if (roughness < 0.16f) return GLASS;
+            if (roughness < 0.60f) return POLYMER;
+            return roughness < 0.80f ? WOOD : STONE;
+        }
+
+        private static Relief fromSpecular(int pixel, Relief fallback) {
+            int smoothness = pixel & 255, f0 = pixel >>> 8 & 255;
+            if (smoothness + f0 <= 1) return fallback;
+            float alpha = 1f - smoothness / 255f;
+            return of(alpha * alpha, f0 >= 230);
+        }
+
+        private float slope(float difference) {
+            return limit * (float) Math.tanh(difference * edge / limit);
+        }
+    }
 
     private final int width;
     private final int height;
     private final float[] light;
-    private final float[] opacity;
+    private final float[] clean;
+    private final float[] relief;
+    private final Relief[] surfaces;
     private boolean continuous;
 
     private NormalMap(int width, int height) {
@@ -26,7 +72,9 @@ public final class NormalMap {
         this.height = height;
         int size = width * height;
         light = new float[size];
-        opacity = new float[size];
+        clean = new float[size];
+        relief = new float[size];
+        surfaces = new Relief[size];
     }
 
     public static boolean accepts(String namespace, String path, Set<String> addons) {
@@ -39,82 +87,136 @@ public final class NormalMap {
                 path.endsWith("_bloom") || path.endsWith("_bloom_ctm");
     }
 
-    /** 原地写入标准 LabPBR _n（R=Nx, G=Ny, B=AO, A=Height），内置渲染与 Iris 共用同一套输出。 */
-    public static void generateNormal(String path, int[] pixels, int width, int height,
-                                      int frameWidth, int frameHeight) {
-        if (width <= 0 || height <= 0 || frameWidth <= 0 || frameHeight <= 0 ||
-                width % frameWidth != 0 || height % frameHeight != 0 || pixels.length != (long) width * height) {
-            throw new IllegalArgumentException("Invalid sprite dimensions for " + path);
+    /** 同尺寸的高光图提供逐像素材质。没有声明的共享底图使用中性起伏，由顶点材质控制最终强度。 */
+    public static void generateNormal(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
+                                      int @Nullable [] specular) {
+        if (width <= 0 || height <= 0 || frame.width() <= 0 || frame.height() <= 0 ||
+                width % frame.width() != 0 || height % frame.height() != 0 || pixels.length != (long) width * height ||
+                (specular != null && specular.length != pixels.length)) {
+            throw new IllegalArgumentException("Invalid sprite dimensions for " + sprite);
         }
-        if (emissive(path)) {
+        if (emissive(sprite.getPath())) {
             Arrays.fill(pixels, FLAT);
             return;
         }
-        int grid = path.endsWith("_ctm") && frameWidth % 4 == 0 && frameHeight % 4 == 0 ? 4 : 1;
-        int w = frameWidth / grid, h = frameHeight / grid;
+        var fixed = ModelEventHelper.textureSurface(sprite);
+        var fallback = fixed == null ? Relief.SHARED : Relief.of(fixed.roughness(), fixed.metallic());
+        boolean ctm = sprite.getPath().endsWith("_ctm") && frame.width() % 4 == 0 && frame.height() % 4 == 0;
+        int grid = ctm ? 4 : 1;
+        int w = frame.width() / grid, h = frame.height() / grid;
         var field = new NormalMap(w, h);
         for (int y = 0; y < height; y += h) {
             for (int x = 0; x < width; x += w) {
-                field.frame(pixels, y * width + x, width);
+                int start = y * width + x;
+                field.read(pixels, specular, fallback, start, width, !ctm);
+                field.filter();
+                field.encode(pixels, start, width);
             }
         }
     }
 
-    private void frame(int[] pixels, int start, int stride) {
-        int rgb = -1, visible = 0, translucent = 0;
+    private void read(int[] pixels, int @Nullable [] specular, Relief fallback, int start, int stride,
+                      boolean allowWrap) {
+        int rgb = -1, translucent = 0;
         boolean singleColor = true;
         for (int i = 0; i < light.length; i++) {
-            int pixel = pixels[start + i / width * stride + i % width];
-            opacity[i] = (pixel >>> 24) / 255f;
-            if (opacity[i] == 0) {
-                light[i] = 0;
+            int source = start + i / width * stride + i % width;
+            int pixel = pixels[source];
+            int alpha = pixel >>> 24;
+            surfaces[i] = specular == null ? fallback : Relief.fromSpecular(specular[source], fallback);
+            if (alpha == 0) {
+                light[i] = -1;
+                allowWrap = false;
                 continue;
             }
-            if (opacity[i] < 1) translucent++;
+            if (surfaces[i] == Relief.GLASS) allowWrap = false;
+            if (alpha < 255) translucent++;
             if (rgb == -1) rgb = pixel & 0xffffff;
             singleColor &= rgb == (pixel & 0xffffff);
-            int r = pixel & 255, g = (pixel >> 8) & 255, b = (pixel >> 16) & 255;
-            light[i] = (54 * r + 183 * g + 19 * b) / 65280f;
-            visible++;
+            int r = pixel & 255, g = pixel >>> 8 & 255, b = pixel >>> 16 & 255;
+            light[i] = (0.2126f * r + 0.7152f * g + 0.0722f * b) / 255f;
         }
+        continuous = allowWrap && translucent > light.length / 2;
+        if (continuous && singleColor) {
+            // 单色半透明流体的波纹全部在 alpha 中。
+            for (int i = 0; i < light.length; i++) {
+                light[i] = (pixels[start + i / width * stride + i % width] >>> 24) / 255f;
+            }
+        }
+    }
 
-        // 单色半透明图的细节全在 alpha，例如流体纹理。
-        continuous = translucent > visible / 2 && visible == light.length;
-        if (continuous && singleColor) System.arraycopy(opacity, 0, light, 0, light.length);
+    private int sample(int x, int y, int center) {
+        if (continuous) return Math.floorMod(y, height) * width + Math.floorMod(x, width);
+        int index = Math.clamp(y, 0, height - 1) * width + Math.clamp(x, 0, width - 1);
+        return light[index] < 0 ? center : index;
+    }
 
+    private void filter() {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int i = y * width + x;
+                var surface = surfaces[i];
+                boolean polish = surface == Relief.SHARED || surface == Relief.METAL || surface == Relief.MIRROR;
+                clean[i] = polish && !continuous && light[i] >= 0 ? suppressSheen(x, y, i) : light[i];
+            }
+        }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int i = y * width + x;
+                if (light[i] < 0) continue;
+                float center = clean[i];
+                float sum = 0, weights = 1.5f;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dy == 0) continue;
+                        int j = sample(x + dx, y + dy, i);
+                        if (surfaces[i] != surfaces[j]) continue;
+                        float difference = clean[j] - center;
+                        float weight = RANGE[Math.round(Math.abs(difference) * 255f)];
+                        sum += difference * weight;
+                        weights += weight;
+                    }
+                }
+                // 结构层保留台阶和边框，只有与结构层的差值按材质衰减。
+                relief[i] = center + (1f - surfaces[i].detail) * (sum / weights);
+            }
+        }
+    }
+
+    private float suppressSheen(int x, int y, int i) {
+        float c = light[i];
+        if (x == 0 || y == 0 || x == width - 1 || y == height - 1) return c;
+        // 对角线上必须两侧连续，另一条对角线上必须是亮峰。孤立铆钉、横竖接缝不满足这两个条件。
+        float a = Math.abs(light[i - width - 1] - c) + Math.abs(light[i + width + 1] - c);
+        float b = Math.abs(light[i - width + 1] - c) + Math.abs(light[i + width - 1] - c);
+        if (Math.min(a, b) >= 0.08f || Math.max(a, b) <= 0.14f) return c;
+        float left = light[i - 1], right = light[i + 1], up = light[i - width], down = light[i + width];
+        float min = Math.min(Math.min(left, right), Math.min(up, down));
+        float max = Math.max(Math.max(left, right), Math.max(up, down));
+        if (min < 0) return c;
+        float median = (left + right + up + down - min - max) * 0.5f;
+        return c - median > 0.04f ? c + (median - c) * 0.65f : c;
+    }
+
+    private void encode(int[] pixels, int start, int stride) {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int i = y * width + x, dst = start + y * stride + x;
-                if (opacity[i] == 0) {
+                if (light[i] < 0) {
                     pixels[dst] = FLAT;
                     continue;
                 }
-                float l = sample(x - 1, y, i), r = sample(x + 1, y, i);
-                float t = sample(x, y - 1, i), b = sample(x, y + 1, i);
-
-                // 1px 紧凑中心差分，保留边框、铆钉与砖缝的清晰立体感，不把像素画糊成宽边。
-                float dx = (l - r) * NORMAL_STRENGTH;
-                float dy = (b - t) * NORMAL_STRENGTH;
-                float invLen = 1f / (float) Math.sqrt(1f + dx * dx + dy * dy);
-                float nx = dx * invLen;
-                float ny = dy * invLen;
-
-                float recess = 0.25f * (l + r + t + b) - light[i];
-                float ao = continuous ? 1f : 1f - Math.clamp(recess * 0.65f, 0f, 0.32f);
-                int heightValue = 192 + Math.round(light[i] * 63f);
-
-                pixels[dst] = Math.clamp(Math.round(128f + nx * 127f), 0, 255) |
-                        (Math.clamp(Math.round(128f + ny * 127f), 0, 255) << 8) |
-                        (Math.clamp(Math.round(255f * ao), 0, 255) << 16) |
-                        (heightValue << 24);
+                float l = relief[sample(x - 1, y, i)], r = relief[sample(x + 1, y, i)];
+                float t = relief[sample(x, y - 1, i)], b = relief[sample(x, y + 1, i)];
+                var surface = surfaces[i];
+                float dx = surface.slope(l - r), dy = surface.slope(b - t);
+                float scale = 127f / (float) Math.sqrt(1f + dx * dx + dy * dy);
+                float recess = (l + r + t + b) * 0.25f - relief[i];
+                float ao = continuous ? 1f : 1f - Math.clamp(recess * surface.ao, 0f, 0.38f);
+                int h = 192 + Math.round(Math.clamp(relief[i], 0f, 1f) * 63f);
+                pixels[dst] = Math.round(128f + dx * scale) | Math.round(128f + dy * scale) << 8 |
+                        Math.round(255f * ao) << 16 | h << 24;
             }
         }
-    }
-
-    private float sample(int x, int y, int center) {
-        if (continuous) return light[Math.floorMod(y, height) * width + Math.floorMod(x, width)];
-        if (x < 0 || x >= width || y < 0 || y >= height) return light[center];
-        int i = y * width + x;
-        return opacity[i] == 0 ? light[center] : light[i];
     }
 }
