@@ -1,49 +1,25 @@
 package com.modularmc.gtpm.api.sync_system.managed
 
-import com.modularmc.gtpm.GTPM
-import com.modularmc.gtpm.api.sync_system.SyncDataHolder
-import com.modularmc.gtpm.api.sync_system.SyncFieldData
+import com.modularmc.gtpm.api.sync_system.FieldCodecs
 
-import net.minecraft.core.HolderLookup
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.Tag
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.saveddata.SavedData
+import net.minecraft.world.level.saveddata.SavedDataType
 
-internal val SAVED_FIELDS = "${GTPM.MOD_ID}_sync_data"
+import java.util.function.Supplier
 
-// Vanilla owns the outer tag. Nested field values use the same byte format as SyncFieldData.
-internal fun SyncDataHolder.saveFields(tag: CompoundTag, registries: HolderLookup.Provider) {
-	val fields = serializeToSaveFieldData(registries)
-	if (!fields.isEmpty()) tag.putByteArray(SAVED_FIELDS, fields.toBytes())
-}
-
-internal fun SyncDataHolder.loadFields(tag: CompoundTag, registries: HolderLookup.Provider) {
-	if (tag.contains(SAVED_FIELDS, Tag.TAG_BYTE_ARRAY.toInt())) {
-		deserializeFieldData(registries, SyncFieldData.fromBytes(tag.getByteArray(SAVED_FIELDS)), false)
-	}
-}
-
-/**
- * A [SavedData] object that stores and loads its data via the sync system.<br></br>
- * [ManagedSavedData] is not synced to clients.
- */
+/** Server-owned saved fields use the same serialization as other annotated values. */
 abstract class ManagedSavedData :
 	SavedData(),
-	ISyncManaged {
-	private val syncDataHolder = SyncDataHolder(this)
+	ISyncAnnotated {
+	companion object {
+		@JvmStatic
+		protected fun <T : ManagedSavedData> savedType(id: Identifier, factory: Supplier<T>): SavedDataType<T> =
+			SavedDataType(id, factory, FieldCodecs.createCodec(factory))
 
-	protected fun loadFields(tag: CompoundTag, registries: HolderLookup.Provider) {
-		syncDataHolder.loadFields(tag, registries)
-	}
-
-	override fun getSyncDataHolder(): SyncDataHolder = syncDataHolder
-
-	override fun getParentSyncObject(): ISyncManaged? = null
-
-	override fun isDirty(): Boolean = true
-
-	override fun save(compoundTag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
-		syncDataHolder.saveFields(compoundTag, registries)
-		return compoundTag
+		/** The factory receives the dimension that owns this storage. */
+		@JvmStatic
+		protected fun <T : ManagedSavedData> levelType(id: Identifier, factory: SavedDataType.Factory<T>): SavedDataType<T> =
+			SavedDataType(id, factory) { level -> FieldCodecs.createCodec { factory.create(level) } }
 	}
 }

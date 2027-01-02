@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.ChunkPos
 import net.neoforged.fml.ModList
+import net.neoforged.neoforge.client.network.ClientPacketDistributor
 import net.neoforged.neoforge.network.PacketDistributor
 
 import java.lang.annotation.ElementType
@@ -56,7 +57,7 @@ object RPCPacketDistributor {
 	fun getPacketHandler(packetID: String): RPCMethodMeta? = packets[packetID]
 
 	@JvmStatic
-	fun rpcToServer(packetID: String, vararg args: Any) = PacketDistributor.sendToServer(packet(packetID, args))
+	fun rpcToServer(packetID: String, vararg args: Any) = ClientPacketDistributor.sendToServer(packet(packetID, args))
 
 	@JvmStatic
 	fun rpcToPlayer(player: ServerPlayer, packetID: String, vararg args: Any) = PacketDistributor.sendToPlayer(player, packet(packetID, args))

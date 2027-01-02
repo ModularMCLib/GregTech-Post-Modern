@@ -17,9 +17,10 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.neoforge.fluids.FluidStack
@@ -89,7 +90,7 @@ object FieldCodecs {
 
 	/** Immutable values can be compared as elements even if their network codec needs the owning registry. */
 	@JvmStatic
-	fun <T> registerImmutable(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>) {
+	fun <T : Any> registerImmutable(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>) {
 		register(type, codec, stream)
 		immutable.add(type)
 	}
@@ -131,7 +132,7 @@ object FieldCodecs {
 	/** Registers persistence and the optional network fast path together during type initialization. */
 	@JvmStatic
 	@JvmOverloads
-	fun <T> register(type: Type, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null) {
+	fun <T : Any> register(type: Type, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null) {
 		REGISTERED.putIfAbsent(type, Binding(codec, stream))
 		typeCache = ConcurrentHashMap()
 		contextualCache = ConcurrentHashMap()
@@ -293,7 +294,7 @@ object FieldCodecs {
 
 	@Suppress("UNCHECKED_CAST") // Array element nulls use the same optional slots as other containers.
 	private fun makeContextualArrayCodec(componentType: Class<*>): ContextualFieldCodec<*>? {
-		val element = getContextual(componentType) as ContextualFieldCodec<Any>? ?: return null
+		val element = getContextual(componentType) as? ContextualFieldCodec<Any>? ?: return null
 		return object : ContextualFieldCodec<Any> {
 			override fun savedValue(value: Any): Any? {
 				if (value !is Array<*>) return null
@@ -422,7 +423,7 @@ object FieldCodecs {
 		return result
 	}
 
-	private fun <T> registerDetached(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null, mutable: Boolean = false) {
+	private fun <T : Any> registerDetached(type: Class<T>, codec: Codec<T>, stream: StreamCodec<in RegistryFriendlyByteBuf, T>? = null, mutable: Boolean = false) {
 		register(type, codec, stream)
 		detached.add(type)
 		if (!mutable && !type.isArray && !CollectionCodecs.isContainer(type)) immutable.add(type)
@@ -453,11 +454,12 @@ object FieldCodecs {
 			ByteBufCodecs.BYTE_ARRAY,
 		)
 
-		registerDetached(ResourceLocation::class.java, ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC)
+		registerDetached(Identifier::class.java, Identifier.CODEC, Identifier.STREAM_CODEC)
 		registerDetached(String::class.java, Codec.STRING, ByteBufCodecs.STRING_UTF8)
 		registerDetached(UUID::class.java, UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC)
 		registerDetached(TriState::class.java, TriState.CODEC)
 
+		registerDetached(ChunkPos::class.java, ChunkPos.CODEC, ChunkPos.STREAM_CODEC)
 		registerDetached(BlockPos::class.java, BlockPos.CODEC, BlockPos.STREAM_CODEC, mutable = true)
 		registerList(ByteList::class.java, ByteArrayList::class.java, FieldNetwork.byteList)
 		registerList(IntList::class.java, IntArrayList::class.java, FieldNetwork.intList)

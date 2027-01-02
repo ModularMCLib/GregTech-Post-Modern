@@ -1,8 +1,12 @@
 package com.modularmc.gtpm.api.sync_system.serialization
 
 import com.modularmc.gtpm.api.sync_system.ClassSyncData
+import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec
 import com.modularmc.gtpm.api.sync_system.FieldSyncData
 import com.modularmc.gtpm.api.sync_system.FieldSyncHandler
+
+import net.minecraft.resources.RegistryOps
+import net.neoforged.neoforge.common.CommonHooks
 
 import com.mojang.datafixers.util.Pair
 import com.mojang.serialization.Codec
@@ -18,16 +22,19 @@ internal class SyncCodec<T : Any>(private val factory: Supplier<T>) : Codec<T> {
 	override fun <D> encode(input: T, ops: DynamicOps<D>, prefix: D): DataResult<D> = write(input, ops, prefix)
 
 	companion object {
-		private val fields = object : ClassValue<List<Field>>() {
-			override fun computeValue(type: Class<*>): List<Field> = ClassSyncData.getClassData(type).getWorldSaveFields().map(::Field)
+		private fun FieldSyncData.codecFor(holder: Any, current: Any?, ops: DynamicOps<*>): Codec<Any> {
+			val binding = contextual
+			if (binding == null || ops !is RegistryOps<*>) return FieldSyncHandler.ordinaryCodec(this)
+			val lookup = CommonHooks.extractLookupProvider(ops)
+			return binding.codec(ContextualFieldCodec.Context(holder, type, current, fieldName, false, false, lookup))
 		}
 
 		private fun <T : Any, D> read(value: T, ops: DynamicOps<D>, input: D): DataResult<T> = ops.getMap(input).flatMap { map ->
 			try {
-				for (field in fields.get(value.javaClass)) {
-					val encoded = map.get(field.data.nbtSaveKey) ?: continue
-					val decoded = field.codec.parse(ops, encoded).getOrThrow()
-					FieldSyncHandler.applyValue(value, field.data, decoded)
+				for (field in ClassSyncData.getClassData(value.javaClass).savedFields) {
+					val encoded = map.get(field.nbtSaveKey) ?: continue
+					val decoded = field.codecFor(value, field.read(value), ops).parse(ops, encoded).getOrThrow()
+					FieldSyncHandler.applyValue(value, field, decoded)
 				}
 				DataResult.success(value)
 			} catch (exception: RuntimeException) {
@@ -37,16 +44,11 @@ internal class SyncCodec<T : Any>(private val factory: Supplier<T>) : Codec<T> {
 
 		private fun <D> write(value: Any, ops: DynamicOps<D>, prefix: D): DataResult<D> {
 			val builder = ops.mapBuilder()
-			for (field in fields.get(value.javaClass)) {
-				val current = field.data.handle.get(value) ?: continue
-				builder.add(field.data.nbtSaveKey, field.codec.encodeStart(ops, current))
+			for (field in ClassSyncData.getClassData(value.javaClass).savedFields) {
+				val current = field.read(value) ?: continue
+				builder.add(field.nbtSaveKey, field.codecFor(value, current, ops).encodeStart(ops, current))
 			}
 			return builder.build(prefix)
 		}
-	}
-
-	private class Field(val data: FieldSyncData) {
-		@Suppress("UNCHECKED_CAST") // Field metadata binds the codec to its declared type during class initialization.
-		val codec: Codec<Any> = requireNotNull(data.codec) { "Missing Codec for ${data.fieldName}: ${data.type}" } as Codec<Any>
 	}
 }

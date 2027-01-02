@@ -1,48 +1,31 @@
 package com.modularmc.gtpm.common.capability;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.placeholder.Placeholder;
 import com.modularmc.gtpm.api.placeholder.PlaceholderData;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
-import com.mojang.serialization.Codec;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.UUID;
 
 @NullMarked
-public class PlaceholderSavedData extends SavedData {
+public class PlaceholderSavedData extends ManagedSavedData {
 
-    public static final Codec<Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, SyncFieldData>>> CODEC = Codec
-            .unboundedMap(Codec.STRING,
-                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, SyncFieldData.CODEC)
-                            .xmap(Object2ObjectOpenHashMap::new, entries -> entries))
-            .xmap(Object2ObjectOpenHashMap::new, entries -> entries);
+    private static final SavedDataType<PlaceholderSavedData> TYPE = savedType(
+            GTPM.id("gtceu_placeholder_data"), PlaceholderSavedData::new);
 
-    private final Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, SyncFieldData>> data;
+    @SaveField
+    private final Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, SyncFieldData>> data = new Object2ObjectOpenHashMap<>();
 
     public static PlaceholderSavedData getOrCreate(ServerLevel level) {
-        return level.getDataStorage()
-                .computeIfAbsent(
-                        new SavedData.Factory<>(PlaceholderSavedData::new,
-                                PlaceholderSavedData::new),
-                        "gtceu_placeholder_data");
-    }
-
-    public PlaceholderSavedData() {
-        this.data = new Object2ObjectOpenHashMap<>();
-    }
-
-    public PlaceholderSavedData(CompoundTag tag, HolderLookup.Provider provider) {
-        this.data = CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), tag.getCompound("data"))
-                .getOrThrow();
+        return level.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public PlaceholderData getPlaceholderData(Placeholder placeholder, UUID uuid) {
@@ -63,11 +46,5 @@ public class PlaceholderSavedData extends SavedData {
             }
             setDirty();
         });
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
-        tag.put("data", CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), data).getOrThrow());
-        return tag;
     }
 }

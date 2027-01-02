@@ -100,7 +100,7 @@ object FieldSyncHandler {
 	@Suppress("UNCHECKED_CAST")
 	internal fun ordinaryCodec(field: FieldSyncData): Codec<Any> = field.codec as Codec<Any>? ?: throw IllegalArgumentException("Sync: missing Codec for ${field.fieldName}: ${field.type}")
 
-	private fun <T, V> decode(registries: HolderLookup.Provider, codec: Codec<T>, value: Dynamic<V>?): T? {
+	private fun <T, V : Any> decode(registries: HolderLookup.Provider, codec: Codec<T>, value: Dynamic<V>?): T? {
 		if (value == null) return null
 		val ops = registries.createSerializationContext(value.ops)
 		return codec.parse(ops, value.value).getOrThrow()

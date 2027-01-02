@@ -1,20 +1,23 @@
 package com.modularmc.gtpm.api.sync_system.managed
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.sync_system.ClassSyncData
+import com.modularmc.gtpm.api.sync_system.SyncFieldData
 import com.modularmc.gtpm.common.network.MachineObservers
 import com.modularmc.gtpm.common.network.MachineSyncBatch
 import com.modularmc.gtpm.common.network.packets.CPacketMachineSyncToServer
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
+import net.minecraft.core.RegistryAccess
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientGamePacketListener
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
+import net.minecraft.resources.RegistryOps
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
@@ -22,11 +25,17 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
-import net.neoforged.neoforge.network.PacketDistributor
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
+import net.neoforged.neoforge.client.network.ClientPacketDistributor
+import net.neoforged.neoforge.common.CommonHooks
 
+import com.mojang.serialization.Codec
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.jetbrains.annotations.Nullable
+
+private const val SAVED_FIELDS = "${GTPM.MOD_ID}_sync_data"
 
 /**
  * A BlockEntity that manages sync and save data via the `ISyncManaged` syncdata system.
@@ -55,26 +64,35 @@ abstract class ManagedSyncBlockEntity :
 	/**
 	 * Saves BE data to world save.
 	 */
-	final override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+	final override fun saveAdditional(output: ValueOutput) {
 		lastSaveRequest = Long.MIN_VALUE
-		super.saveAdditional(tag, registries)
+		super.saveAdditional(output)
 		val storage = getSyncDataHolder()
 		val values = storage.savedValues()
-		storage.saveFields(tag, registries)
-		pendingSave = values?.let { tag.getByteArray(SAVED_FIELDS) to it }
+		val fields = storage.serializeToSaveFieldData(level?.registryAccess() ?: RegistryAccess.EMPTY)
+		if (!fields.isEmpty()) output.store(SAVED_FIELDS, SyncFieldData.CODEC, fields)
+		pendingSave = values?.let { (if (fields.isEmpty()) byteArrayOf() else fields.toBytes()) to it }
 	}
 
 	/**
 	 * Loads the machine fields after the block entity has read its own data.
 	 */
 	@MustBeInvokedByOverriders
-	override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
-		super.loadAdditional(tag, registries)
+	override fun loadAdditional(input: ValueInput) {
+		super.loadAdditional(input)
 		loadingFields = true
 		try {
 			val storage = getSyncDataHolder()
-			storage.loadFields(tag, registries)
-			storedContents = storage.savedValues() ?: tag.getByteArray(SAVED_FIELDS)
+			// The block entity may not have a level yet. Decode against the save's registry context.
+			val fields = input.read(SAVED_FIELDS, Codec.PASSTHROUGH).map { value ->
+				val data = SyncFieldData.CODEC.parse(value).getOrThrow()
+				if (!data.isEmpty()) {
+					val registries = CommonHooks.extractLookupProvider(value.ops as RegistryOps<*>)
+					storage.deserializeFieldData(registries, data, false)
+				}
+				data
+			}.orElse(SyncFieldData.EMPTY)
+			storedContents = storage.savedValues() ?: if (fields.isEmpty()) byteArrayOf() else fields.toBytes()
 			pendingSave = null
 		} finally {
 			loadingFields = false
@@ -83,8 +101,8 @@ abstract class ManagedSyncBlockEntity :
 
 	/** Only accept values captured with this chunk's actual bytes. Other callers may copy a BE at any time. */
 	fun rememberStoredContents(tag: CompoundTag) {
-		val bytes = tag.getByteArray(SAVED_FIELDS)
-		storedContents = pendingSave?.takeIf { it.first === bytes }?.second ?: bytes
+		val bytes = tag.getByteArray(SAVED_FIELDS).orElseGet { byteArrayOf() }
+		storedContents = pendingSave?.takeIf { it.first.contentEquals(bytes) }?.second ?: bytes
 		pendingSave = null
 	}
 
@@ -103,16 +121,16 @@ abstract class ManagedSyncBlockEntity :
 			val level = chunk.level as? ServerLevel ?: return
 			for (entity in chunk.blockEntities.values) {
 				if (entity is ManagedSyncBlockEntity && entity.storedContentsChanged(level.registryAccess())) {
-					chunk.isUnsaved = true
+					chunk.markUnsaved()
 					return
 				}
 			}
 		}
 	}
 
-	final override fun handleUpdateTag(tag: CompoundTag, registries: HolderLookup.Provider) {}
+	final override fun handleUpdateTag(input: ValueInput) {}
 
-	final override fun onDataPacket(net: Connection, pkt: ClientboundBlockEntityDataPacket, registries: HolderLookup.Provider) {}
+	final override fun onDataPacket(net: Connection, input: ValueInput) {}
 
 	/**
 	 * Called to gather BE data to be sent when a client loads this BE.
@@ -163,7 +181,7 @@ abstract class ManagedSyncBlockEntity :
 		val tick = serverLevel.gameTime
 		if (lastSaveRequest == tick) return
 		val chunk = serverLevel.chunkSource.getChunkNow(blockPos.x shr 4, blockPos.z shr 4) ?: return
-		chunk.isUnsaved = true
+		chunk.markUnsaved()
 		storedContents = null
 		lastSaveRequest = tick
 	}
@@ -207,14 +225,14 @@ abstract class ManagedSyncBlockEntity :
 		val registryAccess = level!!.registryAccess()
 		val rootChanges = getSyncDataHolder().collectServerNetworkChanges(registryAccess)
 		if (!rootChanges.isEmpty()) {
-			PacketDistributor.sendToServer(CPacketMachineSyncToServer(blockPos, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)!!, rootChanges))
+			ClientPacketDistributor.sendToServer(CPacketMachineSyncToServer(blockPos, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)!!, rootChanges))
 		}
 
 		if (this is MetaMachine) {
 			for (trait in syncTraits) {
 				val traitChanges = trait.getSyncDataHolder().collectServerNetworkChanges(registryAccess)
 				if (!traitChanges.isEmpty()) {
-					PacketDistributor.sendToServer(CPacketMachineSyncToServer.forMachineTrait(this, trait, traitChanges))
+					ClientPacketDistributor.sendToServer(CPacketMachineSyncToServer.forMachineTrait(this, trait, traitChanges))
 				}
 			}
 		}

@@ -1,32 +1,30 @@
 package com.modularmc.gtpm.common.capability;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.IMedicalConditionTracker;
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import com.modularmc.gtpm.common.particle.HazardParticleOptions;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.BreadthFirstBlockSearch;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -36,7 +34,7 @@ import java.util.stream.Stream;
  * localized, block-based environmental hazards. e.g. radiation.
  * do not use for large-scale effects, as this stores all blocks where an effect is, and thus will be too slow for that.
  */
-public class LocalizedHazardSavedData extends SavedData {
+public class LocalizedHazardSavedData extends ManagedSavedData {
 
     public static final int MIN_STRENGTH_FOR_SPREAD = 100;
 
@@ -46,34 +44,18 @@ public class LocalizedHazardSavedData extends SavedData {
      * Map of source position to a triple of (trigger, material).
      */
     @Getter
-    private final Map<BlockPos, HazardZone> hazardZones = new HashMap<>();
+    @SaveField
+    private final Map<BlockPos, HazardZone> hazardZones = new Object2ObjectOpenHashMap<>();
+
+    private static final SavedDataType<LocalizedHazardSavedData> TYPE = levelType(
+            GTPM.id("gtceu_localized_hazard_tracker"), LocalizedHazardSavedData::new);
 
     public static LocalizedHazardSavedData getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(() -> new LocalizedHazardSavedData(serverLevel),
-                        (tag, provider) -> new LocalizedHazardSavedData(serverLevel, tag)),
-                        "gtceu_localized_hazard_tracker");
+        return serverLevel.getDataStorage().computeIfAbsent(TYPE);
     }
 
-    public LocalizedHazardSavedData(ServerLevel serverLevel) {
+    private LocalizedHazardSavedData(ServerLevel serverLevel) {
         this.serverLevel = serverLevel;
-    }
-
-    public LocalizedHazardSavedData(ServerLevel serverLevel, CompoundTag tag) {
-        this(serverLevel);
-        if (!GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards) {
-            return;
-        }
-
-        ListTag allHazardZones = tag.getList("zones", Tag.TAG_COMPOUND);
-        for (int i = 0; i < allHazardZones.size(); ++i) {
-            CompoundTag zoneTag = allHazardZones.getCompound(i);
-
-            BlockPos source = BlockPos.of(zoneTag.getLong("pos"));
-            HazardZone zone = readZone(zoneTag);
-
-            this.hazardZones.put(source, zone);
-        }
     }
 
     public void tick() {
@@ -83,7 +65,7 @@ public class LocalizedHazardSavedData extends SavedData {
 
         Object2IntMap<BlockPos> zonesToSpread = new Object2IntOpenHashMap<>();
 
-        RandomSource random = serverLevel.random;
+        RandomSource random = serverLevel.getRandom();
         for (final var entry : hazardZones.entrySet()) {
             HazardZone zone = entry.getValue();
             if (zone.strength() < MIN_STRENGTH_FOR_SPREAD / 5) {
@@ -289,30 +271,6 @@ public class LocalizedHazardSavedData extends SavedData {
         this.setDirty();
     }
 
-    @NotNull
-    @Override
-    public CompoundTag save(@NotNull CompoundTag compoundTag, HolderLookup.Provider provider) {
-        ListTag hazardZonesTag = new ListTag();
-        for (var entry : hazardZones.entrySet()) {
-            CompoundTag zoneTag = new CompoundTag();
-
-            zoneTag.putLong("pos", entry.getKey().asLong());
-            zoneTag.merge(writeZone(entry.getValue()));
-
-            hazardZonesTag.add(zoneTag);
-        }
-        compoundTag.put("zones", hazardZonesTag);
-        return compoundTag;
-    }
-
-    private static HazardZone readZone(CompoundTag tag) {
-        return HazardZone.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
-    }
-
-    private static CompoundTag writeZone(HazardZone zone) {
-        return (CompoundTag) HazardZone.CODEC.encodeStart(NbtOps.INSTANCE, zone).getOrThrow();
-    }
-
     public record HazardZone(Set<BlockPos> blocks, boolean canSpread,
                              HazardProperty.HazardTrigger trigger, MedicalCondition condition) {
 
@@ -327,9 +285,9 @@ public class LocalizedHazardSavedData extends SavedData {
                 MedicalCondition.CODEC.fieldOf("condition").forGetter(HazardZone::condition)
         ).apply(instance, HazardZone::new));
 
-    static {
-        FieldCodecs.register(HazardZone.class, CODEC);
-    }
+        static {
+            FieldCodecs.register(HazardZone.class, CODEC);
+        }
         // spotless:on
 
         public int strength() {
