@@ -39,7 +39,7 @@ public class BedrockOreVeinSavedData extends ManagedSavedData {
     private final ServerLevel serverLevel;
 
     private static final SavedDataType<BedrockOreVeinSavedData> TYPE = levelType(
-            GTPM.id("gtceu_bedrock_ore"), BedrockOreVeinSavedData::new);
+            GTPM.id("bedrock_ore"), BedrockOreVeinSavedData::new);
 
     public static BedrockOreVeinSavedData getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

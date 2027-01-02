@@ -325,7 +325,7 @@ public class LongDistanceNetwork {
         private final ObjectOpenHashSet<LongDistanceNetwork> networkList = new ObjectOpenHashSet<>();
         private final WeakReference<LevelAccessor> worldRef;
 
-        private static final SavedDataType<WorldData> TYPE = levelType(GTPM.id("gtceu_long_dist_pipe"), WorldData::new);
+        private static final SavedDataType<WorldData> TYPE = levelType(GTPM.id("long_dist_pipe"), WorldData::new);
 
         private WorldData(ServerLevel level) {
             worldRef = new WeakReference<>(level);

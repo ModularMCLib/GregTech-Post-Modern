@@ -19,7 +19,7 @@ import java.util.UUID;
 public class PlaceholderSavedData extends ManagedSavedData {
 
     private static final SavedDataType<PlaceholderSavedData> TYPE = savedType(
-            GTPM.id("gtceu_placeholder_data"), PlaceholderSavedData::new);
+            GTPM.id("placeholder_data"), PlaceholderSavedData::new);
 
     @SaveField
     private final Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<UUID, SyncFieldData>> data = new Object2ObjectOpenHashMap<>();

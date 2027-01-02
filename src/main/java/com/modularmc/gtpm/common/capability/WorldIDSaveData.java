@@ -12,7 +12,7 @@ import java.util.UUID;
 public class WorldIDSaveData extends ManagedSavedData {
 
     private static WorldIDSaveData instance;
-    private static final SavedDataType<WorldIDSaveData> TYPE = levelType(GTPM.id("gtceu_world_id"), WorldIDSaveData::new);
+    private static final SavedDataType<WorldIDSaveData> TYPE = levelType(GTPM.id("world_id"), WorldIDSaveData::new);
 
     @SaveField
     private String worldID;

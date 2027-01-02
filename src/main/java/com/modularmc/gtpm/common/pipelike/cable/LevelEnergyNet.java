@@ -9,7 +9,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class LevelEnergyNet extends LevelPipeNet<WireProperties, EnergyNet> {
 
-    private static final SavedDataType<LevelEnergyNet> TYPE = levelType(GTPM.id("gtceu_energy_net"), LevelEnergyNet::new);
+    private static final SavedDataType<LevelEnergyNet> TYPE = levelType(GTPM.id("energy_net"), LevelEnergyNet::new);
 
     public static LevelEnergyNet getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

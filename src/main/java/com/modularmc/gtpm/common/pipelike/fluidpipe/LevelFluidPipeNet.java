@@ -9,7 +9,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class LevelFluidPipeNet extends LevelPipeNet<FluidPipeProperties, FluidPipeNet> {
 
-    private static final SavedDataType<LevelFluidPipeNet> TYPE = levelType(GTPM.id("gtceu_fluid_pipe_net"), LevelFluidPipeNet::new);
+    private static final SavedDataType<LevelFluidPipeNet> TYPE = levelType(GTPM.id("fluid_pipe_net"), LevelFluidPipeNet::new);
 
     public static LevelFluidPipeNet getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

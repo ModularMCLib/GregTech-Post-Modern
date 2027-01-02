@@ -48,7 +48,7 @@ public class LocalizedHazardSavedData extends ManagedSavedData {
     private final Map<BlockPos, HazardZone> hazardZones = new Object2ObjectOpenHashMap<>();
 
     private static final SavedDataType<LocalizedHazardSavedData> TYPE = levelType(
-            GTPM.id("gtceu_localized_hazard_tracker"), LocalizedHazardSavedData::new);
+            GTPM.id("localized_hazard_tracker"), LocalizedHazardSavedData::new);
 
     public static LocalizedHazardSavedData getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

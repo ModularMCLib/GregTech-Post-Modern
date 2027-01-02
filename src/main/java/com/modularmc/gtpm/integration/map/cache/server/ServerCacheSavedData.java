@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 
 public class ServerCacheSavedData extends ManagedSavedData {
 
-    public static final String DATA_NAME = "gtceu_ore_vein_cache";
+    public static final String DATA_NAME = "ore_vein_cache";
 
     @SaveField
     private final DimensionCache backingCache;

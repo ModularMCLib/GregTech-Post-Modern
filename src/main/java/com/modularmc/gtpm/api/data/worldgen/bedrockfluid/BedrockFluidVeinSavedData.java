@@ -37,7 +37,7 @@ public class BedrockFluidVeinSavedData extends ManagedSavedData {
     private final ServerLevel serverLevel;
 
     private static final SavedDataType<BedrockFluidVeinSavedData> TYPE = levelType(
-            GTPM.id("gtceu_bedrock_fluid"), BedrockFluidVeinSavedData::new);
+            GTPM.id("bedrock_fluid"), BedrockFluidVeinSavedData::new);
 
     public static BedrockFluidVeinSavedData getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

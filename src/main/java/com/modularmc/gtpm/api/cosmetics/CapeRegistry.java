@@ -37,7 +37,7 @@ public class CapeRegistry extends ManagedSavedData {
     private static final Set<Identifier> FREE_CAPES = new HashSet<>();
 
     private static final CapeRegistry INSTANCE = new CapeRegistry();
-    private static final SavedDataType<CapeRegistry> TYPE = savedType(GTPM.id("gtceu_capes"), INSTANCE::init);
+    private static final SavedDataType<CapeRegistry> TYPE = savedType(GTPM.id("capes"), INSTANCE::init);
 
     @SaveField
     private final Map<UUID, ObjectOpenHashSet<Identifier>> unlockedCapes = new Object2ObjectOpenHashMap<>();

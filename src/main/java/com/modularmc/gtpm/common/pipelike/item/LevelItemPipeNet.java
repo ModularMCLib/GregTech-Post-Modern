@@ -9,7 +9,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class LevelItemPipeNet extends LevelPipeNet<ItemPipeProperties, ItemPipeNet> {
 
-    private static final SavedDataType<LevelItemPipeNet> TYPE = levelType(GTPM.id("gtceu_item_pipe_net"), LevelItemPipeNet::new);
+    private static final SavedDataType<LevelItemPipeNet> TYPE = levelType(GTPM.id("item_pipe_net"), LevelItemPipeNet::new);
 
     public static LevelItemPipeNet getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

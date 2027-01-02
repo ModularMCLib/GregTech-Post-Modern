@@ -52,7 +52,7 @@ public class EnvironmentalHazardSavedData extends ManagedSavedData {
     private final Map<ChunkPos, HazardZone> hazardZones = new Object2ObjectOpenHashMap<>();
 
     private static final SavedDataType<EnvironmentalHazardSavedData> TYPE = levelType(
-            GTPM.id("gtceu_environmental_hazard_tracker"), EnvironmentalHazardSavedData::new);
+            GTPM.id("environmental_hazard_tracker"), EnvironmentalHazardSavedData::new);
 
     public static EnvironmentalHazardSavedData getOrCreate(ServerLevel serverLevel) {
         return serverLevel.getDataStorage().computeIfAbsent(TYPE);

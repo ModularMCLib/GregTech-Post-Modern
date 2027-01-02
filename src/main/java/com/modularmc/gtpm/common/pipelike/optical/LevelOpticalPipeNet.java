@@ -8,7 +8,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class LevelOpticalPipeNet extends LevelPipeNet<OpticalPipeProperties, OpticalPipeNet> {
 
-    private static final SavedDataType<LevelOpticalPipeNet> TYPE = levelType(GTPM.id("gtceu_optical_pipe_net"), LevelOpticalPipeNet::new);
+    private static final SavedDataType<LevelOpticalPipeNet> TYPE = levelType(GTPM.id("optical_pipe_net"), LevelOpticalPipeNet::new);
 
     private ResearchNetwork research;
 
