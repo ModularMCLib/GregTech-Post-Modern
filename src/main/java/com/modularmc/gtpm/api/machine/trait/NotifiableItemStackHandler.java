@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.BulkRecipeOutput;
 import com.modularmc.gtpm.api.recipe.handler.BulkRecipeInput;
@@ -12,31 +13,30 @@ import com.modularmc.gtpm.api.recipe.ingredient.IntProviderIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
-import com.modularmc.gtpm.api.transfer.item.ItemExportSource;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<SizedIngredient>
-                                        implements BulkRecipeInput, BulkRecipeOutput, ICapabilityTrait,
-                                        IItemHandlerModifiable,
-                                        ItemExportSource {
+                                        implements BulkRecipeInput, BulkRecipeOutput, ICapabilityTrait.Items {
 
     public static final MachineTraitType<NotifiableItemStackHandler> TYPE = new MachineTraitType<>(
             NotifiableItemStackHandler.class);
@@ -57,8 +57,6 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     @Getter
     @Setter
     private boolean shouldSearchContent = true;
-    private @Nullable Boolean isEmpty;
-    private boolean exporting;
     @Accessors(fluent = true)
     @Getter
     @Setter
@@ -87,7 +85,6 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     }
 
     public void onContentsChanged() {
-        isEmpty = null;
         syncDataHolder.markClientSyncFieldDirty("storage");
         notifyListeners();
     }
@@ -105,42 +102,39 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     private List<Content> transferBulk(IO io, List<Content> entries, boolean simulate) {
         if (!handlerIO.support(io)) return entries;
         if (!simulate) beginTransfer();
-        try {
+        try (var transaction = Transaction.openRoot()) {
             ObjectArrayList<Content> left = null;
-            ItemStack[] preview = simulate && entries.size() > 1 ? new ItemStack[storage.getSlots()] : null;
             for (var entry : entries) {
                 var item = ((SizedIngredient) entry.content).ingredient();
+                if (item.isEmpty()) continue;
                 long amount = entry.amount();
-                long remaining;
-                if (io == IO.IN) {
-                    if (item.hasNoItems()) continue;
-                    remaining = extractInput(storage, item, amount, simulate, preview);
-                } else {
-                    var stacks = item.getItems();
-                    if (stacks.length == 0 || stacks[0].isEmpty()) continue;
-                    remaining = insertOutput(storage, stacks[0], amount, simulate, preview);
-                }
+                long remaining = transfer(recipeStorage(), io, item, amount, transaction);
                 if (remaining == 0) continue;
                 if (left == null) left = new ObjectArrayList<>(entries.size());
                 left.add(remaining == amount ? entry : entry.withAmount(remaining));
             }
+            if (!simulate) transaction.commit();
             return left == null ? List.of() : left;
         } finally {
             if (!simulate) endTransfer();
         }
     }
 
-    private static long extractInput(CustomItemStackHandler storage, Ingredient item, long amount,
-                                     boolean simulate, ItemStack @Nullable [] preview) {
-        for (int slot = 0; slot < storage.getSlots() && amount > 0; slot++) {
-            var current = preview != null && preview[slot] != null ? preview[slot] :
-                    storage.getStackInSlot(slot);
-            if (current.isEmpty() || !item.test(current)) continue;
-            int taken = storage.extractItem(slot, (int) Math.min(current.getCount(), amount), simulate).getCount();
-            if (preview != null && taken > 0) preview[slot] = current.copyWithCount(current.getCount() - taken);
-            amount -= taken;
+    private static long transfer(ResourceHandler<ItemResource> storage, IO io, Ingredient ingredient, long remaining,
+                                 TransactionContext transaction) {
+        if (io == IO.IN) {
+            for (int slot = 0; slot < storage.size() && remaining > 0; slot++) {
+                var resource = storage.getResource(slot);
+                if (!resource.isEmpty() && resource.test(ingredient)) {
+                    remaining -= GTTransferUtils.extract(storage, slot, resource, remaining, transaction);
+                }
+            }
+        } else {
+            var output = RecipeHelper.itemStacks(ingredient).findFirst().orElse(ItemStack.EMPTY);
+            if (output.isEmpty()) return remaining;
+            remaining -= GTTransferUtils.insertStacking(storage, ItemResource.of(output), remaining, transaction);
         }
-        return amount;
+        return remaining;
     }
 
     @Override
@@ -148,7 +142,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                                                    boolean simulate) {
         if (!simulate) beginTransfer();
         try {
-            return handleRecipe(io, recipe, left, simulate, handlerIO, storage);
+            return handleRecipe(io, recipe, left, simulate, handlerIO, recipeStorage());
         } finally {
             if (!simulate) endTransfer();
         }
@@ -158,62 +152,33 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     // Notable caller is ItemRecipeHandler, used for MinerLogic
     public static List<SizedIngredient> handleRecipe(IO io, GTRecipe recipe, List<SizedIngredient> left,
                                                      boolean simulate,
-                                                     IO handlerIO, CustomItemStackHandler storage) {
+                                                     IO handlerIO, ResourceHandler<ItemResource> storage) {
         if (!handlerIO.support(io)) return left;
         if (io != IO.IN && io != IO.OUT) return left;
 
-        ItemStack[] preview = simulate && left.size() > 1 ? new ItemStack[storage.getSlots()] : null;
-        for (var it = left.listIterator(); it.hasNext();) {
-            var ingredient = it.next();
-            var item = ingredient.ingredient();
-            int amount = ingredient.count();
-            if (item.getCustomIngredient() instanceof IntProviderIngredient provider) {
-                item = provider.getInner();
-                amount = simulate ? provider.getCountProvider().getMaxValue() :
-                        provider.getCountProvider().sample(GTValues.RNG);
-            }
-            if (amount <= 0 || item.hasNoItems()) {
-                it.remove();
-                continue;
-            }
-
-            if (io == IO.OUT) {
-                ItemStack[] stacks = item.getItems();
-                if (stacks.length == 0 || stacks[0].isEmpty()) {
+        try (var transaction = Transaction.openRoot()) {
+            for (var it = left.listIterator(); it.hasNext();) {
+                var ingredient = it.next();
+                var item = ingredient.ingredient();
+                int amount = ingredient.count();
+                if (item.getCustomIngredient() instanceof IntProviderIngredient provider) {
+                    item = provider.getInner();
+                    amount = simulate ? provider.getCountProvider().maxInclusive() :
+                            provider.getCountProvider().sample(GTValues.RNG);
+                }
+                if (amount <= 0 || item.isEmpty()) {
                     it.remove();
                     continue;
                 }
-                amount = (int) insertOutput(storage, stacks[0], amount, simulate, preview);
-            } else {
-                amount = (int) extractInput(storage, item, amount, simulate, preview);
+                int remaining = (int) transfer(storage, io, item, amount, transaction);
+                if (remaining == 0) it.remove();
+                else if (remaining != ingredient.count() || item != ingredient.ingredient()) {
+                    it.set(new SizedIngredient(item, remaining));
+                }
             }
-            if (amount == 0) it.remove();
-            else if (amount != ingredient.count() || item != ingredient.ingredient()) {
-                it.set(new SizedIngredient(item, amount));
-            }
+            if (!simulate) transaction.commit();
         }
         return left;
-    }
-
-    private static long insertOutput(CustomItemStackHandler storage, ItemStack item, long remaining,
-                                     boolean simulate, ItemStack @Nullable [] preview) {
-        for (int pass = 0; pass < 2; pass++) {
-            for (int slot = 0; slot < storage.getSlots(); slot++) {
-                var current = preview != null && preview[slot] != null ? preview[slot] : storage.getStackInSlot(slot);
-                if (pass == 0 ? current.isEmpty() || !ItemStack.isSameItemSameComponents(current, item) :
-                        !current.isEmpty())
-                    continue;
-                int space = Math.min(item.getMaxStackSize(), storage.getSlotLimit(slot)) - current.getCount();
-                if (space <= 0) continue;
-                int offered = (int) Math.min(space, remaining);
-                int inserted = offered - storage.insertItem(slot, item.copyWithCount(offered), simulate).getCount();
-                if (inserted <= 0) continue;
-                if (preview != null) preview[slot] = item.copyWithCount(current.getCount() + inserted);
-                remaining -= inserted;
-                if (remaining == 0) return 0;
-            }
-        }
-        return remaining;
     }
 
     @Override
@@ -221,23 +186,26 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
         return ItemRecipeCapability.CAP;
     }
 
-    public int getSlots() {
-        return storage.getSlots();
+    protected ResourceHandler<ItemResource> recipeStorage() {
+        return storage;
+    }
+
+    @Override
+    public int size() {
+        return recipeStorage().size();
     }
 
     @Override
     public int getSize() {
-        return getSlots();
+        return size();
     }
 
     @Override
     public List<Object> getContents() {
-        var stacks = new ObjectArrayList<Object>(getSlots());
-        for (int i = 0; i < getSlots(); ++i) {
-            ItemStack stack = getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                stacks.add(stack);
-            }
+        var stacks = new ObjectArrayList<Object>(size());
+        for (int i = 0; i < size(); i++) {
+            var stack = ItemUtil.getStack(this, i);
+            if (!stack.isEmpty()) stacks.add(stack);
         }
         return stacks;
     }
@@ -245,59 +213,12 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     @Override
     public double getTotalContentAmount() {
         long amount = 0;
-        for (int i = 0; i < getSlots(); ++i) {
-            ItemStack stack = getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                amount += stack.getCount();
-            }
-        }
+        for (int i = 0; i < size(); i++) amount += getAmountAsLong(i);
         return amount;
     }
 
     public boolean isEmpty() {
-        if (isEmpty == null) {
-            isEmpty = true;
-            for (int i = 0; i < storage.getSlots(); i++) {
-                if (!storage.getStackInSlot(i).isEmpty()) {
-                    isEmpty = false;
-                    break;
-                }
-            }
-        }
-        return isEmpty;
-    }
-
-    /**
-     * Offers a detached stack and debits only the receiver's actual acceptance. Called on the server thread.
-     * A receiver may synchronously query our output capability again while processing the offer.
-     */
-    @Override
-    public int exportItems(IItemHandler target, Predicate<ItemStack> allowed, int limit) {
-        if (exporting || target == this || target == storage || !canCapOutput()) return 0;
-        int sent = 0;
-        for (int slot = 0; slot < getSlots() && sent < limit; slot++) {
-            var stored = getStackInSlot(slot);
-            if (stored.isEmpty() || !allowed.test(stored)) continue;
-            var offer = extractItem(slot, limit - sent, true);
-            if (offer.isEmpty()) continue;
-            int amount = offer.getCount();
-            exporting = true;
-            try {
-                var left = ItemHandlerHelper.insertItemStacked(target, offer == stored ? offer.copy() : offer, false);
-                int accepted = amount - left.getCount();
-                if (accepted < 0 || !left.isEmpty() && !ItemStack.isSameItemSameComponents(stored, left)) {
-                    throw new IllegalStateException("Invalid item receipt from " + target);
-                }
-                if (accepted == 0) continue;
-                if (storage.extractItem(slot, accepted, false).getCount() != accepted) {
-                    throw new IllegalStateException("Item output changed during transfer in slot " + slot);
-                }
-                sent += accepted;
-            } finally {
-                exporting = false;
-            }
-        }
-        return sent;
+        return ResourceHandlerUtil.isEmpty(this);
     }
 
     public void exportToNearby(Direction... facings) {
@@ -325,47 +246,33 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
     // ******* Capability ********//
     //////////////////////////////////////
     @Override
-    public ItemStack getStackInSlot(int slot) {
-        return storage.getStackInSlot(slot);
+    public ItemResource getResource(int index) {
+        return recipeStorage().getResource(index);
     }
 
     @Override
-    public void setStackInSlot(int index, ItemStack stack) {
-        storage.setStackInSlot(index, stack);
+    public long getAmountAsLong(int index) {
+        return recipeStorage().getAmountAsLong(index);
     }
 
     @Override
-    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (canCapInput()) {
-            return storage.insertItem(slot, stack, simulate);
-        }
-        return stack;
-    }
-
-    public ItemStack insertItemInternal(int slot, ItemStack stack, boolean simulate) {
-        return storage.insertItem(slot, stack, simulate);
+    public long getCapacityAsLong(int index, ItemResource resource) {
+        return recipeStorage().getCapacityAsLong(index, resource);
     }
 
     @Override
-    public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (!exporting && canCapOutput()) {
-            return storage.extractItem(slot, amount, simulate);
-        }
-        return ItemStack.EMPTY;
-    }
-
-    public ItemStack extractItemInternal(int slot, int amount, boolean simulate) {
-        return storage.extractItem(slot, amount, simulate);
+    public boolean isValid(int index, ItemResource resource) {
+        return recipeStorage().isValid(index, resource);
     }
 
     @Override
-    public int getSlotLimit(int slot) {
-        return storage.getSlotLimit(slot);
+    public long insert(int index, ItemResource resource, long amount, TransactionContext transaction) {
+        return canCapInput() ? storage.insert(index, resource, amount, transaction) : 0;
     }
 
     @Override
-    public boolean isItemValid(int slot, ItemStack stack) {
-        return storage.isItemValid(slot, stack);
+    public long extract(int index, ItemResource resource, long amount, TransactionContext transaction) {
+        return canCapOutput() ? storage.extract(index, resource, amount, transaction) : 0;
     }
 
     public void dropInventoryInWorld() {

@@ -8,15 +8,16 @@ import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.common.machine.trait.CleanroomProviderTrait;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.redstone.Orientation;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -28,7 +29,7 @@ import java.util.function.Predicate;
  * Machine traits can also attach additional behaviours to a machine (e.g. {@link AutoOutputTrait},
  * {@link CleanroomProviderTrait})
  */
-@MethodsReturnNonnullByDefault
+@NullMarked
 public abstract class MachineTrait implements ISyncManaged {
 
     @Getter
@@ -128,5 +129,5 @@ public abstract class MachineTrait implements ISyncManaged {
 
     public void onMachineDestroyed() {}
 
-    public void onMachineNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {}
+    public void onMachineNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {}
 }
