@@ -24,6 +24,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
@@ -110,19 +111,19 @@ public class CrateMachine extends MetaMachine implements IUIMachine {
                 isTaped = true;
                 inventory.shouldDropInventoryInWorld(false);
                 setRenderState(getRenderState().setValue(GTMachineModelProperties.IS_TAPED, isTaped));
-                return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+                return context.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
             }
         }
         return super.onUseWithItem(context);
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         if (componentInput.get(GTDataComponents.TAPED) != null &&
                 componentInput.get(DataComponents.CONTAINER) != null) {
             var contents = componentInput.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-            contents.copyInto(inventory.storage.getStacks());
+            inventory.storage.load(contents);
             setRenderState(getRenderState().setValue(GTMachineModelProperties.IS_TAPED, false));
         }
     }
@@ -132,7 +133,7 @@ public class CrateMachine extends MetaMachine implements IUIMachine {
         super.collectImplicitComponents(components);
         if (isTaped) {
             components.set(GTDataComponents.TAPED, Unit.INSTANCE);
-            components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(inventory.storage.getStacks()));
+            components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(inventory.storage.copyToList()));
         }
     }
 }

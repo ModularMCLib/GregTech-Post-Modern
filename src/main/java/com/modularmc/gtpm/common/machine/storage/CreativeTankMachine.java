@@ -12,9 +12,9 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.ServerFieldChangeListener;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
+import com.modularmc.gtpm.common.machine.storage.QuantumStorageMachine.CreativeSource;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.registrate.localization.annotation.TransPrefix;
@@ -24,23 +24,26 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.InfiniteResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
 @TransPrefix(valuePrefix = "gtpm.creative.tank")
-public class CreativeTankMachine extends QuantumTankMachine {
+public class CreativeTankMachine extends QuantumTankMachine implements CreativeSource {
 
     @VariantEnUS(id = "mbpc", value = "mB per Cycle")
     @VariantZhCN(id = "mbpc", value = "每次输出量（mB）")
@@ -49,7 +52,7 @@ public class CreativeTankMachine extends QuantumTankMachine {
     @Getter
     @SaveField
     @SyncBoth
-    private int mBPerCycle = 1000;
+    private long mBPerCycle = 1000;
     @VariantEnUS(id = "tpc", value = "Ticks per Cycle")
     @VariantZhCN(id = "tpc", value = "输出间隔（tick）")
     @Getter
@@ -61,8 +64,9 @@ public class CreativeTankMachine extends QuantumTankMachine {
         super(info, 1);
     }
 
-    protected FluidCache createCacheFluidHandler() {
-        return new InfiniteCache();
+    @Override
+    public long outputPerCycle() {
+        return mBPerCycle;
     }
 
     @Override
@@ -75,13 +79,13 @@ public class CreativeTankMachine extends QuantumTankMachine {
 
     @Override
     public long getStoredAmount() {
-        return (long) Math.ceil(1d * mBPerCycle / ticksPerCycle);
+        return Math.ceilDiv(mBPerCycle, ticksPerCycle);
     }
 
     @RPCMethod
     public void setCreativeTankFluid(FluidStack fluid) {
         stored = fluid.isEmpty() ? FluidStack.EMPTY : fluid.copyWithAmount(FluidType.BUCKET_VOLUME);
-        onFluidChanged();
+        contentsChanged();
     }
 
     private InteractionResult updateStored(FluidStack fluid) {
@@ -99,28 +103,16 @@ public class CreativeTankMachine extends QuantumTankMachine {
         var heldItem = context.getItemInHand();
         var player = context.getPlayer();
         if (context.getClickedFace() == getFrontFacing() && !isRemote()) {
-            if (stored.isEmpty()) {
-                return FluidUtil.getFluidContained(heldItem)
-                        .map(this::updateStored)
-                        .orElse(InteractionResult.PASS);
+            if (!stored.isEmpty()) {
+                var container = ItemAccess.forPlayerInteraction(player, context.getHand()).oneByOne()
+                        .getCapability(Capabilities.Fluid.ITEM);
+                var source = new InfiniteResourceHandler<>(FluidResource.of(stored));
+                if (ResourceHandlerUtil.moveFirst(source, container, fluid -> true, Integer.MAX_VALUE, null) != null) {
+                    return InteractionResult.SUCCESS;
+                }
             }
-
-            CustomFluidTank source = new CustomFluidTank(stored.copyWithAmount(Integer.MAX_VALUE));
-            ItemStack result = FluidUtil.tryFillContainer(heldItem, source, Integer.MAX_VALUE, player, true)
-                    .getResult();
-            if (!result.isEmpty() && heldItem.getCount() > 1) {
-                ItemHandlerHelper.giveItemToPlayer(player, result);
-                result = heldItem.copy();
-                result.shrink(1);
-            }
-
-            if (!result.isEmpty()) {
-                player.setItemInHand(context.getHand(), result);
-                return InteractionResult.SUCCESS;
-            }
-            return FluidUtil.getFluidContained(heldItem)
-                    .map(this::updateStored)
-                    .orElse(InteractionResult.PASS);
+            FluidStack fluid = FluidUtil.getFirstStackContained(heldItem);
+            return fluid.isEmpty() ? InteractionResult.PASS : updateStored(fluid);
         }
         return super.onUseWithItem(context);
     }
@@ -154,9 +146,8 @@ public class CreativeTankMachine extends QuantumTankMachine {
                 return;
             }
             if (event.button == 0 || event.button == 1) {
-                FluidStack fluid = FluidUtil.getFluidContained(player.containerMenu.getCarried())
-                        .map(stack -> stack.copyWithAmount(FluidType.BUCKET_VOLUME))
-                        .orElse(FluidStack.EMPTY);
+                FluidStack fluid = FluidUtil.getFirstStackContained(player.containerMenu.getCarried())
+                        .copyWithAmount(FluidType.BUCKET_VOLUME);
                 slot.setFluid(fluid);
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
@@ -188,7 +179,7 @@ public class CreativeTankMachine extends QuantumTankMachine {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         CreativeMachineInfo info = componentInput.get(GTDataComponents.CREATIVE_MACHINE_INFO);
         if (info != null) {
@@ -201,52 +192,6 @@ public class CreativeTankMachine extends QuantumTankMachine {
     public void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(GTDataComponents.CREATIVE_MACHINE_INFO, new CreativeMachineInfo(mBPerCycle, ticksPerCycle));
-    }
-
-    private class InfiniteCache extends FluidCache {
-
-        public InfiniteCache() {
-            super();
-        }
-
-        @Override
-        public FluidStack getFluidInTank(int tank) {
-            return stored;
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            if (!stored.isEmpty() && FluidStack.isSameFluidSameComponents(stored, resource)) {
-                return resource.getAmount();
-            }
-            return 0;
-        }
-
-        @Override
-        public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-            if (!stored.isEmpty()) {
-                return stored.copyWithAmount(mBPerCycle);
-            }
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-            if (!stored.isEmpty() && FluidStack.isSameFluidSameComponents(stored, resource)) {
-                return resource.copyWithAmount(mBPerCycle);
-            }
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return true;
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return FluidType.BUCKET_VOLUME;
-        }
     }
 
     @Override

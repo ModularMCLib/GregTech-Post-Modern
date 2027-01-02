@@ -13,11 +13,9 @@ import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
@@ -79,9 +77,10 @@ public class CreativeMachinePage extends UIElement {
         return page;
     }
 
-    public void output(String key, IntSupplier amount, IntConsumer update) {
+    public void output(String key, LongSupplier amount, LongConsumer update) {
         // A new chest may still have a zero output. Opening its UI must not write a new value.
-        integer(26, key, amount, value -> update.accept(Math.max(1, value)));
+        label(INSET, 26, rowWidth, 10, key);
+        longInput(38, amount, value -> update.accept(Math.max(1, value)));
     }
 
     public void interval(String key, IntSupplier ticks, IntConsumer update) {
@@ -165,12 +164,9 @@ public class CreativeMachinePage extends UIElement {
         }
 
         @Override
-        @OnlyIn(Dist.CLIENT)
-        public void drawChildren(GUIContext context) {
-            context.pose.pushPose();
-            context.pose.translate(0, faceOffset(), 0);
-            super.drawChildren(context);
-            context.pose.popPose();
+        public void drawBackgroundAdditional(IGUIContext context) {
+            super.drawBackgroundAdditional(context);
+            text.transform(transform -> transform.translate(0, faceOffset()));
         }
     }
 }
