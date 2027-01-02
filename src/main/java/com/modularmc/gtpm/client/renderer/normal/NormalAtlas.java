@@ -2,6 +2,7 @@ package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.integration.iris.IrisAlbedo;
 import com.modularmc.gtpm.integration.iris.IrisBloom;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
@@ -205,6 +206,7 @@ public final class NormalAtlas {
             supplyIris = provideNormals();
             if (shaderPackActive()) client.reloadResourcePacks();
         }
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.update(client, supplyIris && shaderPackActive());
 
         boolean previous = routing;
         if (!enabled || failed) {
@@ -240,6 +242,7 @@ public final class NormalAtlas {
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ClientLevel) {
+            if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.update(Minecraft.getInstance(), false);
             release();
             hasNormalLayers = false;
             routing = !failed && enabled();
@@ -248,10 +251,12 @@ public final class NormalAtlas {
 
     @SubscribeEvent
     public static void shutdown(GameShuttingDownEvent event) {
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.clear();
         release();
     }
 
     public static void clear() {
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.clear();
         release();
         routing = false;
         tiles = null;

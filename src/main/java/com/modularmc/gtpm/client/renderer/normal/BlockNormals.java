@@ -3,6 +3,7 @@ package com.modularmc.gtpm.client.renderer.normal;
 import com.modularmc.gtpm.api.addon.AddonFinder;
 import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.integration.iris.IrisAlbedo;
 
 import com.modularmc.mmclutils.client.texture.TextureMetadata;
 
@@ -69,11 +70,26 @@ public final class BlockNormals {
             var frame = animation.calculateFrameSize(w, h);
             int[] normals = image.getPixelsRGBA();
             int[] specular = NormalSprite.loadSpecular(resources, sprite, w, h, frame);
-            NormalMap.generateNormal(sprite, normals, w, h, frame, specular);
+            var albedo = specular != null || BlockSurface.isMetalTexture(sprite) ?
+                    MetalAlbedo.separate(sprite, normals, w, frame, specular) : null;
+            if (albedo == null || specular != null) NormalMap.generateNormal(sprite, normals, w, h, frame, specular);
+            if (albedo != null) {
+                int[] metal = albedo.pixels().clone();
+                NormalMap.generateNormal(sprite, metal, w, h, frame, specular);
+                if (specular == null) {
+                    normals = metal;
+                } else {
+                    for (int i = 0; i < normals.length; i++) {
+                        if ((specular[i] >>> 8 & 255) >= 230) normals[i] = metal[i];
+                    }
+                }
+            }
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, normals[y * w + x]);
             }
-            return new ByteArrayInputStream(image.asByteArray());
+            var encoded = image.asByteArray();
+            if (albedo != null) IrisAlbedo.prepare(sprite, w, h, albedo.pixels());
+            return new ByteArrayInputStream(encoded);
         }
     }
 

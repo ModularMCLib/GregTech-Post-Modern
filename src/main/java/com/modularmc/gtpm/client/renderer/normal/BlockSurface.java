@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.block.MaterialBlock;
 import com.modularmc.gtpm.api.block.MaterialPipeBlock;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
+import com.modularmc.gtpm.client.model.ctm.CTMBakedModel;
 import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.common.block.BatteryBlock;
 import com.modularmc.gtpm.common.block.CableBlock;
@@ -15,8 +16,10 @@ import com.modularmc.gtpm.common.block.LampBlock;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.utils.TagUtil;
 
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -53,39 +56,61 @@ public final class BlockSurface {
     private static final int INSULATION = POLYMER.pack4Bit();
     private static volatile Surfaces surfaces = new Surfaces(new Reference2IntOpenHashMap<>(),
             new Reference2IntOpenHashMap<>());
-    private static volatile Set<ResourceLocation> storageLayers = Set.of();
+    private static volatile MetalTextures textures = new MetalTextures(Set.of(), Set.of());
 
     private record Surfaces(Reference2IntMap<Block> bound, Reference2IntMap<Block> fallback) {}
+
+    private record MetalTextures(Set<ResourceLocation> panels, Set<ResourceLocation> storage) {}
 
     private BlockSurface() {}
 
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.BakingCompleted event) {
         surfaces = resolve();
-        // 从实际模型取染色层，图标集继承与资源包替换均已在此时解析完毕。
+        // 此事件先于 BlockModelShaper.replaceCache，必须使用本轮烘焙的模型表。
+        var panels = new ObjectOpenHashSet<ResourceLocation>();
         var layers = new ObjectOpenHashSet<ResourceLocation>();
-        var seen = new ReferenceOpenHashSet<BakedModel>();
-        var shaper = event.getModelManager().getBlockModelShaper();
+        var panelModels = new ReferenceOpenHashSet<BakedModel>();
+        var storageModels = new ReferenceOpenHashSet<BakedModel>();
         var random = RandomSource.create(0);
-        for (var block : surfaces.bound.keySet()) {
-            if (!(block instanceof MaterialBlock storage) || storage.tagPrefix != TagPrefix.block ||
-                    !storage.material.getSurface().metallic())
-                continue;
+        var faces = Direction.values();
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (block instanceof MetaMachineBlock || block instanceof CableBlock) continue;
+            int material = surfaces.bound.getOrDefault(block, surfaces.fallback.getInt(block));
+            if ((material & 8) == 0) continue;
+            boolean storage = block instanceof MaterialBlock b && b.tagPrefix == TagPrefix.block;
+            if (!storage && !GTPM.MODS.IRIS.isLoaded()) continue;
             var state = block.defaultBlockState();
-            var model = shaper.getBlockModel(state);
-            if (!(model instanceof CompositeModel.Baked) || !seen.add(model)) continue;
-            for (var face : Direction.values()) {
+            var model = event.getModels().get(BlockModelShaper.stateToModelLocation(state));
+            if (model instanceof CTMBakedModel<?> ctm) model = ctm.getParent();
+            if (!(model instanceof CompositeModel.Baked || model instanceof SimpleBakedModel)) continue;
+            if (!(storage ? storageModels : panelModels).add(model)) continue;
+            for (int i = 0; i <= faces.length; i++) {
+                var face = i == faces.length ? null : faces[i];
                 for (var quad : model.getQuads(state, face, random, ModelData.EMPTY, null)) {
-                    if (quad.isTinted()) layers.add(quad.getSprite().contents().name());
+                    var sprite = quad.getSprite().contents().name();
+                    // 机壳也可能染色，只有储存块的染色面把 alpha 用作副色权重。
+                    var target = storage && quad.isTinted() ? layers : panels;
+                    target.add(sprite);
+                    var connected = ModelEventHelper.CTM_SPRITE_CACHE.get(sprite);
+                    if (connected != null) target.add(connected.contents().name());
                 }
             }
         }
-        storageLayers = layers;
+        textures = new MetalTextures(panels, layers);
     }
 
     /** 只有储存块的灰度染色层才允许把透明度当作两种金属色的混合权重。 */
     public static boolean isStorageLayer(ResourceLocation sprite) {
-        return storageLayers.contains(sprite);
+        return textures.storage.contains(sprite);
+    }
+
+    /** 外部光影没有逐面材质数据，只对有贴图声明或由烘焙模型确认的金属启用底色校正。 */
+    public static boolean isMetalTexture(ResourceLocation sprite) {
+        var fixed = ModelEventHelper.textureSurface(sprite);
+        if (fixed != null) return fixed.metallic();
+        var current = textures;
+        return current.panels.contains(sprite) || current.storage.contains(sprite);
     }
 
     @SubscribeEvent
