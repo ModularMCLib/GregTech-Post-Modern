@@ -35,8 +35,11 @@ class AEInputConfigCopyData(stacks: List<GenericStack?>, @get:JvmName("ghostCirc
 	override fun toString(): String = "AEInputConfigCopyData[stacks=$stacks, ghostCircuit=$ghostCircuit, distinctBuses=$distinctBuses, autoPull=$autoPull]"
 
 	companion object {
-		private val NULLABLE_STACK_STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, GenericStack?> =
-			ByteBufCodecs.optional(GenericStack.STREAM_CODEC).map({ it.orElse(null) }, { Optional.ofNullable(it) })
+		private val STACKS_STREAM_CODEC = ByteBufCodecs.optional(GenericStack.STREAM_CODEC).apply(ByteBufCodecs.list())
+			.map(
+				{ values -> values.map { it.orElse(null) } },
+				{ values -> values.map { Optional.ofNullable(it) } },
+			)
 
 		@JvmField
 		val CODEC: Codec<AEInputConfigCopyData> = RecordCodecBuilder.create { instance ->
@@ -50,7 +53,7 @@ class AEInputConfigCopyData(stacks: List<GenericStack?>, @get:JvmName("ghostCirc
 
 		@JvmField
 		val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, AEInputConfigCopyData> = StreamCodec.composite(
-			NULLABLE_STACK_STREAM_CODEC.apply(ByteBufCodecs.list()), AEInputConfigCopyData::stacks,
+			STACKS_STREAM_CODEC, AEInputConfigCopyData::stacks,
 			ByteBufCodecs.BYTE, AEInputConfigCopyData::ghostCircuit,
 			ByteBufCodecs.BOOL, AEInputConfigCopyData::distinctBuses,
 			ByteBufCodecs.BOOL, AEInputConfigCopyData::autoPull,

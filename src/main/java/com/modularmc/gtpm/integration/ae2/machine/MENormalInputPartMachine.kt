@@ -34,6 +34,7 @@ import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.neoforged.neoforge.fluids.FluidStack
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import appeng.api.networking.IGrid
 import appeng.api.stacks.AEFluidKey
@@ -149,7 +150,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 
 	fun size(): Int = slots.getConfigurableSlots()
 
-	fun slot(i: Int): ExportOnlyAESlot = slots.getConfigurableSlot(i) as ExportOnlyAESlot
+	fun slot(i: Int): ExportOnlyAESlot<*> = slots.getConfigurableSlot(i) as ExportOnlyAESlot<*>
 
 	open fun isAutoPull(): Boolean = false
 
@@ -197,13 +198,13 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 			this.updateInventorySubscription()
 			player.sendSystemMessage(Component.translatable("gtpm.machine.me.import_paste_settings"))
 		}
-		return InteractionResult.sidedSuccess(isRemote())
+		return if (isRemote()) InteractionResult.SUCCESS else InteractionResult.CONSUME
 	}
 
 	protected open fun writeConfigData(): AEInputConfigCopyData {
 		val stacks = ObjectArrayList<GenericStack?>(size())
 		if (!isAutoPull()) for (i in 0..<size()) stacks.add(slot(i).getConfig())
-		val circuit = IntCircuitBehaviour.getCircuitConfiguration(circuitInventory.getStackInSlot(0)).toByte()
+		val circuit = IntCircuitBehaviour.getCircuitConfiguration(ItemUtil.getStack(circuitInventory, 0)).toByte()
 		return AEInputConfigCopyData(stacks, circuit, isDistinct(), isAutoPull())
 	}
 
@@ -213,7 +214,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 		if (data.stacks.size > size()) return
 		for (stack in data.stacks) {
 			if (stack == null) continue
-			if (stack.amount() <= 0 || stack.amount() > Int.MAX_VALUE || !(if (fluid) stack.what() is AEFluidKey else stack.what() is AEItemKey)) return
+			if (stack.amount() <= 0 || !(if (fluid) stack.what() is AEFluidKey else stack.what() is AEItemKey)) return
 		}
 		if (!applyPullMode(data.autoPull)) return
 		if (!isAutoPull()) {
@@ -223,7 +224,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 			}
 		}
 		if (isCircuitSlotEnabled()) {
-			circuitInventory.setStackInSlot(
+			circuitInventory.storage.set(
 				0,
 				IntCircuitBehaviour.stack(data.ghostCircuit.toInt()),
 			)
@@ -257,11 +258,11 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 	}
 
 	@RPCMethod
-	fun setMEConfigAmount(i: Int, expected: AEKey, amount: Int) {
+	fun setMEConfigAmount(i: Int, expected: AEKey, amount: Long) {
 		if (!editable(i) || stocking || amount < 1) return
 		val slot = slot(i)
 		if (slot.getConfig() != null && expected.matches(slot.getConfig())) {
-			slot.setConfig(GenericStack(expected, amount.toLong()))
+			slot.setConfig(GenericStack(expected, amount))
 		}
 	}
 
@@ -279,7 +280,7 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 	@RPCMethod
 	fun clickFluidHatchSlot(sender: RPCSender, i: Int, shiftDown: Boolean) {
 		if (tank == null || stocking || !editable(i)) return
-		FluidContainerSlotInteraction(tank.getStorages()[i], true, false).click(sender.asPlayer(), shiftDown)
+		FluidContainerSlotInteraction(tank.getInventory()[i], true, false).click(sender.asPlayer() ?: return, shiftDown)
 	}
 
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement = MEInputPage(this, shell)
@@ -323,8 +324,8 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 		}
 
 		public override fun copy(): NetworkItemSlot = NetworkItemSlot(
-			config?.let(ExportOnlyAESlot::copy),
-			stock?.let(ExportOnlyAESlot::copy),
+			config?.let { ExportOnlyAESlot.copy(it) },
+			stock?.let { ExportOnlyAESlot.copy(it) },
 		)
 	}
 
@@ -350,8 +351,8 @@ abstract class MENormalInputPartMachine @JvmOverloads protected constructor(info
 		constructor(config: GenericStack?, stock: GenericStack?) : super(config, stock)
 
 		public override fun copy(): ExportOnlyAEFluidSlot = NetworkFluidSlot(
-			config?.let(ExportOnlyAESlot::copy),
-			stock?.let(ExportOnlyAESlot::copy),
+			config?.let { ExportOnlyAESlot.copy(it) },
+			stock?.let { ExportOnlyAESlot.copy(it) },
 		)
 
 		override fun extractAmount(amount: Long, simulate: Boolean): Long {

@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.integration.ae2.gui.element
 
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
@@ -15,7 +16,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.neoforged.neoforge.fluids.FluidType
 
-import appeng.api.client.AEKeyRendering
+import appeng.client.api.AEKeyRendering
 import appeng.api.stacks.AEFluidKey
 import appeng.api.stacks.AEItemKey
 import appeng.api.stacks.AEKey
@@ -24,7 +25,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.elements.VirtualItemHeightMode
 import com.lowdragmc.lowdraglib2.gui.ui.elements.VirtualScrollerView
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext
 //import com.lowdragmc.lowdraglib2.integration.xei.emi.LDLibEMIPlugin
 import com.lowdragmc.lowdraglib2.integration.xei.jei.LDLibJEIPlugin
 //import dev.emi.emi.api.neoforge.NeoForgeEmiStack
@@ -59,7 +60,7 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		super.screenTick()
 	}
 
-	override fun drawBackgroundAdditional(context: GUIContext) {
+	override fun drawBackgroundAdditional(context: IGUIContext) {
 		super.drawBackgroundAdditional(context)
 		val x = viewPort.getContentX()
 		val y = viewPort.getContentY()
@@ -74,15 +75,15 @@ internal class MEOutputQueueElement(private val buffer: KeyStorage) : VirtualScr
 		val amount = NumberUtils.formatGrouped(entry.amount)
 		val tooltipAmount = if (key is AEFluidKey) "$amount mB" else amount
 		val displayAmount = if (key is AEFluidKey) tooltipAmount else "x$amount"
-		val tooltips = AEKeyRendering.getTooltip(key).apply { add(Component.literal(tooltipAmount)) }
+		val tooltips = AEKeyRendering.getTooltip(key) + Component.literal(tooltipAmount)
 		getStyle().tooltips(*tooltips.toTypedArray())
 		// 图标与数量属于同一行。向查看器提供资源本身，避免把整个发送队列的数量写进收藏。
 //		if (GTPM.MODS.isEMILoaded()) EmiLookup.bind(this, key)
 		if (GTPM.MODS.isJEILoaded()) JeiLookup.bind(this, key)
 		val icon = object : GTImageElement(0, 0, ROW_HEIGHT, ROW_HEIGHT, IGuiTexture.EMPTY) {
-			override fun drawBackgroundAdditional(context: GUIContext) {
+			override fun drawBackgroundAdditional(context: IGUIContext) {
 				super.drawBackgroundAdditional(context)
-				AEKeyRendering.drawInGui(Minecraft.getInstance(), context.graphics, getPositionX().roundToInt() + 1, getPositionY().roundToInt() + 1, key)
+				if (context is GUIContext) AEKeyRendering.drawInGui(Minecraft.getInstance(), context.graphics, getPositionX().roundToInt() + 1, getPositionY().roundToInt() + 1, key)
 			}
 		}.setAllowHitTest(false)
 		addChildren(

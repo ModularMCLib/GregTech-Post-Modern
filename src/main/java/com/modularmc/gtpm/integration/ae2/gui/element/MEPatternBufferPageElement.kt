@@ -43,12 +43,12 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		val level = shell.getOpeningPlayer().level()
 		UITemplate.setBounds(this, 0, 0, WIDTH, machine.getPageHeight())
 		val inventory = machine.patternInventory
-		val rows = Math.ceilDiv(inventory.slots, COLUMNS)
+		val rows = Math.ceilDiv(inventory.size(), COLUMNS)
 		val grid = UIElement()
-		val fullRows = inventory.slots % COLUMNS == 0
-		val slots = ObjectArrayList<AEPatternViewSlotElement>(inventory.slots)
+		val fullRows = inventory.size() % COLUMNS == 0
+		val slots = ObjectArrayList<AEPatternViewSlotElement>(inventory.size())
 		val configureHint = MEPatternSlotEditor.label("edit")
-		repeat(inventory.slots) { index ->
+		repeat(inventory.size()) { index ->
 			val slot = AEPatternViewSlotElement(inventory, index, level, { machine.onPatternChange(index) })
 			grid.place(slot, index % COLUMNS * SLOT_SIZE, index / COLUMNS * SLOT_SIZE, SLOT_SIZE, SLOT_SIZE) {
 				if (fullRows) setBackgroundTexture(IGuiTexture.EMPTY)
@@ -101,7 +101,8 @@ class MEPatternBufferPageElement(machine: MEPatternBufferPartMachine, entry: MEP
 		}.apply {
 			setId("me_network_status")
 			setTextAlignHorizontal(Horizontal.LEFT).setTextWrap(TextWrap.HIDE).setTextAlignVertical(Vertical.CENTER)
-			getStyle().overflowVisible(false).tooltips(networkStatus(machine))
+			setOverflowVisible(false)
+			getStyle().tooltips(networkStatus(machine))
 		}
 		addChildren(networkStatusLabel, nameEditor)
 	}

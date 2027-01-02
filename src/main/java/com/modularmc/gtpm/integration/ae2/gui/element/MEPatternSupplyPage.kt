@@ -5,6 +5,7 @@ import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTIntInputElement
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternConfigInputPartMachine
@@ -16,6 +17,7 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import appeng.api.crafting.PatternDetailsHelper
 import appeng.api.stacks.GenericStack
@@ -74,7 +76,7 @@ class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, 
 	}
 
 	private inner class Group(private val index: Int) : UIElement() {
-		private val pattern = machine.patterns.getStackInSlot(index).copy()
+		private val pattern = ItemUtil.getStack(machine.patterns, index)
 		private var copies = machine.batches[index]
 		private var gate = machine.gates[index]
 		private var threshold = machine.thresholds[index]
@@ -87,7 +89,7 @@ class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, 
 			gate = (gate + 1) % 3
 			save()
 		}
-		private val limit = GTIntInputElement(115, 23, 57, 17, { threshold }) {
+		private val limit = GTLongInputElement(115, 23, 57, 17, { threshold }) {
 			threshold = it
 			save()
 		}.setMin(1).useMachineInset().setFieldTooltip(label("threshold_hint"))
@@ -146,7 +148,7 @@ class MEPatternSupplyPage(private val machine: MEPatternConfigInputPartMachine, 
 		}
 
 		override fun screenTick() {
-			if (machine.isRemoved || !ItemStack.isSameItemSameComponents(machine.patterns.getStackInSlot(index), pattern)) {
+			if (machine.isRemoved || !ItemStack.isSameItemSameComponents(ItemUtil.getStack(machine.patterns, index), pattern)) {
 				shell.closeLocalEditor(this)
 				return
 			}

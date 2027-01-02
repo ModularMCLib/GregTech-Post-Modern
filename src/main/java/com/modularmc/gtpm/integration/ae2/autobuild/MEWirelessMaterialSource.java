@@ -13,7 +13,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.IGrid;
@@ -89,23 +93,21 @@ public final class MEWirelessMaterialSource implements MaterialSource {
     }
 
     private static @Nullable WirelessBinding selectBinding(ServerPlayer player, ItemStack excludedTerminal) {
-        IItemHandler inventory = player.getCapability(Capabilities.ItemHandler.ENTITY);
-        return inventory == null ? null :
-                selectBinding(player, excludedTerminal, inventory, new ReferenceOpenHashSet<>(),
-                        IntList.of());
+        return selectBinding(player, excludedTerminal, PlayerInventoryWrapper.of(player), new ReferenceOpenHashSet<>(),
+                IntList.of());
     }
 
     private static @Nullable WirelessBinding selectBinding(ServerPlayer player, ItemStack excludedTerminal,
-                                                           IItemHandler handler,
-                                                           ReferenceSet<IItemHandler> visitedHandlers,
+                                                           ResourceHandler<ItemResource> handler,
+                                                           ReferenceSet<ResourceHandler<ItemResource>> visitedHandlers,
                                                            IntList parentPath) {
         if (!visitedHandlers.add(handler)) {
             return null;
         }
         // Direct terminals in this handler always precede terminals contained by any of its slots.
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack stack = handler.getStackInSlot(slot);
-            if (stack.isEmpty() || stack == excludedTerminal) {
+        for (int slot = 0; slot < handler.size(); slot++) {
+            ItemStack stack = ItemUtil.getStack(handler, slot);
+            if (stack.isEmpty() || (parentPath.isEmpty() && player.getInventory().getItem(slot) == excludedTerminal)) {
                 continue;
             }
             if (stack.getItem() instanceof WirelessTerminalItem terminal &&
@@ -113,13 +115,13 @@ public final class MEWirelessMaterialSource implements MaterialSource {
                 return WirelessBinding.create(stack, append(parentPath, slot));
             }
         }
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack stack = handler.getStackInSlot(slot);
-            if (stack.isEmpty() || stack == excludedTerminal) {
+        for (int slot = 0; slot < handler.size(); slot++) {
+            ItemStack stack = ItemUtil.getStack(handler, slot);
+            if (stack.isEmpty() || (parentPath.isEmpty() && player.getInventory().getItem(slot) == excludedTerminal)) {
                 continue;
             }
             IntList slotPath = append(parentPath, slot);
-            IItemHandler childHandler = stack.getCapability(Capabilities.ItemHandler.ITEM);
+            ResourceHandler<ItemResource> childHandler = ItemAccess.forHandlerIndexStrict(handler, slot).getCapability(Capabilities.Item.ITEM);
             if (childHandler != null) {
                 WirelessBinding nested = selectBinding(player, excludedTerminal, childHandler, visitedHandlers,
                         slotPath);
@@ -132,22 +134,19 @@ public final class MEWirelessMaterialSource implements MaterialSource {
     }
 
     private static @Nullable MEStorage validateBinding(ServerPlayer player, WirelessBinding binding) {
-        IItemHandler handler = player.getCapability(Capabilities.ItemHandler.ENTITY);
-        if (handler == null) {
-            return null;
-        }
+        ResourceHandler<ItemResource> handler = PlayerInventoryWrapper.of(player);
         ItemStack terminal = ItemStack.EMPTY;
         for (int pathIndex = 0; pathIndex < binding.slotPath().size(); pathIndex++) {
             int slot = binding.slotPath().getInt(pathIndex);
-            if (slot < 0 || slot >= handler.getSlots()) {
+            if (slot < 0 || slot >= handler.size()) {
                 return null;
             }
-            ItemStack stack = handler.getStackInSlot(slot);
+            ItemStack stack = ItemUtil.getStack(handler, slot);
             if (pathIndex == binding.slotPath().size() - 1) {
                 terminal = stack;
                 break;
             }
-            IItemHandler child = stack.getCapability(Capabilities.ItemHandler.ITEM);
+            ResourceHandler<ItemResource> child = ItemAccess.forHandlerIndexStrict(handler, slot).getCapability(Capabilities.Item.ITEM);
             if (child == null) {
                 return null;
             }

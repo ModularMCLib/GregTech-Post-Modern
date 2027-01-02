@@ -8,7 +8,7 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 import com.modularmc.gtpm.integration.ae2.gui.fancy.METagConfigurator
 
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.tags.TagKey
 
 import appeng.api.stacks.AEFluidKey
@@ -34,7 +34,7 @@ class MEStockingTagInputPartMachine(info: BlockEntityCreationInfo, fluid: Boolea
 	fun configureTag(exclude: Boolean, value: String) {
 		if (value.length > 256) return
 		val tag = value.trim().removePrefix("#")
-		val normalized = if (tag.isEmpty()) "" else (ResourceLocation.tryParse(tag) ?: return).toString()
+		val normalized = if (tag.isEmpty()) "" else (Identifier.tryParse(tag) ?: return).toString()
 		if (exclude) {
 			excludedTag = normalized
 		} else {
@@ -54,7 +54,7 @@ class MEStockingTagInputPartMachine(info: BlockEntityCreationInfo, fluid: Boolea
 
 	private companion object {
 		fun matches(key: AEKey, tag: String): Boolean {
-			val id = ResourceLocation.tryParse(tag) ?: return false
+			val id = Identifier.tryParse(tag) ?: return false
 			return when (key) {
 				is AEItemKey -> key.isTagged(TagKey.create(Registries.ITEM, id))
 				is AEFluidKey -> key.isTagged(TagKey.create(Registries.FLUID, id))

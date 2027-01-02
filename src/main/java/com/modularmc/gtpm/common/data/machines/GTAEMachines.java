@@ -8,6 +8,7 @@ import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.models.GTMachineModels;
 import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
+import com.modularmc.gtpm.data.model.builder.MachinePart;
 import com.modularmc.gtpm.integration.ae2.machine.*;
 
 import com.modularmc.registrate.localization.MinecraftLocale;
@@ -148,8 +149,7 @@ public class GTAEMachines {
             .abilities(PartAbility.EXPORT_ITEMS, PartAbility.EXPORT_FLUIDS)
             .modelProperty(GTMachineModelProperties.IS_FORMED, false)
             .model((context, provider, builder) -> {
-                var model = provider.models().nested()
-                        .parent(provider.models().getExistingFile(GTPM.id("block/overlay/front_emissive_color_ring")))
+                var model = MachinePart.inline(GTPM.id("block/overlay/front_emissive_color_ring"))
                         .texture("overlay_emissive", GTPM.id("block/overlay/appeng/me_output_bus"));
                 GTMachineModels.tieredHullTextures(model, builder.getOwner().getTier());
                 builder.forAllStatesModels(state -> model);
