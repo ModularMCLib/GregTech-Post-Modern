@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.data.pattern
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import java.nio.file.Path
 
@@ -24,7 +24,7 @@ enum class StructureDefinitionType(val directoryName: String, val fileExtension:
 		}
 		val name = relative.subpath(2, relative.nameCount).joinToString("/")
 		require(matchesFileName(name)) { "Expected $fileExtension in '$relative'" }
-		val id = ResourceLocation.fromNamespaceAndPath(relative.getName(0).toString(), name.removeSuffix(fileExtension))
+		val id = Identifier.fromNamespaceAndPath(relative.getName(0).toString(), name.removeSuffix(fileExtension))
 		return StructurePatternKey.fromResourceId(id)
 	}
 

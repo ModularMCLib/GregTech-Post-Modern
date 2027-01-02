@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.data.pattern
 
+import net.neoforged.fml.jarcontents.JarResource
+
 import java.io.EOFException
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -12,6 +14,17 @@ import java.nio.file.StandardOpenOption
 /** Shared bounds and replacement policy for published files and their on-disk mirrors. */
 internal object PatternFiles {
 	const val MAX_BYTES = 16 * 1024 * 1024
+
+	fun read(file: JarResource, limit: Int): ByteArray {
+		val size = file.attributes().size()
+		if (size !in 1..limit.toLong()) throw IOException("Invalid structure file length $size (limit $limit)")
+		val bytes = ByteArray(size.toInt())
+		file.open().use { stream ->
+			if (stream.readNBytes(bytes, 0, bytes.size) != bytes.size) throw EOFException("Truncated structure file")
+			if (stream.read() != -1) throw IOException("Structure file changed while reading")
+		}
+		return bytes
+	}
 
 	fun read(file: Path, limit: Int): ByteArray = Files.newByteChannel(file).use { channel ->
 		val size = channel.size()

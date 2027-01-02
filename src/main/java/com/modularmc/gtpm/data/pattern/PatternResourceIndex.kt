@@ -4,7 +4,9 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.data.pattern.binary.PatternBinaryCodec
 import com.modularmc.gtpm.data.pattern.json.PatternJsonCodec
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
+import net.neoforged.fml.jarcontents.JarContents
+import net.neoforged.fml.jarcontents.JarResource
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
@@ -19,15 +21,17 @@ import java.security.MessageDigest
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 
-/** A published mod file owns its key. A disk mirror is never scanned for definitions or promoted to a source. */
-internal class PatternResourceIndex(private val roots: ObjectSet<Path>, private val mirror: Path, private val executor: Executor) {
-	class Entry(val type: StructureDefinitionType, val source: Path, val definition: PatternDefinition, val digest: ByteArray)
+import kotlin.io.path.invariantSeparatorsPathString
 
-	data class Selection(val type: StructureDefinitionType? = null, val machine: ResourceLocation? = null, val key: StructurePatternKey? = null) {
+/** A published mod file owns its key. A disk mirror is never scanned for definitions or promoted to a source. */
+internal class PatternResourceIndex(private val roots: ObjectSet<JarContents>, private val mirror: Path, private val executor: Executor) {
+	class Entry(val type: StructureDefinitionType, val source: String, val definition: PatternDefinition, val digest: ByteArray)
+
+	data class Selection(val type: StructureDefinitionType? = null, val machine: Identifier? = null, val key: StructurePatternKey? = null) {
 		fun includes(format: StructureDefinitionType, candidate: StructurePatternKey): Boolean = (type == null || format == type) && (machine == null || candidate.machineId == machine) && (key == null || candidate == key)
 	}
 
-	private data class Resource(val type: StructureDefinitionType, val file: Path)
+	private data class Resource(val type: StructureDefinitionType, val source: String, val file: JarResource)
 
 	fun load(previous: Object2ObjectMap<StructurePatternKey, Entry>, selection: Selection): Object2ObjectMap<StructurePatternKey, Entry> {
 		val resources = Object2ObjectOpenHashMap<StructurePatternKey, Resource>()
@@ -37,8 +41,8 @@ internal class PatternResourceIndex(private val roots: ObjectSet<Path>, private 
 		}
 		for (root in roots) {
 			index(root, selection) { key, resource ->
-				val conflict = entries[key]?.source ?: resources.putIfAbsent(key, resource)?.file
-				check(conflict == null) { "Duplicate structure key '$key' in ${resource.file} and $conflict" }
+				val conflict = entries[key]?.source ?: resources.putIfAbsent(key, resource)?.source
+				check(conflict == null) { "Duplicate structure key '$key' in ${resource.source} and $conflict" }
 			}
 		}
 		if (resources.isEmpty() && (selection.machine != null || selection.key != null)) {
@@ -66,32 +70,32 @@ internal class PatternResourceIndex(private val roots: ObjectSet<Path>, private 
 		return Object2ObjectMaps.unmodifiable(entries)
 	}
 
-	private fun index(root: Path, selection: Selection, accept: (StructurePatternKey, Resource) -> Unit) {
+	private fun index(root: JarContents, selection: Selection, accept: (StructurePatternKey, Resource) -> Unit) {
+		val folder = Path.of("multiblock")
 		if (selection.key != null && selection.type != null) {
-			val file = selection.type.file(root, selection.key)
-			if (Files.isRegularFile(file, NOFOLLOW_LINKS)) accept(selection.key, Resource(selection.type, file))
+			val path = selection.type.file(folder, selection.key).invariantSeparatorsPathString
+			val file = root[path] ?: return
+			accept(selection.key, Resource(selection.type, "${root.primaryPath}!/$path", file))
 			return
 		}
 		val directory = if (selection.machine != null && selection.type != null) {
-			selection.type.file(root, StructurePatternKey.main(selection.machine)).parent
+			selection.type.file(folder, StructurePatternKey.main(selection.machine)).parent
 		} else {
-			root
+			folder
 		}
-		if (!Files.isDirectory(directory)) return
-		Files.find(directory, Int.MAX_VALUE, { _, attributes -> attributes.isRegularFile }).use { files ->
-			files.forEach { file ->
-				val relative = root.relativize(file)
-				if (relative.nameCount < 3) return@forEach
-				val type = StructureDefinitionType.fromDirectoryName(relative.getName(1).toString()) ?: return@forEach
-				if ((selection.type != null && type != selection.type) || !type.matchesFileName(file.fileName.toString())) return@forEach
-				val key = type.key(relative)
-				if (selection.includes(type, key)) accept(key, Resource(type, file))
-			}
+		root.visitContent(directory.invariantSeparatorsPathString) { path, file ->
+			val relative = folder.relativize(Path.of(path))
+			if (relative.nameCount < 3) return@visitContent
+			val type = StructureDefinitionType.fromDirectoryName(relative.getName(1).toString()) ?: return@visitContent
+			if ((selection.type != null && type != selection.type) || !type.matchesFileName(relative.fileName.toString())) return@visitContent
+			val key = type.key(relative)
+			// FML reuses the visitor's resource for the next entry. Decoding runs after traversal.
+			if (selection.includes(type, key)) accept(key, Resource(type, "${root.primaryPath}!/$path", file.retain()))
 		}
 	}
 
 	private fun read(key: StructurePatternKey, resource: Resource, previous: Entry?): Entry {
-		val (type, file) = resource
+		val (type, source, file) = resource
 		try {
 			val bytes = PatternFiles.read(file, limit(type))
 			val digest = digest(bytes)
@@ -111,9 +115,9 @@ internal class PatternResourceIndex(private val roots: ObjectSet<Path>, private 
 					PatternFiles.write(target, bytes)
 				}
 			}
-			return Entry(type, file, definition, digest)
+			return Entry(type, source, definition, digest)
 		} catch (e: IOException) {
-			throw IOException("Failed to load structure $key at $file: ${e.message}", e)
+			throw IOException("Failed to load structure $key at $source: ${e.message}", e)
 		}
 	}
 

@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.model.PatternDefinition
 import com.modularmc.gtpm.data.pattern.PatternResourceIndex.Selection
 import com.modularmc.gtpm.utils.dev.ResourceReloadDetector
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.neoforged.fml.ModList
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
@@ -17,8 +17,6 @@ import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
 
 import java.io.IOException
 import java.io.UncheckedIOException
-import java.nio.file.Files
-import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.concurrent.ConcurrentHashMap
@@ -67,11 +65,7 @@ object StructureCache {
 	}, LOAD_EXECUTOR).also { futureCache = it }
 
 	private fun index(): PatternResourceIndex {
-		val roots = ObjectLinkedOpenHashSet<Path>()
-		for (mod in ModList.get()?.modFiles.orEmpty()) {
-			val root = mod.file.findResource("multiblock").toAbsolutePath().normalize()
-			if (Files.isDirectory(root)) roots.add(root)
-		}
+		val roots = ModList.get().modFiles.mapTo(ObjectLinkedOpenHashSet()) { it.file.contents }
 		val mirror = GTPM.GTCEU_FOLDER.resolve("multiblock-cache").toAbsolutePath().normalize()
 		return PatternResourceIndex(roots, mirror, LOAD_EXECUTOR)
 	}
@@ -102,7 +96,7 @@ object StructureCache {
 
 	@JvmStatic
 	@Throws(IOException::class)
-	fun reloadMachine(type: StructureDefinitionType, machineId: ResourceLocation): Int = reload(Selection(type, machineId))
+	fun reloadMachine(type: StructureDefinitionType, machineId: Identifier): Int = reload(Selection(type, machineId))
 
 	@JvmStatic
 	@Throws(IOException::class)
@@ -140,7 +134,7 @@ object StructureCache {
 	}
 
 	@JvmStatic
-	fun getActiveSources(machineId: ResourceLocation): Object2ObjectMap<StructurePatternKey, StructureDefinitionSource> {
+	fun getActiveSources(machineId: Identifier): Object2ObjectMap<StructurePatternKey, StructureDefinitionSource> {
 		val result = Object2ObjectOpenHashMap<StructurePatternKey, StructureDefinitionSource>()
 		for ((key, entry) in requireCaches().entries) {
 			if (key.machineId == machineId) result[key] = StructureDefinitionSource.fromDefinitionType(entry.type)
