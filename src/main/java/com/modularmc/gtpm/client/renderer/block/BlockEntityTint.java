@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.pipenet.IPipeNode;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.model.data.ModelProperty;
@@ -26,7 +27,7 @@ public record BlockEntityTint(int index) implements BlockTintSource {
 
     public static void capture(MetaMachine machine, ModelData.Builder data) {
         int[] colors = new int[MACHINE.size()];
-        for (int i = 0; i < colors.length; i++) colors[i] = machine.tintColor(i);
+        for (int i = 0; i < colors.length; i++) colors[i] = ARGB.opaque(machine.tintColor(i));
         data.with(COLORS, colors);
     }
 

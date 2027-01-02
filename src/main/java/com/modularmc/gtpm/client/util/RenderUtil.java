@@ -30,6 +30,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,7 +57,7 @@ public class RenderUtil {
 
     public static int itemTint(ItemStack stack, int index) {
         return switch (stack.getItem()) {
-            case MetaMachineItem machine -> machine.getDefinition().getItemColor().apply(stack, index);
+            case MetaMachineItem machine -> ARGB.opaque(machine.getDefinition().getItemColor().apply(stack, index));
             case IGTTool tool -> IGTTool.tintColor(stack, index);
             case GTArmorItem armor -> armor.material.getLayerARGB(index);
             case MaterialBlockItem block -> block.material.getLayerARGB(index);
