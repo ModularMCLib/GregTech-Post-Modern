@@ -12,11 +12,10 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.cover.data.BucketMode;
 import com.modularmc.gtpm.common.cover.data.VoidingMode;
+import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
@@ -28,7 +27,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import lombok.Getter;
@@ -67,7 +68,7 @@ public class AdvancedFluidVoidingCover extends FluidVoidingCover {
 
     @Override
     protected void doVoidFluids() {
-        IFluidHandlerModifiable fluidHandler = getOwnFluidHandler();
+        ResourceHandler<FluidResource> fluidHandler = getOwnFluidHandler();
         if (fluidHandler == null) {
             return;
         }
@@ -78,19 +79,19 @@ public class AdvancedFluidVoidingCover extends FluidVoidingCover {
         }
     }
 
-    private void voidOverflow(IFluidHandlerModifiable fluidHandler) {
+    private void voidOverflow(ResourceHandler<FluidResource> fluidHandler) {
         var fluidAmounts = enumerateDistinctFluids(fluidHandler, TransferDirection.EXTRACT);
 
         for (var entry : Object2LongMaps.fastIterable(fluidAmounts)) {
             var stack = entry.getKey();
             long presentAmount = entry.getLongValue();
-            int targetAmount = getFilteredFluidAmount(stack);
+            int targetAmount = getFilteredFluidAmount(stack.toStack(1));
             if (targetAmount <= 0L || targetAmount > presentAmount) continue;
 
             long diff = presentAmount - targetAmount;
-            for (int op : MathUtils.split(diff)) {
-                var toDrain = stack.copyWithAmount(op);
-                fluidHandler.drain(toDrain, IFluidHandler.FluidAction.EXECUTE);
+            try (var transaction = Transaction.openRoot()) {
+                GTTransferUtils.extract(fluidHandler, stack, diff, transaction);
+                transaction.commit();
             }
         }
     }

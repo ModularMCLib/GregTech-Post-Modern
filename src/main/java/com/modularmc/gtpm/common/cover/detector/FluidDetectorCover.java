@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.common.cover.detector;
 
+import com.google.common.math.LongMath;
+import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
 
@@ -9,9 +11,8 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 @TransPrefix(valuePrefix = "gtpm.cover.fluid_detector")
 @VariantEnUS(id = "message_fluid_storage_inverted", value = "Monitoring Inverted Fluid Storage")
@@ -34,19 +35,15 @@ public class FluidDetectorCover extends DetectorCover {
         if (this.coverHolder.getOffsetTimer() % 20 != 0)
             return;
 
-        IFluidHandler fluidHandler = getFluidHandler();
+        ResourceHandler<FluidResource> fluidHandler = getFluidHandler();
         if (fluidHandler == null)
             return;
 
-        int storedFluid = 0;
-        int fluidCapacity = 0;
-
-        for (int tank = 0; tank < fluidHandler.getTanks(); tank++) {
-            FluidStack content = fluidHandler.getFluidInTank(tank);
-            if (!content.isEmpty())
-                storedFluid += content.getAmount();
-
-            fluidCapacity += fluidHandler.getTankCapacity(tank);
+        long storedFluid = 0;
+        long fluidCapacity = 0;
+        for (int tank = 0; tank < fluidHandler.size(); tank++) {
+            storedFluid = LongMath.saturatedAdd(storedFluid, fluidHandler.getAmountAsLong(tank));
+            fluidCapacity = LongMath.saturatedAdd(fluidCapacity, fluidHandler.getCapacityAsLong(tank, FluidResource.EMPTY));
         }
 
         if (fluidCapacity == 0)
@@ -55,7 +52,7 @@ public class FluidDetectorCover extends DetectorCover {
         setRedstoneSignalOutput(RedstoneUtils.computeRedstoneValue(storedFluid, fluidCapacity, isInverted()));
     }
 
-    protected IFluidHandler getFluidHandler() {
-        return FluidUtil.getFluidHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide).orElse(null);
+    protected ResourceHandler<FluidResource> getFluidHandler() {
+        return GTCapabilityHelper.getFluidHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide);
     }
 }

@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.cover.ender;
 
 import com.modularmc.gtpm.api.blockentity.ConfigCopyHelper;
+import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
 import com.modularmc.gtpm.api.cover.filter.FilterHandler;
@@ -15,7 +16,6 @@ import com.modularmc.gtpm.api.misc.virtualregistry.entries.VirtualTank;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.registrate.localization.annotation.EnUS;
@@ -32,7 +32,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -68,7 +69,7 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
     @SaveField
     @SyncToClient
     protected final FilterHandler<FluidStack, FluidFilter> filterHandler;
-    protected int mBLeftToTransferLastSecond;
+    protected long mBLeftToTransferLastSecond;
 
     public EnderFluidLinkCover(CoverDefinition definition, ICoverable coverHolder, Direction attachedSide) {
         super(definition, coverHolder, attachedSide);
@@ -88,7 +89,7 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
 
     @Override
     public boolean canAttach() {
-        return FluidUtil.getFluidHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide).isPresent();
+        return GTCapabilityHelper.getFluidHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide) != null;
     }
 
     @Override
@@ -105,7 +106,7 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
     protected void transfer() {
         long timer = coverHolder.getOffsetTimer();
         if (mBLeftToTransferLastSecond > 0) {
-            int platformTransferredFluid = doTransferFluids(mBLeftToTransferLastSecond);
+            long platformTransferredFluid = doTransferFluids(mBLeftToTransferLastSecond);
             this.mBLeftToTransferLastSecond -= platformTransferredFluid;
         }
 
@@ -114,11 +115,11 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
         }
     }
 
-    protected @Nullable IFluidHandlerModifiable getOwnFluidHandler() {
+    protected @Nullable ResourceHandler<FluidResource> getOwnFluidHandler() {
         return coverHolder.getFluidHandlerCap(attachedSide, false);
     }
 
-    private int doTransferFluids(int platformTransferLimit) {
+    private long doTransferFluids(long platformTransferLimit) {
         var ownFluidHandler = getOwnFluidHandler();
 
         if (ownFluidHandler != null) {

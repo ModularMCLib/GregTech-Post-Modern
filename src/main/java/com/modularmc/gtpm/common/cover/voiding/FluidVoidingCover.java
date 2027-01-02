@@ -11,13 +11,12 @@ import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.GridHighlightTexture;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.cover.PumpCover;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
+import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
@@ -34,8 +33,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
@@ -76,23 +76,23 @@ public class FluidVoidingCover extends PumpCover {
     }
 
     protected void doVoidFluids() {
-        IFluidHandlerModifiable fluidHandler = getOwnFluidHandler();
+        ResourceHandler<FluidResource> fluidHandler = getOwnFluidHandler();
         if (fluidHandler == null) {
             return;
         }
         voidAny(fluidHandler);
     }
 
-    void voidAny(IFluidHandlerModifiable fluidHandler) {
-        Object2LongMap<FluidStack> fluidAmounts = enumerateDistinctFluids(fluidHandler, TransferDirection.EXTRACT);
+    void voidAny(ResourceHandler<FluidResource> fluidHandler) {
+        Object2LongMap<FluidResource> fluidAmounts = enumerateDistinctFluids(fluidHandler, TransferDirection.EXTRACT);
 
         for (var entry : Object2LongMaps.fastIterable(fluidAmounts)) {
             var stack = entry.getKey();
-            if (!filterHandler.test(stack)) continue;
+            if (!stack.test(filterHandler::test)) continue;
 
-            for (int op : MathUtils.split(entry.getLongValue())) {
-                var toDrain = stack.copyWithAmount(op);
-                fluidHandler.drain(toDrain, IFluidHandler.FluidAction.EXECUTE);
+            try (var transaction = Transaction.openRoot()) {
+                GTTransferUtils.extract(fluidHandler, stack, entry.getLongValue(), transaction);
+                transaction.commit();
             }
         }
     }
@@ -162,7 +162,7 @@ public class FluidVoidingCover extends PumpCover {
             context.getPlayer().sendSystemMessage(Component.translatable(isWorkingEnabled() ?
                     "cover.voiding.message.enabled" : "cover.voiding.message.disabled"));
         }
-        return InteractionResult.sidedSuccess(coverHolder.isRemote());
+        return coverHolder.isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     // TODO: Decide grid behavior

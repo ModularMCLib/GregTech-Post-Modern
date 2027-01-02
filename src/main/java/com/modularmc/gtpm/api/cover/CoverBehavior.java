@@ -15,7 +15,6 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.client.renderer.cover.ICoverRenderer;
 import com.modularmc.gtpm.client.renderer.cover.IDynamicCoverRenderer;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
@@ -28,7 +27,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.minecraft.world.level.redstone.Orientation;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
@@ -151,7 +153,7 @@ public abstract class CoverBehavior implements ISyncManaged, IToolGridHighlight,
      */
     public void onRemoved() {}
 
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {}
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {}
 
     public void setRedstoneSignalOutput(int redstoneSignalOutput) {
         if (this.redstoneSignalOutput == redstoneSignalOutput) return;
@@ -182,7 +184,7 @@ public abstract class CoverBehavior implements ISyncManaged, IToolGridHighlight,
             if (context.getPlayer() instanceof ServerPlayer serverPlayer) {
                 CoverUIHelper.open(this, serverPlayer);
             }
-            return InteractionResult.sidedSuccess(coverHolder.isRemote());
+            return coverHolder.isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }
@@ -250,12 +252,12 @@ public abstract class CoverBehavior implements ISyncManaged, IToolGridHighlight,
     //////////////////////////////////////
 
     @Nullable
-    public IItemHandlerModifiable getItemHandlerCap(IItemHandlerModifiable defaultValue) {
+    public ResourceHandler<ItemResource> getItemHandlerCap(ResourceHandler<ItemResource> defaultValue) {
         return defaultValue;
     }
 
     @Nullable
-    public IFluidHandlerModifiable getFluidHandlerCap(IFluidHandlerModifiable defaultValue) {
+    public ResourceHandler<FluidResource> getFluidHandlerCap(ResourceHandler<FluidResource> defaultValue) {
         return defaultValue;
     }
 }

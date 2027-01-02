@@ -7,10 +7,9 @@ import com.modularmc.gtpm.api.machine.TickableSubscription;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 public class InfiniteWaterCover extends CoverBehavior {
 
@@ -22,8 +21,7 @@ public class InfiniteWaterCover extends CoverBehavior {
 
     @Override
     public boolean canAttach() {
-        return super.canAttach() &&
-                FluidUtil.getFluidHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide).isPresent();
+        return super.canAttach() && coverHolder.getFluidHandlerCap(attachedSide, false) != null;
     }
 
     @Override
@@ -41,10 +39,12 @@ public class InfiniteWaterCover extends CoverBehavior {
     }
 
     public void update() {
-        if (coverHolder.getOffsetTimer() % 20 == 0) {
-            FluidUtil.getFluidHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide)
-                    .ifPresent(h -> h.fill(new FluidStack(Fluids.WATER, 16 * FluidType.BUCKET_VOLUME),
-                            IFluidHandler.FluidAction.EXECUTE));
+        if (coverHolder.getOffsetTimer() % 20 != 0) return;
+        var handler = coverHolder.getFluidHandlerCap(attachedSide, false);
+        if (handler == null) return;
+        try (var transaction = Transaction.openRoot()) {
+            handler.insert(FluidResource.of(Fluids.WATER), 16 * FluidType.BUCKET_VOLUME, transaction);
+            transaction.commit();
         }
     }
 }

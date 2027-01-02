@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.cover;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.common.cover.data.TransferMode;
 import com.modularmc.gtpm.common.data.GTItems;
@@ -10,18 +9,14 @@ import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
 @ForEachTest(groups = "coverTests")
 public class RobotArmTest {
 
@@ -31,15 +26,14 @@ public class RobotArmTest {
     }
 
     // Test for seeing if robot arm transfers more than keepExact's limit
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5", batch = "coverTests")
     public static void robotArmKeepExactTest(GameTestHelper helper) {
         setupCrates(helper);
-        CrateMachine crate1 = (CrateMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        CrateMachine crate2 = (CrateMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
-        crate1.inventory.setStackInSlot(0, new ItemStack(Items.FLINT, 16));
+        CrateMachine crate1 = helper.getBlockEntity(new BlockPos(0, 1, 0), CrateMachine.class);
+        CrateMachine crate2 = helper.getBlockEntity(new BlockPos(0, 2, 0), CrateMachine.class);
+        crate1.inventory.storage.set(0, new ItemStack(Items.FLINT, 16));
         // LV Cover
         RobotArmCover cover = (RobotArmCover) TestUtils.placeCover(helper, crate2, GTItems.ROBOT_ARM_LV.asStack(),
                 Direction.DOWN);
@@ -50,22 +44,21 @@ public class RobotArmTest {
 
         helper.runAtTickTime(20, () -> {
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(crate2.inventory.getStackInSlot(0), new ItemStack(Items.FLINT, 7)),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(crate2.inventory, 0), new ItemStack(Items.FLINT, 7)),
                     "Conveyor didn't transfer right amount of items");
             helper.succeed();
         });
     }
 
     // Test for seeing if robot arm transfers correct amount when using transfer exact
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5", batch = "coverTests")
     public static void robotArmTransferExactTest(GameTestHelper helper) {
         setupCrates(helper);
-        CrateMachine crate1 = (CrateMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        CrateMachine crate2 = (CrateMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
-        crate1.inventory.setStackInSlot(0, new ItemStack(Items.FLINT, 16));
+        CrateMachine crate1 = helper.getBlockEntity(new BlockPos(0, 1, 0), CrateMachine.class);
+        CrateMachine crate2 = helper.getBlockEntity(new BlockPos(0, 2, 0), CrateMachine.class);
+        crate1.inventory.storage.set(0, new ItemStack(Items.FLINT, 16));
         // LV Cover
         RobotArmCover cover = (RobotArmCover) TestUtils.placeCover(helper, crate2, GTItems.ROBOT_ARM_LV.asStack(),
                 Direction.DOWN);
@@ -76,22 +69,21 @@ public class RobotArmTest {
 
         helper.runAtTickTime(40, () -> {
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(crate2.inventory.getStackInSlot(0), new ItemStack(Items.FLINT, 14)),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(crate2.inventory, 0), new ItemStack(Items.FLINT, 14)),
                     "Conveyor didn't transfer right amount of items");
             helper.succeed();
         });
     }
 
     // Test for seeing if robot arm transfers all items when using transfer any
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5", batch = "coverTests")
     public static void robotArmTransferAnyTest(GameTestHelper helper) {
         setupCrates(helper);
-        CrateMachine crate1 = (CrateMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        CrateMachine crate2 = (CrateMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
-        crate1.inventory.setStackInSlot(0, new ItemStack(Items.FLINT, 16));
+        CrateMachine crate1 = helper.getBlockEntity(new BlockPos(0, 1, 0), CrateMachine.class);
+        CrateMachine crate2 = helper.getBlockEntity(new BlockPos(0, 2, 0), CrateMachine.class);
+        crate1.inventory.storage.set(0, new ItemStack(Items.FLINT, 16));
         // LV Cover
         RobotArmCover cover = (RobotArmCover) TestUtils.placeCover(helper, crate2, GTItems.ROBOT_ARM_LV.asStack(),
                 Direction.DOWN);
@@ -102,7 +94,7 @@ public class RobotArmTest {
 
         helper.runAtTickTime(40, () -> {
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(crate2.inventory.getStackInSlot(0), new ItemStack(Items.FLINT, 16)),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(crate2.inventory, 0), new ItemStack(Items.FLINT, 16)),
                     "Conveyor didn't transfer right amount of items");
             helper.succeed();
         });

@@ -41,6 +41,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.redstone.Orientation;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -126,8 +127,8 @@ public class MachineControllerCover extends CoverBehavior
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
 
         updateInput();
     }
@@ -347,25 +348,25 @@ public class MachineControllerCover extends CoverBehavior
         }
 
         if (controllerMode == null) {
-            sideCoverSlot.setStackInSlot(0, ItemStack.EMPTY);
+            sideCoverSlot.set(0, ItemStack.EMPTY);
             return;
         }
 
         var side = controllerMode.side;
         if (side == null) {
             if (coverHolder instanceof MachineCoverContainer coverContainer) {
-                sideCoverSlot.setStackInSlot(0, coverContainer.getMachine().getDefinition().asStack());
+                sideCoverSlot.set(0, coverContainer.getMachine().getDefinition().asStack());
             } else {
-                sideCoverSlot.setStackInSlot(0, ItemStack.EMPTY);
+                sideCoverSlot.set(0, ItemStack.EMPTY);
             }
             return;
         }
 
         var cover = coverHolder.getCoverAtSide(side);
         if (cover != null) {
-            sideCoverSlot.setStackInSlot(0, cover.getAttachItem().copy());
+            sideCoverSlot.set(0, cover.getAttachItem().copy());
         } else {
-            sideCoverSlot.setStackInSlot(0, ItemStack.EMPTY);
+            sideCoverSlot.set(0, ItemStack.EMPTY);
         }
     }
 

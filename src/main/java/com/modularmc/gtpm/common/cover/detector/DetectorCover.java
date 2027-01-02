@@ -91,6 +91,18 @@ public abstract class DetectorCover extends CoverBehavior implements IControllab
         isInverted = inverted;
     }
 
+    /** Latched covers hold their previous output between the thresholds and switch off at the upper bound. */
+    protected final int signalForAmount(long amount, long min, long max, boolean latched) {
+        boolean highAtMax = isInverted == latched;
+        if (amount >= max) return highAtMax ? 15 : 0;
+        if (amount <= min) return highAtMax ? 0 : 15;
+        if (latched) return redstoneSignalOutput;
+
+        // Subtract before converting so even a narrow range near Long.MAX_VALUE retains its resolution.
+        long offset = isInverted ? max - amount : amount - min;
+        return (int) Math.round(15.0 * offset / (max - min));
+    }
+
     protected abstract void update();
 
     private void toggleInvertedWithNotification() {

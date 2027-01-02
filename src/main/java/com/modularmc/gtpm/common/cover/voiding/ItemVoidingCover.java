@@ -17,6 +17,7 @@ import com.modularmc.gtpm.common.cover.ConveyorCover;
 import com.modularmc.gtpm.common.data.item.GTItemAbilities;
 import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
+import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
@@ -34,7 +35,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -73,22 +76,24 @@ public class ItemVoidingCover extends ConveyorCover implements IControllable {
     }
 
     protected void doVoidItems() {
-        IItemHandler handler = getOwnItemHandler();
+        ResourceHandler<ItemResource> handler = getOwnItemHandler();
         if (handler == null) {
             return;
         }
         voidAny(handler);
     }
 
-    void voidAny(IItemHandler handler) {
+    void voidAny(ResourceHandler<ItemResource> handler) {
         ItemFilter filter = filterHandler.getFilter();
 
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack sourceStack = handler.extractItem(slot, Integer.MAX_VALUE, true);
-            if (sourceStack.isEmpty() || !filter.test(sourceStack)) {
-                continue;
+        try (var transaction = Transaction.openRoot()) {
+            for (int slot = 0; slot < handler.size(); slot++) {
+                var item = handler.getResource(slot);
+                if (!item.isEmpty() && item.test(filter)) {
+                    GTTransferUtils.extract(handler, slot, item, handler.getAmountAsLong(slot), transaction);
+                }
             }
-            handler.extractItem(slot, Integer.MAX_VALUE, false);
+            transaction.commit();
         }
     }
 
@@ -157,7 +162,7 @@ public class ItemVoidingCover extends ConveyorCover implements IControllable {
             context.getPlayer().sendSystemMessage(Component.translatable(isWorkingEnabled() ?
                     "cover.voiding.message.enabled" : "cover.voiding.message.disabled"));
         }
-        return InteractionResult.sidedSuccess(coverHolder.isRemote());
+        return coverHolder.isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     // TODO: Decide grid behavior

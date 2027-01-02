@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.common.cover;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.IEnergyInfoProvider;
 import com.modularmc.gtpm.api.capability.IWorkable;
@@ -28,18 +27,16 @@ import com.modularmc.mmclutils.utils.RedstoneUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
 import com.mojang.serialization.Codec;
 import org.apache.commons.lang3.mutable.MutableInt;
@@ -54,29 +51,27 @@ import java.util.UUID;
  * The redstone lamp is connected to the covers that are placed in the tests in this class.
  * The creative tank's rate of output is equal to the electrolyzer's rate of processing
  */
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
 public class AdvancedDetectorCoverTest {
 
     private static final int DEFAULT_MIN = 64;
     private static final int DEFAULT_MAX = 512;
-    private static final int CHANGED_MIN = 128;
-    private static final int CHANGED_MAX = 1024;
+    private static final long CHANGED_MIN = 2_147_483_648L;
+    private static final long CHANGED_MAX = 4_294_967_794L;
     private static final long DEFAULT_ENERGY_MIN = 33L;
     private static final long DEFAULT_ENERGY_MAX = 66L;
     private static final long CHANGED_ENERGY_MIN = 100L;
     private static final long CHANGED_ENERGY_MAX = 900L;
     private static final long FIXED_ENERGY_CAPACITY = 1000L;
-    private static final ResourceLocation MIN_VALUE_FIELD = SyncFieldData.key("minValue");
-    private static final ResourceLocation MAX_VALUE_FIELD = SyncFieldData.key("maxValue");
-    private static final ResourceLocation LATCHED_FIELD = SyncFieldData.key("isLatched");
-    private static final ResourceLocation USE_PERCENT_FIELD = SyncFieldData.key("usePercent");
+    private static final Identifier MIN_VALUE_FIELD = SyncFieldData.key("minValue");
+    private static final Identifier MAX_VALUE_FIELD = SyncFieldData.key("maxValue");
+    private static final Identifier LATCHED_FIELD = SyncFieldData.key("isLatched");
+    private static final Identifier USE_PERCENT_FIELD = SyncFieldData.key("usePercent");
 
-    @TestHolder()
-    @GameTest(template = "electrolyzer", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:electrolyzer", batch = "coverTests")
     public static void testAdvancedActivityDetectorCoverWithActivity(GameTestHelper helper) {
-        helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        helper.pullLever(new BlockPos(2, 1, 2));
+        MetaMachine machine = (helper.getBlockEntity(new BlockPos(1, 1, 1), MetaMachine.class));
         TestUtils.placeCover(helper, machine, GTItems.COVER_ACTIVITY_DETECTOR_ADVANCED.asStack(), Direction.WEST);
         MutableInt expected = new MutableInt();
         helper.runAtTickTime(40 - machine.getOffsetTimer() % 20, () -> {
@@ -85,7 +80,7 @@ public class AdvancedDetectorCoverTest {
         });
         helper.runAtTickTime(41 - machine.getOffsetTimer() % 20, () -> {
             // due to this cover updating only once every 20 ticks, we need to check multiple values
-            TestUtils.assertRedstoneEither(helper, new BlockPos(0, 2, 1),
+            TestUtils.assertRedstoneEither(helper, new BlockPos(0, 1, 1),
                     (expected.intValue() + 13) % 15,
                     (expected.intValue() + 14) % 15,
                     expected.intValue());
@@ -93,31 +88,31 @@ public class AdvancedDetectorCoverTest {
         });
     }
 
-    @TestHolder()
-    @GameTest(template = "electrolyzer", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:electrolyzer", batch = "coverTests")
     public static void testAdvancedActivityDetectorCoverWithoutActivity(GameTestHelper helper) {
-        helper.pullLever(new BlockPos(2, 2, 2));
-        SimpleTieredMachine machine = ((SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        helper.pullLever(new BlockPos(2, 1, 2));
+        SimpleTieredMachine machine = (helper.getBlockEntity(new BlockPos(1, 1, 1), SimpleTieredMachine.class));
         TestUtils.placeCover(helper, machine, GTItems.COVER_ACTIVITY_DETECTOR_ADVANCED.asStack(), Direction.WEST);
         int offset = (int) (machine.getOffsetTimer() % 20L);
         helper.runAtTickTime(20 - offset, () -> {
             // Stop the fluid input
-            helper.pullLever(2, 2, 2);
+            helper.pullLever(2, 1, 2);
             // Also clear out the tank
             NotifiableFluidTank tank = (NotifiableFluidTank) machine
                     .getCapabilitiesFlat(IO.IN, FluidRecipeCapability.CAP).get(0);
-            tank.setFluidInTank(0, FluidStack.EMPTY);
+            tank.getStorages()[0].set(FluidStack.EMPTY);
         });
         // 20 ticks for the cover to update, 11 ticks for the recipe to finish, 1 tick for the cover to update
         helper.runAtTickTime(52 - offset,
-                () -> helper.succeedWhen(() -> TestUtils.assertLampOff(helper, new BlockPos(0, 2, 1))));
+                () -> helper.succeedWhen(() -> TestUtils.assertLampOff(helper, new BlockPos(0, 1, 1))));
     }
 
-    @TestHolder()
-    @GameTest(template = "electrolyzer", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:electrolyzer", batch = "coverTests")
     public static void testAdvancedFluidDetectorCover(GameTestHelper helper) {
-        helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        helper.pullLever(new BlockPos(2, 1, 2));
+        MetaMachine machine = (helper.getBlockEntity(new BlockPos(1, 1, 1), MetaMachine.class));
         AdvancedFluidDetectorCover cover = (AdvancedFluidDetectorCover) TestUtils.placeCover(helper, machine,
                 GTItems.COVER_FLUID_DETECTOR_ADVANCED.asStack(), Direction.WEST);
         cover.setMaxValue(100000);
@@ -129,8 +124,8 @@ public class AdvancedDetectorCoverTest {
             // Actually pull in the value at the time, since offset might change the amount
             var handler = machine.getFluidHandlerCap(null, false);
             long storedFluid = 0;
-            for (int tank = 0; tank < handler.getTanks(); tank++) {
-                storedFluid += handler.getFluidInTank(tank).getAmount();
+            for (int tank = 0; tank < handler.size(); tank++) {
+                storedFluid += handler.getAmountAsLong(tank);
             }
             expected.setValue(RedstoneUtils.computeRedstoneBetweenValues(storedFluid,
                     cover.getMaxValue(), cover.getMinValue(), cover.isInverted()));
@@ -138,7 +133,7 @@ public class AdvancedDetectorCoverTest {
 
         helper.runAtTickTime(81 - offset, () -> {
             int value = expected.intValue();
-            TestUtils.assertRedstoneEither(helper, new BlockPos(0, 2, 1),
+            TestUtils.assertRedstoneEither(helper, new BlockPos(0, 1, 1),
                     value,
                     Math.max(0, value - 1),
                     Math.min(15, value + 1));
@@ -146,55 +141,54 @@ public class AdvancedDetectorCoverTest {
         });
     }
 
-    @TestHolder()
-    @GameTest(template = "electrolyzer", batch = "coverTests")
+    @TestHolder
+    @GameTest(template = "gtpm:electrolyzer", batch = "coverTests")
     public static void testAdvancedItemDetectorCover(GameTestHelper helper) {
-        helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        helper.pullLever(new BlockPos(2, 1, 2));
+        MetaMachine machine = (helper.getBlockEntity(new BlockPos(1, 1, 1), MetaMachine.class));
         AdvancedItemDetectorCover cover = (AdvancedItemDetectorCover) TestUtils.placeCover(helper, machine,
                 GTItems.COVER_ITEM_DETECTOR_ADVANCED.asStack(), Direction.WEST);
         cover.setLatched(true);
         helper.runAtTickTime(40, () -> {
-            TestUtils.assertLampOn(helper, new BlockPos(0, 2, 1));
-            helper.succeed();
-        });
-    }
-
-    @TestHolder()
-    @GameTest(template = "electrolyzer", batch = "coverTests")
-    public static void testAdvancedItemDetectorCoverBelowThreshold(GameTestHelper helper) {
-        helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
-        AdvancedItemDetectorCover cover = (AdvancedItemDetectorCover) TestUtils.placeCover(helper, machine,
-                GTItems.COVER_ITEM_DETECTOR_ADVANCED.asStack(), Direction.WEST);
-        cover.setMinValue(1);
-        cover.setMaxValue(4);
-        helper.runAtTickTime(40, () -> {
-            TestUtils.assertLampOff(helper, new BlockPos(0, 2, 1));
-            helper.succeed();
-        });
-    }
-
-    @TestHolder()
-    @GameTest(template = "electrolyzer", batch = "coverTests")
-    public static void testAdvancedItemDetectorCoverAboveThreshold(GameTestHelper helper) {
-        helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
-        machine.getItemHandlerCap(null, false).setStackInSlot(0, new ItemStack(Items.DIRT, 5));
-        AdvancedItemDetectorCover cover = (AdvancedItemDetectorCover) TestUtils.placeCover(helper, machine,
-                GTItems.COVER_ITEM_DETECTOR_ADVANCED.asStack(), Direction.WEST);
-        cover.setMinValue(1);
-        cover.setMaxValue(4);
-        cover.setLatched(true);
-        helper.runAtTickTime(40, () -> {
-            TestUtils.assertLampOff(helper, new BlockPos(0, 2, 1));
+            TestUtils.assertLampOn(helper, new BlockPos(0, 1, 1));
             helper.succeed();
         });
     }
 
     @TestHolder
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "coverTests")
+    @GameTest(template = "gtpm:electrolyzer", batch = "coverTests")
+    public static void testAdvancedItemDetectorCoverBelowThreshold(GameTestHelper helper) {
+        helper.pullLever(new BlockPos(2, 1, 2));
+        MetaMachine machine = (helper.getBlockEntity(new BlockPos(1, 1, 1), MetaMachine.class));
+        AdvancedItemDetectorCover cover = (AdvancedItemDetectorCover) TestUtils.placeCover(helper, machine,
+                GTItems.COVER_ITEM_DETECTOR_ADVANCED.asStack(), Direction.WEST);
+        cover.setMinValue(1);
+        cover.setMaxValue(4);
+        helper.runAtTickTime(40, () -> {
+            TestUtils.assertLampOff(helper, new BlockPos(0, 1, 1));
+            helper.succeed();
+        });
+    }
+
+    @TestHolder
+    @GameTest(template = "gtpm:electrolyzer", batch = "coverTests")
+    public static void testAdvancedItemDetectorCoverAboveThreshold(GameTestHelper helper) {
+        helper.pullLever(new BlockPos(2, 1, 2));
+        MetaMachine machine = (helper.getBlockEntity(new BlockPos(1, 1, 1), MetaMachine.class));
+        ItemUtil.insertItemReturnRemaining(machine.getItemHandlerCap(null, false), 0, new ItemStack(Items.DIRT, 5), false, null);
+        AdvancedItemDetectorCover cover = (AdvancedItemDetectorCover) TestUtils.placeCover(helper, machine,
+                GTItems.COVER_ITEM_DETECTOR_ADVANCED.asStack(), Direction.WEST);
+        cover.setMinValue(1);
+        cover.setMaxValue(4);
+        cover.setLatched(true);
+        helper.runAtTickTime(40, () -> {
+            TestUtils.assertLampOff(helper, new BlockPos(0, 1, 1));
+            helper.succeed();
+        });
+    }
+
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "coverTests")
     public static void advancedFluidDetectorUsesChangedOnlyScalarSync(GameTestHelper helper) {
         assertAdvancedDetectorScalarSync(helper,
                 new FluidDetectorSyncProbe(createBuffer()),
@@ -205,8 +199,7 @@ public class AdvancedDetectorCoverTest {
     }
 
     @TestHolder
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "coverTests")
+    @GameTest(template = "gtpm:empty", batch = "coverTests")
     public static void advancedItemDetectorUsesChangedOnlyScalarSync(GameTestHelper helper) {
         assertAdvancedDetectorScalarSync(helper,
                 new ItemDetectorSyncProbe(createBuffer()),
@@ -217,8 +210,7 @@ public class AdvancedDetectorCoverTest {
     }
 
     @TestHolder
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "coverTests")
+    @GameTest(template = "gtpm:empty", batch = "coverTests")
     public static void advancedEnergyDetectorUsesChangedOnlyScalarSync(GameTestHelper helper) {
         assertAdvancedEnergyDetectorScalarSync(helper,
                 new EnergyDetectorSyncProbe(createBuffer()),
@@ -228,8 +220,7 @@ public class AdvancedDetectorCoverTest {
     }
 
     @TestHolder
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "coverTests")
+    @GameTest(template = "gtpm:empty", batch = "coverTests")
     public static void advancedEnergyDetectorSameModeRefreshesInputBounds(GameTestHelper helper) {
         EnergyDetectorSyncProbe cover = new EnergyDetectorSyncProbe(createBuffer());
         cover.setUsePercent(false);
@@ -306,7 +297,7 @@ public class AdvancedDetectorCoverTest {
     }
 
     private static <T> void assertRejectedEnergyClientField(GameTestHelper helper, EnergyDetectorSyncProbe server,
-                                                            RegistryAccess registries, ResourceLocation field,
+                                                            RegistryAccess registries, Identifier field,
                                                             Codec<T> codec, T value, String description) {
         ServerFieldUpdateResult rejected = server.getSyncDataHolder().tryApplyServerNetworkUpdate(
                 registries, SyncFieldData.builder().put(field, codec, value).build());
@@ -333,7 +324,7 @@ public class AdvancedDetectorCoverTest {
     }
 
     private static void assertLongField(GameTestHelper helper, SyncFieldData fields,
-                                        ResourceLocation field, long expected, String description) {
+                                        Identifier field, long expected, String description) {
         helper.assertTrue(Objects.equals(fields.read(field, Codec.LONG), expected),
                 description + " did not contain the expected " + field.getPath() + " field");
     }
@@ -390,7 +381,7 @@ public class AdvancedDetectorCoverTest {
     }
 
     private static <T> void assertRejectedClientField(GameTestHelper helper, AdvancedDetectorSyncProbe server,
-                                                      RegistryAccess registries, ResourceLocation field, Codec<T> codec,
+                                                      RegistryAccess registries, Identifier field, Codec<T> codec,
                                                       T value,
                                                       String description) {
         ServerFieldUpdateResult rejected = server.getSyncDataHolder().tryApplyServerNetworkUpdate(
@@ -411,24 +402,18 @@ public class AdvancedDetectorCoverTest {
     }
 
     private static void assertScalarState(GameTestHelper helper, AdvancedDetectorSyncProbe probe,
-                                          int minValue, int maxValue, boolean latched, String description) {
+                                          long minValue, long maxValue, boolean latched, String description) {
         helper.assertTrue(probe.getMinValue() == minValue && probe.getMaxValue() == maxValue &&
                 probe.isLatched() == latched,
                 description + " did not contain the expected scalar state");
     }
 
     private static void assertScalarFields(GameTestHelper helper, SyncFieldData fields,
-                                           int minValue, int maxValue, boolean latched, String description) {
-        assertIntField(helper, fields, MIN_VALUE_FIELD, minValue, description);
-        assertIntField(helper, fields, MAX_VALUE_FIELD, maxValue, description);
+                                           long minValue, long maxValue, boolean latched, String description) {
+        assertLongField(helper, fields, MIN_VALUE_FIELD, minValue, description);
+        assertLongField(helper, fields, MAX_VALUE_FIELD, maxValue, description);
         helper.assertTrue(Objects.equals(fields.read(LATCHED_FIELD, Codec.BOOL), latched),
                 description + " did not contain the expected isLatched field");
-    }
-
-    private static void assertIntField(GameTestHelper helper, SyncFieldData fields,
-                                       ResourceLocation field, int expected, String description) {
-        helper.assertTrue(Objects.equals(fields.read(field, Codec.INT), expected),
-                description + " did not contain the expected " + field.getPath() + " field");
     }
 
     /**
@@ -444,22 +429,22 @@ public class AdvancedDetectorCoverTest {
         /**
          * Returns the lower detector threshold.
          */
-        int getMinValue();
+        long getMinValue();
 
         /**
          * Changes the lower detector threshold.
          */
-        void setMinValue(int minValue);
+        void setMinValue(long minValue);
 
         /**
          * Returns the upper detector threshold.
          */
-        int getMaxValue();
+        long getMaxValue();
 
         /**
          * Changes the upper detector threshold.
          */
-        void setMaxValue(int maxValue);
+        void setMaxValue(long maxValue);
 
         /**
          * Returns whether the detector retains its threshold state.
@@ -549,7 +534,7 @@ public class AdvancedDetectorCoverTest {
         }
 
         @Override
-        public ResourceLocation getCoverDefinitionId() {
+        public Identifier getCoverDefinitionId() {
             return cover.coverDefinition.getId();
         }
 

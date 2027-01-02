@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.cover.detector;
 
+import com.google.common.math.LongMath;
 import com.modularmc.gtpm.api.blockentity.ConfigCopyHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
@@ -8,7 +9,7 @@ import com.modularmc.gtpm.api.cover.filter.FilterHandlers;
 import com.modularmc.gtpm.api.cover.filter.ItemFilter;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
@@ -18,7 +19,6 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 
-import com.modularmc.mmclutils.utils.RedstoneUtils;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
@@ -31,10 +31,10 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import lombok.Getter;
 
@@ -73,7 +73,7 @@ public class AdvancedItemDetectorCover extends ItemDetectorCover implements Cove
     @SaveField
     @SyncToClient
     @Getter
-    private int minValue, maxValue;
+    private long minValue, maxValue;
 
     @SaveField
     @SyncToClient
@@ -108,36 +108,30 @@ public class AdvancedItemDetectorCover extends ItemDetectorCover implements Cove
             return;
 
         ItemFilter filter = filterHandler.getFilter();
-        IItemHandler handler = getItemHandler();
+        ResourceHandler<ItemResource> handler = getItemHandler();
         if (handler == null)
             return;
 
-        int storedItems = 0;
-
-        for (int i = 0; i < handler.getSlots(); i++) {
-            if (filter.test(handler.getStackInSlot(i)))
-                storedItems += handler.getStackInSlot(i).getCount();
+        long storedItems = 0;
+        for (int i = 0; i < handler.size(); i++) {
+            if (handler.getResource(i).test(filter)) {
+                storedItems = LongMath.saturatedAdd(storedItems, handler.getAmountAsLong(i));
+            }
         }
 
-        if (isLatched) {
-            setRedstoneSignalOutput(RedstoneUtils.computeLatchedRedstoneBetweenValues(storedItems, maxValue, minValue,
-                    isInverted(), redstoneSignalOutput));
-        } else {
-            setRedstoneSignalOutput(
-                    RedstoneUtils.computeRedstoneBetweenValues(storedItems, maxValue, minValue, isInverted()));
-        }
+        setRedstoneSignalOutput(signalForAmount(storedItems, minValue, maxValue, isLatched));
     }
 
-    public void setMinValue(int minValue) {
-        int upperBound = Math.max(0, maxValue - 1);
-        int clamped = Mth.clamp(minValue, 0, upperBound);
+    public void setMinValue(long minValue) {
+        long upperBound = Math.max(0, maxValue - 1);
+        long clamped = Math.clamp(minValue, 0, upperBound);
         if (this.minValue != clamped) {
             this.minValue = clamped;
         }
     }
 
-    public void setMaxValue(int maxValue) {
-        int clamped = Math.max(maxValue, 0);
+    public void setMaxValue(long maxValue) {
+        long clamped = Math.max(maxValue, 0);
         if (this.maxValue != clamped) {
             this.maxValue = clamped;
         }
@@ -165,9 +159,9 @@ public class AdvancedItemDetectorCover extends ItemDetectorCover implements Cove
         root.addChild(createLabel(10, 5, 156, 10, "cover.advanced_item_detector.label"));
         root.addChild(createLabel(10, 55, 65, 10, "cover.advanced_item_detector.min"));
         root.addChild(createLabel(10, 80, 65, 10, "cover.advanced_item_detector.max"));
-        root.addChild(new GTIntInputElement(80, 50, 86, 20, this::getMinValue,
+        root.addChild(new GTLongInputElement(80, 50, 86, 20, this::getMinValue,
                 value -> setMinValue(player, holder, value)));
-        root.addChild(new GTIntInputElement(80, 75, 86, 20, this::getMaxValue,
+        root.addChild(new GTLongInputElement(80, 75, 86, 20, this::getMaxValue,
                 value -> setMaxValue(player, holder, value)));
         root.addChild(new GTToggleButtonElement(9, 20, 20, 20, GuiTextures.INVERT_REDSTONE_BUTTON,
                 this::isInverted, inverted -> setInverted(player, holder, inverted))
@@ -194,12 +188,12 @@ public class AdvancedItemDetectorCover extends ItemDetectorCover implements Cove
         return label;
     }
 
-    private void setMinValue(Player player, UICoverHolder holder, int value) {
+    private void setMinValue(Player player, UICoverHolder holder, long value) {
         setMinValue(value);
         sendConfigAction(player, holder);
     }
 
-    private void setMaxValue(Player player, UICoverHolder holder, int value) {
+    private void setMaxValue(Player player, UICoverHolder holder, long value) {
         setMaxValue(value);
         sendConfigAction(player, holder);
     }
@@ -215,7 +209,7 @@ public class AdvancedItemDetectorCover extends ItemDetectorCover implements Cove
     }
 
     @RPCMethod
-    public void configureAdvancedItemDetector(int min, int max, boolean latched, boolean inverted) {
+    public void configureAdvancedItemDetector(long min, long max, boolean latched, boolean inverted) {
         setMinValue(min);
         setMaxValue(max);
         setLatched(latched);

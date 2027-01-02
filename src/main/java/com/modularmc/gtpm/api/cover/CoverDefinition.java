@@ -9,7 +9,7 @@ import com.modularmc.gtpm.client.renderer.cover.ICoverRenderer;
 import com.modularmc.gtpm.client.renderer.cover.SimpleCoverRenderer;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -18,14 +18,14 @@ import java.util.function.Supplier;
 
 public final class CoverDefinition {
 
-    public record Builder(GTRegistrate registrate, ResourceLocation id) {
+    public record Builder(GTRegistrate registrate, Identifier id) {
 
         public RendererBuilder behavior(CoverBehaviourProvider behavior) {
             return new RendererBuilder(registrate, id, behavior);
         }
     }
 
-    public record RendererBuilder(GTRegistrate registrate, ResourceLocation id, CoverBehaviourProvider behavior) {
+    public record RendererBuilder(GTRegistrate registrate, Identifier id, CoverBehaviourProvider behavior) {
 
         public GTRegistryEntryBuilder<CoverDefinition> defaultRenderer() {
             return renderer(() -> () -> new SimpleCoverRenderer(id.withPrefix("block/cover/")));
@@ -47,12 +47,12 @@ public final class CoverDefinition {
         CoverBehavior create(CoverDefinition definition, ICoverable coverable, Direction side, int tier);
     }
 
-    private final ResourceLocation id;
+    private final Identifier id;
     private final CoverBehaviourProvider behaviorCreator;
     @Getter
     private final @Nullable Supplier<ICoverRenderer> coverRenderer;
 
-    public CoverDefinition(ResourceLocation id, CoverBehaviourProvider behaviorCreator,
+    public CoverDefinition(Identifier id, CoverBehaviourProvider behaviorCreator,
                            Supplier<Supplier<ICoverRenderer>> coverRenderer) {
         this.behaviorCreator = behaviorCreator;
         this.id = id;
@@ -68,7 +68,7 @@ public final class CoverDefinition {
      *
      * @return the cover identifier
      */
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return id;
     }
 

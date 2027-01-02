@@ -19,6 +19,8 @@ import com.modularmc.gtpm.api.gui.element.MachineWidgets;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
 import com.modularmc.gtpm.api.gui.factory.UICoverHolder;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
+import com.modularmc.gtpm.api.gui.texture.ColorBorderTexture;
+import com.modularmc.gtpm.api.gui.texture.ColorRectTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.ConditionalSubscriptionHandler;
 import com.modularmc.gtpm.api.machine.MachineCoverContainer;
@@ -50,14 +52,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -592,7 +593,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         }
 
         @Override
-        public boolean acceptsEnderLinkChannelList(BlockPos pos, Direction side, ResourceLocation coverDefinitionId) {
+        public boolean acceptsEnderLinkChannelList(BlockPos pos, Direction side, Identifier coverDefinitionId) {
             return holder.getPos().equals(pos) &&
                     holder.getSide() == side &&
                     holder.getCoverDefinitionId().equals(coverDefinitionId);
@@ -756,6 +757,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private static boolean showAlpha;
 
         private final IntSupplier colorSupplier;
+        private final ColorRectTexture fill = new ColorRectTexture();
+        private final ColorBorderTexture border = new ColorBorderTexture(-1, 0xFF000000);
 
         ColorBlockElement(int x, int y, int width, int height, IntSupplier colorSupplier) {
             this.colorSupplier = colorSupplier;
@@ -767,7 +770,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         }
 
         @Override
-        public void drawBackgroundAdditional(GUIContext guiContext) {
+        public void drawBackgroundAdditional(IGUIContext guiContext) {
             super.drawBackgroundAdditional(guiContext);
             int x = Math.round(getPositionX()) + 1;
             int y = Math.round(getPositionY()) + 1;
@@ -775,14 +778,15 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             int height = Math.round(getSizeHeight()) - 2;
             int color = colorSupplier.getAsInt();
             int displayedColor = showAlpha ? color : color | 0xFF000000;
-            guiContext.graphics.fill(x, y, x + width, y + height, displayedColor);
-            DrawerHelper.drawBorder(guiContext.graphics, x, y, width, height, 0xFF000000, 1);
+            guiContext.drawTexture(fill.setColor(displayedColor), x, y, width, height);
+            guiContext.drawTexture(border, x, y, width, height);
         }
     }
 
     private static final class ChannelElement extends UIElement {
 
         private final BooleanSupplier selectedSupplier;
+        private final ColorBorderTexture border = new ColorBorderTexture(-1, MachineUIStyles.palette().selectionBorder());
         private final Runnable onSelected;
 
         ChannelElement(int x, int y, int width, int height, BooleanSupplier selectedSupplier,
@@ -797,12 +801,11 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         }
 
         @Override
-        public void drawBackgroundAdditional(GUIContext guiContext) {
+        public void drawBackgroundAdditional(IGUIContext guiContext) {
             super.drawBackgroundAdditional(guiContext);
             if (selectedSupplier.getAsBoolean()) {
-                DrawerHelper.drawBorder(guiContext.graphics, Math.round(getPositionX()) - 1,
-                        Math.round(getPositionY()) - 1, Math.round(getSizeWidth()) + 2,
-                        Math.round(getSizeHeight()) + 2, MachineUIStyles.palette().selectionBorder(), 1);
+                guiContext.drawTexture(border, Math.round(getPositionX()) - 1, Math.round(getPositionY()) - 1,
+                        Math.round(getSizeWidth()) + 2, Math.round(getSizeHeight()) + 2);
             }
         }
     }

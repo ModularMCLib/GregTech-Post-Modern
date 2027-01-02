@@ -6,39 +6,36 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
 
+import lombok.Getter;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import org.jspecify.annotations.NullMarked;
 
-import org.jetbrains.annotations.NotNull;
-
+@NullMarked
 public class VirtualTank extends VirtualEntry {
 
     public static final int DEFAULT_CAPACITY = 160_000; // 160B for per second transfer
-    @NotNull
+    @Getter
     @SaveField
     @SyncToClient
     private final CustomFluidTank fluidTank;
     @SaveField
     @SyncToClient
-    private int capacity;
+    private long capacity;
 
-    public VirtualTank(int capacity) {
+    public VirtualTank(long capacity) {
         this.capacity = capacity;
-        fluidTank = new CustomFluidTank(this.capacity);
+        fluidTank = new CustomFluidTank(capacity) {
+
+            @Override
+            protected long getCapacity(int index, FluidResource resource) {
+                return VirtualTank.this.capacity;
+            }
+        };
     }
 
     public VirtualTank() {
         this(DEFAULT_CAPACITY);
-    }
-
-    public FluidTank getFluidTank() {
-        return fluidTank;
-    }
-
-    @Override
-    protected void onStateDecoded() {
-        super.onStateDecoded();
-        fluidTank.setCapacity(capacity);
     }
 
     @Override
@@ -47,7 +44,7 @@ public class VirtualTank extends VirtualEntry {
     }
 
     public void setFluid(FluidStack fluid) {
-        this.fluidTank.setFluid(fluid);
+        fluidTank.set(fluid);
     }
 
     @Override
@@ -61,8 +58,7 @@ public class VirtualTank extends VirtualEntry {
         super.copyFrom(source);
         VirtualTank tank = (VirtualTank) source;
         this.capacity = tank.capacity;
-        this.fluidTank.setCapacity(this.capacity);
-        setFluid(tank.fluidTank.getFluid().copy());
+        fluidTank.set(0, tank.fluidTank.getResource(0), tank.fluidTank.getAmountAsLong(0));
     }
 
     @Override

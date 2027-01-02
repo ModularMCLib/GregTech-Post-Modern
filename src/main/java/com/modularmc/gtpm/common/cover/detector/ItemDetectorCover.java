@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.cover.detector;
 
+import com.google.common.math.LongMath;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
 import com.modularmc.gtpm.data.recipe.CustomTags;
@@ -11,7 +12,8 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -36,26 +38,26 @@ public class ItemDetectorCover extends DetectorCover {
         if (this.coverHolder.getOffsetTimer() % 20 != 0)
             return;
 
-        IItemHandler handler = getItemHandler();
+        ResourceHandler<ItemResource> handler = getItemHandler();
         if (handler == null)
             return;
 
-        int storedItems = 0;
-        int itemCapacity = handler.getSlots() * handler.getSlotLimit(0);
-
-        if (itemCapacity == 0)
-            return;
-
-        for (int i = 0; i < handler.getSlots(); i++) {
-            if (handler.getStackInSlot(i).is(CustomTags.SKIP_ITEM_DETECTOR)) continue;
-            storedItems += handler.getStackInSlot(i).getCount();
+        long storedItems = 0;
+        long itemCapacity = 0;
+        for (int i = 0; i < handler.size(); i++) {
+            var resource = handler.getResource(i);
+            itemCapacity = LongMath.saturatedAdd(itemCapacity, handler.getCapacityAsLong(i, resource));
+            if (!resource.is(CustomTags.SKIP_ITEM_DETECTOR)) {
+                storedItems = LongMath.saturatedAdd(storedItems, handler.getAmountAsLong(i));
+            }
         }
+        if (itemCapacity == 0) return;
 
         setRedstoneSignalOutput(RedstoneUtils.computeRedstoneValue(storedItems, itemCapacity, isInverted()));
     }
 
     @Nullable
-    protected IItemHandler getItemHandler() {
+    protected ResourceHandler<ItemResource> getItemHandler() {
         return GTTransferUtils.getItemHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide)
                 .orElse(null);
     }

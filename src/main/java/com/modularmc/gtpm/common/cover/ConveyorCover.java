@@ -25,7 +25,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.api.transfer.item.ItemHandlerDelegate;
+import com.modularmc.gtpm.api.transfer.SidedResourceHandler;
 import com.modularmc.gtpm.common.blockentity.ItemPipeBlockEntity;
 import com.modularmc.gtpm.common.cover.data.DistributionMode;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
@@ -45,7 +45,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -53,10 +52,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraft.world.level.redstone.Orientation;
+import net.neoforged.neoforge.transfer.RangedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
+import com.google.common.math.LongMath;
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -158,11 +162,11 @@ public class ConveyorCover extends CoverBehavior
         return isWorkingEnabled() && getAdjacentItemHandler() != null;
     }
 
-    protected @Nullable IItemHandlerModifiable getOwnItemHandler() {
+    protected @Nullable ResourceHandler<ItemResource> getOwnItemHandler() {
         return coverHolder.getItemHandlerCap(attachedSide, false);
     }
 
-    protected @Nullable IItemHandler getAdjacentItemHandler() {
+    protected @Nullable ResourceHandler<ItemResource> getAdjacentItemHandler() {
         return GTTransferUtils.getAdjacentItemHandler(coverHolder.getLevel(), coverHolder.getBlockPos(), attachedSide)
                 .orElse(null);
     }
@@ -234,7 +238,7 @@ public class ConveyorCover extends CoverBehavior
     //////////////////////////////////////
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
         subscriptionHandler.updateSubscription();
     }
 
@@ -273,156 +277,66 @@ public class ConveyorCover extends CoverBehavior
         }
     }
 
-    protected int doTransferItems(IItemHandler sourceInventory, IItemHandler targetInventory, int maxTransferAmount) {
+    protected int doTransferItems(ResourceHandler<ItemResource> sourceInventory, ResourceHandler<ItemResource> targetInventory, int maxTransferAmount) {
         return moveInventoryItems(sourceInventory, targetInventory, maxTransferAmount);
     }
 
-    protected int moveInventoryItems(IItemHandler sourceInventory, IItemHandler targetInventory,
+    protected int moveInventoryItems(ResourceHandler<ItemResource> sourceInventory, ResourceHandler<ItemResource> targetInventory,
                                      int maxTransferAmount) {
-        ItemFilter filter = filterHandler.getFilter();
-        int itemsLeftToTransfer = maxTransferAmount;
-
-        for (int srcIndex = 0; srcIndex < sourceInventory.getSlots(); srcIndex++) {
-            ItemStack sourceStack = sourceInventory.extractItem(srcIndex, itemsLeftToTransfer, true);
-            if (sourceStack.isEmpty()) {
-                continue;
-            }
-
-            if (!filter.test(sourceStack)) {
-                continue;
-            }
-
-            ItemStack remainder = ItemHandlerHelper.insertItem(targetInventory, sourceStack, true);
-            int amountToInsert = sourceStack.getCount() - remainder.getCount();
-
-            if (amountToInsert > 0) {
-                sourceStack = sourceInventory.extractItem(srcIndex, amountToInsert, false);
-                if (!sourceStack.isEmpty()) {
-                    ItemHandlerHelper.insertItem(targetInventory, sourceStack, false);
-                    itemsLeftToTransfer -= sourceStack.getCount();
-
-                    if (itemsLeftToTransfer == 0) {
-                        break;
-                    }
-                }
-            }
-        }
-        return maxTransferAmount - itemsLeftToTransfer;
+        var filter = filterHandler.getFilter();
+        return ResourceHandlerUtil.move(sourceInventory, targetInventory, resource -> resource.test(filter),
+                maxTransferAmount, null);
     }
 
-    protected static boolean moveInventoryItemsExact(IItemHandler sourceInventory, IItemHandler targetInventory,
-                                                     TypeItemInfo itemInfo) {
-        // first, compute how much can we extract in reality from the machine,
-        // because totalCount is based on what getStackInSlot returns, which may differ from what
-        // extractItem() will return
-        ItemStack resultStack = itemInfo.itemStack.copy();
-        int totalExtractedCount = 0;
-        int itemsLeftToExtract = itemInfo.totalCount;
-
-        for (int i = 0; i < itemInfo.slots.size(); i++) {
-            int slotIndex = itemInfo.slots.getInt(i);
-            ItemStack extractedStack = sourceInventory.extractItem(slotIndex, itemsLeftToExtract, true);
-            if (!extractedStack.isEmpty() &&
-                    ItemStack.isSameItemSameComponents(resultStack, extractedStack)) {
-                totalExtractedCount += extractedStack.getCount();
-                itemsLeftToExtract -= extractedStack.getCount();
+    protected static boolean moveInventoryItemsExact(ResourceHandler<ItemResource> sourceInventory,
+                                                      ResourceHandler<ItemResource> targetInventory, TypeItemInfo itemInfo, int amount) {
+        var item = ItemResource.of(itemInfo.itemStack);
+        try (var transaction = Transaction.openRoot()) {
+            int remaining = amount;
+            for (int slot : itemInfo.slots) {
+                remaining -= sourceInventory.extract(slot, item, remaining, transaction);
+                if (remaining == 0) break;
             }
-            if (itemsLeftToExtract == 0) {
-                break;
+            if (remaining > 0 || targetInventory.insert(item, amount, transaction) != amount) {
+                return false;
             }
+            transaction.commit();
+            return true;
         }
-        // if amount of items extracted is not equal to the amount of items we
-        // wanted to extract, abort item extraction
-        if (totalExtractedCount != itemInfo.totalCount) {
-            return false;
-        }
-        // adjust size of the result stack accordingly
-        resultStack.setCount(totalExtractedCount);
-
-        // now, see how much we can insert into destination inventory
-        // if we can't insert as much as itemInfo requires, and remainder is empty, abort, abort
-        ItemStack remainder = ItemHandlerHelper.insertItem(targetInventory, resultStack, true);
-        if (!remainder.isEmpty()) {
-            return false;
-        }
-
-        // otherwise, perform real insertion and then remove items from the source inventory
-        ItemHandlerHelper.insertItem(targetInventory, resultStack, false);
-
-        // perform real extraction of the items from the source inventory now
-        itemsLeftToExtract = itemInfo.totalCount;
-        for (int i = 0; i < itemInfo.slots.size(); i++) {
-            int slotIndex = itemInfo.slots.getInt(i);
-            ItemStack extractedStack = sourceInventory.extractItem(slotIndex, itemsLeftToExtract, false);
-            if (!extractedStack.isEmpty() &&
-                    ItemStack.isSameItemSameComponents(resultStack, extractedStack)) {
-                itemsLeftToExtract -= extractedStack.getCount();
-            }
-            if (itemsLeftToExtract == 0) {
-                break;
-            }
-        }
-        return true;
     }
 
-    protected int moveInventoryItems(IItemHandler sourceInventory, IItemHandler targetInventory,
+    protected int moveInventoryItems(ResourceHandler<ItemResource> sourceInventory, ResourceHandler<ItemResource> targetInventory,
                                      Map<ItemStack, GroupItemInfo> itemInfos, int maxTransferAmount) {
-        ItemFilter filter = filterHandler.getFilter();
-        int itemsLeftToTransfer = maxTransferAmount;
-
-        for (int i = 0; i < sourceInventory.getSlots(); i++) {
-            ItemStack itemStack = sourceInventory.getStackInSlot(i);
-            if (itemStack.isEmpty() || !filter.test(itemStack) || !itemInfos.containsKey(itemStack)) {
-                continue;
-            }
-
-            GroupItemInfo itemInfo = itemInfos.get(itemStack);
-
-            ItemStack extractedStack = sourceInventory.extractItem(i,
-                    Math.min(itemInfo.totalCount, itemsLeftToTransfer), true);
-
-            ItemStack remainderStack = ItemHandlerHelper.insertItemStacked(targetInventory, extractedStack, true);
-            int amountToInsert = extractedStack.getCount() - remainderStack.getCount();
-
-            if (amountToInsert > 0) {
-                extractedStack = sourceInventory.extractItem(i, amountToInsert, false);
-
-                if (!extractedStack.isEmpty()) {
-
-                    ItemHandlerHelper.insertItemStacked(targetInventory, extractedStack, false);
-                    itemsLeftToTransfer -= extractedStack.getCount();
-                    itemInfo.totalCount -= extractedStack.getCount();
-
-                    if (itemInfo.totalCount == 0) {
-                        itemInfos.remove(itemStack);
-                        if (itemInfos.isEmpty()) {
-                            break;
-                        }
-                    }
-                    if (itemsLeftToTransfer == 0) {
-                        break;
-                    }
-                }
-            }
+        int remaining = maxTransferAmount;
+        for (int i = 0; i < sourceInventory.size() && remaining > 0; i++) {
+            var item = sourceInventory.getResource(i);
+            if (item.isEmpty()) continue;
+            var info = itemInfos.get(item.toStack());
+            if (info == null || info.totalCount <= 0) continue;
+            var slot = RangedResourceHandler.ofSingleIndex(sourceInventory, i);
+            int moved = ResourceHandlerUtil.moveStacking(slot, targetInventory, item::equals,
+                    (int) Math.min(info.totalCount, remaining), null);
+            info.totalCount -= moved;
+            remaining -= moved;
         }
-        return maxTransferAmount - itemsLeftToTransfer;
+        return maxTransferAmount - remaining;
     }
 
     @NotNull
-    protected Map<ItemStack, TypeItemInfo> countInventoryItemsByType(@NotNull IItemHandler inventory) {
+    protected Map<ItemStack, TypeItemInfo> countInventoryItemsByType(@NotNull ResourceHandler<ItemResource> inventory) {
         ItemFilter filter = filterHandler.getFilter();
         Map<ItemStack, TypeItemInfo> result = new Object2ObjectOpenCustomHashMap<>(
                 ItemStackStrategy.comparingAllButCount());
 
-        for (int srcIndex = 0; srcIndex < inventory.getSlots(); srcIndex++) {
-            ItemStack itemStack = inventory.getStackInSlot(srcIndex);
+        for (int srcIndex = 0; srcIndex < inventory.size(); srcIndex++) {
+            ItemStack itemStack = ItemUtil.getStack(inventory, srcIndex);
             if (itemStack.isEmpty() || !filter.test(itemStack)) {
                 continue;
             }
 
             var itemInfo = result.computeIfAbsent(itemStack, s -> new TypeItemInfo(s, new IntArrayList(), 0));
 
-            itemInfo.totalCount += itemStack.getCount();
+            itemInfo.totalCount = LongMath.saturatedAdd(itemInfo.totalCount, inventory.getAmountAsLong(srcIndex));
             itemInfo.slots.add(srcIndex);
         }
 
@@ -430,20 +344,20 @@ public class ConveyorCover extends CoverBehavior
     }
 
     @NotNull
-    protected Map<ItemStack, GroupItemInfo> countInventoryItemsByMatchSlot(@NotNull IItemHandler inventory) {
+    protected Map<ItemStack, GroupItemInfo> countInventoryItemsByMatchSlot(@NotNull ResourceHandler<ItemResource> inventory) {
         ItemFilter filter = filterHandler.getFilter();
         Map<ItemStack, GroupItemInfo> result = new Object2ObjectOpenCustomHashMap<>(
                 ItemStackStrategy.comparingAllButCount());
 
-        for (int srcIndex = 0; srcIndex < inventory.getSlots(); srcIndex++) {
-            ItemStack itemStack = inventory.getStackInSlot(srcIndex);
+        for (int srcIndex = 0; srcIndex < inventory.size(); srcIndex++) {
+            ItemStack itemStack = ItemUtil.getStack(inventory, srcIndex);
             if (itemStack.isEmpty() || !filter.test(itemStack)) {
                 continue;
             }
 
             var itemInfo = result.computeIfAbsent(itemStack, s -> new GroupItemInfo(s, 0));
 
-            itemInfo.totalCount += itemStack.getCount();
+            itemInfo.totalCount = LongMath.saturatedAdd(itemInfo.totalCount, inventory.getAmountAsLong(srcIndex));
         }
         return result;
     }
@@ -453,14 +367,14 @@ public class ConveyorCover extends CoverBehavior
 
         public final ItemStack itemStack;
         public final IntList slots;
-        public int totalCount;
+        public long totalCount;
     }
 
     @AllArgsConstructor
     protected static class GroupItemInfo {
 
         public final ItemStack itemStack;
-        public int totalCount;
+        public long totalCount;
     }
 
     public boolean shouldRespectDistributionMode() {
@@ -578,60 +492,26 @@ public class ConveyorCover extends CoverBehavior
     // *** CAPABILITY OVERRIDE ***//
     /////////////////////////////////////
 
-    private CoverableItemHandlerWrapper itemHandlerWrapper;
+    private SidedResourceHandler<ItemResource> itemHandlerWrapper;
 
     @Nullable
     @Override
-    public IItemHandlerModifiable getItemHandlerCap(@Nullable IItemHandlerModifiable defaultValue) {
+    public ResourceHandler<ItemResource> getItemHandlerCap(@Nullable ResourceHandler<ItemResource> defaultValue) {
         if (defaultValue == null) {
             return null;
         }
-        if (itemHandlerWrapper == null || itemHandlerWrapper.delegate != defaultValue) {
-            this.itemHandlerWrapper = new CoverableItemHandlerWrapper(defaultValue);
+        if (itemHandlerWrapper == null || itemHandlerWrapper.getDelegate() != defaultValue) {
+            itemHandlerWrapper = new SidedResourceHandler<>(defaultValue, IO.BOTH,
+                    resource -> allows(IO.IN, resource), resource -> allows(IO.OUT, resource));
         }
         return itemHandlerWrapper;
     }
 
-    private class CoverableItemHandlerWrapper extends ItemHandlerDelegate {
-
-        public CoverableItemHandlerWrapper(IItemHandlerModifiable delegate) {
-            super(delegate);
+    private boolean allows(IO direction, ItemResource resource) {
+        if (!io.support(direction) && manualIOMode != ManualIOMode.FILTERED) {
+            return manualIOMode == ManualIOMode.UNFILTERED;
         }
-
-        @NotNull
-        @Override
-        public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            if (io == IO.OUT) {
-                if (manualIOMode == ManualIOMode.DISABLED) {
-                    return stack;
-                }
-                if (manualIOMode == ManualIOMode.UNFILTERED) {
-                    return super.insertItem(slot, stack, simulate);
-                }
-            }
-            if (!filterHandler.test(stack)) {
-                return stack;
-            }
-            return super.insertItem(slot, stack, simulate);
-        }
-
-        @NotNull
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (io == IO.IN) {
-                if (manualIOMode == ManualIOMode.DISABLED) {
-                    return ItemStack.EMPTY;
-                }
-                if (manualIOMode == ManualIOMode.UNFILTERED) {
-                    return super.extractItem(slot, amount, simulate);
-                }
-            }
-            ItemStack result = super.extractItem(slot, amount, true);
-            if (result.isEmpty() || !filterHandler.test(result)) {
-                return ItemStack.EMPTY;
-            }
-            return simulate ? result : super.extractItem(slot, amount, false);
-        }
+        return resource.test(filterHandler::test);
     }
 
     @Override

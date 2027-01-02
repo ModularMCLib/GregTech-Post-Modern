@@ -13,6 +13,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,14 +46,14 @@ public record FluidFilterBehaviour(Function<ItemStack, FluidFilter> filterCreato
         UIElement root = new UIElement();
         setBounds(root, 0, 0, 176, 157);
         root.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND));
-        root.addChild(createLabel(held.getDescriptionId()));
+        root.addChild(createLabel(held.getItemName()));
         root.addChild(FilterHandler.openHeldConfigurator(holder, filterCreator, (176 - 80) / 2, (60 - 55) / 2 + 15));
         root.addChild(UITemplate.bindPlayerInventory(entityPlayer.getInventory(), GuiTextures.SLOT, 7, 75, true));
         return UI.of(root);
     }
 
-    private static GTLabelElement createLabel(String descriptionId) {
-        GTLabelElement label = new GTLabelElement(5, 5, 166, 10, descriptionId, true);
+    private static GTLabelElement createLabel(Component name) {
+        GTLabelElement label = new GTLabelElement(5, 5, 166, 10, name);
         label.textStyle(style -> style
                 .textColor(0x404040)
                 .textShadow(false)
