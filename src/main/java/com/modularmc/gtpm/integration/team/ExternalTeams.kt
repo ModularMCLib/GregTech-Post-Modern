@@ -7,15 +7,16 @@ import com.modularmc.gtpm.api.team.ExternalRoster
 import com.modularmc.gtpm.api.team.TeamProvider
 import com.modularmc.gtpm.api.team.TeamProviderRegistry
 
-import net.minecraft.Util
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.util.Util
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
+import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.common.util.FakePlayer
 
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI
 import dev.ftb.mods.ftbteams.api.Team
 import dev.ftb.mods.ftbteams.api.TeamRank
-import dev.ftb.mods.ftbteams.api.event.TeamEvent
+import dev.ftb.mods.ftbteams.api.neoforge.FTBTeamsEvent
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 
 import java.util.Locale
@@ -23,7 +24,7 @@ import java.util.Optional
 import java.util.UUID
 
 object ExternalTeams {
-	private lateinit var notifyChange: (ResourceLocation, String) -> Unit
+	private lateinit var notifyChange: (Identifier, String) -> Unit
 
 	/**
 	 * Call during setup, before starting a server. FTB listeners outlive individual worlds.
@@ -31,7 +32,7 @@ object ExternalTeams {
 	 * The callback must enqueue the IDs for later reconciliation and must not retain a world.
 	 */
 	@JvmStatic
-	fun register(onChange: (ResourceLocation, String) -> Unit) {
+	fun register(onChange: (Identifier, String) -> Unit) {
 		val registered = ::notifyChange.isInitialized
 		notifyChange = onChange
 		if (registered) return
@@ -39,19 +40,20 @@ object ExternalTeams {
 	}
 
 	private object FtbParties : TeamProvider {
-		override val id: ResourceLocation = GTPM.id(GTValues.MODID_FTB_TEAMS)
+		override val id: Identifier = GTPM.id(GTValues.MODID_FTB_TEAMS)
 
 		fun register() {
 			TeamProviderRegistry.register(this)
 			// FTB fires PLAYER_CHANGED before its join/leave events, including for offline removals.
-			TeamEvent.CREATED.register { changed(it.team) }
-			TeamEvent.PLAYER_CHANGED.register {
-				it.previousTeam.ifPresent(::changed)
-				changed(it.team)
+			val bus = NeoForge.EVENT_BUS
+			bus.addListener { event: FTBTeamsEvent.TeamCreated -> changed(event.eventData.team()) }
+			bus.addListener { event: FTBTeamsEvent.PlayerChangedTeam ->
+				event.eventData.previousTeam()?.let(::changed)
+				changed(event.eventData.team())
 			}
-			TeamEvent.OWNERSHIP_TRANSFERRED.register { changed(it.team) }
-			TeamEvent.PROPERTIES_CHANGED.register { changed(it.team) }
-			TeamEvent.DELETED.register { changed(it.team) }
+			bus.addListener { event: FTBTeamsEvent.PlayerTransferredOwnership -> changed(event.eventData.team()) }
+			bus.addListener { event: FTBTeamsEvent.TeamPropertiesChanged -> changed(event.eventData.team()) }
+			bus.addListener { event: FTBTeamsEvent.TeamDeleted -> changed(event.eventData.team()) }
 		}
 
 		private fun changed(team: Team) {

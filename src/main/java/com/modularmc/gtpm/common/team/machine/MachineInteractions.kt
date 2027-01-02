@@ -33,20 +33,19 @@ import com.modularmc.gtpm.common.machine.storage.CreativeTankMachine
 import com.modularmc.gtpm.common.machine.storage.QuantumChestMachine
 import com.modularmc.gtpm.common.team.MachineAssets
 import com.modularmc.gtpm.common.team.TeamDirectory
-import com.modularmc.gtpm.config.GTPMConfigHolder
 import com.modularmc.gtpm.utils.ExtendedUseOnContext
 
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
-import net.minecraft.world.inventory.ClickType
+import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
-import net.neoforged.neoforge.fluids.capability.IFluidHandler
-import net.neoforged.neoforge.items.IItemHandler
+import net.neoforged.neoforge.transfer.ResourceHandler
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 
@@ -54,7 +53,7 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 fun allowed(player: Player, machine: MetaMachine, action: MachineAction): Boolean {
 	if (player.level().isClientSide) return true
 	if (player.isSpectator || machine.isRemoved) return false
-	if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true
+	if (MachineOwner.canBypassOwnership(player)) return true
 	return machine.ownerRef != null && MachineOwner.canPerform(player, machine, action)
 }
 
@@ -72,7 +71,7 @@ fun canUseItem(context: UseOnContext, action: MachineAction): Boolean {
 /** Private channels span the whole owner partition. One device grant cannot authorize that partition. */
 private fun canUsePartition(player: ServerPlayer, machine: MetaMachine, action: MachineAction): Boolean {
 	val owner = machine.ownerRef ?: return false
-	return MachineAssets.canStart(machine, privateChannel = true) && TeamDirectory.get(player.server).canPerformMachineAction(player.uuid, owner, action)
+	return MachineAssets.canStart(machine, privateChannel = true) && TeamDirectory.get(player.level().server).canPerformMachineAction(player.uuid, owner, action)
 }
 
 @JvmOverloads
@@ -135,10 +134,7 @@ fun canClear(player: Player, level: Level, pos: BlockPos): Boolean {
 fun canBreak(player: Player, machine: MetaMachine): Boolean {
 	if (!allowed(player, machine, MachineAction.BREAK)) return false
 	if (allowed(player, machine, MachineAction.EXTRACT)) return true
-	return machine.allTraits.none { trait ->
-		(trait is IItemHandler && (0 until trait.slots).any { !trait.getStackInSlot(it).isEmpty }) ||
-			(trait is IFluidHandler && (0 until trait.tanks).any { !trait.getFluidInTank(it).isEmpty })
-	}
+	return machine.allTraits.none { it is ResourceHandler<*> && !ResourceHandlerUtil.isEmpty(it) }
 }
 
 /** Resolve the opening from the server menu. The client cannot choose the interaction anchor. */
@@ -194,13 +190,13 @@ fun canQuickMoveSlot(player: Player, menu: AbstractContainerMenu, slotId: Int): 
 	return canUseSlot(player, menu, slot, MachineAction.EXTRACT)
 }
 
-fun canClickSlot(player: Player, menu: AbstractContainerMenu, slotId: Int, button: Int, clickType: ClickType): Boolean {
+fun canClickSlot(player: Player, menu: AbstractContainerMenu, slotId: Int, button: Int, clickType: ContainerInput): Boolean {
 	if (player !is ServerPlayer) return true
 	if (!canUseMenu(player, MachineAction.VIEW)) return false
 	if (slotId < 0) return true
 	val slot = menu.slots.getOrNull(slotId) ?: return false
-	if (clickType == ClickType.QUICK_MOVE) return canQuickMoveSlot(player, menu, slotId)
-	if (clickType == ClickType.PICKUP_ALL) {
+	if (clickType == ContainerInput.QUICK_MOVE) return canQuickMoveSlot(player, menu, slotId)
+	if (clickType == ContainerInput.PICKUP_ALL) {
 		if (!canUseMenu(player, MachineAction.EXTRACT)) return false
 		val cover = (menu as? GTMachineUIContainerMenu)?.directionalCover
 		if (cover != null && menu.slots.any { it is DirectionalCoverSlot && it.isActive }) {
@@ -211,7 +207,7 @@ fun canClickSlot(player: Player, menu: AbstractContainerMenu, slotId: Int, butto
 	if (slot.container === player.inventory) return true
 	val carried = menu.carried
 	return when (clickType) {
-		ClickType.PICKUP -> when {
+		ContainerInput.PICKUP -> when {
 			carried.isEmpty && !slot.hasItem() -> true
 
 			!carried.isEmpty && !slot.hasItem() -> canUseSlot(player, menu, slot, MachineAction.INSERT)
@@ -230,11 +226,11 @@ fun canClickSlot(player: Player, menu: AbstractContainerMenu, slotId: Int, butto
 			}
 		}
 
-		ClickType.THROW -> !slot.hasItem() || canUseSlot(player, menu, slot, MachineAction.EXTRACT)
+		ContainerInput.THROW -> !slot.hasItem() || canUseSlot(player, menu, slot, MachineAction.EXTRACT)
 
-		ClickType.CLONE -> true
+		ContainerInput.CLONE -> true
 
-		ClickType.SWAP -> {
+		ContainerInput.SWAP -> {
 			val hotbar = if (button == 40) {
 				player.offhandItem
 			} else if (button in 0 until 9) {
@@ -248,13 +244,13 @@ fun canClickSlot(player: Player, menu: AbstractContainerMenu, slotId: Int, butto
 				(!needExtract || canUseSlot(player, menu, slot, MachineAction.EXTRACT))
 		}
 
-		ClickType.QUICK_CRAFT -> canUseSlot(player, menu, slot, MachineAction.INSERT)
+		ContainerInput.QUICK_CRAFT -> canUseSlot(player, menu, slot, MachineAction.INSERT)
 
-		ClickType.QUICK_MOVE, ClickType.PICKUP_ALL -> false
+		ContainerInput.QUICK_MOVE, ContainerInput.PICKUP_ALL -> false
 	}
 }
 
-private fun inReach(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.level().isLoaded(pos) && player.canInteractWithBlock(pos, 0.0)
+private fun inReach(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.level().isLoaded(pos) && player.isWithinBlockInteractionRange(pos, 0.0)
 
 private fun canUseCover(player: ServerPlayer, holder: CoverUIHolder, action: MachineAction): Boolean {
 	if (!inReach(player, holder.interactionAnchor) || !holder.isStillValid(player) ||
@@ -360,8 +356,8 @@ private fun canViewTarget(player: Player, monitor: CentralMonitorMachine, pos: B
 	if (!allowedAt(player, level, pos, MachineAction.VIEW)) return false
 	val component = GTCapabilityHelper.getMonitorComponent(level, pos, null) ?: return false
 	val items = component.dataItems ?: return slot == 0
-	if (slot !in 0 until items.slots) return false
-	val link = items.getStackInSlot(slot).get(GTDataComponents.MONITOR_TARGET) ?: return true
+	if (slot !in 0 until items.size()) return false
+	val link = items.getResource(slot).get(GTDataComponents.MONITOR_TARGET) ?: return true
 	val remote = level.server?.getLevel(link.dimension()) ?: return false
 	return allowedAt(player, remote, link.pos(), MachineAction.VIEW) && !remote.isEmptyBlock(link.pos())
 }
@@ -376,12 +372,10 @@ fun canEditGroup(sender: RPCSender, monitor: CentralMonitorMachine, positions: L
 	val level = monitor.level ?: return false
 	if (positions.isEmpty() || positions.size > monitor.centralMonitorMembershipCapacity) return false
 	if (removing != null && positions.containsAll(removing.monitorPositions) &&
-		(!removing.itemStackHandler.getStackInSlot(0).isEmpty || removing.placeholderSlotsHandler.hasContents()) &&
+		(!removing.itemStackHandler.isEmpty || !removing.placeholderSlotsHandler.isEmpty) &&
 		!allowed(player, monitor, MachineAction.EXTRACT)
 	) {
 		return false
 	}
 	return positions.all { allowedAt(player, level, it, MachineAction.CONFIGURE) }
 }
-
-private fun IItemHandler.hasContents() = (0 until slots).any { !getStackInSlot(it).isEmpty }

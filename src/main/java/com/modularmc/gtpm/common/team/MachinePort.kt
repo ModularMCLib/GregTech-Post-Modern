@@ -6,16 +6,18 @@ import com.modularmc.gtpm.api.capability.ILaserContainer
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
+import com.modularmc.gtpm.api.transfer.BulkResourceHandler
 import com.modularmc.gtpm.config.GTPMConfigHolder
+import com.modularmc.gtpm.utils.GTTransferUtils
 
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.energy.IEnergyStorage
-import net.neoforged.neoforge.fluids.FluidStack
-import net.neoforged.neoforge.fluids.capability.IFluidHandler
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction
-import net.neoforged.neoforge.items.IItemHandler
+import net.neoforged.neoforge.transfer.ResourceHandler
+import net.neoforged.neoforge.transfer.energy.EnergyHandler
+import net.neoforged.neoforge.transfer.fluid.FluidResource
+import net.neoforged.neoforge.transfer.item.ItemResource
+import net.neoforged.neoforge.transfer.resource.Resource
+import net.neoforged.neoforge.transfer.transaction.TransactionContext
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 
@@ -81,28 +83,29 @@ class MachinePort(private val machine: MetaMachine, side: Direction?, medium: St
 		fun permits(machine: MetaMachine, side: Direction?, medium: String, insert: Boolean): Boolean = MachinePort(machine, side, medium).permits(insert)
 	}
 
-	fun items(source: IItemHandler?): IItemHandler? = source?.let { handler ->
-		object : IItemHandler by handler {
-			override fun insertItem(slot: Int, stack: ItemStack, simulate: Boolean) = if (permits(true)) handler.insertItem(slot, stack, simulate) else stack
-			override fun extractItem(slot: Int, amount: Int, simulate: Boolean) = if (permits(false)) handler.extractItem(slot, amount, simulate) else ItemStack.EMPTY
-			override fun getStackInSlot(slot: Int): ItemStack = if (permits(false) || permits(true)) handler.getStackInSlot(slot).copy() else ItemStack.EMPTY
-		}
+	fun items(source: ResourceHandler<ItemResource>?) = source?.let { restrict(it, ItemResource.EMPTY) }
+
+	fun fluids(source: ResourceHandler<FluidResource>?) = source?.let { restrict(it, FluidResource.EMPTY) }
+
+	private fun <T : Resource> restrict(source: ResourceHandler<T>, empty: T): ResourceHandler<T> = object : BulkResourceHandler<T> {
+		override fun size() = source.size()
+		override fun getResource(index: Int) = if (permits(false) || permits(true)) source.getResource(index) else empty
+		override fun getAmountAsLong(index: Int) = if (permits(false) || permits(true)) source.getAmountAsLong(index) else 0L
+		override fun getCapacityAsLong(index: Int, resource: T) = source.getCapacityAsLong(index, resource)
+		override fun isValid(index: Int, resource: T) = permits(true) && source.isValid(index, resource)
+		override fun insert(index: Int, resource: T, amount: Long, transaction: TransactionContext) =
+			if (permits(true)) GTTransferUtils.insert(source, index, resource, amount, transaction) else 0L
+		override fun insert(resource: T, amount: Long, transaction: TransactionContext) =
+			if (permits(true)) GTTransferUtils.insert(source, resource, amount, transaction) else 0L
+		override fun extract(index: Int, resource: T, amount: Long, transaction: TransactionContext) =
+			if (permits(false)) GTTransferUtils.extract(source, index, resource, amount, transaction) else 0L
+		override fun extract(resource: T, amount: Int, transaction: TransactionContext) =
+			if (permits(false)) source.extract(resource, amount, transaction) else 0
 	}
 
-	fun fluids(source: IFluidHandler?): IFluidHandler? = source?.let { handler ->
-		object : IFluidHandler by handler {
-			override fun fill(resource: FluidStack, action: FluidAction) = if (permits(true)) handler.fill(resource, action) else 0
-			override fun drain(resource: FluidStack, action: FluidAction): FluidStack = if (permits(false)) handler.drain(resource, action) else FluidStack.EMPTY
-			override fun drain(maxDrain: Int, action: FluidAction): FluidStack = if (permits(false)) handler.drain(maxDrain, action) else FluidStack.EMPTY
-			override fun getFluidInTank(tank: Int): FluidStack = if (permits(false) || permits(true)) handler.getFluidInTank(tank).copy() else FluidStack.EMPTY
-		}
-	}
-
-	fun forge(source: IEnergyStorage) = object : IEnergyStorage by source {
-		override fun canReceive() = permits(true) && source.canReceive()
-		override fun canExtract() = permits(false) && source.canExtract()
-		override fun receiveEnergy(maxReceive: Int, simulate: Boolean) = if (permits(true)) source.receiveEnergy(maxReceive, simulate) else 0
-		override fun extractEnergy(maxExtract: Int, simulate: Boolean) = if (permits(false)) source.extractEnergy(maxExtract, simulate) else 0
+	fun forge(source: EnergyHandler) = object : EnergyHandler by source {
+		override fun insert(amount: Int, transaction: TransactionContext) = if (permits(true)) source.insert(amount, transaction) else 0
+		override fun extract(amount: Int, transaction: TransactionContext) = if (permits(false)) source.extract(amount, transaction) else 0
 	}
 
 	fun energy(source: IEnergyContainer): IEnergyContainer = object : IEnergyContainer by source {

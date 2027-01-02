@@ -10,7 +10,7 @@ import com.modularmc.registrate.localization.annotation.EnumZhCN
 import com.modularmc.registrate.localization.annotation.TransPrefix
 
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 
@@ -59,41 +59,41 @@ enum class ArchivePolicy {
 enum class DataScope { TEAM, PLAYER, MEMBER, RELATION }
 
 /** Typed fields belong to the registering mod. The factory must create a fresh, independent sync root. */
-data class TeamDataKey<T : ISyncManaged>(val id: ResourceLocation, val scope: DataScope, val read: ResourceLocation, val write: ResourceLocation, val factory: () -> T)
+data class TeamDataKey<T : ISyncManaged>(val id: Identifier, val scope: DataScope, val read: Identifier, val write: Identifier, val factory: () -> T)
 
 data class TeamSubject(val team: TeamId, val player: UUID? = null, val relation: UUID? = null)
-data class TeamPage(val permission: ResourceLocation, val rows: (TeamId, UUID) -> List<Component>)
+data class TeamPage(val permission: Identifier, val rows: (TeamId, UUID) -> List<Component>)
 data class BusinessRequest(val id: UUID, val team: TeamId, val actor: UUID, val revision: Long, val payload: String)
-data class TeamOperation(val permission: ResourceLocation, val execute: (BusinessRequest) -> TeamResult<String>)
+data class TeamOperation(val permission: Identifier, val execute: (BusinessRequest) -> TeamResult<String>)
 data class ArchiveConsumer(val policy: ArchivePolicy, val apply: (TeamId, UUID, ArchivePolicy) -> TeamResult<String>)
-data class AssetProvider(val permission: ResourceLocation, val list: (TeamId, UUID) -> List<AssetSummary>)
+data class AssetProvider(val permission: Identifier, val list: (TeamId, UUID) -> List<AssetSummary>)
 
 /** Register during common setup. Callbacks run on the server thread and must deduplicate writes by request ID. */
 object TeamExtensions {
 	internal val questContribution = GTPM.id("quest/contribute")
-	internal val permissions: MutableMap<ResourceLocation, Component> = ConcurrentHashMap()
-	internal val fields: MutableMap<ResourceLocation, TeamDataKey<*>> = ConcurrentHashMap()
-	internal val pages: MutableMap<ResourceLocation, TeamPage> = ConcurrentHashMap()
-	internal val operations: MutableMap<ResourceLocation, TeamOperation> = ConcurrentHashMap()
-	internal val consumers: MutableMap<ResourceLocation, ArchiveConsumer> = ConcurrentHashMap()
-	internal val assets: MutableMap<ResourceLocation, AssetProvider> = ConcurrentHashMap()
-	internal val listeners: MutableMap<ResourceLocation, (AuditRecord) -> Unit> = ConcurrentHashMap()
+	internal val permissions: MutableMap<Identifier, Component> = ConcurrentHashMap()
+	internal val fields: MutableMap<Identifier, TeamDataKey<*>> = ConcurrentHashMap()
+	internal val pages: MutableMap<Identifier, TeamPage> = ConcurrentHashMap()
+	internal val operations: MutableMap<Identifier, TeamOperation> = ConcurrentHashMap()
+	internal val consumers: MutableMap<Identifier, ArchiveConsumer> = ConcurrentHashMap()
+	internal val assets: MutableMap<Identifier, AssetProvider> = ConcurrentHashMap()
+	internal val listeners: MutableMap<Identifier, (AuditRecord) -> Unit> = ConcurrentHashMap()
 
 	init {
 		permission(questContribution, TeamText.QUEST_CONTRIBUTE())
 	}
 
-	private fun <T : Any> MutableMap<ResourceLocation, T>.registerKey(id: ResourceLocation, value: T) {
+	private fun <T : Any> MutableMap<Identifier, T>.registerKey(id: Identifier, value: T) {
 		require(putIfAbsent(id, value) == null) { "Duplicate team registration: $id" }
 	}
 
-	fun permission(id: ResourceLocation, label: Component) = apply { permissions.registerKey(id, label.copy()) }
+	fun permission(id: Identifier, label: Component) = apply { permissions.registerKey(id, label.copy()) }
 	fun data(key: TeamDataKey<*>) = apply { fields.registerKey(key.id, key) }
-	fun page(id: ResourceLocation, page: TeamPage) = apply { pages.registerKey(id, page) }
-	fun operation(id: ResourceLocation, operation: TeamOperation) = apply { operations.registerKey(id, operation) }
-	fun archive(id: ResourceLocation, consumer: ArchiveConsumer) = apply { consumers.registerKey(id, consumer) }
-	fun assets(id: ResourceLocation, provider: AssetProvider) = apply { assets.registerKey(id, provider) }
-	fun observe(id: ResourceLocation, listener: (AuditRecord) -> Unit) = apply { listeners.registerKey(id, listener) }
+	fun page(id: Identifier, page: TeamPage) = apply { pages.registerKey(id, page) }
+	fun operation(id: Identifier, operation: TeamOperation) = apply { operations.registerKey(id, operation) }
+	fun archive(id: Identifier, consumer: ArchiveConsumer) = apply { consumers.registerKey(id, consumer) }
+	fun assets(id: Identifier, provider: AssetProvider) = apply { assets.registerKey(id, provider) }
+	fun observe(id: Identifier, listener: (AuditRecord) -> Unit) = apply { listeners.registerKey(id, listener) }
 }
 
 /** One logical server. Call on its main thread. Query results are detached from authoritative collections. */
@@ -112,22 +112,22 @@ class TeamApi private constructor(private val server: MinecraftServer) {
 			it.copy(leader = Optional.empty(), creator = Optional.empty())
 		}
 	}
-	fun can(actor: UUID, team: TeamId, permission: ResourceLocation, scope: String = ""): Boolean {
+	fun can(actor: UUID, team: TeamId, permission: Identifier, scope: String = ""): Boolean {
 		val record = directory.data.teams[team] ?: return false
 		return directory.permitted(actor, record, permission, scope)
 	}
 
 	fun execute(player: ServerPlayer, team: TeamId, revision: Long, action: String, arguments: String, requestId: UUID): TeamResult<*> {
-		if (player.server !== server) return failure(TeamErrorCode.ACCESS_DENIED)
+		if (player.level().server !== server) return failure(TeamErrorCode.ACCESS_DENIED)
 		return directory.act(server, player.uuid, team, revision, action, arguments, requestId)
 	}
 
-	fun select(player: ServerPlayer, owner: OwnerRef, revision: Long) = if (player.server === server) directory.select(player.uuid, owner, revision) else failure(TeamErrorCode.ACCESS_DENIED)
+	fun select(player: ServerPlayer, owner: OwnerRef, revision: Long) = if (player.level().server === server) directory.select(player.uuid, owner, revision) else failure(TeamErrorCode.ACCESS_DENIED)
 
 	fun researchSubjects(player: UUID): Set<OwnerRef> = directory.readableResearch(player)
 
 	/** Only call after the consumer has verified participation and committed the actual research result. */
-	fun completeResearch(team: TeamId, requestId: UUID, participants: Set<UUID>, result: ResourceLocation) = directory.completeResearch(team, requestId, participants, result)
+	fun completeResearch(team: TeamId, requestId: UUID, participants: Set<UUID>, result: Identifier) = directory.completeResearch(team, requestId, participants, result)
 
 	fun <T : ISyncManaged> read(actor: UUID, subject: TeamSubject, key: TeamDataKey<T>): TeamResult<T> {
 		val team = directory.data.teams[subject.team] ?: return failure(TeamErrorCode.TEAM_NOT_FOUND)

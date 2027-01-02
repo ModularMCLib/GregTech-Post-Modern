@@ -4,7 +4,7 @@ import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.common.team.*
 
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 
@@ -16,7 +16,7 @@ import java.util.UUID
 
 internal enum class Lookup { PAGE, VIEW, WORK, PLAYER, MEMBER, TEAM, DEPARTMENT, POSITION, PROJECT, ROLE, PROVIDER, OPERATION, ASSET, BANNED, PERMISSION, RECIPIENT }
 
-internal fun MinecraftServer.playerName(id: UUID): String = playerList.getPlayer(id)?.gameProfile?.name ?: profileCache?.get(id)?.orElse(null)?.name ?: id.toString()
+internal fun MinecraftServer.playerName(id: UUID): String = playerList.getPlayer(id)?.gameProfile?.name ?: services().nameToIdCache().get(id).orElse(null)?.name ?: id.toString()
 
 internal fun permissionLabel(key: String): Component = when (key) {
 	"gtpm:asset/view" -> TerminalTab.label(TerminalTab.ASSETS)
@@ -26,13 +26,13 @@ internal fun permissionLabel(key: String): Component = when (key) {
 	"gtpm:audit/view" -> TerminalTab.label(TerminalTab.AUDIT)
 	"gtpm:approval/review" -> TerminalTab.label(TerminalTab.APPROVAL)
 	"gtpm:research/read" -> TerminalTab.label(TerminalTab.RESEARCH)
-	else -> if (key.startsWith("gtpm:machine/")) valueLabel(key.substringAfter('/')) else ResourceLocation.tryParse(key)?.let(TeamExtensions.permissions::get) ?: Component.literal(key)
+	else -> if (key.startsWith("gtpm:machine/")) valueLabel(key.substringAfter('/')) else Identifier.tryParse(key)?.let(TeamExtensions.permissions::get) ?: Component.literal(key)
 }
 
 /** Pickers share the page's visibility rules. A result is a display choice, never an authorization. */
 internal fun TeamDirectory.suggest(player: ServerPlayer, team: TeamRecord?, source: Lookup, tab: String, filter: String): List<Option> {
 	val actor = player.uuid
-	val server = player.server
+	val server = player.level().server
 	val entries = ObjectArrayList<Option>()
 	fun suggest(key: Any, label: Component, enabled: Boolean = true) {
 		entries.add(Option(key.toString(), label, enabled))

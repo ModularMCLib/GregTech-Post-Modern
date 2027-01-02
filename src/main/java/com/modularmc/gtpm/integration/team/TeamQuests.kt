@@ -28,7 +28,7 @@ object TeamQuests {
 			val server = (machine.level as? ServerLevel)?.server ?: return null
 			val api = FTBTeamsAPI.api()
 			if (!api.isManagerLoaded || api.manager.server !== server) return null
-			val file = FTBQuestsAPI.api().getQuestFile(false) ?: return null
+			val file = FTBQuestsAPI.api().getQuestFile(false)
 			val quest = file.get(questId) ?: return null
 			val directory = TeamDirectory.get(server)
 			val owner = machine.ownerRef

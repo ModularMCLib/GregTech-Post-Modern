@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.api.team
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 
 import java.util.Optional
@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class ExternalMember(val playerId: UUID, val role: String, val formal: Boolean)
 
-data class ExternalRoster(val provider: ResourceLocation, val externalId: String, val name: String, val members: List<ExternalMember>, val preferredLeader: Optional<UUID>, val revision: Long, val complete: Boolean = true)
+data class ExternalRoster(val provider: Identifier, val externalId: String, val name: String, val members: List<ExternalMember>, val preferredLeader: Optional<UUID>, val revision: Long, val complete: Boolean = true)
 
 /**
  * Supplies a complete external team roster to GTPM.
@@ -19,7 +19,7 @@ data class ExternalRoster(val provider: ResourceLocation, val externalId: String
  * stay in the roster as non-formal entries or are omitted.
  */
 interface TeamProvider {
-	val id: ResourceLocation
+	val id: Identifier
 
 	fun snapshot(server: MinecraftServer, externalId: String): ExternalRoster?
 }
@@ -31,7 +31,7 @@ interface TeamProvider {
  * when its dependency is present, so a missing third-party mod leaves native teams available.
  */
 object TeamProviderRegistry {
-	private val providers: MutableMap<ResourceLocation, TeamProvider> = ConcurrentHashMap()
+	private val providers: MutableMap<Identifier, TeamProvider> = ConcurrentHashMap()
 
 	@JvmStatic
 	fun register(provider: TeamProvider) {
@@ -39,11 +39,11 @@ object TeamProviderRegistry {
 	}
 
 	@JvmStatic
-	fun unregister(providerId: ResourceLocation) {
+	fun unregister(providerId: Identifier) {
 		providers.remove(providerId)
 	}
 
 	internal fun ids() = providers.keys.toList()
 
-	internal operator fun get(provider: ResourceLocation): TeamProvider? = providers[provider]
+	internal operator fun get(provider: Identifier): TeamProvider? = providers[provider]
 }
