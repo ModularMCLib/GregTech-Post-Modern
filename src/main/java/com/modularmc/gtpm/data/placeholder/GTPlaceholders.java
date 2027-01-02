@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.data.placeholder;
 
+import com.google.common.math.LongMath;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
@@ -44,19 +45,19 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec2;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -510,39 +511,36 @@ import java.util.*;
 @VariantZhCN(id = "tooltip.player_name.placeholder_processor", value = "占位符处理器")
 public class GTPlaceholders {
 
-    public static int countItems(String id, @Nullable IItemHandler itemHandler) {
+    public static long countItems(String id, @Nullable ResourceHandler<ItemResource> itemHandler) {
         if (itemHandler == null) return 0;
-        int cnt = 0;
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            ItemStack itemStack = itemHandler.getStackInSlot(i);
-            String itemId = "%s:%s".formatted(itemStack.getItem().getCreatorModId(itemStack),
-                    itemStack.getItem().toString());
-            if (itemId.equals(id)) cnt += itemStack.getCount();
+        long cnt = 0;
+        for (int i = 0; i < itemHandler.size(); i++) {
+            if (BuiltInRegistries.ITEM.getKey(itemHandler.getResource(i).getItem()).toString().equals(id)) {
+                cnt = LongMath.saturatedAdd(cnt, itemHandler.getAmountAsLong(i));
+            }
         }
         return cnt;
     }
 
-    public static int countFluids(@Nullable String id, @Nullable IFluidHandler fluidHandler) {
+    public static long countFluids(@Nullable String id, @Nullable ResourceHandler<FluidResource> fluidHandler) {
         if (fluidHandler == null) return 0;
-        int count = 0;
-        for (int i = 0; i < fluidHandler.getTanks(); i++) {
-            FluidStack fluidStack = fluidHandler.getFluidInTank(i);
-            String fluidId = BuiltInRegistries.FLUID.getKey(fluidStack.getFluid()).toString();
-
-            if (id == null || fluidId.equals(id)) {
-                count += fluidStack.getAmount();
+        long count = 0;
+        for (int i = 0; i < fluidHandler.size(); i++) {
+            if (id == null || BuiltInRegistries.FLUID.getKey(fluidHandler.getResource(i).getFluid()).toString().equals(id)) {
+                count = LongMath.saturatedAdd(count, fluidHandler.getAmountAsLong(i));
             }
         }
         return count;
     }
 
-    public static int countItems(@Nullable ItemFilter filter, @Nullable IItemHandler itemHandler) {
+    public static long countItems(@Nullable ItemFilter filter, @Nullable ResourceHandler<ItemResource> itemHandler) {
         if (itemHandler == null)
             return -1;
-        int cnt = 0;
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (filter == null || filter.test(itemHandler.getStackInSlot(i)))
-                cnt += itemHandler.getStackInSlot(i).getCount();
+        long cnt = 0;
+        for (int i = 0; i < itemHandler.size(); i++) {
+            if (filter == null || itemHandler.getResource(i).test(filter)) {
+                cnt = LongMath.saturatedAdd(cnt, itemHandler.getAmountAsLong(i));
+            }
         }
         return cnt;
     }
@@ -593,7 +591,7 @@ public class GTPlaceholders {
             @Override
             public MultiLineComponent apply(PlaceholderContext ctx,
                                             List<MultiLineComponent> args) throws PlaceholderException {
-                IItemHandler itemHandler = GTCapabilityHelper.getItemHandler(ctx.level(), ctx.pos(), ctx.side());
+                ResourceHandler<ItemResource> itemHandler = GTCapabilityHelper.getItemHandler(ctx.level(), ctx.pos(), ctx.side());
                 if (args.isEmpty()) {
                     return MultiLineComponent.literal(countItems((ItemFilter) null, itemHandler));
                 }
@@ -605,10 +603,10 @@ public class GTPlaceholders {
                     int slot = PlaceholderUtils.toInt(args.get(1));
                     if (ctx.itemStackHandler() == null)
                         throw new NotSupportedException();
-                    PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
+                    PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
                     try {
                         return MultiLineComponent.literal(countItems(
-                                ItemFilter.loadFilter(ctx.itemStackHandler().getStackInSlot(slot - 1)), itemHandler));
+                                ItemFilter.loadFilter(ItemUtil.getStack(ctx.itemStackHandler(), slot - 1)), itemHandler));
                     } catch (NullPointerException e) {
                         throw new MissingItemException("filter", slot);
                     }
@@ -621,7 +619,7 @@ public class GTPlaceholders {
             @Override
             public MultiLineComponent apply(PlaceholderContext ctx,
                                             List<MultiLineComponent> args) throws PlaceholderException {
-                IFluidHandler fluidHandler = GTCapabilityHelper.getFluidHandler(ctx.level(), ctx.pos(), ctx.side());
+                ResourceHandler<FluidResource> fluidHandler = GTCapabilityHelper.getFluidHandler(ctx.level(), ctx.pos(), ctx.side());
                 if (args.isEmpty()) return MultiLineComponent.literal(countFluids(null, fluidHandler));
                 if (args.size() == 1)
                     return MultiLineComponent
@@ -869,22 +867,22 @@ public class GTPlaceholders {
                 PlaceholderUtils.checkArgs(args, 2, true);
                 int slot = PlaceholderUtils.toInt(args.get(1));
                 int inventorySlot;
-                IItemHandler inventory;
+                ResourceHandler<ItemResource> inventory;
                 if (slot == 0) {
                     MonitorGroup group = ctx.monitorGroup();
                     if (group == null) throw new NotSupportedException();
                     inventory = group.getTargetDataItems(ctx.monitorLevel());
                     if (inventory == null) throw new NotSupportedException();
                     inventorySlot = group.getDataSlot();
-                    PlaceholderUtils.checkRange("target slot", 0, inventory.getSlots() - 1, inventorySlot);
+                    PlaceholderUtils.checkRange("target slot", 0, inventory.size() - 1, inventorySlot);
                 } else {
                     inventory = ctx.itemStackHandler();
                     if (inventory == null) throw new NotSupportedException();
-                    PlaceholderUtils.checkRange("slot index", 1, inventory.getSlots(), slot);
+                    PlaceholderUtils.checkRange("slot index", 1, inventory.size(), slot);
                     inventorySlot = slot - 1;
                 }
 
-                ItemStack stack = inventory.getStackInSlot(inventorySlot);
+                ItemStack stack = ItemUtil.getStack(inventory, inventorySlot);
                 DataItem component = stack.get(GTDataComponents.DATA_ITEM);
                 FormatStringList data = stack.get(GTDataComponents.COMPUTER_MONITOR_DATA);
                 if (component == null || data == null) throw new MissingItemException("any data item", slot);
@@ -899,7 +897,6 @@ public class GTPlaceholders {
                     return MultiLineComponent.literal(value).setIgnoreSpaces(true);
                 }
 
-                if (!(inventory instanceof IItemHandlerModifiable writable)) throw new NotSupportedException();
                 ItemStack updated = stack.copy();
                 switch (operation) {
                     case "set" -> {
@@ -925,7 +922,12 @@ public class GTPlaceholders {
                     default -> throw new InvalidArgsException();
                 }
 
-                if (!ItemStack.matches(stack, updated)) writable.setStackInSlot(inventorySlot, updated);
+                if (!ItemStack.matches(stack, updated)) {
+                    var access = ItemAccess.forHandlerIndexStrict(inventory, inventorySlot);
+                    if (access.exchange(ItemResource.of(updated), updated.getCount(), null) != updated.getCount()) {
+                        throw new NotSupportedException();
+                    }
+                }
                 return MultiLineComponent.empty();
             }
 
@@ -959,9 +961,9 @@ public class GTPlaceholders {
                 if (slotText.size() > 1) throw new NumberFormatException(ComponentUtils.plainText(slotText));
                 int slot = ComponentUtils.parseInt(slotText);
                 if (ctx.itemStackHandler() == null) throw new NotSupportedException();
-                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
+                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
                 return MultiLineComponent
-                        .literal(ctx.itemStackHandler().getStackInSlot(slot - 1).getComponents().toString());
+                        .literal(ItemUtil.getStack(ctx.itemStackHandler(), slot - 1).getComponents().toString());
             }
         });
         PlaceholderHandler.addPlaceholder(new Placeholder("toChars") {
@@ -1044,7 +1046,7 @@ public class GTPlaceholders {
                 PlaceholderUtils.checkRange("slot index", 1, 8, slot);
                 if (ctx.itemStackHandler() == null) throw new NotSupportedException();
 
-                ItemStack stack = ctx.itemStackHandler().getStackInSlot(slot - 1);
+                ItemStack stack = ItemUtil.getStack(ctx.itemStackHandler(), slot - 1);
                 FormatStringList immutableData = stack.get(GTDataComponents.COMPUTER_MONITOR_DATA);
                 if (immutableData == null) {
                     throw new MissingItemException("any data item", slot);
@@ -1139,8 +1141,8 @@ public class GTPlaceholders {
                 PlaceholderUtils.checkArgs(args, 2);
                 if (ctx.itemStackHandler() == null) throw new NotSupportedException();
                 int slot = PlaceholderUtils.toInt(args.getFirst());
-                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
-                ItemStack stack = ctx.itemStackHandler().getStackInSlot(slot - 1);
+                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
+                ItemStack stack = ItemUtil.getStack(ctx.itemStackHandler(), slot - 1);
 
                 BindingData bindingData = stack.get(GTDataComponents.BINDING_DATA);
                 if (bindingData == null) {
@@ -1187,7 +1189,7 @@ public class GTPlaceholders {
                         ctx.pos().getCenter(),
                         Vec2.ZERO,
                         serverLevel,
-                        bindingData.permissionLevel(),
+                        LevelBasedPermissionSet.forLevel(bindingData.permissionLevel()),
                         displayName.getString(),
                         displayName,
                         server,
@@ -1251,8 +1253,8 @@ public class GTPlaceholders {
                 if (args.size() > 2 && !args.get(2).toString().isEmpty()) {
                     if (ctx.itemStackHandler() == null) throw new NotSupportedException();
                     int slot = PlaceholderUtils.toInt(args.get(2));
-                    PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
-                    ItemStack stack = ctx.itemStackHandler().getStackInSlot(slot - 1);
+                    PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
+                    ItemStack stack = ItemUtil.getStack(ctx.itemStackHandler(), slot - 1);
 
                     if (stack.has(GTDataComponents.BINDING_DATA)) {
                         owner = stack.get(GTDataComponents.BINDING_DATA).uuid();
@@ -1267,14 +1269,15 @@ public class GTPlaceholders {
                         if (args.size() > 4) {
                             if (ctx.itemStackHandler() == null) throw new NotSupportedException();
                             int slot = PlaceholderUtils.toInt(args.get(3));
-                            PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
-                            ItemStack stack = ctx.itemStackHandler().getStackInSlot(slot - 1);
+                            PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
+                            ItemStack stack = ItemUtil.getStack(ctx.itemStackHandler(), slot - 1);
                             UUID uuid;
                             if (stack.has(GTDataComponents.ENDER_REDSTONE_LINK_TRANSMITTER_UUID)) {
                                 uuid = stack.get(GTDataComponents.ENDER_REDSTONE_LINK_TRANSMITTER_UUID);
                             } else {
                                 uuid = UUID.randomUUID();
                                 stack.set(GTDataComponents.ENDER_REDSTONE_LINK_TRANSMITTER_UUID, uuid);
+                                ctx.itemStackHandler().set(slot - 1, stack);
                             }
                             int power = PlaceholderUtils.toInt(args.get(4));
                             PlaceholderUtils.checkRange("redstone signal", 0, 15, power);
@@ -1288,24 +1291,24 @@ public class GTPlaceholders {
                         channel = "EILink#" + channel;
                         if (!ender.hasEntry(owner, EntryTypes.ENDER_ITEM, channel))
                             return MultiLineComponent.literal(0);
-                        IItemHandler items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
+                        ResourceHandler<ItemResource> items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
                         int count = 0;
-                        for (int i = 0; i < items.getSlots(); i++) count += items.getStackInSlot(i).getCount();
+                        for (int i = 0; i < items.size(); i++) count += ItemUtil.getStack(items, i).getCount();
                         return MultiLineComponent.literal(count);
                     }
                     case "itemId" -> {
                         channel = "EILink#" + channel;
                         if (!ender.hasEntry(owner, EntryTypes.ENDER_ITEM, channel))
                             return MultiLineComponent.literal(ItemStack.EMPTY.toString());
-                        IItemHandler items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
-                        if (items.getSlots() == 0) return MultiLineComponent.literal(ItemStack.EMPTY.toString());
-                        return MultiLineComponent.literal(items.getStackInSlot(0).toString());
+                        ResourceHandler<ItemResource> items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
+                        if (items.size() == 0) return MultiLineComponent.literal(ItemStack.EMPTY.toString());
+                        return MultiLineComponent.literal(ItemUtil.getStack(items, 0).toString());
                     }
                     case "itemPull" -> {
                         channel = "EILink#" + channel;
                         if (!ender.hasEntry(owner, EntryTypes.ENDER_ITEM, channel))
                             return MultiLineComponent.empty();
-                        IItemHandler items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
+                        ResourceHandler<ItemResource> items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
                         if (ctx.itemStackHandler() != null)
                             GTTransferUtils.transferItemsFiltered(items, ctx.itemStackHandler(), stack -> true, 1);
                         else throw new NotSupportedException();
@@ -1315,7 +1318,7 @@ public class GTPlaceholders {
                         channel = "EILink#" + channel;
                         if (!ender.hasEntry(owner, EntryTypes.ENDER_ITEM, channel))
                             return MultiLineComponent.empty();
-                        IItemHandler items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
+                        ResourceHandler<ItemResource> items = ender.getEntry(owner, EntryTypes.ENDER_ITEM, channel).getHandler();
                         if (ctx.itemStackHandler() != null)
                             GTTransferUtils.transferItemsFiltered(ctx.itemStackHandler(), items, stack -> true, 1);
                         else throw new NotSupportedException();
@@ -1326,7 +1329,7 @@ public class GTPlaceholders {
                         if (!ender.hasEntry(owner, EntryTypes.ENDER_FLUID, channel))
                             return MultiLineComponent.literal(0);
                         return MultiLineComponent.literal(
-                                ender.getEntry(owner, EntryTypes.ENDER_FLUID, channel).getFluidTank().getFluidAmount());
+                                ender.getEntry(owner, EntryTypes.ENDER_FLUID, channel).getFluidTank().getAmountAsLong(0));
                     }
                     default -> throw new InvalidArgsException();
                 }
@@ -1352,11 +1355,14 @@ public class GTPlaceholders {
                 double x = PlaceholderUtils.toDouble(args.get(1));
                 double y = PlaceholderUtils.toDouble(args.get(2));
                 if (ctx.itemStackHandler() == null) throw new NotSupportedException();
-                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
-                ItemStack stack = ctx.itemStackHandler().getStackInSlot(slot);
+                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
+                ItemStack stack = ItemUtil.getStack(ctx.itemStackHandler(), slot - 1);
                 if (stack.getItem() instanceof IComponentItem componentItem) {
                     for (IItemComponent component : componentItem.getComponents()) {
-                        if (component instanceof IMonitorModuleItem module) module.tickInPlaceholder(stack, ctx);
+                        if (component instanceof IMonitorModuleItem module) {
+                            module.tickInPlaceholder(stack, ctx);
+                            ctx.itemStackHandler().set(slot - 1, stack);
+                        }
                     }
                 }
                 return MultiLineComponent.empty().addGraphics(new GraphicsComponent(
@@ -1374,12 +1380,13 @@ public class GTPlaceholders {
                 int slot = PlaceholderUtils.toInt(args.get(0));
                 String url = args.get(1).toString();
                 if (ctx.itemStackHandler() == null) throw new NotSupportedException();
-                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
-                ItemStack stack = ctx.itemStackHandler().getStackInSlot(slot);
+                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
+                ItemStack stack = ItemUtil.getStack(ctx.itemStackHandler(), slot - 1);
                 if (stack.getItem() instanceof IComponentItem componentItem) {
                     for (IItemComponent component : componentItem.getComponents()) {
                         if (component instanceof ImageModuleBehaviour module) {
                             module.setUrl(stack, url);
+                            ctx.itemStackHandler().set(slot - 1, stack);
                         }
                     }
                 }
@@ -1442,8 +1449,8 @@ public class GTPlaceholders {
                 PlaceholderUtils.checkArgs(args, 1);
                 int slot = PlaceholderUtils.toInt(args.getFirst());
                 if (ctx.itemStackHandler() == null) throw new NotSupportedException();
-                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().getSlots(), slot);
-                return MultiLineComponent.literal(ctx.itemStackHandler().getStackInSlot(slot - 1).toString());
+                PlaceholderUtils.checkRange("slot index", 1, ctx.itemStackHandler().size(), slot);
+                return MultiLineComponent.literal(ItemUtil.getStack(ctx.itemStackHandler(), slot - 1).toString());
             }
         });
         PlaceholderHandler.addPlaceholder(new Placeholder("targetSlot") {
@@ -1465,10 +1472,10 @@ public class GTPlaceholders {
                 PlaceholderUtils.checkArgs(args, 1);
                 MonitorGroup group = ctx.monitorGroup();
                 if (group == null) throw new NotSupportedException();
-                IItemHandler dataItems = group.getTargetDataItems(ctx.monitorLevel());
+                ResourceHandler<ItemResource> dataItems = group.getTargetDataItems(ctx.monitorLevel());
                 if (dataItems == null) throw new NotSupportedException();
                 int slot = PlaceholderUtils.toInt(args.getFirst());
-                PlaceholderUtils.checkRange("slot index", 1, dataItems.getSlots(), slot);
+                PlaceholderUtils.checkRange("slot index", 1, dataItems.size(), slot);
                 group.setDataSlot(slot - 1);
                 return MultiLineComponent.empty();
             }
@@ -1485,11 +1492,11 @@ public class GTPlaceholders {
                     return MultiLineComponent.literal(components.toString());
                 }
 
-                ResourceLocation componentId = ResourceLocation.tryParse(args.getFirst().toString());
+                Identifier componentId = Identifier.tryParse(args.getFirst().toString());
                 if (componentId == null) {
                     throw new InvalidArgsException();
                 }
-                var componentType = BuiltInRegistries.DATA_COMPONENT_TYPE.get(componentId);
+                var componentType = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(componentId);
                 if (componentType == null || !components.has(componentType)) {
                     return MultiLineComponent.empty();
                 }
@@ -1498,7 +1505,6 @@ public class GTPlaceholders {
         });
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void initRenderers() {
         PlaceholderHandler.addRenderer("module", new ModulePlaceholderRenderer());
         PlaceholderHandler.addRenderer("rect", new RectPlaceholderRenderer());

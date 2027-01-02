@@ -1,12 +1,12 @@
 package com.modularmc.gtpm.api.placeholder;
 
 import com.modularmc.gtpm.api.cover.CoverBehavior;
+import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 import lombok.With;
 import org.jspecify.annotations.NullMarked;
@@ -18,7 +18,7 @@ import java.util.UUID;
 public record PlaceholderContext(Level level,
                                  BlockPos pos,
                                  @Nullable Direction side,
-                                 @Nullable ItemStackHandler itemStackHandler,
+                                 @Nullable CustomItemStackHandler itemStackHandler,
                                  @Nullable CoverBehavior cover,
                                  @Nullable MultiLineComponent previousText,
                                  UUID uuid,
@@ -29,7 +29,7 @@ public record PlaceholderContext(Level level,
     public PlaceholderContext(Level level,
                               BlockPos pos,
                               @Nullable Direction side,
-                              @Nullable ItemStackHandler itemStackHandler,
+                              @Nullable CustomItemStackHandler itemStackHandler,
                               @Nullable CoverBehavior cover,
                               @Nullable MultiLineComponent previousText,
                               UUID uuid,
@@ -40,7 +40,7 @@ public record PlaceholderContext(Level level,
     public PlaceholderContext(Level level,
                               BlockPos pos,
                               @Nullable Direction side,
-                              @Nullable ItemStackHandler itemStackHandler,
+                              @Nullable CustomItemStackHandler itemStackHandler,
                               @Nullable CoverBehavior cover,
                               @Nullable MultiLineComponent previousText,
                               UUID uuid) {

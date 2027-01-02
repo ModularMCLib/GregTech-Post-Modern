@@ -1,18 +1,14 @@
 package com.modularmc.gtpm.client.renderer.monitor;
 
+import com.modularmc.gtpm.client.model.ModelSubmission;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.util.ClientImageCache;
 import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.LightCoordsUtil;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 
 public class MonitorImageRenderer implements IMonitorRenderer {
 
@@ -23,26 +19,24 @@ public class MonitorImageRenderer implements IMonitorRenderer {
     }
 
     @Override
-    public void render(CentralMonitorMachine machine, MonitorGroup group, float partialTick, PoseStack poseStack,
-                       MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        BlockPos rel = group.getRow(0, machine::toRelative).get(0);
-        BlockPos size = group.getRow(-1, machine::toRelative).getLast()
-                .offset(-rel.getX() + 1, -rel.getY() + 1, -rel.getZ() + 1);
-
-        poseStack.translate(rel.getX(), rel.getY(), rel.getZ());
-
-        ResourceLocation textureId = ClientImageCache.getOrLoadTexture(url);
-        if (textureId == null) return;
-
-        VertexConsumer consumer = buffer.getBuffer(GTRenderTypes.guiTexture(textureId));
-        Matrix4f pose = poseStack.last().pose();
-
-        float minX = 0, maxX = size.getX();
-        float minY = 0, maxY = size.getY();
-
-        consumer.addVertex(pose, minX, maxY, 0).setColor(0xFFFFFFFF).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
-        consumer.addVertex(pose, maxX, maxY, 0).setColor(0xFFFFFFFF).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
-        consumer.addVertex(pose, maxX, minY, 0).setColor(0xFFFFFFFF).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
-        consumer.addVertex(pose, minX, minY, 0).setColor(0xFFFFFFFF).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+    public @Nullable ModelSubmission extract(CentralMonitorMachine machine, MonitorGroup group, float partialTick) {
+        var texture = ClientImageCache.getOrLoadTexture(url);
+        if (texture == null) return null;
+        var type = GTRenderTypes.guiTexture(texture);
+        var origin = group.getRow(0, machine::toRelative).getFirst();
+        var end = group.getRow(-1, machine::toRelative).getLast();
+        int width = end.getX() - origin.getX() + 1;
+        int height = end.getY() - origin.getY() + 1;
+        return (pose, collector, light, overlay) -> {
+            pose.pushPose();
+            pose.translate(origin.getX(), origin.getY(), origin.getZ());
+            collector.submitCustomGeometry(pose, type, (matrix, vertices) -> {
+                vertices.addVertex(matrix.pose(), 0, height, 0).setColor(-1).setUv(0, 1).setLight(LightCoordsUtil.FULL_BRIGHT);
+                vertices.addVertex(matrix.pose(), width, height, 0).setColor(-1).setUv(1, 1).setLight(LightCoordsUtil.FULL_BRIGHT);
+                vertices.addVertex(matrix.pose(), width, 0, 0).setColor(-1).setUv(1, 0).setLight(LightCoordsUtil.FULL_BRIGHT);
+                vertices.addVertex(matrix.pose(), 0, 0, 0).setColor(-1).setUv(0, 0).setLight(LightCoordsUtil.FULL_BRIGHT);
+            });
+            pose.popPose();
+        };
     }
 }

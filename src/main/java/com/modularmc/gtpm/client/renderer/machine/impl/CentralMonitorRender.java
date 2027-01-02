@@ -1,39 +1,38 @@
 package com.modularmc.gtpm.client.renderer.machine.impl;
 
 import com.modularmc.gtpm.api.capability.IMonitorComponent;
-import com.modularmc.gtpm.api.item.ComponentItem;
-import com.modularmc.gtpm.api.item.component.IItemComponent;
-import com.modularmc.gtpm.api.item.component.IMonitorModuleItem;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
+import com.modularmc.gtpm.client.model.ModelSubmission;
+import com.modularmc.gtpm.client.model.machine.IMachineRendererModel;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderType;
+import com.modularmc.gtpm.client.renderer.monitor.IMonitorRenderer;
 import com.modularmc.gtpm.client.util.RenderUtil;
 import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.Nullable;
 
-public class CentralMonitorRender extends DynamicRender<CentralMonitorMachine, CentralMonitorRender> {
+public class CentralMonitorRender extends DynamicRender<CentralMonitorMachine, CentralMonitorRender>
+        implements IMachineRendererModel<CentralMonitorMachine> {
 
-    // spotless:off
-    public static final Codec<CentralMonitorRender> CODEC = Codec.unit(CentralMonitorRender::new);
+    private static final MapCodec<CentralMonitorRender> MODEL = MapCodec.unit(CentralMonitorRender::new);
+    public static final Codec<CentralMonitorRender> CODEC = MODEL.codec();
+    public static final DynamicRenderType<CentralMonitorMachine, CentralMonitorRender> TYPE = new DynamicRenderType<>(MODEL);
 
     static {
         FieldCodecs.register(CentralMonitorRender.class, CODEC);
     }
-    public static final DynamicRenderType<CentralMonitorMachine, CentralMonitorRender> TYPE = new DynamicRenderType<CentralMonitorMachine, CentralMonitorRender>(MapCodec.unit(CentralMonitorRender::new));
-    // spotless:on
-    private static final float SCREEN_OFFSET_Z = 0.01f;
 
-    public CentralMonitorRender() {}
+    private static final float SCREEN_OFFSET_Z = 0.01f;
 
     @Override
     public DynamicRenderType<CentralMonitorMachine, CentralMonitorRender> getType() {
@@ -41,31 +40,28 @@ public class CentralMonitorRender extends DynamicRender<CentralMonitorMachine, C
     }
 
     @Override
-    public void render(CentralMonitorMachine machine, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
-                       int packedLight, int packedOverlay) {
-        poseStack.pushPose();
-        RenderUtil.moveToFace(poseStack, 0.5f, 0.5f, 0.5f, machine.getFrontFacing());
-        RenderUtil.rotateToFace(poseStack, machine.getFrontFacing(), machine.getUpwardsFacing());
-        poseStack.translate(-machine.getRightDist() - 0.5f, -machine.getUpDist() - 0.5f, SCREEN_OFFSET_Z);
-
-        if (machine.getWorkLogic().isActive()) {
-            for (MonitorGroup group : machine.getMonitorGroups()) {
-                ItemStack itemStack = group.getItemStackHandler().getStackInSlot(0);
-                if (!(itemStack.getItem() instanceof ComponentItem item)) {
-                    continue;
-                }
-                for (IItemComponent component : item.getComponents()) {
-                    if (!(component instanceof IMonitorModuleItem module)) {
-                        continue;
-                    }
-                    poseStack.pushPose();
-                    module.getRenderer(group.getItemStackHandler().getStackInSlot(0))
-                            .render(machine, group, partialTick, poseStack, buffer, packedLight, packedOverlay);
-                    poseStack.popPose();
-                }
-            }
+    public @Nullable ModelSubmission extract(CentralMonitorMachine machine, float partialTick) {
+        if (!machine.getWorkLogic().isActive()) return null;
+        var layers = new ObjectArrayList<ModelSubmission>();
+        for (MonitorGroup group : machine.getMonitorGroups()) {
+            ItemStack stack = group.getItemStackHandler().getResource(0).toStack();
+            var layer = IMonitorRenderer.modules(stack, machine, group, partialTick);
+            if (layer != null) layers.add(layer);
         }
-        poseStack.popPose();
+        var contents = ModelSubmission.sequence(layers);
+        if (contents == null) return null;
+        var front = machine.getFrontFacing();
+        var up = machine.getUpwardsFacing();
+        float x = -machine.getRightDist() - .5f;
+        float y = -machine.getUpDist() - .5f;
+        return (pose, collector, light, overlay) -> {
+            pose.pushPose();
+            RenderUtil.moveToFace(pose, .5f, .5f, .5f, front);
+            RenderUtil.rotateToFace(pose, front, up);
+            pose.translate(x, y, SCREEN_OFFSET_Z);
+            contents.submit(pose, collector, light, overlay);
+            pose.popPose();
+        };
     }
 
     @Override

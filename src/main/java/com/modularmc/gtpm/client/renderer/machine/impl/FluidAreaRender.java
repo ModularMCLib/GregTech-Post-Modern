@@ -2,6 +2,9 @@ package com.modularmc.gtpm.client.renderer.machine.impl;
 
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
+import com.modularmc.gtpm.client.model.GTModelProperties;
+import com.modularmc.gtpm.client.model.ModelSubmission;
+import com.modularmc.gtpm.client.model.machine.IMachineRendererModel;
 import com.modularmc.gtpm.client.renderer.block.FluidBlockRenderer;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderType;
@@ -9,31 +12,27 @@ import com.modularmc.gtpm.client.util.RenderUtil;
 import com.modularmc.gtpm.common.machine.trait.multiblock.MultiblockFluidRendererTrait;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.RenderTypeHelper;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Optional;
 
-public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, FluidAreaRender> {
+public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, FluidAreaRender>
+        implements IMachineRendererModel<WorkableMultiblockMachine> {
 
-    public static final List<RelativeDirection> DEFAULT_FACES = Collections.singletonList(RelativeDirection.UP);
+    public static final List<RelativeDirection> DEFAULT_FACES = List.of(RelativeDirection.UP);
 
     // spotless:off
     public static final MapCodec<FluidAreaRender> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -46,23 +45,15 @@ public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, Fl
 
     @Getter
     private final FluidBlockRenderer fluidBlockRenderer;
-    private final boolean fixedFluid;
+    @Getter
+    private final Optional<Fluid> fixedFluid;
     @Getter
     private final List<RelativeDirection> drawFaces;
 
-    private @Nullable Fluid cachedFluid;
-    private @Nullable ResourceLocation cachedRecipe;
-
-    @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    public FluidAreaRender(FluidBlockRenderer fluidBlockRenderer,
-                           Optional<Fluid> fixedFluid, List<RelativeDirection> drawFaces) {
+    public FluidAreaRender(FluidBlockRenderer fluidBlockRenderer, Optional<Fluid> fixedFluid,
+                           List<RelativeDirection> drawFaces) {
         this.fluidBlockRenderer = fluidBlockRenderer;
-        if (fixedFluid.isPresent()) {
-            this.fixedFluid = true;
-            this.cachedFluid = fixedFluid.get();
-        } else {
-            this.fixedFluid = false;
-        }
+        this.fixedFluid = fixedFluid;
         this.drawFaces = drawFaces.isEmpty() ? DEFAULT_FACES : drawFaces;
     }
 
@@ -78,55 +69,25 @@ public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, Fl
 
     @Override
     public boolean shouldRender(WorkableMultiblockMachine machine, Vec3 cameraPos) {
-        return machine.getTrait(MultiblockFluidRendererTrait.TYPE) != null;
+        return machine.isFormed() && GTPMConfigHolder.INSTANCE.client.renderer.renderFluids;
     }
 
     @Override
-    public void render(WorkableMultiblockMachine machine, float partialTick,
-                       PoseStack poseStack, MultiBufferSource buffer,
-                       int packedLight, int packedOverlay) {
-        if (!GTPMConfigHolder.INSTANCE.client.renderer.renderFluids) return;
-
+    public @Nullable ModelSubmission extract(WorkableMultiblockMachine machine, float partialTick) {
         var trait = machine.getTrait(MultiblockFluidRendererTrait.TYPE);
-        if (trait == null || !machine.isFormed() || trait.getFluidOffsets().isEmpty()) return;
+        if (trait == null) return null;
+        var offsets = trait.getFluidOffsets();
+        if (offsets.isEmpty()) return null;
+        var fluid = fixedFluid.orElseGet(() -> machine.isActive() ?
+                RenderUtil.getRecipeFluidToRender(machine.getRecipeLogic().getLastRecipe()) : null);
+        if (fluid == null) return null;
 
-        if (!fixedFluid) {
-            var lastRecipe = machine.getRecipeLogic().getLastRecipe();
-            if (lastRecipe == null) {
-                cachedRecipe = null;
-                cachedFluid = null;
-            } else if (machine.getOffsetTimer() % 20 == 0 || lastRecipe.id != cachedRecipe) {
-                cachedRecipe = lastRecipe.id;
-                if (machine.isActive()) {
-                    cachedFluid = RenderUtil.getRecipeFluidToRender(lastRecipe);
-                } else {
-                    cachedFluid = null;
-                }
-            }
+        var planes = new EnumMap<Direction, Collection<BlockPos>>(Direction.class);
+        for (var face : drawFaces) {
+            var dir = face.getRelative(machine.getFrontFacing(), machine.getUpwardsFacing(), machine.isFlipped());
+            planes.put(dir, offsets);
         }
-        if (cachedFluid == null) {
-            return;
-        }
-
-        RenderType fluidRenderType = ItemBlockRenderTypes.getRenderLayer(cachedFluid.defaultFluidState());
-        VertexConsumer consumer = buffer.getBuffer(RenderTypeHelper.getEntityRenderType(fluidRenderType, false));
-
-        for (RelativeDirection face : this.drawFaces) {
-            poseStack.pushPose();
-
-            Direction dir = face.getRelative(machine.getFrontFacing(), machine.getUpwardsFacing(),
-                    machine.isFlipped());
-            if (dir.getAxis() != Direction.Axis.Y) dir = dir.getOpposite();
-
-            fluidBlockRenderer.drawPlane(dir, trait.getFluidOffsets(), poseStack, consumer, cachedFluid,
-                    RenderUtil.FluidTextureType.STILL, packedOverlay, machine.getBlockPos(), machine.getLevel());
-            poseStack.popPose();
-        }
-    }
-
-    private Optional<Fluid> getFixedFluid() {
-        if (fixedFluid) return Optional.ofNullable(cachedFluid);
-        else return Optional.empty();
+        return fluidBlockRenderer.extract(planes, fluid, machine.getBlockPos(), GTModelProperties.view(machine.getLevel()));
     }
 
     @Override
@@ -136,12 +97,12 @@ public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, Fl
 
     @Override
     public AABB getRenderBoundingBox(WorkableMultiblockMachine machine) {
-        AABB box = super.getRenderBoundingBox(machine);
+        AABB box = IMachineRendererModel.super.getRenderBoundingBox(machine);
         var trait = machine.getTrait(MultiblockFluidRendererTrait.TYPE);
         if (trait == null) return box;
         var offsets = trait.getFluidOffsets();
         for (var offset : offsets) {
-            box = box.minmax(new AABB(offset));
+            box = box.minmax(new AABB(machine.getBlockPos().offset(offset)));
         }
         return box.inflate(getViewDistance());
     }
