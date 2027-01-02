@@ -76,7 +76,7 @@ repositories {
         forRepository { maven { url = "https://maven.terraformersmc.com/releases/" } }
         filter { includeGroup("dev.emi") }
     }
-    exclusiveContent { // Architectury, pulled transitively by FTB mods
+    exclusiveContent { // Architectury, required by Observable
         forRepository { maven { url = "https://maven.shedaniel.me/" } }
         filter { includeGroup("dev.architectury") }
     }
