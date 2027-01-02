@@ -44,6 +44,6 @@ public final class HeldItemMenu extends ModularUIContainerMenu implements SyncMe
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (!player.level().isClientSide && syncHolder != null) syncHolder.saveToStack();
+        if (!player.level().isClientSide() && syncHolder != null) syncHolder.saveToStack();
     }
 }

@@ -7,9 +7,12 @@ import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUIClientAccess;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -27,14 +30,14 @@ public final class GTMachineContainerScreen extends ModularUIContainerScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
             if (machineMenu.getModularUI().ui.rootElement instanceof FancyMachineUIWidget shell &&
                     shell.closeLocalEditor())
                 return true;
             if (machineMenu.closeDirectionalCover()) return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private ModularUI refreshPointer(double mouseX, double mouseY) {
@@ -45,28 +48,29 @@ public final class GTMachineContainerScreen extends ModularUIContainerScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        refreshPointer(mouseX, mouseY);
-        return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        refreshPointer(event.x(), event.y());
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (isQuickCrafting) refreshPointer(mouseX, mouseY);
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (isQuickCrafting) refreshPointer(event.x(), event.y());
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        var ui = refreshPointer(mouseX, mouseY);
+    public boolean mouseReleased(MouseButtonEvent event) {
+        var ui = refreshPointer(event.x(), event.y());
+        int button = event.button();
         if (!isQuickCrafting && ui.getLastMouseDownButton() == button &&
                 isPanelOrScenePress(ui.getLastMouseDownElement())) {
             // Vanilla also places or drops a carried stack on release, even when the UI consumed the press.
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) setDragging(false);
-            ui.getWidget().mouseReleased(mouseX, mouseY, button);
+            ModularUIClientAccess.getWidget(ui).mouseReleased(event);
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     private static boolean isPanelOrScenePress(@Nullable UIElement target) {
@@ -84,8 +88,8 @@ public final class GTMachineContainerScreen extends ModularUIContainerScreen {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
-        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton) &&
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
+        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop) &&
                 machineMenu.getModularUI().hitTestAtScreen((float) mouseX, (float) mouseY) == null;
     }
 

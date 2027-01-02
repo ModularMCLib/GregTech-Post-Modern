@@ -7,24 +7,19 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ProgressBar;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
+import org.jspecify.annotations.NullMarked;
 import org.w3c.dom.Element;
 
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 progress bar element that preserves GTM recipe texture metadata.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-progress-bar", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTProgressBarElement extends ProgressBar {
 
@@ -105,17 +100,16 @@ public class GTProgressBarElement extends ProgressBar {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void drawBackgroundAdditional(GUIContext guiContext) {
-        super.drawBackgroundAdditional(guiContext);
+    public void drawBackgroundAdditional(IGUIContext context) {
+        if (!(context instanceof GUIContext guiContext)) return;
         float x = getPositionX();
         float y = getPositionY();
         float width = getSizeWidth();
         float height = getSizeHeight();
-        emptyBarTexture.draw(guiContext, x, y, width, height);
+        guiContext.drawTexture(emptyBarTexture, x, y, width, height);
 
         ProgressDrawArea drawArea = getProgressDrawArea(x, y, width, height);
-        filledBarTexture.drawSubArea(guiContext.graphics, drawArea.x(), drawArea.y(), drawArea.width(),
+        filledBarTexture.drawSubArea(guiContext, drawArea.x(), drawArea.y(), drawArea.width(),
                 drawArea.height(), drawArea.drawnU(), drawArea.drawnV(), drawArea.drawnWidth(),
                 drawArea.drawnHeight());
     }

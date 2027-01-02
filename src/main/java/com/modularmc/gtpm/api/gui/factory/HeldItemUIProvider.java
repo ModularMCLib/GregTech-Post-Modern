@@ -36,7 +36,7 @@ public interface HeldItemUIProvider {
         var sync = holder.getSyncHolder();
         if (sync != null) {
             return ItemStack.isSameItem(holder.getHeld(), holder.getOpenedStack()) &&
-                    (player.level().isClientSide || holder.getHeld() == sync.getStack());
+                    (player.level().isClientSide() || holder.getHeld() == sync.getStack());
         }
         return ItemStack.matches(holder.getHeld(), holder.getOpenedStack());
     }

@@ -3,51 +3,53 @@ package com.modularmc.gtpm.api.gui.element;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
 
+import com.lowdragmc.lowdraglib2.client.font.LDFonts;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.gui.ui.style.LayoutStyle;
-import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.ComponentRenderUtils;
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3x2f;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 facade for styled component text rendering and local component click handling.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-component-panel", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTComponentPanelElement extends UIElement {
 
-    private static final String BUTTON_PREFIX = "@!";
+    private static final Identifier BUTTON = GTPM.id("component_button");
 
     private int x;
     private int y;
@@ -60,7 +62,7 @@ public class GTComponentPanelElement extends UIElement {
     @Nullable
     private Supplier<List<Component>> textSnapshot;
     @Nullable
-    private BiConsumer<String, ClickData> clickHandler;
+    private BiConsumer<String, UIEvent> clickHandler;
     @Getter
     private List<Component> lastText = new ArrayList<>();
     @Getter
@@ -102,21 +104,21 @@ public class GTComponentPanelElement extends UIElement {
 
     public static Component withButton(Component textComponent, String componentData) {
         Style style = textComponent.getStyle()
-                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, BUTTON_PREFIX + componentData))
+                .withClickEvent(new ClickEvent.Custom(BUTTON, Optional.of(StringTag.valueOf(componentData))))
                 .withColor(ChatFormatting.YELLOW);
         return textComponent.copy().withStyle(style);
     }
 
     public static Component withButton(Component textComponent, String componentData, int color) {
         Style style = textComponent.getStyle()
-                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, BUTTON_PREFIX + componentData))
+                .withClickEvent(new ClickEvent.Custom(BUTTON, Optional.of(StringTag.valueOf(componentData))))
                 .withColor(color);
         return textComponent.copy().withStyle(style);
     }
 
     public static Component withHoverTextTranslate(Component textComponent, Component hover) {
         Style style = textComponent.getStyle()
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover));
+                .withHoverEvent(new HoverEvent.ShowText(hover));
         return textComponent.copy().withStyle(style);
     }
 
@@ -149,12 +151,12 @@ public class GTComponentPanelElement extends UIElement {
         return textSupplier(textSupplier);
     }
 
-    public GTComponentPanelElement clickHandler(@Nullable BiConsumer<String, ClickData> clickHandler) {
+    public GTComponentPanelElement clickHandler(@Nullable BiConsumer<String, UIEvent> clickHandler) {
         this.clickHandler = clickHandler;
         return this;
     }
 
-    public GTComponentPanelElement setClickHandler(@Nullable BiConsumer<String, ClickData> clickHandler) {
+    public GTComponentPanelElement setClickHandler(@Nullable BiConsumer<String, UIEvent> clickHandler) {
         return clickHandler(clickHandler);
     }
 
@@ -186,10 +188,8 @@ public class GTComponentPanelElement extends UIElement {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void drawBackgroundAdditional(GUIContext guiContext) {
-        super.drawBackgroundAdditional(guiContext);
-        if (cacheLines.isEmpty()) {
+    public void drawBackgroundAdditional(IGUIContext context) {
+        if (!(context instanceof GUIContext guiContext) || cacheLines.isEmpty()) {
             return;
         }
 
@@ -198,7 +198,7 @@ public class GTComponentPanelElement extends UIElement {
             FormattedCharSequence cacheLine = cacheLines.get(i);
             float lineX = getLineX(font, cacheLine);
             float lineY = getPositionY() + i * (font.lineHeight + space);
-            guiContext.graphics.drawString(font, cacheLine, lineX, lineY, -1, false);
+            LDFonts.drawText(guiContext, font, cacheLine, lineX, lineY, -1, false);
         }
     }
 
@@ -236,7 +236,6 @@ public class GTComponentPanelElement extends UIElement {
         updateComponentTextSize();
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void formatDisplayText() {
         Font font = Minecraft.getInstance().font;
         int maxTextWidth = maxWidthLimit == 0 ? Integer.MAX_VALUE : maxWidthLimit;
@@ -247,7 +246,6 @@ public class GTComponentPanelElement extends UIElement {
         cacheLines = wrappedLines;
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void updateComponentTextSize() {
         Font font = Minecraft.getInstance().font;
         int totalHeight = cacheLines.size() * (font.lineHeight + space);
@@ -276,7 +274,6 @@ public class GTComponentPanelElement extends UIElement {
     }
 
     @Nullable
-    @OnlyIn(Dist.CLIENT)
     protected Style getStyleUnderMouse(double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
         int lineHeight = font.lineHeight + space;
@@ -302,11 +299,14 @@ public class GTComponentPanelElement extends UIElement {
         if (mouseX < lineX) {
             return null;
         }
-        int mouseOffset = (int) (mouseX - lineX);
-        return font.getSplitter().componentStyleAtWidth(cacheLine, mouseOffset);
+        // ClickableStyleFinder excludes hover-only styles. Scan both using the same prepared glyph bounds.
+        var line = new GuiTextRenderState(font, cacheLine, new Matrix3x2f(), 0, 0, -1, 0, false, true, null);
+        var result = new Style[1];
+        ActiveTextCollector.findElementUnderCursor(line, (float) (mouseX - lineX),
+                (float) (relativeY - selectedLine * lineHeight), style -> result[0] = style);
+        return result[0];
     }
 
-    @OnlyIn(Dist.CLIENT)
     private float getLineX(Font font, FormattedCharSequence cacheLine) {
         if (center) {
             int lineWidth = font.width(cacheLine);
@@ -329,25 +329,18 @@ public class GTComponentPanelElement extends UIElement {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     private static final class ClientEventHandlers {
 
         private static void onMouseDown(GTComponentPanelElement panel, UIEvent event) {
             Style style = panel.getStyleUnderMouse(event.x, event.y);
-            if (style == null || style.getClickEvent() == null) {
-                event.hasHandler = false;
-                return;
-            }
-
-            ClickEvent clickEvent = style.getClickEvent();
-            String componentText = clickEvent.getValue();
-            if (clickEvent.getAction() != ClickEvent.Action.OPEN_URL || !componentText.startsWith(BUTTON_PREFIX)) {
+            if (style == null || !(style.getClickEvent() instanceof ClickEvent.Custom click) ||
+                    !BUTTON.equals(click.id()) || !(click.payload().orElse(null) instanceof StringTag data)) {
                 event.hasHandler = false;
                 return;
             }
 
             if (panel.clickHandler != null) {
-                panel.clickHandler.accept(componentText.substring(BUTTON_PREFIX.length()), new ClickData());
+                panel.clickHandler.accept(data.value(), event);
             }
             UISoundUtils.playButtonClickSound();
             event.stopPropagation();
@@ -360,14 +353,8 @@ public class GTComponentPanelElement extends UIElement {
             }
 
             Style style = panel.getStyleUnderMouse(modularUI.getLastMouseX(), modularUI.getLastMouseY());
-            if (style == null || style.getHoverEvent() == null) {
-                return;
-            }
-
-            HoverEvent hoverEvent = style.getHoverEvent();
-            Component hoverTips = hoverEvent.getValue(HoverEvent.Action.SHOW_TEXT);
-            if (hoverTips != null) {
-                event.hoverTooltips = new HoverTooltips(List.of(hoverTips), null, null, null);
+            if (style != null && style.getHoverEvent() instanceof HoverEvent.ShowText hover) {
+                event.hoverTooltips = HoverTooltips.create(hover.value());
             }
         }
     }

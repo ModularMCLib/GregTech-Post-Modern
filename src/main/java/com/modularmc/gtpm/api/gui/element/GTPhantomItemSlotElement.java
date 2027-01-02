@@ -6,22 +6,19 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 phantom item slot element backed by external state.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-phantom-item-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTPhantomItemSlotElement extends GTItemSlotElement {
 

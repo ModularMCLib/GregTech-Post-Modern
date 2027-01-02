@@ -21,6 +21,7 @@ import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUIClientAccess;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
@@ -28,10 +29,12 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.SearchComponent;
+import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
 import com.lowdragmc.lowdraglib2.utils.search.IResultHandler;
@@ -45,8 +48,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import lombok.Getter;
@@ -85,7 +86,6 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
     private final SearchComponent<Object> searchComponent;
     @Getter
     private boolean darkMode;
-    @OnlyIn(Dist.CLIENT)
     private ProspectingTexture texture;
     private int chunkIndex;
     private int serverTicks;
@@ -101,8 +101,8 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         this.chunkRadius = chunkRadius;
         this.mode = mode;
         this.scanTick = Math.max(scanTick, 1);
-        this.playerChunkX = holder.getPlayer().chunkPosition().x;
-        this.playerChunkZ = holder.getPlayer().chunkPosition().z;
+        this.playerChunkX = holder.getPlayer().chunkPosition().x();
+        this.playerChunkZ = holder.getPlayer().chunkPosition().z();
         this.playerBlockX = holder.getPlayer().getBlockX();
         this.playerBlockZ = holder.getPlayer().getBlockZ();
         this.playerDirection = holder.getPlayer().getVisualRotationYInDegrees();
@@ -114,7 +114,13 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         UITemplate.setBounds(this, x, y, width, height);
         addEventListener(UIEvents.MOUSE_DOWN, this::onMapMouseDown);
 
-        UIElement mapBackground = new UIElement();
+        UIElement mapBackground = new UIElement() {
+
+            @Override
+            protected void drawBackgroundAdditional(IGUIContext context) {
+                if (context instanceof GUIContext guiContext) drawMap(guiContext);
+            }
+        };
         UITemplate.setBounds(mapBackground, 0, (height - imageHeight) / 2 - 4,
                 imageWidth + 8, imageHeight + 8);
         mapBackground.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
@@ -234,7 +240,6 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void ensureTexture() {
         if (texture == null) {
             texture = new ProspectingTexture(playerChunkX, playerChunkZ, playerBlockX, playerBlockZ, playerDirection,
@@ -376,40 +381,42 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
     }
 
     @Override
-    public void drawBackgroundAdditional(@NotNull GUIContext guiContext) {
-        super.drawBackgroundAdditional(guiContext);
+    protected void onRemoved() {
+        super.onRemoved();
+        if (texture != null) {
+            texture.close();
+            texture = null;
+        }
     }
 
-    @Override
-    public void drawBackgroundOverlay(@NotNull GUIContext guiContext) {
-        super.drawBackgroundOverlay(guiContext);
+    private void drawMap(GUIContext guiContext) {
         if (texture == null) {
             return;
         }
         int x = getMapX();
         int y = getMapY();
-        texture.draw(guiContext.graphics, x, y);
-        int relativeX = guiContext.mouseX - x;
-        int relativeZ = guiContext.mouseY - y;
+        texture.draw(guiContext, x, y);
+        int relativeX = (int) Math.floor(guiContext.localMouseX - x);
+        int relativeZ = (int) Math.floor(guiContext.localMouseY - y);
         if (!isInsideMap(relativeX, relativeZ)) {
             return;
         }
         int cX = relativeX / 16;
         int cZ = relativeZ / 16;
-        DrawerHelper.drawSolidRect(guiContext.graphics, cX * 16 + x, cZ * 16 + y, 16, 16, 0x4B6C6C6C);
+        DrawerHelperClient.drawSolidRect(guiContext, cX * 16 + x, cZ * 16 + y, 16, 16, 0x4B6C6C6C);
         List<Component> tooltips = new ArrayList<>();
         tooltips.add(Component.translatable(mode.unlocalizedName));
         List<Object[]> tooltipItems = new ArrayList<>();
         for (int i = 0; i < mode.cellSize; i++) {
             for (int j = 0; j < mode.cellSize; j++) {
                 Object[] hovered = texture.data[cX * mode.cellSize + i][cZ * mode.cellSize + j];
-                if (hovered != null) {
+                if (hovered.length > 0) {
                     tooltipItems.add(hovered);
                 }
             }
         }
         mode.appendTooltips(tooltipItems, tooltips, texture.getSelected());
-        guiContext.modularUI.setHoverTooltip(tooltips, ItemStack.EMPTY, null, null);
+        ModularUIClientAccess.setHoverTooltip(getModularUI(), HoverTooltips.create(tooltips.toArray()).stack(ItemStack.EMPTY));
     }
 
     private boolean isInsideMap(double relativeX, double relativeZ) {
@@ -438,13 +445,12 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         }
         MutableComponent veinName = Component.literal(clickedItem.name());
         veinName.setStyle(veinName.getStyle().withColor(clickedItem.color));
-        WaypointManager.setWaypoint(new ChunkPos(clickedItem.position).toString(),
+        WaypointManager.setWaypoint(ChunkPos.containing(clickedItem.position).toString(),
                 clickedItem.name,
                 clickedItem.color,
                 holder.getPlayer().level().dimension(),
                 clickedItem.position.getX(), clickedItem.position.getY(), clickedItem.position.getZ());
-        holder.getPlayer().displayClientMessage(
-                Component.translatable("behavior.prospector.added_waypoint", veinName), false);
+        holder.getPlayer().sendSystemMessage(Component.translatable("behavior.prospector.added_waypoint", veinName));
         UISoundUtils.playButtonClickSound();
     }
 
@@ -462,8 +468,8 @@ public class ProspectingMapElement extends UIElement implements SearchComponent.
         int xDiff = cX - (chunkRadius - 1);
         int zDiff = cZ - (chunkRadius - 1);
 
-        int xPos = ((holder.getPlayer().chunkPosition().x + xDiff) << 4) + offsetX;
-        int zPos = ((holder.getPlayer().chunkPosition().z + zDiff) << 4) + offsetZ;
+        int xPos = ((holder.getPlayer().chunkPosition().x() + xDiff) << 4) + offsetX;
+        int zPos = ((holder.getPlayer().chunkPosition().z() + zDiff) << 4) + offsetZ;
         var blockPos = new BlockPos(xPos,
                 holder.getPlayer().level().getHeight(Heightmap.Types.WORLD_SURFACE, xPos, zPos), zPos);
 

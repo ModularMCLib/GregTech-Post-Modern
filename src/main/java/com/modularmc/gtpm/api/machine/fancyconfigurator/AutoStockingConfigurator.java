@@ -17,10 +17,8 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button.State;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * LDLib2 Fancy page for advanced auto-stocking item and fluid thresholds.
@@ -35,8 +33,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @VariantZhCN(id = "adv_stocking_config.title", value = "配置库存自动拉取")
 @VariantEnUS(id = "title.adv_stocking_config.ticks_per_cycle", value = "Ticks Per Cycle")
 @VariantZhCN(id = "title.adv_stocking_config.ticks_per_cycle", value = "每次输出间隔Tick")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public final class AutoStockingConfigurator implements IFancyConfigurator {
 
     private static final int CONFIGURATOR_WIDTH = 90;

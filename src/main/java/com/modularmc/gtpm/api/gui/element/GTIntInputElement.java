@@ -11,23 +11,20 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.function.IntBinaryOperator;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * Runtime-bound LDLib2 integer input facade for GTM pixel-positioned numeric controls.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @TransPrefix(valuePrefix = "gui.widget")
 @VariantEnUS(id = "incrementButton.default_tooltip", value = "Hold Shift, Ctrl or both to change the amount")
 @VariantZhCN(id = "incrementButton.default_tooltip", value = "按住Shift，Ctrl键或同时按住这两个键来改变数量")

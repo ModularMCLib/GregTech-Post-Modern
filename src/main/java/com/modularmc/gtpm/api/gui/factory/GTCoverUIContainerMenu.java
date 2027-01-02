@@ -13,11 +13,11 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -55,7 +55,7 @@ public final class GTCoverUIContainerMenu extends ModularUIContainerMenu impleme
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (!MachineInteractions.canClickSlot(player, this, slotId, button, clickType)) {
             resetQuickCraft();
             return;
@@ -88,7 +88,7 @@ public final class GTCoverUIContainerMenu extends ModularUIContainerMenu impleme
      */
     @ApiStatus.Internal
     public boolean matchesActionSession(ServerPlayer player, BlockPos pos, Direction side,
-                                        ResourceLocation coverDefinitionId, UUID actionSessionId) {
+                                        Identifier coverDefinitionId, UUID actionSessionId) {
         return player.containerMenu == this &&
                 holder.matchesActionSession(player, pos, side, coverDefinitionId, actionSessionId) &&
                 player.containerMenu == this;
@@ -100,7 +100,7 @@ public final class GTCoverUIContainerMenu extends ModularUIContainerMenu impleme
     @ApiStatus.Internal
     @Nullable
     public BlockPos getInteractionAnchorForAction(ServerPlayer player, BlockPos pos, Direction side,
-                                                  ResourceLocation coverDefinitionId, UUID actionSessionId) {
+                                                  Identifier coverDefinitionId, UUID actionSessionId) {
         if (player.containerMenu != this) {
             return null;
         }

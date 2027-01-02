@@ -2,20 +2,10 @@ package com.modularmc.gtpm.api.gui.element;
 
 import com.modularmc.gtpm.api.gui.slot.DynamicItemHandlerRoute;
 import com.modularmc.gtpm.api.gui.slot.DynamicItemSlotBinding;
-import com.modularmc.gtpm.api.transfer.item.NonMutatingItemCapacity;
 
-import com.lowdragmc.lowdraglib2.gui.slot.ItemHandlerSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-
-import org.jetbrains.annotations.Nullable;
-
-import java.util.function.BooleanSupplier;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Item slot whose container interaction is enabled only after its dynamic binding is acknowledged.
@@ -24,8 +14,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
  * The element remains bound after it becomes a tombstone so its vanilla slot id is never reused.
  * </p>
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public final class GTDynamicItemSlotElement extends GTItemSlotElement {
 
     private final DynamicItemHandlerRoute handlerRoute;
@@ -38,7 +27,7 @@ public final class GTDynamicItemSlotElement extends GTItemSlotElement {
     public GTDynamicItemSlotElement(DynamicItemHandlerRoute handlerRoute, int slotIndex) {
         this.handlerRoute = handlerRoute;
         this.routeSlotIndex = slotIndex;
-        super.bind(new DynamicItemHandlerSlot(handlerRoute, slotIndex, this::isInteractionEnabled));
+        bindResourceSlot(handlerRoute, slotIndex, this::isInteractionEnabled);
     }
 
     /**
@@ -71,43 +60,6 @@ public final class GTDynamicItemSlotElement extends GTItemSlotElement {
     boolean matchesBindingRoute(DynamicItemSlotBinding binding, int bindingOffset) {
         return handlerRoute.getTargetId().equals(binding.targetId()) &&
                 handlerRoute.getTargetIncarnation().equals(binding.targetIncarnation()) &&
-                handlerRoute.getSlots() == binding.slotCount() && routeSlotIndex == bindingOffset;
-    }
-
-    private static final class DynamicItemHandlerSlot extends ItemHandlerSlot {
-
-        private final int slotIndex;
-        private final BooleanSupplier interactionEnabled;
-
-        private DynamicItemHandlerSlot(DynamicItemHandlerRoute itemHandler, int slotIndex,
-                                       BooleanSupplier interactionEnabled) {
-            super(itemHandler, slotIndex);
-            this.slotIndex = slotIndex;
-            this.interactionEnabled = interactionEnabled;
-        }
-
-        @Override
-        public boolean isActive() {
-            return interactionEnabled.getAsBoolean() && super.isActive();
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return interactionEnabled.getAsBoolean() && super.mayPlace(stack);
-        }
-
-        @Override
-        public boolean mayPickup(@Nullable Player player) {
-            return interactionEnabled.getAsBoolean() && super.mayPickup(player);
-        }
-
-        @Override
-        public int getMaxStackSize(ItemStack stack) {
-            if (getItemHandler() instanceof NonMutatingItemCapacity itemCapacity &&
-                    itemCapacity.isNonMutatingEmptySlotCapacityQueryEnabled()) {
-                return itemCapacity.getMaxStackSizeForEmptySlot(slotIndex, stack);
-            }
-            return super.getMaxStackSize(stack);
-        }
+                handlerRoute.size() == binding.slotCount() && routeSlotIndex == bindingOffset;
     }
 }

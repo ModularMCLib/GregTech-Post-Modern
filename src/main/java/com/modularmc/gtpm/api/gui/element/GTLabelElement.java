@@ -13,20 +13,17 @@ import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.function.Consumer;
-
-import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
  * LDLib2 label facade for GTM pixel-positioned text elements.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-label", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTLabelElement extends Label {
 

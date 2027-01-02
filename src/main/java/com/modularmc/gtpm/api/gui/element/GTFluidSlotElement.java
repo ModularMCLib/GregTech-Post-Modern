@@ -1,12 +1,12 @@
 package com.modularmc.gtpm.api.gui.element;
 
+import com.lowdragmc.lowdraglib2.gui.util.TextFormattingUtil;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.fluids.GTFluid;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.TooltipsHandler;
 //import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
@@ -23,23 +23,22 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib2.utils.XmlUtils;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
@@ -49,13 +48,10 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 fluid slot element for GTM recipe XML metadata with GTM-controlled bucket interactions.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-fluid-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 @TransPrefix(valuePrefix = "gtpm.fluid")
 @VariantEnUS(id = "click_to_fill",
@@ -76,8 +72,10 @@ public class GTFluidSlotElement extends FluidSlot {
     private float xeiChance = 1.0f;
     private int xeiAmount = 1;
     private Supplier<Stream<FluidStack>> xeiFluids = () -> Stream.of(getFluid());
-    private IFluidHandler fluidHandler;
+    private @Nullable ResourceHandler<FluidResource> fluidHandler;
     private int tankIndex;
+    private long tankAmount;
+    private long tankCapacity;
     private Runnable changeListener;
     private BiConsumer<GTFluidSlotElement, List<Component>> onAddedTooltips;
 
@@ -95,7 +93,7 @@ public class GTFluidSlotElement extends FluidSlot {
      * intentionally not called, so its built-in container-click RPC never receives a handler.
      */
     @Override
-    public GTFluidSlotElement bind(@Nullable IFluidHandler fluidHandler, int tankIndex) {
+    public GTFluidSlotElement bind(@Nullable ResourceHandler<FluidResource> fluidHandler, int tankIndex) {
         if (fluidHandler == null) {
             this.fluidHandler = null;
             this.tankIndex = 0;
@@ -106,14 +104,9 @@ public class GTFluidSlotElement extends FluidSlot {
         return setFluidTank(fluidHandler, tankIndex);
     }
 
-    public GTFluidSlotElement setFluidTank(IFluidHandler fluidHandler, int tankIndex) {
-        if (fluidHandler instanceof NotifiableFluidTank notifiable) {
-            this.fluidHandler = notifiable.getStorages()[tankIndex];
-            this.tankIndex = 0;
-        } else {
-            this.fluidHandler = fluidHandler;
-            this.tankIndex = tankIndex;
-        }
+    public GTFluidSlotElement setFluidTank(ResourceHandler<FluidResource> fluidHandler, int tankIndex) {
+        this.fluidHandler = fluidHandler;
+        this.tankIndex = tankIndex;
         if (fluidHandler instanceof CycleFluidEntryHandler handler) {
             setCycleFluidDisplay(handler, tankIndex);
         }
@@ -364,8 +357,7 @@ public class GTFluidSlotElement extends FluidSlot {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void drawBackgroundAdditional(GUIContext guiContext) {
+    public void drawBackgroundAdditional(IGUIContext guiContext) {
         refreshFluidTank();
         var contentX = getContentX();
         var contentY = getContentY();
@@ -375,8 +367,8 @@ public class GTFluidSlotElement extends FluidSlot {
         if (!getFluid().isEmpty()) {
             drawFluid(guiContext, getFluid(), contentX, contentY, contentWidth, contentHeight);
         }
-        overlay.draw(guiContext, contentX, contentY, contentWidth, contentHeight);
-        contentOverlay.draw(guiContext, contentX, contentY, contentWidth, contentHeight);
+        guiContext.drawTexture(overlay, contentX, contentY, contentWidth, contentHeight);
+        guiContext.drawTexture(contentOverlay, contentX, contentY, contentWidth, contentHeight);
         if (isHover() || isSelfOrChildHover()) {
             drawHover(guiContext, contentX, contentY, contentWidth, contentHeight);
         }
@@ -393,12 +385,13 @@ public class GTFluidSlotElement extends FluidSlot {
         if (!getSlotStyle().showFluidTooltips()) return List.of();
         var tooltips = new ArrayList<Component>();
         var fluid = getFluid();
-        var tooltipCapacity = Math.max(getCapacity(), fluid.getAmount());
+        long amount = fluidHandler == null ? fluid.getAmount() : tankAmount;
+        long tooltipCapacity = Math.max(fluidHandler == null ? getCapacity() : tankCapacity, amount);
         if (!fluid.isEmpty()) {
             if (withFluidName) tooltips.add(fluid.getHoverName());
             if (showAmount) {
                 tooltips.add(Component.translatable("gtpm.fluid.amount",
-                        NumberUtils.formatGrouped(fluid.getAmount()),
+                        NumberUtils.formatGrouped(amount),
                         NumberUtils.formatGrouped(tooltipCapacity)));
             }
             GTPM.runOnClient(
@@ -420,7 +413,10 @@ public class GTFluidSlotElement extends FluidSlot {
 
     @Override
     public Component getFluidAmountText() {
-        return showAmount ? super.getFluidAmountText() : Component.empty();
+        if (!showAmount) return Component.empty();
+        if (fluidHandler == null) return super.getFluidAmountText();
+        return tankAmount == 0 ? Component.empty() :
+                Component.literal(TextFormattingUtil.formatLongToCompactStringBuckets(tankAmount, 3) + "B");
     }
 
     private void updateAmountLabel() {
@@ -431,15 +427,20 @@ public class GTFluidSlotElement extends FluidSlot {
         if (fluidHandler == null) {
             return;
         }
-        var refreshedFluid = fluidHandler.getFluidInTank(tankIndex);
-        var refreshedCapacity = fluidHandler.getTankCapacity(tankIndex);
-        var fluid = getFluid();
-        var changed = getCapacity() != refreshedCapacity ||
-                !FluidStack.isSameFluidSameComponents(refreshedFluid, fluid) ||
-                refreshedFluid.getAmount() != fluid.getAmount();
-        setCapacity(refreshedCapacity);
-        setFluid(refreshedFluid.copy());
-        if (changed && changeListener != null) {
+        long amount = fluidHandler.getAmountAsLong(tankIndex);
+        long capacity = fluidHandler.getCapacityAsLong(tankIndex, FluidResource.EMPTY);
+        var resource = fluidHandler.getResource(tankIndex);
+        if (tankCapacity == capacity && tankAmount == amount && resource.matches(getFluid())) return;
+        tankCapacity = capacity;
+        tankAmount = amount;
+        // LDLib2 uses an int stack solely for drawing. Scale numerator and denominator together.
+        long scale = Math.max(capacity, amount);
+        int displayCapacity = (int) Math.min(Integer.MAX_VALUE, scale);
+        int displayed = scale <= Integer.MAX_VALUE ? (int) amount :
+                (int) Math.ceil((double) amount * displayCapacity / scale);
+        setCapacity(displayCapacity);
+        setFluid(resource.toStack(displayed));
+        if (changeListener != null) {
             changeListener.run();
         }
     }

@@ -1,15 +1,24 @@
 package com.modularmc.gtpm.api.gui.util;
 
+import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidActionResult;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
+import net.neoforged.neoforge.transfer.resource.ResourceStack;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Executes the authoritative cursor-container transaction for one independently exposed fluid slot.
@@ -18,115 +27,64 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * @param allowClickFilled  whether stored fluid may fill cursor containers
  * @param allowClickDrained whether cursor containers may empty into the handler
  */
-@SuppressWarnings("resource")
-public record FluidContainerSlotInteraction(IFluidHandler fluidTank, boolean allowClickFilled,
+@NullMarked
+public record FluidContainerSlotInteraction(ResourceHandler<FluidResource> fluidTank, boolean allowClickFilled,
                                             boolean allowClickDrained) {
 
+    /** Checks one carried item for a fluid capability, including empty containers. */
+    public static boolean hasFluidContainer(ItemStack stack) {
+        return !stack.isEmpty() && ItemAccess.forStack(stack).oneByOne().getCapability(Capabilities.Fluid.ITEM) != null;
+    }
+
     /**
-     * Applies one normal or Shift interaction and updates the player's carried stack exactly once.
+     * Commits one normal or Shift interaction with its cursor and inventory changes in one transaction.
      */
     public void click(ServerPlayer player, boolean shiftDown) {
-        ItemStack currentStack = player.containerMenu.getCarried();
-        if (FluidUtil.getFluidHandler(currentStack).isEmpty()) {
-            return;
-        }
+        var cursor = ItemAccess.forPlayerCursor(player, player.containerMenu);
+        int attempts = shiftDown ? cursor.getAmount() : 1;
+        var input = cursor.getResource();
+        if (input.isEmpty()) return;
 
-        int maxAttempts = shiftDown ? currentStack.getCount() : 1;
-        FluidStack initialFluid = fluidTank.getFluidInTank(0).copy();
-        if (allowClickFilled && !initialFluid.isEmpty() &&
-                fillContainers(player, currentStack, maxAttempts, initialFluid)) {
-            return;
-        }
-        if (allowClickDrained) {
-            emptyContainers(player, currentStack, maxAttempts);
-        }
-    }
+        boolean filling = allowClickFilled;
+        ResourceStack<FluidResource> first = null;
+        try (var transaction = Transaction.openRoot()) {
+            var pending = ItemResource.EMPTY;
+            int count = 0;
+            for (int i = 0; i < attempts; i++) {
+                // A single container can change item type. Keep the other inputs on the cursor until committed.
+                var single = new ItemStacksResourceHandler(NonNullList.of(ItemStack.EMPTY, input.toStack()));
+                var container = ItemAccess.forHandlerIndexStrict(single, 0);
+                var fluids = container.getCapability(Capabilities.Fluid.ITEM);
+                if (fluids == null) break;
+                var moved = filling ? ResourceHandlerUtil.moveFirst(fluidTank, fluids, fluid -> true,
+                        Integer.MAX_VALUE, transaction) : null;
+                if (moved == null && allowClickDrained && (first == null || !filling)) {
+                    filling = false;
+                    moved = ResourceHandlerUtil.moveFirst(fluids, fluidTank, fluid -> true, Integer.MAX_VALUE, transaction);
+                }
+                if (moved == null) break;
+                if (first == null) first = moved;
+                if (cursor.extract(input, 1, transaction) != 1) return;
 
-    private boolean fillContainers(ServerPlayer player, ItemStack currentStack, int maxAttempts,
-                                   FluidStack initialFluid) {
-        boolean performedFill = false;
-        ItemStack filledResult = ItemStack.EMPTY;
-        for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            FluidActionResult simulated = FluidUtil.tryFillContainer(
-                    currentStack, fluidTank, Integer.MAX_VALUE, null, false);
-            if (!simulated.isSuccess()) {
-                break;
+                var result = container.getResource();
+                if (!pending.isEmpty() && !pending.equals(result)) {
+                    PlayerInventoryWrapper.of(player).placeItemBackInInventory(pending, count, transaction);
+                    count = 0;
+                }
+                pending = result;
+                count += container.getAmount();
             }
-
-            ItemStack result = FluidUtil.tryFillContainer(
-                    currentStack, fluidTank, Integer.MAX_VALUE, null, true).getResult();
-            performedFill = true;
-            currentStack.shrink(1);
-            filledResult = mergeOrStoreResult(player, filledResult, result);
-        }
-        if (!performedFill) {
-            return false;
+            if (first == null) return;
+            // Player cursor access sends overflow to inventory and drops any remainder on root commit.
+            if (!pending.isEmpty()) cursor.insert(pending, count, transaction);
+            transaction.commit();
         }
 
-        SoundEvent sound = initialFluid.getFluid().getFluidType().getSound(initialFluid, SoundActions.BUCKET_FILL);
-        if (sound == null) {
-            sound = SoundEvents.BUCKET_FILL;
-        }
+        var fluid = first.resource().toStack(first.amount());
+        SoundEvent sound = fluid.getFluidType().getSound(fluid,
+                filling ? SoundActions.BUCKET_FILL : SoundActions.BUCKET_EMPTY);
+        if (sound == null) sound = filling ? SoundEvents.BUCKET_FILL : SoundEvents.BUCKET_EMPTY;
         player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-        finish(player, currentStack, filledResult);
-        return true;
-    }
-
-    private void emptyContainers(ServerPlayer player, ItemStack currentStack, int maxAttempts) {
-        boolean performedEmptying = false;
-        ItemStack drainedResult = ItemStack.EMPTY;
-        for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            int remainingCapacity = fluidTank.getTankCapacity(0) - fluidTank.getFluidInTank(0).getAmount();
-            FluidActionResult simulated = FluidUtil.tryEmptyContainer(
-                    currentStack, fluidTank, remainingCapacity, null, false);
-            if (!simulated.isSuccess()) {
-                break;
-            }
-
-            ItemStack result = FluidUtil.tryEmptyContainer(
-                    currentStack, fluidTank, remainingCapacity, null, true).getResult();
-            performedEmptying = true;
-            currentStack.shrink(1);
-            drainedResult = mergeOrStoreResult(player, drainedResult, result);
-        }
-        if (!performedEmptying) {
-            return;
-        }
-
-        FluidStack filledFluid = fluidTank.getFluidInTank(0);
-        SoundEvent sound = filledFluid.getFluid().getFluidType().getSound(filledFluid, SoundActions.BUCKET_EMPTY);
-        if (sound == null) {
-            sound = SoundEvents.BUCKET_EMPTY;
-        }
-        player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-        finish(player, currentStack, drainedResult);
-    }
-
-    private static ItemStack mergeOrStoreResult(ServerPlayer player, ItemStack storedResult,
-                                                ItemStack currentResult) {
-        if (storedResult.isEmpty()) {
-            return currentResult.copy();
-        }
-        if (ItemStack.isSameItemSameComponents(storedResult, currentResult)) {
-            int availableSpace = storedResult.getMaxStackSize() - storedResult.getCount();
-            if (currentResult.getCount() <= availableSpace) {
-                storedResult.grow(currentResult.getCount());
-            } else {
-                player.getInventory().placeItemBackInInventory(currentResult);
-            }
-            return storedResult;
-        }
-        player.getInventory().placeItemBackInInventory(storedResult);
-        return currentResult.copy();
-    }
-
-    private static void finish(ServerPlayer player, ItemStack currentStack, ItemStack resultStack) {
-        if (currentStack.isEmpty()) {
-            player.containerMenu.setCarried(resultStack);
-        } else {
-            player.containerMenu.setCarried(currentStack);
-            player.getInventory().placeItemBackInInventory(resultStack);
-        }
         player.containerMenu.broadcastChanges();
     }
 }

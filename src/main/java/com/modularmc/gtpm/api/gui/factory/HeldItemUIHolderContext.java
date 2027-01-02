@@ -83,7 +83,7 @@ public final class HeldItemUIHolderContext implements HeldItemUIHolder, MenuProv
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable(openedStack.getDescriptionId());
+        return openedStack.getItemName();
     }
 
     @Override

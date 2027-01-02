@@ -5,22 +5,18 @@ import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-
+import org.jspecify.annotations.NullMarked;
 import org.w3c.dom.Element;
 
 import java.util.function.DoubleSupplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 container for GTM recipe progress groups converted from legacy dual progress widgets.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-dual-progress", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTDualProgressElement extends UIElement {
 
@@ -51,9 +47,9 @@ public class GTDualProgressElement extends UIElement {
     }
 
     @Override
-    public void drawBackgroundAdditional(GUIContext guiContext) {
+    public void drawBackgroundAdditional(IGUIContext guiContext) {
         super.drawBackgroundAdditional(guiContext);
-        background.draw(guiContext, getPositionX(), getPositionY(), getSizeWidth(), getSizeHeight());
+        guiContext.drawTexture(background, getPositionX(), getPositionY(), getSizeWidth(), getSizeHeight());
     }
 
     private float parseSplitPoint(String value) {

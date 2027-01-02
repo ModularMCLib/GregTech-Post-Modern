@@ -5,16 +5,12 @@ import com.modularmc.gtpm.api.gui.UITemplate;
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Scene;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
-
-import net.minecraft.MethodsReturnNonnullByDefault;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * LDLib2 scene facade for GTM preview scenes.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-scene", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTSceneElement extends Scene {
 
