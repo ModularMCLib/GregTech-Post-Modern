@@ -116,8 +116,10 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     vec3 specular = env + sunTint * sunF * direct * mix(0.75, 1.05 * metalResponse, metal);
     vec3 result = (diffuse + specular * specOcc * light.y) * ao;
 
-    // 用几何面约束背光侧，即使法线向光源倾斜，环境反射也不能把它抬亮。
-    result = mix(min(original.rgb, result), result, lit);
+    // 背光面同时受原色和去光照底色约束，避免环境光重新显出手绘亮带。
+    result = mix(min(min(original.rgb, color), result), result, lit);
+    // 背光面也要保留原来的副色覆盖率，否则底层仍会从变薄的暗色蒙版中透亮。
+    opacity = mix(original.a, opacity, lit);
     float peak = max(result.r, max(result.g, result.b));
     float excess = max(0.0, peak - 0.90);
     result *= 1.0 - excess * excess / ((0.10 + excess) * max(peak, 0.01));
