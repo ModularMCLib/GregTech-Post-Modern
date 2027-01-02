@@ -2,7 +2,7 @@ name: Latest Build
 
 on:
   push:
-    branches: ['1.21']
+    branches: ['1.21', '26.1', '26.2', '26.3', '26.4']
     paths: ['src/**', '**/*.gradle', 'gradle.properties']
 
 concurrency:
@@ -66,7 +66,7 @@ jobs:
           name: '${{ github.ref_name }}-${{ steps.ver.outputs.version}} SNAPSHOT ${{ env.VERSION_SUFFIX }}'
           prerelease: true
           body: |
-            The latest build of GTPM for Minecraft 1.21.1.
+            The latest build of GTPM for Minecraft ${{ github.ref_name == '1.21' && '1.21.1' || github.ref_name }}.
             Please report any [issues](${{ github.server_url }}/${{ github.repository }}/issues).
             ${{ steps.changelog.outputs.changelog }}
           files: build/libs/*.jar
