@@ -10,10 +10,11 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.MultiblockTankMachi
 import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraft.world.level.redstone.Orientation;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -74,13 +75,13 @@ public class TankValvePartMachine extends MultiblockPartMachine {
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
         autoIOSubscription.updateSubscription();
     }
 
     @Nullable
-    private IFluidHandler getTargetTank() {
+    private ResourceHandler<FluidResource> getTargetTank() {
         return GTTransferUtils.getAdjacentFluidHandler(getLevel(), getBlockPos(), getFrontFacing())
                 .orElse(null);
     }

@@ -9,27 +9,27 @@ import com.modularmc.gtpm.common.machine.multiblock.part.ItemBusPartMachine;
 import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 import net.neoforged.testframework.annotation.TestHolder;
+import net.neoforged.testframework.gametest.GameTest;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class AssemblyLineTests {
 
     private static GTRecipeType ASSLINE_RECIPE_TYPE;
 
-    @BeforeBatch(batch = "Assline")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
         ASSLINE_RECIPE_TYPE = TestUtils.getRecipeType("assline_tests");
         var assLineHandler = ASSLINE_RECIPE_TYPE.getAdditionHandler();
         assLineHandler.beginStaging();
@@ -58,19 +58,19 @@ public class AssemblyLineTests {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolder getBussesAndForm(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) helper.getBlockEntity(new BlockPos(0, 3, 0));
+        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(0, 2, 0), WorkableMultiblockMachine.class);
         assert controller != null;
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(ASSLINE_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(0, 1, 1));
-        ItemBusPartMachine inputBus2 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
-        ItemBusPartMachine inputBus3 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 1, 1));
-        ItemBusPartMachine inputBus4 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(3, 1, 1));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(4, 1, 1));
-        FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        FluidHatchPartMachine inputHatch2 = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(1, 1, 0));
-        FluidHatchPartMachine inputHatch3 = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 1, 0));
-        FluidHatchPartMachine inputHatch4 = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(3, 1, 0));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(0, 0, 1), ItemBusPartMachine.class);
+        ItemBusPartMachine inputBus2 = helper.getBlockEntity(new BlockPos(1, 0, 1), ItemBusPartMachine.class);
+        ItemBusPartMachine inputBus3 = helper.getBlockEntity(new BlockPos(2, 0, 1), ItemBusPartMachine.class);
+        ItemBusPartMachine inputBus4 = helper.getBlockEntity(new BlockPos(3, 0, 1), ItemBusPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(new BlockPos(4, 0, 1), ItemBusPartMachine.class);
+        FluidHatchPartMachine inputHatch1 = helper.getBlockEntity(BlockPos.ZERO, FluidHatchPartMachine.class);
+        FluidHatchPartMachine inputHatch2 = helper.getBlockEntity(new BlockPos(1, 0, 0), FluidHatchPartMachine.class);
+        FluidHatchPartMachine inputHatch3 = helper.getBlockEntity(new BlockPos(2, 0, 0), FluidHatchPartMachine.class);
+        FluidHatchPartMachine inputHatch4 = helper.getBlockEntity(new BlockPos(3, 0, 0), FluidHatchPartMachine.class);
         return new BusHolder(inputBus1, inputBus2, inputBus3, inputBus4,
                 inputHatch1, inputHatch2, inputHatch3, inputHatch4, outputBus1, controller);
     }
@@ -83,11 +83,11 @@ public class AssemblyLineTests {
                 ", waiting=" + logic.getWaitingReason() +
                 ", failures=" + logic.getFailureReasons() +
                 ", lastRecipe=" + (recipe == null ? "null" : recipe.getId()) +
-                ", input1=" + busHolder.inputBus1.getInventory().getStackInSlot(0) +
-                ", input2=" + busHolder.inputBus2.getInventory().getStackInSlot(0) +
-                ", fluid1=" + busHolder.inputHatch1.tank.getFluidInTank(0) +
-                ", fluid2=" + busHolder.inputHatch2.tank.getFluidInTank(0) +
-                ", outputStack=" + busHolder.outputBus1.getInventory().getStackInSlot(0) + "]";
+                ", input1=" + ItemUtil.getStack(busHolder.inputBus1.getInventory(), 0) +
+                ", input2=" + ItemUtil.getStack(busHolder.inputBus2.getInventory(), 0) +
+                ", fluid1=" + FluidUtil.getStack(busHolder.inputHatch1.tank, 0) +
+                ", fluid2=" + FluidUtil.getStack(busHolder.inputHatch2.tank, 0) +
+                ", outputStack=" + ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0) + "]";
     }
 
     private static void notifyInputsChanged(BusHolder busHolder) {
@@ -101,189 +101,195 @@ public class AssemblyLineTests {
         busHolder.inputHatch4.tank.onContentsChanged();
     }
 
-    @TestHolder()
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeRunsTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch1.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch1.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.succeedOnTickWhen(2, () -> {
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item didn't craft at the right tick with ok recipe" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName() +
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName() +
                             describeState(busHolder));
         });
     }
 
-    @TestHolder()
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeDoesntRunWhenItemsMovedByOneTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus3.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch1.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus3.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch1.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.onEachTick(() -> {
             helper.assertFalse(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item crafted with inputs moved" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeDoesntRunWhenFluidsMovedByOneTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch3.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch3.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.onEachTick(() -> {
             helper.assertFalse(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item crafted with inputs moved" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeDoesntRunWhenBothMovedByOneTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus3.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch3.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus3.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch3.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.onEachTick(() -> {
             helper.assertFalse(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item crafted with inputs moved" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeRunsAndOnlyConsumesOneTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 2));
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD, 2));
-        busHolder.inputHatch1.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 2));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 2));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE, 2));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD, 2));
+        busHolder.inputHatch1.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 2));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 2));
         notifyInputsChanged(busHolder);
         helper.runAtTickTime(1, () -> {
             // All 4 inputs had 1 consumed
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(busHolder.inputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.inputBus1.getInventory(), 0),
                             new ItemStack(Blocks.COBBLESTONE)),
                     "Assline consumed both items when it should have consumed one" + describeState(busHolder));
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(busHolder.inputBus2.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.inputBus2.getInventory(), 0),
                             new ItemStack(Blocks.ACACIA_WOOD)),
                     "Assline consumed both items when it should have consumed one");
             helper.assertTrue(
-                    TestUtils.isFluidStackEqual(busHolder.inputHatch1.tank.getFluidInTank(0),
+                    TestUtils.isFluidStackEqual(FluidUtil.getStack(busHolder.inputHatch1.tank, 0),
                             new FluidStack(Fluids.WATER, 1)),
                     "Assline consumed both fluids when it should have consumed one");
             helper.assertTrue(
-                    TestUtils.isFluidStackEqual(busHolder.inputHatch2.tank.getFluidInTank(0),
+                    TestUtils.isFluidStackEqual(FluidUtil.getStack(busHolder.inputHatch2.tank, 0),
                             new FluidStack(Fluids.LAVA, 1)),
                     "Assline consumed both fluids when it should have consumed one");
         });
         helper.runAtTickTime(2, () -> {
             // First recipe finished
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item didn't craft at the right tick with ok recipe" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
             // All 4 inputs had the second one consumed
             helper.assertTrue(
-                    busHolder.inputBus1.getInventory().getStackInSlot(0).isEmpty(),
+                    ItemUtil.getStack(busHolder.inputBus1.getInventory(), 0).isEmpty(),
                     "Assline consumed didn't consume both items when it should have");
             helper.assertTrue(
-                    busHolder.inputBus2.getInventory().getStackInSlot(0).isEmpty(),
+                    ItemUtil.getStack(busHolder.inputBus2.getInventory(), 0).isEmpty(),
                     "Assline consumed didn't consume both items when it should have");
             helper.assertTrue(
-                    busHolder.inputHatch1.tank.getFluidInTank(0).isEmpty(),
+                    FluidUtil.getStack(busHolder.inputHatch1.tank, 0).isEmpty(),
                     "Assline consumed didn't consume both fluids when it should have");
             helper.assertTrue(
-                    busHolder.inputHatch2.tank.getFluidInTank(0).isEmpty(),
+                    FluidUtil.getStack(busHolder.inputHatch2.tank, 0).isEmpty(),
                     "Assline consumed didn't consume both fluids when it should have");
         });
         helper.runAtTickTime(3, () -> {
             // Recipe 2 has finished
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE, 2)),
                     "Item didn't craft at the right tick with ok recipe" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeDoesntRunWhenItemsSwappedTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch1.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch1.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.onEachTick(() -> {
             helper.assertFalse(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item crafted with inputs moved" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeDoesntRunWhenFluidsSwappedTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch1.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch1.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.onEachTick(() -> {
             helper.assertFalse(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item crafted with inputs moved" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "ass_line_4aev_4in", batch = "Assline")
+    @TestHolder
+    @GameTest(template = "gtpm:ass_line_4aev_4in", batch = "Assline")
     public static void AsslineRecipeDoesntRunWhenBothSwappedTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.ACACIA_WOOD));
-        busHolder.inputHatch2.tank.setFluidInTank(0, new FluidStack(Fluids.WATER, 1));
-        busHolder.inputHatch1.tank.setFluidInTank(0, new FluidStack(Fluids.LAVA, 1));
+        busHolder.inputBus2.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.ACACIA_WOOD));
+        busHolder.inputHatch2.tank.getStorages()[0].set(new FluidStack(Fluids.WATER, 1));
+        busHolder.inputHatch1.tank.getStorages()[0].set(new FluidStack(Fluids.LAVA, 1));
         notifyInputsChanged(busHolder);
         helper.onEachTick(() -> {
             helper.assertFalse(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE)),
                     "Item crafted with inputs moved" +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
         TestUtils.succeedAfterTest(helper);
     }

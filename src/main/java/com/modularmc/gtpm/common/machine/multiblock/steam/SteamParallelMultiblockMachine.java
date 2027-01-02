@@ -49,6 +49,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -119,7 +120,7 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
                 if (!hl.isValid(IO.IN)) continue;
                 for (var fluidHandler : hl.getCapability(FluidRecipeCapability.CAP)) {
                     if (!(fluidHandler instanceof NotifiableFluidTank nft)) continue;
-                    if (nft.isFluidValid(0, GTMaterials.Steam.getFluid(1))) {
+                    if (nft.isValid(0, FluidResource.of(GTMaterials.Steam.getFluid()))) {
                         steamEnergy = new SteamEnergyRecipeHandler(nft, getConversionRate());
                         addHandlerList(RecipeHandlerList.of(IO.IN, steamEnergy));
                         return;
@@ -204,7 +205,8 @@ public class SteamParallelMultiblockMachine extends WorkableMultiblockMachine im
         UIElement root = new UIElement();
         UITemplate.setBounds(root, 0, 0, 176, 216);
         var background = GuiTextures.BACKGROUND_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks);
-        root.style(style -> style.backgroundTexture(background).overflowVisible(true));
+        root.style(style -> style.backgroundTexture(background));
+        root.setOverflowVisible(true);
         root.addChild(createDisplayScreen());
         root.addChild(UITemplate.bindPlayerInventory(player.getInventory(),
                 GuiTextures.SLOT_STEAM.get(GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks), 7, 134, true));

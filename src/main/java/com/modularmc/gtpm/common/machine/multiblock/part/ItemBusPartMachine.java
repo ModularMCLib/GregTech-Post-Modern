@@ -48,6 +48,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.redstone.Orientation;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -176,7 +177,7 @@ public class ItemBusPartMachine extends TieredIOPartMachine
             if (!GTPMConfigHolder.INSTANCE.machines.ghostCircuit) {
                 circuitInventory.dropInventoryInWorld();
             } else {
-                circuitInventory.setStackInSlot(0, ItemStack.EMPTY);
+                circuitInventory.storage.set(0, ItemStack.EMPTY);
             }
             setCircuitSlotEnabled(false);
         }
@@ -210,8 +211,8 @@ public class ItemBusPartMachine extends TieredIOPartMachine
     //////////////////////////////////////
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
         updateInventorySubscription();
     }
 
@@ -264,7 +265,7 @@ public class ItemBusPartMachine extends TieredIOPartMachine
         if (io == IO.BOTH) return InteractionResult.PASS;
         if (context.getPlayer().isShiftKeyDown()) {
             if (swapIO()) {
-                return InteractionResult.sidedSuccess(isRemote());
+                return isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
             }
         }
         return InteractionResult.PASS;

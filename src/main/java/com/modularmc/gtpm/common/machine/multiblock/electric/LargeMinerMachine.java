@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.machine.multiblock.electric;
 
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.IMiner;
@@ -14,18 +15,15 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.VoidingModeConfigurator;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.WorkingEnabledConfigurator;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
+import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.common.machine.trait.miner.LargeMinerLogic;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
-import com.modularmc.gtpm.utils.GTTransferUtils;
-
-import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
@@ -34,8 +32,10 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
@@ -55,7 +55,7 @@ public class LargeMinerMachine extends MiningMultiblockMachine
 
     public static final int CHUNK_LENGTH = 16;
     @Nullable
-    protected FluidHandlerList inputFluidInventory;
+    protected ResourceHandler<FluidResource> inputFluidInventory;
     @Getter(AccessLevel.PACKAGE)
     private final int drillingFluidConsumePerTick;
 
@@ -112,7 +112,7 @@ public class LargeMinerMachine extends MiningMultiblockMachine
     }
 
     private void initializeAbilities() {
-        List<IFluidHandler> fluidTanks = new ArrayList<>();
+        List<ResourceHandler<FluidResource>> fluidTanks = new ArrayList<>();
         Long2ObjectMap<IO> ioMap = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("ioMap",
                 Long2ObjectMaps.emptyMap());
         for (IMultiPart part : getParts()) {
@@ -123,12 +123,13 @@ public class LargeMinerMachine extends MiningMultiblockMachine
             for (var handlerList : handlerLists) {
                 if (!handlerList.isValid(io)) continue;
                 handlerList.getCapability(FluidRecipeCapability.CAP).stream()
-                        .filter(IFluidHandler.class::isInstance)
-                        .map(IFluidHandler.class::cast)
+                        .filter(NotifiableFluidTank.class::isInstance)
+                        .map(NotifiableFluidTank.class::cast)
+                        .map(tank -> tank.storage)
                         .forEach(fluidTanks::add);
             }
         }
-        this.inputFluidInventory = new FluidHandlerList(fluidTanks);
+        this.inputFluidInventory = new CombinedResourceHandler<>(fluidTanks);
 
         getRecipeLogic().setVoltageTier(voltageTier);
         getRecipeLogic().setOverclockAmount(Math.max(1, voltageTier - getTier()));
@@ -153,18 +154,13 @@ public class LargeMinerMachine extends MiningMultiblockMachine
         }
 
         // drain fluid
-        if (inputFluidInventory != null && inputFluidInventory.handlers.length > 0) {
-            FluidStack drillingFluid = DrillingFluid
-                    .getFluid(this.drillingFluidConsumePerTick * getRecipeLogic().getOverclockAmount());
-            FluidStack fluidStack = inputFluidInventory.getFluidInTank(0);
-            if (fluidStack != FluidStack.EMPTY && fluidStack.is(DrillingFluid.getFluid()) &&
-                    fluidStack.getAmount() >= drillingFluid.getAmount()) {
-                if (!simulate) {
-                    GTTransferUtils.drainFluidAccountNotifiableList(inputFluidInventory, drillingFluid,
-                            IFluidHandler.FluidAction.EXECUTE);
+        if (inputFluidInventory != null && inputFluidInventory.size() > 0) {
+            int amount = drillingFluidConsumePerTick * getRecipeLogic().getOverclockAmount();
+            try (var transaction = Transaction.openRoot()) {
+                if (inputFluidInventory.extract(FluidResource.of(DrillingFluid.getFluid()), amount, transaction) != amount) {
+                    return false;
                 }
-            } else {
-                return false;
+                if (!simulate) transaction.commit();
             }
         }
         return true;
@@ -218,7 +214,7 @@ public class LargeMinerMachine extends MiningMultiblockMachine
     }
 
     @Override
-    protected void handleDisplayClick(FancyMachineUIWidget shell, String componentData, ClickData clickData) {
+    protected void handleDisplayClick(FancyMachineUIWidget shell, String componentData, UIEvent clickData) {
         Player player = shell.getOpeningPlayer();
         MachineUIHolder holder = shell.getHolder(this);
         Consumer<ISyncManaged> action = resolveLargeMinerDisplayAction(holder, componentData);

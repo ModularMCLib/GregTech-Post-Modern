@@ -53,7 +53,6 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -63,19 +62,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.*;
 import java.util.List;
 import java.util.stream.Stream;
-
-import javax.annotation.ParametersAreNonnullByDefault;
 
 @TransPrefix(valuePrefix = "gtpm")
 @VariantEnUS(id = "central_monitor.size", value = "Size: (%d+1+%d)x(%d+1+%d)")
@@ -90,8 +88,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @VariantZhCN(id = "multiblock.central_monitor.width", value = "屏幕宽度：%d")
 @VariantEnUS(id = "multiblock.central_monitor.height_modify", value = "Modify Height: %d")
 @VariantZhCN(id = "multiblock.central_monitor.height_modify", value = "调整高度：%d")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                                    implements IMonitorComponent, IDataInfoProvider,
                                    DynamicItemSlotMachineUIProvider {
@@ -165,7 +162,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         }
 
         for (MonitorGroup group : monitorGroups) {
-            ItemStack stack = group.getItemStackHandler().getStackInSlot(0);
+            ItemStack stack = ItemUtil.getStack(group.getItemStackHandler(), 0);
             if (stack.isEmpty() || !(stack.getItem() instanceof IComponentItem componentItem)) {
                 continue;
             }
@@ -175,8 +172,9 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                     continue;
                 }
                 module.tick(stack, this, group);
+                group.getItemStackHandler().setComponents(0, stack.getComponentsPatch());
                 var packet = new SCPacketMonitorGroupDataChange(stack, group, this);
-                for (var player : serverLevel.getChunkSource().chunkMap.getPlayers(new ChunkPos(getBlockPos()),
+                for (var player : serverLevel.getChunkSource().chunkMap.getPlayers(ChunkPos.containing(getBlockPos()),
                         false)) {
                     if (MachineInteractions.allowed(player, this, MachineAction.VIEW) &&
                             MachineInteractions.canViewGroup(player, this, group)) {
@@ -492,7 +490,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (group == null || !group.getModuleSlotIncarnation().equals(moduleSlotIncarnation)) {
             return null;
         }
-        ItemStack module = group.getItemStackHandler().getStackInSlot(0);
+        ItemStack module = ItemUtil.getStack(group.getItemStackHandler(), 0);
         return ImageModuleBehaviour.isImageModule(module) ? module : null;
     }
 
@@ -505,7 +503,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (group == null || !group.getModuleSlotIncarnation().equals(moduleSlotIncarnation)) {
             return null;
         }
-        ItemStack module = group.getItemStackHandler().getStackInSlot(0);
+        ItemStack module = ItemUtil.getStack(group.getItemStackHandler(), 0);
         return TextModuleBehaviour.isTextModule(module) ? module : null;
     }
 
@@ -547,7 +545,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
                 group.getTextConfigurationRevision() != expectedConfigurationRevision) {
             return null;
         }
-        ItemStack currentModule = group.getItemStackHandler().getStackInSlot(0);
+        ItemStack currentModule = ItemUtil.getStack(group.getItemStackHandler(), 0);
         if (!TextModuleBehaviour.isTextModule(currentModule) ||
                 !TextModuleBehaviour.matchesExpectedModule(currentModule, expectedModule)) {
             return null;
@@ -579,7 +577,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (group == null) {
             return false;
         }
-        group.getItemStackHandler().getStackInSlot(0).set(GTDataComponents.IMAGE_MODULE_URL.get(), requestedUrl);
+        group.getItemStackHandler().setComponent(0, GTDataComponents.IMAGE_MODULE_URL.get(), requestedUrl);
         getSyncDataHolder().markClientSyncFieldDirty(MONITOR_GROUPS_SYNC_FIELD);
         return true;
     }
@@ -598,7 +596,7 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
         if (group == null || !group.getModuleSlotIncarnation().equals(moduleSlotIncarnation)) {
             return null;
         }
-        ItemStack currentModule = group.getItemStackHandler().getStackInSlot(0);
+        ItemStack currentModule = ItemUtil.getStack(group.getItemStackHandler(), 0);
         if (!ImageModuleBehaviour.isImageModule(currentModule) ||
                 !ImageModuleBehaviour.matchesExpectedModule(currentModule, expectedModule)) {
             return null;
@@ -808,13 +806,13 @@ public class CentralMonitorMachine extends WorkableElectricMultiblockMachine
     }
 
     @Override
-    public @NotNull List<Component> getDebugInfo(Player player, int logLevel,
+    public List<Component> getDebugInfo(Player player, int logLevel,
                                                  PortableScannerBehavior.DisplayMode mode) {
         return List.of(Component.translatable("gtpm.central_monitor.size", leftDist, rightDist, upDist, downDist));
     }
 
     @Override
-    public @NotNull List<Component> getDataInfo(PortableScannerBehavior.DisplayMode mode) {
+    public List<Component> getDataInfo(PortableScannerBehavior.DisplayMode mode) {
         return List.of(Component.translatable("gtpm.central_monitor.size", leftDist, rightDist, upDist, downDist));
     }
 

@@ -36,8 +36,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -96,10 +94,8 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     @SyncToClient
     private int color = 0xFFFFFFFF;
 
-    @OnlyIn(Dist.CLIENT)
     private @Nullable FusionRingClientState ringState;
 
-    @OnlyIn(Dist.CLIENT)
     public @Nullable FusionRingClientState getRingState() {
         return ringState;
     }
@@ -111,7 +107,6 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
         if (!isFormed()) {
@@ -235,8 +230,9 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine {
 
         if (color == -1) {
             if (!recipe.getOutputContents(FluidRecipeCapability.CAP).isEmpty()) {
-                var stack = FluidRecipeCapability.CAP
-                        .of(recipe.getOutputContents(FluidRecipeCapability.CAP).getFirst().getContent()).getFluids()[0];
+                var output = recipe.getOutputContents(FluidRecipeCapability.CAP).getFirst();
+                var stack = RecipeHelper.fluidStacks(FluidRecipeCapability.CAP.of(output.getContent()))
+                        .findFirst().orElseThrow();
                 int newColor = 0xFF000000 | GTUtil.getFluidColor(stack);
                 if (color != newColor) {
                     color = newColor;

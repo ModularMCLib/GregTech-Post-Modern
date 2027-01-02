@@ -124,7 +124,7 @@ public class MultiblockDisplayText {
                 Component hover = Component.translatable(INVALID_STRUCTURE_TOOLTIP_KEY)
                         .withStyle(ChatFormatting.GRAY);
                 textList.add(base
-                        .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))));
+                        .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(hover))));
             }
         }
 
@@ -187,7 +187,7 @@ public class MultiblockDisplayText {
                 Component hoverText = Component.translatable(MAX_ENERGY_PER_TICK_HOVER_KEY)
                         .withStyle(ChatFormatting.GRAY);
                 textList.add(bodyText.withStyle(
-                        style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText))));
+                        style -> style.withHoverEvent(new HoverEvent.ShowText(hoverText))));
             }
             return this;
         }
@@ -219,7 +219,7 @@ public class MultiblockDisplayText {
             Component hoverText = Component.translatable(MAX_RECIPE_TIER_HOVER_KEY)
                     .withStyle(ChatFormatting.GRAY);
             textList.add(bodyText
-                    .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText))));
+                    .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(hoverText))));
             return this;
         }
 

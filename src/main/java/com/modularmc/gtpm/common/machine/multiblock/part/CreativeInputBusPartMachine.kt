@@ -29,6 +29,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 import net.neoforged.neoforge.common.crafting.SizedIngredient
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
@@ -90,7 +91,7 @@ class CreativeInputBusPartMachine(info: BlockEntityCreationInfo) :
 			if (!GTPMConfigHolder.INSTANCE.machines.ghostCircuit) {
 				circuitInventory.dropInventoryInWorld()
 			} else {
-				circuitInventory.setStackInSlot(0, ItemStack.EMPTY)
+				circuitInventory.storage.set(0, ItemStack.EMPTY)
 			}
 			circuitSlotEnabled = false
 		}
@@ -107,22 +108,22 @@ class CreativeInputBusPartMachine(info: BlockEntityCreationInfo) :
 	fun setCreativeBusItem(slot: Int, stack: ItemStack) {
 		if (slot !in 0..<SLOT_COUNT) return
 		if (stack.isEmpty) {
-			inventory.setStackInSlot(slot, ItemStack.EMPTY)
+			inventory.storage.set(slot, ItemStack.EMPTY)
 			return
 		}
 		for (i in 0..<SLOT_COUNT) {
 			if (i == slot) continue
-			val existing = inventory.getStackInSlot(i)
+			val existing = ItemUtil.getStack(inventory, i)
 			if (!existing.isEmpty && ItemStack.isSameItemSameComponents(existing, stack)) {
 				return
 			}
 		}
-		inventory.setStackInSlot(slot, stack.copyWithCount(1))
+		inventory.storage.set(slot, stack.copyWithCount(1))
 	}
 
 	private fun createPhantomSlot(player: Player, slotIndex: Int, x: Int, y: Int): GTPhantomItemSlotElement {
 		val slot = object : GTPhantomItemSlotElement(
-			{ inventory.getStackInSlot(slotIndex) },
+			{ ItemUtil.getStack(inventory, slotIndex) },
 			{ updateSlot(player, slotIndex, it) },
 			{ 1 },
 		) {
@@ -193,8 +194,8 @@ class CreativeInputBusPartMachine(info: BlockEntityCreationInfo) :
 		}
 
 		private fun matchesAny(ingredient: Ingredient): Boolean {
-			for (slot in 0..<storage.slots) {
-				val stack = storage.getStackInSlot(slot)
+			for (slot in 0..<storage.size()) {
+				val stack = ItemUtil.getStack(storage, slot)
 				if (!stack.isEmpty && ingredient.test(stack)) return true
 			}
 			return false
@@ -205,7 +206,7 @@ class CreativeInputBusPartMachine(info: BlockEntityCreationInfo) :
 			var left: ObjectArrayList<Content>? = null
 			for (entry in demands) {
 				val item = (entry.content as SizedIngredient).ingredient()
-				if (item.hasNoItems() || matchesAny(item)) continue
+				if (item.isEmpty || matchesAny(item)) continue
 				if (left == null) left = ObjectArrayList(demands.size)
 				left.add(entry)
 			}
@@ -219,7 +220,7 @@ class CreativeInputBusPartMachine(info: BlockEntityCreationInfo) :
 				val ingredient = iterator.next()
 				val raw = ingredient.ingredient()
 				val item = (raw.customIngredient as? IntProviderIngredient)?.inner ?: raw
-				if (ingredient.count() <= 0 || item.hasNoItems() || matchesAny(item)) {
+				if (ingredient.count() <= 0 || item.isEmpty || matchesAny(item)) {
 					iterator.remove()
 				}
 			}

@@ -7,17 +7,14 @@ import com.modularmc.gtpm.api.machine.multiblock.part.MultiblockPartMachine;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.machine.trait.hpca.HPCAComponentTrait;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 
 import lombok.Getter;
 
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 public abstract class HPCAComponentPartMachine extends MultiblockPartMachine {
 
     @Getter

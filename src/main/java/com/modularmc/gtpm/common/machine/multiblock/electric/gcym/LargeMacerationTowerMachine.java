@@ -8,13 +8,15 @@ import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.ProcessingMultiblockMachine;
+import com.modularmc.gtpm.api.machine.trait.ICapabilityTrait;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -26,7 +28,7 @@ public class LargeMacerationTowerMachine extends ProcessingMultiblockMachine {
     @NotNull
     private AABB grindBound = new AABB(BlockPos.ZERO);
     @NotNull
-    private final List<IItemHandler> handlers = new ArrayList<>();
+    private final List<ResourceHandler<ItemResource>> handlers = new ArrayList<>();
 
     private TickableSubscription hurtSub;
 
@@ -40,7 +42,7 @@ public class LargeMacerationTowerMachine extends ProcessingMultiblockMachine {
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
         updateBounds();
         for (var holder : getCapabilitiesFlat(IO.IN, ItemRecipeCapability.CAP)) {
-            if (holder instanceof IItemHandler ih) {
+            if (holder instanceof ICapabilityTrait.Items ih) {
                 handlers.add(ih);
             }
         }
@@ -101,7 +103,7 @@ public class LargeMacerationTowerMachine extends ProcessingMultiblockMachine {
         for (ItemEntity item : itemEntities) {
             if (item.isRemoved()) continue;
             for (var holder : handlers) {
-                item.setItem(ItemHandlerHelper.insertItem(holder, item.getItem(), false));
+                item.setItem(ItemUtil.insertItemReturnRemaining(holder, item.getItem(), false, null));
                 if (item.getItem().isEmpty()) {
                     item.discard();
                     break;

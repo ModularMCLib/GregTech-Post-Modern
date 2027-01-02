@@ -34,27 +34,25 @@ import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
-
-import javax.annotation.ParametersAreNonnullByDefault;
 
 import static com.modularmc.gtpm.api.machine.property.GTMachineModelProperties.*;
 
 @TransKey("gtpm.multiblock.universal.rotor_obstructed")
 @EnUS("Rotor is Obstructed!")
 @ZhCN("转子进气口受阻！")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class RotorHolderPartMachine extends MultiblockPartMachine implements ITieredMachine {
 
     public static final int SPEED_INCREMENT = 1;
@@ -162,7 +160,7 @@ public class RotorHolderPartMachine extends MultiblockPartMachine implements ITi
     }
 
     public boolean hasRotor() {
-        return inventory.getStackInSlot(0) != ItemStack.EMPTY;
+        return ItemUtil.getStack(inventory, 0) != ItemStack.EMPTY;
     }
 
     protected void updateRotorSubscription() {
@@ -218,11 +216,11 @@ public class RotorHolderPartMachine extends MultiblockPartMachine implements ITi
     }
 
     public ItemStack getRotorStack() {
-        return inventory.getStackInSlot(0);
+        return ItemUtil.getStack(inventory, 0);
     }
 
     public void setRotorStack(ItemStack rotorStack) {
-        inventory.setStackInSlot(0, rotorStack);
+        inventory.storage.set(0, rotorStack);
         inventory.onContentsChanged();
     }
 

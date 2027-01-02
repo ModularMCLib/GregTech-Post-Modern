@@ -11,15 +11,12 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.data.GTMedicalConditions;
 import com.modularmc.gtpm.common.machine.trait.hazard.EnvironmentalHazardEmitterTrait;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.neoforged.neoforge.fluids.FluidType;
 
 import lombok.Getter;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class PrimitiveWorkableMachine extends WorkableMultiblockMachine {
 
     @SaveField

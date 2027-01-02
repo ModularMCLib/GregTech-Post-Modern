@@ -1,11 +1,11 @@
 package com.modularmc.gtpm.api.machine.feature.multiblock;
 
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.feature.IMachineFeature;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine;
 
-import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 
 import net.minecraft.network.chat.Component;
 
@@ -27,7 +27,7 @@ public interface IDisplayUIMachine extends IMachineFeature {
         }
     }
 
-    default void handleDisplayClick(String componentData, ClickData clickData) {}
+    default void handleDisplayClick(String componentData, UIEvent clickData) {}
 
     default IGuiTexture getScreenTexture() {
         return GuiTextures.DISPLAY;

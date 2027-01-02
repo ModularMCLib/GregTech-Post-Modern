@@ -21,7 +21,7 @@ import com.modularmc.gtpm.common.pipelike.optical.ResearchNetwork;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -121,7 +121,7 @@ public class DataBankMachine extends WorkableElectricMultiblockMachine
     }
 
     @Override
-    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
+    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull Identifier recipeId) {
         return ResearchNetwork.available(this, recipeType, recipeId);
     }
 

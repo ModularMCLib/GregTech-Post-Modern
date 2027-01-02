@@ -23,6 +23,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.Nullable;
@@ -62,7 +65,7 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
     }
 
     public void setHeldItem(ItemStack heldItem) {
-        inputItemHandler.setStackInSlot(0, heldItem);
+        inputItemHandler.storage.set(0, heldItem);
     }
 
     public ItemStack getDataItem(boolean remove) {
@@ -70,13 +73,13 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
     }
 
     public void setDataItem(ItemStack dataItem) {
-        dataItemHandler.setStackInSlot(0, dataItem);
+        dataItemHandler.storage.set(0, dataItem);
     }
 
     private ItemStack getStack(NotifiableItemStackHandler handler, boolean remove) {
-        ItemStack stackInSlot = handler.getStackInSlot(0);
+        ItemStack stackInSlot = ItemUtil.getStack(handler, 0);
         if (remove && !stackInSlot.isEmpty()) {
-            handler.setStackInSlot(0, ItemStack.EMPTY);
+            handler.storage.set(0, ItemStack.EMPTY);
         }
         return stackInSlot;
     }
@@ -133,11 +136,6 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
             capabilityValidator = direction -> direction == null || !isDataItemFacing(direction);
             setFilter(stack -> stack.isEmpty() || !stack.has(GTDataComponents.DATA_ITEM));
         }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return stack.isEmpty() || !stack.has(GTDataComponents.DATA_ITEM);
-        }
     }
 
     private class DataItemHandler extends NotifiableItemStackHandler {
@@ -149,19 +147,13 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
         }
 
         @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!isLocked()) {
-                return super.insertItem(slot, stack, simulate);
-            }
-            return stack;
+        public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+            return isLocked() ? 0 : super.insert(index, resource, amount, transaction);
         }
 
         @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (!isLocked()) {
-                return super.extractItem(slot, amount, simulate);
-            }
-            return ItemStack.EMPTY;
+        public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+            return isLocked() ? 0 : super.extract(index, resource, amount, transaction);
         }
 
         @Override
@@ -179,11 +171,6 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
             }
             return result;
         }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return stack.isEmpty() || stack.has(GTDataComponents.DATA_ITEM);
-        }
     }
 
     private static class ObjectHolderItemStackHandler extends CustomItemStackHandler {
@@ -193,7 +180,7 @@ public class ObjectHolderMachine extends MultiblockPartMachine {
         }
 
         @Override
-        public int getSlotLimit(int slot) {
+        protected long getCapacity(int slot, ItemResource resource) {
             return 1;
         }
     }

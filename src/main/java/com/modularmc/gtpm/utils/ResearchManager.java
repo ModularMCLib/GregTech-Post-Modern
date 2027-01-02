@@ -6,6 +6,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeSerializer;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTDataComponents;
@@ -23,6 +24,7 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
@@ -91,12 +93,12 @@ public final class ResearchManager {
 
     private static @Nullable Component getResearchOutputName(GTRecipeDefinition recipe) {
         for (var content : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
-            for (ItemStack stack : ItemRecipeCapability.CAP.of(content.content).getItems()) {
+            for (ItemStack stack : RecipeHelper.itemStacks(ItemRecipeCapability.CAP.of(content.content)).toList()) {
                 if (!stack.isEmpty()) return stack.getHoverName();
             }
         }
         for (var content : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
-            for (FluidStack stack : FluidRecipeCapability.CAP.of(content.content).getFluids()) {
+            for (FluidStack stack : RecipeHelper.fluidStacks(FluidRecipeCapability.CAP.of(content.content)).toList()) {
                 if (!stack.isEmpty()) return stack.getHoverName();
             }
         }
@@ -176,7 +178,7 @@ public final class ResearchManager {
 
         @Override
         public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder,
-                                 TooltipFlag tooltipFlag) {
+                                 TooltipFlag tooltipFlag, DataComponentGetter components) {
             Collection<GTRecipeDefinition> recipes = recipeType().getClientDataStickEntry(researchId());
             if (recipes == null || recipes.isEmpty()) {
                 return;

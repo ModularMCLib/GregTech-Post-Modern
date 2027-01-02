@@ -12,6 +12,7 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachi
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import dan200.computercraft.api.lua.*;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
@@ -50,7 +51,7 @@ public class CentralMonitorPeripheral implements GenericPeripheral {
 
         @LuaFunction(mainThread = true)
         public LuaMonitorModule getModule() {
-            return new LuaMonitorModule(centralMonitor, group, group.getItemStackHandler().getStackInSlot(0));
+            return new LuaMonitorModule(centralMonitor, group, ItemUtil.getStack(group.getItemStackHandler(), 0));
         }
 
         // TODO item transfer (setModule, etc.)

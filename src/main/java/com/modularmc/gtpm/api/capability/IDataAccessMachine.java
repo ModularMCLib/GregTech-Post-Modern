@@ -2,7 +2,7 @@ package com.modularmc.gtpm.api.capability;
 
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -16,7 +16,7 @@ public interface IDataAccessMachine {
      * @param recipeId   recipe id whose research data is being queried
      * @return true when this data source allows the recipe to run
      */
-    boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId);
+    boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull Identifier recipeId);
 
     /**
      * Notifies listening machines that the available research data changed.

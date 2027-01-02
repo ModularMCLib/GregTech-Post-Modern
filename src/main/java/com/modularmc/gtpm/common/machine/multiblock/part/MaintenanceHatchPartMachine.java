@@ -49,8 +49,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -200,8 +202,8 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
                 return;
             }
             // Then for every slot in the player's main inventory, try to duct tape fix
-            for (int i = 0; i < entityPlayer.getInventory().items.size(); i++) {
-                if (consumeDuctTape(new InvWrapper(entityPlayer.getInventory()), i)) {
+            for (int i = 0; i < entityPlayer.getInventory().getNonEquipmentItems().size(); i++) {
+                if (consumeDuctTape(PlayerInventoryWrapper.of(entityPlayer), i)) {
                     fixAllMaintenanceProblems();
                     setTaped(true);
                     return;
@@ -220,12 +222,14 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
      * @param slot    is the inventory slot to check for tape
      * @return true if tape was consumed, else false
      */
-    private boolean consumeDuctTape(IItemHandler handler, int slot) {
-        var stored = handler.getStackInSlot(slot);
-        if (!stored.isEmpty() && stored.is(GTItems.DUCT_TAPE.get())) {
-            return handler.extractItem(slot, 1, false).is(GTItems.DUCT_TAPE.get());
+    private boolean consumeDuctTape(ResourceHandler<ItemResource> handler, int slot) {
+        var stored = handler.getResource(slot);
+        if (!stored.is(GTItems.DUCT_TAPE.get())) return false;
+        try (var transaction = Transaction.openRoot()) {
+            if (handler.extract(slot, stored, 1, transaction) != 1) return false;
+            transaction.commit();
+            return true;
         }
-        return false;
     }
 
     private boolean consumeDuctTape(Player player, InteractionHand hand) {
@@ -280,7 +284,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
                 }
 
                 // Then try all the remaining inventory slots
-                for (ItemStack itemStack : entityPlayer.getInventory().items) {
+                for (ItemStack itemStack : entityPlayer.getInventory().getNonEquipmentItems()) {
                     if (ToolHelper.is(itemStack, toolToMatch)) {
                         fixProblemWithTool(i, itemStack, entityPlayer);
 
@@ -291,7 +295,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
                 }
 
                 if (entityPlayer instanceof ServerPlayer player) {
-                    for (ItemStack stack : entityPlayer.getInventory().items) {
+                    for (ItemStack stack : entityPlayer.getInventory().getNonEquipmentItems()) {
                         if (ToolHelper.is(stack, toolToMatch)) {
                             setMaintenanceFixed(i);
                             ToolHelper.damageItem(stack, player, 1);
@@ -468,7 +472,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
         return Component
                 .translatable("gtpm.maintenance.configurable_" + type,
                         FormattingUtil.formatNumber2Places(multiplier.getAsDouble()))
-                .setStyle(Style.EMPTY.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, tooltip)));
+                .setStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(tooltip)));
     }
 
     private void adjustDuration(Player player, MachineUIHolder holder, int direction) {

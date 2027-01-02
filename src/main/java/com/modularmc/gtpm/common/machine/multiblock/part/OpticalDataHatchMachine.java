@@ -9,7 +9,7 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMa
 import com.modularmc.gtpm.common.pipelike.optical.LevelOpticalPipeNet;
 import com.modularmc.gtpm.common.pipelike.optical.ResearchNetwork;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import lombok.Getter;
@@ -28,7 +28,7 @@ public class OpticalDataHatchMachine extends MultiblockPartMachine
     }
 
     @Override
-    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
+    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull Identifier recipeId) {
         if (!isFormed()) return false;
         if (!isTransmitter) return ResearchNetwork.available(this, recipeType, recipeId);
         var bank = transmittingBank();

@@ -32,7 +32,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import java.util.List;
 
@@ -152,7 +152,8 @@ public class CokeOvenMachine extends PrimitiveWorkableMachine implements IUIMach
             if (super.onUseWithItem(context) == InteractionResult.SUCCESS) {
                 return InteractionResult.SUCCESS;
             }
-            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), exportFluids)) {
+            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(),
+                    context.getClickedPos(), exportFluids, null)) {
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;

@@ -49,8 +49,6 @@ import com.modularmc.registrate.localization.annotation.ZhCN;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 
 import appeng.api.networking.pathing.ChannelMode;
 import appeng.core.AEConfig;
@@ -339,9 +337,7 @@ public class GTMultiMachines {
                     .andThen(builder -> {
                         builder.replaceForAllStates((state, models) -> {
                             for (int i = 0; i < models.length; i++) {
-                                models[i] = ConfiguredModel.builder()
-                                        .modelFile(models[i].model).uvLock(true)
-                                        .buildLast();
+                                models[i] = models[i].withUvLock(true);
                             }
                             return models;
                         });
@@ -494,10 +490,9 @@ public class GTMultiMachines {
                                         return models;
                                     }
 
-                                    var parentModel = prov.models()
-                                            .getExistingFile(GTPM.id("block/machine/large_miner_active"));
-                                    for (ConfiguredModel model : models) {
-                                        ((BlockModelBuilder) model.model).parent(parentModel);
+                                    var parentModel = GTPM.id("block/machine/large_miner_active");
+                                    for (var model : models) {
+                                        model.template().parent(parentModel);
                                     }
                                     return models;
                                 });
