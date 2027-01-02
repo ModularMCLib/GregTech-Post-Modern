@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
@@ -12,8 +13,6 @@ import lombok.experimental.ExtensionMethod;
 
 @ExtensionMethod(SizedIngredientExtensions.class)
 public class SerializerFluidIngredient implements IContentSerializer<SizedFluidIngredient> {
-
-    public static final SizedFluidIngredient EMPTY = new SizedFluidIngredient(FluidIngredient.empty(), 1);
 
     public static SerializerFluidIngredient INSTANCE = new SerializerFluidIngredient();
 
@@ -30,19 +29,13 @@ public class SerializerFluidIngredient implements IContentSerializer<SizedFluidI
     }
 
     @Override
-    public SizedFluidIngredient of(Object o) {
-        if (o instanceof SizedFluidIngredient ingredient) {
-            return ingredient.copy();
-        }
-        if (o instanceof FluidStack stack) {
-            return SizedFluidIngredient.of(stack.copy());
-        }
-        return EMPTY;
-    }
-
-    @Override
-    public SizedFluidIngredient defaultValue() {
-        return EMPTY;
+    public SizedFluidIngredient of(Object value) {
+        return switch (value) {
+            case SizedFluidIngredient ingredient -> ingredient.copy();
+            case FluidStack stack -> new SizedFluidIngredient(stack.isComponentsPatchEmpty() ?
+                    FluidIngredient.of(stack.getFluid()) : DataComponentFluidIngredient.of(true, stack), stack.getAmount());
+            default -> throw new IllegalArgumentException("Unsupported fluid ingredient " + value);
+        };
     }
 
     @Override
@@ -52,6 +45,6 @@ public class SerializerFluidIngredient implements IContentSerializer<SizedFluidI
 
     @Override
     public Codec<SizedFluidIngredient> codec() {
-        return SizedFluidIngredient.NESTED_CODEC;
+        return SizedFluidIngredient.CODEC;
     }
 }

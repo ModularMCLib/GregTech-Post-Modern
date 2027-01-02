@@ -34,11 +34,6 @@ public class SerializerFloat implements IContentSerializer<Float> {
     }
 
     @Override
-    public Float defaultValue() {
-        return 0f;
-    }
-
-    @Override
     public Class<Float> contentClass() {
         return Float.class;
     }

@@ -34,11 +34,6 @@ public class SerializerInteger implements IContentSerializer<Integer> {
     }
 
     @Override
-    public Integer defaultValue() {
-        return 0;
-    }
-
-    @Override
     public Class<Integer> contentClass() {
         return Integer.class;
     }

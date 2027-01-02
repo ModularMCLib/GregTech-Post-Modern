@@ -1,5 +1,7 @@
 package com.modularmc.gtpm.api.recipe.content;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -7,11 +9,11 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.mojang.serialization.Codec;
 
 public class SerializerIngredient implements IContentSerializer<SizedIngredient> {
 
-    public static final SizedIngredient EMPTY = new SizedIngredient(Ingredient.EMPTY, 1);
     public static SerializerIngredient INSTANCE = new SerializerIngredient();
 
     private SerializerIngredient() {}
@@ -27,23 +29,15 @@ public class SerializerIngredient implements IContentSerializer<SizedIngredient>
     }
 
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    public SizedIngredient of(Object o) {
-        if (o instanceof SizedIngredient ingredient) {
-            return ingredient;
-        } else if (o instanceof ItemStack itemStack) {
-            return new SizedIngredient(Ingredient.of(itemStack), itemStack.getCount());
-        } else if (o instanceof ItemLike itemLike) {
-            return SizedIngredient.of(itemLike, 1);
-        } else if (o instanceof TagKey tag) {
-            return SizedIngredient.of(tag, 1);
-        }
-        return EMPTY;
-    }
-
-    @Override
-    public SizedIngredient defaultValue() {
-        return EMPTY;
+    public SizedIngredient of(Object value) {
+        return switch (value) {
+            case SizedIngredient ingredient -> ingredient;
+            case ItemStack stack -> RecipeHelper.makeSizedIngredient(stack);
+            case ItemLike item -> SizedIngredient.of(item, 1);
+            case TagKey<?> tag -> new SizedIngredient(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(
+                    tag.cast(Registries.ITEM).orElseThrow())), 1);
+            default -> throw new IllegalArgumentException("Unsupported item ingredient " + value);
+        };
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.recipe;
 
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
@@ -15,14 +16,8 @@ import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
 import com.modularmc.mmclutils.utils.MathUtils;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeInput;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.level.Level;
+import net.minecraft.resources.Identifier;
 
 import com.google.common.reflect.TypeToken;
 import com.mojang.serialization.Codec;
@@ -37,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
+public class GTRecipe implements ISyncAnnotated {
 
     public static final Codec<GTRecipe> CODEC = FieldCodecs.createCodec(GTRecipe::new);
 
@@ -57,7 +52,7 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     @Getter
     @Setter
     @Nullable
-    public ResourceLocation id;
+    public Identifier id;
     @SaveField
     public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs;
     @SaveField
@@ -133,7 +128,7 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
     }
 
     public GTRecipe(GTRecipeType recipeType,
-                    @Nullable ResourceLocation id,
+                    @Nullable Identifier id,
                     Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
                     Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
                     Reference2ObjectMap<RecipeCapability<?>, List<Content>> tickInputs,
@@ -208,36 +203,6 @@ public class GTRecipe implements Recipe<RecipeInput>, ISyncAnnotated {
                 modifier.applyContents(tickInputs), modifier.applyContents(tickOutputs), conditions);
         if (modifyDuration) result.duration = modifier.apply(duration);
         return result;
-    }
-
-    @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
-        return recipeType.getSerializer();
-    }
-
-    @Override
-    public @NotNull GTRecipeType getType() {
-        return recipeType;
-    }
-
-    @Override
-    public boolean matches(@NotNull RecipeInput pContainer, @NotNull Level pLevel) {
-        return false;
-    }
-
-    @Override
-    public @NotNull ItemStack assemble(@NotNull RecipeInput input, HolderLookup.@NotNull Provider registries) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int pWidth, int pHeight) {
-        return false;
-    }
-
-    @Override
-    public @NotNull ItemStack getResultItem(HolderLookup.@NotNull Provider registries) {
-        return ItemStack.EMPTY;
     }
 
     public List<Content> getInputContents(RecipeCapability<?> capability) {

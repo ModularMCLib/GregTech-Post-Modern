@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.ResearchData;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
@@ -19,6 +20,7 @@ import com.modularmc.gtpm.api.recipe.ingredient.SizedIngredientExtensions;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.*;
 import com.modularmc.gtpm.api.recipe.ui.GTRecipeTypeUI;
+import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.recipe.condition.ResearchCondition;
 import com.modularmc.gtpm.common.valueprovider.*;
@@ -41,13 +43,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.*;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import it.unimi.dsi.fastutil.objects.*;
 import lombok.experimental.ExtensionMethod;
@@ -184,10 +186,8 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
             // Scanner Output replacing, used for cycling research outputs
             ResearchManager.ResearchItem researchData = null;
             for (Content stack : recipe.getOutputContents(this)) {
-                ItemStack[] stacks = this.of(stack.content).getItems();
-                if (stacks.length == 0 || stacks[0].isEmpty()) continue;
-
-                researchData = stacks[0].get(GTDataComponents.RESEARCH_ITEM);
+                researchData = RecipeHelper.itemStacks(of(stack.content)).findFirst()
+                        .map(item -> item.get(GTDataComponents.RESEARCH_ITEM)).orElse(null);
                 if (researchData != null) break;
             }
             if (researchData != null) {
@@ -200,10 +200,8 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
                         if (outputs.isEmpty()) continue;
 
                         Content outputContent = outputs.getFirst();
-                        ItemStack[] stacks = this.of(outputContent.content).getItems();
-                        if (stacks.length == 0) continue;
-
-                        ItemStack researchStack = stacks[0];
+                        ItemStack researchStack = RecipeHelper.itemStacks(of(outputContent.content)).findFirst()
+                                .orElse(ItemStack.EMPTY);
                         if (!researchStack.isEmpty() && !cache.contains(researchStack)) {
                             cache.add(researchStack);
                             scannerPossibilities.add(ItemStackList.of(researchStack.copyWithCount(1)));
@@ -259,14 +257,19 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
                                  @Nullable Content content,
                                  @Nullable Object storage, int recipeTier, int chanceTier) {
         if (element instanceof GTItemSlotElement slot) {
-            if (storage instanceof IItemHandlerModifiable items) {
-                if (index >= 0 && index < items.getSlots()) {
+            ResourceHandler<ItemResource> items = switch (storage) {
+                case CycleItemEntryHandler cycle -> cycle;
+                case CustomItemStackHandler inventory -> inventory;
+                case null, default -> null;
+            };
+            if (items != null) {
+                if (index >= 0 && index < items.size()) {
                     slot.setHandlerSlot(items, index);
                     slot.setIngredientIO(io == IO.IN ? GTXEIHelper.input() : GTXEIHelper.output());
                     slot.setCanTakeItems(!isXEI);
                     slot.setCanPutItems(!isXEI && io.support(IO.IN));
                 }
-                if (isXEI && recipeType.isHasResearchSlot() && index == items.getSlots()) {
+                if (isXEI && recipeType.isHasResearchSlot() && index == items.size()) {
                     applyResearchSlot(slot, recipeHolder, recipeType);
                 }
             }
@@ -347,7 +350,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
 
     private void appendCountRangeTooltip(IntProvider countProvider, List<Component> tooltips) {
         tooltips.add(Component.translatable("gtpm.gui.content.count_range",
-                countProvider.getMinValue(), countProvider.getMaxValue())
+                countProvider.minInclusive(), countProvider.maxInclusive())
                 .withStyle(ChatFormatting.GOLD));
     }
 
@@ -374,7 +377,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
         boolean isIntProvider = ingredient.getContainedCustom() instanceof IntProviderIngredient;
 
         UnaryOperator<ItemStack> setCount = stack -> isIntProvider ? stack.copyWithCount(1) : stack;
-        Arrays.stream(ingredient.getItems())
+        RecipeHelper.itemStacks(ingredient)
                 .map(setCount)
                 .forEach(stackList::add);
         return stackList;
@@ -395,7 +398,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
         boolean isIntProvider = inner.getCustomIngredient() instanceof IntProviderIngredient;
 
         UnaryOperator<ItemStack> setCount = (stack) -> isIntProvider ? stack.copyWithCount(1) : stack;
-        Arrays.stream(inner.getItems())
+        RecipeHelper.itemStacks(inner)
                 .map(setCount)
                 .forEach(stackList::add);
         return stackList;
@@ -423,11 +426,8 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
             return null;
         }
 
-        var values = ingredient.getValues();
-        if (values.length > 0 && values[0] instanceof Ingredient.TagValue(TagKey<Item> tag)) {
-            return ItemTagList.of(tag, amount, DataComponentPatch.EMPTY);
-        }
-        return null;
+        return ingredient.getValues().unwrapKey()
+                .map(tag -> ItemTagList.of(tag, amount, DataComponentPatch.EMPTY)).orElse(null);
     }
 
     // Items should be respected for distinct checks

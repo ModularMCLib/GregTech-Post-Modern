@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.recipe;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.SteamTexture;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.gui.texture.ProgressTexture;
@@ -25,12 +26,11 @@ import com.modularmc.registrate.providers.core.ProviderType;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -57,8 +57,8 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     }
 
     static {
-        FieldCodecs.register(GTRecipeType.class, ResourceLocation.CODEC
-                .xmap(id -> (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.get(id), GTRecipeType::getRegistryName));
+        FieldCodecs.register(GTRecipeType.class, Identifier.CODEC
+                .xmap(id -> (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.getValue(id), GTRecipeType::getRegistryName));
     }
 
     public static final String LANGUAGE_KEY_PATH = "recipe_type";
@@ -67,10 +67,10 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
 
     @Getter
     @Setter(onMethod_ = { @ApiStatus.Internal })
-    public GTRecipeSerializer serializer;
+    public RecipeSerializer<GTRecipeDefinition> serializer;
 
     @Getter
-    public final ResourceLocation registryName;
+    public final Identifier registryName;
     public final String group;
     @Getter(onMethod_ = { @ApiStatus.Internal })
     private @Nullable LocalizationDeclaration localization;
@@ -108,8 +108,7 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     @Setter
     protected boolean hasResearchSlot;
     @Getter
-    // Must be linked to keep JSON output stable.
-    protected final Object2ObjectLinkedOpenHashMap<RecipeType<?>, List<RecipeHolder<GTRecipe>>> proxyRecipes = new Object2ObjectLinkedOpenHashMap<>();
+    private final Set<RecipeType<? extends SingleItemRecipe>> proxyRecipes = new ReferenceLinkedOpenHashSet<>();
     @Getter
     private final GTRecipeCategory category;
     @Getter
@@ -140,8 +139,8 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         recipeBuilder = new GTRecipeBuilder(registryName, this);
     }
 
-    public GTRecipeType proxyRecipe(RecipeType<?> type) {
-        proxyRecipes.computeIfAbsent(type, key -> new ObjectArrayList<>());
+    public GTRecipeType proxyRecipe(RecipeType<? extends SingleItemRecipe> type) {
+        proxyRecipes.add(type);
         return this;
     }
 
@@ -149,10 +148,11 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
     public GTRecipeType register() {
         GTRegistries.register(GTRegistries.RECIPE_CATEGORIES, category.registryKey, category);
         GTRegistries.register(BuiltInRegistries.RECIPE_TYPE, registryName, this);
-        serializer = GTRegistries.register(BuiltInRegistries.RECIPE_SERIALIZER, registryName, new GTRecipeSerializer());
+        serializer = GTRegistries.register(BuiltInRegistries.RECIPE_SERIALIZER, registryName,
+                new RecipeSerializer<>(GTRecipeSerializer.CODEC, GTRecipeSerializer.STREAM_CODEC));
         if (GTPM.isDataGen() && localization != null) {
             registrate.addDataGeneratorFirst(ProviderType.LANG, provider -> {
-                if (BuiltInRegistries.RECIPE_TYPE.get(registryName) == this) {
+                if (BuiltInRegistries.RECIPE_TYPE.getValue(registryName) == this) {
                     GTLanguageProvider.addLocalization(provider, registrate, getTranslationKey(), localization);
                 }
             });
@@ -328,11 +328,11 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         return this;
     }
 
-    public GTRecipeBuilder recipeBuilder(ResourceLocation id) {
+    public GTRecipeBuilder recipeBuilder(Identifier id) {
         return recipeBuilder.copy(id);
     }
 
-    public GTRecipeBuilder recipeBuilder(ResourceLocation id, Object... append) {
+    public GTRecipeBuilder recipeBuilder(Identifier id, Object... append) {
         if (append.length > 0) {
             String toAppend = Arrays.stream(append)
                     .map(Object::toString)
@@ -386,18 +386,15 @@ public class GTRecipeType implements RecipeType<GTRecipeDefinition> {
         return false;
     }
 
-    public RecipeHolder<GTRecipe> toGTRecipe(RecipeHolder<?> holder) {
-        var builder = recipeBuilder(holder.id());
-        Recipe<?> recipe = holder.value();
-        for (var ingredient : recipe.getIngredients()) {
-            builder.inputItems(new SizedIngredient(ingredient, 1));
-        }
-        builder.outputItems(recipe.getResultItem(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)));
-        if (recipe instanceof SmeltingRecipe smeltingRecipe) {
-            builder.duration(smeltingRecipe.getCookingTime());
-        }
-        GTRecipe built = builder.build();
-        return new RecipeHolder<>(built.id, built);
+    /** Convert a single-input vanilla recipe to a machine operation without registering a second recipe. */
+    public GTRecipe toGTRecipe(RecipeHolder<? extends SingleItemRecipe> holder) {
+        var recipe = holder.value();
+        var builder = recipeBuilder(holder.id().identifier());
+        builder.inputItems(new SizedIngredient(recipe.input(), 1));
+        var input = RecipeHelper.itemStacks(recipe.input()).findFirst().orElse(ItemStack.EMPTY);
+        builder.outputItems(recipe.assemble(new SingleRecipeInput(input)));
+        if (recipe instanceof AbstractCookingRecipe cooking) builder.duration(cooking.cookingTime());
+        return builder.build();
     }
 
     public void addToCategoryMap(GTRecipeCategory category, GTRecipeDefinition recipe) {

@@ -4,9 +4,11 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
+import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.GTRecipeDefinition;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.content.ContentModifier;
 import com.modularmc.gtpm.api.recipe.content.SerializerFluidIngredient;
@@ -40,8 +42,9 @@ import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.*;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import it.unimi.dsi.fastutil.objects.*;
 import lombok.experimental.ExtensionMethod;
@@ -73,7 +76,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
 
     @Override
     public SizedFluidIngredient copyWithModifier(SizedFluidIngredient content, ContentModifier modifier) {
-        if (content.ingredient().hasNoFluids()) return content;
+        if (content.ingredient().fluids().isEmpty()) return content;
         if (content.ingredient() instanceof IntProviderFluidIngredient provider) {
             IntProviderFluidIngredient copy = IntProviderFluidIngredient.of(provider.getInner(),
                     ModifiedIntProvider.of(provider.getCountProvider(), modifier));
@@ -83,7 +86,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
     }
 
     public IntProviderFluidIngredient copyWithModifier(IntProviderFluidIngredient content, ContentModifier modifier) {
-        if (content.hasNoFluids()) return content.copy();
+        if (content.fluids().isEmpty()) return content.copy();
         return IntProviderFluidIngredient.of(content.getInner(),
                 ModifiedIntProvider.of(content.getCountProvider(), modifier));
     }
@@ -212,7 +215,12 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                                  @Nullable Content content,
                                  @Nullable Object storage, int recipeTier, int chanceTier) {
         if (element instanceof GTFluidSlotElement tank) {
-            if (storage instanceof IFluidHandler fluidHandler) {
+            ResourceHandler<FluidResource> fluidHandler = switch (storage) {
+                case CycleFluidEntryHandler cycle -> cycle;
+                case NotifiableFluidTank inventory -> inventory;
+                case null, default -> null;
+            };
+            if (fluidHandler != null) {
                 tank.setFluidTank(fluidHandler, index);
             }
             tank.setIngredientIO(io == IO.IN ? GTXEIHelper.input() : GTXEIHelper.output());
@@ -235,15 +243,15 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                     tank.setIngredientIO(GTXEIHelper.catalyst());
                 }
                 tank.setOnAddedTooltips((w, tooltips) -> {
-                    if (!isXEI && ingredient.getFluids().length > 0) {
-                        FluidStack stack = ingredient.getFluids()[0];
-                        TooltipsHandler.appendFluidTooltips(stack, tooltips::add,
-                                TooltipFlag.NORMAL, Item.TooltipContext.of(GTRegistries.builtinRegistry()));
+                    if (!isXEI) {
+                        RecipeHelper.fluidStacks(ingredient).findFirst().ifPresent(stack ->
+                                TooltipsHandler.appendFluidTooltips(stack, tooltips::add,
+                                        TooltipFlag.NORMAL, Item.TooltipContext.of(GTRegistries.builtinRegistry())));
                     }
                     if (ingredient.ingredient() instanceof IntProviderFluidIngredient provider) {
                         IntProvider countProvider = provider.getCountProvider();
                         tooltips.add(Component.translatable("gtpm.gui.content.fluid_range",
-                                countProvider.getMinValue(), countProvider.getMaxValue())
+                                countProvider.minInclusive(), countProvider.maxInclusive())
                                 .withStyle(ChatFormatting.GOLD));
                     }
                     GTRecipeXEIHelper.setConsumedChance(content, recipe.getChanceLogicForCapability(this, io, tick),
@@ -279,15 +287,15 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
 
         if (ingredient.ingredient() instanceof IntersectionFluidIngredient intersection) {
             return mapIntersection(intersection, amount);
-        } else if (ingredient.ingredient() instanceof TagFluidIngredient tag) {
-            return FluidTagList.of(tag.tag(), amount, DataComponentPatch.EMPTY);
+        } else if (ingredient.ingredient() instanceof SimpleFluidIngredient simple) {
+            var key = simple.fluidSet().unwrapKey();
+            if (key.isPresent()) return FluidTagList.of(key.get(), amount, DataComponentPatch.EMPTY);
         } else if (ingredient.ingredient() instanceof DataComponentFluidIngredient component) {
-            var key = component.fluids().unwrapKey();
-            if (key.isPresent()) {
-                return FluidTagList.of(key.get(), amount, component.components().asPatch());
-            }
+            var key = component.fluidSet().unwrapKey();
+            if (key.isPresent()) return FluidTagList.of(key.get(), amount, component.components().asPatch());
         }
-        return FluidStackList.of(Arrays.asList(ingredient.getFluids()));
+        return FluidStackList.of(RecipeHelper.fluidStacks(ingredient.ingredient())
+                .map(stack -> stack.copyWithAmount(amount)).toList());
     }
 
     // Map intersection ingredients to the items inside, as recipe viewers don't support them.

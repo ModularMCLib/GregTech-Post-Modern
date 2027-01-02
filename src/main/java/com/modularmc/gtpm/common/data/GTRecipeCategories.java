@@ -56,6 +56,6 @@ public class GTRecipeCategories {
     public static void init() {}
 
     public static GTRecipeCategory get(String name) {
-        return GTRegistries.RECIPE_CATEGORIES.get(GTPM.id(name));
+        return GTRegistries.RECIPE_CATEGORIES.getValue(GTPM.id(name));
     }
 }

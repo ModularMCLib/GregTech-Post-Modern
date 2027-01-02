@@ -10,9 +10,8 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 
 import com.mojang.serialization.Codec;
@@ -33,7 +32,7 @@ import java.util.List;
 import java.util.function.Function;
 
 @SuppressWarnings("DataFlowIssue")
-public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> {
+public final class GTRecipeSerializer {
 
     // spotless:off
     public static final Codec<GTRecipeType> GT_RECIPE_TYPE_CODEC = BuiltInRegistries.RECIPE_TYPE.byNameCodec()
@@ -46,8 +45,8 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
             }, Function.identity());
     public static final StreamCodec<ByteBuf, GTRecipeType> GT_RECIPE_TYPE_STREAM_CODEC = new StreamCodec<>() {
 
-        private static final StreamCodec<ByteBuf, RecipeType<?>> STREAM_CODEC = ResourceLocation.STREAM_CODEC
-                .map(BuiltInRegistries.RECIPE_TYPE::get, BuiltInRegistries.RECIPE_TYPE::getKey);
+        private static final StreamCodec<ByteBuf, RecipeType<?>> STREAM_CODEC = Identifier.STREAM_CODEC
+                .map(BuiltInRegistries.RECIPE_TYPE::getValue, BuiltInRegistries.RECIPE_TYPE::getKey);
 
         @Override
         public @NotNull GTRecipeType decode(@NotNull ByteBuf buffer) {
@@ -76,20 +75,10 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
     private static final StreamCodec<RegistryFriendlyByteBuf, DataComponentMap> DATA_COMPONENT_STREAM_CODEC = ByteBufCodecs
             .fromCodecWithRegistries(DataComponentMap.CODEC);
 
-    @Override
-    public @NotNull MapCodec<GTRecipeDefinition> codec() {
-        return CODEC;
-    }
-
-    @Override
-    public @NotNull StreamCodec<RegistryFriendlyByteBuf, GTRecipeDefinition> streamCodec() {
-        return STREAM_CODEC;
-    }
-
     @NotNull
     public static GTRecipeDefinition fromNetwork(@NotNull RegistryFriendlyByteBuf buf) {
-        ResourceLocation recipeType = buf.readResourceLocation();
-        ResourceLocation id = buf.readResourceLocation();
+        GTRecipeType type = GT_RECIPE_TYPE_STREAM_CODEC.decode(buf);
+        Identifier id = buf.readIdentifier();
         int duration = buf.readVarInt();
         var inputs = readContents(buf);
         var tickInputs = readContents(buf);
@@ -106,10 +95,9 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         DataComponentMap data = DATA_COMPONENT_STREAM_CODEC.decode(buf);
         int groupColor = buf.readInt();
         int tier = buf.readVarInt();
-        ResourceLocation categoryLoc = buf.readResourceLocation();
+        Identifier categoryLoc = buf.readIdentifier();
 
-        GTRecipeType type = (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.get(recipeType);
-        GTRecipeCategory category = GTRegistries.RECIPE_CATEGORIES.get(categoryLoc);
+        GTRecipeCategory category = GTRegistries.RECIPE_CATEGORIES.getValue(categoryLoc);
 
         return new GTRecipeDefinition(id, type,
                 inputs, outputs, tickInputs, tickOutputs,
@@ -118,8 +106,8 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
     }
 
     public static void toNetwork(RegistryFriendlyByteBuf buf, GTRecipeDefinition recipe) {
-        buf.writeResourceLocation(recipe.recipeType.registryName);
-        buf.writeResourceLocation(recipe.id);
+        GT_RECIPE_TYPE_STREAM_CODEC.encode(buf, recipe.recipeType);
+        buf.writeIdentifier(recipe.id);
         buf.writeVarInt(recipe.duration);
         writeContents(buf, recipe.inputs);
         writeContents(buf, recipe.tickInputs);
@@ -135,7 +123,7 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         DATA_COMPONENT_STREAM_CODEC.encode(buf, recipe.data);
         buf.writeInt(recipe.groupColor);
         buf.writeVarInt(recipe.tier);
-        buf.writeResourceLocation(recipe.recipeCategory.registryKey);
+        buf.writeIdentifier(recipe.recipeCategory.registryKey);
     }
 
     private static void writeContents(RegistryFriendlyByteBuf buf,
@@ -144,7 +132,7 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         for (var it = Reference2ObjectMaps.fastIterator(contents); it.hasNext();) {
             var entry = it.next();
             var cap = entry.getKey();
-            buf.writeResourceLocation(GTRegistries.RECIPE_CAPABILITIES.getKey(cap));
+            buf.writeIdentifier(GTRegistries.RECIPE_CAPABILITIES.getKey(cap));
             writeCollection(entry.getValue(), buf, cap.serializer::toNetworkContent);
         }
     }
@@ -154,8 +142,8 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         if (size == 0) return Reference2ObjectMaps.emptyMap();
         var contents = new Reference2ObjectArrayMap<RecipeCapability<?>, List<Content>>(size);
         for (int i = 0; i < size; i++) {
-            var id = buf.readResourceLocation();
-            var cap = GTRegistries.RECIPE_CAPABILITIES.get(id);
+            var id = buf.readIdentifier();
+            var cap = GTRegistries.RECIPE_CAPABILITIES.getValue(id);
             if (cap == null) throw new DecoderException("Unknown recipe capability " + id);
             contents.put(cap, readCollection(buf, cap.serializer::fromNetworkContent));
         }
@@ -167,8 +155,8 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         buf.writeVarInt(logics.size());
         for (var it = Reference2ObjectMaps.fastIterator(logics); it.hasNext();) {
             var entry = it.next();
-            buf.writeResourceLocation(GTRegistries.RECIPE_CAPABILITIES.getKey(entry.getKey()));
-            buf.writeResourceLocation(GTRegistries.CHANCE_LOGICS.getKey(entry.getValue()));
+            buf.writeIdentifier(GTRegistries.RECIPE_CAPABILITIES.getKey(entry.getKey()));
+            buf.writeIdentifier(GTRegistries.CHANCE_LOGICS.getKey(entry.getValue()));
         }
     }
 
@@ -177,8 +165,8 @@ public class GTRecipeSerializer implements RecipeSerializer<GTRecipeDefinition> 
         if (size == 0) return Reference2ObjectMaps.emptyMap();
         var logics = new Reference2ObjectArrayMap<RecipeCapability<?>, ChanceLogic>(size);
         for (int i = 0; i < size; i++) {
-            RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES.get(buf.readResourceLocation());
-            ChanceLogic logic = GTRegistries.CHANCE_LOGICS.get(buf.readResourceLocation());
+            RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES.getValue(buf.readIdentifier());
+            ChanceLogic logic = GTRegistries.CHANCE_LOGICS.getValue(buf.readIdentifier());
             logics.put(capability, logic);
         }
         return logics;

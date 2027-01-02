@@ -11,7 +11,7 @@ import com.modularmc.gtpm.api.registry.registrate.GTRegistryEntryBuilder;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 
 import lombok.Getter;
@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 @Accessors(chain = true)
 public class GTRecipeCategory {
 
-    public record Builder(GTRegistrate registrate, ResourceLocation id) {
+    public record Builder(GTRegistrate registrate, Identifier id) {
 
         public GTRegistryEntryBuilder<GTRecipeCategory> recipeType(GTRecipeType type) {
             var category = new GTRecipeCategory(id, type);
@@ -40,7 +40,7 @@ public class GTRecipeCategory {
     public static final GTRecipeCategory DEFAULT = new GTRecipeCategory(GTPM.id("default"),
             GTRecipeTypes.DUMMY_RECIPES);
 
-    public final ResourceLocation registryKey;
+    public final Identifier registryKey;
     public final String name;
     @Getter
     private final GTRecipeType recipeType;
@@ -60,7 +60,7 @@ public class GTRecipeCategory {
         this.languageKey = recipeType.getTranslationKey();
     }
 
-    public GTRecipeCategory(@NotNull ResourceLocation registryKey, @NotNull GTRecipeType recipeType) {
+    public GTRecipeCategory(@NotNull Identifier registryKey, @NotNull GTRecipeType recipeType) {
         this.recipeType = recipeType;
         this.name = registryKey.getPath();
         this.registryKey = registryKey;
