@@ -1,6 +1,7 @@
 {
 	"parent": "block/block",
 	"textures": {
+		"particle": "#base",
 		"base": "gtpm:block/multiblock/large_turbine/base_bg",
 		"ring": "gtpm:block/multiblock/large_turbine/base_ring"
 	},

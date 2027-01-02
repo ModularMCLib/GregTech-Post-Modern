@@ -2,85 +2,63 @@ package com.modularmc.gtpm.client.model.machine.overlays;
 
 import com.modularmc.gtpm.api.machine.trait.WorkLogic.Status;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
-import com.modularmc.gtpm.common.data.models.GTModels;
-import com.modularmc.gtpm.utils.data.RuntimeExistingFileHelper;
+import com.modularmc.gtpm.common.data.models.GTMachineModels;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.minecraft.resources.Identifier;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class HPCAOverlay {
 
     // spotless:off
-    public static HPCAOverlay get(ResourceLocation normalSprite, ResourceLocation damagedSprite,
-                                  ExistingFileHelper fileHelper) {
-        if (fileHelper instanceof RuntimeExistingFileHelper runtimeFileHelper) {
-            // if fileHelper is an instance of RuntimeExistingFileHelper, we have to enable its existence checking.
-            // the AutoCloseable warning is suppressed here because there's no clean way to
-            // use a try-with-resources statement in this.
-            //noinspection resource
-            fileHelper = runtimeFileHelper.activeHelper();
+    public static HPCAOverlay get(Identifier normalSprite, Identifier damagedSprite,
+                                  GTBlockstateProvider provider) {
+        // normal
+        if (!provider.hasTexture(normalSprite)) {
+            return HPCAOverlay.EMPTY;
         }
+        Identifier activeSprite = normalSprite.withSuffix("_active");
+        if (!provider.hasTexture(activeSprite)) activeSprite = normalSprite;
 
-        try {
-            // normal
-            if (!fileHelper.exists(normalSprite, GTBlockstateProvider.TEXTURE)) {
-                return HPCAOverlay.EMPTY;
-            }
-            ResourceLocation activeSprite = normalSprite.withSuffix("_active");
-            if (!fileHelper.exists(activeSprite, GTBlockstateProvider.TEXTURE)) activeSprite = normalSprite;
+        Identifier damagedActiveSprite = damagedSprite.withSuffix("_active");
+        if (!provider.hasTexture(damagedActiveSprite)) damagedActiveSprite = damagedSprite;
 
-            ResourceLocation damagedActiveSprite = damagedSprite.withSuffix("_active");
-            if (!fileHelper.exists(damagedActiveSprite, GTBlockstateProvider.TEXTURE)) damagedActiveSprite = damagedSprite;
+        // emissive
+        Identifier normalSpriteEmissive = normalSprite.withSuffix("_emissive");
+        if (!provider.hasTexture(normalSpriteEmissive)) normalSpriteEmissive = null;
 
-            // emissive
-            ResourceLocation normalSpriteEmissive = normalSprite.withSuffix("_emissive");
-            if (!fileHelper.exists(normalSpriteEmissive, GTBlockstateProvider.TEXTURE)) normalSpriteEmissive = null;
+        Identifier activeSpriteEmissive = activeSprite.withSuffix("_emissive");
+        if (!provider.hasTexture(activeSpriteEmissive)) activeSpriteEmissive = null;
 
-            ResourceLocation activeSpriteEmissive = activeSprite.withSuffix("_emissive");
-            if (!fileHelper.exists(activeSpriteEmissive, GTBlockstateProvider.TEXTURE)) activeSpriteEmissive = null;
+        Identifier damagedSpriteEmissive = damagedSprite.withSuffix("_emissive");
+        if (!provider.hasTexture(damagedSpriteEmissive)) damagedSpriteEmissive = null;
 
-            ResourceLocation damagedSpriteEmissive = damagedSprite.withSuffix("_emissive");
-            if (!fileHelper.exists(damagedSpriteEmissive, GTBlockstateProvider.TEXTURE)) damagedSpriteEmissive = null;
+        Identifier damagedActiveSpriteEmissive = damagedActiveSprite.withSuffix("_emissive");
+        if (!provider.hasTexture(damagedActiveSpriteEmissive)) damagedActiveSpriteEmissive = null;
 
-            ResourceLocation damagedActiveSpriteEmissive = damagedActiveSprite.withSuffix("_emissive");
-            if (!fileHelper.exists(damagedActiveSpriteEmissive, GTBlockstateProvider.TEXTURE)) damagedActiveSpriteEmissive = null;
-
-            return new HPCAOverlay(normalSprite, activeSprite, damagedSprite, damagedActiveSprite,
-                    normalSpriteEmissive, activeSpriteEmissive, damagedSpriteEmissive, damagedActiveSpriteEmissive);
-        } finally {
-            if (fileHelper instanceof RuntimeExistingFileHelper.Active activeHelper) {
-                // close the active helper, just for good measure.
-                // Also in case we ever make it do anything, this won't be forgotten.
-                activeHelper.close();
-            }
-        }
+        return new HPCAOverlay(normalSprite, activeSprite, damagedSprite, damagedActiveSprite,
+                normalSpriteEmissive, activeSpriteEmissive, damagedSpriteEmissive, damagedActiveSpriteEmissive);
     }
     // spotless:on
 
     public static final HPCAOverlay EMPTY = new HPCAOverlay();
 
-    private final Map<Status, ResourceLocation> textures = new EnumMap<>(Status.class);
-    private final Map<Status, ResourceLocation> emissiveTextures = new EnumMap<>(Status.class);
+    private final Map<Status, @Nullable Identifier> textures = new EnumMap<>(Status.class);
+    private final Map<Status, @Nullable Identifier> emissiveTextures = new EnumMap<>(Status.class);
 
-    public HPCAOverlay(@Nullable ResourceLocation normalSprite,
-                       @Nullable ResourceLocation activeSprite,
-                       @Nullable ResourceLocation damagedSprite,
-                       @Nullable ResourceLocation damagedActiveSprite,
-                       @Nullable ResourceLocation normalSpriteEmissive,
-                       @Nullable ResourceLocation activeSpriteEmissive,
-                       @Nullable ResourceLocation damagedSpriteEmissive,
-                       @Nullable ResourceLocation damagedActiveSpriteEmissive) {
+    public HPCAOverlay(@Nullable Identifier normalSprite,
+                       @Nullable Identifier activeSprite,
+                       @Nullable Identifier damagedSprite,
+                       @Nullable Identifier damagedActiveSprite,
+                       @Nullable Identifier normalSpriteEmissive,
+                       @Nullable Identifier activeSpriteEmissive,
+                       @Nullable Identifier damagedSpriteEmissive,
+                       @Nullable Identifier damagedActiveSpriteEmissive) {
         textures.put(Status.IDLE, normalSprite);
         emissiveTextures.put(Status.IDLE, normalSpriteEmissive);
 
@@ -102,13 +80,13 @@ public class HPCAOverlay {
         else return Status.IDLE;
     }
 
-    public @NotNull ResourceLocation getTexture(boolean active, boolean damaged) {
-        ResourceLocation value = textures.get(getStatus(active, damaged));
-        return value != null ? value : GTModels.BLANK_TEXTURE;
+    public Identifier getTexture(boolean active, boolean damaged) {
+        Identifier value = textures.get(getStatus(active, damaged));
+        return value != null ? value : GTMachineModels.BLANK_TEXTURE;
     }
 
-    public @NotNull ResourceLocation getEmissiveTexture(boolean active, boolean damaged) {
-        ResourceLocation value = emissiveTextures.get(getStatus(active, damaged));
-        return value != null ? value : GTModels.BLANK_TEXTURE;
+    public Identifier getEmissiveTexture(boolean active, boolean damaged) {
+        Identifier value = emissiveTextures.get(getStatus(active, damaged));
+        return value != null ? value : GTMachineModels.BLANK_TEXTURE;
     }
 }

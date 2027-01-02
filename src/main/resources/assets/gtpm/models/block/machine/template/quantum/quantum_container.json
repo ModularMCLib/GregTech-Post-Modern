@@ -31,14 +31,14 @@
 		{
 			"from": [4, 10, 1],
 			"to": [9, 12, 1],
-			"neoforge_data": { "block_light": 15, "sky_light": 15 },
+			"neoforge_data": { "light_emission": 15 },
 			"shade": false,
 			"faces": {
 				"north": {
 					"uv": [4, 4, 12, 7],
 					"texture": "#overlay_container",
 					"cullface": "north",
-					"tintindex": -101
+					"tintindex": 0
 				}
 			}
 		},

@@ -84,7 +84,7 @@
 		{
 			"from": [-0.03, -0.03, -0.03],
 			"to": [16.03, 16.03, 16.03],
-			"neoforge_data": { "block_light": 15, "sky_light": 15 },
+			"neoforge_data": { "light_emission": 15 },
 			"shade": false,
 			"faces": {
 				"up": {
@@ -92,40 +92,40 @@
 					"texture": "#overlay_side_emissive",
 					"rotation": 180,
 					"cullface": "up",
-					"tintindex": -101
+					"tintindex": 0
 				},
 				"down": {
 					"uv": [0, 0, 16, 16],
 					"texture": "#overlay_side_emissive",
 					"rotation": 0,
 					"cullface": "down",
-					"tintindex": -101
+					"tintindex": 0
 				},
 				"west": {
 					"uv": [0, 0, 16, 16],
 					"texture": "#overlay_side_emissive",
 					"rotation": 90,
 					"cullface": "west",
-					"tintindex": -101
+					"tintindex": 0
 				},
 				"east": {
 					"uv": [0, 0, 16, 16],
 					"texture": "#overlay_side_emissive",
 					"rotation": 270,
 					"cullface": "east",
-					"tintindex": -101
+					"tintindex": 0
 				},
 				"north": {
 					"uv": [0, 0, 16, 16],
 					"texture": "#overlay_front_emissive",
 					"cullface": "north",
-					"tintindex": -101
+					"tintindex": 0
 				},
 				"south": {
 					"uv": [0, 0, 16, 16],
 					"texture": "#overlay_back_emissive",
 					"cullface": "south",
-					"tintindex": -101
+					"tintindex": 0
 				}
 			}
 		}
