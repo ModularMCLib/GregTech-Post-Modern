@@ -187,8 +187,11 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements ISyncM
         if (!this.filterItem.isEmpty()) {
             this.filter = loadFilter(this.filterItem);
             filter.setOnUpdated(updated -> {
+                if (!GTPM.isClientThread()) {
+                    getFilterSlot().setComponents(0, filterItem.getComponentsPatch());
+                    markAsChanged();
+                }
                 this.onFilterUpdated.accept(updated);
-                if (!GTPM.isClientThread()) markAsChanged();
             });
             if (filter instanceof SmartItemFilter smart && !filterItem.has(GTDataComponents.SMART_ITEM_FILTER) &&
                     container instanceof CoverBehavior cover &&

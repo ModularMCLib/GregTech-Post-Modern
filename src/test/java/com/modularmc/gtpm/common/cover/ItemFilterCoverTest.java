@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.cover;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.cover.filter.SimpleItemFilter;
+import com.modularmc.gtpm.api.gui.element.GTItemSlotElement;
 import com.modularmc.gtpm.common.cover.data.FilterMode;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTItems;
@@ -35,6 +36,28 @@ public class ItemFilterCoverTest {
     public static void setupCrates(GameTestHelper helper) {
         helper.setBlock(new BlockPos(0, 1, 0), GTMachines.BUFFER[GTValues.LV].getBlock());
         helper.setBlock(new BlockPos(0, 2, 0), GTMachines.BUFFER[GTValues.LV].getBlock());
+    }
+
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5", batch = "coverTests")
+    public static void installedFilterKeepsEditsAfterRemoval(GameTestHelper helper) {
+        var pos = new BlockPos(0, 1, 0);
+        helper.setBlock(pos, GTMachines.BUFFER[GTValues.LV].getBlock());
+        var buffer = helper.getBlockEntity(pos, BufferMachine.class);
+        var cover = (ConveyorCover) TestUtils.placeCover(helper, buffer, GTItems.CONVEYOR_MODULE_LV.asStack(),
+                Direction.UP);
+        var handler = cover.getFilterHandler();
+        handler.setFilterItem(makeDiamondFilter());
+        var filter = (SimpleItemFilter) handler.getFilter();
+        filter.setBlackList(true);
+        filter.setIgnoreNbt(true);
+        var slot = (GTItemSlotElement) handler.createFilterSlotUI(0, 0);
+        var removed = slot.getSlot().remove(1);
+        helper.assertFalse(handler.isFilterPresent(), "Removing the filter should clear the slot");
+        handler.setFilterItem(removed);
+        var restored = (SimpleItemFilter) handler.getFilter();
+        helper.assertTrue(restored.isBlackList() && restored.isIgnoreNbt(), "Removed filter lost its edited settings");
+        helper.succeed();
     }
 
     // Test for seeing if conveyors pass filtered items correctly
