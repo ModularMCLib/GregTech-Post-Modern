@@ -1,26 +1,32 @@
 {
     "variants": {
         "facing=down": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/steel_tank_valve",
             "x": 90
         },
         "facing=east": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/steel_tank_valve",
             "y": 90
         },
         "facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/steel_tank_valve"
         },
         "facing=south": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/steel_tank_valve",
             "y": 180
         },
         "facing=up": {
-            "gtpm:z": 180,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/steel_tank_valve",
-            "x": 270
+            "x": 270,
+            "y": 180
         },
         "facing=west": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/steel_tank_valve",
             "y": 270
         }
