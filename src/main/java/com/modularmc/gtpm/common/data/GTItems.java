@@ -3652,7 +3652,7 @@ public class GTItems {
     public static final ItemEntry<ComponentItem> STRUCTURE_EXPORTER = REGISTRATE
             .item("structure_exporter", ComponentItem::new)
             .tips(GTTooltips.STRUCTURE_EXPORTER)
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.mcBlockTexture("structure_block_save")))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modItemTexture("terminal")))
             .localization(text -> text.source("Structure Exporter")
                     .translation(MinecraftLocale.ZH_CN, "结构导出器"))
             .properties(p -> p.stacksTo(1))
