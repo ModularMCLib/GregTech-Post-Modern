@@ -1,23 +1,21 @@
 package com.modularmc.gtpm.api.cosmetics;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.cosmetics.event.RegisterGTCapesEvent;
-import com.modularmc.gtpm.common.data.GTDataComponents;
-import com.modularmc.gtpm.common.data.datacomponents.CapeData;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import com.modularmc.gtpm.common.network.packets.SPacketNotifyCapeChange;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.SneakyThrows;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -27,22 +25,24 @@ import java.util.*;
 
 import static com.modularmc.gtpm.common.commands.GTCommands.ERROR_NO_SUCH_CAPE;
 
-public class CapeRegistry extends SavedData {
+public class CapeRegistry extends ManagedSavedData {
 
     /**
      * pseudo-registry lookup map of ID->texture.
      */
-    public static final Map<ResourceLocation, ResourceLocation> ALL_CAPES = new HashMap<>();
+    public static final Map<Identifier, Identifier> ALL_CAPES = new HashMap<>();
     /**
      * Set of all the free capes' IDs
      */
-    private static final Set<ResourceLocation> FREE_CAPES = new HashSet<>();
-
-    // This map should always have TreeSet values for iteration consistency.
-    private static final Map<UUID, Set<ResourceLocation>> UNLOCKED_CAPES = new Object2ObjectOpenHashMap<>();
-    private static final Map<UUID, ResourceLocation> CURRENT_CAPES = new Object2ObjectOpenHashMap<>();
+    private static final Set<Identifier> FREE_CAPES = new HashSet<>();
 
     private static final CapeRegistry INSTANCE = new CapeRegistry();
+    private static final SavedDataType<CapeRegistry> TYPE = savedType(GTPM.id("gtceu_capes"), INSTANCE::init);
+
+    @SaveField
+    private final Map<UUID, ObjectOpenHashSet<Identifier>> unlockedCapes = new Object2ObjectOpenHashMap<>();
+    @SaveField
+    private final Map<UUID, Identifier> currentCapes = new Object2ObjectOpenHashMap<>();
 
     private CapeRegistry() {}
 
@@ -53,13 +53,12 @@ public class CapeRegistry extends SavedData {
     }
 
     public static void registerToServer(ServerLevel level) {
-        level.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(CapeRegistry.INSTANCE::init, CapeRegistry.INSTANCE::load),
-                        "gtceu_capes");
+        level.getServer().getDataStorage().computeIfAbsent(TYPE);
     }
 
     private CapeRegistry init() {
-        clearMaps();
+        unlockedCapes.clear();
+        currentCapes.clear();
         initCapes();
         return this;
     }
@@ -68,71 +67,13 @@ public class CapeRegistry extends SavedData {
         INSTANCE.setDirty();
     }
 
-    @Override
-    public @NotNull CompoundTag save(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        return writeComponents(registries, exportComponents());
-    }
-
-    private CapeRegistry load(CompoundTag tag, HolderLookup.Provider registries) {
-        init();
-        importComponents(readComponents(registries, tag));
-        return this;
-    }
-
-    static DataComponentMap exportComponents() {
-        Map<UUID, List<ResourceLocation>> unlockedCapes = new Object2ObjectOpenHashMap<>();
-        for (Map.Entry<UUID, Set<ResourceLocation>> entry : UNLOCKED_CAPES.entrySet()) {
-            unlockedCapes.put(entry.getKey(), List.copyOf(entry.getValue()));
-        }
-        Map<UUID, ResourceLocation> currentCapes = new Object2ObjectOpenHashMap<>();
-        for (Map.Entry<UUID, ResourceLocation> entry : CURRENT_CAPES.entrySet()) {
-            if (entry.getValue() != null) {
-                currentCapes.put(entry.getKey(), entry.getValue());
-            }
-        }
-        CapeData.Registry registry = new CapeData.Registry(unlockedCapes, currentCapes);
-        if (registry.isEmpty()) {
-            return DataComponentMap.EMPTY;
-        }
-        return DataComponentMap.builder()
-                .set(GTDataComponents.CAPE_REGISTRY.get(), registry)
-                .build();
-    }
-
-    static void importComponents(DataComponentMap components) {
-        if (components.isEmpty()) {
-            return;
-        }
-        CapeData.Registry registry = components.get(GTDataComponents.CAPE_REGISTRY.get());
-        if (registry == null) {
-            throw new IllegalArgumentException("Cape registry data is missing root component");
-        }
-        for (Map.Entry<UUID, List<ResourceLocation>> entry : registry.unlockedCapes().entrySet()) {
-            Set<ResourceLocation> capes = UNLOCKED_CAPES.computeIfAbsent(entry.getKey(), CapeRegistry::makeSet);
-            capes.addAll(entry.getValue());
-        }
-        CURRENT_CAPES.putAll(registry.currentCapes());
-    }
-
-    private static DataComponentMap readComponents(HolderLookup.Provider registries, CompoundTag tag) {
-        return DataComponentMap.CODEC
-                .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
-                .getOrThrow();
-    }
-
-    private static CompoundTag writeComponents(HolderLookup.Provider registries, DataComponentMap components) {
-        return (CompoundTag) DataComponentMap.CODEC
-                .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), components)
-                .getOrThrow();
+    @Nullable
+    public static Identifier getPlayerCapeId(UUID uuid) {
+        return INSTANCE.currentCapes.get(uuid);
     }
 
     @Nullable
-    public static ResourceLocation getPlayerCapeId(UUID uuid) {
-        return CURRENT_CAPES.get(uuid);
-    }
-
-    @Nullable
-    public static ResourceLocation getPlayerCapeTexture(UUID uuid) {
+    public static Identifier getPlayerCapeTexture(UUID uuid) {
         return ALL_CAPES.getOrDefault(getPlayerCapeId(uuid), null);
     }
 
@@ -142,37 +83,41 @@ public class CapeRegistry extends SavedData {
      * @param uuid The player data used to get what capes the player has through internal maps.
      * @return A list of ResourceLocations containing the cape textures that the player has unlocked.
      */
-    public static Set<ResourceLocation> getUnlockedCapes(UUID uuid) {
-        return UNLOCKED_CAPES.getOrDefault(uuid, Collections.emptySet());
+    public static Set<Identifier> getUnlockedCapes(UUID uuid) {
+        var owned = INSTANCE.unlockedCapes.get(uuid);
+        if (owned == null) return Collections.emptySet();
+        var sorted = new TreeSet<>(SET_COMPARATOR);
+        sorted.addAll(owned);
+        return sorted;
     }
 
     /**
      * Registers a cape.<br>
-     * use {@link RegisterGTCapesEvent#registerCape(ResourceLocation, ResourceLocation)} instead of calling this
+     * use {@link RegisterGTCapesEvent#registerCape(Identifier, Identifier)} instead of calling this
      * directly.
      *
      * @param id      An identifier for the cape
      * @param texture The full path to the cape's texture in a resource pack
      *
-     * @see RegisterGTCapesEvent#registerCape(ResourceLocation, ResourceLocation)
+     * @see RegisterGTCapesEvent#registerCape(Identifier, Identifier)
      */
     @ApiStatus.Internal
-    public static void registerCape(ResourceLocation id, ResourceLocation texture) {
+    public static void registerCape(Identifier id, Identifier texture) {
         ALL_CAPES.put(id, texture);
     }
 
     /**
      * Registers a cape that will always be unlocked for all players.<br>
-     * use {@link RegisterGTCapesEvent#registerCape(ResourceLocation, ResourceLocation)} instead of calling this
+     * use {@link RegisterGTCapesEvent#registerCape(Identifier, Identifier)} instead of calling this
      * directly.
      *
      * @param id      An identifier for the cape
      * @param texture The full path to the cape's texture in a resource pack
      *
-     * @see RegisterGTCapesEvent#registerFreeCape(ResourceLocation, ResourceLocation)
+     * @see RegisterGTCapesEvent#registerFreeCape(Identifier, Identifier)
      */
     @ApiStatus.Internal
-    public static void registerFreeCape(ResourceLocation id, ResourceLocation texture) {
+    public static void registerFreeCape(Identifier id, Identifier texture) {
         registerCape(id, texture);
         FREE_CAPES.add(id);
     }
@@ -184,20 +129,14 @@ public class CapeRegistry extends SavedData {
      *
      * @param owner The UUID of the player to give the cape to
      * @param cape  The cape to give
-     * @see #removeCape(UUID, ResourceLocation)
+     * @see #removeCape(UUID, Identifier)
      */
     @SneakyThrows(CommandSyntaxException.class)
-    public static boolean unlockCape(UUID owner, @NotNull ResourceLocation cape) {
+    public static boolean unlockCape(UUID owner, @NotNull Identifier cape) {
         if (!CapeRegistry.ALL_CAPES.containsKey(cape)) {
             throw ERROR_NO_SUCH_CAPE.create(cape.toString());
         }
-        Set<ResourceLocation> capes = UNLOCKED_CAPES.computeIfAbsent(owner, CapeRegistry::makeSet);
-        if (capes.contains(cape)) {
-            return false;
-        }
-        capes.add(cape);
-        UNLOCKED_CAPES.put(owner, capes);
-        return true;
+        return INSTANCE.unlockedCapes.computeIfAbsent(owner, ignored -> new ObjectOpenHashSet<>()).add(cape);
     }
 
     /**
@@ -207,39 +146,31 @@ public class CapeRegistry extends SavedData {
      *
      * @param owner The UUID of the player to take the cape from
      * @param cape  The cape to take
-     * @see #unlockCape(UUID, ResourceLocation)
+     * @see #unlockCape(UUID, Identifier)
      */
     @SneakyThrows(CommandSyntaxException.class)
-    public static boolean removeCape(UUID owner, @NotNull ResourceLocation cape) {
+    public static boolean removeCape(UUID owner, @NotNull Identifier cape) {
         if (!CapeRegistry.ALL_CAPES.containsKey(cape)) {
             throw ERROR_NO_SUCH_CAPE.create(cape.toString());
         }
         if (FREE_CAPES.contains(cape)) {
             return false;
         }
-        Set<ResourceLocation> capes = UNLOCKED_CAPES.get(owner);
-        if (capes == null || !capes.contains(cape)) {
-            return false;
-        }
-        capes.remove(cape);
-        UNLOCKED_CAPES.put(owner, capes);
+        Set<Identifier> capes = INSTANCE.unlockedCapes.get(owner);
+        if (capes == null || !capes.remove(cape)) return false;
         if (cape.equals(getPlayerCapeId(owner))) {
             setActiveCape(owner, null);
         }
         return true;
     }
 
-    public static void clearMaps() {
-        UNLOCKED_CAPES.clear();
-        CURRENT_CAPES.clear();
-    }
-
     @SneakyThrows(CommandSyntaxException.class)
-    public static void giveRawCape(UUID uuid, @Nullable ResourceLocation cape) {
+    public static void giveRawCape(UUID uuid, @Nullable Identifier cape) {
         if (cape != null && !CapeRegistry.ALL_CAPES.containsKey(cape)) {
             throw ERROR_NO_SUCH_CAPE.create(cape.toString());
         }
-        CURRENT_CAPES.put(uuid, cape);
+        if (cape == null) INSTANCE.currentCapes.remove(uuid);
+        else INSTANCE.currentCapes.put(uuid, cape);
     }
 
     /**
@@ -249,15 +180,16 @@ public class CapeRegistry extends SavedData {
      * @param cape   The cape to set, or {@code null} to remove the current cape.
      */
     @SneakyThrows(CommandSyntaxException.class)
-    public static boolean setActiveCape(UUID player, @Nullable ResourceLocation cape) {
+    public static boolean setActiveCape(UUID player, @Nullable Identifier cape) {
         if (cape != null && !CapeRegistry.ALL_CAPES.containsKey(cape)) {
             throw ERROR_NO_SUCH_CAPE.create(cape.toString());
         }
-        Set<ResourceLocation> capes = UNLOCKED_CAPES.get(player);
+        Set<Identifier> capes = INSTANCE.unlockedCapes.get(player);
         if (capes == null || cape != null && !capes.contains(cape)) {
             return false;
         }
-        CURRENT_CAPES.put(player, cape);
+        if (cape == null) INSTANCE.currentCapes.remove(player);
+        else INSTANCE.currentCapes.put(player, cape);
         PacketDistributor.sendToAllPlayers(new SPacketNotifyCapeChange(player, cape));
         save();
         return true;
@@ -267,26 +199,26 @@ public class CapeRegistry extends SavedData {
     public static void loadCurrentCapesOnLogin(ServerPlayer player) {
         UUID uuid = player.getUUID();
         // sync to others
-        PacketDistributor.sendToAllPlayers(new SPacketNotifyCapeChange(uuid, CURRENT_CAPES.get(uuid)));
+        PacketDistributor.sendToAllPlayers(new SPacketNotifyCapeChange(uuid, INSTANCE.currentCapes.get(uuid)));
         // sync to the one who's logging in
-        for (ServerPlayer otherPlayer : player.getServer().getPlayerList().getPlayers()) {
+        for (ServerPlayer otherPlayer : player.level().getServer().getPlayerList().getPlayers()) {
             uuid = otherPlayer.getUUID();
-            PacketDistributor.sendToPlayer(player, new SPacketNotifyCapeChange(uuid, CURRENT_CAPES.get(uuid)));
+            PacketDistributor.sendToPlayer(player, new SPacketNotifyCapeChange(uuid, INSTANCE.currentCapes.get(uuid)));
         }
     }
 
     // Runs on login and gives the player all free capes & capes they've already unlocked.
     public static void detectNewCapes(ServerPlayer player) {
-        var playerCapes = UNLOCKED_CAPES.get(player.getUUID());
+        var playerCapes = INSTANCE.unlockedCapes.get(player.getUUID());
         if (playerCapes == null || !playerCapes.containsAll(FREE_CAPES)) {
-            for (ResourceLocation cape : FREE_CAPES) {
+            for (Identifier cape : FREE_CAPES) {
                 unlockCape(player.getUUID(), cape);
             }
             save();
         }
     }
 
-    private static final Comparator<ResourceLocation> SET_COMPARATOR = (o1, o2) -> {
+    private static final Comparator<Identifier> SET_COMPARATOR = (o1, o2) -> {
         int result = o1.compareTo(o2);
         boolean isFirstFree = FREE_CAPES.contains(o1);
         if (isFirstFree ^ FREE_CAPES.contains(o2)) {
@@ -299,8 +231,4 @@ public class CapeRegistry extends SavedData {
             return result;
         }
     };
-
-    private static Set<ResourceLocation> makeSet(UUID ignored) {
-        return new TreeSet<>(SET_COMPARATOR);
-    }
 }

@@ -10,10 +10,9 @@ import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -21,9 +20,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -39,9 +37,9 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
     protected final int energyPerUse;
     protected final int tier;
     protected final long maxCapacity;
-    protected final ArmorItem.Type type;
+    protected final ArmorType type;
 
-    protected ArmorLogicSuite(int energyPerUse, long maxCapacity, int tier, ArmorItem.Type type) {
+    protected ArmorLogicSuite(int energyPerUse, long maxCapacity, int tier, ArmorType type) {
         this.energyPerUse = energyPerUse;
         this.maxCapacity = maxCapacity;
         this.tier = tier;
@@ -66,7 +64,7 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
     public List<ItemAttributeModifiers.Entry> getDefaultAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
         if (slot != this.type.getSlot()) return Collections.emptyList();
         IElectricItem item = GTCapabilityHelper.getElectricItem(stack);
-        ResourceLocation id = ResourceLocation.withDefaultNamespace("armor." + type.getName());
+        Identifier id = Identifier.withDefaultNamespace("armor." + type.getName());
         if (item == null) return Collections.emptyList();
         if (item.getCharge() >= energyPerUse) {
             return ItemAttributeModifiers.builder().add(
@@ -90,7 +88,7 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
         mvi.attachComponents(new ElectricStats(maxCapacity, tier, true, false) {
 
             @Override
-            public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+            public InteractionResult use(ItemStack item, Level level, Player player,
                                                           InteractionHand usedHand) {
                 return onRightClick(level, player, usedHand);
             }
@@ -110,19 +108,18 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
         }
     }
 
-    public InteractionResultHolder<ItemStack> onRightClick(Level Level, Player player, InteractionHand hand) {
-        return InteractionResultHolder.pass(player.getItemInHand(hand));
+    public InteractionResult onRightClick(Level Level, Player player, InteractionHand hand) {
+        return InteractionResult.PASS;
     }
 
     @Override
-    public ArmorItem.Type getArmorType() {
+    public ArmorType getArmorType() {
         return type;
     }
 
     @Nullable
     @Override
-    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity,
-                                            EquipmentSlot slot, ArmorMaterial.Layer layer) {
+    public Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot) {
         return null;
     }
 
@@ -130,7 +127,6 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
         return 0;
     }
 
-    @OnlyIn(Dist.CLIENT)
     protected static void addCapacityHUD(ItemStack stack, ArmorUtils.ModularHUD hud) {
         IElectricItem cont = GTCapabilityHelper.getElectricItem(stack);
         if (cont == null) return;
@@ -140,10 +136,9 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
                 Component.translatable("metaarmor.hud.energy_lvl", String.format("%.1f", energyMultiplier) + "%"));
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public boolean shouldDrawHUD() {
-        return this.type == ArmorItem.Type.CHESTPLATE;
+        return this.type == ArmorType.CHESTPLATE;
     }
 
     public int getEnergyPerUse() {

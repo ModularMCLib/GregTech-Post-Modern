@@ -5,27 +5,24 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ArmorProperty;
 import com.modularmc.gtpm.client.renderer.item.ArmorItemRenderer;
 
-import net.minecraft.client.color.item.ItemColor;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 
-import org.jetbrains.annotations.Nullable;
+public class GTArmorItem extends Item {
 
-public class GTArmorItem extends ArmorItem {
-
+    public final ArmorType type;
     public final Material material;
     public final ArmorProperty armorProperty;
 
-    public GTArmorItem(ArmorItem.Type type, Properties properties, Material material, ArmorProperty armorProperty) {
-        super(armorProperty.getArmorMaterial(), type, properties);
+    public GTArmorItem(ArmorType type, Properties properties, Material material, ArmorProperty armorProperty) {
+        super(armorProperties(type, properties, armorProperty));
+        this.type = type;
         this.material = material;
         this.armorProperty = armorProperty;
         if (GTPM.isClientSide()) {
@@ -33,34 +30,26 @@ public class GTArmorItem extends ArmorItem {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static ItemColor tintColor(Material material) {
-        return (itemStack, index) -> material.getLayerARGB(index);
-    }
-
-    @Override
-    public String getDescriptionId() {
-        String matSpecificKey = String.format("item.%s.%s_%s",
-                material.getModid(), material.getName(), type.getName());
-        if (Language.getInstance().has(matSpecificKey)) {
-            return matSpecificKey;
+    private static Properties armorProperties(ArmorType type, Properties properties, ArmorProperty property) {
+        var armor = property.getArmorMaterial();
+        properties.attributes(armor.createAttributes(type))
+                .component(DataComponents.EQUIPPABLE, Equippable.builder(type.getSlot())
+                        .setEquipSound(armor.equipSound()).setAsset(armor.assetId()).build());
+        if (armor.durability() == 0) {
+            properties.stacksTo(1).component(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+        } else {
+            properties.durability(type.getDurability(armor.durability()));
         }
-        return "item.gtpm.armor." + type.getName();
-    }
-
-    @Override
-    public Component getDescription() {
-        return Component.translatable(getDescriptionId(), material.getLocalizedName());
+        if (armor.enchantmentValue() > 0) properties.enchantable(armor.enchantmentValue());
+        if (!property.isNoRepair()) properties.repairable(armor.repairIngredient());
+        return properties;
     }
 
     @Override
     public Component getName(ItemStack stack) {
-        return this.getDescription();
-    }
-
-    @Override
-    public @Nullable ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                                      ArmorMaterial.Layer layer, boolean innerModel) {
-        return armorProperty.getCustomTextureGetter().getCustomTexture(stack, entity, slot, layer);
+        String matSpecificKey = String.format("item.%s.%s_%s",
+                material.getModid(), material.getName(), type.getName());
+        String key = Language.getInstance().has(matSpecificKey) ? matSpecificKey : "item.gtpm.armor." + type.getName();
+        return Component.translatable(key, material.getLocalizedName());
     }
 }

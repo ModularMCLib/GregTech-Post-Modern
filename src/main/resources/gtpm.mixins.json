@@ -5,7 +5,6 @@
 	"plugin": "com.modularmc.gtpm.core.mixins.GTMixinPlugin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"client.AbstractClientPlayerAccessor",
 		"client.BakedQuadMixin",
 		"client.BiomeColorsMixin",
 		"client.BlockModelMixin",
@@ -19,7 +18,6 @@
 		"client.ModelBakerSpriteCaptureMixin",
 		"client.ModelManagerMixin",
 		"client.MultiPlayerGameModeMixin",
-		"client.PlayerSkinAccessor",
 		"client.RenderStateShardAccessor",
 		"client.VariantDeserializerMixin",
 		"client.VertexConsumerMixin",

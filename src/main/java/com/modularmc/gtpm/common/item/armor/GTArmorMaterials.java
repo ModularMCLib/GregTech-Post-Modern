@@ -2,68 +2,40 @@ package com.modularmc.gtpm.common.item.armor;
 
 import com.modularmc.gtpm.GTPM;
 
-import net.minecraft.Util;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
 
-import java.util.EnumMap;
-import java.util.List;
+import java.util.Map;
 
-import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
+public enum GTArmorMaterials {
 
-public class GTArmorMaterials {
+    LIGHT_EQUIPMENT(Map.of(), 0),
+    ARMOR(Map.of(), 5),
+    BAD_PPE_EQUIPMENT(Map.of(ArmorType.BOOTS, 1, ArmorType.LEGGINGS, 2, ArmorType.CHESTPLATE, 3, ArmorType.HELMET, 1), 0),
+    GOOD_PPE_EQUIPMENT(Map.of(ArmorType.BOOTS, 2, ArmorType.LEGGINGS, 5, ArmorType.CHESTPLATE, 6, ArmorType.HELMET, 2), 0);
 
-    public static final List<ArmorMaterial.Layer> BLANK_LAYERS = List.of(new ArmorMaterial.Layer(GTPM.id("armor")));
+    private final Map<ArmorType, Integer> defense;
+    private final float toughness;
 
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> GOGGLES = REGISTRATE
-            .generic("goggles", Registries.ARMOR_MATERIAL,
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 0);
-                        map.put(ArmorItem.Type.LEGGINGS, 0);
-                        map.put(ArmorItem.Type.CHESTPLATE, 0);
-                        map.put(ArmorItem.Type.HELMET, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F))
-            .register();
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> JETPACK = REGISTRATE
-            .generic("jetpack", Registries.ARMOR_MATERIAL,
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 0);
-                        map.put(ArmorItem.Type.LEGGINGS, 0);
-                        map.put(ArmorItem.Type.CHESTPLATE, 0);
-                        map.put(ArmorItem.Type.HELMET, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F))
-            .register();
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> ARMOR = REGISTRATE
-            .generic("armor", Registries.ARMOR_MATERIAL,
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 0);
-                        map.put(ArmorItem.Type.LEGGINGS, 0);
-                        map.put(ArmorItem.Type.CHESTPLATE, 0);
-                        map.put(ArmorItem.Type.HELMET, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 5.0F, 0.0F))
-            .register();
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> BAD_PPE_EQUIPMENT = REGISTRATE
-            .generic("bad_ppe_equipment", Registries.ARMOR_MATERIAL,
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 1);
-                        map.put(ArmorItem.Type.LEGGINGS, 2);
-                        map.put(ArmorItem.Type.CHESTPLATE, 3);
-                        map.put(ArmorItem.Type.HELMET, 1);
-                    }), 10, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F))
-            .register();
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> GOOD_PPE_EQUIPMENT = REGISTRATE
-            .generic("good_ppe_equipment", Registries.ARMOR_MATERIAL,
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 2);
-                        map.put(ArmorItem.Type.LEGGINGS, 5);
-                        map.put(ArmorItem.Type.CHESTPLATE, 6);
-                        map.put(ArmorItem.Type.HELMET, 2);
-                    }), 10, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F))
-            .register();
+    GTArmorMaterials(Map<ArmorType, Integer> defense, float toughness) {
+        this.defense = defense;
+        this.toughness = toughness;
+    }
 
-    public static void init() {}
+    public ItemAttributeModifiers attributes(ArmorType type) {
+        var modifiers = ItemAttributeModifiers.builder();
+        var slot = EquipmentSlotGroup.bySlot(type.getSlot());
+        Identifier id = GTPM.id("armor." + type.getName());
+        if (defense.containsKey(type)) {
+            modifiers.add(Attributes.ARMOR, new AttributeModifier(id, defense.get(type), AttributeModifier.Operation.ADD_VALUE), slot);
+        }
+        if (toughness != 0) {
+            modifiers.add(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(id, toughness, AttributeModifier.Operation.ADD_VALUE), slot);
+        }
+        return modifiers.build();
+    }
 }

@@ -7,31 +7,29 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.core.mixins.ServerGamePacketListenerFloatingTickAccessor;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.NonNullList;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.EventHooks;
 
-import com.mojang.datafixers.util.Pair;
+import com.google.common.math.LongMath;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntIntPair;
 import it.unimi.dsi.fastutil.ints.IntList;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public class ArmorUtils {
 
@@ -40,70 +38,43 @@ public class ArmorUtils {
     // Flashing starts at 10 seconds + two second buffer to prevent flicker
     public static final int NIGHT_VISION_RESET = 12;
 
-    /**
-     * Check is possible to charge item
-     */
-    public static boolean isPossibleToCharge(ItemStack chargeable) {
-        IElectricItem container = GTCapabilityHelper.getElectricItem(chargeable);
-        if (container != null) {
-            return container.getCharge() < container.getMaxCharge() &&
-                    (container.getCharge() + container.getTransferLimit()) <= container.getMaxCharge();
-        }
-        return false;
-    }
+    // Server thread only. Slot numbers never retain a player or an old inventory after respawn.
+    private static final Map<Player, IntList> CHARGING_SLOTS = new WeakHashMap<>();
 
-    /**
-     * Searches all three player inventories for items that can be charged
-     *
-     * @param tier of charger
-     * @return Map of the inventory and a list of the index of a chargable item
-     */
-    public static List<Pair<NonNullList<ItemStack>, IntList>> getChargeableItem(Player player, int tier) {
-        List<Pair<NonNullList<ItemStack>, IntList>> inventorySlotMap = new ArrayList<>();
-
-        IntList openMainSlots = new IntArrayList();
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
-            ItemStack current = player.getInventory().items.get(i);
-            IElectricItem item = GTCapabilityHelper.getElectricItem(current);
-            if (item == null) continue;
-
-            if (isPossibleToCharge(current) && item.getTier() <= tier) {
-                openMainSlots.add(i);
+    /** Charges from the worn chestplate every ten ticks, discovering new targets every five seconds. */
+    public static void chargeInventory(Player player, ItemStack chestplate, IElectricItem source) {
+        if (player.tickCount % 10 != 0) return;
+        var inventory = player.getInventory();
+        var slots = CHARGING_SLOTS.get(player);
+        if (slots == null || player.tickCount % 100 == 0) {
+            slots = new IntArrayList();
+            for (int slot = 0; slot <= Inventory.SLOT_OFFHAND; slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (stack == chestplate || stack.isEmpty()) continue;
+                var target = GTCapabilityHelper.getElectricItem(stack);
+                if (target != null && target.getTier() <= source.getTier() &&
+                        target.getMaxCharge() - target.getCharge() >= target.getTransferLimit()) {
+                    slots.add(slot);
+                }
             }
+            CHARGING_SLOTS.put(player, slots);
         }
 
-        if (!openMainSlots.isEmpty()) {
-            inventorySlotMap.add(Pair.of(player.getInventory().items, openMainSlots));
-        }
-
-        IntList openArmorSlots = new IntArrayList();
-        for (int i = 0; i < player.getInventory().armor.size(); i++) {
-            ItemStack current = player.getInventory().armor.get(i);
-            IElectricItem item = GTCapabilityHelper.getElectricItem(current);
-            if (item == null) {
+        var iterator = slots.iterator();
+        while (iterator.hasNext()) {
+            var stack = inventory.getItem(iterator.nextInt());
+            var target = stack == chestplate ? null : GTCapabilityHelper.getElectricItem(stack);
+            if (target == null || target.getTier() > source.getTier() || target.getCharge() == target.getMaxCharge()) {
+                iterator.remove();
                 continue;
             }
 
-            if (isPossibleToCharge(current) && item.getTier() <= tier) {
-                openArmorSlots.add(i);
-            }
+            long amount = LongMath.saturatedMultiply(target.getTransferLimit(), 10);
+            if (!source.canUse(amount)) continue;
+            long charged = target.charge(amount, source.getTier(), true, false);
+            if (charged > 0) source.discharge(charged, source.getTier(), true, false, false);
+            if (target.getCharge() == target.getMaxCharge()) iterator.remove();
         }
-
-        if (!openArmorSlots.isEmpty()) {
-            inventorySlotMap.add(Pair.of(player.getInventory().armor, openArmorSlots));
-        }
-
-        ItemStack offHand = player.getInventory().offhand.get(0);
-        IElectricItem offHandItem = GTCapabilityHelper.getElectricItem(offHand);
-        if (offHandItem == null) {
-            return inventorySlotMap;
-        }
-
-        if (isPossibleToCharge(offHand) && offHandItem.getTier() <= tier) {
-            inventorySlotMap.add(Pair.of(player.getInventory().offhand, new IntArrayList(new int[] { 0 })));
-        }
-
-        return inventorySlotMap;
     }
 
     /**
@@ -117,7 +88,7 @@ public class ArmorUtils {
         }
     }
 
-    public static void playJetpackSound(@NotNull Player player) {
+    public static void playJetpackSound(Player player) {
         if (player.level().isClientSide()) {
             float cons = (float) player.getDeltaMovement().y + player.moveDist;
             cons = Mth.clamp(cons, 0.6F, 1.0F);
@@ -143,25 +114,19 @@ public class ArmorUtils {
         }
     }
 
-    /**
-     * This method feeds player with food, if food heal amount more than
-     * empty food gaps, then reminder adds to saturation
-     *
-     * @return result of eating food
-     */
-    public static InteractionResultHolder<ItemStack> eat(Player player, ItemStack food) {
-        if (food.getFoodProperties(player) == null) {
-            return InteractionResultHolder.fail(food);
-        }
-
-        FoodProperties foodItem = food.getFoodProperties(player);
-        if (foodItem != null && player.getFoodData().needsFood()) {
-            ItemStack result = EventHooks.onItemUseFinish(player, food.copy(), player.getUseItemRemainingTicks(),
+    /** Finishes the first food in the player's inventory and writes any use remainder back to its slot. */
+    public static boolean eat(Player player) {
+        if (!player.getFoodData().needsFood()) return false;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot <= Inventory.SLOT_OFFHAND; slot++) {
+            ItemStack food = inventory.getItem(slot);
+            if (!food.has(DataComponents.FOOD) || !food.has(DataComponents.CONSUMABLE)) continue;
+            var result = EventHooks.onItemUseFinish(player, food.copy(), player.getUseItemRemainingTicks(),
                     food.finishUsingItem(player.level(), player));
-            return InteractionResultHolder.success(result);
-        } else {
-            return InteractionResultHolder.fail(food);
+            inventory.setItem(slot, result);
+            return true;
         }
+        return false;
     }
 
     /**
@@ -169,7 +134,6 @@ public class ArmorUtils {
      * now available only string rendering, if will be needed,
      * may be will add some additional functions
      */
-    @OnlyIn(Dist.CLIENT)
     public static class ModularHUD {
 
         private byte stringAmount = 0;
@@ -185,15 +149,14 @@ public class ArmorUtils {
             this.stringList.add(string);
         }
 
-        public void draw(GuiGraphics poseStack) {
+        public void draw(GuiGraphicsExtractor poseStack) {
             for (int i = 0; i < stringAmount; i++) {
                 IntIntPair coords = this.getStringCoord(i);
-                poseStack.drawString(mc.font, stringList.get(i), coords.firstInt(), coords.secondInt(), 0xFFFFFF,
+                poseStack.text(mc.font, stringList.get(i), coords.firstInt(), coords.secondInt(), 0xFFFFFFFF,
                         false);
             }
         }
 
-        @NotNull
         private IntIntPair getStringCoord(int index) {
             int posX;
             int posY;

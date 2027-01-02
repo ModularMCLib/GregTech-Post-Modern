@@ -15,24 +15,20 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -60,10 +56,9 @@ import java.util.List;
 @VariantZhCN(id = "tooltip.stepassist", value = "提供步行辅助")
 public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
 
-    @OnlyIn(Dist.CLIENT)
     protected ArmorUtils.ModularHUD HUD;
 
-    public NanoMuscleSuite(ArmorItem.Type slot, int energyPerUse, long maxCapacity, int tier) {
+    public NanoMuscleSuite(ArmorType slot, int energyPerUse, long maxCapacity, int tier) {
         super(energyPerUse, maxCapacity, tier, slot);
         if (GTPM.isClientSide() && this.shouldDrawHUD()) {
             // noinspection NewExpressionSideOnly
@@ -81,18 +76,17 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
         byte toggleTimer = data.toggleTimer();
         int nightVisionTimer = data.nightVisionTimer();
 
-        if (type == ArmorItem.Type.HELMET) {
+        if (type == ArmorType.HELMET) {
             boolean nightVision = data.nightVision();
             if (toggleTimer == 0 && SyncedKeyMappings.ARMOR_MODE_SWITCH.isKeyDown(player)) {
                 nightVision = !nightVision;
                 toggleTimer = 5;
                 if (item.getCharge() < ArmorUtils.MIN_NIGHTVISION_CHARGE) {
                     nightVision = false;
-                    if (world.isClientSide())
-                        player.displayClientMessage(Component.translatable("metaarmor.nms.nightvision.error"), true);
+                    player.sendOverlayMessage(Component.translatable("metaarmor.nms.nightvision.error"));
                 } else {
-                    if (world.isClientSide()) player.displayClientMessage(Component
-                            .translatable("metaarmor.nms.nightvision." + (nightVision ? "enabled" : "disabled")), true);
+                    player.sendOverlayMessage(Component
+                            .translatable("metaarmor.nms.nightvision." + (nightVision ? "enabled" : "disabled")));
                 }
             }
 
@@ -122,25 +116,25 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
     }
 
     public static void disableNightVision(@NotNull Level world, Player player, boolean sendMsg) {
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             player.removeEffect(MobEffects.NIGHT_VISION);
             if (sendMsg)
-                player.displayClientMessage(Component.translatable("metaarmor.nms.nightvision.disabled"), true);
+                player.sendOverlayMessage(Component.translatable("metaarmor.nms.nightvision.disabled"));
         }
     }
 
     public boolean handleUnblockableDamage(LivingEntity entity, @NotNull ItemStack armor, DamageSource source,
-                                           double damage, ArmorItem.Type equipmentSlot) {
+                                           double damage, ArmorType equipmentSlot) {
         return source.is(DamageTypes.FALL);
     }
 
     /*
      * @Override
      * public ArmorProperties getProperties(EntityLivingBase player, @NotNull ItemStack armor, DamageSource source,
-     * double damage, ArmorItem.Type equipmentSlot) {
+     * double damage, ArmorType equipmentSlot) {
      * IElectricItem container = armor.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
      * int damageLimit = Integer.MAX_VALUE;
-     * if (source == DamageSource.FALL && this.getEquipmentSlot(armor) == ArmorItem.Type.FEET) {
+     * if (source == DamageSource.FALL && this.getEquipmentSlot(armor) == ArmorType.FEET) {
      * if (energyPerUse > 0 && container != null) {
      * damageLimit = (int) Math.min(damageLimit, 25.0 * container.getCharge() / (energyPerUse * 10.0D));
      * }
@@ -161,10 +155,8 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
     }
 
     @Override
-    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                            ArmorMaterial.Layer layer) {
-        ItemStack currentChest = Minecraft.getInstance().player.getInventory()
-                .getArmor(ArmorItem.Type.CHESTPLATE.getSlot().getIndex());
+    public Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot) {
+        ItemStack currentChest = Minecraft.getInstance().player.getItemBySlot(EquipmentSlot.CHEST);
         ItemStack advancedChest = GTItems.NANO_CHESTPLATE_ADVANCED.asStack();
         String armorTexture = "nano_muscule_suite";
         if (advancedChest.is(currentChest.getItem())) armorTexture = "advanced_nano_muscle_suite";
@@ -183,9 +175,8 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
         return 0.75f;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
-    public void drawHUD(ItemStack item, GuiGraphics guiGraphics) {
+    public void drawHUD(ItemStack item, GuiGraphicsExtractor guiGraphics) {
         addCapacityHUD(item, this.HUD);
         this.HUD.draw(guiGraphics);
         this.HUD.reset();
@@ -194,7 +185,7 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
     @Override
     public void addInfo(ItemStack itemStack, List<Component> lines) {
         super.addInfo(itemStack, lines);
-        if (type == ArmorItem.Type.HELMET) {
+        if (type == ArmorType.HELMET) {
             GTArmor data = itemStack.getOrDefault(GTDataComponents.ARMOR_DATA, GTArmor.EMPTY);
             boolean nv = data.nightVision();
             if (nv) {
@@ -202,7 +193,7 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
             } else {
                 lines.add(Component.translatable("metaarmor.message.nightvision.disabled"));
             }
-        } else if (type == ArmorItem.Type.BOOTS) {
+        } else if (type == ArmorType.BOOTS) {
             lines.add(Component.translatable("metaarmor.tooltip.stepassist"));
             lines.add(Component.translatable("metaarmor.tooltip.falldamage"));
         }
