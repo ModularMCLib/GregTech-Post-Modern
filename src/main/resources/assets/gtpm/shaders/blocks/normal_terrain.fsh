@@ -28,8 +28,8 @@ void main() {
         return;
     }
 #endif
-    color = blockRelief(color, vertexColor.a, worldPosition, texCoord, lighting, bias,
-                        int((material >> 3u) & 15u), vec2(textureSize(u_BlockTex, 0)));
+    color = blockRelief(u_BlockTex, color, vertexColor, worldPosition, texCoord, lighting, bias,
+                        int((material >> 3u) & 15u));
 #ifdef USE_FRAGMENT_DISCARD
     if (color.a < _material_alpha_cutoff(material)) discard;
 #endif

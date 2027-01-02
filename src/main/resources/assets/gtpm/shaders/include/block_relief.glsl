@@ -21,8 +21,75 @@ vec3 reflectedLight(float elevation, float rough, float sky, float day, float wa
     return mix(indoors, outdoors, sky);
 }
 
-vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, float bias, int surface, vec2 size) {
+// 内部纹素使用 LabPBR 高度，边界纹素见 NormalMap.boundHeight。只在放大区使用第 0 级。
+float surfaceDepth(int height) {
+    return height >= 192 ? float(255 - height) / 63.0 : float(height & 15) / 15.0;
+}
+
+bool leavesTile(int height, ivec2 direction) {
+    if (height >= 192) return false;
+    int sides = (direction.x < 0 ? 1 : direction.x > 0 ? 2 : 0) |
+                (direction.y < 0 ? 4 : direction.y > 0 ? 8 : 0);
+    return ((height >> 4) & sides) != 0;
+}
+
+int reliefHeight(ivec2 cell) {
+    return int(round(texelFetch(NormalAtlas, cell, 0).a * 255.0));
+}
+
+// 像素画的高度在每个纹素内恒定，直接走到下一个网格交点。先遇到立面时记录它的朝向。
+ivec2 traceRelief(vec2 pixel, vec2 ray, inout int height, inout float depth, out vec2 wall) {
+    ivec2 cell = ivec2(floor(pixel));
+    vec2 stride = 1.0 / max(abs(ray), vec2(1e-6));
+    vec2 edge = mix(fract(pixel), 1.0 - fract(pixel), step(vec2(0.0), ray)) * stride;
+    wall = vec2(0.0);
+    for (int i = 0; i < 6; i++) {
+        float t = min(edge.x, edge.y);
+        if (t >= depth) break;
+        vec2 axis = edge.x < edge.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec2 move = axis * sign(ray);
+        // 只封锁越界的轴，允许视线沿分割线继续前进，避免把直条扭成折线。
+        if (leavesTile(height, ivec2(move))) {
+            edge += axis * 1e6;
+            continue;
+        }
+        cell += ivec2(move);
+        height = reliefHeight(cell);
+        float nextDepth = surfaceDepth(height);
+        if (nextDepth <= t) {
+            // 由两级台面的真实高差决定立面，避免视线稍微移动就让铸面微粒变成镜面亮线。
+            wall = move * vec2(-1.0, 1.0) * smoothstep(0.12, 0.35, depth - nextDepth);
+            depth = t;
+            break;
+        }
+        depth = nextDepth;
+        edge += axis * stride;
+    }
+    return cell;
+}
+
+// 从命中点向光源做短距离遮挡查询。跳过重复的纹素，且不允许一步跨过边界。
+float reliefShadow(vec2 hit, vec2 ray, int height, float depth) {
+    ivec2 cell = ivec2(floor(hit));
+    float stepZ = min(depth * 0.32, 0.85 / max(0.001, max(abs(ray.x), abs(ray.y))));
+    float shadow = 0.0;
+    for (int i = 1; i <= 3; i++) {
+        float z = float(i) * stepZ;
+        ivec2 nextCell = ivec2(floor(hit + ray * z));
+        if (all(equal(nextCell, cell))) continue;
+        if (leavesTile(height, ivec2(nextCell.x - cell.x, 0))) nextCell.x = cell.x;
+        if (leavesTile(height, ivec2(0, nextCell.y - cell.y))) nextCell.y = cell.y;
+        if (all(equal(nextCell, cell))) break;
+        cell = nextCell;
+        height = reliefHeight(cell);
+        shadow = max(shadow, depth - z - surfaceDepth(height));
+    }
+    return smoothstep(0.02, 0.28, shadow);
+}
+
+vec4 blockRelief(sampler2D albedo, vec4 original, vec4 tint, vec3 pos, vec2 uv, vec2 light, float bias, int surface) {
     // 第一平面存放法线和 AO，第二平面的内部布局与 NormalSprite.packSurface 一致。
+    vec2 size = vec2(textureSize(albedo, 0));
     vec2 pixel = uv * size;
     vec2 ratio = size / vec2(textureSize(NormalAtlas, 0));
     vec4 normalData = texture(NormalAtlas, uv * ratio, bias);
@@ -35,6 +102,55 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     float amount = SunAndStrength.w;
     if (amount <= 0.0 || abs(det) < 1e-16 || dot(face, face) < 1e-18 || all(equal(normalData, vec4(0.0)))) {
         return original;
+    }
+
+    vec3 N = unitVector(face);
+    vec3 T = unitVector((dx * dv.y - dy * du.y) * sign(det));
+    vec3 B = -sign(det) * cross(N, T);
+    vec3 V = unitVector(-pos);
+    float sky = smoothstep(0.05, 0.95, light.x);
+    vec3 L = unitVector(mix(vec3(-0.34, 0.80, 0.48), vec3(SunAndStrength.xy, 0.0), sky));
+    float faceLight = dot(N, L);
+    float lit = smoothstep(0.0, 0.18, faceLight);
+    vec3 color = original.rgb;
+    float tintAlpha = tint.a;
+    vec2 wall = vec2(0.0);
+    float shadow = 0.0;
+    float footprint = max(dot(du, du), dot(dv, dv));
+    int height = int(round(normalData.a * 255.0));
+    float depth = surfaceDepth(height);
+    // 跳过流体、玻璃、透明孔洞与副色蒙版。玻璃机壳的金属边框仍按逐像素分区处理。
+    bool solid = surface > 1 || (surface == 1 && specData.a == 0.0 && specData.g >= 229.5 / 255.0);
+    float distanceSquared = dot(pos, pos);
+    if (depth > 1.0 / 63.0 && solid && footprint < 1.0 && distanceSquared < 1024.0 &&
+        original.a >= tint.a && specData.a < 0.5) {
+        // 由当前面的 UV 密度换算真实厚度，不假定贴图分辨率或世界朝向。
+        vec3 dpdu = dx * dv.y - dy * du.y;
+        vec3 dpdv = dy * du.x - dx * dv.x;
+        vec2 density = abs(det) * inversesqrt(max(vec2(dot(dpdu, dpdu), dot(dpdv, dpdv)), vec2(1e-18)));
+        // LabPBR 的 63 级落差对应整块厚度的约 5%。近表面留一个高度级的余量，消除量化造成的微小跳动。
+        float fade = max(0.0, 1.0 - distanceSquared / 1024.0 - exp2(-24.0 * depth));
+        fade *= (1.0 - smoothstep(0.25, 1.0, footprint)) * (1.0 - 1.0 / (63.0 * depth));
+        vec2 extent = density * ((0.20 * 63.0 / 255.0) * min(amount, 1.0) * fade);
+        vec2 ray = vec2(-dot(V, T), dot(V, B)) * extent / max(0.12, dot(V, N));
+        ray *= min(1.0, 4.0 / max(0.001, abs(ray.x) + abs(ray.y)));
+        ivec2 cell = traceRelief(pixel, ray, height, depth, wall);
+        if (any(notEqual(cell, ivec2(pixel)))) {
+            vec4 texel = texelFetch(albedo, cell, 0);
+            if (texel.a == 1.0) {
+                color = texel.rgb * tint.rgb;
+                normalData = texelFetch(NormalAtlas, cell, 0);
+                specData = texelFetch(NormalAtlas, cell + textureSize(NormalAtlas, 0) - ivec2(size), 0);
+            } else {
+                wall = vec2(0.0);
+                depth = 0.0;
+            }
+        }
+        if (faceLight > 0.0 && depth > 0.0 && fade > 0.0) {
+            vec2 sunRay = vec2(dot(L, T), -dot(L, B)) * extent / max(0.12, faceLight);
+            vec2 hit = clamp(pixel + ray * depth, vec2(cell) + 0.001, vec2(cell) + 0.999);
+            shadow = reliefShadow(hit, sunRay, height, depth) * lit * fade;
+        }
     }
 
     // LabPBR 的 G 从 230 开始代表导体，不能把金属编号作为介质 F0。
@@ -51,7 +167,6 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     }
 
     // 同一增益同时用于底色和导体 F0。共享灰度图仅在金属面选用去光照后的法线。
-    vec3 color = original.rgb;
     float opacity = original.a;
     bool corrected = metal > 0.0 && (paired || (hasSpecular && specData.b > 0.0));
     if (corrected) {
@@ -69,7 +184,7 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
         color *= gain / 128.0;
     }
     float ao = normalData.b;
-    float cavity = clamp((1.0 - ao) * 2.4, 0.0, 1.0);
+    float cavity = max(clamp((1.0 - ao) * 2.4, 0.0, 1.0), min(0.80, length(wall) * 2.5));
     float rough = mix(baseRough, max(baseRough, 0.62), cavity);
     float specOcc = mix(1.0, 0.25, cavity);
     vec2 slope = (normalData.rg * 255.0 - 128.0) / 127.0;
@@ -78,21 +193,13 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     if (metal == 0.0 && baseRough <= 0.16) scale = 0.22;
     slope *= (hasSpecular ? 1.0 : scale) * min(amount, 1.5);
     float z = sqrt(max(0.04, 1.0 - dot(slope, slope)));
-    vec3 N = unitVector(face);
-    vec3 T = unitVector((dx * dv.y - dy * du.y) * sign(det));
-    vec3 B = -sign(det) * cross(N, T);
-    vec3 mapped = unitVector(T * slope.x + B * slope.y + N * z);
+    vec3 mapped = unitVector(T * (slope.x + wall.x) + B * (slope.y + wall.y) + N * z);
     vec3 specN = unitVector(mix(mapped, N, metal * (1.0 - rough) * 0.28));
 
     // xy 为朝上的日/月光方向，z 保留太阳的有符号高度，夜晚不能沿用正午的天空。
-    float sky = smoothstep(0.05, 0.95, light.x);
     float day = clamp(SunAndStrength.z * 1.4 + 0.35, 0.15, 1.0);
     float warm = (1.0 - smoothstep(0.02, 0.40, abs(SunAndStrength.z))) * sky;
-    vec3 V = unitVector(-pos);
-    vec3 L = unitVector(mix(vec3(-0.34, 0.80, 0.48), vec3(SunAndStrength.xy, 0.0), sky));
     vec3 H = unitVector(L + V);
-    float faceLight = dot(N, L);
-    float lit = smoothstep(0.0, 0.18, faceLight);
     float delta = (dot(mapped, L) - faceLight) * lit;
     float modulation = clamp(1.0 + delta * mix(0.82, 0.55, metal), 0.58, 1.38);
     vec3 diffuse = color * modulation * mix(1.0, 0.48 + 0.32 * rough, metal);
@@ -123,8 +230,8 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     // GGX 峰值限幅后，粗糙金属的宽光斑也容易整片饱和。以工业抛光档为基准衰减定向反射。
     float polished = SURFACE_ROUGHNESS[3];
     float metalResponse = min(1.0, polished * polished / a);
-    vec3 specular = env + sunTint * sunF * direct * mix(0.75, 1.05 * metalResponse, metal);
-    vec3 result = (diffuse + specular * specOcc * light.y) * ao;
+    vec3 specular = env + sunTint * sunF * direct * (1.0 - shadow) * mix(0.75, 1.05 * metalResponse, metal);
+    vec3 result = (diffuse * (1.0 - 0.38 * shadow) + specular * specOcc * light.y) * ao;
 
     // 背光面同时受原色和去光照底色约束，避免环境光重新显出手绘亮带。
     result = mix(min(min(original.rgb, color), result), result, lit);

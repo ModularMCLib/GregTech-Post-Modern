@@ -83,6 +83,7 @@ public final class BlockNormals {
                     }
                 }
             }
+            NormalMap.boundHeight(sprite, normals, w, h, frame, true);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, normals[y * w + x]);
             }

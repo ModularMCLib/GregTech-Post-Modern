@@ -132,6 +132,7 @@ public final class NormalSprite {
         if (manualNormal.isEmpty()) NormalMap.generateNormal(id, normals, w, h, size, specular);
         if (albedo != null) NormalMap.generateNormal(id, albedo.pixels(), w, h, size, specular);
         specular = packSurface(normals, specular, albedo);
+        NormalMap.boundHeight(id, normals, w, h, size, false);
         return new NormalSprite(source, normals, specular, w, h, animation);
     }
 
