@@ -439,6 +439,7 @@ public class GTMachineModels {
                         .texture("overlay_in_io", frontFace.getIoPart())
                         .texture("overlay_in_io_emissive", frontFace.getIoPartEmissive())
                         .texture("overlay_in_tinted", frontFace.getTintedPart())
+                        .texture("overlay_out_io", otherFace.getIoPart())
                         .texture("overlay_out_io_emissive", otherFace.getIoPartEmissive())
                         .texture("overlay_out_tinted", otherFace.getTintedPart());
                 tieredHullTextures(model, builder.getOwner().getTier());
