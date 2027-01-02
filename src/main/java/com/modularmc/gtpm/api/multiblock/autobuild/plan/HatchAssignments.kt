@@ -7,7 +7,7 @@ import com.modularmc.registrate.localization.annotation.EnUS
 import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -20,7 +20,7 @@ internal object HatchAssignments {
 	private const val INVALID_HATCH = "gtpm.multiblock.autobuild.terminal.invalid_hatch"
 
 	@JvmStatic
-	fun apply(cells: ObjectList<UnresolvedCell>, choices: Object2ObjectMap<String, ResourceLocation>, problems: ObjectList<BuildProblem>): ObjectList<UnresolvedCell> {
+	fun apply(cells: ObjectList<UnresolvedCell>, choices: Object2ObjectMap<String, Identifier>, problems: ObjectList<BuildProblem>): ObjectList<UnresolvedCell> {
 		var result = cells
 		for (index in cells.indices) {
 			val cell = cells[index]

@@ -36,7 +36,7 @@ import net.minecraft.core.Direction
 import net.minecraft.core.SectionPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
@@ -57,10 +57,10 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 import java.util.function.Function
 
 object CandidateExpansion {
-	fun tierChoicesForPredicates(definition: MultiblockMachineDefinition, predicates: ObjectList<PatternPredicate>): Object2ObjectMap<String, ObjectList<ResourceLocation>> {
+	fun tierChoicesForPredicates(definition: MultiblockMachineDefinition, predicates: ObjectList<PatternPredicate>): Object2ObjectMap<String, ObjectList<Identifier>> {
 		val problems = ObjectArrayList<BuildProblem>()
 		val ids = ConstraintIds()
-		val encountered = Object2ObjectLinkedOpenHashMap<String, ObjectLinkedOpenHashSet<ResourceLocation>>()
+		val encountered = Object2ObjectLinkedOpenHashMap<String, ObjectLinkedOpenHashSet<Identifier>>()
 		for (predicate in predicates) {
 			val candidates = resolveCandidates(
 				definition, predicate, BatchPlanner.CANONICAL_FRONT, BatchPlanner.CANONICAL_UP, false, ids, problems, null, null,
@@ -72,9 +72,9 @@ object CandidateExpansion {
 				}
 			}
 		}
-		val result = Object2ObjectLinkedOpenHashMap<String, ObjectList<ResourceLocation>>()
+		val result = Object2ObjectLinkedOpenHashMap<String, ObjectList<Identifier>>()
 		for ((group, candidates) in encountered) {
-			val ordered = ObjectArrayList<ResourceLocation>(candidates.size)
+			val ordered = ObjectArrayList<Identifier>(candidates.size)
 			BlockCategories.getBlocks(group)?.let { blocks ->
 				for (block in blocks) {
 					val id = BuiltInRegistries.BLOCK.getKey(block)
@@ -95,7 +95,7 @@ object CandidateExpansion {
 		val layout = try {
 			pattern.expandLayout(options.repetitions.toIntArray(), options.choices)
 		} catch (exception: IllegalArgumentException) {
-			problems.add(problem(context.worldPos(), INVALID_LAYOUT, options.structureName, exception.message))
+			problems.add(problem(context.worldPos(), INVALID_LAYOUT, options.structureName, exception.message ?: exception.toString()))
 			return ObjectList.of()
 		}
 		for (rejection in layout.rejections) {

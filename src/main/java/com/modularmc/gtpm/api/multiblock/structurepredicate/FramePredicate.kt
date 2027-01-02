@@ -10,7 +10,7 @@ import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.common.data.GTMaterialBlocks
 import com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.neoforge.common.util.Lazy
@@ -21,7 +21,7 @@ import it.unimi.dsi.fastutil.objects.ObjectImmutableList
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Resolves frame blocks lazily and also accepts pipe nodes carrying one of the same material frames. */
-class FramePredicate(val materialIds: ObjectList<ResourceLocation>) : StructurePredicate {
+class FramePredicate(val materialIds: ObjectList<Identifier>) : StructurePredicate {
 	private val resolvedMaterials = Lazy.of { materialIds.stream().map(::resolveMaterial).collect(ObjectImmutableList.toList()) }
 	private val resolvedFrameBlocks = Lazy.of { materials.stream().map(::resolveFrameBlock).collect(ObjectImmutableList.toList()) }
 	val materials: ObjectList<Material> get() = resolvedMaterials.get()
@@ -37,7 +37,7 @@ class FramePredicate(val materialIds: ObjectList<ResourceLocation>) : StructureP
 	override fun candidates(): ObjectList<MultiblockBlockInfo> = frameBlocks.stream().map(MultiblockBlockInfo::fromBlock).collect(ObjectImmutableList.toList())
 	override fun blockCandidates(): ObjectList<Block> = frameBlocks
 
-	private fun resolveMaterial(id: ResourceLocation): Material {
+	private fun resolveMaterial(id: Identifier): Material {
 		val material = GTRegistries.MATERIALS.getMaterial(id)
 		if (material.isNull) throw IllegalStateException("Unknown frame material: $id")
 		return material

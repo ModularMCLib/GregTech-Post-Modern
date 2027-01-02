@@ -25,7 +25,7 @@ import com.modularmc.registrate.localization.annotation.ZhCN
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.Level
 
@@ -60,7 +60,7 @@ class BatchPlanner {
 		val repeats = pattern.getRepeatDescriptors()
 		val repetitions = IntArrayList(repeats.size)
 		for (repeat in repeats) repetitions.add(repeat.minimum)
-		val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
+		val tiers = Object2ObjectLinkedOpenHashMap<String, Identifier>()
 		for ([group, candidates] in tierChoiceOptions(definition, structureName)) tiers[group] = candidates.first()
 		var choices = PatternSelections.empty()
 		for ((val path, val alternatives) in pattern.getChoiceDescriptors()) choices = choices.with(path, alternatives.first())
@@ -70,7 +70,7 @@ class BatchPlanner {
 	fun tierChoiceOptions(definition: MultiblockMachineDefinition, structureName: String) = CandidateExpansion.tierChoicesForPredicates(definition, definition.getPattern(structureName).getAllPredicates())
 
 	/** Restrict selectable grades to the current branches and expanded repeats. */
-	fun activeTierChoiceOptions(definition: MultiblockMachineDefinition, options: StructureRequest): Object2ObjectMap<String, ObjectList<ResourceLocation>> {
+	fun activeTierChoiceOptions(definition: MultiblockMachineDefinition, options: StructureRequest): Object2ObjectMap<String, ObjectList<Identifier>> {
 		val layout = definition.getPattern(options.structureName).expandLayout(options.repetitions.toIntArray(), options.choices)
 		if (layout.rejections.isNotEmpty()) return Object2ObjectMaps.emptyMap()
 		val predicates = layout.cells.stream().map { it.predicate }.distinct().collect(ObjectArrayList.toList())
@@ -130,7 +130,7 @@ class BatchPlanner {
 		for ([index, name] in definition.structureOrder.withIndex()) order[name] = index
 		val builds = ObjectOpenHashSet<String>()
 		val removals = ObjectOpenHashSet<String>()
-		val grades = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
+		val grades = Object2ObjectLinkedOpenHashMap<String, Identifier>()
 		for (options in request.structures) {
 			if (options.mode == StructureOperation.DEMOLISH) {
 				removals.add(options.structureName)
@@ -292,7 +292,7 @@ class BatchPlanner {
 		}
 
 		@JvmStatic
-		fun problem(pos: BlockPos?, translationKey: String, vararg args: Any?) = BuildProblem(pos, Component.translatable(translationKey, *args))
+		fun problem(pos: BlockPos?, translationKey: String, vararg args: Any) = BuildProblem(pos, Component.translatable(translationKey, *args))
 
 		@JvmStatic
 		fun position(pos: BlockPos?): String = pos?.toShortString() ?: "?"

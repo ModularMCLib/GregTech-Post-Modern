@@ -10,15 +10,13 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern;
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternCheckSession;
 import com.modularmc.gtpm.api.multiblock.scheduling.FormationCheckQueue;
 import com.modularmc.gtpm.api.multiblock.scheduling.FormationExecutors;
+import com.modularmc.gtpm.common.data.GTAttachmentTypes;
 import com.modularmc.gtpm.data.pattern.StructurePatternRegistry;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -33,17 +31,14 @@ import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import it.unimi.dsi.fastutil.objects.ReferenceSets;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.Executor;
 
-public class MultiblockWorldSavedData extends SavedData {
+public class MultiblockWorldSavedData {
 
     public static MultiblockWorldSavedData getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage().computeIfAbsent(
-                new Factory<>(MultiblockWorldSavedData::new, MultiblockWorldSavedData::new),
-                "gtceu_multiblock");
+        return serverLevel.getData(GTAttachmentTypes.MULTIBLOCKS);
     }
 
     /**
@@ -65,13 +60,9 @@ public class MultiblockWorldSavedData extends SavedData {
     private final FormationCheckQueue<PendingPatternCheck> pendingChecks = new FormationCheckQueue<>();
     private @Nullable MultiblockState invalidatingCheck;
 
-    private MultiblockWorldSavedData() {
+    public MultiblockWorldSavedData() {
         this.mapping = new Object2ObjectOpenHashMap<>();
         this.chunkPosMapping = new Object2ObjectOpenHashMap<>();
-    }
-
-    private MultiblockWorldSavedData(CompoundTag tag, HolderLookup.Provider provider) {
-        this();
     }
 
     public ReferenceSet<MultiblockState> getControllersInChunk(ChunkPos chunkPos) {
@@ -92,7 +83,7 @@ public class MultiblockWorldSavedData extends SavedData {
         state.forEachReadPosition(position -> indexPosition(chunks, position));
         for (var entry : chunks.long2ObjectEntrySet()) {
             long key = entry.getLongKey();
-            ChunkPos chunkPos = new ChunkPos(key);
+            ChunkPos chunkPos = ChunkPos.unpack(key);
             chunkPosMapping.computeIfAbsent(chunkPos, ignored -> new ReferenceOpenHashSet<>()).add(state);
             var chunk = state.world.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
             if (chunk != null) {
@@ -104,7 +95,7 @@ public class MultiblockWorldSavedData extends SavedData {
     }
 
     private static void indexPosition(Long2ObjectOpenHashMap<IntOpenHashSet> chunks, long position) {
-        long key = ChunkPos.asLong(BlockPos.getX(position) >> 4, BlockPos.getZ(position) >> 4);
+        long key = ChunkPos.pack(BlockPos.getX(position) >> 4, BlockPos.getZ(position) >> 4);
         chunks.computeIfAbsent(key, ignored -> new IntOpenHashSet()).add(ChunkStructureIndex.localPosition(position));
     }
 
@@ -124,7 +115,7 @@ public class MultiblockWorldSavedData extends SavedData {
                     while (localPositions.hasNext()) index.remove(localPositions.nextInt(), state);
                 }
             }
-            ChunkPos chunkPos = new ChunkPos(key);
+            ChunkPos chunkPos = ChunkPos.unpack(key);
             ReferenceSet<MultiblockState> structures = chunkPosMapping.get(chunkPos);
             if (structures != null) {
                 structures.remove(state);
@@ -234,7 +225,7 @@ public class MultiblockWorldSavedData extends SavedData {
         if (structures == null) return;
         ChunkStructureIndex index = ((ChunkStructureAccess) chunk).gtceu$createStructureIndex();
         for (MultiblockState state : structures) {
-            IntOpenHashSet positions = indexedChunks.get(state).get(chunk.getPos().toLong());
+            IntOpenHashSet positions = indexedChunks.get(state).get(chunk.getPos().pack());
             var iterator = positions.iterator();
             while (iterator.hasNext()) index.add(iterator.nextInt(), state);
             requestPatternCheck(state);
@@ -404,12 +395,6 @@ public class MultiblockWorldSavedData extends SavedData {
             if (state.hasError() || !controller.isStructureFormed(structureName)) return true;
         }
         return false;
-    }
-
-    @NotNull
-    @Override
-    public CompoundTag save(@NotNull CompoundTag compound, HolderLookup.Provider provider) {
-        return compound;
     }
 
     /** Registers a loaded controller's named structures for changes and pending searches. */

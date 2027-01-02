@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.multiblock.autobuild.batch;
 import com.modularmc.gtpm.api.multiblock.pattern.match.PatternSelections;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,7 +22,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
  * @param mode          whether this structure is built or demolished
  */
 public record StructureRequest(String structureName, IntList repetitions,
-                               Object2ObjectMap<String, ResourceLocation> tierChoices,
+                               Object2ObjectMap<String, Identifier> tierChoices,
                                boolean flipMode, StructureOperation mode,
                                Object2ObjectMap<String, String> choices) {
 
@@ -30,8 +30,8 @@ public record StructureRequest(String structureName, IntList repetitions,
             Codec.STRING.fieldOf("name").forGetter(StructureRequest::structureName),
             Codec.INT.listOf().<IntList>xmap(IntArrayList::new, value -> value).fieldOf("repetitions")
                     .forGetter(StructureRequest::repetitions),
-            Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
-                    .<Object2ObjectMap<String, ResourceLocation>>xmap(Object2ObjectLinkedOpenHashMap::new,
+            Codec.unboundedMap(Codec.STRING, Identifier.CODEC)
+                    .<Object2ObjectMap<String, Identifier>>xmap(Object2ObjectLinkedOpenHashMap::new,
                             value -> value)
                     .fieldOf("tiers").forGetter(StructureRequest::tierChoices),
             Codec.BOOL.fieldOf("flip").forGetter(StructureRequest::flipMode),
@@ -49,7 +49,7 @@ public record StructureRequest(String structureName, IntList repetitions,
         return new StructureRequest(structureName, values, tierChoices, flipMode, mode, choices);
     }
 
-    public StructureRequest withTierChoice(String group, ResourceLocation id) {
+    public StructureRequest withTierChoice(String group, Identifier id) {
         var values = new Object2ObjectLinkedOpenHashMap<>(tierChoices);
         values.put(group, id);
         return new StructureRequest(structureName, repetitions, values, flipMode, mode, choices);

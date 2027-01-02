@@ -17,7 +17,7 @@ import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicateCompiler
 import com.modularmc.gtpm.api.multiblock.structurepredicate.PredicateController
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.chars.Char2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.chars.Char2ObjectMap
@@ -301,7 +301,7 @@ class PatternLayoutResolver(private val definition: PatternDefinition) {
 	}
 
 	private fun fragment(id: String): PatternFragment = definition.fragments[id]
-		?: FragmentRegistry.require(ResourceLocation.parse(id))
+		?: FragmentRegistry.require(Identifier.parse(id))
 
 	private fun slotModules(slot: PatternModuleSlot): ObjectList<PatternModule> = when (slot) {
 		is PatternModuleSlot.One -> ObjectLists.singleton(slot.module)

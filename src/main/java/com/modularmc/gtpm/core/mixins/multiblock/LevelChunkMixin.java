@@ -52,7 +52,7 @@ public abstract class LevelChunkMixin implements ChunkStructureAccess {
     }
 
     @Inject(method = "setBlockState", at = @At("RETURN"))
-    private void gtceu$blockChanged(BlockPos pos, BlockState state, boolean moving,
+    private void gtceu$blockChanged(BlockPos pos, BlockState state, int flags,
                                     CallbackInfoReturnable<BlockState> cir) {
         if (cir.getReturnValue() != null) gtceu$notifyStructureChange(pos);
     }

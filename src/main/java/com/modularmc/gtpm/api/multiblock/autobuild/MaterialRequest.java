@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.multiblock.autobuild;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource.Reservation;
 import com.modularmc.gtpm.api.multiblock.autobuild.MaterialSource.Session;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -33,7 +33,7 @@ public final class MaterialRequest {
     private final ItemStack excludedContainer;
     @Getter
     private final @Nullable ObjectList<Result> bindings;
-    private ResourceLocation currentProviderId;
+    private Identifier currentProviderId;
     private @Nullable Result currentBinding;
 
     public MaterialRequest(ObjectList<Demand> demands, ItemStack excludedContainer,
@@ -59,7 +59,7 @@ public final class MaterialRequest {
         return -1;
     }
 
-    void select(ResourceLocation providerId, @Nullable Result binding) {
+    void select(Identifier providerId, @Nullable Result binding) {
         currentProviderId = providerId;
         currentBinding = binding;
     }
@@ -106,6 +106,6 @@ public final class MaterialRequest {
     public record Reservations(ObjectList<Allocation> allocations, @Nullable BuildProblem problem) {}
 
     /** Keeps registration identity, raw storage and the exact reservation session together across stages. */
-    public record Result(ResourceLocation providerId, MaterialSource source, @Nullable Session session,
+    public record Result(Identifier providerId, MaterialSource source, @Nullable Session session,
                          ItemStack excludedContainer, Reservations materials) {}
 }

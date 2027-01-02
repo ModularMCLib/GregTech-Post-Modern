@@ -8,7 +8,7 @@ import com.modularmc.gtpm.api.multiblock.pattern.match.PatternDiagnostic
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
 
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 
@@ -113,7 +113,7 @@ interface StructurePredicate {
 			FieldCodecs.register(StructurePredicate::class.java, CODEC)
 		}
 
-		private fun typeCodec(): Codec<StructurePredicateType<*>> = ResourceLocation.CODEC.comapFlatMap(
+		private fun typeCodec(): Codec<StructurePredicateType<*>> = Identifier.CODEC.comapFlatMap(
 			{ id ->
 				StructurePredicateType.byId(id)?.let { DataResult.success(it) }
 					?: DataResult.error { "Unknown structure predicate type: $id" }

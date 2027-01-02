@@ -83,7 +83,7 @@ public enum RelativeDirection implements StringRepresentable {
     }
 
     public Vec3i applyVec3i(Direction facing) {
-        return getActualDirection(facing).getNormal();
+        return getActualDirection(facing).getUnitVec3i();
     }
 
     public Direction getRelative(Direction frontDir, Direction upwardsDir, boolean isFlipped) {
