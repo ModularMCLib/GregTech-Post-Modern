@@ -1,11 +1,11 @@
 package com.modularmc.gtpm.api.item.datacomponents;
 
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-import com.modularmc.gtpm.utils.codec.CodecUtils;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
@@ -20,7 +20,7 @@ public record LargeItemContent(@With ItemStack stored, @With long amount) {
             .xmap(ItemResource::toStack, ItemResource::of);
     public static final Codec<LargeItemContent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             STORED.fieldOf("stored").forGetter(LargeItemContent::stored),
-            CodecUtils.NON_NEGATIVE_LONG.fieldOf("amount").forGetter(LargeItemContent::amount)
+            ExtraCodecs.NON_NEGATIVE_LONG.fieldOf("amount").forGetter(LargeItemContent::amount)
     ).apply(instance, LargeItemContent::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, LargeItemContent> STREAM_CODEC = StreamCodec.composite(
             ItemStack.OPTIONAL_STREAM_CODEC, LargeItemContent::stored,
