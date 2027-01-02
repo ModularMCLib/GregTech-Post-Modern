@@ -5,7 +5,7 @@ title: 添加、替换与移除配方
 
 # 添加、替换与移除机器配方
 
-GTPM 1.21.1 通过 Minecraft 数据包加载机器配方。配方文件位于 `data/<命名空间>/recipe/<路径>.json`，文件路径决定配方 ID，顶层 `type` 指定机器配方类型。GTPM 内置机器类型使用 `gtpm` 命名空间。
+GTPM 26.1.2 通过 Minecraft 数据包加载机器配方。配方文件位于 `data/<命名空间>/recipe/<路径>.json`，文件路径决定配方 ID，顶层 `type` 指定机器配方类型。GTPM 内置机器类型使用 `gtpm` 命名空间。
 
 
 ## 添加配方 { #add-recipes }
@@ -21,12 +21,12 @@ GTPM 1.21.1 通过 Minecraft 数据包加载机器配方。配方文件位于 `d
       "tier": 1,
       "inputs": {
         "item": [
-          { "content": { "ingredient": { "item": "minecraft:cobblestone" }, "count": 1 } }
+          { "content": { "ingredient": "minecraft:cobblestone", "count": 1 } }
         ]
       },
       "outputs": {
         "item": [
-          { "content": { "ingredient": { "item": "minecraft:sand" }, "count": 1 } }
+          { "content": { "ingredient": "minecraft:sand", "count": 1 } }
         ]
       },
       "tickInputs": {
@@ -37,7 +37,7 @@ GTPM 1.21.1 通过 Minecraft 数据包加载机器配方。配方文件位于 `d
     }
     ```
 
-运行 `/reload` 重新加载服务端配方。客户端收到完整一轮配方同步后，JEI 和 EMI 会更新配方展示。
+运行 `/reload` 重新加载服务端配方。客户端收到完整一轮配方同步后，JEI 会更新配方展示。
 
 
 ## 输入、输出与配方条件
@@ -56,11 +56,24 @@ GTPM 1.21.1 通过 Minecraft 数据包加载机器配方。配方文件位于 `d
 GTPM 配方条件由机器运行时判断。数据包加载条件由 NeoForge 在加载配方时判断。 [配方条件](Recipe-Conditions.md)
 
 
+## 查找锅炉燃料配方 ID
+
+内置锅炉燃料配方的路径由配方类型和燃料名组成。蒸汽锅炉与大型锅炉的杂酚油配方各有自己的燃烧时间。替换其中一条时，选用对应的完整 ID。
+
+| 配方 ID | 覆盖文件 |
+| --- | --- |
+| `gtpm:steam_boiler/creosote` | `data/gtpm/recipe/steam_boiler/creosote.json` |
+| `gtpm:large_boiler/creosote` | `data/gtpm/recipe/large_boiler/creosote.json` |
+| `gtpm:large_boiler/oil` | `data/gtpm/recipe/large_boiler/oil.json` |
+
+大型锅炉的其他燃料路径还包括 `biomass`、`heavy_oil`、`sulfuric_heavy_fuel`、`heavy_fuel` 和 `fish_oil`。完整列表见 [FuelRecipes](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/data/recipe/misc/FuelRecipes.java)。
+
+
 ## 替换与移除配方 { #replace-or-remove-recipes }
 
 1. 确认原配方 ID，包括冒号前的命名空间和完整路径。
 2. 在优先级更高的数据包中创建同一 ID 的 JSON。`gtpm:<路径>` 对应 `data/gtpm/recipe/<路径>.json`。
-3. 替换时写入完整的新配方。移除时给覆盖文件添加恒为假的 NeoForge 加载条件。
+3. 替换时写入完整的新配方。要阻止数据包中的同名文件加载，可给覆盖文件添加恒为假的 NeoForge 加载条件。
 4. 执行 `/reload`。查看器里的代理配方来自原始配方类型，例如机器显示的原版熔炼配方。修改或移除这类配方时使用其原始配方 ID。
 
 ??? example "让同名覆盖文件跳过加载"
@@ -74,18 +87,29 @@ GTPM 配方条件由机器运行时判断。数据包加载条件由 NeoForge �
     }
     ```
 
-配方类型也可以根据已有配方生成派生配方。控制这类配方时，编辑驱动生成的原始配方。附属模组可通过 `IGTAddon.removeRecipes(Consumer<ResourceLocation>)` 在配方解析前移除相应的资源 ID。
+GTPM 会先收集代码生成的配方，再用数据包中成功加载的同名配方覆盖。被条件跳过的文件无法覆盖代码生成的配方。要移除内置锅炉燃料等代码生成的配方，附属模组可以实现 `IGTAddon.removeRecipes(Consumer<Identifier>)`。移除规则也会过滤同 ID 的数据包配方。
+
+??? example "只移除大型锅炉的杂酚油配方"
+
+    ```java
+    @Override
+    public void removeRecipes(Consumer<Identifier> remove) {
+        remove.accept(GTPM.id("large_boiler/creosote"));
+    }
+    ```
+
+部分配方类型会生成派生配方。修改这类配方时要核对原始配方和派生配方各自的 ID。
 
 
 ## 在附属模组中生成配方
 
-在 `IGTAddon.addRecipes(RecipeOutput)` 中，通过配方类型的 `recipeBuilder` 构造定义并调用 `save`。生成器会在 ID 路径前加上配方类型路径。用此入口编写的配方会在数据重载时随模组内置配方生成。
+在 `IGTAddon.addRecipes(RecipeOutput)` 中，通过配方类型的 `recipeBuilder` 构造定义并调用 `save`。字符串重载通过 `GTPM.id` 使用 `gtpm` 命名空间。附属模组可传入自己的 `Identifier`。保存时生成器会在路径前加上配方类型名和斜杠。用此入口编写的配方会在数据重载时随模组内置配方生成。
 
 ??? example "用 Java 生成同一条粉碎机配方"
 
     ```java
     GTRecipeTypes.MACERATOR_RECIPES
-            .recipeBuilder(ResourceLocation.fromNamespaceAndPath("example", "cobblestone_to_sand"))
+            .recipeBuilder(Identifier.fromNamespaceAndPath("example", "cobblestone_to_sand"))
             .inputItems(Items.COBBLESTONE)
             .outputItems(Items.SAND)
             .duration(100)
