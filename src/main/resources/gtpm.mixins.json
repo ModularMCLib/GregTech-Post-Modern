@@ -87,7 +87,6 @@
 		"RepairItemRecipeMixin",
 		"ResourceKeyArgumentAccessor",
 		"ServerGamePacketListenerFloatingTickAccessor",
-		"ShapedRecipeAccessor",
 		"SidedRedstoneConnectivityMixin",
 		"TagLoaderMixin",
 		"TagManagerMixin",

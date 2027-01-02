@@ -8,27 +8,38 @@ import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.GTRecipeSerializers;
 import com.modularmc.gtpm.common.item.behavior.FacadeItemBehaviour;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
+
 public class FacadeCoverRecipe extends CustomRecipe {
 
-    public static final ResourceLocation ID = GTPM.id("crafting/facade_cover");
+    public static final Identifier ID = GTPM.id("crafting/facade_cover");
     private static TagKey<Item> IRON_PLATE_TAG;
 
+    private final CraftingBookCategory category;
+
+    @Override
+    public CraftingBookCategory category() {
+        return category;
+    }
+
     public FacadeCoverRecipe(CraftingBookCategory category) {
-        super(category);
+        this.category = category;
         if (IRON_PLATE_TAG == null) {
             IRON_PLATE_TAG = ChemicalHelper.getTag(TagPrefix.plate, GTMaterials.Iron);
         }
@@ -59,7 +70,7 @@ public class FacadeCoverRecipe extends CustomRecipe {
     }
 
     @Override
-    public @NotNull ItemStack assemble(CraftingInput container, HolderLookup.@NotNull Provider provider) {
+    public @NotNull ItemStack assemble(CraftingInput container) {
         ItemStack itemStack = GTItems.COVER_FACADE.asStack();
         BlockState facadeState = null;
 
@@ -80,28 +91,17 @@ public class FacadeCoverRecipe extends CustomRecipe {
     }
 
     @Override
-    public @NotNull NonNullList<Ingredient> getIngredients() {
-        return NonNullList.of(Ingredient.EMPTY,
-                Ingredient.of(IRON_PLATE_TAG),
-                Ingredient.of(IRON_PLATE_TAG),
-                Ingredient.of(IRON_PLATE_TAG),
-                Ingredient.of(Items.STONE));
+    public List<RecipeDisplay> display() {
+        var result = GTItems.COVER_FACADE.asStack(6);
+        FacadeItemBehaviour.setFacadeState(result, Blocks.STONE.defaultBlockState());
+        return List.of(new ShapelessCraftingRecipeDisplay(
+                List.of(new SlotDisplay.TagSlotDisplay(IRON_PLATE_TAG), new SlotDisplay.ItemSlotDisplay(Items.STONE)),
+                new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(result)),
+                new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 4;
-    }
-
-    @Override
-    public @NotNull ItemStack getResultItem(HolderLookup.@NotNull Provider provider) {
-        var result = GTItems.COVER_FACADE.asStack();
-        FacadeItemBehaviour.setFacadeState(GTItems.COVER_FACADE.asStack(), Blocks.STONE.defaultBlockState());
-        return result;
-    }
-
-    @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer<FacadeCoverRecipe> getSerializer() {
         return GTRecipeSerializers.CRAFTING_FACADE_COVER.get();
     }
 }
