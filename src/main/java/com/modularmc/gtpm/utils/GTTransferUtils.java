@@ -2,10 +2,7 @@ package com.modularmc.gtpm.utils;
 
 import com.modularmc.gtpm.api.capability.GTCapability;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
-import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
-import com.modularmc.gtpm.api.transfer.fluid.FluidExportSource;
-import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
-import com.modularmc.gtpm.api.transfer.item.ItemExportSource;
+import com.modularmc.gtpm.api.transfer.BulkResourceHandler;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,18 +12,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -40,10 +34,10 @@ public class GTTransferUtils {
      * @param level  Level of caller
      * @param pos    BlockPos of caller
      * @param facing Direction to get the FluidHandler from
-     * @return LazyOpt of the IFluidHandler described above
+     * @return the adjacent fluid capability, if available
      */
-    public static Optional<IFluidHandler> getAdjacentFluidHandler(Level level, BlockPos pos, Direction facing) {
-        return FluidUtil.getFluidHandler(level, pos.relative(facing), facing.getOpposite());
+    public static Optional<ResourceHandler<FluidResource>> getAdjacentFluidHandler(Level level, BlockPos pos, Direction facing) {
+        return Optional.ofNullable(level.getCapability(Capabilities.Fluid.BLOCK, pos.relative(facing), facing.getOpposite()));
     }
 
     // Same as above, but returns the presence
@@ -59,12 +53,12 @@ public class GTTransferUtils {
      * @param side  Side of block
      * @return LazyOpt of ItemHandler of given block
      */
-    public static Optional<IItemHandler> getItemHandler(Level level, BlockPos pos, @Nullable Direction side) {
-        return Optional.ofNullable(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side));
+    public static Optional<ResourceHandler<ItemResource>> getItemHandler(Level level, BlockPos pos, @Nullable Direction side) {
+        return Optional.ofNullable(level.getCapability(Capabilities.Item.BLOCK, pos, side));
     }
 
     // Same as getAdjacentFluidHandler, but for ItemHandler
-    public static Optional<IItemHandler> getAdjacentItemHandler(Level level, BlockPos pos, Direction facing) {
+    public static Optional<ResourceHandler<ItemResource>> getAdjacentItemHandler(Level level, BlockPos pos, Direction facing) {
         return getItemHandler(level, pos.relative(facing), facing.getOpposite());
     }
 
@@ -90,239 +84,168 @@ public class GTTransferUtils {
         return getEnergyContainer(level, pos.relative(facing), facing.getOpposite());
     }
 
-    /**
-     * Transfer fluids with the given filter
-     *
-     * @param source        FluidHandler to drain from
-     * @param dest          FluidHandler to fill
-     * @param filter        Filter to test FluidStacks
-     * @param transferLimit Amount to transfer
-     * @return Amount actually accepted by the destination
-     */
-    public static int transferFluidsFiltered(@NotNull IFluidHandler source, @NotNull IFluidHandler dest,
-                                             @NotNull Predicate<FluidStack> filter, int transferLimit) {
-        if (transferLimit <= 0 || source == dest) return 0;
-        if (source instanceof FluidExportSource local) return local.exportFluids(dest, filter, transferLimit);
-        int toTransfer = transferLimit;
-        for (int i = 0; i < source.getTanks(); i++) {
-            FluidStack fluid = source.getFluidInTank(i);
-            if (fluid.isEmpty() || !filter.test(fluid)) continue;
+    /** Move up to the requested number of mB, including tanks larger than one transfer. */
+    public static long transferFluidsFiltered(ResourceHandler<FluidResource> source, ResourceHandler<FluidResource> dest,
+                                              Predicate<FluidStack> filter, long limit) {
+        return move(source, dest, resource -> resource.test(filter), limit);
+    }
 
-            fluid = fluid.copyWithAmount(toTransfer);
-            var transferred = FluidUtil.tryFluidTransfer(dest, source, fluid, true);
-            toTransfer -= transferred.getAmount();
-            if (toTransfer <= 0) break;
+    public static void transferFluidsFiltered(ResourceHandler<FluidResource> source, ResourceHandler<FluidResource> dest,
+                                              Predicate<FluidStack> filter) {
+        transferFluidsFiltered(source, dest, filter, Long.MAX_VALUE);
+    }
+
+    /** Move up to the requested number of items, preferring slots of the same resource. */
+    public static long transferItemsFiltered(ResourceHandler<ItemResource> source, ResourceHandler<ItemResource> dest,
+                                             Predicate<ItemStack> filter, long limit) {
+        return move(source, dest, resource -> resource.test(filter), limit);
+    }
+
+    public static void transferItemsFiltered(ResourceHandler<ItemResource> source, ResourceHandler<ItemResource> dest,
+                                             Predicate<ItemStack> filter) {
+        transferItemsFiltered(source, dest, filter, Long.MAX_VALUE);
+    }
+
+    private static <R extends Resource> long move(ResourceHandler<R> source, ResourceHandler<R> dest,
+                                                  Predicate<R> filter, long limit) {
+        if (source == dest || limit <= 0) return 0;
+        // Capture available stock once. Creative sources expose a per-cycle allowance that never depletes.
+        long available = 0;
+        for (int i = 0; i < source.size() && available < limit; i++) {
+            available += Math.min(limit - available, source.getAmountAsLong(i));
         }
-        return transferLimit - toTransfer;
-    }
-
-    // Override to transfer as much as possible
-    public static void transferFluidsFiltered(@NotNull IFluidHandler source, @NotNull IFluidHandler dest,
-                                              @NotNull Predicate<FluidStack> filter) {
-        transferFluidsFiltered(source, dest, filter, Integer.MAX_VALUE);
-    }
-
-    /**
-     * Transfer items with the given filter
-     *
-     * @param source        ItemHandler to extract from
-     * @param dest          ItemHandler to insert into
-     * @param filter        Filter to test ItemStacks
-     * @param transferLimit Maximum amount to transfer
-     * @return Amount actually accepted by the destination
-     */
-    public static int transferItemsFiltered(@NotNull IItemHandler source, @NotNull IItemHandler dest,
-                                            @NotNull Predicate<ItemStack> filter, int transferLimit) {
-        if (transferLimit <= 0 || source == dest) return 0;
-        if (source instanceof ItemExportSource local) return local.exportItems(dest, filter, transferLimit);
-        int toTransfer = transferLimit;
-        for (int i = 0; i < source.getSlots(); i++) {
-            ItemStack stack = source.getStackInSlot(i);
-            if (stack.isEmpty() || !filter.test(stack)) continue;
-
-            var canExtract = source.extractItem(i, toTransfer, true);
-            if (canExtract.isEmpty()) continue;
-            int canInsert = canExtract.getCount() -
-                    ItemHandlerHelper.insertItemStacked(dest, canExtract, true).getCount();
-            if (canInsert > 0) {
-                var extracted = source.extractItem(i, canInsert, false);
-                var remainder = ItemHandlerHelper.insertItemStacked(dest, extracted, false);
-                toTransfer -= (canInsert - remainder.getCount());
-                if (toTransfer <= 0) break;
-            }
+        if (available == 0) return 0;
+        if (available > Integer.MAX_VALUE && source instanceof BulkResourceHandler<R> bulk) {
+            return moveBulk(bulk, dest, filter, available);
         }
-        return transferLimit - toTransfer;
-    }
-
-    // Override to transfer as much as possible
-    public static void transferItemsFiltered(@NotNull IItemHandler source, @NotNull IItemHandler dest,
-                                             @NotNull Predicate<ItemStack> filter) {
-        transferItemsFiltered(source, dest, filter, Integer.MAX_VALUE);
-    }
-
-    public static void moveInventoryItems(IItemHandlerModifiable sourceInventory,
-                                          IItemHandlerModifiable targetInventory) {
-        for (int srcIndex = 0; srcIndex < sourceInventory.getSlots(); srcIndex++) {
-            ItemStack sourceStack = sourceInventory.extractItem(srcIndex, Integer.MAX_VALUE, true);
-            if (sourceStack.isEmpty()) {
-                continue;
+        // With a native source, stop as soon as the destination accepts less than a batch.
+        long moved = 0;
+        try (var transaction = Transaction.openRoot()) {
+            while (moved < available) {
+                int batch = (int) Math.min(Integer.MAX_VALUE, available - moved);
+                int transferred = ResourceHandlerUtil.moveStacking(source, dest, filter, batch, transaction);
+                moved += transferred;
+                if (transferred < batch) break;
             }
-            ItemStack remainder = insertItem(targetInventory, sourceStack, true);
-            int amountToInsert = sourceStack.getCount() - remainder.getCount();
-            if (amountToInsert > 0) {
-                sourceStack = sourceInventory.extractItem(srcIndex, amountToInsert, false);
-                insertItem(targetInventory, sourceStack, false);
-            }
+            transaction.commit();
         }
+        return moved;
     }
 
-    /**
-     * Simulates the insertion of items into a target inventory, then optionally performs the insertion.
-     * <br />
-     * <br />
-     * Simulating will not modify any of the input parameters. Insertion will either succeed completely, or fail
-     * without modifying anything.
-     * This method should be called with {@code simulate} {@code true} first, then {@code simulate} {@code false},
-     * only if it returned {@code true}.
-     *
-     * @param handler  the target inventory
-     * @param simulate whether to simulate ({@code true}) or actually perform the insertion ({@code false})
-     * @param items    the items to insert into {@code handler}.
-     * @return {@code true} if the insertion succeeded, {@code false} otherwise.
-     */
-    public static boolean addItemsToItemHandler(final IItemHandlerModifiable handler,
-                                                final boolean simulate,
-                                                final List<ItemStack> items) {
-        // determine if there is sufficient room to insert all items into the target inventory
-        if (simulate) {
-            OverlayedItemHandler overlayedItemHandler = new OverlayedItemHandler(handler);
-            Object2IntMap<ItemStack> stackKeyMap = GTHashMaps.fromItemStackCollection(items);
-
-            for (Object2IntMap.Entry<ItemStack> entry : stackKeyMap.object2IntEntrySet()) {
-                int amountToInsert = entry.getIntValue();
-                int amount = overlayedItemHandler.insertStackedItemStack(entry.getKey(), amountToInsert);
-                if (amount > 0) {
-                    return false;
+    private static <R extends Resource> long moveBulk(BulkResourceHandler<R> source, ResourceHandler<R> dest,
+                                                      Predicate<R> filter, long available) {
+        long moved = 0;
+        try (var transaction = Transaction.openRoot()) {
+            for (int i = 0; i < source.size() && moved < available; i++) {
+                R resource = source.getResource(i);
+                if (resource.isEmpty() || !filter.test(resource)) continue;
+                long requested = Math.min(available - moved, source.getAmountAsLong(i));
+                long offered;
+                try (var simulation = Transaction.open(transaction)) {
+                    offered = source.extract(i, resource, requested, simulation);
+                }
+                if (offered == 0) continue;
+                try (var transfer = Transaction.open(transaction)) {
+                    long inserted = insertStacking(dest, resource, offered, transfer);
+                    // An exact-amount source may reject a smaller extraction after partial acceptance.
+                    if (inserted == 0 || source.extract(i, resource, inserted, transfer) != inserted) continue;
+                    moved += inserted;
+                    transfer.commit();
                 }
             }
+            transaction.commit();
+        }
+        return moved;
+    }
+
+    /** Fills occupied slots before empty slots, following NeoForge's stacking order for larger batches. */
+    public static <R extends Resource> long insertStacking(ResourceHandler<R> target, R resource, long amount,
+                                                          TransactionContext transaction) {
+        if (amount <= Integer.MAX_VALUE) {
+            return ResourceHandlerUtil.insertStacking(target, resource, (int) amount, transaction);
+        }
+        long inserted = 0;
+        for (int pass = 0; pass < 2 && inserted < amount; pass++) {
+            for (int i = 0; i < target.size() && inserted < amount; i++) {
+                if (target.getResource(i).isEmpty() != (pass == 1)) continue;
+                inserted += insert(target, i, resource, amount - inserted, transaction);
+            }
+        }
+        return inserted;
+    }
+
+    /** Offers a batch to the handler, retaining its own distribution rules. */
+    public static <R extends Resource> long insert(ResourceHandler<R> target, R resource, long amount,
+                                                  TransactionContext transaction) {
+        if (amount > Integer.MAX_VALUE && target instanceof BulkResourceHandler<R> bulk) {
+            return bulk.insert(resource, amount, transaction);
+        }
+        long inserted = 0;
+        while (inserted < amount) {
+            int batch = (int) Math.min(Integer.MAX_VALUE, amount - inserted);
+            int actual = target.insert(resource, batch, transaction);
+            inserted += actual;
+            if (actual < batch) break;
+        }
+        return inserted;
+    }
+
+    /** Insert up to the requested amount into one slot in the caller's transaction. */
+    public static <R extends Resource> long insert(ResourceHandler<R> target, int index, R resource, long amount,
+                                                  TransactionContext transaction) {
+        if (amount > Integer.MAX_VALUE && target instanceof BulkResourceHandler<R> bulk) {
+            return bulk.insert(index, resource, amount, transaction);
+        }
+        long inserted = 0;
+        while (inserted < amount) {
+            int batch = (int) Math.min(Integer.MAX_VALUE, amount - inserted);
+            int actual = target.insert(index, resource, batch, transaction);
+            inserted += actual;
+            if (actual < batch) break;
+        }
+        return inserted;
+    }
+
+    /** Removes a matching resource across slots, stopping when the requested count has been reached. */
+    public static <R extends Resource> long extract(ResourceHandler<R> source, R resource, long amount,
+                                                    TransactionContext transaction) {
+        if (amount <= Integer.MAX_VALUE) return source.extract(resource, (int) amount, transaction);
+        long extracted = 0;
+        for (int i = 0; i < source.size() && extracted < amount; i++) {
+            if (source.getResource(i).equals(resource)) {
+                extracted += extract(source, i, resource, amount - extracted, transaction);
+            }
+        }
+        return extracted;
+    }
+
+    /** Extract up to the requested amount from one slot in the caller's transaction. */
+    public static <R extends Resource> long extract(ResourceHandler<R> source, int index, R resource, long amount,
+                                                    TransactionContext transaction) {
+        if (amount > Integer.MAX_VALUE && source instanceof BulkResourceHandler<R> bulk) {
+            return bulk.extract(index, resource, amount, transaction);
+        }
+        long extracted = 0;
+        while (extracted < amount) {
+            int batch = (int) Math.min(Integer.MAX_VALUE, amount - extracted);
+            int actual = source.extract(index, resource, batch, transaction);
+            extracted += actual;
+            if (actual < batch) break;
+        }
+        return extracted;
+    }
+
+    /** Commits the entire batch only if every drop fits, including collisions between different drops. */
+    public static boolean addItemsToItemHandler(ResourceHandler<ItemResource> handler, List<ItemStack> items) {
+        try (var transaction = Transaction.openRoot()) {
+            for (var stack : items) {
+                if (stack.isEmpty()) continue;
+                int inserted = ResourceHandlerUtil.insertStacking(handler, ItemResource.of(stack), stack.getCount(), transaction);
+                if (inserted != stack.getCount()) return false;
+            }
+            transaction.commit();
             return true;
         }
-
-        // perform the merge.
-        items.forEach(stack -> ItemHandlerHelper.insertItemStacked(handler, stack, false));
-        return true;
-    }
-
-    public static int fillFluidAccountNotifiableList(IFluidHandler fluidHandler, FluidStack stack, FluidAction action) {
-        if (stack.isEmpty()) return 0;
-        if (fluidHandler instanceof FluidHandlerList handlerList) {
-            var copied = stack.copy();
-            for (var handler : handlerList.handlers) {
-                var candidate = copied.copy();
-                if (handler instanceof NotifiableFluidTank notifiable) {
-                    copied.shrink(notifiable.fillInternal(candidate, action));
-                } else {
-                    copied.shrink(handler.fill(candidate, action));
-                }
-                if (copied.isEmpty()) break;
-            }
-            return stack.getAmount() - copied.getAmount();
-        }
-        return fluidHandler.fill(stack, action);
-    }
-
-    public static FluidStack drainFluidAccountNotifiableList(IFluidHandler fluidHandler, FluidStack stack,
-                                                             FluidAction action) {
-        if (stack.isEmpty()) return FluidStack.EMPTY;
-        if (fluidHandler instanceof FluidHandlerList handlerList) {
-            var copied = stack.copy();
-            for (var handler : handlerList.handlers) {
-                var candidate = copied.copy();
-                if (handler instanceof NotifiableFluidTank notifiable) {
-                    copied.shrink(notifiable.drainInternal(candidate, action).getAmount());
-                } else {
-                    copied.shrink(handler.drain(candidate, action).getAmount());
-                }
-                if (copied.isEmpty()) break;
-            }
-            copied.setAmount(stack.getAmount() - copied.getAmount());
-            return copied;
-        }
-        return fluidHandler.drain(stack, action);
-    }
-
-    public static boolean transferExactFluidStack(@NotNull IFluidHandler sourceHandler,
-                                                  @NotNull IFluidHandler destHandler, FluidStack fluidStack) {
-        int amount = fluidStack.getAmount();
-        FluidStack sourceFluid = sourceHandler.drain(fluidStack, FluidAction.SIMULATE);
-        if (sourceFluid == FluidStack.EMPTY || sourceFluid.getAmount() != amount) {
-            return false;
-        }
-        int canInsertAmount = destHandler.fill(sourceFluid, FluidAction.SIMULATE);
-        if (canInsertAmount == amount) {
-            sourceFluid = sourceHandler.drain(sourceFluid, FluidAction.EXECUTE);
-            if (sourceFluid != FluidStack.EMPTY && sourceFluid.getAmount() > 0) {
-                destHandler.fill(sourceFluid, FluidAction.EXECUTE);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Inserts items by trying to fill slots with the same item first, and then fill empty slots. <br>
-     * Seems like close to duplicate behavior of {@link ItemHandlerHelper#insertItemStacked}
-     */
-    public static ItemStack insertItem(IItemHandler handler, ItemStack stack, boolean simulate) {
-        if (handler == null || stack.isEmpty()) {
-            return stack;
-        }
-        if (!stack.isStackable()) {
-            return insertToEmpty(handler, stack, simulate);
-        }
-
-        IntList emptySlots = new IntArrayList();
-        int slots = handler.getSlots();
-
-        for (int i = 0; i < slots; i++) {
-            ItemStack slotStack = handler.getStackInSlot(i);
-            if (slotStack.isEmpty()) {
-                emptySlots.add(i);
-            } else if (ItemStack.isSameItemSameComponents(stack, slotStack)) {
-                stack = handler.insertItem(i, stack, simulate);
-                if (stack.isEmpty()) {
-                    return ItemStack.EMPTY;
-                }
-            }
-        }
-
-        for (int slot : emptySlots) {
-            stack = handler.insertItem(slot, stack, simulate);
-            if (stack.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-        }
-        return stack;
-    }
-
-    /**
-     * Only inerts to empty slots. Perfect for not stackable items
-     */
-    public static ItemStack insertToEmpty(IItemHandler handler, ItemStack stack, boolean simulate) {
-        if (handler == null || stack.isEmpty()) {
-            return stack;
-        }
-        int slots = handler.getSlots();
-        for (int i = 0; i < slots; i++) {
-            ItemStack slotStack = handler.getStackInSlot(i);
-            if (slotStack.isEmpty()) {
-                stack = handler.insertItem(i, stack, simulate);
-                if (stack.isEmpty()) {
-                    return ItemStack.EMPTY;
-                }
-            }
-        }
-        return stack;
     }
 
     public static boolean extractItemsFromPlayerInv(Player player, List<ItemStack> items, boolean simulate) {

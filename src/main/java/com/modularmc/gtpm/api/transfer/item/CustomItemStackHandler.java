@@ -1,59 +1,50 @@
 package com.modularmc.gtpm.api.transfer.item;
 
-import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.item.datacomponents.LargeItemContent;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
+import com.modularmc.gtpm.api.transfer.ResourceStorage;
 import com.mojang.serialization.Codec;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 import java.util.function.Predicate;
 
-public class CustomItemStackHandler extends ItemStackHandler implements NonMutatingItemCapacity, ManagedStorage {
+@NullMarked
+public class CustomItemStackHandler extends ResourceStorage<ItemResource> {
 
     static {
         FieldCodecs.registerContextual(CustomItemStackHandler.class, context -> context.currentValue().codec(),
-                context -> ItemStack.OPTIONAL_LIST_STREAM_CODEC.map(
-                        items -> context.currentValue().replaceContents(items),
-                        handler -> handler.stacks),
-                handler -> handler.isEmpty() ? handler.stacks.size() : null);
+                context -> LargeItemContent.STREAM_CODEC.apply(ByteBufCodecs.list(context.currentValue().size()))
+                        .map(context.currentValue()::replaceContents, CustomItemStackHandler::contents),
+                handler -> handler.isEmpty() ? handler.size() : null);
     }
 
-    @Getter
-    @Setter
-    protected @NotNull Runnable onContentsChanged = () -> {};
-    @Setter
-    private Runnable changeListener = () -> {};
     @Getter
     @Setter
     protected Predicate<ItemStack> filter = stack -> true;
 
-    /**
-     * Enables the non-mutating capacity query only for handlers whose validation and insertion limits do not depend
-     * on the current occupant.
-     */
-    @Getter
-    @Setter
-    private boolean nonMutatingEmptySlotCapacityQueryEnabled;
-
     public CustomItemStackHandler() {
-        super();
+        this(1);
     }
 
     public CustomItemStackHandler(int size) {
-        super(size);
+        super(size, ItemResource.EMPTY);
     }
 
     public CustomItemStackHandler(ItemStack itemStack) {
@@ -61,84 +52,95 @@ public class CustomItemStackHandler extends ItemStackHandler implements NonMutat
     }
 
     public CustomItemStackHandler(NonNullList<ItemStack> stacks) {
-        super(stacks);
-    }
-
-    @Override
-    public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return filter.test(stack);
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < stacks.size(); i++) {
-            if (!stacks.get(i).isEmpty()) return false;
+        this(stacks.size());
+        for (int slot = 0; slot < stacks.size(); slot++) {
+            var stack = stacks.get(slot);
+            replace(slot, ItemResource.of(stack), stack.getCount());
         }
-        return true;
     }
 
     @Override
-    public void onContentsChanged(int slot) {
+    public boolean isValid(int index, ItemResource resource) {
+        return resource.test(filter);
+    }
+
+    public void set(int index, ItemStack stack) {
+        set(index, ItemResource.of(stack), stack.getCount());
+    }
+
+    /** Updates an existing stack in place. The owner tracks the edit separately from physical slot changes. */
+    public <T> void setComponent(int index, DataComponentType<T> component, T value) {
+        replace(index, getResource(index).with(component, value), getAmountAsLong(index));
+    }
+
+    /** Write back the complete patch from an edited slot copy without treating it as a different occupant. */
+    public void setComponents(int index, DataComponentPatch patch) {
+        var item = getResource(index);
+        if (!item.getComponentsPatch().equals(patch)) {
+            replace(index, ItemResource.of(item.typeHolder(), patch), getAmountAsLong(index));
+        }
+    }
+
+    @Override
+    protected long getCapacity(int index, ItemResource resource) {
+        return resource.isEmpty() ? Item.ABSOLUTE_MAX_STACK_SIZE : resource.getMaxStackSize();
+    }
+
+    public void copyFrom(CustomItemStackHandler source) {
+        for (int i = 0; i < size(); i++) replace(i, source.getResource(i), source.getAmountAsLong(i));
         notifyChange();
     }
 
-    private void notifyChange() {
-        changeListener.run();
-        onContentsChanged.run();
-    }
-
-    /**
-     * Returns the amount this handler would accept into an empty slot without mutating the current occupant.
-     */
-    @Override
-    public int getMaxStackSizeForEmptySlot(int slot, ItemStack stack) {
-        if (!isNonMutatingEmptySlotCapacityQueryEnabled()) {
-            GTPM.LOGGER.error("Handler {} does not support the default non-mutating empty-slot capacity query",
-                    getClass().getSimpleName());
-            throw new UnsupportedOperationException(
-                    "Handler does not support the default non-mutating empty-slot capacity query");
+    public void load(ItemContainerContents contents) {
+        var items = NonNullList.withSize(size(), ItemStack.EMPTY);
+        contents.copyInto(items);
+        for (int slot = 0; slot < size(); slot++) {
+            var stack = items.get(slot);
+            replace(slot, ItemResource.of(stack), stack.getCount());
         }
-        validateSlotIndex(slot);
-        if (stack.isEmpty()) {
-            return stack.getMaxStackSize();
-        }
-        if (!isItemValid(slot, stack)) {
-            return 0;
-        }
-        return getStackLimit(slot, stack);
-    }
-
-    /**
-     * Don't use unless necessary.<br>
-     * (A good use case is loading/saving this container's items from/to a {@link ItemContainerContents} component)
-     *
-     * @return the internal list of items in this handler
-     */
-    @ApiStatus.Internal
-    public NonNullList<ItemStack> getStacks() {
-        return this.stacks;
-    }
-
-    public void clear() {
-        stacks.clear();
         notifyChange();
+    }
+
+    /** Vanilla container components are only used by inventories with ordinary item slots. */
+    public NonNullList<ItemStack> copyToList() {
+        var items = NonNullList.withSize(size(), ItemStack.EMPTY);
+        for (int slot = 0; slot < size(); slot++) {
+            items.set(slot, getResource(slot).toStack(Math.toIntExact(getAmountAsLong(slot))));
+        }
+        return items;
     }
 
     public void dropInventoryInWorld(Level world, BlockPos pos) {
-        for (ItemStack stack : stacks) {
-            Block.popResource(world, pos, stack);
+        for (int slot = 0; slot < size(); slot++) {
+            var resource = getResource(slot);
+            long remaining = getAmountAsLong(slot);
+            while (remaining > 0) {
+                int count = (int) Math.min(remaining, resource.getMaxStackSize());
+                Block.popResource(world, pos, resource.toStack(count));
+                remaining -= count;
+            }
         }
         clear();
     }
 
     public Codec<CustomItemStackHandler> codec() {
-        return ItemStack.OPTIONAL_CODEC.listOf().xmap(this::replaceContents,
-                handler -> handler.stacks.stream().map(ItemStack::copy).toList());
+        return LargeItemContent.CODEC.listOf(size(), size()).xmap(this::replaceContents, CustomItemStackHandler::contents);
     }
 
-    private CustomItemStackHandler replaceContents(List<ItemStack> items) {
-        if (items.size() != stacks.size()) throw new IllegalArgumentException("Unexpected item slot count");
-        for (int i = 0; i < stacks.size(); i++) stacks.set(i, items.get(i));
+    private List<LargeItemContent> contents() {
+        var items = new ObjectArrayList<LargeItemContent>(size());
+        for (int slot = 0; slot < size(); slot++) {
+            items.add(new LargeItemContent(getResource(slot).toStack(), getAmountAsLong(slot)));
+        }
+        return items;
+    }
+
+    private CustomItemStackHandler replaceContents(List<LargeItemContent> items) {
+        if (items.size() != size()) throw new IllegalArgumentException("Unexpected item slot count");
+        for (int slot = 0; slot < size(); slot++) {
+            var item = items.get(slot);
+            replace(slot, ItemResource.of(item.stored()), item.amount());
+        }
         notifyChange();
         return this;
     }
