@@ -1,31 +1,26 @@
 package com.modularmc.gtpm.api.sound;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.gson.JsonObject;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public abstract class SoundEntry {
 
-    protected ResourceLocation id;
+    protected Identifier id;
     private final boolean hasSubtitle;
     protected SoundSource category;
     protected int attenuationDistance;
 
-    public SoundEntry(ResourceLocation id, boolean hasSubtitle, SoundSource category, int attenuationDistance) {
+    public SoundEntry(Identifier id, boolean hasSubtitle, SoundSource category, int attenuationDistance) {
         this.id = id;
         this.hasSubtitle = hasSubtitle;
         this.category = category;
@@ -44,7 +39,7 @@ public abstract class SoundEntry {
         return id.getNamespace() + ".subtitle." + id.getPath();
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return id;
     }
 
@@ -92,12 +87,4 @@ public abstract class SoundEntry {
     }
 
     public abstract void playAt(Level world, double x, double y, double z, float volume, float pitch, boolean fade);
-
-    @OnlyIn(Dist.CLIENT)
-    public AutoReleasedSound playAutoReleasedSound(BooleanSupplier predicate, BlockPos pos, boolean loop, int delay,
-                                                   float volume, float pitch) {
-        var sound = new AutoReleasedSound(this, predicate, pos, loop, delay, volume, pitch);
-        Minecraft.getInstance().getSoundManager().play(sound);
-        return sound;
-    }
 }

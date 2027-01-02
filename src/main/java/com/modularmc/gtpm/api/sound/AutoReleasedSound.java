@@ -3,20 +3,24 @@ package com.modularmc.gtpm.api.sound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.BlockPos;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.BooleanSupplier;
 
-@OnlyIn(Dist.CLIENT)
 public class AutoReleasedSound extends AbstractTickableSoundInstance {
 
     public final BooleanSupplier predicate;
     public final SoundEntry soundEntry;
 
+    public static AutoReleasedSound play(SoundEntry entry, BooleanSupplier predicate, BlockPos pos, boolean loop,
+                                         int delay, float volume, float pitch) {
+        var sound = new AutoReleasedSound(entry, predicate, pos, loop, delay, volume, pitch);
+        Minecraft.getInstance().getSoundManager().play(sound);
+        return sound;
+    }
+
     protected AutoReleasedSound(SoundEntry soundEntry, BooleanSupplier predicate, BlockPos pos, boolean loop, int delay,
                                 float volume, float pitch) {
-        super(soundEntry.getMainEvent(), soundEntry.category, Minecraft.getInstance().level.random);
+        super(soundEntry.getMainEvent(), soundEntry.category, Minecraft.getInstance().level.getRandom());
         this.soundEntry = soundEntry;
         this.predicate = predicate;
         this.looping = loop;
