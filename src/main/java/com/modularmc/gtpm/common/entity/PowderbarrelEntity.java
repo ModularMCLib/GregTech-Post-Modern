@@ -33,7 +33,7 @@ public class PowderbarrelEntity extends GTExplosiveEntity {
 
     @Override
     @NotNull
-    public BlockState getExplosiveState() {
+    public BlockState getBlockState() {
         return GTBlocks.POWDERBARREL.getDefaultState();
     }
 }

@@ -38,7 +38,7 @@ public class IndustrialTNTEntity extends GTExplosiveEntity {
     }
 
     @Override
-    public @NotNull BlockState getExplosiveState() {
+    public @NotNull BlockState getBlockState() {
         return GTBlocks.INDUSTRIAL_TNT.getDefaultState();
     }
 }
