@@ -7,7 +7,7 @@ title: 动态发光与 Iris 光影
 
 `com.modularmc.gtpm.api.client.bloom` 提供三个入口。实体或方块实体渲染器用 `mirror` 复用本体顶点，已有单独发光层的渲染器用 `emit` 写入泛光掩码，独立特效订阅 `CollectBloomEvent`。
 
-只在渲染线程的主世界视图中提交。窗口从世界绘制开始，持续到 `AFTER_BLOCK_ENTITIES` 阶段的收集事件分发结束。可以缓存不可变的 `EmissionStyle`。每次申请消费者后立即写完所有图元，不要保存入口、事件、消费者或投影对象，也不要自行上传发光缓冲。
+只在渲染线程的主世界视图中提交。窗口从世界绘制开始，持续到 `RenderLevelStageEvent.AfterOpaqueFeatures` 阶段的收集事件分发结束。可以缓存不可变的 `EmissionStyle`。每次申请消费者后立即写完所有图元，不要保存入口、事件、消费者或投影对象，也不要自行上传发光缓冲。
 
 
 ## 复用本体顶点
@@ -16,8 +16,8 @@ title: 动态发光与 Iris 光影
 
 ```java
 private static final EmissionStyle BEAM = new EmissionStyle(VertexFormat.Mode.QUADS, false);
-private static final ResourceLocation EYES =
-        ResourceLocation.fromNamespaceAndPath("example", "textures/entity/eyes.png");
+private static final Identifier EYES =
+        Identifier.fromNamespaceAndPath("example", "textures/entity/eyes.png");
 private static final EmissionStyle EYE_LAYER = new EmissionStyle(VertexFormat.Mode.QUADS, EYES, false);
 ```
 
@@ -26,11 +26,11 @@ private static final EmissionStyle EYE_LAYER = new EmissionStyle(VertexFormat.Mo
 ```java
 if (DynamicBloom.projection() == null) return;
 var bloom = DynamicBloom.current();
-var beam = bloom.mirror(buffers.getBuffer(RenderType.lightning()), BEAM);
+var beam = bloom.mirror(buffers.getBuffer(RenderTypes.lightning()), BEAM);
 drawBeam(stack, beam);
 
-var eyes = bloom.mirror(buffers.getBuffer(RenderType.eyes(EYES)), EYE_LAYER);
-model.renderToBuffer(stack, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+var eyes = bloom.mirror(buffers.getBuffer(RenderTypes.eyes(EYES)), EYE_LAYER);
+model.renderToBuffer(stack, eyes, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 ```
 
 未启用额外发光、光影接管或窗口关闭时，`mirror` 原样返回本体消费者，不创建副本。本体仍按原渲染类型绘制。需在原生光影下可见的光效应选择自发光材质或提供满亮光照，不能只提交掩码。
@@ -45,7 +45,7 @@ model.renderToBuffer(stack, eyes, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OV
 ```java
 var emission = DynamicBloom.current().emit(EYE_LAYER);
 if (emission != null) {
-    model.renderToBuffer(stack, emission, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    model.renderToBuffer(stack, emission, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 }
 ```
 
@@ -60,9 +60,9 @@ if (emission != null) {
 @SubscribeEvent
 public static void collect(CollectBloomEvent event) {
     var size = event.getProjection();
-    var camera = event.getStage().getCamera().getPosition();
+    var camera = event.getStage().getLevelRenderState().cameraRenderState.pos;
     var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-    var type = RenderType.lightning();
+    var type = RenderTypes.lightning();
     var vertices = event.getBloom().mirror(buffers.getBuffer(type), BEAM);
     for (var spark : sparks) {
         if (size != null && size.radius(spark.x(), spark.y(), spark.z(), spark.radius()) < 1) continue;
