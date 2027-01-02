@@ -21,7 +21,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.integration.emi.recipe.GTRecipeEMICategory;
+//import com.modularmc.gtpm.integration.emi.recipe.GTRecipeEMICategory;
 import com.modularmc.gtpm.integration.jei.GTJEIPlugin;
 import com.modularmc.gtpm.integration.jei.recipe.GTRecipeJEICategory;
 
@@ -42,7 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import com.google.common.collect.Table;
-import dev.emi.emi.api.EmiApi;
+//import dev.emi.emi.api.EmiApi;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectArrayMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectMap;
@@ -331,9 +331,10 @@ public class GTRecipeTypeUI {
     }
 
     private void showRecipeViewerCategory() {
-        if (GTPM.MODS.isEMILoaded()) {
-            EmiApi.displayRecipeCategory(GTRecipeEMICategory.machineCategory(recipeType.getCategory()));
-        } else if (GTPM.MODS.isJEILoaded()) {
+//        if (GTPM.MODS.isEMILoaded()) {
+//            EmiApi.displayRecipeCategory(GTRecipeEMICategory.machineCategory(recipeType.getCategory()));
+//        } else
+        if (GTPM.MODS.isJEILoaded()) {
             GTJEIPlugin.jeiRuntime.getGuiRuntime().getRecipesGui().showTypes(
                     recipeType.getClientCategories().stream()
                             .filter(GTRecipeCategory::isXEIVisible)

@@ -9,7 +9,7 @@ import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.client.TooltipsHandler;
-import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
+//import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRole;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
@@ -223,9 +223,9 @@ public class GTFluidSlotElement extends FluidSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JeiIngredient.ghostFluid(this);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EmiIngredient.ghostFluid(this);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EmiIngredient.ghostFluid(this);
+//            }
         });
         return this;
     }
@@ -449,9 +449,9 @@ public class GTFluidSlotElement extends FluidSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JeiIngredient.recipeFluidIngredient(this, io, allPossibleFluids);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EmiIngredient.recipeFluidIngredient(this, io, allPossibleFluids);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EmiIngredient.recipeFluidIngredient(this, io, allPossibleFluids);
+//            }
         });
     }
 
@@ -461,9 +461,9 @@ public class GTFluidSlotElement extends FluidSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JeiIngredient.recipeFluidSlot(this, io, allPossibleFluids);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EmiIngredient.recipeFluidSlot(this, chance, amount, allPossibleFluids);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EmiIngredient.recipeFluidSlot(this, chance, amount, allPossibleFluids);
+//            }
         });
     }
 

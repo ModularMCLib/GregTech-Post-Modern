@@ -33,7 +33,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Compa
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu.Companion.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection.Companion.scenePosition
 import com.modularmc.gtpm.client.gui.multiblock.terminal.ActionCounts
-import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
+//import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient
 import com.modularmc.gtpm.integration.xei.GTXEIHelper
 
@@ -314,10 +314,10 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 			UIEventListener { event: UIEvent -> this.dragMaterials(event) },
 		)
 		// The container survives material changes; per-slot recipe widgets would retain removed slots.
-		if (GTPM.MODS.isEMILoaded()) {
-			EmiIngredient.recipeItemSlot(materialViewport, Supplier { getHoveredItem(materialViewport) })
-			EmiIngredient.recipeItemSlot(predicateViewport, Supplier { getHoveredItem(predicateViewport) })
-		}
+//		if (GTPM.MODS.isEMILoaded()) {
+//			EmiIngredient.recipeItemSlot(materialViewport, Supplier { getHoveredItem(materialViewport) })
+//			EmiIngredient.recipeItemSlot(predicateViewport, Supplier { getHoveredItem(predicateViewport) })
+//		}
 		if (GTPM.MODS.isJEILoaded()) {
 			updateJEIMaterial = JeiIngredient.recipeItemSlot(
 				materialViewport,

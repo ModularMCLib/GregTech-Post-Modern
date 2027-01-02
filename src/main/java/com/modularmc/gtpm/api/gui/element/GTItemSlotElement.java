@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 import com.modularmc.gtpm.api.transfer.item.NonMutatingItemCapacity;
-import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
+//import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRole;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
@@ -201,9 +201,9 @@ public class GTItemSlotElement extends ItemSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JeiIngredient.ghostItem(this);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EmiIngredient.ghostItem(this);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EmiIngredient.ghostItem(this);
+//            }
         });
         return this;
     }
@@ -374,9 +374,9 @@ public class GTItemSlotElement extends ItemSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JEISupport.recipeIngredient(this, io, allPossibleItems);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EMISupport.recipeIngredient(this, io, allPossibleItems);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EMISupport.recipeIngredient(this, io, allPossibleItems);
+//            }
         });
     }
 
@@ -386,9 +386,9 @@ public class GTItemSlotElement extends ItemSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JEISupport.recipeSlot(this, io, allPossibleItems);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EMISupport.recipeSlot(this, chance, amount, allPossibleItems);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EMISupport.recipeSlot(this, chance, amount, allPossibleItems);
+//            }
         });
     }
 
