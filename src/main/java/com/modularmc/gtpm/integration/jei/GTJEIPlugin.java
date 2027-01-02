@@ -24,7 +24,7 @@ import com.modularmc.gtpm.integration.jei.subtype.PotionFluidSubtypeInterpreter;
 import com.modularmc.gtpm.integration.xei.widgets.GTProgrammedCircuitWidget;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -51,7 +51,7 @@ public class GTJEIPlugin implements IModPlugin {
     public static IJeiHelpers jeiHelpers;
 
     @Override
-    public @NotNull ResourceLocation getPluginUid() {
+    public @NotNull Identifier getPluginUid() {
         return GTPM.id("jei_plugin");
     }
 
@@ -102,7 +102,7 @@ public class GTJEIPlugin implements IModPlugin {
     @Override
     public void registerAdvanced(@NotNull IAdvancedRegistration registration) {
         if (!GTPM.MODS.isJEILoaded()) return;
-        registration.addTypedRecipeManagerPlugin(MultiblockInfoCategory.RECIPE_TYPE, multiblocks);
+        registration.addSimpleRecipeManagerPlugin(MultiblockInfoCategory.RECIPE_TYPE, multiblocks);
     }
 
     @Override
@@ -116,9 +116,9 @@ public class GTJEIPlugin implements IModPlugin {
         GTBedrockFluidInfoCategory.registerRecipeCatalysts(registration);
         if (GTPMConfigHolder.INSTANCE.machines.doBedrockOres)
             GTBedrockOreInfoCategory.registerRecipeCatalysts(registration);
-        registration.addRecipeCatalyst(GTMultiMachines.LARGE_CHEMICAL_REACTOR.asStack(),
-                GTRecipeJEICategory.TYPES.apply(GTRecipeTypes.CHEMICAL_RECIPES.getCategory()));
-        registration.addRecipeCatalyst(IntCircuitBehaviour.stack(0), GTProgrammedCircuitCategory.RECIPE_TYPE);
+        registration.addCraftingStation(GTRecipeJEICategory.TYPES.apply(GTRecipeTypes.CHEMICAL_RECIPES.getCategory()),
+                GTMultiMachines.LARGE_CHEMICAL_REACTOR.asStack());
+        registration.addCraftingStation(GTProgrammedCircuitCategory.RECIPE_TYPE, IntCircuitBehaviour.stack(0));
     }
 
     @Override
@@ -160,7 +160,7 @@ public class GTJEIPlugin implements IModPlugin {
         if (!GTPM.MODS.isJEILoaded()) return;
 
         Collection<FluidStack> potionFluids = new ArrayList<>(BuiltInRegistries.POTION.size());
-        BuiltInRegistries.POTION.holders().forEach(potion -> {
+        BuiltInRegistries.POTION.listElements().forEach(potion -> {
             FluidStack potionFluid = PotionFluid.of(1000, potion);
             potionFluids.add(potionFluid);
         });

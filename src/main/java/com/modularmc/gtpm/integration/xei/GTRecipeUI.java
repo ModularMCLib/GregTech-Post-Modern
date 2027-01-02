@@ -268,8 +268,7 @@ public final class GTRecipeUI {
                 recipeVoltageText = createLabel(text, TEXT_X, textsY, rootSize.width() - 2 * TEXT_X);
                 recipeVoltageTooltipEUt = Math.abs(eu);
                 recipeVoltageText.addEventListener(UIEvents.HOVER_TOOLTIPS,
-                        event -> event.hoverTooltips = new HoverTooltips(List.of(createRecipeVoltageTooltip()), null,
-                                null, null));
+                        event -> event.hoverTooltips = HoverTooltips.create(createRecipeVoltageTooltip()));
                 root.addChild(recipeVoltageText);
 
                 if (eu > 0) {
@@ -288,7 +287,7 @@ public final class GTRecipeUI {
             voltageClickArea = UITemplate.setBounds(new UIElement(), x, y, rootSize.width() - x, LINE_HEIGHT);
             voltageClickArea.addEventListener(UIEvents.MOUSE_DOWN, this::setRecipeOC);
             voltageClickArea.addEventListener(UIEvents.HOVER_TOOLTIPS,
-                    event -> event.hoverTooltips = new HoverTooltips(getVoltageTierTooltips(), null, null, null));
+                    event -> event.hoverTooltips = HoverTooltips.create(getVoltageTierTooltips().toArray()));
             root.addChild(voltageClickArea);
         }
 
@@ -432,13 +431,13 @@ public final class GTRecipeUI {
     }
 
     private static GTItemSlotElement createDimensionMarker(DimensionCondition condition, RecipeUISize rootSize) {
-        DimensionMarker dimMarker = GTRegistries.DIMENSION_MARKERS.getOptional(condition.getDimension().location())
+        DimensionMarker dimMarker = GTRegistries.DIMENSION_MARKERS.getOptional(condition.getDimension().identifier())
                 .orElse(new DimensionMarker(DimensionMarker.MAX_TIER,
                         () -> Blocks.BARRIER, DimensionCondition.getDimensionName(condition.getDimension())));
         ItemStack icon = dimMarker.getIcon();
         CustomItemStackHandler handler = new CustomItemStackHandler(1);
         GTItemSlotElement slot = new GTItemSlotElement(handler, 0);
-        handler.setStackInSlot(0, icon);
+        handler.set(0, icon);
         UITemplate.setBounds(slot, rootSize.width() - 44, rootSize.height() - 32, 18, 18);
         slot.setCanTakeItems(false);
         slot.setCanPutItems(false);
@@ -482,8 +481,7 @@ public final class GTRecipeUI {
         GTButtonElement button = new GTButtonElement(rootSize.width() - 18, rootSize.height() - 30, 15, 15);
         button.setText(Component.literal("ID"));
         button.setOnClick(event -> Minecraft.getInstance().keyboardHandler.setClipboard(recipeId));
-        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
-                List.of(Component.literal("click to copy: " + recipeId)), null, null, null));
+        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = HoverTooltips.create(Component.literal("click to copy: " + recipeId)));
         root.addChild(button);
     }
 

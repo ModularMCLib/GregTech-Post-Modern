@@ -17,7 +17,7 @@ import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 
 import it.unimi.dsi.fastutil.objects.*
@@ -70,7 +70,7 @@ class MultiblockInfo(val definition: MultiblockMachineDefinition) {
 
 	fun setStructure(structure: StructureRequest) {
 		initialize()
-		val tiers = Object2ObjectLinkedOpenHashMap<String, ResourceLocation>()
+		val tiers = Object2ObjectLinkedOpenHashMap<String, Identifier>()
 		for ((group, values) in BatchPlanner().activeTierChoiceOptions(definition, structure)) {
 			tiers[group] = structure.tierChoices[group]?.takeIf { it in values } ?: values.first()
 		}

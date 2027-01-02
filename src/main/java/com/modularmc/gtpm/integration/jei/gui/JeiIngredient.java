@@ -9,7 +9,7 @@ import com.lowdragmc.lowdraglib2.integration.xei.jei.LDLibJEIPlugin;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import mezz.jei.api.constants.VanillaTypes;
@@ -40,10 +40,11 @@ public final class JeiIngredient {
         LDLibJEIPlugin.ghostIngredient(element, NeoForgeTypes.FLUID_STACK,
                 ingredient -> element.canAcceptGhostFluid(ingredient.getIngredient()), element::setFluid);
         LDLibJEIPlugin.ghostIngredient(element, VanillaTypes.ITEM_STACK,
-                ingredient -> FluidUtil.getFluidContained(ingredient.getIngredient())
-                        .filter(element::canAcceptGhostFluid).isPresent(),
-                stack -> FluidUtil.getFluidContained(stack).filter(element::canAcceptGhostFluid)
-                        .ifPresent(element::setFluid));
+                ingredient -> element.canAcceptGhostFluid(FluidUtil.getFirstStackContained(ingredient.getIngredient())),
+                stack -> {
+                    var fluid = FluidUtil.getFirstStackContained(stack);
+                    if (element.canAcceptGhostFluid(fluid)) element.setFluid(fluid);
+                });
     }
 
     /** Supplies the current nonempty alternatives when JEI collects recipe ingredients. */

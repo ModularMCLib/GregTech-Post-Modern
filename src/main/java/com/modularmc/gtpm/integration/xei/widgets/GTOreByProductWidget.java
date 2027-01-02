@@ -20,6 +20,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -249,7 +250,7 @@ public class GTOreByProductWidget {
             overlay = chance.createOverlay(false, xeiChance);
         }
 
-        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(handler.getStackInSlot(slotIndex))
+        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(ItemUtil.getStack(handler, slotIndex))
                 .filter(stack -> !stack.isEmpty());
         GTItemSlotElement slot = new GTItemSlotElement(handler, slotIndex);
         layoutSlot(slot, x, y);

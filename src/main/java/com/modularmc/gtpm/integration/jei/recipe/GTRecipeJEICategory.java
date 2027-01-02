@@ -14,14 +14,14 @@ import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.integration.xei.GTRecipeUI;
 
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 import com.lowdragmc.lowdraglib2.integration.xei.jei.ModularUIRecipeCategory;
 
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
@@ -30,7 +30,7 @@ import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
@@ -44,8 +44,8 @@ import java.util.function.Function;
  */
 public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinition> {
 
-    public static final Function<GTRecipeCategory, RecipeType<GTRecipeDefinition>> TYPES = Util
-            .memoize(c -> new RecipeType<>(c.registryKey, GTRecipeDefinition.class));
+    public static final Function<GTRecipeCategory, IRecipeType<GTRecipeDefinition>> TYPES = Util
+            .memoize(c -> IRecipeType.create(c.registryKey, GTRecipeDefinition.class));
 
     private final GTRecipeCategory category;
     private final int width;
@@ -86,20 +86,20 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
             for (GTRecipeType type : machine.getRecipeTypes()) {
                 for (GTRecipeCategory category : type.getClientCategories()) {
                     if (!category.isXEIVisible() && !GTPM.isDev()) continue;
-                    registration.addRecipeCatalyst(machine.asStack(), machineType(category));
+                    registration.addCraftingStation(machineType(category), machine.asStack());
                 }
             }
         }
     }
 
-    public static RecipeType<?> machineType(GTRecipeCategory category) {
+    public static IRecipeType<?> machineType(GTRecipeCategory category) {
         if (category == GTRecipeTypes.FURNACE_RECIPES.getCategory()) return RecipeTypes.SMELTING;
         return TYPES.apply(category);
     }
 
     @Override
     @NotNull
-    public RecipeType<GTRecipeDefinition> getRecipeType() {
+    public IRecipeType<GTRecipeDefinition> getRecipeType() {
         return TYPES.apply(category);
     }
 
@@ -125,7 +125,7 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
     }
 
     @Override
-    public @Nullable ResourceLocation getRegistryName(@NotNull GTRecipeDefinition recipe) {
+    public @Nullable Identifier getIdentifier(@NotNull GTRecipeDefinition recipe) {
         return recipe.id;
     }
 
@@ -147,7 +147,7 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
             if (!GTRecipeUI.isCustomCapability(entry.getKey())) continue;
             for (var content : entry.getValue()) {
                 boolean catalyst = role == RecipeIngredientRole.INPUT && content.chance == 0;
-                addCustomIngredient(builder, entry.getKey(), content, catalyst ? RecipeIngredientRole.CATALYST : role);
+                addCustomIngredient(builder, entry.getKey(), content, catalyst ? RecipeIngredientRole.CRAFTING_STATION : role);
             }
         }
     }
@@ -156,12 +156,12 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
                                                 Content content, RecipeIngredientRole role) {
         T value = capability.of(content.content);
         for (var stack : capability.getRecipeViewerStacks(value)) {
-            if (!stack.isEmpty()) builder.addInvisibleIngredients(role).addItemStack(stack);
+            if (!stack.isEmpty()) builder.addInvisibleIngredients(role).add(stack);
         }
         for (var fluid : capability.getRecipeViewerFluidStacks(value)) {
             if (!fluid.isEmpty()) {
                 builder.addInvisibleIngredients(role)
-                        .addFluidStack(fluid.getFluid(), fluid.getAmount(), fluid.getComponentsPatch());
+                        .add(fluid.getFluid(), fluid.getAmount(), fluid.getComponentsPatch());
             }
         }
     }
@@ -185,10 +185,8 @@ public class GTRecipeJEICategory extends ModularUIRecipeCategory<GTRecipeDefinit
             }
 
             @Override
-            public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
-                texture.draw(graphics, 0, 0, xOffset, yOffset, width, height);
-                RenderSystem.enableDepthTest();
-                RenderSystem.depthMask(true);
+            public void draw(GuiGraphicsExtractor graphics, int xOffset, int yOffset) {
+                GUIContext.of(graphics, 0, 0, 0).drawTexture(texture, xOffset, yOffset, width, height);
             }
         };
     }

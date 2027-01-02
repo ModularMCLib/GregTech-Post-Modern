@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.integration.jei.subtype;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -25,16 +24,5 @@ public class PotionFluidSubtypeInterpreter implements ISubtypeInterpreter<FluidS
         }
         return contents.potion()
                 .orElse(null);
-    }
-
-    @Override
-    public @NotNull String getLegacyStringSubtypeInfo(FluidStack ingredient, @NotNull UidContext context) {
-        if (ingredient.getComponentsPatch().isEmpty()) {
-            return "";
-        }
-        PotionContents contents = ingredient.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-        String itemDescriptionId = ingredient.getFluidType().getDescriptionId();
-        String potionEffectId = contents.potion().map(Holder::getRegisteredName).orElse("none");
-        return itemDescriptionId + ".effect_id." + potionEffectId;
     }
 }

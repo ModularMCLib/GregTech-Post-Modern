@@ -49,7 +49,7 @@ public class GTProgrammedCircuitWidget {
         for (int j = 0; j < SLOT_ROWS; j++) {
             for (int i = 0; i < SLOT_COLUMNS; i++) {
                 int circuit = i + j * SLOT_COLUMNS;
-                handler.setStackInSlot(circuit, IntCircuitBehaviour.stack(1 + circuit));
+                handler.set(circuit, IntCircuitBehaviour.stack(1 + circuit));
                 root.addChild(createCircuitSlot(handler, circuit, i, j));
             }
         }

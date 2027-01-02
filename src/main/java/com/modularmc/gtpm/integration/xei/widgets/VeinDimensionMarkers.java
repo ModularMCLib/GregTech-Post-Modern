@@ -31,7 +31,7 @@ public final class VeinDimensionMarkers {
 
         var markers = new ObjectArrayList<DimensionMarker>(dimensions.size());
         for (var dimension : dimensions) {
-            markers.add(GTRegistries.DIMENSION_MARKERS.getOptional(dimension.location())
+            markers.add(GTRegistries.DIMENSION_MARKERS.getOptional(dimension.identifier())
                     .orElseGet(() -> new DimensionMarker(DimensionMarker.MAX_TIER, () -> Blocks.BARRIER,
                             DimensionCondition.getDimensionName(dimension))));
         }

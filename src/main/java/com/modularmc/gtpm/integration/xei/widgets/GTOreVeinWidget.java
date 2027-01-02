@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.heightproviders.UniformHeight;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -113,13 +114,13 @@ public class GTOreVeinWidget {
         CustomItemStackHandler handler = new CustomItemStackHandler(itemStacks.size());
         int x = (WIDTH - SLOT_SIZE * itemStacks.size()) / 2;
         for (int i = 0; i < itemStacks.size(); i++) {
-            handler.setStackInSlot(i, itemStacks.get(i));
+            handler.set(i, itemStacks.get(i));
             root.addChild(createOreSlot(handler, i, chances.getInt(i), x + SLOT_SIZE * i));
         }
     }
 
     private static GTItemSlotElement createOreSlot(CustomItemStackHandler handler, int index, int chance, int x) {
-        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(handler.getStackInSlot(index));
+        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(ItemUtil.getStack(handler, index));
         GTItemSlotElement slot = new GTItemSlotElement(handler, index);
         slot.layout(layout -> {
             layout.positionType(TaffyPosition.ABSOLUTE);
@@ -157,7 +158,7 @@ public class GTOreVeinWidget {
         for (int i = 0; i < dimMarkers.size(); i++) {
             DimensionMarker dimMarker = dimMarkers.get(i);
             ItemStack icon = dimMarker.getIcon();
-            handler.setStackInSlot(i, icon);
+            handler.set(i, icon);
             root.addChild(createDimensionMarker(handler, i, dimMarker, rowSlots));
         }
     }
@@ -166,7 +167,7 @@ public class GTOreVeinWidget {
                                                            DimensionMarker dimMarker, int rowSlots) {
         int row = Math.floorDiv(index, rowSlots);
         int column = index - row * rowSlots;
-        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(handler.getStackInSlot(index));
+        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(ItemUtil.getStack(handler, index));
         GTItemSlotElement slot = new GTItemSlotElement(handler, index);
         slot.layout(layout -> {
             layout.positionType(TaffyPosition.ABSOLUTE);
@@ -225,7 +226,7 @@ public class GTOreVeinWidget {
 
     public static String getOreName(Holder<GTOreDefinition> ore) {
         return ore.getKey()
-                .location()
+                .identifier()
                 .toLanguageKey("ore_vein");
     }
 }

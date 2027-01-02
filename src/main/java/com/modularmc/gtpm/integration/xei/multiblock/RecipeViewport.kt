@@ -1,38 +1,31 @@
 package com.modularmc.gtpm.integration.xei.multiblock
 
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUIClientAccess
 import com.modularmc.gtpm.api.gui.widget.PatternPreviewWidget
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import org.joml.Matrix4f
+import org.joml.Matrix3x2f
 import org.joml.Vector2f
-import org.joml.Vector3f
 
 /** Both recipe viewers draw locally. LDLib dispatches hover and drag events in screen coordinates. */
 internal class RecipeViewport(private val ui: ModularUI) {
-	private val localToScreen = Matrix4f()
-	private val point = Vector3f()
+	private val localToScreen = Matrix3x2f()
 
-	fun inverse(): Matrix4f = localToScreen.invert(Matrix4f())
+	fun inverse(): Matrix3x2f = localToScreen.invert(Matrix3x2f())
 
-	fun position(x: Float, y: Float): Vector2f {
-		localToScreen.transformPosition(point.set(x, y, 0f))
-		return Vector2f(point.x, point.y)
-	}
+	fun position(x: Float, y: Float): Vector2f = localToScreen.transformPosition(Vector2f(x, y))
 
-	fun direction(x: Float, y: Float): Vector2f {
-		localToScreen.transformDirection(point.set(x, y, 0f))
-		return Vector2f(point.x, point.y)
-	}
+	fun direction(x: Float, y: Float): Vector2f = localToScreen.transformDirection(Vector2f(x, y))
 
-	fun draw(graphics: GuiGraphics, x: Float, y: Float, partialTick: Float) {
-		graphics.flush()
-		localToScreen.set(graphics.pose().last().pose())
+	fun draw(graphics: GuiGraphicsExtractor, x: Float, y: Float, partialTick: Float) {
+		localToScreen.set(graphics.pose())
+		val widget = ModularUIClientAccess.getWidget(ui)
 		val mouse = position(x, y)
-		ui.widget.render(graphics, Math.round(mouse.x), Math.round(mouse.y), partialTick)
-		ui.widget.mouseMoved(mouse.x.toDouble(), mouse.y.toDouble())
+		widget.extractRenderState(graphics, Math.round(mouse.x), Math.round(mouse.y), partialTick)
+		widget.mouseMoved(mouse.x.toDouble(), mouse.y.toDouble())
 	}
 
 	companion object {

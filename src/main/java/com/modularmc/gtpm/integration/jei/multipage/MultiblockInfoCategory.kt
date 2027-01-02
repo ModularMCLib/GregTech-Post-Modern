@@ -15,10 +15,10 @@ import com.modularmc.gtpm.integration.xei.multiblock.MultiblockInfo
 import com.modularmc.gtpm.integration.xei.multiblock.RecipeViewport
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenPosition
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 
 import com.lowdragmc.lowdraglib2.integration.xei.jei.ModularUIJEIWidget
@@ -39,8 +39,8 @@ import mezz.jei.api.helpers.IJeiHelpers
 import mezz.jei.api.ingredients.ITypedIngredient
 import mezz.jei.api.recipe.IFocusGroup
 import mezz.jei.api.recipe.RecipeIngredientRole
-import mezz.jei.api.recipe.RecipeType
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin
+import mezz.jei.api.recipe.types.IRecipeType
 
 import java.util.Optional
 
@@ -55,7 +55,7 @@ class MultiblockInfoCategory(helpers: IJeiHelpers) :
 	private val outputs = index { recipe -> recipe.outputs.mapTo(ObjectArrayList()) { MaterialKey.of(it) } }
 	private var inputs: Resolution<Object2ObjectMap<MaterialKey, ObjectList<MultiblockInfo>>>? = null
 
-	override fun getRegistryName(recipe: MultiblockInfo): ResourceLocation = recipe.definition.id
+	override fun getIdentifier(recipe: MultiblockInfo): Identifier = recipe.definition.id
 
 	override fun getRecipeType() = RECIPE_TYPE
 
@@ -89,8 +89,8 @@ class MultiblockInfoCategory(helpers: IJeiHelpers) :
 
 			override fun getWorldMouseNormal(mouseX: Float, mouseY: Float) = viewport.direction(mouseX, mouseY)
 
-			override fun drawWidget(graphics: GuiGraphics, mouseX: Double, mouseY: Double) {
-				viewport.draw(graphics, mouseX.toFloat(), mouseY.toFloat(), Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false))
+			override fun drawWidget(graphics: GuiGraphicsExtractor, mouseX: Double, mouseY: Double) {
+				viewport.draw(graphics, mouseX.toFloat(), mouseY.toFloat(), Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false))
 			}
 		}
 		builder.addWidget(widget)
@@ -149,6 +149,6 @@ class MultiblockInfoCategory(helpers: IJeiHelpers) :
 
 	companion object {
 		@JvmField
-		val RECIPE_TYPE = RecipeType(GTPM.id("multiblock_info"), MultiblockInfo::class.java)
+		val RECIPE_TYPE = IRecipeType.create(GTPM.id("multiblock_info"), MultiblockInfo::class.java)
 	}
 }

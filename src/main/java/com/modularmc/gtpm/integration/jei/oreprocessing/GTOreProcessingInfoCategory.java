@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
@@ -26,7 +26,7 @@ import static com.modularmc.gtpm.common.data.GTMaterials.Iron;
 
 public class GTOreProcessingInfoCategory extends ModularUIRecipeCategory<Material> {
 
-    public final static RecipeType<Material> RECIPE_TYPE = new RecipeType<>(GTPM.id("ore_processing_diagram"),
+    public final static IRecipeType<Material> RECIPE_TYPE = IRecipeType.create(GTPM.id("ore_processing_diagram"),
             Material.class);
     private final int width;
     private final int height;
@@ -47,18 +47,15 @@ public class GTOreProcessingInfoCategory extends ModularUIRecipeCategory<Materia
     }
 
     public static void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalyst(MACERATOR[GTValues.LV].asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(ORE_WASHER[GTValues.LV].asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(THERMAL_CENTRIFUGE[GTValues.LV].asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(CENTRIFUGE[GTValues.LV].asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(CHEMICAL_BATH[GTValues.LV].asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(ELECTROMAGNETIC_SEPARATOR[GTValues.LV].asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(SIFTER[GTValues.LV].asStack(), RECIPE_TYPE);
+        registration.addCraftingStation(RECIPE_TYPE, MACERATOR[GTValues.LV].asStack(), ORE_WASHER[GTValues.LV].asStack(),
+                THERMAL_CENTRIFUGE[GTValues.LV].asStack(), CENTRIFUGE[GTValues.LV].asStack(),
+                CHEMICAL_BATH[GTValues.LV].asStack(), ELECTROMAGNETIC_SEPARATOR[GTValues.LV].asStack(),
+                SIFTER[GTValues.LV].asStack());
     }
 
     @Override
     @NotNull
-    public RecipeType<Material> getRecipeType() {
+    public IRecipeType<Material> getRecipeType() {
         return RECIPE_TYPE;
     }
 

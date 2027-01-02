@@ -24,7 +24,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
@@ -36,9 +36,10 @@ import java.util.function.Function;
 @ZhCN("矿物生成信息")
 public class GTOreVeinInfoCategory extends ModularUIRecipeCategory<Holder<GTOreDefinition>> {
 
+    // JEI takes a runtime class token, which cannot retain the holder type parameter.
     @SuppressWarnings({ "rawtypes", "unchecked" })
-    public final static RecipeType<Holder<GTOreDefinition>> RECIPE_TYPE = new RecipeType(GTPM.id("ore_vein_diagram"),
-            Holder.class);
+    public final static IRecipeType<Holder<GTOreDefinition>> RECIPE_TYPE = IRecipeType.create(GTPM.id("ore_vein_diagram"),
+            (Class) Holder.class);
     private final int width;
     private final int height;
     private final IDrawable icon;
@@ -54,8 +55,8 @@ public class GTOreVeinInfoCategory extends ModularUIRecipeCategory<Holder<GTOreD
     public static void registerRecipes(IRecipeRegistration registry) {
         var level = Minecraft.getInstance().level;
         var ores = level.registryAccess()
-                .registryOrThrow(GTRegistries.ORE_VEIN_REGISTRY);
-        registry.addRecipes(RECIPE_TYPE, ores.holders()
+                .lookupOrThrow(GTRegistries.ORE_VEIN_REGISTRY);
+        registry.addRecipes(RECIPE_TYPE, ores.listElements()
                 .filter(ore -> ore.value().canGenerate())
                 .<Holder<GTOreDefinition>>map(Function.identity())
                 .toList());
@@ -70,13 +71,12 @@ public class GTOreVeinInfoCategory extends ModularUIRecipeCategory<Holder<GTOreD
     }
 
     public static void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalyst(GTItems.PROSPECTOR_LV.asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(GTItems.PROSPECTOR_HV.asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(GTItems.PROSPECTOR_LuV.asStack(), RECIPE_TYPE);
+        registration.addCraftingStation(RECIPE_TYPE, GTItems.PROSPECTOR_LV.asStack(),
+                GTItems.PROSPECTOR_HV.asStack(), GTItems.PROSPECTOR_LuV.asStack());
     }
 
     @Override
-    public @NotNull RecipeType<Holder<GTOreDefinition>> getRecipeType() {
+    public @NotNull IRecipeType<Holder<GTOreDefinition>> getRecipeType() {
         return RECIPE_TYPE;
     }
 
