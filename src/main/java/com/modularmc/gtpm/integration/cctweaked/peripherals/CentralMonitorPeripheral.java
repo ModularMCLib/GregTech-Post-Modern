@@ -16,7 +16,7 @@ import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import dan200.computercraft.api.lua.*;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -92,60 +92,65 @@ public class CentralMonitorPeripheral implements GenericPeripheral {
             return "invalid";
         }
 
-        @LuaFunction
+        @LuaFunction(mainThread = true)
         public MethodResult getCurrentText() {
-            if (getModuleItem() instanceof TextModuleBehaviour textModule) {
-                return MethodResult.of(textModule.getText(stack).toString());
+            var current = centralMonitor.resolveCentralMonitorTextModuleForOpening(groupIdentity, moduleSlotIncarnation);
+            if (current != null && getModuleItem() instanceof TextModuleBehaviour textModule) {
+                return MethodResult.of(textModule.getText(current).toString());
             } else return MethodResult.of();
         }
 
         @LuaFunction(mainThread = true)
         public void setPlaceholderText(String text) throws LuaException {
             if (getModuleItem() instanceof TextModuleBehaviour textModule) {
-                TextLineList requestedConfiguration = textModule.createPlaceholderConfiguration(stack, text);
-                if (requestedConfiguration.equals(stack.get(GTDataComponents.FORMAT_STRING_LIST.get()))) {
-                    return;
-                }
-                boolean applied = centralMonitor.setCentralMonitorTextModuleConfiguration(
-                        groupIdentity,
-                        moduleSlotIncarnation,
-                        expectedTextConfigurationRevision,
-                        TextModuleBehaviour.captureExpectedModule(stack),
-                        requestedConfiguration);
-                if (!applied) {
-                    GTPM.LOGGER.warn(
-                            "ComputerCraft rejected stale Central Monitor text module configuration for group {}",
-                            groupIdentity);
-                    throw new LuaException("Central Monitor text module changed before the configuration was applied");
-                }
-                expectedTextConfigurationRevision = Math.incrementExact(expectedTextConfigurationRevision);
+                applyTextConfiguration(textModule.createPlaceholderConfiguration(stack, text));
             }
         }
 
-        @LuaFunction
+        private void applyTextConfiguration(TextLineList configuration) throws LuaException {
+            if (configuration.equals(stack.get(GTDataComponents.FORMAT_STRING_LIST))) return;
+            if (!centralMonitor.setCentralMonitorTextModuleConfiguration(groupIdentity, moduleSlotIncarnation,
+                    expectedTextConfigurationRevision, TextModuleBehaviour.captureExpectedModule(stack), configuration)) {
+                throw new LuaException("Central Monitor text module changed before the configuration was applied");
+            }
+            stack.set(GTDataComponents.FORMAT_STRING_LIST, configuration);
+            expectedTextConfigurationRevision++;
+        }
+
+        @LuaFunction(mainThread = true)
         public MethodResult getScale() {
-            if (getModuleItem() instanceof TextModuleBehaviour textModule) {
-                return MethodResult.of(textModule.getScale(stack));
+            var current = centralMonitor.resolveCentralMonitorTextModuleForOpening(groupIdentity, moduleSlotIncarnation);
+            if (current != null && getModuleItem() instanceof TextModuleBehaviour textModule) {
+                return MethodResult.of(textModule.getScale(current));
             } else return MethodResult.of();
         }
 
-        @LuaFunction
-        public void setScale(float scale) {
-            if (getModuleItem() instanceof TextModuleBehaviour textModule) {
-                textModule.setScale(stack, scale);
+        @LuaFunction(mainThread = true)
+        public void setScale(float scale) throws LuaException {
+            if (getModuleItem() instanceof TextModuleBehaviour) {
+                if (!Float.isFinite(scale)) throw new LuaException("Text scale must be finite");
+                applyTextConfiguration(stack.getOrDefault(GTDataComponents.FORMAT_STRING_LIST, TextLineList.EMPTY)
+                        .withScale(scale));
             }
         }
 
-        @LuaFunction
+        @LuaFunction(mainThread = true)
         public MethodResult getImageUrl() {
-            if (getModuleItem() instanceof ImageModuleBehaviour imageModule) {
-                return MethodResult.of(imageModule.getUrl(stack));
+            var current = centralMonitor.resolveCentralMonitorImageModuleForOpening(groupIdentity, moduleSlotIncarnation);
+            if (current != null && getModuleItem() instanceof ImageModuleBehaviour imageModule) {
+                return MethodResult.of(imageModule.getUrl(current));
             } else return MethodResult.of();
         }
 
-        @LuaFunction
-        public void setImageUrl(String url) {
+        @LuaFunction(mainThread = true)
+        public void setImageUrl(String url) throws LuaException {
             if (getModuleItem() instanceof ImageModuleBehaviour imageModule) {
+                String expectedUrl = imageModule.getUrl(stack);
+                if (url.equals(expectedUrl)) return;
+                if (!centralMonitor.setCentralMonitorImageModuleUrl(groupIdentity, moduleSlotIncarnation,
+                        ImageModuleBehaviour.captureExpectedModule(stack), expectedUrl, url)) {
+                    throw new LuaException("Central Monitor image module changed before the URL was applied");
+                }
                 imageModule.setUrl(stack, url);
             }
         }

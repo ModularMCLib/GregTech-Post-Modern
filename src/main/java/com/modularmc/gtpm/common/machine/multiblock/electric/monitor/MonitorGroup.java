@@ -204,7 +204,10 @@ public class MonitorGroup implements ISyncManaged {
      */
     public void applyTextConfiguration(TextLineList configuration) {
         long nextRevision = Math.incrementExact(textConfigurationRevision);
-        itemStackHandler.setComponent(0, GTDataComponents.FORMAT_STRING_LIST.get(), configuration);
+        var module = ItemUtil.getStack(itemStackHandler, 0);
+        module.set(GTDataComponents.FORMAT_STRING_LIST, configuration);
+        module.update(GTDataComponents.TEXT_LINE_LIST, TextLineList.EMPTY, lines -> lines.withScale(configuration.scale()));
+        itemStackHandler.setComponents(0, module.getComponentsPatch());
         textConfigurationRevision = nextRevision;
     }
 
