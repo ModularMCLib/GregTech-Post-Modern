@@ -24,7 +24,7 @@ public final class NormalTranslucentMesh extends BuiltSectionMeshParts {
 
     /** 在编译线程处理排序器最终写出的顶点，覆盖流体和被重新切分的面。 */
     public static @Nullable BuiltSectionMeshParts mark(@Nullable BuiltSectionMeshParts mesh, ChunkVertexType type) {
-        var tiles = NormalAtlas.translucentTiles();
+        var tiles = NormalAtlas.tiles();
         if (mesh == null || tiles == null || type.getVertexFormat() != CompactChunkVertex.VERTEX_FORMAT) return mesh;
 
         var vertices = mesh.getVertexData().getDirectBuffer();

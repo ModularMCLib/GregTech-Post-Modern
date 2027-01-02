@@ -11,7 +11,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderInterfac
 import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderOptions;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import org.jspecify.annotations.NullMarked;
@@ -46,8 +46,8 @@ public abstract class ShaderChunkRendererMixin {
     @ModifyArg(method = "createShader",
                index = 1,
                at = @At(value = "INVOKE",
-                        target = "Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderLoader;loadShader(Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderType;Lnet/minecraft/resources/ResourceLocation;Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderConstants;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlShader;"))
-    private ResourceLocation gtpm$normalShader(ResourceLocation shader,
+                        target = "Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderLoader;loadShader(Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderType;Lnet/minecraft/resources/Identifier;Lnet/caffeinemc/mods/sodium/client/gl/shader/ShaderConstants;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlShader;"))
+    private Identifier gtpm$normalShader(Identifier shader,
                                                @Local(argsOnly = true) ChunkShaderOptions options) {
         if (options.pass() != GTSodiumCompat.NORMAL_RENDER_PASS && options.pass() != GTSodiumCompat.NORMAL_TRANSLUCENT)
             return shader;

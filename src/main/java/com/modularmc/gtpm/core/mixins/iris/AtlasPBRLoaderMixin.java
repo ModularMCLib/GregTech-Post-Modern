@@ -6,7 +6,7 @@ import com.modularmc.gtpm.integration.iris.LabPbrEmission;
 import net.irisshaders.iris.pbr.loader.AtlasPBRLoader;
 import net.irisshaders.iris.pbr.texture.PBRType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -26,8 +26,8 @@ public abstract class AtlasPBRLoaderMixin {
 
     @WrapOperation(method = "createPBRSprite",
                    at = @At(value = "INVOKE",
-                            target = "Lnet/minecraft/server/packs/resources/ResourceManager;getResource(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;"))
-    private Optional<Resource> gtpm$deriveMaterial(ResourceManager resources, ResourceLocation id,
+                            target = "Lnet/minecraft/server/packs/resources/ResourceManager;getResource(Lnet/minecraft/resources/Identifier;)Ljava/util/Optional;"))
+    private Optional<Resource> gtpm$deriveMaterial(ResourceManager resources, Identifier id,
                                                    Operation<Optional<Resource>> original,
                                                    @Local(argsOnly = true) TextureAtlasSprite sprite,
                                                    @Local(argsOnly = true) PBRType type) {

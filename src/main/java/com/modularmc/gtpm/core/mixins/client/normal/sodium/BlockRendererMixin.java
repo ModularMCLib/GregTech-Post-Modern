@@ -4,7 +4,6 @@ import com.modularmc.gtpm.client.renderer.normal.BlockSurface;
 import com.modularmc.gtpm.client.renderer.normal.NormalAtlas;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
-import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildBuffers;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers.ChunkModelBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
@@ -12,7 +11,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRend
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-import net.caffeinemc.mods.sodium.client.render.frapi.mesh.MutableQuadViewImpl;
+import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -40,7 +39,7 @@ public abstract class BlockRendererMixin {
                                              @Share("surface") LocalIntRef surface) {
         if (sprite != null && NormalAtlas.contains(sprite)) {
             var context = (AbstractBlockRenderContextAccessor) this;
-            int tint = ((ModelQuadView) (Object) quad).sodium$getColorIndex();
+            int tint = quad.getTintIndex();
             surface.set(BlockSurface.packed(context.gtpm$getState(), tint, sprite));
             if (pass == DefaultTerrainRenderPasses.SOLID || pass == DefaultTerrainRenderPasses.CUTOUT) {
                 pass = GTSodiumCompat.NORMAL_RENDER_PASS;
