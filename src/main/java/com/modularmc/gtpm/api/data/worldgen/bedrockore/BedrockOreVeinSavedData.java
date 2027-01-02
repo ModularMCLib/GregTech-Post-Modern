@@ -1,86 +1,52 @@
 package com.modularmc.gtpm.api.data.worldgen.bedrockore;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.data.worldgen.WorldGeneratorUtils;
 import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import com.modularmc.mmclutils.utils.ArrayUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import org.jetbrains.annotations.NotNull;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.List;
 
-public class BedrockOreVeinSavedData extends SavedData {
+public class BedrockOreVeinSavedData extends ManagedSavedData {
 
     public static final int VEIN_CHUNK_SIZE = 3; // veins are 3x3 chunk squares
     public static final int MAXIMUM_VEIN_OPERATIONS = 100_000;
-    public final HashMap<ChunkPos, OreVeinWorldEntry> veinOres = new HashMap<>();
+
+    @SaveField
+    private final Object2ObjectOpenHashMap<ChunkPos, OreVeinWorldEntry> veinOres = new Object2ObjectOpenHashMap<>();
 
     // runtime
     private final Object2IntMap<Holder<Biome>> biomeWeights = new Object2IntOpenHashMap<>();
 
     private final ServerLevel serverLevel;
 
+    private static final SavedDataType<BedrockOreVeinSavedData> TYPE = levelType(
+            GTPM.id("gtceu_bedrock_ore"), BedrockOreVeinSavedData::new);
+
     public static BedrockOreVeinSavedData getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(() -> new BedrockOreVeinSavedData(serverLevel),
-                        (tag, provider) -> new BedrockOreVeinSavedData(serverLevel, tag)),
-                        "gtceu_bedrock_ore");
+        return serverLevel.getDataStorage().computeIfAbsent(TYPE);
     }
 
-    public BedrockOreVeinSavedData(ServerLevel serverLevel) {
+    private BedrockOreVeinSavedData(ServerLevel serverLevel) {
         this.serverLevel = serverLevel;
-    }
-
-    public BedrockOreVeinSavedData(ServerLevel serverLevel, CompoundTag nbt) {
-        this(serverLevel);
-        var list = nbt.getList("veinInfo", Tag.TAG_COMPOUND);
-        for (Tag tag : list) {
-            if (tag instanceof CompoundTag compoundTag) {
-                var chunkPos = new ChunkPos(compoundTag.getLong("pos"));
-                veinOres.put(chunkPos, readEntry(compoundTag.getCompound("data"), serverLevel.registryAccess()));
-            }
-        }
-    }
-
-    @Override
-    public @NotNull CompoundTag save(CompoundTag nbt, HolderLookup.Provider provider) {
-        var oreList = new ListTag();
-        for (var entry : veinOres.entrySet()) {
-            var tag = new CompoundTag();
-            tag.putLong("pos", entry.getKey().toLong());
-            tag.put("data", writeEntry(entry.getValue(), provider));
-            oreList.add(tag);
-        }
-        nbt.put("veinInfo", oreList);
-        return nbt;
-    }
-
-    private static OreVeinWorldEntry readEntry(CompoundTag tag, HolderLookup.Provider provider) {
-        return OreVeinWorldEntry.CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-    }
-
-    private static Tag writeEntry(OreVeinWorldEntry entry, HolderLookup.Provider provider) {
-        return OreVeinWorldEntry.CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), entry)
-                .getOrThrow();
     }
 
     public static int getVeinCoord(int chunkCoord) {
@@ -113,7 +79,7 @@ public class BedrockOreVeinSavedData extends SavedData {
             if (totalWeight > 0) {
                 int weight = Math.abs(query % totalWeight);
                 var registry = serverLevel.registryAccess()
-                        .registryOrThrow(GTRegistries.BEDROCK_ORE_REGISTRY)
+                        .lookupOrThrow(GTRegistries.BEDROCK_ORE_REGISTRY)
                         .asHolderIdMap();
                 for (var holder : registry) {
                     var oreDefinition = holder.value();
@@ -150,26 +116,26 @@ public class BedrockOreVeinSavedData extends SavedData {
         if (holder != null) {
             BedrockOreDefinition definition = holder.value();
             int radius = definition.size() / 2;
-            for (int x = pos.x - radius; x <= pos.x + radius; ++x) {
-                for (int z = pos.z - radius; z <= pos.z + radius; ++z) {
+            for (int x = pos.x() - radius; x <= pos.x() + radius; ++x) {
+                for (int z = pos.z() - radius; z <= pos.z() + radius; ++z) {
                     ChunkPos pos2 = new ChunkPos(x, z);
-                    float distanceFromOriginal = Math.abs(pos.x - x) + Math.abs(pos.z - z);
+                    float distanceFromOriginal = Math.abs(pos.x() - x) + Math.abs(pos.z() - z);
                     distanceFromOriginal = distanceFromOriginal == 0 ? 1 : distanceFromOriginal;
                     distanceFromOriginal = (float) Math.pow(distanceFromOriginal, 2);
 
                     var random = RandomSource
-                            .create(31L * 31 * pos2.x + pos2.z * 31L + Long.hashCode(serverLevel.getSeed()));
+                            .create(31L * 31 * pos2.x() + pos2.z() * 31L + Long.hashCode(serverLevel.getSeed()));
 
                     int maximumYield;
-                    if ((definition.yield().getMaxValue() - definition.yield().getMinValue()) / distanceFromOriginal <=
+                    if ((definition.yield().maxInclusive() - definition.yield().minInclusive()) / distanceFromOriginal <=
                             0) {
-                        maximumYield = definition.yield().getMinValue();
+                        maximumYield = definition.yield().minInclusive();
                     } else {
-                        maximumYield = (int) ((definition.yield().sample(random) + definition.yield().getMinValue()) /
+                        maximumYield = (int) ((definition.yield().sample(random) + definition.yield().minInclusive()) /
                                 distanceFromOriginal);
-                        maximumYield = Math.max(maximumYield, definition.yield().getMinValue());
+                        maximumYield = Math.max(maximumYield, definition.yield().minInclusive());
                     }
-                    maximumYield = Math.min(maximumYield, definition.yield().getMaxValue());
+                    maximumYield = Math.min(maximumYield, definition.yield().maxInclusive());
 
                     veinOres.put(pos2, new OreVeinWorldEntry(holder, maximumYield, MAXIMUM_VEIN_OPERATIONS));
                 }
@@ -186,7 +152,7 @@ public class BedrockOreVeinSavedData extends SavedData {
     public int getTotalWeight(Holder<Biome> biome) {
         return biomeWeights.computeIfAbsent(biome, b -> {
             int totalWeight = 0;
-            for (var definition : serverLevel.registryAccess().registryOrThrow(GTRegistries.BEDROCK_ORE_REGISTRY)) {
+            for (var definition : serverLevel.registryAccess().lookupOrThrow(GTRegistries.BEDROCK_ORE_REGISTRY)) {
                 if (!definition.canGenerate()) {
                     continue;
                 }

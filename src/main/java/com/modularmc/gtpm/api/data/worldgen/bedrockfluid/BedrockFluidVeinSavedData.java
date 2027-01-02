@@ -1,84 +1,50 @@
 package com.modularmc.gtpm.api.data.worldgen.bedrockfluid;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.data.worldgen.WorldGeneratorUtils;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import com.modularmc.mmclutils.utils.ArrayUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-
-public class BedrockFluidVeinSavedData extends SavedData {
+public class BedrockFluidVeinSavedData extends ManagedSavedData {
 
     public static final int VEIN_CHUNK_SIZE = 8; // veins are 8x8 chunk squares
     public static final int MAXIMUM_VEIN_OPERATIONS = 100_000;
-    public final HashMap<ChunkPos, FluidVeinWorldEntry> veinFluids = new HashMap<>();
+
+    @SaveField
+    private final Object2ObjectOpenHashMap<ChunkPos, FluidVeinWorldEntry> veinFluids = new Object2ObjectOpenHashMap<>();
 
     // runtime
     private final Object2IntMap<Holder<Biome>> biomeWeights = new Object2IntOpenHashMap<>();
 
     private final ServerLevel serverLevel;
 
+    private static final SavedDataType<BedrockFluidVeinSavedData> TYPE = levelType(
+            GTPM.id("gtceu_bedrock_fluid"), BedrockFluidVeinSavedData::new);
+
     public static BedrockFluidVeinSavedData getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(
-                        new SavedData.Factory<>(() -> new BedrockFluidVeinSavedData(serverLevel),
-                                (tag, provider) -> new BedrockFluidVeinSavedData(serverLevel, tag)),
-                        "gtceu_bedrock_fluid");
+        return serverLevel.getDataStorage().computeIfAbsent(TYPE);
     }
 
-    public BedrockFluidVeinSavedData(ServerLevel serverLevel) {
+    private BedrockFluidVeinSavedData(ServerLevel serverLevel) {
         this.serverLevel = serverLevel;
-    }
-
-    public BedrockFluidVeinSavedData(ServerLevel serverLevel, CompoundTag nbt) {
-        this(serverLevel);
-        var list = nbt.getList("veinInfo", Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); ++i) {
-            CompoundTag compoundTag = list.getCompound(i);
-            var chunkPos = new ChunkPos(compoundTag.getLong("p"));
-            veinFluids.put(chunkPos, readEntry(compoundTag.getCompound("d"), serverLevel.registryAccess()));
-        }
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag nbt, HolderLookup.Provider provider) {
-        var oilList = new ListTag();
-        for (var entry : veinFluids.entrySet()) {
-            var tag = new CompoundTag();
-            tag.putLong("p", entry.getKey().toLong());
-            tag.put("d", writeEntry(entry.getValue(), provider));
-            oilList.add(tag);
-        }
-        nbt.put("veinInfo", oilList);
-        return nbt;
-    }
-
-    private static FluidVeinWorldEntry readEntry(CompoundTag tag, HolderLookup.Provider provider) {
-        return FluidVeinWorldEntry.CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-    }
-
-    private static Tag writeEntry(FluidVeinWorldEntry entry, HolderLookup.Provider provider) {
-        return FluidVeinWorldEntry.CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), entry)
-                .getOrThrow();
     }
 
     public static int getVeinCoord(int chunkCoord) {
@@ -104,7 +70,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
             if (totalWeight > 0) {
                 int weight = Math.abs(query % totalWeight);
                 var registry = serverLevel.registryAccess()
-                        .registryOrThrow(GTRegistries.BEDROCK_FLUID_REGISTRY)
+                        .lookupOrThrow(GTRegistries.BEDROCK_FLUID_REGISTRY)
                         .asHolderIdMap();
                 for (var holder : registry) {
                     var fluidDefinition = holder.value();
@@ -125,7 +91,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
                 }
             }
 
-            var random = RandomSource.create(serverLevel.getSeed() ^ ChunkPos.asLong(chunkX, chunkZ));
+            var random = RandomSource.create(serverLevel.getSeed() ^ ChunkPos.pack(chunkX, chunkZ));
 
             int maximumYield = 0;
             if (definition != null) {
@@ -153,7 +119,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
     public int getTotalWeight(Holder<Biome> biome) {
         return biomeWeights.computeIfAbsent(biome, b -> {
             int totalWeight = 0;
-            for (var definition : serverLevel.registryAccess().registryOrThrow(GTRegistries.BEDROCK_FLUID_REGISTRY)) {
+            for (var definition : serverLevel.registryAccess().lookupOrThrow(GTRegistries.BEDROCK_FLUID_REGISTRY)) {
                 if (!definition.canGenerate()) {
                     continue;
                 }

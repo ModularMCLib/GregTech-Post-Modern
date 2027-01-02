@@ -10,7 +10,7 @@ import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -22,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.IntProviders;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.levelgen.GeodeLayerSettings;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.feature.GeodeFeature;
-import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.levelgen.feature.stateproviders.*;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.material.FluidState;
 
@@ -55,6 +56,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 @Accessors(chain = true, fluent = true)
 @AllArgsConstructor
@@ -62,7 +64,7 @@ import java.util.function.Predicate;
 public class GeodeVeinGenerator extends VeinGenerator {
 
     public static final Codec<Double> CHANCE_RANGE = Codec.doubleRange(0.0, 1.0);
-    public static final Codec<IntProvider> SIZE_PROVIDER = IntProvider.codec(1, 20);
+    public static final Codec<IntProvider> SIZE_PROVIDER = IntProviders.codec(1, 20);
     // spotless:off
     public static final MapCodec<GeodeVeinGenerator> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
                     GeodeBlockSettings.CODEC.fieldOf("blocks").forGetter((config) -> config.geodeBlockSettings),
@@ -109,18 +111,30 @@ public class GeodeVeinGenerator extends VeinGenerator {
 
     @Override
     public List<VeinEntry> getAllEntries() {
-        RandomSource source = new LegacyRandomSource(0);
-        return List.of(
-                new VeinEntry(geodeBlockSettings.fillingProvider
-                        .mapLeft(provider -> provider.getState(source, BlockPos.ZERO)), 1),
-                new VeinEntry(geodeBlockSettings.innerLayerProvider
-                        .mapLeft(provider -> provider.getState(source, BlockPos.ZERO)), 1),
-                new VeinEntry(geodeBlockSettings.alternateInnerLayerProvider
-                        .mapLeft(provider -> provider.getState(source, BlockPos.ZERO)), 1),
-                new VeinEntry(geodeBlockSettings.middleLayerProvider
-                        .mapLeft(provider -> provider.getState(source, BlockPos.ZERO)), 1),
-                new VeinEntry(geodeBlockSettings.outerLayerProvider
-                        .mapLeft(provider -> provider.getState(source, BlockPos.ZERO)), 1));
+        var settings = geodeBlockSettings;
+        return Stream.of(settings.fillingProvider, settings.innerLayerProvider, settings.alternateInnerLayerProvider,
+                settings.middleLayerProvider, settings.outerLayerProvider)
+                .flatMap(layer -> layer.<Stream<Either<BlockState, Material>>>map(
+                        provider -> displayStates(provider).distinct().map(Either::left),
+                        material -> Stream.of(Either.right(material))))
+                .map(entry -> new VeinEntry(entry, 1))
+                .toList();
+    }
+
+    /** A preview has no generation level. Only include states declared by the provider itself. */
+    private static Stream<BlockState> displayStates(BlockStateProvider provider) {
+        return switch (provider) {
+            case SimpleStateProvider simple -> Stream.of(simple.state);
+            case RotatedBlockProvider rotated -> Stream.of(rotated.block.defaultBlockState());
+            case WeightedStateProvider weighted -> weighted.weightedList.unwrap().stream().map(entry -> entry.value());
+            case RandomizedIntStateProvider randomized -> displayStates(randomized.source);
+            case NoiseProvider noise -> noise.states.stream();
+            case NoiseThresholdProvider noise -> Stream.of(noise.defaultState);
+            case RuleBasedStateProvider rules -> Stream.concat(
+                    rules.rules.stream().flatMap(rule -> displayStates(rule.then())),
+                    Stream.ofNullable(rules.fallback).flatMap(GeodeVeinGenerator::displayStates));
+            default -> Stream.empty();
+        };
     }
 
     @Override
@@ -141,7 +155,7 @@ public class GeodeVeinGenerator extends VeinGenerator {
         WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(level.getSeed()));
         NormalNoise normalNoise = NormalNoise.create(worldgenRandom, -4, 1.0);
         List<BlockPos> list2 = new ArrayList<>(3);
-        double wallDistance = (double) distributionSample / (double) this.outerWallDistance.getMaxValue();
+        double wallDistance = (double) distributionSample / (double) this.outerWallDistance.maxInclusive();
         double fillingSize = 1.0 / Math.sqrt(geodeLayerSettings.filling);
         double innerSize = 1.0 / Math.sqrt(geodeLayerSettings.innerLayer + wallDistance);
         double middleSize = 1.0 / Math.sqrt(geodeLayerSettings.middleLayer + wallDistance);
@@ -213,7 +227,7 @@ public class GeodeVeinGenerator extends VeinGenerator {
             }
             if (s >= fillingSize) {
                 this.safeSetBlock(access, section, pos,
-                        getStateFromEither(geodeBlockSettings.fillingProvider, geodeBlockSettings, random, pos),
+                        getLayerState(level, geodeBlockSettings.fillingProvider, random, pos),
                         placementPredicate);
                 continue;
             }
@@ -221,12 +235,11 @@ public class GeodeVeinGenerator extends VeinGenerator {
                 boolean useAltLayer = (double) random.nextFloat() < this.useAlternateLayer0Chance;
                 if (useAltLayer) {
                     this.safeSetBlock(access, section, pos,
-                            getStateFromEither(geodeBlockSettings.alternateInnerLayerProvider, geodeBlockSettings,
-                                    random, pos),
+                            getLayerState(level, geodeBlockSettings.alternateInnerLayerProvider, random, pos),
                             placementPredicate);
                 } else {
                     this.safeSetBlock(access, section, pos,
-                            getStateFromEither(geodeBlockSettings.innerLayerProvider, geodeBlockSettings, random, pos),
+                            getLayerState(level, geodeBlockSettings.innerLayerProvider, random, pos),
                             placementPredicate);
                 }
                 if (this.placementsRequireLayer0Alternate && !useAltLayer ||
@@ -237,13 +250,13 @@ public class GeodeVeinGenerator extends VeinGenerator {
             }
             if (s >= middleSize) {
                 this.safeSetBlock(access, section, pos,
-                        getStateFromEither(geodeBlockSettings.middleLayerProvider, geodeBlockSettings, random, pos),
+                        getLayerState(level, geodeBlockSettings.middleLayerProvider, random, pos),
                         placementPredicate);
                 continue;
             }
             if (!(s >= outerSize)) continue;
             this.safeSetBlock(access, section, pos,
-                    getStateFromEither(geodeBlockSettings.outerLayerProvider, geodeBlockSettings, random, pos),
+                    getLayerState(level, geodeBlockSettings.outerLayerProvider, random, pos),
                     placementPredicate);
         }
         List<BlockState> innerPlacements = geodeBlockSettings.innerPlacements;
@@ -285,10 +298,10 @@ public class GeodeVeinGenerator extends VeinGenerator {
         }
     }
 
-    protected BlockState getStateFromEither(Either<BlockStateProvider, Material> either, GeodeBlockSettings settings,
-                                            RandomSource random, BlockPos pos) {
-        return either.map(provider -> provider.getState(random, pos),
-                material -> ChemicalHelper.getBlock(settings.providerMaterialPrefix, material).defaultBlockState());
+    private BlockState getLayerState(WorldGenLevel level, Either<BlockStateProvider, Material> either,
+                                     RandomSource random, BlockPos pos) {
+        return either.map(provider -> provider.getState(level, random, pos),
+                material -> ChemicalHelper.getBlock(geodeBlockSettings.providerMaterialPrefix, material).defaultBlockState());
     }
 
     @Override
