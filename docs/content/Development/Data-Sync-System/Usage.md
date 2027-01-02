@@ -13,7 +13,7 @@ title: 持有者与 Codec
 | `ManagedSyncBlockEntity` | 普通方块实体。世界存档在 `gtpm_sync_data` 下保存二进制字段数据。只有玩家追踪所在区块或打开对应机器菜单时，服务端才采集网络更新。 |
 | `ISyncManaged` | 需要主动跟踪字段、同步或执行实例 RPC 的对象。实现 `getSyncDataHolder()`，并通过 `getParentSyncObject()` 接入拥有同步生命周期的宿主。机器、机器 trait 和覆板已有该接入点。 |
 | `ISyncAnnotated` | 用字段描述的值对象。通过所在受管字段或自身 Codec 读写。构造器或工厂提供存档缺省值。 |
-| `ManagedSavedData` | 跨区块或全局的原版 `SavedData`，受管字段以二进制写入 `gtpm_sync_data`。 |
+| `ManagedSavedData` | 世界或维度级数据。用 `SavedDataType` 和 `FieldCodecs.createCodec` 直接读写 `@SaveField` 字段。参见[世界与维度存档](../General-Topics/Global-Data.md)。 |
 | `ItemSyncHolder` 与 `SyncItem` | 每个物品栈的字段状态。`ItemSyncHolder.create(stack, registries)` 通过物品的工厂创建实例并读取 `gtpm:item_data` 组件。`saveToStack()` 写回数据，`SyncMenu` 在界面生命周期中驱动双向同步。 |
 
 每个类选用 `ISyncManaged` 或 `ISyncAnnotated` 中的一种。自定义方块实体在服务端 ticker 调用 `serverTick()`。覆盖该方法时调用 `super.serverTick()`，让持有者发送字段变更。已有机器、trait 或覆板子类直接使用[字段注解](Annotations.md)。
@@ -25,7 +25,7 @@ title: 持有者与 Codec
 
 ## 类型与 Codec 注册
 
-`FieldCodecs` 按字段声明类型查找编码器。内置注册覆盖基本类型、枚举、数组、常用 Minecraft 值和 GTPM 注册表引用。受支持的 Java、Kotlin 和 fastutil 集合按声明的类型参数解析元素 Codec，例如 `List<ItemStack>` 和 `Map<ResourceLocation, Integer>`。
+`FieldCodecs` 按字段声明类型查找编码器。内置注册覆盖基本类型、枚举、数组、常用 Minecraft 值和 GTPM 注册表引用。受支持的 Java、Kotlin 和 fastutil 集合按声明的类型参数解析元素 Codec，例如 `List<ItemStack>` 和 `Map<Identifier, Integer>`。
 
 | 接口 | 用途 |
 | --- | --- |
@@ -50,7 +50,7 @@ title: 持有者与 Codec
 private List<String> labels = new ArrayList<>();
 
 @SyncBoth
-private Object2LongMap<ResourceLocation> counts = new Object2LongLinkedOpenHashMap<>();
+private Object2LongMap<Identifier> counts = new Object2LongLinkedOpenHashMap<>();
 ```
 
 绑定时，系统按实际集合类型查找 `CollectionAccessors` 中的访问器。上例的 `labels.set(i, text)` 记录下标，`counts.put(key, amount)` 记录资源键。未写入时仅检查引用和版本。一次采集前对同一位置的多次写入会合并，列表插删从首个受影响的下标开始处理。迭代器、子列表、键集、值集合和 `Entry.setValue` 共用写入通知。停止观察后释放待发记录，再次观察时重新发送全量。
@@ -86,4 +86,4 @@ private Object2LongMap<ResourceLocation> counts = new Object2LongLinkedOpenHashM
 
     在附属模组初始化时调用 `ScanTarget.registerFieldCodec()`。受管对象可将 `ScanTarget` 用作保存或同步字段。
 
-持久化以 `SyncFieldData.CODEC` 和相应的注册表上下文写入。网络字段按自身 Codec 直接编码。上下文 Codec 提供值的编码方式，调用者选择保存或网络场景。 [FieldCodecs 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmc/gtpm/api/sync_system/FieldCodecs.kt)
+方块实体通过 `SyncFieldData.CODEC` 在相应的注册表上下文中持久化字段。网络字段按自身 Codec 直接编码。上下文 Codec 提供值的编码方式，调用者选择保存或网络场景。 [FieldCodecs 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/api/sync_system/FieldCodecs.kt)

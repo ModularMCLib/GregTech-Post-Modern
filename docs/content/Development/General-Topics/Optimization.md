@@ -15,7 +15,7 @@ server side 逻辑应尽量通过 `ITickSubscription` 或 `ConditionalSubscripti
 
 ## 数据同步和保存
 
-client 同步字段不会自动检测变更。修改 `@SyncToClient` 字段后，应调用 `markClientSyncFieldDirty`，只同步实际发生变化的字段。需要重新渲染时再使用 `@RerenderOnChanged`，避免把渲染刷新作为普通数据同步的默认行为。
+客户端正在观察的字段会参与变更检测。可变库存和集合优先使用容器通知或跟踪集合。通过外部引用修改内容且需要立即同步时，调用 `markClientSyncFieldDirty`。只有影响模型的字段才使用 `@RerenderOnChanged`。
 
 普通 BlockEntity 使用 `ManagedSyncBlockEntity` 管理保存和同步。只有真正需要 `SavedData` 作为后端的全局或跨区块持久数据才使用 `ManagedSavedData`。
 
@@ -27,4 +27,4 @@ recipe 搜索、匹配和执行阶段应通过 `ActionResult` 返回失败原因
 
 ## 全局缓存
 
-全局 mutable 缓存必须区分 remote side 和 server side。若缓存同时可能被两侧访问，应使用 `SideLocal<T>` 或等价的 side 隔离结构，避免 client 数据和 server 数据互相污染。
+区分客户端与服务端缓存。长期保存的数据应归属于相应的服务器或维度，临时索引可随持有者重新建立。详见[世界与维度存档](Global-Data.md)。
