@@ -2,7 +2,7 @@ package com.modularmc.gtpm.core.mixins.neoforge;
 
 import com.modularmc.gtpm.api.registry.GTRegistries;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.registries.GameData;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -18,7 +18,7 @@ import java.util.LinkedHashSet;
 public class GameDataMixin {
 
     @ModifyExpressionValue(method = "getRegistrationOrder", at = @At(value = "NEW", target = "java/util/LinkedHashSet"))
-    private static LinkedHashSet<ResourceLocation> gtceu$injectGTRegistriesFirst(LinkedHashSet<ResourceLocation> ordered) {
+    private static LinkedHashSet<Identifier> gtceu$injectGTRegistriesFirst(LinkedHashSet<Identifier> ordered) {
         ordered.addAll(GTRegistries.getRegistrationOrder());
         return ordered;
     }

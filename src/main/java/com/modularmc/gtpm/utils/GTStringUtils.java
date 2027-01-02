@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.utils;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class GTStringUtils {
 
@@ -152,17 +150,15 @@ public class GTStringUtils {
         return component;
     }
 
-    public static String getPropertyValueString(Map.Entry<Property<?>, Comparable<?>> entry) {
-        Property<?> property = entry.getKey();
-        Comparable<?> value = entry.getValue();
-
-        String valueString = Util.getPropertyName(property, value);
+    public static String getPropertyValueString(Property.Value<?> entry) {
+        var value = entry.value();
+        String valueString = entry.valueName();
         if (Boolean.TRUE.equals(value)) {
             valueString = ChatFormatting.GREEN + valueString;
         } else if (Boolean.FALSE.equals(value)) {
             valueString = ChatFormatting.RED + valueString;
         }
 
-        return property.getName() + ": " + valueString;
+        return entry.property().getName() + ": " + valueString;
     }
 }

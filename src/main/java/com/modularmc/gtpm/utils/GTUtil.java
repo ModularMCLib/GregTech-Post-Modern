@@ -13,25 +13,25 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.ConsumeEffect;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -40,7 +40,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -235,15 +234,15 @@ public class GTUtil {
     }
 
     public static boolean isShiftDown() {
-        return GTPM.isClientSide() && Screen.hasShiftDown();
+        return GTPM.isClientSide() && Minecraft.getInstance().hasShiftDown();
     }
 
     public static boolean isCtrlDown() {
-        return GTPM.isClientSide() && Screen.hasControlDown();
+        return GTPM.isClientSide() && Minecraft.getInstance().hasControlDown();
     }
 
     public static boolean isAltDown() {
-        return GTPM.isClientSide() && Screen.hasAltDown();
+        return GTPM.isClientSide() && Minecraft.getInstance().hasAltDown();
     }
 
     public static String formatLongNumber(long number, long threshold) {
@@ -290,8 +289,8 @@ public class GTUtil {
                 itemStack.getCount() / divisor != 0;
     }
 
-    public static int getItemBurnTime(Item item) {
-        return item.getDefaultInstance().getBurnTime(RecipeType.SMELTING);
+    public static int getItemBurnTime(Item item, Level level) {
+        return item.getDefaultInstance().getBurnTime(RecipeType.SMELTING, level.fuelValues());
     }
 
     public static int getPumpBiomeModifier(Holder<Biome> biome) {
@@ -330,7 +329,7 @@ public class GTUtil {
      */
     public static MapColor determineMapColor(int rgbColor) {
         return closestColor(rgbColor, MapColorAccessor.gtceu$getMaterialColors(),
-                c -> c.calculateRGBColor(MapColor.Brightness.NORMAL));
+                c -> c.calculateARGBColor(MapColor.Brightness.NORMAL));
     }
 
     private static <T> T closestColor(int rgbColor, T[] colors, Function<T, Integer> extractRgbColor) {
@@ -353,7 +352,9 @@ public class GTUtil {
     }
 
     public static int getFluidColor(FluidStack fluid) {
-        return IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
+        var tint = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
+                .get(fluid.getFluid().defaultFluidState()).fluidTintSource();
+        return tint == null ? -1 : tint.colorAsStack(fluid);
     }
 
     public static boolean canSeeSunClearly(Level world, BlockPos blockPos) {
@@ -362,20 +363,15 @@ public class GTUtil {
         }
 
         Holder<Biome> biome = world.getBiome(blockPos.above());
-        if (world.isRaining()) {
-            if (biome.value().warmEnoughToRain(blockPos.above()) || biome.value().coldEnoughToSnow(blockPos.above())) {
-                return false;
-            }
-        }
-
-        if (world.getBiome(blockPos.above()).is(BiomeTags.IS_END)) {
+        if (world.isRaining() && biome.value().getPrecipitationAt(blockPos.above(), world.getSeaLevel()) != Biome.Precipitation.NONE) {
             return false;
         }
+        if (biome.is(BiomeTags.IS_END)) return false;
 
-        ResourceLocation javdVoidBiome = ResourceLocation.fromNamespaceAndPath(GTValues.MODID_JAVD, "void");
+        Identifier javdVoidBiome = Identifier.fromNamespaceAndPath(GTValues.MODID_JAVD, "void");
         if (GTPM.isModLoaded(GTValues.MODID_JAVD) && biome.is(javdVoidBiome)) {
-            return !world.isDay();
-        } else return world.isDay();
+            return !world.isBrightOutside();
+        } else return world.isBrightOutside();
     }
 
     /**
@@ -441,23 +437,19 @@ public class GTUtil {
         };
     }
 
-    public static void addPotionTooltip(List<FoodProperties.PossibleEffect> effects, List<Component> list) {
-        if (!effects.isEmpty()) {
-            list.add(Component.translatable("gtpm.tooltip.potion.header"));
+    public static void addPotionTooltip(List<ConsumeEffect> effects, List<Component> list) {
+        int start = list.size();
+        for (var action : effects) {
+            if (!(action instanceof ApplyStatusEffectsConsumeEffect status)) continue;
+            for (var effect : status.effects()) {
+                if (list.size() == start) list.add(Component.translatable("gtpm.tooltip.potion.header"));
+                list.add(Component.translatable("gtpm.tooltip.potion.each",
+                        Component.translatable(effect.getDescriptionId()).withStyle(ChatFormatting.YELLOW),
+                        Component.translatable("enchantment.level." + (effect.getAmplifier() + 1)).withStyle(ChatFormatting.YELLOW),
+                        Component.literal(String.valueOf(effect.getDuration())).withStyle(ChatFormatting.RED),
+                        Component.literal(String.valueOf(100 * status.probability())).withStyle(ChatFormatting.GREEN)));
+            }
         }
-        effects.forEach(eff -> {
-            var effect = eff.effect();
-            float probability = eff.probability();
-            list.add(Component.translatable("gtpm.tooltip.potion.each",
-                    Component.translatable(effect.getDescriptionId())
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)),
-                    Component.translatable("enchantment.level." + (effect.getAmplifier() + 1))
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)),
-                    Component.literal(String.valueOf(effect.getDuration()))
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.RED)),
-                    Component.literal(String.valueOf(100 * probability))
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN))));
-        });
     }
 
     /**

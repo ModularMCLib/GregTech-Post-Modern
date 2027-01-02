@@ -23,10 +23,8 @@ import com.modularmc.gtpm.api.data.worldgen.generator.VeinGenerators;
 import com.modularmc.gtpm.api.gui.factory.UIRegistry;
 import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.IGTTool;
-import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.multiblock.PartAbility;
-import com.modularmc.gtpm.api.misc.forge.QuantumFluidHandlerItemStack;
 import com.modularmc.gtpm.api.multiblock.autobuild.BlockCategories;
 import com.modularmc.gtpm.api.multiblock.structurepredicate.StructurePredicateType;
 import com.modularmc.gtpm.api.recipe.ingredient.IntCircuitIngredient;
@@ -88,20 +86,17 @@ import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.GTSoundEntries;
 import com.modularmc.gtpm.common.data.GTStructureTiers;
 import com.modularmc.gtpm.common.data.GTToolBehaviors;
-import com.modularmc.gtpm.common.data.GTToolTiers;
 import com.modularmc.gtpm.common.data.GTValueProviderTypes;
 import com.modularmc.gtpm.common.data.machines.GTMachineUtils;
 import com.modularmc.gtpm.common.data.materials.AlloyBlastPropertyAddition;
 import com.modularmc.gtpm.common.data.materials.GTFoods;
-import com.modularmc.gtpm.common.fluid.potion.BottleItemFluidHandler;
 import com.modularmc.gtpm.common.fluid.potion.PotionItemFluidHandler;
 import com.modularmc.gtpm.common.item.DrumMachineItem;
 import com.modularmc.gtpm.common.item.GTBucketItem;
-import com.modularmc.gtpm.common.item.armor.GTArmorMaterials;
+import com.modularmc.gtpm.common.item.QuantumTankMachineItem;
 import com.modularmc.gtpm.common.item.tool.rotation.CustomBlockRotations;
 import com.modularmc.gtpm.common.machine.multiblock.electric.FusionReactorMachine;
 import com.modularmc.gtpm.common.machine.owner.MachineOwner;
-import com.modularmc.gtpm.common.machine.storage.QuantumTankMachine;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.GregTechDatagen;
 import com.modularmc.gtpm.data.loot.ChestGenHooks;
@@ -137,33 +132,31 @@ import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.Capabilities.FluidHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.IntersectionIngredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 import net.neoforged.neoforge.fluids.crafting.CompoundFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.IntersectionFluidIngredient;
-import net.neoforged.neoforge.fluids.crafting.SingleFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.ModifyRegistriesEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.registries.callback.BakeCallback;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.BucketResourceHandler;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
-import java.util.stream.Stream;
 
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
@@ -174,7 +167,7 @@ public class CommonProxy {
         modBus.addListener(AlloyBlastPropertyAddition::addAlloyBlastProperties);
 
         // Initialize the model generator before any content is loaded so machine models can use the generated data
-        GregTechDatagen.initPre();
+        if (GTPM.isDataGen() && GTPM.isClientSide()) GregTechDatagen.initPre();
 
         GTRegistries.init(modBus);
         REGISTRATE.registerEventListeners(modBus);
@@ -222,11 +215,10 @@ public class CommonProxy {
         GTRecipeCategories.init();
 
         GTFoods.init();
-        GTToolTiers.init();
         GTToolBehaviors.init();
         GTDataComponents.init();
         GTRecipeDataComponents.init();
-        GTArmorMaterials.init();
+        GTEntityTypes.init();
         GTItems.init();
 
         GTStructureTiers.init();
@@ -238,7 +230,6 @@ public class CommonProxy {
         GTCovers.init();
         GTMachines.init();
 
-        GTEntityTypes.init();
         GTIngredientTypes.init();
         GTRecipeSerializers.init();
 
@@ -246,7 +237,7 @@ public class CommonProxy {
         GTMobEffects.init();
         GTParticleTypes.init();
 
-        GregTechDatagen.initPost();
+        if (GTPM.isDataGen()) GregTechDatagen.initPost();
         GTValueProviderTypes.init();
         GTFeatures.init();
         GTOreVeins.init();
@@ -362,8 +353,8 @@ public class CommonProxy {
             });
 
             MapIngredientTypeManager.registerMapIngredient(DataComponentFluidIngredient.class, FluidDataComponentMapIngredient::from);
-            MapIngredientTypeManager.registerMapIngredient(FluidIngredient.class, FluidTagMapIngredient::from);
-            MapIngredientTypeManager.registerMapIngredient(SingleFluidIngredient.class, FluidStackMapIngredient::from);
+            MapIngredientTypeManager.registerMapIngredient(SimpleFluidIngredient.class, FluidTagMapIngredient::from);
+            MapIngredientTypeManager.registerMapIngredient(SimpleFluidIngredient.class, FluidStackMapIngredient::from);
             MapIngredientTypeManager.registerMapIngredient(IntersectionFluidIngredient.class, IntersectionMapIngredient::from);
 
             MapIngredientTypeManager.registerMapIngredient(FluidStack.class, FluidTagMapIngredient::from);
@@ -418,28 +409,12 @@ public class CommonProxy {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerItem(FluidHandler.ITEM, BottleItemFluidHandler::new, Items.GLASS_BOTTLE);
-
-        Stream<MachineDefinition> quantumTanks = Stream.of(GTMachines.SUPER_TANK, GTMachines.QUANTUM_TANK)
-                .flatMap(Arrays::stream);
-        quantumTanks = Stream.concat(quantumTanks, Stream.of(GTMachines.CREATIVE_FLUID));
-        event.registerItem(FluidHandler.ITEM, (stack, ctx) -> {
-            if (!(stack.getItem() instanceof MetaMachineItem machineItem)) {
-                return null;
-            }
-            long capacity = QuantumTankMachine.TANK_CAPACITY.getLong(machineItem.getDefinition());
-            if (capacity == -1) {
-                return null;
-            }
-            return new QuantumFluidHandlerItemStack(stack, capacity);
-        }, quantumTanks.filter(Objects::nonNull).map(MachineDefinition::getItem).toArray(Item[]::new));
-
         for (Block block : BuiltInRegistries.BLOCK) {
             if (GTPMConfigHolder.INSTANCE.compat.energy.nativeEUToFE &&
-                    event.isBlockRegistered(Capabilities.EnergyStorage.BLOCK, block)) {
+                    event.isBlockRegistered(Capabilities.Energy.BLOCK, block)) {
                 event.registerBlock(GTCapability.CAPABILITY_ENERGY_CONTAINER,
                         (level, pos, state, blockEntity, side) -> {
-                            IEnergyStorage forgeEnergy = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos,
+                            EnergyHandler forgeEnergy = level.getCapability(Capabilities.Energy.BLOCK, pos,
                                     state, blockEntity, side);
                             if (forgeEnergy != null) {
                                 return new EUToFEProvider(forgeEnergy);
@@ -472,11 +447,12 @@ public class CommonProxy {
                 tool.attachCapabilities(event);
             } else if (item instanceof DrumMachineItem drum) {
                 drum.attachCapabilities(event);
+            } else if (item instanceof QuantumTankMachineItem tank) {
+                tank.attachCapabilities(event);
             } else if (item instanceof GTBucketItem) {
-                event.registerItem(Capabilities.FluidHandler.ITEM,
-                        (stack, ctx) -> new FluidBucketWrapper(stack), item);
-            } else if (item instanceof PotionItem) {
-                event.registerItem(Capabilities.FluidHandler.ITEM, PotionItemFluidHandler::new, item);
+                event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new BucketResourceHandler(access), item);
+            } else if (item == Items.GLASS_BOTTLE || item instanceof PotionItem) {
+                event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new PotionItemFluidHandler(access), item);
             }
         }
     }

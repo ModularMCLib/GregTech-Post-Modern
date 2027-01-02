@@ -7,13 +7,13 @@ import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
-import net.minecraft.commands.Commands;
 
 import dev.toma.configuration.Configuration;
 import dev.toma.configuration.config.Config;
 import dev.toma.configuration.config.ConfigHolder;
 import dev.toma.configuration.config.Configurable;
 import dev.toma.configuration.config.format.ConfigFormats;
+import net.minecraft.server.permissions.PermissionLevel;
 import org.jetbrains.annotations.ApiStatus;
 
 @Config(id = GTPM.MOD_ID, filename = GTPM.MOD_ID + "/" + GTPM.MOD_ID)
@@ -771,10 +771,10 @@ public class GTPMConfigHolder {
 
         @Configurable
         @Configurable.Comment({ "Minimum op level to bypass the ownership checks", "Default: 2" })
-        @Configurable.Range(min = Commands.LEVEL_ALL, max = Commands.LEVEL_OWNERS)
+        @Configurable.Range(min = 0, max = 4)
         @EnUS("ownerOPBypass")
         @ZhCN("跳过所有权检查的最低权限等级")
-        public int ownerOPBypass = Commands.LEVEL_GAMEMASTERS;
+        public int ownerOPBypass = PermissionLevel.GAMEMASTERS.id();
 
         @Configurable
         @Configurable.Comment({ "Whether the Assembly Line should require the item inputs to be in order.",

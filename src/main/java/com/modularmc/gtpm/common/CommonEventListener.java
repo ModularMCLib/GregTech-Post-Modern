@@ -17,7 +17,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEnderRegistry;
 import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
 import com.modularmc.gtpm.api.multiblock.scheduling.FormationExecutors;
-import com.modularmc.gtpm.api.registry.GTRegistries;
+import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.sync_system.SyncChanges;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.api.team.MachineAction;
@@ -61,8 +61,8 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,9 +74,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -87,19 +88,20 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.client.event.AddAttributeTooltipsEvent;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddAttributeTooltipsEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -107,8 +109,10 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -145,7 +149,7 @@ public class CommonEventListener {
 
     @SubscribeEvent
     public static void tickPlayerInventoryHazards(PlayerTickEvent.Post event) {
-        if (event.getEntity().level().isClientSide) {
+        if (event.getEntity().level().isClientSide()) {
             return;
         }
 
@@ -158,14 +162,14 @@ public class CommonEventListener {
             return;
         }
 
-        IItemHandler inventory = player.getCapability(Capabilities.ItemHandler.ENTITY, null);
+        ResourceHandler<ItemResource> inventory = player.getCapability(Capabilities.Item.ENTITY, null);
         if (inventory == null) {
             return;
         }
         tracker.tick();
 
-        for (int i = 0; i < inventory.getSlots(); ++i) {
-            ItemStack stack = inventory.getStackInSlot(i);
+        for (int i = 0; i < inventory.size(); ++i) {
+            ItemStack stack = ItemUtil.getStack(inventory, i);
             Material material = HazardProperty.getValidHazardMaterial(stack);
             if (material.isNull() || !material.hasProperty(PropertyKey.HAZARD)) {
                 continue;
@@ -201,12 +205,12 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
-    public static void onBlockStartBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockStartBreak(BreakBlockEvent event) {
         if (ToolHelper.IS_AOE_BREAKING_BLOCKS.get()) {
             return;
         }
 
-        ItemStack toolStack = event.getPlayer().getItemInHand(event.getPlayer().getUsedItemHand());
+        ItemStack toolStack = event.getPlayer().getMainHandItem();
         if (toolStack.getItem() instanceof IGTTool tool) {
             tool.definition$onBlockStartBreak(toolStack, event.getPos(), event.getPlayer());
         }
@@ -221,7 +225,7 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onBreakEvent(BlockEvent.BreakEvent event) {
+    public static void onBreakEvent(BreakBlockEvent event) {
         var machine = MetaMachine.getMachine(event.getLevel(), event.getPos());
         if (machine != null && !MachineInteractions.canBreak(event.getPlayer(), machine)) {
             event.setCanceled(true);
@@ -236,9 +240,18 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
-    public static void registerReloadListeners(AddReloadListenerEvent event) {
-        GTRegistries.updateFrozenRegistry(event.getRegistryAccess());
-        event.addListener(PostRegistryListener.INSTANCE);
+    public static void registerReloadListeners(AddServerReloadListenersEvent event) {
+        event.addListener(GTPM.id("post_registry"), PostRegistryListener.INSTANCE);
+    }
+
+    @SubscribeEvent
+    public static void syncRecipes(OnDatapackSyncEvent event) {
+        for (var type : BuiltInRegistries.RECIPE_TYPE) {
+            if (type instanceof GTRecipeType gtType) {
+                event.sendRecipes(gtType);
+                for (var proxy : gtType.getProxyRecipes()) event.sendRecipes(proxy);
+            }
+        }
     }
 
     @SubscribeEvent
@@ -285,9 +298,9 @@ public class CommonEventListener {
         if (!(source instanceof LevelChunk chunk)) return;
         var entities = chunk.getBlockEntities();
         if (entities.isEmpty()) return;
-        for (var entry : event.getData().getList("block_entities", Tag.TAG_COMPOUND)) {
-            var tag = (CompoundTag) entry;
-            if (entities.get(BlockEntity.getPosFromTag(tag)) instanceof ManagedSyncBlockEntity machine) {
+        var data = event.getData();
+        for (var tag : data.blockEntities()) {
+            if (entities.get(BlockEntity.getPosFromTag(data.chunkPos(), tag)) instanceof ManagedSyncBlockEntity machine) {
                 machine.rememberStoredContents(tag);
             }
         }
@@ -355,7 +368,7 @@ public class CommonEventListener {
         PacketDistributor.sendToPlayer(serverPlayer, new SPacketSendWorldID());
 
         if (GTPMConfigHolder.INSTANCE.gameplay.environmentalHazards) {
-            ServerLevel level = serverPlayer.serverLevel();
+            ServerLevel level = serverPlayer.level();
             var data = EnvironmentalHazardSavedData.getOrCreate(level);
             PacketDistributor.sendToPlayer(serverPlayer, new SPacketSyncLevelHazards(data.getHazardZones()));
         }
@@ -450,9 +463,9 @@ public class CommonEventListener {
             return;
         }
 
-        ServerLevel newLevel = event.getEntity().getServer().getLevel(event.getTo());
-        var data = EnvironmentalHazardSavedData.getOrCreate(newLevel);
-        PacketDistributor.sendToPlayer((ServerPlayer) event.getEntity(),
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var data = EnvironmentalHazardSavedData.getOrCreate(player.level());
+        PacketDistributor.sendToPlayer(player,
                 new SPacketSyncLevelHazards(data.getHazardZones()));
     }
 
@@ -516,10 +529,10 @@ public class CommonEventListener {
     @SubscribeEvent
     public static void onAttributeTooltipEvent(AddAttributeTooltipsEvent event) {
         ItemStack stack = event.getStack();
-
-        stack.addToTooltip(GTDataComponents.BINDING_DATA, event.getContext(),
+        var display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+        stack.addToTooltip(GTDataComponents.BINDING_DATA, event.getContext(), display,
                 event::addTooltipLines, event.getContext().flag());
-        stack.addToTooltip(GTDataComponents.COMPUTER_MONITOR_CONFIG, event.getContext(),
+        stack.addToTooltip(GTDataComponents.COMPUTER_MONITOR_CONFIG, event.getContext(), display,
                 event::addTooltipLines, event.getContext().flag());
 
         if (stack.has(GTDataComponents.MONITOR_TARGET)) {
@@ -532,7 +545,7 @@ public class CommonEventListener {
                     Component.literal("" + pos.getZ()).withStyle(ChatFormatting.GOLD),
                     Component.translatable("gtpm.direction.tooltip." + target.side().getName())
                             .withStyle(ChatFormatting.DARK_PURPLE),
-                    Component.translatable(target.dimension().location().toLanguageKey(Level.TRANSLATION_PREFIX))
+                    Component.translatable(target.dimension().identifier().toLanguageKey(Level.TRANSLATION_PREFIX))
                             .withStyle(ChatFormatting.DARK_PURPLE)));
         }
         if (!stack.has(GTDataComponents.RESEARCH_ITEM) && stack.has(GTDataComponents.DATA_COPY_POS)) {
@@ -548,7 +561,7 @@ public class CommonEventListener {
                     GTStringUtils.toCompactedComponent(list.lines())));
         }
         if (!stack.has(GTDataComponents.DATA_COPY_POS)) {
-            stack.addToTooltip(GTDataComponents.RESEARCH_ITEM, event.getContext(),
+            stack.addToTooltip(GTDataComponents.RESEARCH_ITEM, event.getContext(), display,
                     event::addTooltipLines, event.getContext().flag());
         }
     }
@@ -556,7 +569,9 @@ public class CommonEventListener {
     @SubscribeEvent
     public static void breakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
-        for (ItemStack stack : player.getArmorSlots()) {
+        for (var slot : EquipmentSlot.VALUES) {
+            if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            ItemStack stack = player.getItemBySlot(slot);
             if (stack.getItem() instanceof ArmorComponentItem componentItem) {
                 if (componentItem.getArmorLogic() instanceof IJetpack jetpack && jetpack.removeMiningSpeedPenalty()) {
                     if (!player.onGround() || player.isUnderWater()) event.setNewSpeed(event.getOriginalSpeed() * 5);
@@ -568,7 +583,7 @@ public class CommonEventListener {
     @SubscribeEvent
     public static void playerTickEvent(PlayerTickEvent.Pre event) {
         Player player = event.getEntity();
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             if (player instanceof ServerPlayer serverPlayer &&
                     !MachineInteractions.canUseMenu(serverPlayer, MachineAction.VIEW)) {
                 serverPlayer.closeContainer();
