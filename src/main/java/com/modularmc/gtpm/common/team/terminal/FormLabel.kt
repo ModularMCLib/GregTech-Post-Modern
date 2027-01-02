@@ -235,8 +235,8 @@ internal enum class FormLabel {
 	@EnumZhCN("* 为全部，或选择设备")
 	SCOPE_HINT,
 
-	@EnumEnUS("Use * for all quests, ftb/<decimal ID> or heracles/<ID>")
-	@EnumZhCN("* 为全部任务，也可填 ftb/<十进制编号> 或 heracles/<任务 ID>")
+	@EnumEnUS("Use * for all quests or ftb/<decimal ID>")
+	@EnumZhCN("* 为全部任务，也可填 ftb/<十进制编号>")
 	QUEST_SCOPE_HINT,
 
 	@EnumEnUS("0 for permanent, or Unix milliseconds")

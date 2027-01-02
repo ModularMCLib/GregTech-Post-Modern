@@ -57,9 +57,6 @@ dependencies {
     compileOnly(forge.ftblibrary)
     compileOnly(forge.ftbteams)
     compileOnly(forge.ftbquests)
-    compileOnly(forge.resourcefullib)
-    compileOnly(forge.odyssey.allies)
-    compileOnly(forge.odyssey.quests)
 
     // Maps
     compileOnly(forge.ftbchunks)
@@ -107,11 +104,6 @@ dependencies {
     extraLocalRuntime(forge.ftblibrary)
     extraLocalRuntime(forge.ftbteams)
     extraLocalRuntime(forge.ftbquests)
-
-    // Odyssey bundles Hermes and Olympus. Only Resourceful Lib needs a separate runtime dependency.
-//    extraLocalRuntime(forge.odyssey.allies) { transitive = false }
-//    extraLocalRuntime(forge.odyssey.quests) { transitive = false }
-    extraLocalRuntime(forge.resourcefullib)
 
 //    extraLocalRuntime(forge.xaerosminimap)
 //    extraLocalRuntime(forge.xaerosworldmap)

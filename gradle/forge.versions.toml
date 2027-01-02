@@ -14,10 +14,7 @@ ftbteams = "2101.1.12"
 ftbquests = "2101.1.42"
 ftbchunks = "2101.1.25"
 ccTweaked = "1.122.0"
-resourcefullib = "3.0.12"
 bookshelf = "21.1.81"
-odysseyAllies = "2.0.0"
-odysseyQuests = "2.0.3"
 xaerosLib = "1.7.3"
 xaerosWorldMap = "1.47.0"
 xaerosMinimap = "26.6.0"
@@ -58,10 +55,7 @@ ftblibrary          = { module = "dev.ftb.mods:ftb-library-neoforge", version.re
 ftbteams            = { module = "dev.ftb.mods:ftb-teams-neoforge", version.ref = "ftbteams" }
 ftbquests           = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftbquests" }
 ftbchunks           = { module = "dev.ftb.mods:ftb-chunks-neoforge", version.ref = "ftbchunks" }
-resourcefullib      = { module = "com.teamresourceful.resourcefullib:resourcefullib-neoforge-1.21", version.ref = "resourcefullib" }
 bookshelf           = { module = "net.darkhax.bookshelf:bookshelf-neoforge-1.21.1", version.ref = "bookshelf" }
-odyssey-allies      = { module = "earth.terrarium.odyssey_allies:odyssey_allies-neoforge-1.21", version.ref = "odysseyAllies" }
-odyssey-quests      = { module = "earth.terrarium.heracles:heracles-neoforge-1.21.1", version.ref = "odysseyQuests" }
 xaeroslib           = { module = "xaero.lib:xaerolib-neoforge-1.21.1", version.ref = "xaerosLib" }
 xaerosworldmap      = { module = "xaero.map:xaeroworldmap-neoforge-1.21.1", version.ref = "xaerosWorldMap" }
 xaerosminimap       = { module = "xaero.minimap:xaerominimap-neoforge-1.21.1", version.ref = "xaerosMinimap" }

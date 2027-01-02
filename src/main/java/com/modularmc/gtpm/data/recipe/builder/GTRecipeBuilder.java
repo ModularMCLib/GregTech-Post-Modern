@@ -1328,22 +1328,6 @@ public class GTRecipeBuilder {
         return daytime(false);
     }
 
-    public GTRecipeBuilder heraclesQuest(String questId, boolean isReverse) {
-        if (!GTPM.MODS.HERACLES.isLoaded()) {
-            GTPM.LOGGER.error("Heracles not loaded!");
-            return this;
-        }
-        if (questId.isEmpty()) {
-            GTPM.LOGGER.error("Quest ID cannot be empty for recipe {}", this.id);
-            return this;
-        }
-        return addCondition(new HeraclesQuestCondition(isReverse, questId));
-    }
-
-    public GTRecipeBuilder heraclesQuest(String questId) {
-        return heraclesQuest(questId, false);
-    }
-
     // public GTRecipeBuilder gameStage(String stageName) {
     // return gameStage(stageName, false);
     // }

@@ -34,7 +34,7 @@ import java.util.function.Function;
 @VariantZhCN(id = "machine_ownership", value = "§2机器所有者类型：%s§r")
 @VariantEnUS(id = "player_name", value = "§2Player Name: %s§r, §7Player Online: %s§r")
 @VariantZhCN(id = "player_name", value = "§2玩家姓名：%s§r，§7玩家在线：%s§r")
-public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, ArgonautsOwner, TeamOwner {
+public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, TeamOwner {
 
     private static Function<UUID, MachineOwner> machineOwnerGenerator;
     public static final UUID EMPTY = new UUID(0, 0);
@@ -58,8 +58,6 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
         var event = new RegisterOwnerTypeEvent();
         if (GTPM.MODS.FTB_TEAMS.isLoaded()) {
             event.register(0, FTBOwner::new);
-        } else if (GTPM.MODS.ARGONAUTS.isLoaded()) {
-            event.register(0, ArgonautsOwner::new);
         } else {
             event.register(0, PlayerOwner::new);
         }

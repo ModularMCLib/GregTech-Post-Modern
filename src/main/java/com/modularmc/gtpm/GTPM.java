@@ -198,9 +198,7 @@ public class GTPM {
         FTB_TEAMS(GTValues.MODID_FTB_TEAMS),
         FTB_QUESTS(GTValues.MODID_FTB_QUEST),
 
-        HERACLES(GTValues.MODID_HERACLES),
 
-        ARGONAUTS(GTValues.MODID_ARGONAUTS),
 
         GAMESTAGES(GTValues.MODID_GAMESTAGES),
 
