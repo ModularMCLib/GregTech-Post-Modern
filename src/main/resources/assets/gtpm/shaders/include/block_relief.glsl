@@ -53,7 +53,8 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     // 同一增益同时用于底色和导体 F0。共享灰度图仅在金属面选用去光照后的法线。
     vec3 color = original.rgb;
     float opacity = original.a;
-    if (metal > 0.0 && (paired || hasSpecular)) {
+    bool corrected = metal > 0.0 && (paired || (hasSpecular && specData.b > 0.0));
+    if (corrected) {
         if (paired) {
             opacity = clamp(opacity + (normalData.a - 128.0 / 255.0) * tintAlpha, 0.0, tintAlpha);
             normalData.rgb = specData.rgb;
@@ -102,6 +103,8 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     float response = mix(0.28 * (1.0 - rough * 0.85), 0.95 * (1.0 - rough * 0.52), metal);
     response *= mix(1.0, 0.45 + 0.55 * faceShade, metal);
     vec3 env = reflectedLight(elevation, rough, sky, day, warm) * envF * response;
+    // 背光时先衰减抛光面的环境反射，避免高亮处逐像素触及原色上限，重新显出原图的暗斜纹。
+    if (corrected) env *= mix(rough, 1.0, lit);
 
     float nh = clamp(dot(specN, H), 0.0, 1.0);
     float a = max(rough * rough, 0.025);

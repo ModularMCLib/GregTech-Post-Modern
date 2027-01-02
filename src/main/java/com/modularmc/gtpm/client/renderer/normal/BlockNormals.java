@@ -79,7 +79,7 @@ public final class BlockNormals {
                     normals = metal;
                 } else {
                     for (int i = 0; i < normals.length; i++) {
-                        if ((specular[i] >>> 8 & 255) >= 230) normals[i] = metal[i];
+                        if (MetalAlbedo.nonEmissiveMetal(specular[i])) normals[i] = metal[i];
                     }
                 }
             }

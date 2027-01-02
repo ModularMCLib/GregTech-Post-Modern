@@ -63,6 +63,11 @@ public final class MetalAlbedo {
         return tile.output;
     }
 
+    /** 只校正 LabPBR 中未自发光的导体，底色和派生法线使用同一分区。 */
+    public static boolean nonEmissiveMetal(int specular) {
+        return (specular >>> 8 & 255) >= 230 && specular >>> 24 == 255;
+    }
+
     private int offset(int i) {
         return start + i / width * stride + i % width;
     }
@@ -74,7 +79,7 @@ public final class MetalAlbedo {
             int pos = offset(i);
             int pixel = source[pos];
             int alpha = pixel >>> 24;
-            boolean metal = specular == null || (specular[pos] >>> 8 & 255) >= 230 && specular[pos] >>> 24 == 255;
+            boolean metal = specular == null || nonEmissiveMetal(specular[pos]);
             tone[i] = metal && (alpha == 255 || storage && alpha > 0) ? luminance(pixel) : -1;
             if (tone[i] < 0) continue;
             covered++;
@@ -224,17 +229,18 @@ public final class MetalAlbedo {
         }
         float mean = (float) sum / size;
         float weight = (float) weights / size;
-        if (output == null) output = new Correction(source);
         for (int j = 0; j < size; j++) {
             int i = region[j], pos = offset(i);
             // 只修正光照增益，保留像素本来的色相和少量铸造纹理。
             int gain = Math.clamp(Math.round(128 + 112 * (mean - tone[i]) / tone[i]), 80, 192);
             int color = source[pos];
+            int alpha = color >>> 24;
+            int shift = alpha == 255 ? 0 : Math.clamp(Math.round((weight - alpha) * 0.875f), -127, 127);
+            if (gain == 128 && shift == 0) continue;
+            if (output == null) output = new Correction(source);
             int r = Math.min(255, ((color & 255) * gain + 64) >> 7);
             int g = Math.min(255, ((color >>> 8 & 255) * gain + 64) >> 7);
             int b = Math.min(255, ((color >>> 16 & 255) * gain + 64) >> 7);
-            int alpha = color >>> 24;
-            int shift = alpha == 255 ? 0 : Math.clamp(Math.round((weight - alpha) * 0.875f), -127, 127);
             output.gain[pos] = (byte) gain;
             output.tintShift[pos] = (byte) shift;
             output.pixels[pos] = (alpha + shift) << 24 | b << 16 | g << 8 | r;

@@ -136,7 +136,7 @@ public final class NormalSprite {
     }
 
     /**
-     * 仅内置图集复用第二平面。混合图保留 RG，B 为增益，A 为零。没有高光图时保留原法线，
+     * 仅内置图集复用第二平面。混合图保留 RG，B 为增益（零表示未校正），A 为零。没有高光图时保留原法线，
      * 第二平面改存金属用的法线、AO 和非零增益。此时第一平面内置渲染未用的高度位存放染色权重差。
      */
     private static int @Nullable [] packSurface(int[] normals, int @Nullable [] specular,
@@ -144,8 +144,8 @@ public final class NormalSprite {
         if (specular != null) {
             for (int i = 0; i < specular.length; i++) {
                 int pixel = specular[i];
-                if (albedo != null && (pixel >>> 8 & 255) >= 230) normals[i] = albedo.pixels()[i];
-                int gain = albedo == null ? 128 : albedo.gain()[i] & 255;
+                if (albedo != null && MetalAlbedo.nonEmissiveMetal(pixel)) normals[i] = albedo.pixels()[i];
+                int gain = albedo == null || pixel >>> 24 != 255 ? 0 : albedo.gain()[i] & 255;
                 specular[i] = pixel & 0xffff | gain << 16;
             }
             return specular;
