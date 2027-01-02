@@ -5,6 +5,7 @@ import com.modularmc.gtpm.GTPM;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -13,15 +14,12 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
 import net.neoforged.testframework.gametest.ExtendedGameTestHelper;
+import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.GameTestPlayer;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
 public class RealWorldItemUsage {
 
     public static void lookAndBreak(GameTestPlayer player, ExtendedGameTestHelper helper, BlockPos pos) {
@@ -31,16 +29,15 @@ public class RealWorldItemUsage {
         });
     }
 
-    @TestHolder()
+    @TestHolder
     // TODO this should use an actual structure instead of building it here
     @EmptyTemplate("5")
-    // TODO disabled until we implement the NeoForge test framework
-    // @GameTest(template = "empty_5x5")
+    @GameTest
     public static void testPickaxeInstantPickup(ExtendedGameTestHelper helper) {
         var player = helper.makeTickingMockServerPlayerInLevel(GameType.SURVIVAL);
-        player.moveTo(helper.absoluteVec(new Vec3(2.5, 2.0, 2.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(2.5, 2.0, 2.5)));
         player.setItemSlot(EquipmentSlot.MAINHAND,
-                new ItemStack(helper.getLevel().registryAccess().registry(Registries.ITEM).orElseThrow()
+                new ItemStack(helper.getLevel().registryAccess().lookupOrThrow(Registries.ITEM)
                         .getOrThrow(ResourceKey.create(Registries.ITEM, GTPM.id("neutronium_pickaxe")))));
         // Allow player to stand
         helper.setBlock(new BlockPos(2, 1, 2), Blocks.BEDROCK);
@@ -66,7 +63,7 @@ public class RealWorldItemUsage {
         }
         helper.runAtTickTime(i * 2 + 8, () -> {
             helper.assertPlayerHasItem(player, Items.COBBLESTONE);
-            helper.assertBlockState(new BlockPos(1, 1, 1), BlockBehaviour.BlockStateBase::isAir, () -> "Expected air!");
+            helper.assertBlockState(new BlockPos(1, 1, 1), BlockBehaviour.BlockStateBase::isAir, state -> Component.literal("Expected air!"));
             var slot = player.getInventory().findSlotMatchingItem(new ItemStack(Items.COBBLESTONE));
             helper.assertTrue(player.getSlot(slot).get().getCount() == positions.length,
                     "Player should have picked up four cobblestone");

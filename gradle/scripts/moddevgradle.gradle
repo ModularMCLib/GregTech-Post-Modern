@@ -74,7 +74,7 @@ neoForge {
             programArgument '--nogui'
         }
 
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
+        // Select this mod's tests with the GameTestServer namespaced ID selector.
         // By default, the server will crash when no gametests are provided.
         // Test sources are loaded only by these explicit GameTest configurations.
         gameTestServer {
@@ -84,7 +84,7 @@ neoForge {
             ideName = "Game Tests"
 
             gameDirectory.set(file('run/gametest/server'))
-            systemProperty('neoforge.enabledGameTestNamespaces', project.mod_id)
+            programArguments.addAll('--tests', project.mod_id + ':*')
             environment('TEST', 'true')
         }
 
@@ -95,7 +95,6 @@ neoForge {
             ideName = "Game Tests (Client)"
 
             gameDirectory.set(file('run/gametest/client'))
-            systemProperty('neoforge.enabledGameTestNamespaces', project.mod_id)
             environment('TEST', 'true')
         }
 
@@ -115,7 +114,7 @@ neoForge {
         configureEach {
             loadedMods.convention([mods[project.mod_id]])
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-            jvmArgument('-ea:com.modularmclib.gtpm...')
+            jvmArgument('-ea:com.modularmc.gtpm...')
             logLevel = org.slf4j.event.Level.INFO
 
             // Disable JOML using scientific notation for its types' toString() outputs

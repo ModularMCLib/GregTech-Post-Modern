@@ -94,7 +94,6 @@
 		"SidedRedstoneConnectivityMixin",
 		"TagLoaderMixin",
 		"TagManagerMixin",
-		"dev.test.GameTestRegistryMixin",
 		"emi.FillRecipePacketMixin",
 		"emi.FluidEmiStackMixin",
 		"neoforge.ConfiguredModelBuilderAccessor",
