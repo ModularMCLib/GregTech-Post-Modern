@@ -11,27 +11,24 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.item.ItemStackMapIngredie
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.gametest.util.TestUtils;
 
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Predicate;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class GTRecipeLookupTest {
 
     private static RecipeDB DB;
@@ -40,8 +37,8 @@ public class GTRecipeLookupTest {
     private static GTRecipe SMELT_STONE, SMELT_ACACIA_WOOD, SMELT_BIRCH_WOOD, SMELT_CHERRY_WOOD;
     private static GTRecipe RANGED_INPUT_ITEM, RANGED_INPUT_FLUID, RANGED_INPUT_BOTH;
 
-    @BeforeBatch(batch = "GTRecipeLookup")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
         GTRecipeType recipeType = TestUtils.getRecipeType("recipe_lookup");
         RecipeAdditionHandler handler = recipeType.getAdditionHandler();
         DB = recipeType.db();
@@ -108,10 +105,9 @@ public class GTRecipeLookupTest {
     }
 
     // Simple recipe test whose lookup should succeed
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupSimpleSuccessTest(GameTestHelper helper) {
         var ingredients = createIngredients(new ItemStack(Items.COBBLESTONE, 1));
         GTRecipe resultRecipe = DB.find(ingredients, ALWAYS_TRUE);
@@ -120,9 +116,8 @@ public class GTRecipeLookupTest {
         helper.succeed();
     }
 
-    @TestHolder()
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void definitionStagingKeepsDefinitionInCategory(GameTestHelper helper) {
         GTRecipeType recipeType = TestUtils.getRecipeType("recipe_lookup_definition_staging");
         GTRecipeDefinition definition = recipeType.recipeBuilder("definition_display_source")
@@ -142,10 +137,9 @@ public class GTRecipeLookupTest {
 
     // Simple recipe test whose lookup should fail because we pass an ingredient
     // that does not match any of the recipes.
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupSimpleFailureTest(GameTestHelper helper) {
         var ingredients = createIngredients(new ItemStack(Items.REDSTONE_TORCH, 1));
         GTRecipe resultRecipe = DB.find(ingredients, ALWAYS_TRUE);
@@ -155,10 +149,9 @@ public class GTRecipeLookupTest {
 
     // Recipe test whose lookup should fail because the predicate for canHandle
     // always evaluates to false.
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupFalsePredicateFailureTest(GameTestHelper helper) {
         var ingredients = createIngredients(new ItemStack(Items.COBBLESTONE, 1));
         GTRecipe resultRecipe = DB.find(ingredients, ALWAYS_FALSE);
@@ -167,10 +160,9 @@ public class GTRecipeLookupTest {
     }
 
     // Recipe test whose lookup should succeed even when passed ingredients that don't have a recipe
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupMultipleIngredientsSuccessTest(GameTestHelper helper) {
         var ingredients = createIngredients(new ItemStack(Items.COBBLESTONE, 1),
                 new ItemStack(Items.REDSTONE_TORCH, 1));
@@ -182,10 +174,9 @@ public class GTRecipeLookupTest {
 
     // Recipe test whose lookup should succeed because even though the amount in the recipe is not enough,
     // ingredients don't count items
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupIngredientCountSucceedTest(GameTestHelper helper) {
         // NOTE: RecipeLookup only checks item type, not item count, so this will still work
         var notEnoughIngredients = createIngredients(new ItemStack(Items.CHERRY_WOOD, 8));
@@ -201,10 +192,9 @@ public class GTRecipeLookupTest {
     }
 
     // Recipe test with a recipe-based canHandle check
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupCustomCountCanHandleTest(GameTestHelper helper) {
         var ingredients = createIngredients(new ItemStack(Items.CHERRY_WOOD, 16));
         // Do a recipe check with a condition that requires at least 4 ingredients in the inputs
@@ -230,10 +220,9 @@ public class GTRecipeLookupTest {
 
     // Simple recipe test with ranged item input, whose lookup should succeed
     // Repeats 100 times to make sure there's no random roll interference
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupSimpleRangedItemSuccessTest(GameTestHelper helper) {
         var ingredients = createIngredients(new ItemStack(Items.RED_WOOL, 4));
         for (int i = 0; i < 100; i++) {
@@ -246,10 +235,9 @@ public class GTRecipeLookupTest {
 
     // Simple recipe test with ranged fluid input, whose lookup should succeed
     // Repeats 100 times to make sure there's no random roll interference
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupSimpleRangedFluidSuccessTest(GameTestHelper helper) {
         var ingredients = createIngredients(GTMaterials.Helium.getFluid(4));
         for (int i = 0; i < 100; i++) {
@@ -262,10 +250,9 @@ public class GTRecipeLookupTest {
 
     // Simple recipe test with ranged item and fluid inputs, whose lookup should succeed
     // Repeats 100 times to make sure there's no random roll interference
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "GTRecipeLookup")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "GTRecipeLookup")
     public static void recipeLookupSimpleRangedItemFluidSuccessTest(GameTestHelper helper) {
         var ingredients = createIngredients(
                 createIngredients(new ItemStack(Items.BLUE_WOOL, 4)),

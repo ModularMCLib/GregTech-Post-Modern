@@ -1,127 +1,45 @@
 package com.modularmc.gtpm.utils;
 
-import com.modularmc.mmclutils.utils.FluidUtils;
-import com.modularmc.mmclutils.utils.ItemUtils;
+import com.google.common.math.LongMath;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
 
 import it.unimi.dsi.fastutil.objects.*;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
-import java.util.Collection;
-import java.util.Map;
-
+@NullMarked
 public final class GTHashMaps {
 
     private GTHashMaps() {}
 
-    /**
-     * Maps all items in the {@link IItemHandler} into a {@link ItemStack}, {@link Integer} value as amount
-     *
-     * @param inputs The inventory handler of the inventory
-     * @return a {@link Map} of {@link ItemStack} and {@link Integer} as amount on the inventory
-     */
-    @NotNull
-    public static Object2IntMap<ItemStack> fromItemHandler(@NotNull IItemHandler inputs) {
-        return fromItemHandler(inputs, false);
-    }
-
-    /**
-     * Maps all items in the {@link IItemHandler} into a {@link ItemStack}, {@link Integer} value as amount
-     *
-     * @param inputs The inventory handler of the inventory
-     * @param linked If the Map should be a Linked Map to preserve insertion order
-     * @return a {@link Map} of {@link ItemStack} and {@link Integer} as amount on the inventory
-     */
-    @NotNull
-    public static Object2IntMap<ItemStack> fromItemHandler(@NotNull IItemHandler inputs, boolean linked) {
-        final Object2IntMap<ItemStack> map = ItemUtils.createStackCountMap(linked);
-
-        // Create a single stack of the combined count for each item
-
-        for (int i = 0; i < inputs.getSlots(); i++) {
-            ItemStack stack = inputs.getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                map.put(stack.copy(), map.getInt(stack) + stack.getCount());
-            }
+    /** Resource identity includes components. The count is held outside the stack to avoid truncation. */
+    public static <R extends Resource> Object2LongMap<R> fromHandler(ResourceHandler<R> handler, boolean linked) {
+        Object2LongMap<R> totals = linked ? new Object2LongLinkedOpenHashMap<>() : new Object2LongOpenHashMap<>();
+        for (int slot = 0; slot < handler.size(); slot++) {
+            var resource = handler.getResource(slot);
+            if (!resource.isEmpty()) totals.mergeLong(resource, handler.getAmountAsLong(slot), LongMath::saturatedAdd);
         }
-
-        return map;
+        return totals;
     }
 
-    /**
-     * Maps all items in the {@link ItemStack} {@link Collection} into a {@link ItemStack}, {@link Integer} value as
-     * amount
-     *
-     * @param inputs The inventory handler of the inventory
-     * @return a {@link Map} of {@link ItemStack} and {@link Integer} as amount on the inventory
-     */
-    @NotNull
-    public static Object2IntMap<ItemStack> fromItemStackCollection(@NotNull Iterable<ItemStack> inputs) {
-        return fromItemStackCollection(inputs, false);
-    }
-
-    /**
-     * Maps all items in the {@link ItemStack} {@link Collection} into a {@link ItemStack}, {@link Integer} value as
-     * amount
-     *
-     * @param inputs The inventory handler of the inventory
-     * @param linked If the Map should be a Linked Map to preserve insertion order
-     * @return a {@link Map} of {@link ItemStack} and {@link Integer} as amount on the inventory
-     */
-    @NotNull
-    public static Object2IntMap<ItemStack> fromItemStackCollection(@NotNull Iterable<ItemStack> inputs,
-                                                                   boolean linked) {
-        final Object2IntMap<ItemStack> map = ItemUtils.createStackCountMap(linked);
-
-        // Create a single stack of the combined count for each item
-
-        for (ItemStack stack : inputs) {
-            if (!stack.isEmpty()) {
-                map.put(stack.copy(), map.getInt(stack) + stack.getCount());
-            }
+    public static Object2LongMap<ItemResource> fromItemStackCollection(Iterable<ItemStack> items, boolean linked) {
+        Object2LongMap<ItemResource> totals = linked ? new Object2LongLinkedOpenHashMap<>() : new Object2LongOpenHashMap<>();
+        for (var stack : items) {
+            if (!stack.isEmpty()) totals.mergeLong(ItemResource.of(stack), stack.getCount(), LongMath::saturatedAdd);
         }
-
-        return map;
+        return totals;
     }
 
-    /**
-     * Collects the FluidStacks in an IFluidHandler into a map of FluidStack -> total amount
-     * Note that FluidStacks are compared by their Fluid and Tag, not their amount
-     *
-     * @param fluidInputs The {@link IFluidHandler} to query from
-     * @return a map of FluidStack -> amount
-     */
-    public static Object2IntMap<FluidStack> fromFluidHandler(IFluidHandler fluidInputs) {
-        Object2IntMap<FluidStack> map = FluidUtils.createStackCountMap(true);
-        // Create a single stack of the combined count for each item
-        for (int i = 0; i < fluidInputs.getTanks(); i++) {
-            FluidStack fluidStack = fluidInputs.getFluidInTank(i);
-            if (!fluidStack.isEmpty()) {
-                map.mergeInt(fluidStack, fluidStack.getAmount(), Integer::sum);
-            }
+    public static Object2LongMap<FluidResource> fromFluidCollection(Iterable<FluidStack> fluids) {
+        var totals = new Object2LongLinkedOpenHashMap<FluidResource>();
+        for (var stack : fluids) {
+            if (!stack.isEmpty()) totals.mergeLong(FluidResource.of(stack), stack.getAmount(), LongMath::saturatedAdd);
         }
-        return map;
-    }
-
-    /**
-     * Collects FluidStacks into a map of FluidStack -> total amount
-     * Note that FluidStacks are compared by their Fluid and Tag, not their amount
-     *
-     * @param fluidInputs an iterable set of FluidStacks
-     * @return a map of FluidStack -> amount
-     */
-    public static Object2IntMap<FluidStack> fromFluidCollection(Iterable<FluidStack> fluidInputs) {
-        Object2IntMap<FluidStack> map = FluidUtils.createStackCountMap(true);
-        // Create a single stack of the combined count for each item
-        for (FluidStack fluidStack : fluidInputs) {
-            if (fluidStack != null && !fluidStack.isEmpty()) {
-                map.mergeInt(fluidStack, fluidStack.getAmount(), Integer::sum);
-            }
-        }
-        return map;
+        return totals;
     }
 }

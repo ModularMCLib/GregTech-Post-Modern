@@ -3,7 +3,6 @@ package com.modularmc.gtpm.api.recipe.ingredient;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
-import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.SimpleTieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
@@ -15,18 +14,18 @@ import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachin
 import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
+import net.neoforged.testframework.gametest.GameTest;
 
 import lombok.Getter;
 
@@ -39,25 +38,24 @@ import lombok.Getter;
  * Rolls of 0
  * Forced rolls of 0 breaking recipes
  */
-@PrefixGameTestTemplate(false)
 // Gametests blocked until gtm#4326 is fixed
 // @GameTestHolder(GTPM.MOD_ID)
 @ForEachTest(groups = "RangedIngredients")
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class IntProviderIngredientTest {
 
     private static GTRecipeType CR_RECIPE_TYPE;
     private static GTRecipeType LCR_RECIPE_TYPE;
     private static GTRecipeType CENTRIFUGE_RECIPE_TYPE;
 
-    // items used in recipes. Up top here for quick replacements.
-    private static final ItemStack CR_IN = new ItemStack(Items.GREEN_STAINED_GLASS);
-    private static final ItemStack CR_OUT = new ItemStack(Items.BRICK_SLAB);
-    private static final ItemStack LCR_IN = new ItemStack(Items.BLACK_STAINED_GLASS);
-    private static final ItemStack LCR_OUT = new ItemStack(Items.BRICK_STAIRS);
-    private static final ItemStack LCENT_IN = new ItemStack(Items.LIME_STAINED_GLASS);
-    private static final ItemStack LCENT_OUT = new ItemStack(Items.BRICK_WALL);
-    private static final ItemStack COBBLE = new ItemStack(Items.COBBLESTONE);
-    private static final ItemStack STONE = new ItemStack(Items.STONE);
+    private static ItemStack CR_IN;
+    private static ItemStack CR_OUT;
+    private static ItemStack LCR_IN;
+    private static ItemStack LCR_OUT;
+    private static ItemStack LCENT_IN;
+    private static ItemStack LCENT_OUT;
+    private static ItemStack COBBLE;
+    private static ItemStack STONE;
 
     /**
      * How many times to repeat the Batch and Parallel random roll tests to avoid false positives
@@ -66,8 +64,17 @@ public class IntProviderIngredientTest {
     @Getter
     private static final int REPLICAS = 7;
 
-    @BeforeBatch(batch = "RangedIngredients")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
+        CR_IN = new ItemStack(Items.GREEN_STAINED_GLASS);
+        CR_OUT = new ItemStack(Items.BRICK_SLAB);
+        LCR_IN = new ItemStack(Items.BLACK_STAINED_GLASS);
+        LCR_OUT = new ItemStack(Items.BRICK_STAIRS);
+        LCENT_IN = new ItemStack(Items.LIME_STAINED_GLASS);
+        LCENT_OUT = new ItemStack(Items.BRICK_WALL);
+        COBBLE = new ItemStack(Items.COBBLESTONE);
+        STONE = new ItemStack(Items.STONE);
+
         CR_RECIPE_TYPE = TestUtils.getRecipeType("ranged_ingredient_cr_tests");
         LCR_RECIPE_TYPE = TestUtils.getRecipeType("ranged_ingredient_lcr_tests");
         CENTRIFUGE_RECIPE_TYPE = TestUtils.getRecipeType("ranged_ingredient_centrifuge_tests");
@@ -135,10 +142,6 @@ public class IntProviderIngredientTest {
         centHandler.completeStaging();
     }
 
-    private static MetaMachine getMetaMachine(BlockEntity entity) {
-        return (MetaMachine) entity;
-    }
-
     private record BusHolder(ItemBusPartMachine inputBus1, FluidHatchPartMachine inputHatch1,
                              ItemBusPartMachine outputBus1,
                              FluidHatchPartMachine outputHatch1, WorkableMultiblockMachine controller) {}
@@ -156,18 +159,13 @@ public class IntProviderIngredientTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolder getBussesAndFormLCR(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 2, 0)));
+        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 1, 0), WorkableMultiblockMachine.class);
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 1, 0)));
-        FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 2, 0)));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
-        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 2, 0)));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(2, 0, 0), ItemBusPartMachine.class);
+        FluidHatchPartMachine inputHatch1 = helper.getBlockEntity(new BlockPos(2, 1, 0), FluidHatchPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(BlockPos.ZERO, ItemBusPartMachine.class);
+        FluidHatchPartMachine outputHatch1 = helper.getBlockEntity(new BlockPos(0, 1, 0), FluidHatchPartMachine.class);
         return new BusHolder(inputBus1, inputHatch1, outputBus1, outputHatch1, controller);
     }
 
@@ -178,27 +176,21 @@ public class IntProviderIngredientTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolderBatchParallel getBussesAndFormLCENT(GameTestHelper helper) {
-        WorkableElectricMultiblockMachine controller = (WorkableElectricMultiblockMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 2, 0)));
+        WorkableElectricMultiblockMachine controller = helper.getBlockEntity(new BlockPos(2, 1, 0), WorkableElectricMultiblockMachine.class);
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(CENTRIFUGE_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 2, 0)));
-        FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 2, 0)));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 1, 0)));
-        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 1, 0)));
-        ParallelHatchPartMachine parallelHatch = (ParallelHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(3, 3, 0)));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(1, 1, 0), ItemBusPartMachine.class);
+        FluidHatchPartMachine inputHatch1 = helper.getBlockEntity(new BlockPos(0, 1, 0), FluidHatchPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(new BlockPos(2, 0, 0), ItemBusPartMachine.class);
+        FluidHatchPartMachine outputHatch1 = helper.getBlockEntity(new BlockPos(1, 0, 0), FluidHatchPartMachine.class);
+        ParallelHatchPartMachine parallelHatch = helper.getBlockEntity(new BlockPos(3, 2, 0), ParallelHatchPartMachine.class);
         return new BusHolderBatchParallel(inputBus1, inputHatch1, outputBus1, outputHatch1, controller, parallelHatch);
     }
 
     // test for IntProviderIngredient.test()
-    @TestHolder
     // TODO this should use JUnit
-    @GameTest(template = "empty", batch = "RangedIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "RangedIngredients")
     public static void rangedIngredientTestEqualTest(GameTestHelper helper) {
         var ingredient = IntProviderIngredient.of(new ItemStack(Items.BRICK, 1), UniformInt.of(1, 5));
         helper.assertTrue(ingredient.test(new ItemStack(Items.BRICK, 3)),
@@ -212,19 +204,19 @@ public class IntProviderIngredientTest {
     }
 
     // test for IntProviderIngredient.getStacks()
-    @TestHolder
     // TODO this should use JUnit
-    @GameTest(template = "empty", batch = "RangedIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "RangedIngredients")
     public static void rangedIngredientGetStacksTest(GameTestHelper helper) {
         var ingredient = IntProviderIngredient.of(new ItemStack(Items.BRICK, 1), UniformInt.of(1, 5000));
-        var stacks = ingredient.getItems().toList();
-        helper.assertTrue(stacks.size() == 1, "IntProviderIngredient should only return 1 item when made with 1 item");
-        helper.assertTrue(stacks.get(0).is(new ItemStack(Items.BRICK, 1).getItem()),
+        var stacks = ingredient.getItemStacks();
+        helper.assertTrue(stacks.length == 1, "IntProviderIngredient should only return 1 item when made with 1 item");
+        helper.assertTrue(stacks[0].is(Items.BRICK),
                 "IntProviderIngredient should have item equal to what it was made with");
-        helper.assertTrue(TestUtils.areItemStacksEqual(stacks, ingredient.getItems().toList()),
+        helper.assertTrue(TestUtils.areItemStacksEqual(stacks, ingredient.getItemStacks()),
                 "IntProviderIngredient.getItems shouldn't change between getStacks calls");
         ingredient.reset();
-        helper.assertFalse(TestUtils.areItemStacksEqual(stacks, ingredient.getItems().toList()),
+        helper.assertFalse(TestUtils.areItemStacksEqual(stacks, ingredient.getItemStacks()),
                 "IntProviderIngredient.getItems should have changed after rerolling");
         helper.succeed();
     }
@@ -264,17 +256,16 @@ public class IntProviderIngredientTest {
     // Forcibly sabotages the first recipe run, setting its output amount to 0 to ensure that doesn't break the recipe.
     // This is specifically a test for #3593 / #3594
     @TestHolder
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedIngredients", required = false)
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedIngredients", required = false)
     public static void singleblockRangedItemOutputSabotaged(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
         NotifiableItemStackHandler itemOut = machine.exportItems;
 
         int runs = 7;
-        itemIn.setStackInSlot(0, CR_OUT.copyWithCount(runs));
+        itemIn.storage.set(0, CR_OUT.copyWithCount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
@@ -301,12 +292,12 @@ public class IntProviderIngredientTest {
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 3, () -> {
-                addedRolls[finalI] = itemOut.getStackInSlot(0).getCount();
+                addedRolls[finalI] = ItemUtil.getStack(itemOut, 0).getCount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            ItemStack results = itemOut.getStackInSlot(0);
+            ItemStack results = ItemUtil.getStack(itemOut, 0);
             helper.assertFalse((results.getCount() == runs * 0),
                     "Sabotaged Singleblock Ranged Item Output rolled min value on every roll! " +
                             "This is the failure this sabotage was intended to induce.");
@@ -339,25 +330,24 @@ public class IntProviderIngredientTest {
     // Failure Test for singleblock machine with ranged item input
     // Provides too few input items, should not run recipes.
     @TestHolder
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedIngredients")
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedIngredients")
     public static void singleblockRangedItemInputFailure(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
         NotifiableItemStackHandler itemOut = machine.exportItems;
 
         int runs = 10;
-        itemIn.setStackInSlot(0, CR_IN.copyWithCount(8));
-        itemIn.setStackInSlot(1, COBBLE.copyWithCount(runs));
+        itemIn.storage.set(0, CR_IN.copyWithCount(8));
+        itemIn.storage.set(1, COBBLE.copyWithCount(runs));
         // 1t to turn on, 2t per non- recipe run
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            ItemStack results = itemIn.getStackInSlot(0);
+            ItemStack results = ItemUtil.getStack(itemIn, 0);
 
             helper.assertTrue(itemOut.isEmpty(),
                     "Singleblock CR should not have run, ran [" +
-                            itemOut.getStackInSlot(0).getCount() + "] times");
+                            ItemUtil.getStack(itemOut, 0).getCount() + "] times");
             helper.assertTrue(TestUtils.isItemStackEqual(results, CR_IN.copyWithCount(8)),
                     "Singleblock CR should not have consumed items, consumed [" +
                             (8 - results.getCount()) + "]");
@@ -367,36 +357,35 @@ public class IntProviderIngredientTest {
     }
 
     // Test for singleblock machine with ranged item input
-    @TestHolder()
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedIngredients")
     public static void singleblockRangedItemInput(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
         NotifiableItemStackHandler itemOut = machine.exportItems;
 
         int runs = 7;
-        itemIn.setStackInSlot(0, CR_IN.copyWithCount(64));
-        itemIn.setStackInSlot(1, COBBLE.copyWithCount(runs));
+        itemIn.storage.set(0, CR_IN.copyWithCount(64));
+        itemIn.storage.set(1, COBBLE.copyWithCount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 1, () -> {
-                addedRolls[finalI] = itemIn.getStackInSlot(0).getCount();
+                addedRolls[finalI] = ItemUtil.getStack(itemIn, 0).getCount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            ItemStack results = itemIn.getStackInSlot(0);
+            ItemStack results = ItemUtil.getStack(itemIn, 0);
             int upperLimit = 64 - (runs * 0);
             int lowerLimit = 64 - (runs * 9);
-            helper.assertTrue(TestUtils.isItemStackEqual(itemOut.getStackInSlot(0), STONE.copyWithCount(runs)),
+            helper.assertTrue(TestUtils.isItemStackEqual(ItemUtil.getStack(itemOut, 0), STONE.copyWithCount(runs)),
                     "Singleblock CR didn't complete correct number of recipes, completed [" +
-                            itemOut.getStackInSlot(0).getCount() + "] not [" + runs + "]");
+                            ItemUtil.getStack(itemOut, 0).getCount() + "] not [" + runs + "]");
             helper.assertTrue(TestUtils.isItemWithinRange(results, lowerLimit, upperLimit),
                     "Singleblock CR didn't consume correct number of items, consumed [" +
                             (64 - results.getCount()) + "] not [" + lowerLimit + "-" + upperLimit + "]");
@@ -426,32 +415,31 @@ public class IntProviderIngredientTest {
 
     // Test for singleblock machine with ranged item output
     @TestHolder
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedIngredients")
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedIngredients")
     public static void singleblockRangedItemOutput(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
         NotifiableItemStackHandler itemOut = machine.exportItems;
 
         int runs = 7;
-        itemIn.setStackInSlot(0, CR_OUT.copyWithCount(runs));
+        itemIn.storage.set(0, CR_OUT.copyWithCount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 3, () -> {
-                addedRolls[finalI] = itemOut.getStackInSlot(0).getCount();
+                addedRolls[finalI] = ItemUtil.getStack(itemOut, 0).getCount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            helper.assertTrue(itemIn.getStackInSlot(0).isEmpty(),
+            helper.assertTrue(ItemUtil.getStack(itemIn, 0).isEmpty(),
                     "Singleblock CR didn't complete correct number of recipes, completed [" +
-                            itemIn.getStackInSlot(0).getCount() + "] not [" + runs + "]");
-            ItemStack results = itemOut.getStackInSlot(0);
+                            ItemUtil.getStack(itemIn, 0).getCount() + "] not [" + runs + "]");
+            ItemStack results = ItemUtil.getStack(itemOut, 0);
             helper.assertTrue(TestUtils.isItemWithinRange(results, runs, runs * 9),
                     "Singleblock CR didn't produce correct number of items, produced [" +
                             results.getCount() + "] not [" + runs + "-" + (runs * 9) + "]");
@@ -481,7 +469,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with ranged item input
     @TestHolder
-    @GameTest(template = "lcr_ranged_ingredients", batch = "RangedIngredients")
+    @GameTest(template = "gtpm:lcr_ranged_ingredients", batch = "RangedIngredients")
     public static void multiblockLCRRangedItemInput(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndFormLCR(helper);
 
@@ -489,25 +477,25 @@ public class IntProviderIngredientTest {
         NotifiableItemStackHandler itemOut = busHolder.outputBus1.getInventory();
 
         int runs = 7;
-        itemIn.setStackInSlot(0, LCR_IN.copyWithCount(64));
-        itemIn.setStackInSlot(1, COBBLE.copyWithCount(runs));
+        itemIn.storage.set(0, LCR_IN.copyWithCount(64));
+        itemIn.storage.set(1, COBBLE.copyWithCount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 1, () -> {
-                addedRolls[finalI] = itemIn.getStackInSlot(0).getCount();
+                addedRolls[finalI] = ItemUtil.getStack(itemIn, 0).getCount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            ItemStack results = itemIn.getStackInSlot(0);
+            ItemStack results = ItemUtil.getStack(itemIn, 0);
             int upperLimit = 64 - (runs * 0);
             int lowerLimit = 64 - (runs * 9);
-            helper.assertTrue(TestUtils.isItemStackEqual(itemOut.getStackInSlot(0), STONE.copyWithCount(runs)),
+            helper.assertTrue(TestUtils.isItemStackEqual(ItemUtil.getStack(itemOut, 0), STONE.copyWithCount(runs)),
                     "LCR didn't complete correct number of recipes, completed [" +
-                            itemOut.getStackInSlot(0).getCount() + "] not [" + runs + "]");
+                            ItemUtil.getStack(itemOut, 0).getCount() + "] not [" + runs + "]");
             helper.assertTrue(TestUtils.isItemWithinRange(results, lowerLimit, upperLimit),
                     "LCR didn't consume correct number of items, consumed [" +
                             (64 - results.getCount()) + "] not [" + lowerLimit + "-" + upperLimit + "]");
@@ -537,7 +525,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with ranged item input
     @TestHolder
-    @GameTest(template = "lcr_ranged_ingredients", batch = "RangedIngredients")
+    @GameTest(template = "gtpm:lcr_ranged_ingredients", batch = "RangedIngredients")
     public static void multiblockLCRRangedItemOutput(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndFormLCR(helper);
 
@@ -545,22 +533,22 @@ public class IntProviderIngredientTest {
         NotifiableItemStackHandler itemOut = busHolder.outputBus1.getInventory();
 
         int runs = 7;
-        itemIn.setStackInSlot(0, LCR_OUT.copyWithCount(runs));
+        itemIn.storage.set(0, LCR_OUT.copyWithCount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 3, () -> {
-                addedRolls[finalI] = itemOut.getStackInSlot(0).getCount();
+                addedRolls[finalI] = ItemUtil.getStack(itemOut, 0).getCount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            helper.assertTrue(itemIn.getStackInSlot(0).isEmpty(),
+            helper.assertTrue(ItemUtil.getStack(itemIn, 0).isEmpty(),
                     "LCR didn't complete correct number of recipes, completed [" +
-                            itemIn.getStackInSlot(0).getCount() + "] not [" + runs + "]");
-            ItemStack results = itemOut.getStackInSlot(0);
+                            ItemUtil.getStack(itemIn, 0).getCount() + "] not [" + runs + "]");
+            ItemStack results = ItemUtil.getStack(itemOut, 0);
             helper.assertTrue(TestUtils.isItemWithinRange(results, runs, runs * 9),
                     "LCR didn't produce correct number of items, produced [" +
                             results.getCount() + "] not [" + runs + "-" + (runs * 9) + "]");
@@ -590,9 +578,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with 16x Parallels with ranged item input
     @TestHolder
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedIngredients",
-              timeoutTicks = 200,
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedIngredients", timeoutTicks = 200,
               attempts = 10)
     public static void multiblockLCentRangedItemInput16Parallel(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
@@ -605,8 +591,8 @@ public class IntProviderIngredientTest {
         busHolder.controller.setBatchEnabled(false);
         busHolder.parallelHatch.setCurrentParallel(parallels);
 
-        itemIn.setStackInSlot(0, LCENT_IN.copyWithCount(64));
-        itemIn.setStackInSlot(1, COBBLE.copyWithCount(parallels));
+        itemIn.storage.set(0, LCENT_IN.copyWithCount(64));
+        itemIn.storage.set(1, COBBLE.copyWithCount(parallels));
 
         // 1t to turn on, 4t per recipe run
         // 16 parallels
@@ -616,12 +602,12 @@ public class IntProviderIngredientTest {
         for (int i = 1; i <= REPLICAS; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
-                ItemStack results = itemIn.getStackInSlot(0);
+                ItemStack results = ItemUtil.getStack(itemIn, 0);
                 int upperLimit = 64 - (batches * parallels * 0);
                 int lowerLimit = 64 - (batches * parallels * 4);
                 int completed = batches * parallels * finalI;
                 helper.assertTrue(
-                        TestUtils.isItemStackEqual(itemOut.getStackInSlot(0)
+                        TestUtils.isItemStackEqual(ItemUtil.getStack(itemOut, 0)
                                 .copyWithCount((int) Math.round(itemOut.getTotalContentAmount())),
                                 STONE.copyWithCount(completed)),
                         "Parallel LCent didn't complete correct number of recipes, completed [" +
@@ -634,8 +620,8 @@ public class IntProviderIngredientTest {
                 rolls[finalI - 1] = 64 - results.getCount();
 
                 // reset for a rerun
-                itemIn.setStackInSlot(0, LCENT_IN.copyWithCount(64));
-                itemIn.setStackInSlot(1, COBBLE.copyWithCount(parallels));
+                itemIn.storage.set(0, LCENT_IN.copyWithCount(64));
+                itemIn.storage.set(1, COBBLE.copyWithCount(parallels));
             });
         }
 
@@ -662,9 +648,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with 16x Parallels with ranged item output
     @TestHolder
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedIngredients",
-              timeoutTicks = 200,
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedIngredients", timeoutTicks = 200,
               attempts = 10)
     public static void multiblockLCentRangedItemOutput16Parallel(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
@@ -674,7 +658,7 @@ public class IntProviderIngredientTest {
 
         int batches = 1; // unused on this test
         int parallels = 16;
-        itemIn.setStackInSlot(0, LCENT_OUT.copyWithCount(16));
+        itemIn.storage.set(0, LCENT_OUT.copyWithCount(16));
 
         busHolder.controller.setBatchEnabled(false);
         busHolder.parallelHatch.setCurrentParallel(parallels);
@@ -688,9 +672,9 @@ public class IntProviderIngredientTest {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
                 int runs = finalI * batches * parallels;
-                helper.assertTrue(itemIn.getStackInSlot(0).isEmpty(),
+                helper.assertTrue(ItemUtil.getStack(itemIn, 0).isEmpty(),
                         "Parallel LCent didn't complete correct number of recipes, completed [" +
-                                itemIn.getStackInSlot(0).getCount() + "] not [" + runs + "]");
+                                ItemUtil.getStack(itemIn, 0).getCount() + "] not [" + runs + "]");
                 int resultCount = (int) Math.round(itemOut.getTotalContentAmount());
                 int lowerLimit = runs * 0;
                 int upperLimit = runs * 4;
@@ -701,7 +685,7 @@ public class IntProviderIngredientTest {
                 addedRolls[finalI - 1] = resultCount;
 
                 // reset for a rerun
-                itemIn.setStackInSlot(0, LCENT_OUT.copyWithCount(16));
+                itemIn.storage.set(0, LCENT_OUT.copyWithCount(16));
             });
         }
 
@@ -738,9 +722,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with 16x Parallels with ranged item input
     @TestHolder
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedIngredients",
-              timeoutTicks = 200,
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedIngredients", timeoutTicks = 200,
               attempts = 10)
     public static void multiblockLCentRangedItemInputBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
@@ -753,8 +735,8 @@ public class IntProviderIngredientTest {
         busHolder.controller.setBatchEnabled(true);
         busHolder.parallelHatch.setCurrentParallel(parallels);
 
-        itemIn.setStackInSlot(0, LCENT_IN.copyWithCount(64));
-        itemIn.setStackInSlot(1, COBBLE.copyWithCount(batches));
+        itemIn.storage.set(0, LCENT_IN.copyWithCount(64));
+        itemIn.storage.set(1, COBBLE.copyWithCount(batches));
 
         // 1t to turn on, 1t per recipe run
         // 16 batches
@@ -764,12 +746,12 @@ public class IntProviderIngredientTest {
         for (int i = 1; i <= REPLICAS; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
-                ItemStack results = itemIn.getStackInSlot(0);
+                ItemStack results = ItemUtil.getStack(itemIn, 0);
                 int upperLimit = 64 - (batches * parallels * 0);
                 int lowerLimit = 64 - (batches * parallels * 4);
                 int completed = batches * parallels * finalI;
                 helper.assertTrue(
-                        TestUtils.isItemStackEqual(itemOut.getStackInSlot(0)
+                        TestUtils.isItemStackEqual(ItemUtil.getStack(itemOut, 0)
                                 .copyWithCount((int) Math.round(itemOut.getTotalContentAmount())),
                                 STONE.copyWithCount(completed)),
                         "Parallel LCent didn't complete correct number of recipes, completed [" +
@@ -782,8 +764,8 @@ public class IntProviderIngredientTest {
                 rolls[finalI - 1] = 64 - results.getCount();
 
                 // reset for a rerun
-                itemIn.setStackInSlot(0, LCENT_IN.copyWithCount(64));
-                itemIn.setStackInSlot(1, COBBLE.copyWithCount(batches));
+                itemIn.storage.set(0, LCENT_IN.copyWithCount(64));
+                itemIn.storage.set(1, COBBLE.copyWithCount(batches));
             });
         }
 
@@ -810,9 +792,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with 16x Parallels with ranged item output
     @TestHolder
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedIngredients",
-              timeoutTicks = 200,
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedIngredients", timeoutTicks = 200,
               attempts = 10)
     public static void multiblockLCentRangedItemOutputBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
@@ -822,7 +802,7 @@ public class IntProviderIngredientTest {
 
         int batches = 16;
         int parallels = 1; // unused on this test
-        itemIn.setStackInSlot(0, LCENT_OUT.copyWithCount(16));
+        itemIn.storage.set(0, LCENT_OUT.copyWithCount(16));
 
         busHolder.controller.setBatchEnabled(true);
         busHolder.parallelHatch.setCurrentParallel(parallels);
@@ -836,9 +816,9 @@ public class IntProviderIngredientTest {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
                 int runs = finalI * batches * parallels;
-                helper.assertTrue(itemIn.getStackInSlot(0).isEmpty(),
+                helper.assertTrue(ItemUtil.getStack(itemIn, 0).isEmpty(),
                         "Batched LCent didn't complete correct number of recipes, completed [" +
-                                itemIn.getStackInSlot(0).getCount() + "] not [" + runs + "]");
+                                ItemUtil.getStack(itemIn, 0).getCount() + "] not [" + runs + "]");
                 int resultCount = (int) Math.round(itemOut.getTotalContentAmount());
                 int lowerLimit = runs * 0;
                 int upperLimit = runs * 4;
@@ -849,7 +829,7 @@ public class IntProviderIngredientTest {
                 addedRolls[finalI - 1] = resultCount;
 
                 // reset for a rerun
-                itemIn.setStackInSlot(0, LCENT_OUT.copyWithCount(16));
+                itemIn.storage.set(0, LCENT_OUT.copyWithCount(16));
             });
         }
 
@@ -886,9 +866,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with 16x Parallels with ranged item input
     @TestHolder
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedIngredients",
-              timeoutTicks = 500,
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedIngredients", timeoutTicks = 500,
               attempts = 10)
     public static void multiblockLCentRangedItemInput16ParallelBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
@@ -905,10 +883,10 @@ public class IntProviderIngredientTest {
         int stacks = batches * parallels / 64;
 
         for (j = 0; j < stacks; j++) {
-            itemIn.setStackInSlot(j, COBBLE.copyWithCount((batches * parallels / stacks)));
+            itemIn.storage.set(j, COBBLE.copyWithCount((batches * parallels / stacks)));
         }
         for (int k = j; k < stacks + batches; k++) {
-            itemIn.setStackInSlot(k, LCENT_IN.copyWithCount(64));
+            itemIn.storage.set(k, LCENT_IN.copyWithCount(64));
         }
 
         // 1t to turn on, 1t per recipe run
@@ -919,11 +897,11 @@ public class IntProviderIngredientTest {
         for (int i = 1; i <= REPLICAS; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(65 * finalI, () -> {
-                ItemStack results = itemIn.getStackInSlot(0);
+                ItemStack results = ItemUtil.getStack(itemIn, 0);
                 int upperLimit = 64 - (batches * parallels * 0);
                 int lowerLimit = 64 - (batches * parallels * 4);
                 int completed = batches * parallels * finalI;
-                helper.assertTrue(TestUtils.isItemStackEqual(itemOut.getStackInSlot(0)
+                helper.assertTrue(TestUtils.isItemStackEqual(ItemUtil.getStack(itemOut, 0)
                         .copyWithCount((int) Math.round(itemOut.getTotalContentAmount())),
                         STONE.copyWithCount(completed)),
                         "Batched Parallel LCent didn't complete correct number of recipes, completed [" +
@@ -938,11 +916,10 @@ public class IntProviderIngredientTest {
                 // reset for a rerun
                 int l;
                 for (l = 0; l < stacks; l++) {
-                    itemIn.setStackInSlot(l,
-                            COBBLE.copyWithCount((batches * parallels / stacks)));
+                    itemIn.storage.set(l, COBBLE.copyWithCount((batches * parallels / stacks)));
                 }
                 for (int k = l; k < stacks + batches; k++) {
-                    itemIn.setStackInSlot(k, LCENT_IN.copyWithCount(64));
+                    itemIn.storage.set(k, LCENT_IN.copyWithCount(64));
                 }
             });
         }
@@ -970,9 +947,7 @@ public class IntProviderIngredientTest {
 
     // test for multiblock machine with 16x Parallels with ranged item output
     @TestHolder
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedIngredients",
-              timeoutTicks = 500,
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedIngredients", timeoutTicks = 500,
               attempts = 10)
     public static void multiblockLCentRangedItemOutput16ParallelBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
@@ -986,7 +961,7 @@ public class IntProviderIngredientTest {
         busHolder.parallelHatch.setCurrentParallel(parallels);
 
         for (int j = 0; j < batches; j++) {
-            itemIn.setStackInSlot(j, LCENT_OUT.copyWithCount(16));
+            itemIn.storage.set(j, LCENT_OUT.copyWithCount(16));
         }
 
         // 1t to turn on, 1t per recipe run
@@ -1012,7 +987,7 @@ public class IntProviderIngredientTest {
 
                 // reset for a rerun
                 for (int j = 0; j < batches; j++) {
-                    itemIn.setStackInSlot(j, LCENT_OUT.copyWithCount(16));
+                    itemIn.storage.set(j, LCENT_OUT.copyWithCount(16));
                 }
             });
         }

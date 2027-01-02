@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.crafting.SingleFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -26,8 +26,9 @@ public class FluidStackMapIngredient extends AbstractMapIngredient {
     }
 
     @NotNull
-    public static List<AbstractMapIngredient> from(@NotNull SingleFluidIngredient ingredient) {
-        return Collections.singletonList(new FluidStackMapIngredient(ingredient.fluid()));
+    public static List<AbstractMapIngredient> from(@NotNull SimpleFluidIngredient ingredient) {
+        if (ingredient.fluidSet().unwrapKey().isPresent()) return List.of();
+        return ingredient.fluids().stream().<AbstractMapIngredient>map(FluidStackMapIngredient::new).toList();
     }
 
     @NotNull
@@ -42,7 +43,7 @@ public class FluidStackMapIngredient extends AbstractMapIngredient {
 
     @Override
     protected int hash() {
-        return FluidStack.hashFluidAndComponents(stack);
+        return stack.getFluid().hashCode();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.recipe.lookup.ingredient.fluid;
 
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -7,7 +8,6 @@ import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -26,12 +26,9 @@ public class CustomFluidMapIngredient extends AbstractMapIngredient {
     }
 
     public static List<AbstractMapIngredient> from(FluidIngredient ingredient) {
-        List<AbstractMapIngredient> ingredients = new ArrayList<>();
-        FluidStack[] stacks = ingredient.getStacks();
-        for (FluidStack stack : stacks) {
-            ingredients.add(new CustomFluidMapIngredient(stack, ingredient));
-        }
-        return ingredients;
+        return RecipeHelper.fluidStacks(ingredient)
+                .<AbstractMapIngredient>map(stack -> new CustomFluidMapIngredient(stack, ingredient))
+                .toList();
     }
 
     @NotNull
@@ -61,7 +58,7 @@ public class CustomFluidMapIngredient extends AbstractMapIngredient {
 
     @Override
     protected int hash() {
-        return FluidStack.hashFluidAndComponents(stack);
+        return stack.getFluid().hashCode();
     }
 
     @Override

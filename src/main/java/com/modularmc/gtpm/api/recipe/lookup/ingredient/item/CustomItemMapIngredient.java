@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.recipe.lookup.ingredient.item;
 
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
 import net.minecraft.world.item.ItemStack;
@@ -7,7 +8,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -26,12 +26,9 @@ public class CustomItemMapIngredient extends AbstractMapIngredient {
     }
 
     public static List<AbstractMapIngredient> from(Ingredient ingredient) {
-        List<AbstractMapIngredient> ingredients = new ArrayList<>();
-        ItemStack[] stacks = ingredient.getItems();
-        for (ItemStack stack : stacks) {
-            ingredients.add(new CustomItemMapIngredient(stack, ingredient));
-        }
-        return ingredients;
+        return RecipeHelper.itemStacks(ingredient)
+                .<AbstractMapIngredient>map(stack -> new CustomItemMapIngredient(stack, ingredient))
+                .toList();
     }
 
     @NotNull
@@ -48,13 +45,7 @@ public class CustomItemMapIngredient extends AbstractMapIngredient {
             }
             if (this.ingredient != null) {
                 if (other.ingredient != null) {
-                    for (ItemStack stack : other.ingredient.getItems()) {
-                        if (!this.ingredient.test(stack)) return false;
-                    }
-                    for (ItemStack stack : this.ingredient.getItems()) {
-                        if (!other.ingredient.test(stack)) return false;
-                    }
-                    return true;
+                    return ingredient.equals(other.ingredient);
                 } else {
                     return this.ingredient.test(other.stack);
                 }
@@ -67,7 +58,7 @@ public class CustomItemMapIngredient extends AbstractMapIngredient {
 
     @Override
     protected int hash() {
-        return stack.getItemHolder().hashCode() * 31;
+        return stack.getItem().hashCode() * 31;
     }
 
     @Override

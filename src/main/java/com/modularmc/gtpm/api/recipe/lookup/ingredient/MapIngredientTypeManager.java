@@ -2,7 +2,7 @@ package com.modularmc.gtpm.api.recipe.lookup.ingredient;
 
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import com.google.common.base.Preconditions;

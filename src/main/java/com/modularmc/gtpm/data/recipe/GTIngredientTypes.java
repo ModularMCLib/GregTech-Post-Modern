@@ -26,16 +26,6 @@ public class GTIngredientTypes {
                     () -> new IngredientType<>(FluidContainerIngredient.CODEC))
             .register();
 
-    public static final DeferredHolder<IngredientType<?>, IngredientType<ExDataComponentIngredient>> DATA_COMPONENT_INGREDIENT = REGISTRATE
-            .generic("components", NeoForgeRegistries.Keys.INGREDIENT_TYPES,
-                    () -> new IngredientType<>(ExDataComponentIngredient.CODEC))
-            .register();
-
-    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<ExDataComponentFluidIngredient>> DATA_COMPONENT_FLUID_INGREDIENT = REGISTRATE
-            .generic("components", NeoForgeRegistries.Keys.FLUID_INGREDIENT_TYPES,
-                    () -> new FluidIngredientType<>(ExDataComponentFluidIngredient.CODEC))
-            .register();
-
     public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<IntProviderFluidIngredient>> INT_PROVIDER_FLUID_INGREDIENT = REGISTRATE
             .generic("int_provider", NeoForgeRegistries.Keys.FLUID_INGREDIENT_TYPES,
                     () -> new FluidIngredientType<>(IntProviderFluidIngredient.CODEC))

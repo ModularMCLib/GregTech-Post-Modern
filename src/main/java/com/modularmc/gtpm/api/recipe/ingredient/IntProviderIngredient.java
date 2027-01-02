@@ -2,13 +2,18 @@ package com.modularmc.gtpm.api.recipe.ingredient;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.data.recipe.GTIngredientTypes;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.IntProviders;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 
@@ -18,10 +23,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
-import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import static com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient.intProviderEqual;
@@ -33,16 +37,17 @@ import static com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredien
  * and an {@link IntProvider}.
  * Functions similarly to {@link IntProviderFluidIngredient}.
  */
+@NullMarked
 public class IntProviderIngredient implements ICustomIngredient, IRangedIngredient {
 
     // spotless:off
     public static final MapCodec<IntProviderIngredient> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Ingredient.CODEC.fieldOf("inner").forGetter(IntProviderIngredient::getInner),
-            IntProvider.CODEC.fieldOf("count_provider").forGetter(IntProviderIngredient::getCountProvider),
+            IntProviders.NON_NEGATIVE_CODEC.fieldOf("count_provider").forGetter(IntProviderIngredient::getCountProvider),
             Codec.INT.optionalFieldOf("sampled_count", -1).forGetter(IRangedIngredient::getSampledCount)
     ).apply(instance, IntProviderIngredient::new));
     // spotless:on
-    public static final ResourceLocation TYPE = GTPM.id("int_provider");
+    public static final Identifier TYPE = GTPM.id("int_provider");
     public static final ItemStack[] EMPTY_STACK_ARRAY = new ItemStack[0];
 
     @Getter
@@ -58,8 +63,6 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      */
     @Getter
     protected final Ingredient inner;
-    @Setter
-    protected ItemStack @Nullable [] itemStacks = null;
 
     protected IntProviderIngredient(Ingredient inner, IntProvider countProvider) {
         this.inner = inner;
@@ -77,7 +80,7 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      * @param countProvider usually as {@link net.minecraft.util.valueproviders.UniformInt#of(int, int)}
      */
     public static IntProviderIngredient of(Ingredient inner, IntProvider countProvider) {
-        Preconditions.checkArgument(countProvider.getMinValue() >= 0,
+        Preconditions.checkArgument(countProvider.minInclusive() >= 0,
                 "IntProviderIngredient must have a min value of at least 0.");
         return new IntProviderIngredient(inner, countProvider);
     }
@@ -87,12 +90,12 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      * @param countProvider usually as {@link net.minecraft.util.valueproviders.UniformInt#of(int, int)}
      */
     public static IntProviderIngredient of(ItemStack stack, IntProvider countProvider) {
-        Ingredient inner = Ingredient.of(stack);
+        Ingredient inner = RecipeHelper.makeItemIngredient(stack);
         return of(inner, countProvider);
     }
 
     @Override
-    public boolean test(@Nullable ItemStack stack) {
+    public boolean test(ItemStack stack) {
         return inner.test(stack);
     }
 
@@ -103,23 +106,19 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      * @return a {@link ItemStack ItemStack[]} with count {@link IntProviderIngredient#sampledCount}
      */
     public ItemStack[] getItemStacks() {
-        if (itemStacks == null) {
-            int cachedCount = rollSampledCount();
-            if (cachedCount == 0) {
-                return EMPTY_STACK_ARRAY;
-            }
-            var innerStacks = inner.getItems();
-            this.itemStacks = new ItemStack[innerStacks.length];
-            for (int i = 0; i < itemStacks.length; i++) {
-                itemStacks[i] = innerStacks[i].copyWithCount(cachedCount);
-            }
-        }
-        return itemStacks;
+        int count = rollSampledCount();
+        if (count == 0) return EMPTY_STACK_ARRAY;
+        return RecipeHelper.itemStacks(inner).map(stack -> stack.copyWithCount(count)).toArray(ItemStack[]::new);
     }
 
     @Override
-    public Stream<ItemStack> getItems() {
-        return Arrays.stream(getItemStacks());
+    public Stream<Holder<Item>> items() {
+        return inner.items();
+    }
+
+    @Override
+    public SlotDisplay display() {
+        return inner.display();
     }
 
     @Override
@@ -129,7 +128,7 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
 
     @Override
     public int hashCode() {
-        return this.inner.hashCode() * 31 * this.countProvider.hashCode();
+        return Objects.hash(inner, countProvider.codec(), countProvider.minInclusive(), countProvider.maxInclusive());
     }
 
     @Override
@@ -152,11 +151,11 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      * Mainly used for things like Recipe provider simulations to see if there is enough inventory space to handle
      * the recipe output.
      *
-     * @return a {@link ItemStack} with count {@link IntProvider#getMaxValue()}
+     * @return a {@link ItemStack} with count {@link IntProvider#maxInclusive()}
      */
-    public @NotNull ItemStack getMaxSizeStack() {
-        if (inner.getItems().length == 0) return ItemStack.EMPTY;
-        else return inner.getItems()[0].copyWithCount(countProvider.getMaxValue());
+    public ItemStack getMaxSizeStack() {
+        return RecipeHelper.itemStacks(inner).findFirst().map(stack -> stack.copyWithCount(countProvider.maxInclusive()))
+                .orElse(ItemStack.EMPTY);
     }
 
     /**
@@ -168,7 +167,7 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      * @return the count rolled
      */
     @Override
-    public int rollSampledCount(@NotNull RandomSource random) {
+    public int rollSampledCount(RandomSource random) {
         if (sampledCount == -1) {
             sampledCount = countProvider.sample(random);
         }
@@ -180,6 +179,5 @@ public class IntProviderIngredient implements ICustomIngredient, IRangedIngredie
      */
     public void reset() {
         sampledCount = -1;
-        itemStacks = null;
     }
 }

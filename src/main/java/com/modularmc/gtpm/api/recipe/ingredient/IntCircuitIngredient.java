@@ -5,10 +5,14 @@ import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
 import com.modularmc.gtpm.data.recipe.GTIngredientTypes;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
@@ -16,13 +20,12 @@ import net.neoforged.neoforge.common.crafting.IngredientType;
 import com.mojang.serialization.MapCodec;
 import lombok.AccessLevel;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.Stream;
 
 public class IntCircuitIngredient implements ICustomIngredient {
 
-    public static final ResourceLocation ID = GTPM.id("circuit");
+    public static final Identifier ID = GTPM.id("circuit");
 
     public static final int CIRCUIT_MIN = 0;
     public static final int CIRCUIT_MAX = IntCircuitBehaviour.CIRCUIT_MAX;
@@ -37,9 +40,6 @@ public class IntCircuitIngredient implements ICustomIngredient {
     }
 
     private static IntCircuitIngredient getIngredient(int configuration) {
-        if (configuration < CIRCUIT_MIN || configuration > CIRCUIT_MAX) {
-            throw new IndexOutOfBoundsException("Circuit configuration " + configuration + " is out of range");
-        }
         IntCircuitIngredient ingredient = INGREDIENTS[configuration];
         if (ingredient == null) {
             INGREDIENTS[configuration] = ingredient = new IntCircuitIngredient(configuration);
@@ -57,15 +57,19 @@ public class IntCircuitIngredient implements ICustomIngredient {
     }
 
     @Override
-    public boolean test(@Nullable ItemStack stack) {
-        if (stack == null) return false;
+    public boolean test(ItemStack stack) {
         return stack.is(GTItems.PROGRAMMED_CIRCUIT.get()) &&
                 IntCircuitBehaviour.getCircuitConfiguration(stack) == this.configuration;
     }
 
     @Override
-    public Stream<ItemStack> getItems() {
-        return Stream.of(stack);
+    public Stream<Holder<Item>> items() {
+        return Stream.of(stack.typeHolder());
+    }
+
+    @Override
+    public SlotDisplay display() {
+        return new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack));
     }
 
     @Override

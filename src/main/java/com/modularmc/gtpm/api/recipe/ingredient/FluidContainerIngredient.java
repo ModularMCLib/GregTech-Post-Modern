@@ -2,62 +2,52 @@ package com.modularmc.gtpm.api.recipe.ingredient;
 
 import com.modularmc.gtpm.data.recipe.GTIngredientTypes;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.fluids.FluidActionResult;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.VoidFluidHandler;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import com.mojang.serialization.MapCodec;
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Arrays;
 import java.util.stream.Stream;
 
-public class FluidContainerIngredient implements ICustomIngredient {
+@NullMarked
+public record FluidContainerIngredient(SizedFluidIngredient fluid) implements ICustomIngredient {
 
-    // spotless:off
-    public static final MapCodec<FluidContainerIngredient> CODEC = SizedFluidIngredient.NESTED_CODEC.fieldOf("fluid")
-            .xmap(FluidContainerIngredient::new, FluidContainerIngredient::getFluid);
-    // spotless:on
-    @Getter
-    private final SizedFluidIngredient fluid;
-
-    public FluidContainerIngredient(SizedFluidIngredient fluid) {
-        this.fluid = fluid;
-    }
+    public static final MapCodec<FluidContainerIngredient> CODEC = SizedFluidIngredient.CODEC.fieldOf("fluid")
+            .xmap(FluidContainerIngredient::new, FluidContainerIngredient::fluid);
 
     public FluidContainerIngredient(TagKey<Fluid> tag, int amount) {
-        this(SizedFluidIngredient.of(tag, amount));
-    }
-
-    private Stream<ItemStack> cachedStacks;
-
-    @NotNull
-    @Override
-    public Stream<ItemStack> getItems() {
-        if (cachedStacks == null)
-            cachedStacks = Arrays.stream(this.fluid.getFluids())
-                    .map(stack -> stack.getFluid().getBucket().getDefaultInstance())
-                    .filter(s -> !s.isEmpty());
-        return this.cachedStacks;
+        this(new SizedFluidIngredient(FluidIngredient.of(BuiltInRegistries.FLUID.getOrThrow(tag)), amount));
     }
 
     @Override
-    public boolean test(@Nullable ItemStack stack) {
-        if (stack == null || stack.isEmpty())
-            return false;
-        IFluidHandler handler = FluidUtil.getFluidHandler(stack).orElse(null);
-        return handler != null && this.extractFrom(handler, true);
+    public Stream<Holder<Item>> items() {
+        return fluid.ingredient().fluids().stream()
+                .map(holder -> holder.value().getBucket())
+                .filter(bucket -> bucket != Items.AIR)
+                .map(BuiltInRegistries.ITEM::wrapAsHolder)
+                .distinct();
+    }
+
+    @Override
+    public boolean test(ItemStack stack) {
+        return !stack.isEmpty() && drain(stack, false) != null;
     }
 
     @Override
@@ -66,35 +56,29 @@ public class FluidContainerIngredient implements ICustomIngredient {
     }
 
     @Override
-    public @NotNull IngredientType<?> getType() {
+    public IngredientType<?> getType() {
         return GTIngredientTypes.FLUID_CONTAINER_INGREDIENT.get();
     }
 
+    /** Return the crafting remainder for one matched container without changing the input stack. */
     public ItemStack getExtractedStack(ItemStack input) {
-        FluidActionResult result = FluidUtil.tryEmptyContainer(input,
-                VoidFluidHandler.INSTANCE,
-                fluid.amount(),
-                CommonHooks.getCraftingPlayer(),
-                true);
-        if (result.isSuccess()) {
-            return result.getResult();
-        }
-        return input;
+        var remainder = drain(input, true);
+        return remainder == null ? input : remainder;
     }
 
-    public boolean extractFrom(IFluidHandler handler, boolean simulate) {
-        for (int tank = 0; tank < handler.getTanks(); tank++) {
-            FluidStack inTank = handler.getFluidInTank(tank);
-            if (fluid.test(inTank)) {
-                FluidStack toExtract = inTank.copyWithAmount(fluid.amount());
-                FluidStack extractedSim = handler.drain(toExtract, IFluidHandler.FluidAction.SIMULATE);
-                if (extractedSim.getAmount() >= fluid.amount()) {
-                    if (!simulate)
-                        handler.drain(toExtract, IFluidHandler.FluidAction.EXECUTE);
-                    return true;
-                }
+    private @Nullable ItemStack drain(ItemStack input, boolean commit) {
+        var slot = new ItemStacksResourceHandler(NonNullList.of(ItemStack.EMPTY, input.copyWithCount(1)));
+        var handler = ItemAccess.forHandlerIndexStrict(slot, 0).getCapability(Capabilities.Fluid.ITEM);
+        if (handler == null) return null;
+        for (int tank = 0; tank < handler.size(); tank++) {
+            var resource = handler.getResource(tank);
+            if (resource.isEmpty() || !resource.test(fluid.ingredient())) continue;
+            try (var transaction = Transaction.openRoot()) {
+                if (handler.extract(tank, resource, fluid.amount(), transaction) != fluid.amount()) continue;
+                if (commit) transaction.commit();
             }
+            return ItemUtil.getStack(slot, 0);
         }
-        return false;
+        return null;
     }
 }

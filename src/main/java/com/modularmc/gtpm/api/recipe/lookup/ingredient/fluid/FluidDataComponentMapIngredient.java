@@ -5,87 +5,44 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
-import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 public class FluidDataComponentMapIngredient extends FluidStackMapIngredient {
 
-    protected DataComponentFluidIngredient componentIngredient;
+    private final @Nullable DataComponentFluidIngredient predicate;
 
-    public FluidDataComponentMapIngredient(FluidStack s, DataComponentFluidIngredient componentIngredient) {
-        super(s.getFluidHolder());
-        this.componentIngredient = componentIngredient;
+    private FluidDataComponentMapIngredient(FluidStack stack, @Nullable DataComponentFluidIngredient predicate) {
+        super(stack);
+        this.predicate = predicate;
     }
 
-    @NotNull
-    public static List<AbstractMapIngredient> from(@NotNull DataComponentFluidIngredient r) {
-        ObjectArrayList<AbstractMapIngredient> list = new ObjectArrayList<>();
-        for (FluidStack s : r.getStacks()) {
-            list.add(new FluidDataComponentMapIngredient(s, r));
-        }
-        return list;
+    public static List<AbstractMapIngredient> from(DataComponentFluidIngredient ingredient) {
+        return ingredient.fluidSet().stream()
+                .<AbstractMapIngredient>map(holder -> new FluidDataComponentMapIngredient(
+                        new FluidStack(holder, 1), ingredient))
+                .toList();
     }
 
-    @NotNull
-    public static List<AbstractMapIngredient> from(@NotNull FluidStack stack) {
-        ObjectArrayList<AbstractMapIngredient> list = new ObjectArrayList<>();
-
-        FluidIngredient strict = DataComponentFluidIngredient.of(true, stack);
-        list.add(new FluidDataComponentMapIngredient(stack, (DataComponentFluidIngredient) strict));
-
-        FluidIngredient partial = DataComponentFluidIngredient.of(false, stack);
-        list.add(new FluidDataComponentMapIngredient(stack, (DataComponentFluidIngredient) partial));
-
-        return list;
+    public static List<AbstractMapIngredient> from(FluidStack stack) {
+        return List.of(new FluidDataComponentMapIngredient(stack, null));
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
+        if (this == obj) return true;
+        if (!(obj instanceof FluidDataComponentMapIngredient other) ||
+                !FluidStack.isSameFluid(stack, other.stack)) return false;
+        if (predicate == null) {
+            return other.predicate == null ? FluidStack.isSameFluidSameComponents(stack, other.stack) :
+                    other.predicate.test(stack);
         }
-        if (obj instanceof FluidDataComponentMapIngredient other) {
-            if (!FluidStack.isSameFluid(this.stack, other.stack)) {
-                return false;
-            }
-            if (this.componentIngredient == other.componentIngredient) {
-                return true;
-            }
-
-            if (this.componentIngredient != null) {
-                if (other.componentIngredient != null) {
-                    if (this.componentIngredient.isStrict() != other.componentIngredient.isStrict()) {
-                        return false;
-                    }
-                    if (!this.componentIngredient.components().equals(other.componentIngredient.components())) {
-                        return false;
-                    }
-
-                    if (this.componentIngredient.isStrict()) {
-                        for (FluidStack tStack : this.componentIngredient.getStacks()) {
-                            for (FluidStack oStack : other.componentIngredient.getStacks()) {
-                                if (FluidStack.isSameFluidSameComponents(tStack, oStack)) return true;
-                            }
-                        }
-                    } else {
-                        boolean thisContains = this.componentIngredient.fluids()
-                                .stream().allMatch(holder -> other.componentIngredient.fluids().contains(holder));
-                        boolean otherContains = other.componentIngredient.fluids()
-                                .stream().allMatch(holder -> this.componentIngredient.fluids().contains(holder));
-                        return thisContains && otherContains;
-                    }
-                } else {
-                    return this.componentIngredient.test(other.stack);
-                }
-            } else {
-                return other.componentIngredient.test(this.stack);
-            }
-        }
-        return false;
+        if (other.predicate == null) return predicate.test(other.stack);
+        return predicate.isStrict() == other.predicate.isStrict() &&
+                predicate.components().equals(other.predicate.components()) &&
+                predicate.fluidSet().equals(other.predicate.fluidSet());
     }
 
     @Override
@@ -98,7 +55,4 @@ public class FluidDataComponentMapIngredient extends FluidStackMapIngredient {
         return true;
     }
 
-    protected int hash() {
-        return componentIngredient.hashCode();
-    }
 }
