@@ -48,7 +48,6 @@ import com.modularmc.registrate.localization.DeclarationDefaults;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.TranslationKey;
 import com.modularmc.registrate.providers.DataGenContext;
-import com.modularmc.registrate.util.entry.BlockEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 import com.modularmc.registrate.util.nullness.NonNullConsumer;
 import com.modularmc.registrate.util.nullness.NonNullUnaryOperator;
@@ -716,7 +715,9 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         }
         var block = blockBuilder.register();
 
-        var itemBuilder = ItemBuilderWrapper.makeItemBuilder(getThis(), block);
+        var itemBuilder = blockBuilder.item(itemFactory::apply)
+                .model(() -> GTModels::machineItemModel)
+                .properties(itemProp);
         if (this.itemBuilder != null) {
             this.itemBuilder.accept(itemBuilder);
         }
@@ -812,8 +813,8 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     // spotless:off
     protected static class BlockBuilderWrapper {
 
-        public static <DEFINITION extends MachineDefinition> BlockBuilder<Block, ? extends AbstractRegistrate<?>> makeBlockBuilder(MachineBuilder<DEFINITION, ?> builder,
-                                                                                                                                   DEFINITION definition) {
+        public static <DEFINITION extends MachineDefinition> BlockBuilder<MetaMachineBlock, ? extends AbstractRegistrate<?>> makeBlockBuilder(
+                MachineBuilder<DEFINITION, ?> builder, DEFINITION definition) {
             return builder.registrate.block(properties -> makeBlock(builder, definition, properties))
                     .color(() -> () -> BlockEntityTint.MACHINE)
                     .initialProperties(() -> Blocks.DISPENSER)
@@ -823,8 +824,8 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
                     .onRegister(b -> Arrays.stream(builder.abilities).forEach(a -> a.register(builder.getTier(), b)));
         }
 
-        private static <DEFINITION extends MachineDefinition> Block makeBlock(MachineBuilder<DEFINITION, ?> builder, DEFINITION definition,
-                                                                              BlockBehaviour.Properties properties) {
+        private static <DEFINITION extends MachineDefinition> MetaMachineBlock makeBlock(MachineBuilder<DEFINITION, ?> builder,
+                                                                                       DEFINITION definition, BlockBehaviour.Properties properties) {
             MachineDefinition.setBuilt(definition);
             var b = builder.blockFactory.apply(properties, definition);
             MachineDefinition.clearBuilt();
@@ -832,16 +833,6 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         }
     }
 
-    protected static class ItemBuilderWrapper {
-
-        public static <DEFINITION extends MachineDefinition> ItemBuilder<MetaMachineItem, ? extends AbstractRegistrate<?>> makeItemBuilder(MachineBuilder<DEFINITION, ?> builder,
-                                                                                                                                           BlockEntry<Block> block) {
-            return builder.registrate
-                    .item(properties -> builder.itemFactory.apply((MetaMachineBlock) block.get(), properties))
-                    .model(() -> GTModels::machineItemModel)
-                    .properties(builder.itemProp);
-        }
-    }
     // spotless:on
 
     public DEFINITION createObject() {
