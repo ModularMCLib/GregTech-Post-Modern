@@ -7,8 +7,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.vertex.*;
 import org.joml.Matrix4f;
@@ -18,7 +16,6 @@ import org.joml.Vector3fc;
 import java.util.EnumSet;
 import java.util.Set;
 
-@OnlyIn(Dist.CLIENT)
 public class RenderBufferHelper {
 
     public static void renderCube(VertexConsumer buffer, PoseStack.Pose pose,

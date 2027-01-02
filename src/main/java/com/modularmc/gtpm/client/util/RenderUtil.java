@@ -2,100 +2,92 @@ package com.modularmc.gtpm.client.util;
 
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
+import com.modularmc.gtpm.api.item.IComponentItem;
+import com.modularmc.gtpm.api.item.IGTTool;
+import com.modularmc.gtpm.api.item.MaterialBlockItem;
+import com.modularmc.gtpm.api.item.MaterialPipeBlockItem;
+import com.modularmc.gtpm.api.item.MetaMachineItem;
+import com.modularmc.gtpm.api.item.SurfaceRockBlockItem;
+import com.modularmc.gtpm.api.item.TagPrefixItem;
+import com.modularmc.gtpm.api.item.component.ElectricStats;
+import com.modularmc.gtpm.api.item.component.IMaterialPartItem;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.common.block.LampBlock;
 import com.modularmc.gtpm.common.data.GTDataComponents;
-import com.modularmc.gtpm.core.mixins.client.GuiGraphicsAccessor;
+import com.modularmc.gtpm.common.item.LampBlockItem;
+import com.modularmc.gtpm.common.item.armor.GTArmorItem;
+import com.modularmc.gtpm.common.item.behavior.IntCircuitBehaviour;
+import com.modularmc.gtpm.common.item.behavior.NanoSaberBehavior;
+import com.modularmc.gtpm.utils.GTUtil;
 import com.modularmc.gtpm.utils.ResearchManager;
 
 import com.modularmc.mmclutils.utils.MatrixUtils;
 
-import com.lowdragmc.lowdraglib2.client.shader.LDLibRenderTypes;
-
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.RenderTypeHelper;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.jetbrains.annotations.Nullable;
 import org.joml.*;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.Math;
-import java.util.*;
-import java.util.function.BiFunction;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
-import static net.minecraft.util.FastColor.ARGB32.*;
-
-@OnlyIn(Dist.CLIENT)
 public class RenderUtil {
 
-    public enum FluidTextureType {
+    public static int itemTint(ItemStack stack, int index) {
+        return switch (stack.getItem()) {
+            case MetaMachineItem machine -> machine.getDefinition().getItemColor().apply(stack, index);
+            case IGTTool tool -> IGTTool.tintColor(stack, index);
+            case GTArmorItem armor -> armor.material.getLayerARGB(index);
+            case MaterialBlockItem block -> block.material.getLayerARGB(index);
+            case MaterialPipeBlockItem pipe -> pipe.getBlock().tinted(index);
+            case SurfaceRockBlockItem rock -> rock.getMat().getMaterialARGB();
+            case TagPrefixItem item -> item.material.getLayerARGB(index);
+            case IComponentItem item -> {
+                for (var component : item.getComponents()) {
+                    if (component instanceof IMaterialPartItem part) yield part.getPartMaterial(stack).getMaterialARGB();
+                }
+                var fluid = stack.getOrDefault(GTDataComponents.FLUID_CONTENT, SimpleFluidContent.EMPTY);
+                if (index != 1 || fluid.isEmpty()) yield -1;
+                yield fluid.is(Fluids.LAVA) ? 0xFFFF7000 : GTUtil.getFluidColor(fluid.copy());
+            }
+            default -> -1;
+        };
+    }
 
-        STILL((fluidTypeExtensions, fluidStack) -> {
-            if (!fluidStack.isEmpty()) return fluidTypeExtensions.getStillTexture(fluidStack);
-            else return fluidTypeExtensions.getStillTexture();
-        }),
-        FLOWING((fluidTypeExtensions, fluidStack) -> {
-            if (!fluidStack.isEmpty()) return fluidTypeExtensions.getFlowingTexture(fluidStack);
-            else return fluidTypeExtensions.getFlowingTexture();
-        }),
-        OVERLAY((fluidTypeExtensions, fluidStack) -> {
-            if (!fluidStack.isEmpty()) return fluidTypeExtensions.getOverlayTexture(fluidStack);
-            else return fluidTypeExtensions.getOverlayTexture();
-        });
-
-        private static final ResourceLocation WATER_STILL = ResourceLocation.withDefaultNamespace("block/water_still");
-
-        private final BiFunction<IClientFluidTypeExtensions, FluidStack, ResourceLocation> mapper;
-
-        FluidTextureType(BiFunction<IClientFluidTypeExtensions, FluidStack, ResourceLocation> mapper) {
-            this.mapper = mapper;
-        }
-
-        public TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions) {
-            return map(fluidTypeExtensions, FluidStack.EMPTY);
-        }
-
-        public TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack fluidStack) {
-            ResourceLocation texture = mapper.apply(fluidTypeExtensions, fluidStack);
-            if (texture == null) texture = STILL.mapper.apply(fluidTypeExtensions, fluidStack);
-            if (texture == null) texture = WATER_STILL;
-
-            return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
-        }
+    public static float itemProperty(ItemStack stack, Identifier property) {
+        return switch (property.getPath()) {
+            case "lamp" -> {
+                if (!(stack.getItem() instanceof LampBlockItem lamp)) yield 0;
+                var state = lamp.applyLampData(lamp.getBlock().defaultBlockState(), stack);
+                yield !LampBlock.isLightActive(state) ? 0 : LampBlock.isBloomEnabled(state) ? 2 : 1;
+            }
+            case "lighter_open" -> stack.getOrDefault(GTDataComponents.LIGHTER_OPEN, false) ? 1 : 0;
+            case "nano_saber_active" -> NanoSaberBehavior.isItemActive(stack) ? 1 : 0;
+            case "battery", "electric_jetpack" -> ElectricStats.getChargeLevel(stack);
+            case "circuit" -> IntCircuitBehaviour.getCircuitConfiguration(stack);
+            default -> 0;
+        };
     }
 
     // spotless:off
@@ -126,13 +118,6 @@ public class RenderUtil {
 
     public static Vector3fc getNormal(Direction direction) {
         return DIRECTION_NORMAL_MAP.get(direction);
-    }
-
-    public static int getFluidLight(Fluid fluid, BlockPos pos, @Nullable BlockAndTintGetter level) {
-        if (level == null) level = Minecraft.getInstance().level;
-        if (level == null) return 0;
-
-        return LevelRenderer.getLightColor(level, fluid.defaultFluidState().createLegacyBlock(), pos);
     }
 
     public static void vertex(Matrix4f pose, VertexConsumer vertexConsumer,
@@ -166,107 +151,25 @@ public class RenderUtil {
         return new Vector3f(vertex).add(addX, addY, addZ);
     }
 
-    public static @Nullable Fluid getRecipeFluidToRender(GTRecipe recipe) {
-        if (recipe == null) {
-            return null;
-        }
-        var contents = new ObjectArrayList<Content>();
-        var empty = new ArrayList<Content>();
-        contents.addAll(recipe.outputs.getOrDefault(FluidRecipeCapability.CAP, empty));
-        contents.addAll(recipe.inputs.getOrDefault(FluidRecipeCapability.CAP, empty));
-        if (contents.isEmpty()) {
-            return null;
-        }
-
-        var fluidContent = contents.stream()
-                .filter(content -> content.content instanceof SizedFluidIngredient ingredient &&
-                        !ingredient.ingredient().hasNoFluids())
-                .findAny();
-        if (fluidContent.isEmpty()) {
-            return null;
-        }
-        var ingredient = (SizedFluidIngredient) fluidContent.get().content;
-
-        var stacks = ingredient.getFluids();
-        if (stacks.length == 0) {
-            return null;
-        }
-
-        Fluid fluid = null;
-        for (int i = 0; i < stacks.length && fluid == null; i++) {
-            if (!stacks[i].isEmpty()) {
-                fluid = stacks[i].getFluid();
-            }
-        }
-
-        return fluid;
+    public static @Nullable Fluid getRecipeFluidToRender(@Nullable GTRecipe recipe) {
+        if (recipe == null) return null;
+        return firstFluid(recipe.getOutputContents(FluidRecipeCapability.CAP))
+                .or(() -> firstFluid(recipe.getInputContents(FluidRecipeCapability.CAP)))
+                .map(FluidStack::getFluid).orElse(null);
     }
 
-    /**
-     * Fills a rectangle with a gradient color from colorFrom to colorTo at the specified z-level using the given render
-     * type and coordinates as the boundaries.
-     *
-     * @param y2         the y-coordinate of the second corner of the rectangle.
-     * @param x2         the x-coordinate of the second corner of the rectangle.
-     * @param y1         the y-coordinate of the first corner of the rectangle.
-     * @param x1         the x-coordinate of the first corner of the rectangle.
-     * @param renderType the render type to use.
-     * @param z          the z-level of the rectangle.
-     * @param colorTo    the ending color of the gradient.
-     * @param colorFrom  the starting color of the gradient.
-     */
-    public static void fillHorizontalGradient(GuiGraphics graphics, RenderType renderType, int x1, int y1, int x2,
-                                              int y2, int colorFrom, int colorTo, int z) {
-        VertexConsumer vertexconsumer = graphics.bufferSource().getBuffer(renderType);
-        fillHorizontalGradient(graphics, vertexconsumer, x1, y1, x2, y2, z, colorFrom, colorTo);
-        ((GuiGraphicsAccessor) graphics).callFlushIfUnmanaged();
+    private static Optional<FluidStack> firstFluid(List<Content> contents) {
+        return contents.stream().flatMap(content -> RecipeHelper.fluidStacks(FluidRecipeCapability.CAP.of(content.content)))
+                .filter(stack -> !stack.isEmpty()).findFirst();
     }
 
-    /**
-     * The core `fillGradient` method.
-     * <p>
-     * Fills a rectangle with a gradient color from colorFrom to colorTo at the specified z-level using the given render
-     * type and coordinates as the boundaries.
-     *
-     * @param consumer  the {@linkplain VertexConsumer} object for drawing the vertices on screen.
-     * @param x1        the x-coordinate of the first corner of the rectangle.
-     * @param y1        the y-coordinate of the first corner of the rectangle.
-     * @param x2        the x-coordinate of the second corner of the rectangle.
-     * @param y2        the y-coordinate of the second corner of the rectangle.
-     * @param z         the z-level of the rectangle.
-     * @param colorFrom the starting color of the gradient.
-     * @param colorTo   the ending color of the gradient.
-     */
-    public static void fillHorizontalGradient(GuiGraphics graphics, VertexConsumer consumer,
-                                              float x1, float y1, float x2, float y2, float z,
+    public static void fillHorizontalGradient(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2,
                                               int colorFrom, int colorTo) {
-        int a1 = alpha(colorFrom), r1 = red(colorFrom), g1 = green(colorFrom), b1 = blue(colorFrom);
-        int a2 = alpha(colorTo), r2 = red(colorTo), g2 = green(colorTo), b2 = blue(colorTo);
-
-        Matrix4f pose = graphics.pose().last().pose();
-        consumer.addVertex(pose, x1, y1, z).setColor(r1, g1, b1, a1);
-        consumer.addVertex(pose, x1, y2, z).setColor(r1, g1, b1, a1);
-        consumer.addVertex(pose, x2, y2, z).setColor(r2, g2, b2, a2);
-        consumer.addVertex(pose, x2, y1, z).setColor(r2, g2, b2, a2);
-    }
-
-    private static void drawFluidTexture(GuiGraphics graphics, float xCoord, float yCoord,
-                                         TextureAtlasSprite textureSprite, float maskTop, float maskRight,
-                                         float zLevel, int fluidColor) {
-        float uMin = textureSprite.getU0();
-        float uMax = textureSprite.getU1();
-        float vMin = textureSprite.getV0();
-        float vMax = textureSprite.getV1();
-        uMax -= maskRight / 16f * (uMax - uMin);
-        vMax -= maskTop / 16f * (vMax - vMin);
-
-        var buffer = graphics.bufferSource().getBuffer(LDLibRenderTypes.guiTexture(InventoryMenu.BLOCK_ATLAS));
-        var matrix = graphics.pose().last().pose();
-        buffer.addVertex(matrix, xCoord, yCoord + 16, zLevel).setUv(uMin, vMax).setColor(fluidColor);
-        buffer.addVertex(matrix, xCoord + 16 - maskRight, yCoord + 16, zLevel).setUv(uMax, vMax).setColor(fluidColor);
-        buffer.addVertex(matrix, xCoord + 16 - maskRight, yCoord + maskTop, zLevel).setUv(uMax, vMin)
-                .setColor(fluidColor);
-        buffer.addVertex(matrix, xCoord, yCoord + maskTop, zLevel).setUv(uMin, vMin).setColor(fluidColor);
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x1, y2).rotate(-Mth.HALF_PI);
+        graphics.fillGradient(0, 0, y2 - y1, x2 - x1, colorFrom, colorTo);
+        pose.popMatrix();
     }
 
     public static int interpolateColor(int color1, int color2, float blend) {
@@ -295,39 +198,6 @@ public class RenderUtil {
         poseStack.translate(Math.fma(face.getStepX(), 0.5f, x),
                 Math.fma(face.getStepY(), 0.5f, y),
                 Math.fma(face.getStepZ(), 0.5f, z));
-    }
-
-    public static void drawBlock(BlockAndTintGetter level, BlockPos pos, BlockState state,
-                                 MultiBufferSource bufferSource, PoseStack poseStack) {
-        int packedLight = LevelRenderer.getLightColor(level, state, pos);
-
-        RenderShape renderShape = state.getRenderShape();
-        if (renderShape == RenderShape.INVISIBLE) {
-            return;
-        } else if (renderShape == RenderShape.ENTITYBLOCK_ANIMATED) {
-            // if it's a block entity, use the BEWLR to render it instead of the empty block model
-            ItemStack stack = new ItemStack(state.getBlock());
-            IClientItemExtensions.of(stack).getCustomRenderer().renderByItem(stack, ItemDisplayContext.NONE,
-                    poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
-            return;
-        }
-
-        BlockRenderDispatcher blockRenderer = Minecraft.getInstance().getBlockRenderer();
-        BakedModel model = blockRenderer.getBlockModel(state);
-        ModelData modelData = model.getModelData(level, pos, state, ModelData.EMPTY);
-
-        int blockColor = Minecraft.getInstance().getBlockColors().getColor(state, level, pos, 0);
-        float r = (float) (blockColor >> 16 & 0xFF) / 255.0F;
-        float g = (float) (blockColor >> 8 & 0xFF) / 255.0F;
-        float b = (float) (blockColor & 0xFF) / 255.0F;
-
-        for (RenderType renderType : model.getRenderTypes(state, RandomSource.create(42), modelData)) {
-            blockRenderer.getModelRenderer().renderModel(poseStack.last(),
-                    bufferSource.getBuffer(RenderTypeHelper.getEntityRenderType(renderType, false)),
-                    state, model, r, g, b,
-                    packedLight, OverlayTexture.NO_OVERLAY,
-                    modelData, renderType);
-        }
     }
 
     /**
@@ -362,45 +232,36 @@ public class RenderUtil {
         return MatrixUtils.upwardFacingAngle(spin);
     }
 
-    public static boolean renderResearchItemContent(GuiGraphics graphics, Operation<Void> originalMethod,
+    public static boolean renderResearchItemContent(GuiGraphicsExtractor graphics, Operation<Void> originalMethod,
                                                     @Nullable LivingEntity entity, @Nullable Level level,
-                                                    ItemStack stack, int x, int y, int z, int seed) {
-        if (!Screen.hasShiftDown()) return false;
+                                                    ItemStack stack, int x, int y, int seed) {
+        if (!Minecraft.getInstance().hasShiftDown()) return false;
 
         ResearchManager.ResearchItem researchData = stack.get(GTDataComponents.RESEARCH_ITEM);
         if (researchData == null) return false;
 
         var recipes = researchData.recipeType().getClientDataStickEntry(researchData.researchId());
-        if (recipes == null || recipes.isEmpty()) return false;
+        if (recipes == null) return false;
 
         for (var recipe : recipes) {
-            // check item outputs first
-            List<Content> outputs = recipe.getOutputContents(ItemRecipeCapability.CAP);
-            if (!outputs.isEmpty()) {
-                ItemStack[] items = ItemRecipeCapability.CAP.of(outputs.getFirst().content).getItems();
-                if (items.length > 0) {
-                    ItemStack output = items[0];
-                    if (!output.isEmpty() && !ItemStack.isSameItemSameComponents(output, stack)) {
-                        originalMethod.call(entity, level, output, x, y, seed, z);
-                        return true;
-                    }
-                }
+            var item = recipe.getOutputContents(ItemRecipeCapability.CAP).stream()
+                    .flatMap(content -> RecipeHelper.itemStacks(ItemRecipeCapability.CAP.of(content.content)))
+                    .filter(output -> !output.isEmpty() && !ItemStack.isSameItemSameComponents(output, stack))
+                    .findFirst();
+            if (item.isPresent()) {
+                originalMethod.call(entity, level, item.get(), x, y, seed);
+                return true;
             }
-            // if there are no item outputs, try to find a fluid output
-            outputs = recipe.getOutputContents(FluidRecipeCapability.CAP);
-            if (!outputs.isEmpty()) {
-                FluidStack[] fluids = FluidRecipeCapability.CAP.of(outputs.getFirst().content).getFluids();
-                if (fluids.length != 0) {
-                    FluidStack output = fluids[0];
-                    if (!output.isEmpty()) {
-                        var clientExt = IClientFluidTypeExtensions.of(output.getFluid());
-                        var texture = RenderUtil.FluidTextureType.STILL.map(clientExt, output);
-                        int color = clientExt.getTintColor(output);
 
-                        drawFluidTexture(graphics, x, y, texture, 0, 0, z, color);
-                        return true;
-                    }
-                }
+            var fluid = firstFluid(recipe.getOutputContents(FluidRecipeCapability.CAP));
+            if (fluid.isPresent()) {
+                FluidStack output = fluid.get();
+                var model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
+                        .get(output.getFluid().defaultFluidState());
+                var tint = model.fluidTintSource();
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, model.stillMaterial().sprite(), x, y, 16, 16,
+                        tint == null ? -1 : tint.colorAsStack(output));
+                return true;
             }
         }
         return false;
