@@ -6,7 +6,7 @@ title: "修改现有 Materials"
 # 修改现有 Materials
 
 !!! note "上游示例"
-    本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
+    本页示例面向 GregTech CEu Modern。GTPM 26.1.2 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
 
 GT 中包含所有周期表元素，但其中一部分没有附加任何属性。你也可以为 EBF 自动生成配方添加 BlastProperty。对于 Obsidian 等其他 Material 也可以这样做。添加方式如下：
 
@@ -84,4 +84,4 @@ let addFluid = (mat, key) => {
     })
 ```
 
-1. [``Material`` class](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmclib/gtpm/api/data/chemical/material/Material.java) 中的大多数方法都可以在 ``materialModification`` 事件中使用
+1. [``Material`` class](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/api/data/chemical/material/Material.java) 中的大多数方法都可以在 ``materialModification`` 事件中使用
