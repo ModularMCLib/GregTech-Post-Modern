@@ -28,6 +28,7 @@ repositories {
         forRepository { maven { url = "https://maven.blamejared.com" } }
         filter {
             includeGroup("mezz.jei")
+            includeGroup("net.darkhax.bookshelf")
             includeGroup("org.embeddedt")
         }
     }

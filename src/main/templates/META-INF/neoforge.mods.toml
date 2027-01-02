@@ -92,7 +92,7 @@ enumExtensions = "META-INF/enum_extensions.json"
 [[dependencies.${mod_id}]]
     modId = "journeymap"
     type = "optional"
-    versionRange = "[1.21.1-6.0.0,)"
+    versionRange = "[26.1.2-6.0.0,)"
     ordering = "NONE"
     side = "CLIENT"
 

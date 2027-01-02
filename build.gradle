@@ -21,11 +21,11 @@ version = "${mod_version}" + (isSnapshot ? "-SNAPSHOT" : "")
 boolean isCI = System.getenv("CI") != null
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
     compilerOptions {
         jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
     }
@@ -107,7 +107,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 lombok {
-    version = "1.18.38"
+    version = "1.18.46"
 }
 
 kotlinLombok {

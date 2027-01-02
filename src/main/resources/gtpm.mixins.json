@@ -3,7 +3,7 @@
 	"minVersion": "0.8",
 	"package": "com.modularmc.gtpm.core.mixins",
 	"plugin": "com.modularmc.gtpm.core.mixins.GTMixinPlugin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"client.AbstractClientPlayerAccessor",
 		"client.BakedQuadMixin",
