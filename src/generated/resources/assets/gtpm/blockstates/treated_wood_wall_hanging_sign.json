@@ -1,7 +1,7 @@
 {
     "variants": {
         "": {
-            "model": "gtpm:block/treated_wood_wall_hanging_sign"
+            "model": "gtpm:block/treated_wood_hanging_sign"
         }
     }
 }

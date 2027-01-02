@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "minecraft:model",
+        "model": "gtpm:block/tritanium_coil_block"
+    }
+}

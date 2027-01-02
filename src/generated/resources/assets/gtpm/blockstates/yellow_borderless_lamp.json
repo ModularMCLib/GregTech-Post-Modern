@@ -1,51 +1,27 @@
 {
     "variants": {
-        "bloom=false,inverted=false,lit=false,powered=false": {
+        "bloom=false,inverted=false,powered=false": {
             "model": "gtpm:block/yellow_borderless_lamp_off"
         },
-        "bloom=false,inverted=false,lit=false,powered=true": {
+        "bloom=false,inverted=false,powered=true": {
             "model": "gtpm:block/yellow_borderless_lamp"
         },
-        "bloom=false,inverted=false,lit=true,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp_off"
-        },
-        "bloom=false,inverted=false,lit=true,powered=true": {
+        "bloom=false,inverted=true,powered=false": {
             "model": "gtpm:block/yellow_borderless_lamp"
         },
-        "bloom=false,inverted=true,lit=false,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp"
-        },
-        "bloom=false,inverted=true,lit=false,powered=true": {
+        "bloom=false,inverted=true,powered=true": {
             "model": "gtpm:block/yellow_borderless_lamp_off"
         },
-        "bloom=false,inverted=true,lit=true,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp"
-        },
-        "bloom=false,inverted=true,lit=true,powered=true": {
+        "bloom=true,inverted=false,powered=false": {
             "model": "gtpm:block/yellow_borderless_lamp_off"
         },
-        "bloom=true,inverted=false,lit=false,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp_off"
-        },
-        "bloom=true,inverted=false,lit=false,powered=true": {
+        "bloom=true,inverted=false,powered=true": {
             "model": "gtpm:block/yellow_borderless_lamp_bloom"
         },
-        "bloom=true,inverted=false,lit=true,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp_off"
-        },
-        "bloom=true,inverted=false,lit=true,powered=true": {
+        "bloom=true,inverted=true,powered=false": {
             "model": "gtpm:block/yellow_borderless_lamp_bloom"
         },
-        "bloom=true,inverted=true,lit=false,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp_bloom"
-        },
-        "bloom=true,inverted=true,lit=false,powered=true": {
-            "model": "gtpm:block/yellow_borderless_lamp_off"
-        },
-        "bloom=true,inverted=true,lit=true,powered=false": {
-            "model": "gtpm:block/yellow_borderless_lamp_bloom"
-        },
-        "bloom=true,inverted=true,lit=true,powered=true": {
+        "bloom=true,inverted=true,powered=true": {
             "model": "gtpm:block/yellow_borderless_lamp_off"
         }
     }
