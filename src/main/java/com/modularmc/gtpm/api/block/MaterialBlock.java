@@ -12,8 +12,8 @@ import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.recipe.VanillaRecipeHelper;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -25,8 +25,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +37,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -47,23 +49,22 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 public class MaterialBlock extends Block {
 
     public final TagPrefix tagPrefix;
     public final Material material;
 
     public MaterialBlock(Properties properties, TagPrefix tagPrefix, Material material, boolean registerModel) {
-        super(properties);
+        super(properties.overrideDescription(tagPrefix.getUnlocalizedName(material)));
         this.material = material;
         this.tagPrefix = tagPrefix;
         if (registerModel && GTPM.isClientSide()) {
@@ -75,14 +76,9 @@ public class MaterialBlock extends Block {
         this(properties, tagPrefix, material, true);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static BlockColor tintedColor() {
-        return (state, reader, pos, tintIndex) -> {
-            if (state.getBlock() instanceof MaterialBlock block) {
-                return block.material.getLayerARGB(tintIndex);
-            }
-            return -1;
-        };
+    public static List<BlockTintSource> tintSources(Material material) {
+        return IntStream.range(0, material.getMaterialInfo().getColors().size())
+                .mapToObj(index -> BlockTintSources.constant(material.getLayerARGB(index))).toList();
     }
 
     public static VoxelShape FRAME_COLLISION_BOX = Shapes.box(0.05, 0.0, 0.05, 0.95, 1.0, 0.95);
@@ -105,18 +101,18 @@ public class MaterialBlock extends Block {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
-                                  BlockPos currentPos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos currentPos,
+                                  Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (TagPrefix.ORES.containsKey(this.tagPrefix) && TagPrefix.ORES.get(tagPrefix).isSand() &&
                 GTPMConfigHolder.INSTANCE.worldgen.sandOresFall) {
-            level.scheduleTick(currentPos, this, this.getDelayAfterPlace());
+            ticks.scheduleTick(currentPos, this, this.getDelayAfterPlace());
         }
-        return super.updateShape(state, direction, neighborState, level, currentPos, neighborPos);
+        return super.updateShape(state, level, ticks, currentPos, direction, neighborPos, neighborState, random);
     }
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (!FallingBlock.isFree(level.getBlockState(pos.below())) || pos.getY() < level.getMinBuildHeight()) {
+        if (!FallingBlock.isFree(level.getBlockState(pos.below())) || pos.getY() < level.getMinY()) {
             return;
         }
         FallingBlockEntity.fall(level, pos, state);
@@ -145,37 +141,32 @@ public class MaterialBlock extends Block {
     /** End falling ore stuff */
 
     @Override
-    public String getDescriptionId() {
-        return tagPrefix.getUnlocalizedName(material);
-    }
-
-    @Override
     public MutableComponent getName() {
         return tagPrefix.getLocalizedName(material);
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (this.tagPrefix != TagPrefix.frameGt) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         if (stack.isEmpty())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         if (stack.getItem() instanceof PipeBlockItem) {
-            return replaceWithFramedPipe(level, pos, state, player, stack, hit) ? ItemInteractionResult.SUCCESS :
-                    ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return replaceWithFramedPipe(level, pos, state, player, stack, hit) ? InteractionResult.SUCCESS :
+                    InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         Set<GTToolType> types = ToolHelper.getToolTypes(stack);
         if (!types.isEmpty() && ToolHelper.canUse(stack) && types.contains(GTToolType.CROWBAR)) {
-            return removeFrame(level, pos, player, stack) ? ItemInteractionResult.SUCCESS :
-                    ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return removeFrame(level, pos, player, stack) ? InteractionResult.SUCCESS :
+                    InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         var frameBlock = getFrameboxFromItem(stack);
-        if (frameBlock == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (frameBlock == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         BlockPos.MutableBlockPos blockPos = pos.mutable();
         for (int i = 0; i < 32; i++) {
@@ -193,19 +184,19 @@ public class MaterialBlock extends Block {
                 level.setBlock(blockPos, frameBlock.defaultBlockState(), Block.UPDATE_ALL);
                 if (!player.isCreative())
                     stack.shrink(1);
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             } else if (te instanceof PipeBlockEntity<?, ?> pbe && pbe.getFrameMaterial().isNull()) {
                 pbe.setFrameMaterial(frameBlock.material);
 
                 if (!player.isCreative())
                     stack.shrink(1);
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             } else {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                return InteractionResult.TRY_WITH_EMPTY_HAND;
             }
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Nullable
@@ -274,7 +265,8 @@ public class MaterialBlock extends Block {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effects, boolean precise) {
         if (this.tagPrefix == TagPrefix.frameGt && entity instanceof LivingEntity livingEntity) {
             double currentAccel = 0.15D * (livingEntity.getDeltaMovement().y < 0.3D ? 2.5D : 1.0D);
             double currentSpeedVertical = 0.9D * (livingEntity.isInWater() ? 0.4D : 1.0D);

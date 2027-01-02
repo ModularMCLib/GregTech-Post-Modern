@@ -2,7 +2,6 @@ package com.modularmc.gtpm.common.block;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
-import com.modularmc.gtpm.api.item.SurfaceRockBlockItem;
 import com.modularmc.gtpm.client.renderer.block.SurfaceRockRenderer;
 import com.modularmc.gtpm.integration.map.cache.server.ServerCache;
 
@@ -10,8 +9,6 @@ import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
-import net.minecraft.client.color.block.BlockColor;
-import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -19,6 +16,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -28,13 +26,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -44,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
 @ZhCN("地表岩石（%s）")
 public class SurfaceRockBlock extends Block {
 
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
     private static final VoxelShape AABB_NORTH = Block.box(2, 2, 0, 14, 14, 3);
     private static final VoxelShape AABB_SOUTH = Block.box(2, 2, 13, 14, 14, 16);
@@ -57,7 +54,7 @@ public class SurfaceRockBlock extends Block {
     private final Material material;
 
     public SurfaceRockBlock(Properties properties, Material material) {
-        super(properties);
+        super(properties.overrideDescription("block.gtpm.surface_rock"));
         this.material = material;
 
         registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.DOWN));
@@ -68,22 +65,22 @@ public class SurfaceRockBlock extends Block {
     }
 
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest,
-                                       FluidState fluid) {
-        if (!level.isClientSide) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool,
+                                       boolean willHarvest, FluidState fluid) {
+        if (!level.isClientSide()) {
             ServerCache.instance.prospectSurfaceRockMaterial(
                     level.dimension(),
                     this.material,
                     pos,
                     (ServerPlayer) player);
         }
-        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             ServerCache.instance.prospectSurfaceRockMaterial(
                     level.dimension(),
                     this.material,
@@ -114,11 +111,6 @@ public class SurfaceRockBlock extends Block {
     }
 
     @Override
-    public boolean isOcclusionShapeFullBlock(BlockState state, BlockGetter view, BlockPos pos) {
-        return false;
-    }
-
-    @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         var facing = state.getValue(FACING);
         var attachedBlock = pos.relative(facing);
@@ -127,9 +119,9 @@ public class SurfaceRockBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation,
                                 boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
 
         if (!canSurvive(state, level, pos)) {
             Block.updateOrDestroy(state, Blocks.AIR.defaultBlockState(), level, pos, Block.UPDATE_ALL);
@@ -146,35 +138,10 @@ public class SurfaceRockBlock extends Block {
         return defaultBlockState().setValue(FACING, direction);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static BlockColor tintedBlockColor() {
-        return (state, reader, pos, tintIndex) -> {
-            if (state.getBlock() instanceof SurfaceRockBlock block) {
-                return block.material.getMaterialRGB();
-            }
-            return -1;
-        };
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static ItemColor tintedItemColor() {
-        return (stack, tintIndex) -> {
-            if (stack.getItem() instanceof SurfaceRockBlockItem surfaceRock) {
-                return surfaceRock.getMat().getMaterialRGB();
-            }
-            return -1;
-        };
-    }
-
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(FACING);
-    }
-
-    @Override
-    public String getDescriptionId() {
-        return "block.gtpm.surface_rock";
     }
 
     @Override

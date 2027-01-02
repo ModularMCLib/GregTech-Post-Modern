@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.IFusionCasingType;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 
 import lombok.Getter;
@@ -38,7 +38,7 @@ public class FusionCasingBlock extends ActiveBlock {
         }
 
         @Override
-        public ResourceLocation getTexture() {
+        public Identifier getTexture() {
             return GTPM.id("block/casings/fusion/%s".formatted(this.name));
         }
     }

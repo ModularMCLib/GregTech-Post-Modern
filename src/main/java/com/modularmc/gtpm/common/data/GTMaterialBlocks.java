@@ -2,15 +2,14 @@ package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.MaterialBlock;
-import com.modularmc.gtpm.api.block.MaterialPipeBlock;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
-import com.modularmc.gtpm.api.item.MaterialBlockItem;
 import com.modularmc.gtpm.api.item.MaterialPipeBlockItem;
 import com.modularmc.gtpm.api.item.SurfaceRockBlockItem;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
+import com.modularmc.gtpm.client.renderer.block.BlockEntityTint;
 import com.modularmc.gtpm.common.block.*;
 import com.modularmc.gtpm.common.pipelike.cable.Insulation;
 import com.modularmc.gtpm.common.pipelike.fluidpipe.FluidPipeType;
@@ -24,7 +23,7 @@ import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.BlockEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -32,6 +31,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableTable;
 import com.google.common.collect.Table;
 
+import java.util.List;
 import java.util.Map;
 
 @TransPrefix(valuePrefix = "block.gtpm")
@@ -80,16 +80,14 @@ public class GTMaterialBlocks {
                 .block(tagPrefix.idPattern().formatted(material.getName()),
                         properties -> tagPrefix.blockConstructor().create(properties, tagPrefix, material))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
-                .properties(p -> tagPrefix.blockProperties().properties().apply(p).noLootTable())
-                .addLayer(tagPrefix.blockProperties().renderType())
+                .properties(tagPrefix.blockProperties()::apply)
                 .transform(GTBlocks.unificationBlock(tagPrefix, material))
                 .setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop())
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.LOOT, NonNullBiConsumer.noop())
-                .color(() -> MaterialBlock::tintedColor)
+                .properties(GTBlocks::dynamicLoot)
+                .color(() -> () -> MaterialBlock.tintSources(material))
                 .item((b, p) -> tagPrefix.blockItemConstructor().create(b, p, tagPrefix, material))
                 .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> () -> MaterialBlockItem.tintColor(material))
                 .build()
                 .register());
     }
@@ -128,15 +126,14 @@ public class GTMaterialBlocks {
                         }
                         return oreType.stoneType().get().getBlock();
                     })
-                    .properties(properties -> GTBlocks.copy(oreType.template().get(), properties).noLootTable())
+                    .properties(properties -> GTBlocks.copy(oreType.template().get(), properties))
                     .transform(GTBlocks.unificationBlock(oreTag, material))
                     .blockstate(() -> NonNullBiConsumer.noop())
                     .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                    .setData(ProviderType.LOOT, NonNullBiConsumer.noop())
-                    .color(() -> MaterialBlock::tintedColor)
+                    .properties(GTBlocks::dynamicLoot)
+                    .color(() -> () -> MaterialBlock.tintSources(material))
                     .item((b, p) -> oreTag.blockItemConstructor().create(b, p, oreTag, material))
                     .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                    .color(() -> () -> MaterialBlockItem.tintColor(material))
                     .build()
                     .register();
             MATERIAL_BLOCKS_BUILDER.put(oreTag, material, entry);
@@ -170,15 +167,13 @@ public class GTMaterialBlocks {
         var entry = registrate
                 .block("%s_indicator".formatted(material.getName()), p -> new SurfaceRockBlock(p, material))
                 .initialProperties(() -> Blocks.GRAVEL)
-                .properties(p -> p.noLootTable().strength(0.25f))
-                .addLayer(() -> RenderType::cutoutMipped)
+                .properties(p -> p.strength(0.25f))
                 .transform(GTBlocks.unificationBlock(TagPrefix.surfaceRock, material))
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.LOOT, NonNullBiConsumer.noop())
+                .properties(GTBlocks::dynamicLoot)
                 .setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop())
-                .color(() -> SurfaceRockBlock::tintedBlockColor)
+                .color(() -> () -> List.of(BlockTintSources.constant(material.getMaterialARGB())))
                 .item((b, p) -> SurfaceRockBlockItem.create(b, p, material))
-                .color(() -> SurfaceRockBlock::tintedItemColor)
                 .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
                 .build()
                 .register();
@@ -211,17 +206,14 @@ public class GTMaterialBlocks {
                 .block("%s_%s".formatted(material.getName(), insulation.name),
                         p -> new CableBlock(p, insulation, material))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
-                .properties(p -> p.dynamicShape().noOcclusion().noLootTable().forceSolidOn())
-                .addLayer(() -> RenderType::cutoutMipped)
-                .addLayer(() -> RenderType::translucent)
+                .properties(p -> p.dynamicShape().noOcclusion().forceSolidOn())
                 .transform(GTBlocks.unificationBlock(insulation.tagPrefix, material))
                 .blockstate(() -> NonNullBiConsumer.noop())
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.LOOT, NonNullBiConsumer.noop())
-                .color(() -> MaterialPipeBlock::tintedColor)
+                .properties(GTBlocks::dynamicLoot)
+                .color(() -> () -> BlockEntityTint.PIPE)
                 .item(MaterialPipeBlockItem::new)
                 .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> MaterialPipeBlockItem::tintColor)
                 .build()
                 .register();
         CABLE_BLOCKS_BUILDER.put(insulation.tagPrefix, material, entry);
@@ -257,18 +249,15 @@ public class GTMaterialBlocks {
                     if (GTBlocks.doMetalPipe(material)) {
                         p.sound(GTSoundTypes.METAL_PIPE);
                     }
-                    return p.dynamicShape().noOcclusion().noLootTable().forceSolidOn();
+                    return p.dynamicShape().noOcclusion().forceSolidOn();
                 })
-                .addLayer(() -> RenderType::cutoutMipped)
-                .addLayer(() -> RenderType::translucent)
                 .transform(GTBlocks.unificationBlock(fluidPipeType.tagPrefix, material))
                 .blockstate(() -> NonNullBiConsumer.noop())
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.LOOT, NonNullBiConsumer.noop())
-                .color(() -> MaterialPipeBlock::tintedColor)
+                .properties(GTBlocks::dynamicLoot)
+                .color(() -> () -> BlockEntityTint.PIPE)
                 .item(MaterialPipeBlockItem::new)
                 .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> MaterialPipeBlockItem::tintColor)
                 .build()
                 .register();
         FLUID_PIPE_BLOCKS_BUILDER.put(fluidPipeType.tagPrefix, material, entry);
@@ -303,18 +292,15 @@ public class GTMaterialBlocks {
                     if (GTBlocks.doMetalPipe(material)) {
                         p.sound(GTSoundTypes.METAL_PIPE);
                     }
-                    return p.dynamicShape().noOcclusion().noLootTable().forceSolidOn();
+                    return p.dynamicShape().noOcclusion().forceSolidOn();
                 })
-                .addLayer(() -> RenderType::cutoutMipped)
-                .addLayer(() -> RenderType::translucent)
                 .transform(GTBlocks.unificationBlock(itemPipeType.getTagPrefix(), material))
                 .blockstate(() -> NonNullBiConsumer.noop())
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.LOOT, NonNullBiConsumer.noop())
-                .color(() -> MaterialPipeBlock::tintedColor)
+                .properties(GTBlocks::dynamicLoot)
+                .color(() -> () -> BlockEntityTint.PIPE)
                 .item(MaterialPipeBlockItem::new)
                 .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> MaterialPipeBlockItem::tintColor)
                 .build()
                 .register();
         ITEM_PIPE_BLOCKS_BUILDER.put(itemPipeType.getTagPrefix(), material, entry);

@@ -29,12 +29,7 @@ public class SurfaceRockBlockItem extends BlockItem {
     }
 
     @Override
-    public Component getDescription() {
-        return this.getBlock().getName();
-    }
-
-    @Override
     public Component getName(ItemStack stack) {
-        return getDescription();
+        return getBlock().getName();
     }
 }

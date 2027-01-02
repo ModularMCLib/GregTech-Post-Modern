@@ -16,6 +16,7 @@ import com.modularmc.gtpm.api.item.PipeBlockItem;
 import com.modularmc.gtpm.api.machine.multiblock.IBatteryData;
 import com.modularmc.gtpm.api.pipenet.longdistance.LongDistancePipeBlock;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
+import com.modularmc.gtpm.client.renderer.block.BlockEntityTint;
 import com.modularmc.gtpm.common.block.*;
 import com.modularmc.gtpm.common.block.explosive.IndustrialTNTBlock;
 import com.modularmc.gtpm.common.block.explosive.PowderbarrelBlock;
@@ -45,18 +46,19 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.BlockEntry;
-import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 import com.modularmc.registrate.util.nullness.NonNullConsumer;
 import com.modularmc.registrate.util.nullness.NonNullFunction;
 import com.modularmc.registrate.util.nullness.NonNullSupplier;
 
-import net.minecraft.advancements.critereon.StatePropertiesPredicate;
-import net.minecraft.client.color.block.BlockColor;
-import net.minecraft.client.color.item.ItemColor;
-import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.advancements.criterion.StatePropertiesPredicate;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.*;
@@ -77,10 +79,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePrope
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.ModelProvider;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.registries.datamaps.builtin.Compostable;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
@@ -102,6 +100,7 @@ import java.util.function.Supplier;
 import static com.modularmc.gtpm.api.GTValues.*;
 import static com.modularmc.gtpm.common.data.GCYMBlocks.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
+import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant;
 
 // Preserve the legacy sealed-block name.
 @VariantEnUS(id = "tile.gtpm.seal.name", value = "Sealed Block")
@@ -147,15 +146,12 @@ public class GTBlocks {
                         .translation(MinecraftLocale.ZH_CN, "标准激光管道"))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.dynamicShape().noOcclusion().forceSolidOn())
-                .gtBlockstate(GTModels::createPipeBlockModel)
+                .gtBlockstate(() -> GTModels::createPipeBlockModel)
                 .defaultLoot()
-                .addLayer(() -> RenderType::cutoutMipped)
-                .addLayer(() -> RenderType::translucent)
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WIRE_CUTTER)
-                .color(() -> LaserPipeBlock::tintedColor)
+                .color(() -> () -> BlockEntityTint.PIPE)
                 .item(LaserPipeBlockItem::new)
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> LaserPipeBlockItem::tintColor)
+                .removeData(ProviderType.ITEM_MODEL)
                 .build()
                 .register();
         LASER_PIPES[index] = entry;
@@ -179,14 +175,12 @@ public class GTBlocks {
                         .translation(MinecraftLocale.ZH_CN, "光缆"))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.dynamicShape().noOcclusion().forceSolidOn())
-                .gtBlockstate(GTModels::createPipeBlockModel)
+                .gtBlockstate(() -> GTModels::createPipeBlockModel)
                 .defaultLoot()
-                .addLayer(() -> RenderType::cutoutMipped)
-                .addLayer(() -> RenderType::translucent)
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WIRE_CUTTER)
-                .color(() -> OpticalPipeBlock::tintedColor)
+                .color(() -> () -> BlockEntityTint.PIPE)
                 .item(PipeBlockItem::new)
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+                .removeData(ProviderType.ITEM_MODEL)
                 .build()
                 .register();
         OPTICAL_PIPES[index] = entry;
@@ -215,13 +209,11 @@ public class GTBlocks {
                 })
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.dynamicShape().noOcclusion().forceSolidOn())
-                .gtBlockstate(GTModels::createPipeBlockModel)
+                .gtBlockstate(() -> GTModels::createPipeBlockModel)
                 .defaultLoot()
-                .addLayer(() -> RenderType::cutoutMipped)
-                .addLayer(() -> RenderType::translucent)
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                 .item(PipeBlockItem::new)
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+                .removeData(ProviderType.ITEM_MODEL)
                 .build()
                 .register();
         DUCT_PIPES[index] = entry;
@@ -235,7 +227,7 @@ public class GTBlocks {
                     .source("Long Distance Item Pipeline")
                     .translation(MinecraftLocale.ZH_CN, "长距离物品管道"))
             .initialProperties(() -> Blocks.IRON_BLOCK)
-            .exBlockstate(GTModels.cubeAllModel(GTPM.id("block/pipe/ld_item_pipe/block")))
+            .gtBlockstate(() -> GTModels.cubeAllModel(GTPM.id("block/pipe/ld_item_pipe/block")))
             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH, BlockTags.NEEDS_STONE_TOOL)
             .simpleItem()
             .register();
@@ -248,7 +240,7 @@ public class GTBlocks {
                     .source("Long Distance Fluid Pipeline")
                     .translation(MinecraftLocale.ZH_CN, "长距离流体管道"))
             .initialProperties(() -> Blocks.IRON_BLOCK)
-            .exBlockstate(GTModels.cubeAllModel(GTPM.id("block/pipe/ld_fluid_pipe/block")))
+            .gtBlockstate(() -> GTModels.cubeAllModel(GTPM.id("block/pipe/ld_fluid_pipe/block")))
             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH, BlockTags.NEEDS_STONE_TOOL)
             .simpleItem()
             .register();
@@ -314,7 +306,7 @@ public class GTBlocks {
             text -> text.source("Palladium Substation Casing")
                     .translation(MinecraftLocale.ZH_CN, "镀钯变电站机械方块"));
     public static final BlockEntry<TransparentBlock> CASING_TEMPERED_GLASS = createGlassCasingBlock("tempered_glass",
-            GTPM.id("block/casings/transparent/tempered_glass"), () -> RenderType::translucent,
+            GTPM.id("block/casings/transparent/tempered_glass"),
             text -> text.source("Tempered Glass")
                     .translation(MinecraftLocale.ZH_CN, "钢化玻璃"));
     public static final ImmutableMap<Material, BlockEntry<Block>> MATERIALS_TO_CASINGS;
@@ -356,7 +348,7 @@ public class GTBlocks {
             text -> text.source("Assembly Line Casing")
                     .translation(MinecraftLocale.ZH_CN, "装配线外壳"));
     public static final BlockEntry<TransparentBlock> CASING_LAMINATED_GLASS = createGlassCasingBlock("laminated_glass",
-            GTPM.id("block/casings/transparent/laminated_glass"), () -> RenderType::cutoutMipped,
+            GTPM.id("block/casings/transparent/laminated_glass"),
             text -> text.source("Laminated Glass")
                     .translation(MinecraftLocale.ZH_CN, "夹层玻璃"));
     public static final BlockEntry<ActiveBlock> CASING_ASSEMBLY_LINE = createActiveCasing("assembly_line_unit",
@@ -431,8 +423,7 @@ public class GTBlocks {
                     .translation(MinecraftLocale.ZH_CN, "采矿管道"))
             .initialProperties(() -> Blocks.BEDROCK)
             .properties(BlockBehaviour.Properties::noOcclusion)
-            .addLayer(() -> RenderType::cutoutMipped)
-            .exBlockstate(GTModels.createModelBlockState(GTPM.id("block/miner_pipe")))
+            .gtBlockstate(() -> GTModels.createModelBlockState(GTPM.id("block/miner_pipe")))
             .tag(BlockTags.DRAGON_IMMUNE, BlockTags.WITHER_IMMUNE, BlockTags.INFINIBURN_END,
                     BlockTags.FEATURES_CANNOT_REPLACE, BlockTags.GEODE_INVALID_BLOCKS)
             .register();
@@ -579,7 +570,7 @@ public class GTBlocks {
             text -> text.source("Fusion Machine Casing MK III")
                     .translation(MinecraftLocale.ZH_CN, "聚变机械方块 MK-III"));
     public static final BlockEntry<TransparentBlock> FUSION_GLASS = createGlassCasingBlock("fusion_glass",
-            GTPM.id("block/casings/transparent/fusion_glass"), () -> RenderType::cutoutMipped,
+            GTPM.id("block/casings/transparent/fusion_glass"),
             text -> text.source("Fusion Glass")
                     .translation(MinecraftLocale.ZH_CN, "聚变玻璃"));
 
@@ -595,7 +586,7 @@ public class GTBlocks {
             GTTooltips.STERILIZING_FILTER_CASING,
             text -> text.source("Sterilizing Filter Casing")
                     .translation(MinecraftLocale.ZH_CN, "除菌过滤器机械方块"));
-    public static final BlockEntry<TransparentBlock> CLEANROOM_GLASS = createGlassCasingBlock("cleanroom_glass", GTPM.id("block/casings/transparent/cleanroom_glass"), () -> RenderType::cutoutMipped,
+    public static final BlockEntry<TransparentBlock> CLEANROOM_GLASS = createGlassCasingBlock("cleanroom_glass", GTPM.id("block/casings/transparent/cleanroom_glass"),
             text -> text.source("Cleanroom Glass")
                     .translation(MinecraftLocale.ZH_CN, "超净间玻璃"));
 
@@ -625,9 +616,7 @@ public class GTBlocks {
             .onRegister(block -> COMPUTER_CASINGS.put(1, block))
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-            .blockstate(() -> (ctx, prov) -> {
-                prov.simpleBlock(ctx.getEntry(), prov.models().getExistingFile(GTPM.id("block/computer_casing")));
-            })
+            .blockstate(() -> (ctx, prov) -> prov.create(ctx.get(), ctx.getId().withPrefix("block/")))
             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
             .item(BlockItem::new)
             .build()
@@ -640,10 +629,7 @@ public class GTBlocks {
             .onRegister(block -> COMPUTER_CASINGS.put(2, block))
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-            .blockstate(() -> (ctx, prov) -> {
-                prov.simpleBlock(ctx.getEntry(),
-                        prov.models().getExistingFile(GTPM.id("block/advanced_computer_casing")));
-            })
+            .blockstate(() -> (ctx, prov) -> prov.create(ctx.get(), ctx.getId().withPrefix("block/")))
             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
             .item(BlockItem::new)
             .build()
@@ -656,11 +642,9 @@ public class GTBlocks {
             .onRegister(block -> COMPUTER_HEAT_VENTS.put(1, block))
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-            .blockstate(() -> (ctx, prov) -> {
-                prov.simpleBlock(ctx.getEntry(), prov.models().cubeColumn("computer_heat_vent",
-                        GTPM.id("block/casings/hpca/computer_heat_vent_side"),
-                        GTPM.id("block/casings/hpca/computer_heat_vent_top_bot")));
-            })
+            .blockstate(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_COLUMN,
+                    TextureMapping.column(prov.modBlockTexture("casings/hpca/computer_heat_vent_side"),
+                            prov.modBlockTexture("casings/hpca/computer_heat_vent_top_bot"))))
             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
             .item(BlockItem::new)
             .build()
@@ -671,7 +655,7 @@ public class GTBlocks {
                     .translation(MinecraftLocale.ZH_CN, "高能机械方块"));
 
     @SuppressWarnings("SameParameterValue")
-    private static BlockEntry<Block> createSidedCasingBlock(String name, ResourceLocation texture,
+    private static BlockEntry<Block> createSidedCasingBlock(String name, Identifier texture,
                                                             Consumer<LocalizationDeclaration.Builder> localization) {
         return REGISTRATE.block(name, Block::new)
                 .localization(localization)
@@ -684,28 +668,26 @@ public class GTBlocks {
                 .register();
     }
 
-    private static BlockEntry<Block> createBrickCasingBlock(String name, ResourceLocation texture,
+    private static BlockEntry<Block> createBrickCasingBlock(String name, Identifier texture,
                                                             Consumer<LocalizationDeclaration.Builder> localization) {
         return REGISTRATE.block(name, Block::new)
                 .localization(localization)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .exBlockstate(GTModels.cubeAllModel(texture))
+                .gtBlockstate(() -> GTModels.cubeAllModel(texture))
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .item(BlockItem::new)
                 .build()
                 .register();
     }
 
-    private static BlockEntry<TransparentBlock> createGlassCasingBlock(String name, ResourceLocation texture,
-                                                                       Supplier<Supplier<RenderType>> type,
+    private static BlockEntry<TransparentBlock> createGlassCasingBlock(String name, Identifier texture,
                                                                        Consumer<LocalizationDeclaration.Builder> localization) {
         return REGISTRATE.block(name, TransparentBlock::new)
                 .localization(localization)
                 .initialProperties(() -> Blocks.GLASS)
                 .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .addLayer(type)
-                .exBlockstate(GTModels.cubeAllModel(texture))
+                .gtBlockstate(() -> GTModels.cubeAllModel(texture))
                 .onRegister(GLASS::add)
                 .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .item(BlockItem::new)
@@ -713,38 +695,34 @@ public class GTBlocks {
                 .register();
     }
 
-    public static BlockEntry<Block> createCasingBlock(String name, ResourceLocation texture) {
-        return createCasingBlock(name, Block::new, texture, () -> Blocks.IRON_BLOCK,
-                () -> RenderType::solid);
+    public static BlockEntry<Block> createCasingBlock(String name, Identifier texture) {
+        return createCasingBlock(name, Block::new, texture, () -> Blocks.IRON_BLOCK);
     }
 
-    static BlockEntry<Block> createCasingBlock(String name, ResourceLocation texture,
+    static BlockEntry<Block> createCasingBlock(String name, Identifier texture,
                                                Consumer<LocalizationDeclaration.Builder> localization) {
-        return createCasingBlock(name, Block::new, texture, () -> Blocks.IRON_BLOCK, () -> RenderType::solid,
+        return createCasingBlock(name, Block::new, texture, () -> Blocks.IRON_BLOCK,
                 localization);
     }
 
     public static BlockEntry<Block> createCasingBlock(String name,
                                                       NonNullFunction<BlockBehaviour.Properties, Block> blockSupplier,
-                                                      ResourceLocation texture,
-                                                      NonNullSupplier<? extends Block> properties,
-                                                      Supplier<Supplier<RenderType>> type) {
-        return createCasingBlock(name, blockSupplier, texture, properties, type, null);
+                                                      Identifier texture,
+                                                      NonNullSupplier<? extends Block> properties) {
+        return createCasingBlock(name, blockSupplier, texture, properties, null);
     }
 
     private static BlockEntry<Block> createCasingBlock(String name,
                                                        NonNullFunction<BlockBehaviour.Properties, Block> blockSupplier,
-                                                       ResourceLocation texture,
+                                                       Identifier texture,
                                                        NonNullSupplier<? extends Block> properties,
-                                                       Supplier<Supplier<RenderType>> type,
                                                        @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
         var builder = REGISTRATE.block(name, blockSupplier);
         if (localization != null) builder.localization(localization);
         return builder
                 .initialProperties(properties)
                 .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .addLayer(type)
-                .exBlockstate(GTModels.cubeAllModel(texture))
+                .gtBlockstate(() -> GTModels.cubeAllModel(texture))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                 .item(BlockItem::new)
                 .build()
@@ -772,7 +750,6 @@ public class GTBlocks {
         String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
         return REGISTRATE
                 .block("%s_hermetic_casing".formatted(tierName), Block::new)
-                .addLayer(() -> RenderType::cutoutMipped)
                 .onRegister(block -> HERMETIC_CASINGS.put(tier, block))
                 .localization(text -> text
                         .source("Hermetic Casing %s".formatted(GTValues.LVT[tier]))
@@ -806,7 +783,6 @@ public class GTBlocks {
                 .localization(localization)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .addLayer(() -> RenderType::cutoutMipped)
                 .blockstate(() -> GTModels.createCoilModel(coilType))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                 .item(BlockItem::new)
@@ -840,7 +816,6 @@ public class GTBlocks {
                 .localization(localization)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(properties -> properties.strength(5.0f, 10.0f).sound(SoundType.METAL))
-                .addLayer(() -> RenderType::cutoutMipped)
                 .blockstate(() -> GTModels.createFusionCasingModel(casingType))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH,
                         CustomTags.TOOL_TIERS[casingType.getHarvestLevel()])
@@ -878,11 +853,10 @@ public class GTBlocks {
         if (localization != null) builder.localization(localization);
         return builder
                 .initialProperties(() -> Blocks.IRON_BLOCK)
-                .addLayer(() -> RenderType::cutoutMipped)
                 .blockstate(() -> GTModels.createActiveModel(GTPM.id(baseModelPath)))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                 .item(BlockItem::new)
-                .model(() -> (ctx, prov) -> prov.withExistingParent(prov.name(ctx), GTPM.id(baseModelPath)))
+                .model(() -> (ctx, prov) -> prov.createWithExistingModel(ctx.get(), GTPM.id(baseModelPath)))
                 .build()
                 .register();
     }
@@ -894,7 +868,6 @@ public class GTBlocks {
                 .localization(localization)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
-                .addLayer(() -> RenderType::cutoutMipped)
                 .blockstate(() -> GTModels.createFireboxModel(type))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                 .item(BlockItem::new)
@@ -926,10 +899,10 @@ public class GTBlocks {
                     .translation(MinecraftLocale.ZH_CN, "工业TNT"))
             .properties(p -> p.mapColor(MapColor.FIRE).instabreak().sound(SoundType.GRASS).ignitedByLava())
             .tag(BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.simpleBlock(ctx.get(), prov.models().cubeBottomTop(ctx.getName(),
-                    prov.blockTexture(ctx.get()).withSuffix("_side"),
-                    ResourceLocation.withDefaultNamespace("block/tnt_bottom"),
-                    ResourceLocation.withDefaultNamespace("block/tnt_top"))))
+            .blockstate(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_BOTTOM_TOP,
+                    new TextureMapping().put(TextureSlot.SIDE, prov.blockTexture(ctx.get(), "_side"))
+                            .put(TextureSlot.BOTTOM, prov.mcBlockTexture("tnt_bottom"))
+                            .put(TextureSlot.TOP, prov.mcBlockTexture("tnt_top"))))
             .simpleItem()
             .register();
 
@@ -940,7 +913,6 @@ public class GTBlocks {
                     .source("Rubber Sapling")
                     .translation(MinecraftLocale.ZH_CN, "橡胶树苗"))
             .blockstate(() -> GTModels::createCrossBlockState)
-            .addLayer(() -> RenderType::cutout)
             .tag(BlockTags.SAPLINGS)
             .item()
             .model(() -> GTModels::rubberTreeSaplingModel)
@@ -979,7 +951,7 @@ public class GTBlocks {
                     .source("Rubber Log")
                     .translation(MinecraftLocale.ZH_CN, "橡胶原木"))
             .tag(BlockTags.LOGS_THAT_BURN, BlockTags.OVERWORLD_NATURAL_LOGS)
-            .blockstate(() -> (ctx, provider) -> provider.logBlock(ctx.get()))
+            .blockstate(() -> (ctx, provider) -> provider.generateLogBlock(ctx.get()))
             .item()
             .tag(ItemTags.LOGS_THAT_BURN, CustomTags.RUBBER_LOGS)
             .build()
@@ -988,38 +960,20 @@ public class GTBlocks {
     // Fortune Level
     public static final float[] RUBBER_LEAVES_DROPPING_CHANCE = new float[] { 0.05F, 0.0625F, 0.083333336F, 0.1F };
 
-    @OnlyIn(Dist.CLIENT)
-    public static BlockColor leavesBlockColor() {
-        return (state, reader, pos, tintIndex) -> {
-            if (reader != null && pos != null) {
-                // return reader.getBlockTint(pos, (biome, x, z) -> biome.getFoliageColor());
-                return BiomeColors.getAverageFoliageColor(reader, pos);
-            }
-            return FoliageColor.getDefaultColor();
-        };
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static ItemColor leavesItemColor() {
-        return (stack, tintIndex) -> FoliageColor.getDefaultColor();
-    }
-
     public static final BlockEntry<LeavesBlock> RUBBER_LEAVES = REGISTRATE
-            .block("rubber_leaves", LeavesBlock::new)
+            .<LeavesBlock>block("rubber_leaves", p -> new TintedParticleLeavesBlock(0.01F, p))
             .initialProperties(() -> Blocks.OAK_LEAVES)
             .onRegister(b -> ((FireBlock) Blocks.FIRE).setFlammable(b, 30, 60))
             .localization(text -> text
                     .source("Rubber Leaves")
                     .translation(MinecraftLocale.ZH_CN, "橡胶树叶"))
-            .blockstate(() -> (ctx, prov) -> {
-                prov.simpleBlock(ctx.get(), prov.models().leaves(ctx.getName(), prov.blockTexture(ctx.get())));
-            })
+            .blockstate(() -> (ctx, prov) -> prov.createTintedLeaves(ctx.get(), TexturedModel.LEAVES,
+                    FoliageColor.FOLIAGE_DEFAULT))
             .loot((table, block) -> table.add(block,
                     table.createLeavesDrops(block, GTBlocks.RUBBER_SAPLING.get(), RUBBER_LEAVES_DROPPING_CHANCE)))
             .tag(BlockTags.LEAVES, BlockTags.MINEABLE_WITH_HOE)
-            .color(() -> GTBlocks::leavesBlockColor)
+            .color(() -> () -> List.of(BlockTintSources.foliage()))
             .item()
-            .color(() -> GTBlocks::leavesItemColor)
             .dataMap(NeoForgeDataMaps.COMPOSTABLES, new Compostable(0.3f))
             .tag(ItemTags.LEAVES)
             .build()
@@ -1037,7 +991,7 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Stripped Rubber Log")
                     .translation(MinecraftLocale.ZH_CN, "去皮橡胶原木"))
-            .blockstate(() -> (ctx, provider) -> provider.logBlock(ctx.get()))
+            .blockstate(() -> (ctx, provider) -> provider.generateLogBlock(ctx.get()))
             .tag(BlockTags.LOGS_THAT_BURN, BlockTags.MINEABLE_WITH_AXE)
             .item()
             .tag(ItemTags.LOGS_THAT_BURN, CustomTags.RUBBER_LOGS)
@@ -1050,7 +1004,7 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Rubber Wood")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木"))
-            .blockstate(() -> (ctx, provider) -> provider.axisBlock(ctx.get(),
+            .blockstate(() -> (ctx, provider) -> provider.generateAxisBlock(ctx.get(),
                     provider.blockTexture(GTBlocks.RUBBER_LOG.get()), provider.blockTexture(GTBlocks.RUBBER_LOG.get())))
             .tag(BlockTags.LOGS_THAT_BURN, BlockTags.MINEABLE_WITH_AXE)
             .item()
@@ -1064,7 +1018,7 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Stripped Rubber Wood")
                     .translation(MinecraftLocale.ZH_CN, "去皮橡胶木"))
-            .blockstate(() -> (ctx, provider) -> provider.axisBlock(ctx.get(), provider.blockTexture(ctx.get()),
+            .blockstate(() -> (ctx, provider) -> provider.generateAxisBlock(ctx.get(), provider.blockTexture(ctx.get()),
                     provider.blockTexture(ctx.get())))
             .tag(BlockTags.LOGS_THAT_BURN, BlockTags.MINEABLE_WITH_AXE)
             .item()
@@ -1092,9 +1046,9 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Rubber Slab")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木台阶"))
-            .blockstate(
-                    () -> (ctx, prov) -> prov.slabBlock(ctx.getEntry(), prov.blockTexture(GTBlocks.RUBBER_PLANK.get()),
-                            prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
+            .blockstate(() -> (ctx, prov) -> prov.generateSlabBlock(ctx.get(),
+                    plainVariant(ModelLocationUtils.getModelLocation(RUBBER_PLANK.get())),
+                    prov.blockTexture(RUBBER_PLANK.get())))
             .tag(BlockTags.WOODEN_SLABS, BlockTags.MINEABLE_WITH_AXE)
             .item()
             .tag(ItemTags.WOODEN_SLABS)
@@ -1108,11 +1062,11 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Rubber Fence")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木栅栏"))
-            .blockstate(() -> (ctx, prov) -> prov.fenceBlock(ctx.getEntry(), prov.blockTexture(RUBBER_PLANK.get())))
+            .blockstate(() -> (ctx, prov) -> prov.generateFenceBlock(ctx.getEntry(), prov.blockTexture(RUBBER_PLANK.get())))
             .tag(BlockTags.WOODEN_FENCES, BlockTags.MINEABLE_WITH_AXE)
             .item()
-            .model(() -> (ctx, prov) -> prov.fenceInventory(ctx.getName(),
-                    GTBlocks.RUBBER_PLANK.getId().withPrefix("block/")))
+            .model(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.FENCE_INVENTORY,
+                    TextureMapping.defaultTexture(RUBBER_PLANK.get())))
             .tag(ItemTags.WOODEN_FENCES)
             .build()
             .register();
@@ -1120,11 +1074,13 @@ public class GTBlocks {
     public static final BlockEntry<StandingSignBlock> RUBBER_SIGN = REGISTRATE
             .block("rubber_sign", (p) -> new StandingSignBlock(RUBBER_TYPE, p))
             .initialProperties(() -> Blocks.SPRUCE_SIGN)
-            .blockstate(() -> (ctx, prov) -> prov.signBlock(ctx.get(), GTBlocks.RUBBER_WALL_SIGN.get(),
+            .blockstate(() -> (ctx, prov) -> prov.generateSignBlock(ctx.get(), GTBlocks.RUBBER_WALL_SIGN.get(),
                     prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .tag(BlockTags.STANDING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-            .item((b, p) -> new SignItem(p, b, GTBlocks.RUBBER_WALL_SIGN.get()))
+            .localization(text -> text
+                    .source("Rubber Sign")
+                    .translation(MinecraftLocale.ZH_CN, "橡胶木告示牌"))
+            .item((b, p) -> new SignItem(b, GTBlocks.RUBBER_WALL_SIGN.get(), p))
             .defaultModel()
             .tag(ItemTags.SIGNS)
             .build()
@@ -1132,11 +1088,11 @@ public class GTBlocks {
 
     public static final BlockEntry<WallSignBlock> RUBBER_WALL_SIGN = REGISTRATE
             .block("rubber_wall_sign", (p) -> new WallSignBlock(RUBBER_TYPE, p))
-            .initialProperties(() -> Blocks.SPRUCE_WALL_SIGN)
+            .initialProperties(() -> Blocks.SPRUCE_SIGN)
             .localization(text -> text
                     .source("Rubber Wall Sign")
                     .translation(MinecraftLocale.ZH_CN, "墙上的橡胶木告示牌"))
-            .setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop())
+            .removeData(ProviderType.BLOCKSTATE)
             .tag(BlockTags.WALL_SIGNS, BlockTags.MINEABLE_WITH_AXE)
             .loot((table, block) -> table.dropOther(block, RUBBER_SIGN.asItem()))
             .register();
@@ -1144,29 +1100,26 @@ public class GTBlocks {
     public static final BlockEntry<CeilingHangingSignBlock> RUBBER_HANGING_SIGN = REGISTRATE
             .block("rubber_hanging_sign", (p) -> new CeilingHangingSignBlock(RUBBER_TYPE, p))
             .initialProperties(() -> Blocks.SPRUCE_HANGING_SIGN)
-            .blockstate(() -> (ctx, prov) -> {
-                ModelFile model = prov.models().sign(ctx.getName(), prov.blockTexture(GTBlocks.RUBBER_PLANK.get()));
-                prov.simpleBlock(ctx.get(), model);
-            })
+            .blockstate(() -> (ctx, prov) -> prov.generateHangingSignBlock(ctx.get(),
+                    GTBlocks.RUBBER_WALL_HANGING_SIGN.get(), prov.blockTexture(RUBBER_PLANK.get())))
             .tag(BlockTags.CEILING_HANGING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
+            .localization(text -> text
+                    .source("Rubber Hanging Sign")
+                    .translation(MinecraftLocale.ZH_CN, "悬挂式橡胶木告示牌"))
             .item((b, p) -> new HangingSignItem(b, GTBlocks.RUBBER_WALL_HANGING_SIGN.get(), p))
             .defaultModel()
             .tag(ItemTags.HANGING_SIGNS)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
             .build()
             .register();
 
     public static final BlockEntry<WallHangingSignBlock> RUBBER_WALL_HANGING_SIGN = REGISTRATE
             .block("rubber_wall_hanging_sign", (p) -> new WallHangingSignBlock(RUBBER_TYPE, p))
-            .initialProperties(() -> Blocks.SPRUCE_WALL_HANGING_SIGN)
+            .initialProperties(() -> Blocks.SPRUCE_HANGING_SIGN)
+            .properties(p -> p.mapColor(MapColor.WOOD))
             .localization(text -> text
                     .source("Rubber Wall Hanging Sign")
                     .translation(MinecraftLocale.ZH_CN, "墙上的悬挂式橡胶木告示牌"))
-            .blockstate(() -> (ctx, prov) -> {
-                ModelFile model = prov.models().sign(ctx.getName(), prov.blockTexture(GTBlocks.RUBBER_PLANK.get()));
-                prov.simpleBlock(ctx.get(), model);
-            })
+            .removeData(ProviderType.BLOCKSTATE)
             .tag(BlockTags.WALL_HANGING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
             .loot((table, block) -> table.dropOther(block, RUBBER_HANGING_SIGN.asItem()))
             .register();
@@ -1179,7 +1132,7 @@ public class GTBlocks {
                     .source("Rubber Pressure Plate")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木压力板"))
             .tag(BlockTags.WOODEN_PRESSURE_PLATES, BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.pressurePlateBlock(ctx.getEntry(),
+            .blockstate(() -> (ctx, prov) -> prov.generatePressurePlateBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .item()
             .tag(ItemTags.WOODEN_PRESSURE_PLATES)
@@ -1191,10 +1144,10 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Rubber Trapdoor")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木活板门"))
-            .blockstate(() -> (ctx, prov) -> prov.trapdoorBlock(ctx.get(), prov.blockTexture(ctx.get()), true))
+            .blockstate(() -> (ctx, prov) -> prov.generateTrapdoorBlock(ctx.get(), prov.blockTexture(ctx.get()), true))
             .tag(BlockTags.WOODEN_TRAPDOORS, BlockTags.MINEABLE_WITH_AXE)
             .item()
-            .model(() -> (ctx, prov) -> prov.trapdoorOrientableBottom(ctx.getName(), ctx.getId().withPrefix("block/")))
+            .model(() -> (ctx, prov) -> prov.generateBlockItem(ctx.get(), "_bottom"))
             .tag(ItemTags.WOODEN_TRAPDOORS)
             .build()
             .register();
@@ -1206,7 +1159,7 @@ public class GTBlocks {
                     .source("Rubber Stairs")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木楼梯"))
             .tag(BlockTags.STAIRS, BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.stairsBlock(ctx.getEntry(),
+            .blockstate(() -> (ctx, prov) -> prov.generateStairsBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .item()
             .tag(ItemTags.STAIRS)
@@ -1219,10 +1172,10 @@ public class GTBlocks {
                     .source("Rubber Button")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木按钮"))
             .tag(BlockTags.WOODEN_BUTTONS, BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.buttonBlock(ctx.getEntry(), prov.blockTexture(RUBBER_PLANK.get())))
+            .blockstate(() -> (ctx, prov) -> prov.generateButtonBlock(ctx.getEntry(), prov.blockTexture(RUBBER_PLANK.get())))
             .item()
-            .model(() -> (ctx, prov) -> prov.buttonInventory(ctx.getName(),
-                    GTBlocks.RUBBER_PLANK.getId().withPrefix("block/")))
+            .model(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.BUTTON_INVENTORY,
+                    TextureMapping.defaultTexture(RUBBER_PLANK.get())))
             .tag(ItemTags.WOODEN_BUTTONS)
             .build()
             .register();
@@ -1234,7 +1187,7 @@ public class GTBlocks {
                     .source("Rubber Fence Gate")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木栅栏门"))
             .tag(BlockTags.FENCE_GATES, BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.fenceGateBlock(ctx.getEntry(),
+            .blockstate(() -> (ctx, prov) -> prov.generateFenceGateBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .item()
             .tag(ItemTags.FENCE_GATES)
@@ -1247,12 +1200,11 @@ public class GTBlocks {
                     .source("Rubber Door")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木门"))
             .loot((table, block) -> table.add(block, table.createDoorTable(block)))
-            .addLayer(() -> RenderType::cutout)
-            .blockstate(() -> (ctx, prov) -> prov.doorBlock(ctx.getEntry(), GTPM.id("block/rubber_door_bottom"),
-                    GTPM.id("block/rubber_door_top")))
+            .blockstate(() -> (ctx, prov) -> prov.generateDoorBlock(ctx.get(), prov.blockTexture(ctx.get(), "_bottom"),
+                    prov.blockTexture(ctx.get(), "_top")))
             .tag(BlockTags.WOODEN_DOORS, BlockTags.MINEABLE_WITH_AXE)
             .item()
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), ctx.getId().withPrefix("item/")))
+            .defaultModel()
             .tag(ItemTags.WOODEN_DOORS)
             .build()
             .register();
@@ -1283,9 +1235,9 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Treated Wood Slab")
                     .translation(MinecraftLocale.ZH_CN, "防腐木台阶"))
-            .blockstate(
-                    (ctx, prov) -> prov.slabBlock(ctx.getEntry(), prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get()),
-                            prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
+            .blockstate(() -> (ctx, prov) -> prov.generateSlabBlock(ctx.get(),
+                    plainVariant(ModelLocationUtils.getModelLocation(TREATED_WOOD_PLANK.get())),
+                    prov.blockTexture(TREATED_WOOD_PLANK.get())))
             .onRegister(BURN_AS_PLANKS)
             .tag(BlockTags.WOODEN_SLABS, BlockTags.MINEABLE_WITH_AXE)
             .item()
@@ -1301,11 +1253,11 @@ public class GTBlocks {
                     .source("Treated Wood Fence")
                     .translation(MinecraftLocale.ZH_CN, "防腐木栅栏"))
             .blockstate(
-                    () -> (ctx, prov) -> prov.fenceBlock(ctx.getEntry(), prov.blockTexture(TREATED_WOOD_PLANK.get())))
+                    () -> (ctx, prov) -> prov.generateFenceBlock(ctx.getEntry(), prov.blockTexture(TREATED_WOOD_PLANK.get())))
             .tag(BlockTags.WOODEN_FENCES, BlockTags.MINEABLE_WITH_AXE)
             .item()
-            .model(() -> (ctx, prov) -> prov.fenceInventory(ctx.getName(),
-                    GTBlocks.TREATED_WOOD_PLANK.getId().withPrefix("block/")))
+            .model(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.FENCE_INVENTORY,
+                    TextureMapping.defaultTexture(TREATED_WOOD_PLANK.get())))
             .tag(ItemTags.WOODEN_FENCES)
             .build()
             .register();
@@ -1313,52 +1265,49 @@ public class GTBlocks {
     public static final BlockEntry<StandingSignBlock> TREATED_WOOD_SIGN = REGISTRATE
             .block("treated_wood_sign", (p) -> new StandingSignBlock(TREATED_WOOD_TYPE, p))
             .initialProperties(() -> Blocks.SPRUCE_SIGN)
-            .blockstate(() -> (ctx, prov) -> prov.signBlock(ctx.get(), GTBlocks.TREATED_WOOD_WALL_SIGN.get(),
+            .blockstate(() -> (ctx, prov) -> prov.generateSignBlock(ctx.get(), GTBlocks.TREATED_WOOD_WALL_SIGN.get(),
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .tag(BlockTags.STANDING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-            .item((b, p) -> new SignItem(p, b, GTBlocks.TREATED_WOOD_WALL_SIGN.get()))
+            .localization(text -> text
+                    .source("Treated Wood Sign")
+                    .translation(MinecraftLocale.ZH_CN, "防腐木告示牌"))
+            .item((b, p) -> new SignItem(b, GTBlocks.TREATED_WOOD_WALL_SIGN.get(), p))
             .defaultModel()
             .tag(ItemTags.SIGNS)
             .build()
             .register();
     public static final BlockEntry<WallSignBlock> TREATED_WOOD_WALL_SIGN = REGISTRATE
             .block("treated_wood_wall_sign", (p) -> new WallSignBlock(TREATED_WOOD_TYPE, p))
-            .initialProperties(() -> Blocks.SPRUCE_WALL_SIGN)
+            .initialProperties(() -> Blocks.SPRUCE_SIGN)
             .localization(text -> text
                     .source("Treated Wood Wall Sign")
                     .translation(MinecraftLocale.ZH_CN, "墙上的防腐木告示牌"))
-            .setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop())
+            .removeData(ProviderType.BLOCKSTATE)
             .tag(BlockTags.WALL_SIGNS, BlockTags.MINEABLE_WITH_AXE)
             .loot((table, block) -> table.dropOther(block, TREATED_WOOD_SIGN.asItem()))
             .register();
     public static final BlockEntry<CeilingHangingSignBlock> TREATED_WOOD_HANGING_SIGN = REGISTRATE
             .block("treated_wood_hanging_sign", (p) -> new CeilingHangingSignBlock(TREATED_WOOD_TYPE, p))
             .initialProperties(() -> Blocks.SPRUCE_HANGING_SIGN)
-            .blockstate(() -> (ctx, prov) -> {
-                ModelFile model = prov.models().sign(ctx.getName(),
-                        prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get()));
-                prov.simpleBlock(ctx.get(), model);
-            })
+            .blockstate(() -> (ctx, prov) -> prov.generateHangingSignBlock(ctx.get(),
+                    GTBlocks.TREATED_WOOD_WALL_HANGING_SIGN.get(), prov.blockTexture(TREATED_WOOD_PLANK.get())))
             .tag(BlockTags.CEILING_HANGING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
+            .localization(text -> text
+                    .source("Treated Wood Hanging Sign")
+                    .translation(MinecraftLocale.ZH_CN, "悬挂式防腐木告示牌"))
             .item((b, p) -> new HangingSignItem(b, GTBlocks.TREATED_WOOD_WALL_HANGING_SIGN.get(), p))
             .defaultModel()
             .tag(ItemTags.HANGING_SIGNS)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
             .build()
             .register();
     public static final BlockEntry<WallHangingSignBlock> TREATED_WOOD_WALL_HANGING_SIGN = REGISTRATE
             .block("treated_wood_wall_hanging_sign", (p) -> new WallHangingSignBlock(TREATED_WOOD_TYPE, p))
-            .initialProperties(() -> Blocks.SPRUCE_WALL_HANGING_SIGN)
+            .initialProperties(() -> Blocks.SPRUCE_HANGING_SIGN)
+            .properties(p -> p.mapColor(MapColor.WOOD))
             .localization(text -> text
                     .source("Treated Wood Wall Hanging Sign")
                     .translation(MinecraftLocale.ZH_CN, "墙上的悬挂式防腐木告示牌"))
-            .blockstate(() -> (ctx, prov) -> {
-                ModelFile model = prov.models().sign(ctx.getName(),
-                        prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get()));
-                prov.simpleBlock(ctx.get(), model);
-            })
+            .removeData(ProviderType.BLOCKSTATE)
             .tag(BlockTags.WALL_HANGING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
             .loot((table, block) -> table.dropOther(block, TREATED_WOOD_HANGING_SIGN.asItem()))
             .register();
@@ -1370,7 +1319,7 @@ public class GTBlocks {
                     .source("Treated Wood Pressure Plate")
                     .translation(MinecraftLocale.ZH_CN, "防腐木压力板"))
             .tag(BlockTags.WOODEN_PRESSURE_PLATES, BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.pressurePlateBlock(ctx.getEntry(),
+            .blockstate(() -> (ctx, prov) -> prov.generatePressurePlateBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .item()
             .tag(ItemTags.WOODEN_PRESSURE_PLATES)
@@ -1382,10 +1331,10 @@ public class GTBlocks {
             .localization(text -> text
                     .source("Treated Wood Trapdoor")
                     .translation(MinecraftLocale.ZH_CN, "防腐木活板门"))
-            .blockstate(() -> (ctx, prov) -> prov.trapdoorBlock(ctx.get(), prov.blockTexture(ctx.get()), true))
+            .blockstate(() -> (ctx, prov) -> prov.generateTrapdoorBlock(ctx.get(), prov.blockTexture(ctx.get()), true))
             .tag(BlockTags.WOODEN_TRAPDOORS, BlockTags.MINEABLE_WITH_AXE)
             .item()
-            .model(() -> (ctx, prov) -> prov.trapdoorOrientableBottom(ctx.getName(), ctx.getId().withPrefix("block/")))
+            .model(() -> (ctx, prov) -> prov.generateBlockItem(ctx.get(), "_bottom"))
             .tag(ItemTags.WOODEN_TRAPDOORS)
             .build()
             .register();
@@ -1397,7 +1346,7 @@ public class GTBlocks {
                     .source("Treated Wood Stairs")
                     .translation(MinecraftLocale.ZH_CN, "防腐木楼梯"))
             .tag(BlockTags.STAIRS, BlockTags.MINEABLE_WITH_AXE)
-            .blockstate(() -> (ctx, prov) -> prov.stairsBlock(ctx.getEntry(),
+            .blockstate(() -> (ctx, prov) -> prov.generateStairsBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .item()
             .tag(ItemTags.STAIRS)
@@ -1411,10 +1360,10 @@ public class GTBlocks {
                     .translation(MinecraftLocale.ZH_CN, "防腐木按钮"))
             .tag(BlockTags.WOODEN_BUTTONS)
             .blockstate(
-                    () -> (ctx, prov) -> prov.buttonBlock(ctx.getEntry(), prov.blockTexture(TREATED_WOOD_PLANK.get())))
+                    () -> (ctx, prov) -> prov.generateButtonBlock(ctx.getEntry(), prov.blockTexture(TREATED_WOOD_PLANK.get())))
             .item()
-            .model(() -> (ctx, prov) -> prov.buttonInventory(ctx.getName(),
-                    GTBlocks.TREATED_WOOD_PLANK.getId().withPrefix("block/")))
+            .model(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.BUTTON_INVENTORY,
+                    TextureMapping.defaultTexture(TREATED_WOOD_PLANK.get())))
             .tag(ItemTags.WOODEN_BUTTONS)
             .build()
             .register();
@@ -1426,7 +1375,7 @@ public class GTBlocks {
                     .source("Treated Wood Fence Gate")
                     .translation(MinecraftLocale.ZH_CN, "防腐木栅栏门"))
             .tag(BlockTags.FENCE_GATES)
-            .blockstate(() -> (ctx, prov) -> prov.fenceGateBlock(ctx.getEntry(),
+            .blockstate(() -> (ctx, prov) -> prov.generateFenceGateBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .item()
             .tag(ItemTags.FENCE_GATES)
@@ -1439,12 +1388,11 @@ public class GTBlocks {
                     .source("Treated Wood Door")
                     .translation(MinecraftLocale.ZH_CN, "防腐木门"))
             .loot((table, block) -> table.add(block, table.createDoorTable(block)))
-            .addLayer(() -> RenderType::cutout)
-            .blockstate(() -> (ctx, prov) -> prov.doorBlock(ctx.getEntry(), GTPM.id("block/treated_wood_door_bottom"),
-                    GTPM.id("block/treated_wood_door_top")))
+            .blockstate(() -> (ctx, prov) -> prov.generateDoorBlock(ctx.get(), prov.blockTexture(ctx.get(), "_bottom"),
+                    prov.blockTexture(ctx.get(), "_top")))
             .tag(BlockTags.WOODEN_DOORS)
             .item()
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), ctx.getId().withPrefix("item/")))
+            .defaultModel()
             .tag(ItemTags.WOODEN_DOORS)
             .build()
             .register();
@@ -1601,7 +1549,7 @@ public class GTBlocks {
             String sourceName = FormattingUtil.toEnglishName(strata.getSerializedName());
             for (StoneBlockType type : StoneBlockType.values()) {
                 String blockId = type.blockId.formatted(strata.getSerializedName());
-                if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(blockId))) continue;
+                if (BuiltInRegistries.BLOCK.containsKey(Identifier.parse(blockId))) continue;
                 var entry = REGISTRATE.block(blockId, Block::new)
                         .localization(text -> {
                             text.source(type.namePattern.source().formatted(sourceName));
@@ -1627,18 +1575,14 @@ public class GTBlocks {
                         })
                         .item()
                         .build();
+                String texture = "stones/" + strata.getSerializedName() + "/" + type.id;
                 if (type == StoneBlockType.STONE && strata.isNatural()) {
                     entry.tag(BlockTags.STONE_ORE_REPLACEABLES, BlockTags.BASE_STONE_OVERWORLD,
                             BlockTags.DRIPSTONE_REPLACEABLE, BlockTags.MOSS_REPLACEABLE)
-                            .blockstate(
-                                    () -> GTModels.randomRotatedModel(GTPM.id(ModelProvider.BLOCK_FOLDER + "/stones/" +
-                                            strata.getSerializedName() + "/" + type.id)));
+                            .blockstate(() -> GTModels.randomRotatedModel(GTPM.id("block/" + texture)));
                 } else {
-                    entry.blockstate(() -> (ctx, prov) -> prov.simpleBlock(ctx.getEntry(),
-                            prov.models().singleTexture(ctx.getName(),
-                                    prov.mcLoc(ModelProvider.BLOCK_FOLDER + "/cube_all"), "all",
-                                    prov.modLoc(ModelProvider.BLOCK_FOLDER + "/stones/" + strata.getSerializedName() +
-                                            "/" + type.id))));
+                    entry.blockstate(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_ALL,
+                            TextureMapping.cube(prov.modBlockTexture(texture))));
                 }
                 if (type == StoneBlockType.STONE) {
                     entry.tag(Tags.Blocks.STONES);
@@ -1675,7 +1619,7 @@ public class GTBlocks {
                     .randomTicks()
                     .sound(SoundType.SNOW)
                     .pushReaction(PushReaction.DESTROY)
-                    .noOcclusion().noCollission().noLootTable())
+                    .noOcclusion().noCollision().noLootTable())
             .simpleItem()
             .register();
 
@@ -1743,9 +1687,9 @@ public class GTBlocks {
                             .localization(colorName(dyeColor, "%s Lamp", "%s灯"))
                             .initialProperties(() -> Blocks.GLASS)
                             .properties(p -> p.strength(0.3f, 8.0f).sound(SoundType.GLASS))
-                            .addLayer(() -> RenderType::cutout)
                             .blockstate(() -> GTModels.lampModel(dyeColor, true))
                             .item(LampBlockItem::new)
+                            .model(() -> GTModels::lampItemModel)
                             .build()
                             .register());
         }
@@ -1759,6 +1703,7 @@ public class GTBlocks {
                     .properties(p -> p.strength(0.3f, 8.0f).sound(SoundType.GLASS))
                     .blockstate(() -> GTModels.lampModel(dyeColor, false))
                     .item(LampBlockItem::new)
+                    .model(() -> GTModels::lampItemModel)
                     .build()
                     .register());
         }
@@ -1779,9 +1724,8 @@ public class GTBlocks {
                     .initialProperties(() -> Blocks.IRON_BLOCK)
                     .properties(p -> p.strength(2.0F, 5.0F).mapColor(dyeColor))
                     .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
-                    .blockstate(() -> (ctx, prov) -> prov.simpleBlock(ctx.get(),
-                            prov.models().cubeAll(ctx.getName(),
-                                    GTPM.id("block/decoration/metalsheet_%s".formatted(dyeColor.getName())))))
+                    .blockstate(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_ALL,
+                            TextureMapping.cube(prov.modBlockTexture("decoration/metalsheet_" + dyeColor.getName()))))
                     .simpleItem()
                     .register());
         }
@@ -1795,10 +1739,8 @@ public class GTBlocks {
                             .initialProperties(() -> Blocks.IRON_BLOCK)
                             .properties(p -> p.strength(2.0F, 5.0F).mapColor(dyeColor))
                             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
-                            .blockstate(() -> (ctx, prov) -> prov.simpleBlock(ctx.get(),
-                                    prov.models().cubeAll(ctx.getName(),
-                                            GTPM.id("block/decoration/large_metalsheet_%s"
-                                                    .formatted(dyeColor.getName())))))
+                            .blockstate(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_ALL,
+                                    TextureMapping.cube(prov.modBlockTexture("decoration/large_metalsheet_" + dyeColor.getName()))))
                             .simpleItem()
                             .register());
         }
@@ -1811,9 +1753,8 @@ public class GTBlocks {
                     .initialProperties(() -> Blocks.WHITE_WOOL)
                     .properties(p -> p.strength(1.5F, 2.5F).mapColor(dyeColor))
                     .tag(BlockTags.MINEABLE_WITH_PICKAXE, Tags.Blocks.NEEDS_WOOD_TOOL)
-                    .blockstate(() -> (ctx, prov) -> prov.simpleBlock(ctx.get(),
-                            prov.models().cubeAll(ctx.getName(),
-                                    GTPM.id("block/decoration/studs_%s".formatted(dyeColor.getName())))))
+                    .blockstate(() -> (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_ALL,
+                            TextureMapping.cube(prov.modBlockTexture("decoration/studs_" + dyeColor.getName()))))
                     .simpleItem()
                     .register());
         }
@@ -1832,6 +1773,11 @@ public class GTBlocks {
             });
             return builder;
         };
+    }
+
+    /** The runtime data pack supplies these tables. Registrate validates only the static tables during data generation. */
+    public static BlockBehaviour.Properties dynamicLoot(BlockBehaviour.Properties properties) {
+        return GTPM.isDataGen() ? properties.noLootTable() : properties;
     }
 
     public static void registerCobbleBlock(TagPrefix orePrefix, Supplier<BlockState> state) {
@@ -1896,7 +1842,7 @@ public class GTBlocks {
         }
         newProps.destroyTime(((BlockPropertiesAccessor) props).getDestroyTime());
         newProps.explosionResistance(((BlockPropertiesAccessor) props).getExplosionResistance());
-        if (!((BlockPropertiesAccessor) props).isHasCollision()) newProps.noCollission();
+        if (!((BlockPropertiesAccessor) props).isHasCollision()) newProps.noCollision();
         if (((BlockPropertiesAccessor) props).isIsRandomlyTicking()) newProps.randomTicks();
         newProps.lightLevel(((BlockPropertiesAccessor) props).getLightEmission());
         newProps.mapColor(((BlockPropertiesAccessor) props).getMapColor());

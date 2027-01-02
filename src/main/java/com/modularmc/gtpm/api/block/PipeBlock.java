@@ -14,6 +14,7 @@ import com.modularmc.gtpm.api.pipenet.LevelPipeNet;
 import com.modularmc.gtpm.api.pipenet.PipeNet;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncEntityBlock;
+import com.modularmc.gtpm.client.model.GTModelProperties;
 import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
@@ -25,6 +26,7 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.DirectionUtils;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -33,8 +35,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -49,8 +51,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -101,12 +103,26 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                  Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (state.getValue(BlockStateProperties.WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        if (level instanceof ServerLevel server && !GTPMConfigHolder.INSTANCE.machines.gt6StylePipesCables) {
+            var pipe = getPipeTile(server, pos);
+            if (pipe != null) refreshConnection(pipe, direction, !neighborState.is(this));
+        }
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+    }
+
+    private void refreshConnection(IPipeNode<PipeType, NodeDataType> pipe, Direction direction, boolean allowOpening) {
+        boolean connected = pipe.isConnected(direction);
+        if (!connected && !allowOpening) return;
+        boolean connect = pipe.getCoverContainer().hasCover(direction) || canConnect(pipe, direction);
+        if (connected != connect) {
+            pipe.setConnection(direction, connect, false);
+            updateActiveNodeStatus(pipe.getLevel(), pipe.getBlockPos(), pipe);
+        }
     }
 
     @Override
@@ -138,7 +154,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
 
     public void updateActiveNodeStatus(@NotNull Level worldIn, BlockPos pos,
                                        IPipeNode<PipeType, NodeDataType> pipeTile) {
-        if (worldIn.isClientSide) return;
+        if (worldIn.isClientSide()) return;
 
         PipeNet<NodeDataType> pipeNet = getWorldPipeNet((ServerLevel) worldIn).getNetFromPos(pos);
         if (pipeNet != null && pipeTile != null) {
@@ -160,21 +176,12 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             Direction facing = DirectionUtils.neighborSide(pos, neighbor);
             if (facing == null) return;
             CoverBehavior cover = pipeTile.getCoverContainer().getCoverAtSide(facing);
-            if (!GTPMConfigHolder.INSTANCE.machines.gt6StylePipesCables) {
-                boolean open = pipeTile.isConnected(facing);
-                boolean canConnect = cover != null ||
-                        canConnect(pipeTile, facing);
-                if (!open && canConnect)
-                    pipeTile.setConnection(facing, true, false);
-                if (open && !canConnect)
-                    pipeTile.setConnection(facing, false, false);
-                updateActiveNodeStatus(pipeTile.getLevel(), pos, pipeTile);
-            }
+            if (!GTPMConfigHolder.INSTANCE.machines.gt6StylePipesCables) refreshConnection(pipeTile, facing, true);
             PipeNet<NodeDataType> net = pipeTile.getPipeNet();
             if (net != null) {
-                pipeTile.getPipeNet().onNeighbourUpdate(neighbor);
+                net.onNeighbourUpdate(neighbor);
             }
-            if (cover != null) cover.onNeighborChanged(state.getBlock(), pos, false);
+            if (cover != null) cover.onNeighborChanged(state.getBlock(), null, false);
         }
     }
 
@@ -241,35 +248,11 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos,
-                                boolean isMoving) {
-        if (level.isClientSide) return;
-        IPipeNode<PipeType, NodeDataType> pipeTile = getPipeTile(level, pos);
-        if (pipeTile != null) {
-            Direction facing = DirectionUtils.neighborSide(pos, fromPos);
-            if (facing == null) return;
-            if (!GTPMConfigHolder.INSTANCE.machines.gt6StylePipesCables) {
-                boolean open = pipeTile.isConnected(facing);
-                boolean canConnect = pipeTile.getCoverContainer().getCoverAtSide(facing) != null ||
-                        this.canConnect(pipeTile, facing);
-                if (!open && canConnect && state.getBlock() != block)
-                    pipeTile.setConnection(facing, true, false);
-                if (open && !canConnect)
-                    pipeTile.setConnection(facing, false, false);
-                updateActiveNodeStatus(level, pos, pipeTile);
-            }
-            pipeTile.getCoverContainer().onNeighborChanged(block, fromPos, isMoving);
-        }
-    }
-
-    @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (pState.hasBlockEntity() && !pState.is(pNewState.getBlock())) {
-            pLevel.removeBlockEntity(pPos);
-            if (pLevel instanceof ServerLevel serverLevel) {
-                getWorldPipeNet(serverLevel).removeNode(pPos);
-            }
-        }
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+                                @Nullable Orientation orientation, boolean isMoving) {
+        if (level.isClientSide()) return;
+        var pipe = getPipeTile(level, pos);
+        if (pipe != null) pipe.getCoverContainer().onNeighborChanged(block, orientation, isMoving);
     }
 
     @Override
@@ -279,9 +262,6 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             pipeTile.getCoverContainer().dropAllCovers();
         }
         super.destroy(level, pos, state);
-        if (level instanceof ServerLevel serverLevel) {
-            getWorldPipeNet(serverLevel).removeNode(pos);
-        }
     }
 
     @Override
@@ -295,7 +275,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
         }
     }
 
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity entity = level.getBlockEntity(pos);
 
@@ -304,7 +284,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             pipeBlockEntity = pbe;
         }
         if (pipeBlockEntity == null) {
-            return ItemInteractionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
         if (pipeBlockEntity.getFrameMaterial().isNull() && pipeType.getThickness() < 1) {
@@ -317,12 +297,12 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
                 level.playSound(player, pos,
                         type.getPlaceSound(), SoundSource.BLOCKS,
                         (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
-                return ItemInteractionResult.sidedSuccess(player.level().isClientSide);
+                return player.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
             }
         }
 
         if (stack.getItem() instanceof PipeBlockItem itemPipe) {
-            BlockPos offsetPos = pos.offset(hit.getDirection().getNormal());
+            BlockPos offsetPos = pos.offset(hit.getDirection().getUnitVec3i());
             BlockState stateAtSide = level.getBlockState(offsetPos);
             if (stateAtSide.getBlock() instanceof MaterialBlock matBlock && matBlock.tagPrefix == TagPrefix.frameGt) {
                 if (itemPipe.getBlock().pipeType == pipeType) {
@@ -331,7 +311,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
                     if (wasPlaced) {
                         pipeBlockEntity.setConnection(hit.getDirection(), true, false);
                     }
-                    return wasPlaced ? ItemInteractionResult.CONSUME : ItemInteractionResult.FAIL;
+                    return wasPlaced ? InteractionResult.CONSUME : InteractionResult.FAIL;
                 }
             }
         }
@@ -346,13 +326,14 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
                     ToolHelper.damageItem(stack, serverPlayer, 1);
                 }
             }
-            return MetaMachineBlock.getFromInteractionResult((result.getSecond()));
+            return result.getSecond() == InteractionResult.PASS ? InteractionResult.TRY_WITH_EMPTY_HAND : result.getSecond();
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effects, boolean precise) {
         var pipeNode = getPipeTile(level, pos);
         if (pipeNode == null) {
             GTPM.LOGGER.error("Pipe was null");
@@ -362,9 +343,9 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             BlockState frameState = GTMaterialBlocks.MATERIAL_BLOCKS
                     .get(TagPrefix.frameGt, pipeNode.getFrameMaterial())
                     .getDefaultState();
-            ((MaterialBlock) frameState.getBlock()).entityInside(frameState, level, pos, entity);
+            frameState.entityInside(level, pos, entity, effects, precise);
         }
-        super.entityInside(state, level, pos, entity);
+        super.entityInside(state, level, pos, entity, effects, precise);
     }
 
     @Override
@@ -440,8 +421,11 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                     @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
+        if (GTPM.isClientSide() && level instanceof BlockAndTintGetter) {
+            return GTModelProperties.appearance(state, level, pos, side);
+        }
         var pipe = getPipeTile(level, pos);
         if (pipe != null) {
             var appearance = pipe.getCoverContainer().getBlockAppearance(state, level, pos, side, sourceState,
@@ -453,8 +437,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        var context = builder.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
-        BlockEntity tileEntity = context.getParamOrNull(LootContextParams.BLOCK_ENTITY);
+        BlockEntity tileEntity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, builder));
         if (tileEntity instanceof IPipeNode<?, ?> pipeTile) {
             if (!pipeTile.getFrameMaterial().isNull()) {

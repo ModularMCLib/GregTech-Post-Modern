@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.ActiveBlock;
 import com.modularmc.gtpm.api.block.ICoilType;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.data.GTStructureTiers;
 
@@ -12,7 +13,7 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +41,7 @@ import java.util.List;
 @VariantZhCN(id = "tooltip_smelter", value = "§8工业熔炉：")
 @VariantEnUS(id = "tooltip_speed_pyro", value = "  §bProcessing Speed: §f%s%%")
 @VariantZhCN(id = "tooltip_speed_pyro", value = "§b处理速度：§f%s%%")
-public class CoilBlock extends ActiveBlock {
+public class CoilBlock extends ActiveBlock implements IAddInformation {
 
     public ICoilType coilType;
 
@@ -52,7 +53,6 @@ public class CoilBlock extends ActiveBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         GTStructureTiers.COIL.appendItemTips(coilType, tooltip);
     }
 
@@ -84,10 +84,10 @@ public class CoilBlock extends ActiveBlock {
         private final Material material;
         @NotNull
         @Getter
-        private final ResourceLocation texture;
+        private final Identifier texture;
 
         CoilType(String name, int coilTemperature, int level, int energyDiscount, Material material,
-                 ResourceLocation texture) {
+                 Identifier texture) {
             this.name = name;
             this.coilTemperature = coilTemperature;
             this.level = level;

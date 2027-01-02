@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.block;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.api.block.MaterialBlock;
 import com.modularmc.gtpm.api.block.MaterialPipeBlock;
 import com.modularmc.gtpm.api.blockentity.PipeBlockEntity;
 import com.modularmc.gtpm.api.capability.GTCapability;
@@ -9,6 +8,7 @@ import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.FluidPipeProperties;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
 import com.modularmc.gtpm.client.model.pipe.PipeModel;
@@ -34,6 +34,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import java.util.List;
 
@@ -66,7 +67,7 @@ import java.util.List;
 @VariantZhCN(id = "fluid_pipe.plasma_proof", value = "§6可传输所有等离子体")
 @VariantEnUS(id = "tooltip.fluid_pipe_hold_shift", value = "§7Hold SHIFT to show Fluid Containment Info")
 @VariantZhCN(id = "tooltip.fluid_pipe_hold_shift", value = "§7按住§6SHIFT§7以查看流体容器详情")
-public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipeProperties, LevelFluidPipeNet> {
+public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipeProperties, LevelFluidPipeNet> implements IAddInformation {
 
     public FluidPipeBlock(Properties properties, FluidPipeType fluidPipeType, Material material) {
         super(properties, fluidPipeType, material);
@@ -78,7 +79,7 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
+        event.registerBlock(Capabilities.Fluid.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof FluidPipeBlockEntity fluidPipeBlockEntity) {
                 if (side != null && fluidPipeBlockEntity.isConnected(side)) {
                     return fluidPipeBlockEntity.getTankList(side);
@@ -118,7 +119,7 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
     @Override
     public boolean canPipeConnectToBlock(IPipeNode<FluidPipeType, FluidPipeProperties> selfTile,
                                          Direction side, Level level, BlockPos pos) {
-        return FluidUtil.getFluidHandler(level, pos, side.getOpposite()).isPresent();
+        return level.getCapability(Capabilities.Fluid.BLOCK, pos, side.getOpposite()) != null;
     }
 
     @Override
@@ -129,7 +130,6 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         FluidPipeProperties properties = createProperties(defaultBlockState(), stack);
 
         tooltip.add(GTTooltips.FLUID_TRANSFER_RATE.component(properties.getThroughput()));
@@ -156,7 +156,8 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effects, boolean precise) {
         // dont apply damage if there is a frame box
         var pipeNode = getPipeTile(level, pos);
         if (pipeNode == null) {
@@ -166,10 +167,10 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
         if (!pipeNode.getFrameMaterial().isNull()) {
             BlockState frameState = GTMaterialBlocks.MATERIAL_BLOCKS.get(TagPrefix.frameGt, pipeNode.getFrameMaterial())
                     .getDefaultState();
-            ((MaterialBlock) frameState.getBlock()).entityInside(frameState, level, pos, entity);
+            frameState.entityInside(level, pos, entity, effects, precise);
             return;
         }
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         if (level.getBlockEntity(pos) == null) return;
         FluidPipeBlockEntity pipe = (FluidPipeBlockEntity) level.getBlockEntity(pos);
 
@@ -180,8 +181,8 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
                     int maxTemperature = Integer.MIN_VALUE;
                     int minTemperature = Integer.MAX_VALUE;
                     for (var tank : pipe.getFluidTanks()) {
-                        FluidStack stack = tank.getFluid();
-                        if (!tank.getFluid().isEmpty()) {
+                        FluidStack stack = FluidUtil.getStack(tank, 0);
+                        if (!tank.isEmpty()) {
                             maxTemperature = Math.max(maxTemperature,
                                     stack.getFluid().getFluidType().getTemperature(stack));
                             minTemperature = Math.min(minTemperature,
@@ -196,15 +197,15 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
                     }
                 } else {
                     var tank = pipe.getFluidTanks()[0];
-                    if (!tank.getFluid().isEmpty()) {
+                    if (!tank.isEmpty()) {
                         // Apply temperature damage for the pipe (single fluid pipes)
-                        FluidStack stack = tank.getFluid();
+                        FluidStack stack = FluidUtil.getStack(tank, 0);
                         EntityDamageUtil.applyTemperatureDamage(livingEntity,
                                 stack.getFluid().getFluidType().getTemperature(stack), 1.0F, 20);
                     }
                 }
             }
         }
-        super.entityInside(state, level, pos, entity);
+        super.entityInside(state, level, pos, entity, effects, precise);
     }
 }
