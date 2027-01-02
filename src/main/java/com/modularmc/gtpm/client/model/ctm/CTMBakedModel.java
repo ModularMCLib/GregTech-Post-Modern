@@ -1,59 +1,37 @@
 package com.modularmc.gtpm.client.model.ctm;
 
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import com.modularmc.gtpm.client.model.machine.MachineModel;
+
+import com.modularmc.mmclutils.client.model.ConnectedTextureUtils;
+
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
 
-import org.jetbrains.annotations.Nullable;
+import lombok.Getter;
 
-import java.util.*;
+/** The delegate recomputes connections against the supplied block view, including during section rebuilds. */
+public class CTMBakedModel<T extends BlockStateModel> extends DelegateBlockStateModel {
 
-import static com.modularmc.gtpm.client.model.GTModelProperties.*;
+    /** 原生材质标记低两位表示透明与动画。连接纹理位随所有权重分支和多部件合并。 */
+    public static final @BakedQuad.MaterialFlags int CONNECTED = 1 << 2;
 
-public class CTMBakedModel<T extends BakedModel> extends BakedModelWrapper<T> {
-
-    public CTMBakedModel(T parent) {
-        super(parent);
+    /** 机器自己根据成型外观处理连接。其他模型只在有连接贴图时添加一次包装。 */
+    public static BlockStateModel connect(BlockState state, BlockStateModel model) {
+        if (model instanceof MachineModel || model instanceof CTMBakedModel<?>) return model;
+        return model.hasMaterialFlag(BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, CONNECTED) ?
+                new CTMBakedModel<>(model) : model;
     }
 
-    public BakedModel getParent() {
-        return this.originalModel;
-    }
+    @Getter
+    private final T parent;
 
-    @SuppressWarnings("DataFlowIssue")
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource rand, ModelData data, @Nullable RenderType renderType) {
-        ModelData parentModelData = data.has(PARENT_MODEL_DATA) ? data.get(PARENT_MODEL_DATA) : data;
-        if (state == null || side == null) {
-            return super.getQuads(state, side, rand, parentModelData, renderType);
-        }
-        BlockAndTintGetter level = data.get(LEVEL);
-        BlockPos pos = data.get(POS);
-        if (level == null || pos == null) {
-            return super.getQuads(state, side, rand, parentModelData, renderType);
-        }
-
-        TextureConnections connections = TextureConnections.getInstance();
-        connections.fillSubmapCache(level, pos, state, side);
-        return CTMMeshBuilder.buildCTMQuads(connections, super.getQuads(state, side, rand, parentModelData, renderType),
-                side);
-    }
-
-    @Override
-    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-        ModelData parentModelData = super.getModelData(level, pos, state, modelData);
-        return ModelData.builder()
-                .with(LEVEL, level)
-                .with(POS, pos)
-                .with(PARENT_MODEL_DATA, parentModelData)
-                .build();
+    private CTMBakedModel(T parent) {
+        super(ConnectedTextureUtils.wrap(parent, CTMMeshBuilder.REPLACEMENT_FLAGS,
+                CTMMeshBuilder::connectedFaces));
+        this.parent = parent;
     }
 }
