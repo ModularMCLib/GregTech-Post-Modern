@@ -1,4 +1,10 @@
+#ifdef SURFACE_UBO
+layout(std140) uniform SurfaceLighting {
+    vec4 SunAndStrength;
+};
+#else
 uniform vec4 SunAndStrength;
+#endif
 uniform sampler2D NormalAtlas;
 
 // 与 SurfaceProperty.pack4Bit 共用的粗糙度刻度，索引 0 为流体。

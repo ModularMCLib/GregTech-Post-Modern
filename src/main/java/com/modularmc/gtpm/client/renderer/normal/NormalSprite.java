@@ -4,15 +4,17 @@ import com.modularmc.gtpm.GTPM;
 
 import com.modularmc.mmclutils.client.texture.TextureMetadata;
 
-import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Util;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.textures.GpuTexture;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -20,13 +22,16 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.IntBuffer;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-
-import static org.lwjgl.opengl.GL12C.*;
 
 /** 法线与可选高光图共用动画时钟，重新可见时直接定位当前帧。 */
 @NullMarked
 public final class NormalSprite {
+
+    private static final AnimationMetadataSection STILL = new AnimationMetadataSection(
+            Optional.empty(), Optional.empty(), Optional.empty(), 1, false);
 
     private record Frame(int offset, long end) {}
 
@@ -34,10 +39,9 @@ public final class NormalSprite {
 
     private record Sheet(int width, int height, int @Nullable [] pixels) {}
 
-    private record Source(ResourceLocation id, int x, int y, FrameSize size, AnimationMetadataSection animation) {}
+    private record Source(Identifier id, AtlasRegion region, boolean animated) {}
 
-    private final int x;
-    private final int y;
+    private final AtlasRegion region;
     private final int width;
     private final int height;
     private final int stride;
@@ -51,12 +55,9 @@ public final class NormalSprite {
     private int mix;
 
     /** 只在渲染线程复制原图。后台任务不引用图集、精灵或可被重载关闭的原生图像。 */
-    public static Preparation prepare(TextureAtlasSprite sprite, ResourceManager resources) {
+    public static Preparation prepare(TextureAtlasSprite sprite, ResourceManager resources, int atlasWidth) {
         var contents = sprite.contents();
-        var source = new Source(contents.name(), sprite.getX(), sprite.getY(),
-                new FrameSize(contents.width(), contents.height()),
-                contents.metadata().getSection(AnimationMetadataSection.SERIALIZER)
-                        .orElse(AnimationMetadataSection.EMPTY));
+        var source = new Source(contents.name(), AtlasRegion.of(sprite, atlasWidth), contents.isAnimated());
         var base = snapshot(contents);
         var result = CompletableFuture.supplyAsync(() -> {
             try {
@@ -76,7 +77,7 @@ public final class NormalSprite {
             if (image != null) {
                 width = image.getWidth();
                 height = image.getHeight();
-                return new Sheet(width, height, image.getPixelsRGBA());
+                return new Sheet(width, height, image.getPixelsABGR());
             }
         } catch (IllegalStateException | IllegalArgumentException error) {
             GTPM.LOGGER.debug("Reopening released block image {}", contents.name(), error);
@@ -87,18 +88,24 @@ public final class NormalSprite {
     private static NormalSprite load(Source source, Sheet base, ResourceManager resources) throws IOException {
         var id = source.id;
         var manualNormal = resources.getResource(TextureMetadata.textureFile(id.withSuffix("_n")));
-        var size = source.size;
-        var animation = source.animation;
+        var size = new FrameSize(source.region.width(), source.region.height());
+        var animation = STILL;
+        if (source.animated) {
+            var diffuse = resources.getResource(TextureMetadata.textureFile(id));
+            if (diffuse.isPresent()) {
+                animation = diffuse.get().metadata().getSection(AnimationMetadataSection.TYPE).orElse(STILL);
+            }
+        }
         int w = base.width, h = base.height;
         int[] normals;
         if (manualNormal.isPresent()) {
             var resource = manualNormal.get();
             try (var stream = resource.open(); var image = NativeImage.read(stream)) {
-                var metadata = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
+                var metadata = resource.metadata().getSection(AnimationMetadataSection.TYPE);
                 if (metadata.isPresent()) {
                     animation = metadata.get();
                     var frame = animation.calculateFrameSize(image.getWidth(), image.getHeight());
-                    if (frame.width() <= 0 || frame.height() <= 0 || image.getWidth() % frame.width() != 0 ||
+                    if (image.getWidth() % frame.width() != 0 ||
                             image.getHeight() % frame.height() != 0) {
                         throw new IOException("Invalid normal animation frame size for " + id);
                     }
@@ -108,7 +115,7 @@ public final class NormalSprite {
                     // 没有独立动画描述时，等比例图沿用漫反射时序，单帧手工图固定显示。
                     w = size.width();
                     h = size.height();
-                    animation = AnimationMetadataSection.EMPTY;
+                    animation = STILL;
                 }
                 normals = resize(image, w, h);
             }
@@ -122,7 +129,7 @@ public final class NormalSprite {
                         var image = NativeImage.read(stream)) {
                     w = image.getWidth();
                     h = image.getHeight();
-                    normals = image.getPixelsRGBA();
+                    normals = image.getPixelsABGR();
                 }
             }
         }
@@ -171,7 +178,7 @@ public final class NormalSprite {
     }
 
     /** 两套渲染器共用帧布局。单帧掩码在每帧重复，不能把一帧拉伸到整条动画上。 */
-    public static int @Nullable [] loadSpecular(ResourceManager resources, ResourceLocation id, int width, int height,
+    public static int @Nullable [] loadSpecular(ResourceManager resources, Identifier id, int width, int height,
                                                 FrameSize frame) {
         var file = TextureMetadata.textureFile(id.withSuffix("_s"));
         var specular = resources.getResource(file);
@@ -179,10 +186,10 @@ public final class NormalSprite {
         var resource = specular.get();
         try (var stream = resource.open(); var image = NativeImage.read(stream)) {
             int w = image.getWidth(), h = image.getHeight();
-            var timing = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
+            var timing = resource.metadata().getSection(AnimationMetadataSection.TYPE);
             if (timing.isEmpty() && (long) w * height == (long) h * width) return resize(image, width, height);
-            var size = timing.orElse(AnimationMetadataSection.EMPTY).calculateFrameSize(w, h);
-            if (size.width() <= 0 || size.height() <= 0 || w % size.width() != 0 || h % size.height() != 0) {
+            var size = timing.orElse(STILL).calculateFrameSize(w, h);
+            if (w % size.width() != 0 || h % size.height() != 0) {
                 throw new IOException("Invalid specular frame size for " + file);
             }
             int columns = w / size.width(), rows = h / size.height();
@@ -200,8 +207,8 @@ public final class NormalSprite {
                 int sx = index % columns * size.width(), sy = index / columns % rows * size.height();
                 for (int dy = 0; dy < frame.height(); dy++) {
                     for (int dx = 0; dx < frame.width(); dx++) {
-                        data[(y + dy) * width + x + dx] = image.getPixelRGBA(sx + dx * size.width() / frame.width(),
-                                sy + dy * size.height() / frame.height());
+                        data[(y + dy) * width + x + dx] = ARGB.toABGR(image.getPixel(sx + dx * size.width() / frame.width(),
+                                sy + dy * size.height() / frame.height()));
                     }
                 }
             }
@@ -213,12 +220,12 @@ public final class NormalSprite {
     }
 
     private static int[] resize(NativeImage image, int width, int height) {
-        if (image.getWidth() == width && image.getHeight() == height) return image.getPixelsRGBA();
+        if (image.getWidth() == width && image.getHeight() == height) return image.getPixelsABGR();
         int[] result = new int[Math.multiplyExact(width, height)];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                result[y * width + x] = image.getPixelRGBA(x * image.getWidth() / width,
-                        y * image.getHeight() / height);
+                result[y * width + x] = ARGB.toABGR(image.getPixel(x * image.getWidth() / width,
+                        y * image.getHeight() / height));
             }
         }
         return result;
@@ -226,10 +233,9 @@ public final class NormalSprite {
 
     private NormalSprite(Source source, int[] normals, int @Nullable [] specular, int w, int h,
                          AnimationMetadataSection animation) {
-        x = source.x;
-        y = source.y;
-        width = source.size.width();
-        height = source.size.height();
+        region = source.region;
+        width = region.width();
+        height = region.height();
         stride = w;
         this.normals = normals;
         this.specular = specular;
@@ -240,23 +246,22 @@ public final class NormalSprite {
         if (w % width != 0 || h % height != 0) throw new IllegalArgumentException("Invalid sheet for " + source.id);
         int columns = w / width;
         int count = columns * (h / height);
-        animation.forEachFrame((index, time) -> {
-            if (index >= 0 && index < count && time > 0) addFrame(index, time, columns);
-        });
-        if (sequence.isEmpty()) {
-            for (int i = 0; i < count; i++) addFrame(i, animation.getDefaultFrameTime(), columns);
+        for (var frame : animation.frames().orElse(List.of())) {
+            if (frame.index() < count) addFrame(frame.index(), frame.timeOr(animation.defaultFrameTime()), columns);
         }
-        interpolate = animation.isInterpolatedFrames() && animated();
+        if (sequence.isEmpty()) {
+            for (int i = 0; i < count; i++) addFrame(i, animation.defaultFrameTime(), columns);
+        }
+        interpolate = animation.interpolatedFrames() && animated();
     }
 
     private void addFrame(int index, int time, int columns) {
-        if (time <= 0) throw new IllegalArgumentException("Invalid normal animation frame duration");
         duration += time;
         sequence.add(new Frame(index / columns * height * stride + index % columns * width, duration));
     }
 
-    public int pixelCount() {
-        return width * height;
+    public int bufferPixels() {
+        return width * height + region.uploadPixels();
     }
 
     public boolean animated() {
@@ -287,15 +292,16 @@ public final class NormalSprite {
         return true;
     }
 
-    /** 缓冲区从零开始，容量至少为单帧像素数。每级上传完成后覆盖前一级，无需保存整套 mip。 */
-    public void write(IntBuffer buffer, int levels, int specularX, int specularY) {
-        writePlane(buffer, levels, normals, x, y);
-        if (specular != null) writePlane(buffer, levels, specular, x + specularX, y + specularY);
+    /** 缓冲区从零开始，至少容纳 bufferPixels() 个像素。逐级原位缩小，上传时另补边距。 */
+    public void write(GpuTexture texture, IntBuffer buffer, int specularX, int specularY) {
+        var scratch = buffer.slice(width * height, region.uploadPixels());
+        writePlane(texture, buffer, scratch, normals, 0, 0);
+        if (specular != null) writePlane(texture, buffer, scratch, specular, specularX, specularY);
     }
 
-    private void writePlane(IntBuffer buffer, int levels, int[] data, int left, int top) {
+    private void writePlane(GpuTexture texture, IntBuffer buffer, IntBuffer scratch, int[] data, int left, int top) {
         if (mix == 0 && stride == width) {
-            buffer.put(0, data, offset, pixelCount());
+            buffer.put(0, data, offset, width * height);
         } else {
             for (int row = 0; row < height; row++) {
                 int pos = row * stride;
@@ -309,11 +315,10 @@ public final class NormalSprite {
                 }
             }
         }
-        for (int level = 0; level <= levels; level++) {
+        for (int level = 0; level < texture.getMipLevels(); level++) {
             int w = width >> level, h = height >> level;
             if (level > 0) downsample(buffer, w, h, width >> (level - 1));
-            glTexSubImage2D(GL_TEXTURE_2D, level, left >> level, top >> level, w, h,
-                    GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
+            region.upload(texture, level, buffer, w, scratch, left, top);
         }
     }
 

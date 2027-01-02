@@ -1,22 +1,23 @@
-#version 150
+#version 330
 
-#moj_import <fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+#moj_import <minecraft:fog.glsl>
 
 in vec3 Position;
-in vec2 UV0;
 in vec4 Color;
-
-uniform mat4 ModelViewMat;
-uniform mat4 ProjMat;
-uniform int FogShape;
-
+#ifdef TEXTURED
+in vec2 UV0;
 out vec2 uv;
+#endif
 out vec4 tint;
-out float distanceToCamera;
+out vec2 fogDistance;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+#ifdef TEXTURED
     uv = UV0;
+#endif
     tint = Color;
-    distanceToCamera = fog_distance(Position, FogShape);
+    fogDistance = vec2(fog_spherical_distance(Position), fog_cylindrical_distance(Position));
 }

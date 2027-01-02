@@ -17,13 +17,14 @@ import com.modularmc.gtpm.common.block.LampBlock;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.utils.TagUtil;
 
-import net.minecraft.client.renderer.block.BlockModelShaper;
+import com.modularmc.mmclutils.client.model.ModelUtils;
+
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.SimpleBakedModel;
-import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -33,8 +34,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.CompositeModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
@@ -61,41 +60,38 @@ public final class BlockSurface {
 
     private record Surfaces(Reference2IntMap<Block> bound, Reference2IntMap<Block> fallback) {}
 
-    private record MetalTextures(Set<ResourceLocation> panels, Set<ResourceLocation> storage) {}
+    private record MetalTextures(Set<Identifier> panels, Set<Identifier> storage) {}
 
     private BlockSurface() {}
 
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.BakingCompleted event) {
         surfaces = resolve();
-        // 此事件先于 BlockModelShaper.replaceCache，必须使用本轮烘焙的模型表。
-        var panels = new ObjectOpenHashSet<ResourceLocation>();
-        var layers = new ObjectOpenHashSet<ResourceLocation>();
-        var panelModels = new ReferenceOpenHashSet<BakedModel>();
-        var storageModels = new ReferenceOpenHashSet<BakedModel>();
+        var models = event.getModelManager().getBlockStateModelSet();
+        var panels = new ObjectOpenHashSet<Identifier>();
+        var layers = new ObjectOpenHashSet<Identifier>();
+        var panelModels = new ReferenceOpenHashSet<BlockStateModel>();
+        var storageModels = new ReferenceOpenHashSet<BlockStateModel>();
         var random = RandomSource.create(0);
-        var faces = Direction.values();
         for (var block : BuiltInRegistries.BLOCK) {
             if (block instanceof MetaMachineBlock) continue;
             int material = surfaces.bound.getOrDefault(block, surfaces.fallback.getInt(block));
             if ((material & 8) == 0) continue;
             boolean storage = block instanceof MaterialBlock b && b.tagPrefix == TagPrefix.block;
             var state = block.defaultBlockState();
-            var model = event.getModels().get(BlockModelShaper.stateToModelLocation(state));
+            var model = models.get(state);
             if (model instanceof CTMBakedModel<?> ctm) model = ctm.getParent();
-            // 管道的物品形态同时包含中心和连接段，不需要读取世界或方块实体。
-            boolean pipe = model instanceof BakedPipeModel;
-            if (!(model instanceof CompositeModel.Baked || model instanceof SimpleBakedModel || pipe)) continue;
             if (!(storage ? storageModels : panelModels).add(model)) continue;
-            for (int i = 0; i <= faces.length; i++) {
-                var face = i == faces.length ? null : faces[i];
-                for (var quad : model.getQuads(pipe ? null : state, face, random, ModelData.EMPTY, null)) {
-                    if ((packed(state, quad.getTintIndex(), quad.getSprite()) & 8) == 0) continue;
-                    var sprite = quad.getSprite().contents().name();
-                    // 机壳也可能染色，只有储存块的染色面把 alpha 用作副色权重。
-                    var target = storage && quad.isTinted() ? layers : panels;
+            // 物品形态包含中心和所有连接段，无需事先放置管道。
+            var parts = model instanceof BakedPipeModel pipe ? pipe.parts().values() : List.of(model);
+            for (var part : parts) {
+                for (var face : ModelUtils.quads(part, BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, random)) {
+                    var materialInfo = face.quad().materialInfo();
+                    if ((packed(state, materialInfo.tintIndex(), materialInfo.sprite()) & 8) == 0) continue;
+                    var sprite = materialInfo.sprite().contents().name();
+                    var target = storage && materialInfo.tintIndex() != -1 ? layers : panels;
                     target.add(sprite);
-                    var connected = ModelEventHelper.CTM_SPRITE_CACHE.get(sprite);
+                    var connected = ModelEventHelper.connectionSprite(sprite);
                     if (connected != null) target.add(connected.contents().name());
                 }
             }
@@ -104,12 +100,12 @@ public final class BlockSurface {
     }
 
     /** 只有储存块的灰度染色层才允许把透明度当作两种金属色的混合权重。 */
-    public static boolean isStorageLayer(ResourceLocation sprite) {
+    public static boolean isStorageLayer(Identifier sprite) {
         return textures.storage.contains(sprite);
     }
 
     /** 只给有贴图声明或由烘焙模型确认的金属准备底色校正。 */
-    public static boolean isMetalTexture(ResourceLocation sprite) {
+    public static boolean isMetalTexture(Identifier sprite) {
         var fixed = ModelEventHelper.textureSurface(sprite);
         if (fixed != null) return fixed.metallic();
         var current = textures;
@@ -117,8 +113,7 @@ public final class BlockSurface {
     }
 
     @SubscribeEvent
-    public static void onTagsUpdated(TagsUpdatedEvent event) {
-        if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED) return;
+    public static void onTagsUpdated(TagsUpdatedEvent.ClientPacketReceived event) {
         var next = resolve();
         if (next.equals(surfaces)) return;
         surfaces = next;

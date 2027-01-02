@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.client.util.ModelEventHelper;
 
 import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -88,7 +88,7 @@ public final class NormalMap {
     }
 
     /** 底色和法线必须按相同的动画帧和连接纹理子图划分采样范围。 */
-    private static FrameSize tileSize(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
+    private static FrameSize tileSize(Identifier sprite, int[] pixels, int width, int height, FrameSize frame,
                                       int @Nullable [] specular) {
         if (width <= 0 || height <= 0 || frame.width() <= 0 || frame.height() <= 0 ||
                 width % frame.width() != 0 || height % frame.height() != 0 || pixels.length != (long) width * height ||
@@ -102,7 +102,7 @@ public final class NormalMap {
     }
 
     /** 共用图先按模型和贴图元数据筛选，只有储存块的染色层允许分离副色权重。 */
-    public static MetalAlbedo.@Nullable Correction separateAlbedo(ResourceLocation sprite, int[] pixels, int width,
+    public static MetalAlbedo.@Nullable Correction separateAlbedo(Identifier sprite, int[] pixels, int width,
                                                                   int height, FrameSize frame,
                                                                   int @Nullable [] specular) {
         if (specular == null && !BlockSurface.isMetalTexture(sprite)) return null;
@@ -112,7 +112,7 @@ public final class NormalMap {
     }
 
     /** 同尺寸的高光图提供逐像素材质。没有声明的共享底图使用中性起伏，由顶点材质控制最终强度。 */
-    public static void generateNormal(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
+    public static void generateNormal(Identifier sprite, int[] pixels, int width, int height, FrameSize frame,
                                       int @Nullable [] specular) {
         var tile = tileSize(sprite, pixels, width, height, frame, specular);
         if (emissive(sprite.getPath())) {
@@ -138,12 +138,12 @@ public final class NormalMap {
      * 内置图集把边缘的高度压到低四位，高四位分别封住左、右、上、下。内部仍保留完整的 64 级高度。
      * Iris 只接收标准 LabPBR，在可能绕回另一个象限的 CTM 边缘停止视差。
      */
-    public static void boundHeight(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
+    public static void boundHeight(Identifier sprite, int[] pixels, int width, int height, FrameSize frame,
                                    boolean iris) {
         var tile = tileSize(sprite, pixels, width, height, frame, null);
         int w = tile.width(), h = tile.height();
         if (w == frame.width()) {
-            if (w % 2 == 0 && h % 2 == 0 && ModelEventHelper.CTM_SPRITE_CACHE.containsKey(sprite)) {
+            if (w % 2 == 0 && h % 2 == 0 && ModelEventHelper.connectionSprite(sprite) != null) {
                 w /= 2;
                 h /= 2;
             } else if (iris) {
