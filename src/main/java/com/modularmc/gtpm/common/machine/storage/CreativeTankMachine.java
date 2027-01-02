@@ -106,6 +106,7 @@ public class CreativeTankMachine extends QuantumTankMachine implements CreativeS
             if (!stored.isEmpty()) {
                 var container = ItemAccess.forPlayerInteraction(player, context.getHand()).oneByOne()
                         .getCapability(Capabilities.Fluid.ITEM);
+                if (container == null) return InteractionResult.PASS;
                 var source = new InfiniteResourceHandler<>(FluidResource.of(stored));
                 if (ResourceHandlerUtil.moveFirst(source, container, fluid -> true, Integer.MAX_VALUE, null) != null) {
                     return InteractionResult.SUCCESS;
