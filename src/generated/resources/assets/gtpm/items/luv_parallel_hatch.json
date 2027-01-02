@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "gtpm:machine",
+        "model": "gtpm:block/machine/luv_parallel_hatch"
+    }
+}
