@@ -200,7 +200,7 @@ public class GTOreByProductWidget {
     }
 
     private static UIElement createAbsoluteGroup() {
-        UIElement group = new UIElement();
+        UIElement group = new UIElement().setAllowHitTest(false);
         group.layout(layout -> {
             layout.positionType(TaffyPosition.ABSOLUTE);
             layout.left(0);
