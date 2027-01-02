@@ -112,7 +112,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
 
     @Override
     public ChunkPos getTrackingPos() {
-        return new ChunkPos(getBlockPos());
+        return ChunkPos.containing(getBlockPos());
     }
 
     //////////////////////////////////////
@@ -121,6 +121,12 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
     @Override
     public long getOffsetTimer() {
         return level == null ? offset : (level.getGameTime() + offset);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel server) getPipeBlock().getWorldPipeNet(server).removeNode(pos);
+        super.preRemoveSideEffects(pos, state);
     }
 
     @Override
@@ -249,7 +255,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
         if (getLevel() == null) {
             return;
         }
-        if (!getLevel().isClientSide) {
+        if (!getLevel().isClientSide()) {
             if (isConnected(side) == connected) {
                 return;
             }
@@ -269,7 +275,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
             setConnections(withSideConnection(connections, side, connected));
             updateNetworkConnection(side, connected);
             // notify neighbor of change so Auto Output updates its ticking status
-            getLevel().neighborChanged(getBlockPos().relative(side), getPipeBlock(), getBlockPos());
+            getLevel().neighborChanged(getBlockPos().relative(side), getPipeBlock(), null);
             setChanged();
 
             if (!fromNeighbor && tile instanceof IPipeNode<?, ?> pipeTile) {
@@ -312,7 +318,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
     @Override
     public boolean triggerEvent(int id, int para) {
         if (id == 1) { // chunk re render
-            if (level != null && level.isClientSide) {
+            if (level != null && level.isClientSide()) {
                 scheduleRenderUpdate();
             }
             return true;
@@ -370,7 +376,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
 
             if (toolType.contains(GTToolType.CROWBAR)) {
                 getCoverContainer().removeCover(context.getGridSide(), player);
-                return Pair.of(GTToolType.CROWBAR, InteractionResult.sidedSuccess(isRemote()));
+                return Pair.of(GTToolType.CROWBAR, isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
 
@@ -382,13 +388,13 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
                 boolean isOpen = this.isConnected(gridSide);
                 this.setConnection(gridSide, !isOpen, false);
             }
-            return Pair.of(getPipeTuneTool(), InteractionResult.sidedSuccess(isRemote()));
+            return Pair.of(getPipeTuneTool(), isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         } else if (toolType.contains(GTToolType.CROWBAR)) {
             if (!frameMaterial.isNull()) {
                 Block.popResource(context.getLevel(), this.getBlockPos(),
                         GTMaterialBlocks.MATERIAL_BLOCKS.get(TagPrefix.frameGt, frameMaterial).asStack());
                 frameMaterial = GTMaterials.NULL;
-                return Pair.of(GTToolType.CROWBAR, InteractionResult.sidedSuccess(isRemote()));
+                return Pair.of(GTToolType.CROWBAR, isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
         // spotless:on
@@ -412,7 +418,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
 
     public void doExplosion(float explosionPower) {
         getLevel().removeBlock(this.getBlockPos(), false);
-        if (!getLevel().isClientSide) {
+        if (!getLevel().isClientSide()) {
             ((ServerLevel) getLevel()).sendParticles(ParticleTypes.LARGE_SMOKE, this.getBlockPos().getX() + 0.5,
                     this.getBlockPos().getY() + 0.5, this.getBlockPos().getZ() + 0.5,
                     10, 0.2, 0.2, 0.2, 0.0);

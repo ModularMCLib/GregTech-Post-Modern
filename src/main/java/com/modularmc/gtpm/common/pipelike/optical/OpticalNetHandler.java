@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.common.blockentity.OpticalPipeBlockEntity;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import org.jspecify.annotations.NullMarked;
@@ -24,7 +24,7 @@ public record OpticalNetHandler(OpticalPipeBlockEntity pipe, Direction side)
     }
 
     @Override
-    public boolean isRecipeAvailable(GTRecipeType type, ResourceLocation id) {
+    public boolean isRecipeAvailable(GTRecipeType type, Identifier id) {
         var path = route();
         var hatch = path == null ? null : path.getDataHatch();
         if (hatch == null || !hatch.isTransmitter() || !hatch.isRecipeAvailable(type, id)) return false;

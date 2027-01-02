@@ -2,15 +2,15 @@ package com.modularmc.gtpm.common.pipelike.fluidpipe.longdistance;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
+import com.modularmc.gtpm.api.transfer.SidedResourceHandler;
 import com.modularmc.gtpm.common.machine.storage.LongDistanceEndpointMachine;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
+import java.util.List;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class LDFluidEndpointMachine extends LongDistanceEndpointMachine {
@@ -20,7 +20,7 @@ public class LDFluidEndpointMachine extends LongDistanceEndpointMachine {
     }
 
     @Override
-    public @Nullable IFluidHandlerModifiable getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public @Nullable ResourceHandler<FluidResource> getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         if (isRemote() || getIoType() != IO.IN || side != getFrontFacing()) {
             return null;
         }
@@ -28,73 +28,8 @@ public class LDFluidEndpointMachine extends LongDistanceEndpointMachine {
         if (endpoint == null) {
             return null;
         }
-        return GTTransferUtils.getAdjacentFluidHandler(getLevel(), endpoint.getBlockPos(), endpoint.getOutputFacing())
-                .map(LDFluidEndpointMachine.FluidHandlerWrapper::new)
-                .orElse(null);
-    }
-
-    public static class FluidHandlerWrapper implements IFluidHandlerModifiable {
-
-        private final IFluidHandler delegate;
-
-        public FluidHandlerWrapper(IFluidHandler delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public int getTanks() {
-            return delegate.getTanks();
-        }
-
-        @NotNull
-        @Override
-        public FluidStack getFluidInTank(int tank) {
-            return delegate.getFluidInTank(tank);
-        }
-
-        @Override
-        public void setFluidInTank(int tank, @NotNull FluidStack fluidStack) {
-            if (delegate instanceof IFluidHandlerModifiable modifiable) {
-                modifiable.setFluidInTank(tank, fluidStack);
-            }
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return delegate.getTankCapacity(tank);
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-            return delegate.isFluidValid(tank, stack);
-        }
-
-        @Override
-        public boolean supportsFill(int tank) {
-            if (delegate instanceof IFluidHandlerModifiable modifiable) {
-                return modifiable.supportsFill(tank);
-            }
-            return true;
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            return delegate.fill(resource, action);
-        }
-
-        @Override
-        public boolean supportsDrain(int tank) {
-            return false;
-        }
-
-        @Override
-        public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-            return FluidStack.EMPTY;
-        }
+        var target = GTTransferUtils.getAdjacentFluidHandler(getLevel(), endpoint.getBlockPos(), endpoint.getOutputFacing());
+        return target.isEmpty() ? null : new SidedResourceHandler<>(List.of(target.get()), IO.IN,
+                resource -> true, resource -> false);
     }
 }

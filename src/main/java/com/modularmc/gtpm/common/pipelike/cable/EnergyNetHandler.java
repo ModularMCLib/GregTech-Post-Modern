@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
 import com.modularmc.gtpm.common.blockentity.CableBlockEntity;
 import com.modularmc.gtpm.utils.GTUtil;
-
+import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 
 public class EnergyNetHandler implements IEnergyContainer {
 
+    @Getter
     private EnergyNet net;
     private boolean transfer;
     private final CableBlockEntity cable;
@@ -22,10 +23,6 @@ public class EnergyNetHandler implements IEnergyContainer {
         this.net = net;
         this.cable = cable;
         this.facing = facing;
-    }
-
-    public EnergyNet getNet() {
-        return net;
     }
 
     public void updateNetwork(EnergyNet net) {
@@ -110,10 +107,10 @@ public class EnergyNetHandler implements IEnergyContainer {
 
     private void burnCable(ServerLevel serverLevel, BlockPos pos) {
         serverLevel.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
-        if (!getNet().getLevel().isClientSide) {
+        if (!getNet().getLevel().isClientSide()) {
             getNet().getLevel().sendParticles(ParticleTypes.LARGE_SMOKE,
                     pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    5 + getNet().getLevel().random.nextInt(3), 0.0, 0.0, 0.0, 0.1);
+                    5 + getNet().getLevel().getRandom().nextInt(3), 0.0, 0.0, 0.0, 0.1);
         }
     }
 

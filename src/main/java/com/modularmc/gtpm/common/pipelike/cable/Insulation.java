@@ -9,9 +9,9 @@ import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.pipenet.IMaterialPipeType;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
 import com.modularmc.gtpm.client.model.pipe.PipeModel;
-import com.modularmc.gtpm.common.data.models.GTModels;
+import com.modularmc.gtpm.common.data.models.GTMachineModels;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import lombok.Getter;
 
@@ -31,7 +31,7 @@ public enum Insulation implements IMaterialPipeType<WireProperties> {
     CABLE_OCTAL("octal_cable", 0.625f, 8, 1, cableGtOctal, 3),
     CABLE_HEX("hex_cable", 0.875f, 16, 1, cableGtHex, 4);
 
-    public static final ResourceLocation TYPE_ID = GTPM.id("insulation");
+    public static final Identifier TYPE_ID = GTPM.id("insulation");
 
     public final String name;
     @Getter
@@ -81,28 +81,28 @@ public enum Insulation implements IMaterialPipeType<WireProperties> {
     }
 
     @Override
-    public ResourceLocation type() {
+    public Identifier type() {
         return TYPE_ID;
     }
 
     public PipeModel createPipeModel(PipeBlock<?, ?, ?> block, Material material, GTBlockstateProvider provider) {
-        ResourceLocation side = MaterialIconType.wire
+        Identifier side = MaterialIconType.wire
                 .getBlockTexturePath(material.getMaterialIconSet(), "side", true);
-        ResourceLocation end = MaterialIconType.wire
+        Identifier end = MaterialIconType.wire
                 .getBlockTexturePath(material.getMaterialIconSet(), "end", true);
 
         PipeModel model = new PipeModel(block, provider, thickness,
                 isCable() ? GTPM.id("block/cable/insulation_5") : side, end);
 
-        ResourceLocation sideSecondary = MaterialIconType.wire
+        Identifier sideSecondary = MaterialIconType.wire
                 .getBlockTexturePath(material.getMaterialIconSet(), "side_overlay", true);
-        ResourceLocation endSecondary = MaterialIconType.wire
+        Identifier endSecondary = MaterialIconType.wire
                 .getBlockTexturePath(material.getMaterialIconSet(), "end_overlay", true);
 
-        if (sideSecondary != null && !sideSecondary.equals(GTModels.BLANK_TEXTURE)) {
+        if (sideSecondary != null && !sideSecondary.equals(GTMachineModels.BLANK_TEXTURE)) {
             model.setSideSecondary(sideSecondary);
         }
-        if (endSecondary != null && !endSecondary.equals(GTModels.BLANK_TEXTURE)) {
+        if (endSecondary != null && !endSecondary.equals(GTMachineModels.BLANK_TEXTURE)) {
             model.setEndSecondary(endSecondary);
         }
         if (isCable()) {

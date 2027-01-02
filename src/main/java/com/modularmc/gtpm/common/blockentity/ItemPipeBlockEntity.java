@@ -16,8 +16,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.EmptyResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -38,9 +41,34 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<ItemPipeType, ItemPipeP
     @Getter
     private ItemNetHandler defaultHandler;
     // the ItemNetHandler can only be created on the server so we have a empty placeholder for the client
-    private final IItemHandlerModifiable clientCapability = new ItemStackHandler(0);
+    private final ResourceHandler<ItemResource> clientCapability = EmptyResourceHandler.instance();
 
-    private int transferredItems = 0;
+    private int transferredItems;
+    private final SnapshotJournal<Integer> throughput = new SnapshotJournal<>() {
+
+        @Override
+        protected Integer createSnapshot() {
+            return transferredItems;
+        }
+
+        @Override
+        protected void revertToSnapshot(Integer previous) {
+            transferredItems = previous;
+        }
+    };
+    private final SnapshotJournal<Object2IntMap<FacingPos>> distribution = new SnapshotJournal<>() {
+
+        @Override
+        protected Object2IntMap<FacingPos> createSnapshot() {
+            return new Object2IntOpenHashMap<>(transferred);
+        }
+
+        @Override
+        protected void revertToSnapshot(Object2IntMap<FacingPos> previous) {
+            transferred.clear();
+            transferred.putAll(previous);
+        }
+    };
     private long timer = 0;
 
     public ItemPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
@@ -130,9 +158,20 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<ItemPipeType, ItemPipeP
         }
     }
 
-    public void addTransferredItems(int amount) {
+    public void addTransferredItems(int amount, TransactionContext transaction) {
         updateTransferredState();
-        this.transferredItems += amount;
+        throughput.updateSnapshots(transaction);
+        transferredItems += amount;
+    }
+
+    public void recordDistribution(FacingPos target, int amount, int baseline, TransactionContext transaction) {
+        distribution.updateSnapshots(transaction);
+        if (baseline > 0) {
+            for (var entry : transferred.object2IntEntrySet()) {
+                entry.setValue(Math.max(0, entry.getIntValue() - baseline));
+            }
+        }
+        transferred.mergeInt(target, amount, Integer::sum);
     }
 
     public int getTransferredItems() {
@@ -146,7 +185,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<ItemPipeType, ItemPipeP
         this.handlers.clear();
     }
 
-    public IItemHandlerModifiable getHandler(@Nullable Direction side, boolean useCoverCapability) {
+    public ResourceHandler<ItemResource> getHandler(@Nullable Direction side, boolean useCoverCapability) {
         ensureHandlersInitialized();
         checkNetwork();
         if (this.currentItemPipeNet.get() == null) return null;

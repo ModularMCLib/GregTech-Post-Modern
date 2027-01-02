@@ -1,134 +1,62 @@
 package com.modularmc.gtpm.common.pipelike.fluidpipe;
 
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.blockentity.FluidPipeBlockEntity;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.RootCommitJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.Iterator;
-
-public class PipeTankList implements IFluidHandlerModifiable, Iterable<CustomFluidTank> {
+public final class PipeTankList extends CombinedResourceHandler<FluidResource> {
 
     private final FluidPipeBlockEntity pipe;
-    private final CustomFluidTank[] tanks;
-    private final Direction facing;
+    private final @Nullable Direction facing;
+    private final RootCommitJournal[] receipts;
 
-    public PipeTankList(FluidPipeBlockEntity pipe, Direction facing, CustomFluidTank... fluidTanks) {
-        this.tanks = fluidTanks;
+    public PipeTankList(FluidPipeBlockEntity pipe, @Nullable Direction facing, CustomFluidTank... tanks) {
+        super(tanks);
         this.pipe = pipe;
         this.facing = facing;
-    }
-
-    private int findChannel(FluidStack stack) {
-        if (stack.isEmpty() || tanks == null)
-            return -1;
-        int empty = -1;
-        for (int i = tanks.length - 1; i >= 0; i--) {
-            FluidStack f = tanks[i].getFluid();
-            if (f.isEmpty())
-                empty = i;
-            else if (FluidStack.isSameFluidSameComponents(f, stack))
-                return i;
+        this.receipts = new RootCommitJournal[tanks.length];
+        for (int i = 0; i < tanks.length; i++) {
+            var tank = tanks[i];
+            receipts[i] = new RootCommitJournal(() -> received(tank));
         }
-        return empty;
+    }
+
+    private void received(CustomFluidTank tank) {
+        pipe.receivedFrom(facing);
+        if (!tank.isEmpty()) pipe.checkAndDestroy(tank);
     }
 
     @Override
-    public int getTanks() {
-        return tanks.length;
-    }
-
-    @NotNull
-    @Override
-    public FluidStack getFluidInTank(int tank) {
-        return tanks[tank].getFluid();
+    public boolean isValid(int index, FluidResource resource) {
+        if (facing != null && pipe.isBlocked(facing)) return false;
+        if (resource.isEmpty()) return true;
+        int existing = ResourceHandlerUtil.indexOf(this, resource);
+        return (existing < 0 || existing == index) && super.isValid(index, resource);
     }
 
     @Override
-    public void setFluidInTank(int tank, @NotNull FluidStack fluidStack) {
-        tanks[tank].setFluid(fluidStack);
+    public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+        if (!isValid(index, resource)) return 0;
+        int inserted = super.insert(index, resource, amount, transaction);
+        if (inserted > 0) receipts[index].updateSnapshots(transaction);
+        return inserted;
     }
 
     @Override
-    public int getTankCapacity(int tank) {
-        return tanks[tank].getCapacity();
-    }
-
-    @Override
-    public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        return tanks[tank].isFluidValid(stack);
-    }
-
-    private int fullCapacity() {
-        return tanks.length * pipe.getCapacityPerTank();
-    }
-
-    @Override
-    public int fill(FluidStack resource, FluidAction action) {
-        int channel;
-        if (pipe.isBlocked(facing) || resource.getAmount() < 0 || (channel = findChannel(resource)) < 0) return 0;
-        return fill(resource, action, channel);
-    }
-
-    private int fill(FluidStack resource, FluidAction action, int channel) {
-        if (channel >= tanks.length) return 0;
-        CustomFluidTank tank = tanks[channel];
-        FluidStack currentFluid = tank.getFluid();
-
-        if (currentFluid.isEmpty() || currentFluid.getAmount() <= 0) {
-            FluidStack newFluid = resource.copy();
-            newFluid.setAmount(Math.min(pipe.getCapacityPerTank(), newFluid.getAmount()));
-            if (action.execute()) {
-                tank.setFluid(newFluid);
-                pipe.receivedFrom(facing);
-                pipe.checkAndDestroy(newFluid);
-            }
-            return newFluid.getAmount();
+    public int insert(FluidResource resource, int amount, TransactionContext transaction) {
+        int channel = ResourceHandlerUtil.indexOf(this, resource);
+        if (channel >= 0) return insert(channel, resource, amount, transaction);
+        for (int i = 0; i < size(); i++) {
+            if (getResource(i).isEmpty()) return insert(i, resource, amount, transaction);
         }
-        if (FluidStack.isSameFluidSameComponents(currentFluid, resource)) {
-            int toAdd = Math.min(tank.getCapacity() - currentFluid.getAmount(), resource.getAmount());
-            if (toAdd > 0) {
-                if (action.execute()) {
-                    currentFluid.setAmount(currentFluid.getAmount() + toAdd);
-                    pipe.receivedFrom(facing);
-                    pipe.checkAndDestroy(currentFluid);
-                }
-                return toAdd;
-            }
-        }
-
         return 0;
-    }
-
-    @Override
-    public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        if (maxDrain <= 0) return FluidStack.EMPTY;
-        for (CustomFluidTank tank : tanks) {
-            FluidStack drained = tank.drain(maxDrain, action);
-            if (!drained.isEmpty()) return drained;
-        }
-        return FluidStack.EMPTY;
-    }
-
-    @Override
-    public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-        if (resource.getAmount() <= 0) return FluidStack.EMPTY;
-        resource = resource.copy();
-        for (CustomFluidTank tank : tanks) {
-            FluidStack drained = tank.drain(resource, action);
-            if (!drained.isEmpty()) return drained;
-        }
-        return FluidStack.EMPTY;
-    }
-
-    @Override
-    @NotNull
-    public Iterator<CustomFluidTank> iterator() {
-        return Arrays.stream(tanks).iterator();
     }
 }
