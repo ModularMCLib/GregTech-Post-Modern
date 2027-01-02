@@ -44,6 +44,7 @@
     ],
     "textures": {
         "end": "gtpm:block/pipe/pipe_duct_in",
+        "particle": "gtpm:block/pipe/pipe_duct_side",
         "side": "gtpm:block/pipe/pipe_duct_side"
     }
 }

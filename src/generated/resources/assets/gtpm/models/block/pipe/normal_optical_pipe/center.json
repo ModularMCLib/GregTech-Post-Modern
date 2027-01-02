@@ -43,27 +43,63 @@
             "faces": {
                 "down": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        5.0,
+                        11.0,
+                        11.0
+                    ]
                 },
                 "east": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        5.0,
+                        11.0,
+                        11.0
+                    ]
                 },
                 "north": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        5.0,
+                        11.0,
+                        11.0
+                    ]
                 },
                 "south": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        5.0,
+                        11.0,
+                        11.0
+                    ]
                 },
                 "up": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        5.0,
+                        11.0,
+                        11.0
+                    ]
                 },
                 "west": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        5.0,
+                        11.0,
+                        11.0
+                    ]
                 }
             },
             "from": [
@@ -78,9 +114,8 @@
             ]
         }
     ],
-    "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "particle": "#side",
+        "particle": "gtpm:block/pipe/pipe_optical_side",
         "side": "gtpm:block/pipe/pipe_optical_side",
         "side_overlay": "gtpm:block/pipe/pipe_optical_side_overlay"
     }

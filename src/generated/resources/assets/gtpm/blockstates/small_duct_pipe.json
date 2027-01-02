@@ -1,6 +1,7 @@
 {
     "variants": {
         "": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/small_duct_pipe"
         }
     }

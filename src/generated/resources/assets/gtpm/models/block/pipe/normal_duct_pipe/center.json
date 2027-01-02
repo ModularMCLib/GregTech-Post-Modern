@@ -40,9 +40,8 @@
             ]
         }
     ],
-    "render_type": "minecraft:cutout_mipped",
     "textures": {
-        "particle": "#side",
+        "particle": "gtpm:block/pipe/pipe_duct_side",
         "side": "gtpm:block/pipe/pipe_duct_side"
     }
 }

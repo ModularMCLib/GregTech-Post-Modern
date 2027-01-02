@@ -45,19 +45,43 @@
             "faces": {
                 "down": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        0.0,
+                        11.0,
+                        16.0
+                    ]
                 },
                 "east": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        0.0,
+                        5.0,
+                        16.0,
+                        11.0
+                    ]
                 },
                 "up": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        0.0,
+                        11.0,
+                        16.0
+                    ]
                 },
                 "west": {
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        0.0,
+                        5.0,
+                        16.0,
+                        11.0
+                    ]
                 }
             },
             "from": [
@@ -74,6 +98,7 @@
     ],
     "textures": {
         "end": "gtpm:block/pipe/pipe_laser_in",
+        "particle": "gtpm:block/pipe/pipe_laser_side",
         "side": "gtpm:block/pipe/pipe_laser_side",
         "side_overlay": "gtpm:block/pipe/pipe_laser_side_overlay"
     }
