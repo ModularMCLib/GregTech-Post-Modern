@@ -14,7 +14,7 @@ Generators 是每 tick 消耗 Fuel 并产生 EU 的机器。发电机有多种�
 Generator。所有单方块发电机都具备以下特性：
 
 * 消耗 Fuel。在基础 GregTech Post Modern 中，所有电力发电机都会消耗液体或气体作为燃料，但不会消耗物品。
-  EMI 可以显示发电机可消耗的全部有效燃料列表。该燃料显示会列出：
+  JEI 可以显示发电机可消耗的全部有效燃料列表。该燃料显示会列出：
     * 每个燃烧周期消耗的数量。对大多数燃料而言是 1mb，但对某些低效率燃料（例如 Steam）来说可能高得多。
     * 燃烧时间。
     * 发电速率。任何消耗该燃料的发电机，其功率 tier 必须等于或高于该速率。
@@ -28,7 +28,7 @@ Generator。所有单方块发电机都具备以下特性：
 
 单方块发电机有多个变体，每种接受不同燃料。
 
-* Steam Turbines 通过大量 Steam 产生 EU。Steam Turbines 的 EMI 显示中也会显示输出 Distilled Water；
+* Steam Turbines 通过大量 Steam 产生 EU。Steam Turbines 的 JEI 显示中也会显示输出 Distilled Water；
   这是多方块 Large Steam Turbine（下文讨论）的特性，不是基础单方块涡轮的特性。
 * Gas Turbines 通过 Methane、Benzene 等可燃气体产生 EU。
 * Combustion Engines 通过液态 Oils、Diesels、Gasolines 和 Biofuels 产生 EU。

@@ -5,9 +5,9 @@ title: LDLib2 界面编辑器
 
 # LDLib2 界面编辑器
 
-GTPM 用 LDLib2 XML 定义可编辑的机器和配方类型布局。在游戏内由管理员玩家运行 `/gtceu ui_editor` 打开编辑器。
+GTPM 用 LDLib2 XML 定义可编辑的机器和配方类型布局。在游戏内由管理员玩家运行 `/gtpm ui_editor` 打开编辑器。
 
-编辑器可以弹出到独立窗口。重新停靠时，客户端会再次请求执行 `/gtceu ui_editor`，由服务端检查权限并打开容器菜单。编辑器保留当前项目和未保存的修改。
+编辑器可以弹出到独立窗口。重新停靠时，客户端会再次请求执行 `/gtpm ui_editor`，由服务端检查权限并打开容器菜单。编辑器保留当前项目和未保存的修改。
 
 
 ## 创建并应用模板
@@ -47,4 +47,4 @@ GTPM 用 LDLib2 XML 定义可编辑的机器和配方类型布局。在游戏内
 | `id="battery_slot"` | 可编辑的单方块电压机器模板使用 `gtpm-item-slot` 绑定电池槽。 |
 | `id="energy_container"` | 单方块发电机模板使用 `gtpm-progress-bar` 绑定储能。 |
 
-控件名使用 `gtpm-` 前缀，由 LDLib2 元素注册表识别。配方类型模板也会用于对应的 JEI 和 EMI 页面。旧 `.mui` 或 `.rtui` 界面迁移时，可用当前模板重建布局并保留它生成的绑定 ID。自定义多方块的文本和页面可以通过附属模组提供。 [多方块界面开发](Modifying-Multiblock-Controller-UI.md)
+控件名使用 `gtpm-` 前缀，由 LDLib2 元素注册表识别。配方类型模板也会用于对应的 JEI 页面。旧 `.mui` 或 `.rtui` 界面迁移时，可用当前模板重建布局并保留它生成的绑定 ID。自定义多方块的文本和页面可以通过附属模组提供。 [多方块界面开发](Modifying-Multiblock-Controller-UI.md)
