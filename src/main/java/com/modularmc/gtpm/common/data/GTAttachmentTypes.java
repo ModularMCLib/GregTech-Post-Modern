@@ -43,8 +43,7 @@ public class GTAttachmentTypes {
 
     private static class MedicalConditionTrackerSerializer implements IAttachmentSerializer<MedicalConditionTracker> {
 
-        // Keep the original component map at the root of the attachment.
-        private static final MapCodec<DataComponentMap> COMPONENTS = MapCodec.assumeMapUnsafe(DataComponentMap.CODEC);
+        private static final MapCodec<DataComponentMap> COMPONENTS = DataComponentMap.CODEC.fieldOf("components");
 
         @Override
         public MedicalConditionTracker read(IAttachmentHolder holder, ValueInput input) {
