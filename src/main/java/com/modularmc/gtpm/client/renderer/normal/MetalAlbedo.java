@@ -78,7 +78,11 @@ public final class MetalAlbedo {
             tone[i] = metal && (alpha == 255 || storage && alpha > 0) ? luminance(pixel) : -1;
             if (tone[i] < 0) continue;
             covered++;
-            if (gray && ((pixel & 255) != (pixel >>> 8 & 255) || (pixel & 255) != (pixel >>> 16 & 255))) gray = false;
+            if (gray) {
+                // 灰度主色图的边框有时带有极小色差，不应因此跳过整块的染色层。
+                int r = pixel & 255, g = pixel >>> 8 & 255, b = pixel >>> 16 & 255;
+                gray = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 2;
+            }
         }
         if (covered < 6 || storage && (!gray || covered < tone.length * 0.9)) return;
 
@@ -128,11 +132,18 @@ public final class MetalAlbedo {
     }
 
     private boolean step(int first, int length, int along, int across) {
-        int sum = 0, count = 0;
+        int sum = 0, count = 0, run = 0;
         for (int j = 1; j < length - 1; j++) {
             int i = first + j * along;
-            if (tone[i] < 0 || tone[i + across] < 0) continue;
-            sum += Math.clamp(tone[i] - tone[i + across], -36, 36);
+            if (tone[i] < 0 || tone[i + across] < 0) {
+                run = 0;
+                continue;
+            }
+            // 嵌套边框两端会抵消整行均值。连续同向阶跃仍然是不能跨越的结构边。
+            int delta = tone[i] - tone[i + across];
+            run = delta >= 12 ? Math.max(run, 0) + 1 : delta <= -12 ? Math.min(run, 0) - 1 : 0;
+            if (Math.abs(run) >= 5) return true;
+            sum += Math.clamp(delta, -36, 36);
             count++;
         }
         return count >= 3 && Math.abs(sum) > count * 14;
