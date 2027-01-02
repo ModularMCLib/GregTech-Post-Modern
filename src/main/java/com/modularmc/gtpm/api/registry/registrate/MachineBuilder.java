@@ -335,7 +335,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         return getThis();
     }
 
-    /** Declares the machine block name before registration. */
+    /** Declares the machine's block and item names before registration. */
     public TYPE localization(Consumer<LocalizationDeclaration.Builder> configure) {
         var text = new LocalizationDeclaration.Builder();
         configure.accept(text);
@@ -696,16 +696,22 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             simpleModel(registrate.makeResourceLocation("block/machine/template/" + name));
         }
         var blockBuilder = BlockBuilderWrapper.makeBlockBuilder(getThis(), definition);
+        var itemBuilder = registrate.item(name, properties -> itemFactory.apply(blockBuilder.getEntry(), properties))
+                .model(() -> GTModels::machineItemModel)
+                .properties(itemProp);
         if (localization != null) {
             var declaration = localization;
             var defaults = new DeclarationDefaults(declaration.domains(), declaration.type(), declaration.glossary(),
                     declaration.glossaryIds(), declaration.unitIds());
-            blockBuilder.localization(text -> {
+            Consumer<LocalizationDeclaration.Builder> translation = text -> {
                 text.source(declaration.source()).defaults(defaults);
                 declaration.translations().forEach(text::translation);
-            });
+            };
+            blockBuilder.localization(translation);
+            itemBuilder.localization(translation);
         } else if (langValue != null) {
             blockBuilder.lang(langValue);
+            itemBuilder.lang(langValue);
         }
         if (langValue != null) {
             definition.setLangValue(langValue);
@@ -715,9 +721,6 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         }
         var block = blockBuilder.register();
 
-        var itemBuilder = blockBuilder.item(itemFactory::apply)
-                .model(() -> GTModels::machineItemModel)
-                .properties(itemProp);
         if (this.itemBuilder != null) {
             this.itemBuilder.accept(itemBuilder);
         }
@@ -832,7 +835,6 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             return b;
         }
     }
-
     // spotless:on
 
     public DEFINITION createObject() {

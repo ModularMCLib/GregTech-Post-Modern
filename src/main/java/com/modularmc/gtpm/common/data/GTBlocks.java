@@ -717,16 +717,19 @@ public class GTBlocks {
                                                        Identifier texture,
                                                        NonNullSupplier<? extends Block> properties,
                                                        @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
-        var builder = REGISTRATE.block(name, blockSupplier);
-        if (localization != null) builder.localization(localization);
-        return builder
+        var builder = REGISTRATE.block(name, blockSupplier)
                 .initialProperties(properties)
                 .properties(p -> p.isValidSpawn((state, level, pos, ent) -> false))
                 .gtBlockstate(() -> GTModels.cubeAllModel(texture))
-                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
-                .item(BlockItem::new)
-                .build()
-                .register();
+                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH);
+        var item = builder.item((block, props) -> new BlockItem(block, props.useItemDescriptionPrefix()));
+        if (localization != null) {
+            builder.localization(localization);
+            item.localization(localization);
+        } else {
+            item.defaultLang();
+        }
+        return item.build().register();
     }
 
     private static BlockEntry<Block> createMachineCasingBlock(int tier) {
