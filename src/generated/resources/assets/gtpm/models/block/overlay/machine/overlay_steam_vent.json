@@ -20,6 +20,7 @@
         }
     ],
     "textures": {
+        "particle": "gtpm:block/overlay/machine/overlay_steam_vent",
         "steam_vent": "gtpm:block/overlay/machine/overlay_steam_vent"
     }
 }

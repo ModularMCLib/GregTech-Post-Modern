@@ -1,76 +1,96 @@
 {
     "variants": {
         "facing=east,upwards_facing=east": {
-            "gtpm:z": 270,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 90
+            "x": 270,
+            "y": 180,
+            "z": 90
         },
         "facing=east,upwards_facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
             "y": 90
         },
         "facing=east,upwards_facing=south": {
-            "gtpm:z": 180,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 90
+            "x": 180,
+            "y": 270
         },
         "facing=east,upwards_facing=west": {
-            "gtpm:z": 90,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 90
+            "x": 270,
+            "z": 90
         },
         "facing=north,upwards_facing=east": {
-            "gtpm:z": 270,
-            "model": "gtpm:block/machine/research_station"
+            "type": "gtpm:dynamic",
+            "model": "gtpm:block/machine/research_station",
+            "x": 180,
+            "y": 180,
+            "z": 90
         },
         "facing=north,upwards_facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station"
         },
         "facing=north,upwards_facing=south": {
-            "gtpm:z": 180,
-            "model": "gtpm:block/machine/research_station"
-        },
-        "facing=north,upwards_facing=west": {
-            "gtpm:z": 90,
-            "model": "gtpm:block/machine/research_station"
-        },
-        "facing=south,upwards_facing=east": {
-            "gtpm:z": 270,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
+            "x": 180,
             "y": 180
         },
+        "facing=north,upwards_facing=west": {
+            "type": "gtpm:dynamic",
+            "model": "gtpm:block/machine/research_station",
+            "z": 90
+        },
+        "facing=south,upwards_facing=east": {
+            "type": "gtpm:dynamic",
+            "model": "gtpm:block/machine/research_station",
+            "y": 180,
+            "z": 90
+        },
         "facing=south,upwards_facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
             "y": 180
         },
         "facing=south,upwards_facing=south": {
-            "gtpm:z": 180,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 180
+            "x": 180
         },
         "facing=south,upwards_facing=west": {
-            "gtpm:z": 90,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 180
+            "x": 180,
+            "z": 90
         },
         "facing=west,upwards_facing=east": {
-            "gtpm:z": 270,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 270
+            "x": 90,
+            "y": 180,
+            "z": 90
         },
         "facing=west,upwards_facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
             "y": 270
         },
         "facing=west,upwards_facing=south": {
-            "gtpm:z": 180,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 270
+            "x": 180,
+            "y": 90
         },
         "facing=west,upwards_facing=west": {
-            "gtpm:z": 90,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/research_station",
-            "y": 270
+            "x": 90,
+            "z": 90
         }
     }
 }
