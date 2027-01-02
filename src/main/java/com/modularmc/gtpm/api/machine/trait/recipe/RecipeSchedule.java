@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -186,9 +186,9 @@ public final class RecipeSchedule {
         }
     }
 
-    private static final ResourceLocation LIMIT = SyncFieldData.key("limit");
-    private static final ResourceLocation COUNT = SyncFieldData.key("count");
-    private static final ResourceLocation NEXT = SyncFieldData.key("next");
+    private static final Identifier LIMIT = SyncFieldData.key("limit");
+    private static final Identifier COUNT = SyncFieldData.key("count");
+    private static final Identifier NEXT = SyncFieldData.key("next");
 
     // Index child deltas by slot, outside the machine's fixed trait and RPC lists.
     static {

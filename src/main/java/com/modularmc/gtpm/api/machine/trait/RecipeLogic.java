@@ -27,11 +27,9 @@ import com.modularmc.gtpm.common.cover.MachineControllerCover;
 import com.modularmc.gtpm.common.team.MachineAssets;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -64,7 +62,7 @@ public class RecipeLogic extends WorkLogic {
     protected final List<Component> failureReasons = new ObjectArrayList<>();
 
     @Getter
-    protected final Object2ObjectOpenHashMap<ResourceLocation, Component> failureReasonsMap = new Object2ObjectOpenHashMap<>();
+    protected final Object2ObjectOpenHashMap<Identifier, Component> failureReasonsMap = new Object2ObjectOpenHashMap<>();
 
     @SaveField
     @SyncToClient
@@ -658,7 +656,6 @@ public class RecipeLogic extends WorkLogic {
     //////////////////////////////////////
     // ******** MISC *********//
     //////////////////////////////////////
-    @OnlyIn(Dist.CLIENT)
     public void updateSound() {
         if (isWorking() && getRLMachine().shouldWorkingPlaySound()) {
             var sound = getRLMachine().getRecipeType().getSound();
@@ -670,7 +667,7 @@ public class RecipeLogic extends WorkLogic {
                 workingSound = null;
             }
             if (sound != null) {
-                workingSound = sound.playAutoReleasedSound(
+                workingSound = AutoReleasedSound.play(sound,
                         () -> getRLMachine().shouldWorkingPlaySound() && isWorking() && !getMachine().isRemoved() &&
                                 getMachine().getLevel().isLoaded(getMachine().getBlockPos()) &&
                                 MetaMachine.getMachine(getMachine().getLevel(), getMachine().getBlockPos()) ==
@@ -715,7 +712,7 @@ public class RecipeLogic extends WorkLogic {
 
     public static void putFailureReason(RecipeLogic logic, GTRecipe recipe, Component reason) {
         var map = logic.getFailureReasonsMap();
-        ResourceLocation recipeId = recipe.id;
+        Identifier recipeId = recipe.id;
         if (reason == ModifierFunction.DEFAULT_FAILURE) map.putIfAbsent(recipeId, reason);
         else map.put(recipeId, reason);
     }

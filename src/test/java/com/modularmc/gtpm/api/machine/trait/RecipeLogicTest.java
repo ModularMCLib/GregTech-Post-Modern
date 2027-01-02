@@ -9,26 +9,25 @@ import com.modularmc.gtpm.common.machine.multiblock.part.ItemBusPartMachine;
 import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 import net.neoforged.testframework.annotation.TestHolder;
+import net.neoforged.testframework.gametest.GameTest;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class RecipeLogicTest {
 
     private static GTRecipeType LCR_RECIPE_TYPE;
     private static GTRecipeType CR_RECIPE_TYPE;
 
-    @BeforeBatch(batch = "RecipeLogic")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
         LCR_RECIPE_TYPE = TestUtils.getRecipeType("recipe_logic_test_lcr");
         CR_RECIPE_TYPE = TestUtils.getRecipeType("recipe_logic_test_cr");
 
@@ -67,21 +66,21 @@ public class RecipeLogicTest {
      * @return the busses, in the BusHolder record.
      */
     private static RecipeLogicTest.BusHolder getBussesAndForm(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) helper.getBlockEntity(new BlockPos(1, 2, 0));
+        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 1, 0), WorkableMultiblockMachine.class);
         assert controller != null;
         TestUtils.formMultiblock(controller);
 
         controller.setRecipeType(LCR_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 1, 0));
-        ItemBusPartMachine inputBus2 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 2, 0));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(2, 0, 0), ItemBusPartMachine.class);
+        ItemBusPartMachine inputBus2 = helper.getBlockEntity(new BlockPos(2, 1, 0), ItemBusPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(BlockPos.ZERO, ItemBusPartMachine.class);
         return new RecipeLogicTest.BusHolder(inputBus1, inputBus2, outputBus1, controller);
     }
 
     @TestHolder
-    @GameTest(template = "lcr_input_separation", batch = "RecipeLogic")
+    @GameTest(template = "gtpm:lcr_input_separation", batch = "RecipeLogic")
     public static void recipeLogicMultiBlockTest(GameTestHelper helper) {
-        BlockEntity holder = helper.getBlockEntity(new BlockPos(1, 2, 0));
+        BlockEntity holder = helper.getBlockEntity(new BlockPos(1, 1, 0), BlockEntity.class);
 
         RecipeLogicTest.BusHolder busHolder = getBussesAndForm(helper);
 
@@ -103,13 +102,13 @@ public class RecipeLogicTest {
         NotifiableItemStackHandler inputSlots = busHolder.inputBus1.getInventory();
         NotifiableItemStackHandler outputSlots = busHolder.outputBus1.getInventory();
 
-        inputSlots.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
+        ItemUtil.insertItemReturnRemaining(inputSlots, 0, new ItemStack(Blocks.COBBLESTONE, 16), false, null);
 
         recipeLogic.findAndHandleRecipe();
         helper.assertFalse(recipeLogic.getLastRecipe() == null,
                 "Last recipe is empty, even though recipe logic should've found a recipe.");
         helper.assertTrue(recipeLogic.isActive(), "Recipelogic is inactive, when it should be active.");
-        int stackCount = inputSlots.getStackInSlot(0).getCount();
+        int stackCount = ItemUtil.getStack(inputSlots, 0).getCount();
         helper.assertTrue(stackCount == 15, "Count is wrong (should be 15, when it's %s)".formatted(stackCount));
 
         // Save a reference to the old recipe so we can make sure it's getting reused
@@ -119,18 +118,16 @@ public class RecipeLogicTest {
         recipeLogic.serverTick();
         helper.assertTrue(recipeLogic.getLastRecipe().equals(prev), "lastRecipe is wrong");
         helper.assertTrue(
-                TestUtils.isItemStackEqual(outputSlots.getStackInSlot(0),
+                TestUtils.isItemStackEqual(ItemUtil.getStack(outputSlots, 0),
                         new ItemStack(Blocks.STONE, 1)),
                 "wrong output stack.");
         helper.assertTrue(recipeLogic.isActive(), "RecipeLogic is not active, when it should be.");
 
         // Complete the second iteration, but the machine stops because its output is now full
         // Fill up the recipe with enough stone to complete 1 more recipe and then nothing more.
-        outputSlots.setStackInSlot(0,
-                new ItemStack(Blocks.STONE, 63));
-        for (int i = 1; i < outputSlots.getSlots(); i++) {
-            outputSlots.setStackInSlot(i,
-                    new ItemStack(Blocks.STONE, 64));
+        outputSlots.storage.set(0, new ItemStack(Blocks.STONE, 63));
+        for (int i = 1; i < outputSlots.size(); i++) {
+            outputSlots.storage.set(i, new ItemStack(Blocks.STONE, 64));
         }
         recipeLogic.serverTick();
         helper.assertFalse(recipeLogic.isActive(), "RecipeLogic is active, when it shouldn't be.");
@@ -140,12 +137,12 @@ public class RecipeLogicTest {
         helper.assertFalse(recipeLogic.isActive(), "Recipelogic is active, when it shouldn't be.");
 
         // Some room is freed in the output bus, so we can continue now.
-        outputSlots.setStackInSlot(0, ItemStack.EMPTY);
+        outputSlots.storage.set(0, ItemStack.EMPTY);
         recipeLogic.serverTick();
         helper.assertTrue(recipeLogic.isActive(), "RecipeLogic didn't start running again");
         recipeLogic.serverTick();
         helper.assertTrue(
-                TestUtils.isItemStackEqual(outputSlots.getStackInSlot(0),
+                TestUtils.isItemStackEqual(ItemUtil.getStack(outputSlots, 0),
                         new ItemStack(Blocks.STONE, 1)),
                 "Wrong stack.");
 
@@ -231,20 +228,20 @@ public class RecipeLogicTest {
 
     // Test for putting both ingredients in the same bus in 2 stacks.
     @TestHolder
-    @GameTest(template = "lcr_input_separation", batch = "RecipeLogic")
+    @GameTest(template = "gtpm:lcr_input_separation", batch = "RecipeLogic")
     public static void recipeLogicInTwoStacksTest(GameTestHelper helper) {
         RecipeLogicTest.BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.STONE, 10));
-        busHolder.inputBus1.getInventory().setStackInSlot(1, new ItemStack(Blocks.STONE, 6));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Blocks.STONE, 10));
+        busHolder.inputBus1.getInventory().storage.set(1, new ItemStack(Blocks.STONE, 6));
         busHolder.controller.recipeLogic.findAndHandleRecipe();
         helper.assertTrue(busHolder.controller.recipeLogic.isWorking(), "Controller should be working!");
         busHolder.controller.recipeLogic.isWorking();
         helper.succeedWhen(() -> {
             helper.assertTrue(
-                    TestUtils.isItemStackEqual(busHolder.outputBus1.getInventory().getStackInSlot(0),
+                    TestUtils.isItemStackEqual(ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0),
                             new ItemStack(Blocks.STONE, 1)),
                     "Crafting items in same bus failed, expected STONE but was " +
-                            busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
+                            ItemUtil.getStack(busHolder.outputBus1.getInventory(), 0).getDisplayName());
         });
     }
 }

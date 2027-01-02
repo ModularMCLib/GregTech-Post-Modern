@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.api.recipe.modifier;
 
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;

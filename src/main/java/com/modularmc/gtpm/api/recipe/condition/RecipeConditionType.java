@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistryEntryBuilder;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.serialization.MapCodec;
 import lombok.AllArgsConstructor;
@@ -18,14 +18,14 @@ public class RecipeConditionType<T extends RecipeCondition<T>> {
     @Getter
     public final MapCodec<T> codec;
 
-    public record Builder(GTRegistrate registrate, ResourceLocation id) {
+    public record Builder(GTRegistrate registrate, Identifier id) {
 
         public <T extends RecipeCondition<T>> CodecBuilder<T> factory(ConditionFactory<T> factory) {
             return new CodecBuilder<>(registrate, id, factory);
         }
     }
 
-    public record CodecBuilder<T extends RecipeCondition<T>>(GTRegistrate registrate, ResourceLocation id,
+    public record CodecBuilder<T extends RecipeCondition<T>>(GTRegistrate registrate, Identifier id,
                                                              ConditionFactory<T> factory) {
 
         public GTRegistryEntryBuilder<RecipeConditionType<T>> codec(MapCodec<T> codec) {

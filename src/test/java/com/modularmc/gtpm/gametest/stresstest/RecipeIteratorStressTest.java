@@ -15,32 +15,29 @@ import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class RecipeIteratorStressTest {
 
     private static final boolean DO_RUN_RECIPE_ITERATOR_STRESSTEST = false;
 
     private static GTRecipeType LCR_RECIPE_TYPE;
 
-    @BeforeBatch(batch = "StressTests")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
         LCR_RECIPE_TYPE = TestUtils.getRecipeType("stress_tests");
         // Force insert the recipe into the manager.
         LCR_RECIPE_TYPE.getAdditionHandler().beginStaging();
@@ -55,23 +52,22 @@ public class RecipeIteratorStressTest {
     }
 
     private static BusHolder getBussesAndForm(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) helper.getBlockEntity(new BlockPos(1, 2, 0));
+        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 1, 0), WorkableMultiblockMachine.class);
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 1, 0));
-        ItemBusPartMachine inputBus2 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 2, 0));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(2, 0, 0), ItemBusPartMachine.class);
+        ItemBusPartMachine inputBus2 = helper.getBlockEntity(new BlockPos(2, 1, 0), ItemBusPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(BlockPos.ZERO, ItemBusPartMachine.class);
+        FluidHatchPartMachine outputHatch1 = helper.getBlockEntity(new BlockPos(0, 1, 0), FluidHatchPartMachine.class);
         return new BusHolder(inputBus1, inputBus2, outputBus1, outputHatch1, controller);
     }
 
     private record BusHolder(ItemBusPartMachine inputBus1, ItemBusPartMachine inputBus2, ItemBusPartMachine outputBus1,
                              FluidHatchPartMachine outputHatch1, WorkableMultiblockMachine controller) {}
 
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate
-    @GameTest(template = "empty", batch = "StressTests")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "StressTests")
     public static void iteratorStressTest(GameTestHelper helper) {
         if (!DO_RUN_RECIPE_ITERATOR_STRESSTEST) {
             helper.succeed();
@@ -102,7 +98,8 @@ public class RecipeIteratorStressTest {
         helper.succeed();
     }
 
-    @GameTest(template = "lcr_input_separation", batch = "StressTests")
+    @TestHolder
+    @GameTest(template = "gtpm:lcr_input_separation", batch = "StressTests")
     public static void iteratorOnMachineStressTest(GameTestHelper helper) {
         if (!DO_RUN_RECIPE_ITERATOR_STRESSTEST) {
             helper.succeed();
@@ -110,8 +107,8 @@ public class RecipeIteratorStressTest {
         }
 
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.COBBLESTONE));
-        busHolder.inputBus1.getInventory().setStackInSlot(1, new ItemStack(Blocks.ACACIA_WOOD));
+        busHolder.inputBus1.getInventory().storage.set(0, new ItemStack(Items.COBBLESTONE));
+        busHolder.inputBus1.getInventory().storage.set(1, new ItemStack(Blocks.ACACIA_WOOD));
         busHolder.controller.recipeLogic.searchRecipe();
         long start = System.nanoTime();
 

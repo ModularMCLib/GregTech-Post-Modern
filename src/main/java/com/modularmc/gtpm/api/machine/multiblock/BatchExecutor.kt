@@ -127,7 +127,6 @@ internal object BatchExecutor {
 		val level = player.level()
 		return when {
 			player.isSpectator -> problem(pos, SPECTATOR_DENIED)
-			level !is ServerLevel -> problem(pos, INVALID_TARGET_LEVEL)
 			!level.server.isSameThread -> problem(pos, SERVER_ONLY)
 			!level.isLoaded(pos) -> problem(pos, CONTROLLER_UNLOADED)
 			player.distanceToSqr(Vec3.atCenterOf(pos)) > rangeSquared -> problem(pos, TOO_FAR)
@@ -145,7 +144,7 @@ internal object BatchExecutor {
 
 		validateOperation()?.let { return failed(structure, ObjectList.of(it)) }
 		if (structure.problems.isNotEmpty()) return failed(structure, structure.problems)
-		val level = player.serverLevel()
+		val level = player.level()
 
 		val sessions = ObjectArrayList<MaterialSource.Session>(request.materialSources.size)
 		val bindings = ObjectArrayList<MaterialRequest.Result>(request.materialSources.size)
@@ -629,7 +628,7 @@ internal object BatchExecutor {
 		if (!remainder.isEmpty) {
 			val player = work.player
 			val dropped = ItemEntity(
-				player.serverLevel(),
+				player.level(),
 				player.x,
 				player.y,
 				player.z,
@@ -639,7 +638,7 @@ internal object BatchExecutor {
 				0.0,
 			)
 			dropped.setDefaultPickUpDelay()
-			player.serverLevel().addFreshEntity(dropped)
+			player.level().addFreshEntity(dropped)
 		}
 	}
 

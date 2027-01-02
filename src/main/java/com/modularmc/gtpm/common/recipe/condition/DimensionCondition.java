@@ -9,7 +9,7 @@ import com.modularmc.gtpm.common.data.GTRecipeConditions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import com.mojang.serialization.MapCodec;
@@ -57,7 +57,7 @@ public class DimensionCondition extends RecipeCondition<DimensionCondition> {
     @Override
     public boolean testCondition(@NotNull GTRecipe recipe, @NotNull RecipeLogic recipeLogic) {
         Level level = recipeLogic.getLevel();
-        return level != null && dimension.location().equals(level.dimension().location());
+        return level != null && dimension.identifier().equals(level.dimension().identifier());
     }
 
     @Override
@@ -66,10 +66,10 @@ public class DimensionCondition extends RecipeCondition<DimensionCondition> {
     }
 
     public static Component getDimensionName(ResourceKey<Level> dimension) {
-        return getDimensionName(dimension.location());
+        return getDimensionName(dimension.identifier());
     }
 
-    public static Component getDimensionName(ResourceLocation dimension) {
+    public static Component getDimensionName(Identifier dimension) {
         return Component.translatableWithFallback(dimension.toLanguageKey(Level.TRANSLATION_PREFIX),
                 dimension.toString());
     }

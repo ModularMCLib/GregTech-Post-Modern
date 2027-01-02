@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.utils;
 
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
@@ -10,6 +11,7 @@ import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
@@ -103,9 +105,9 @@ public class DummyRecipeUtils {
 
         @Override
         public @NotNull List<Object> getContents() {
-            var stacks = new ObjectArrayList<Object>(storage.getSlots());
-            for (int i = 0; i < storage.getSlots(); ++i) {
-                ItemStack stack = storage.getStackInSlot(i);
+            var stacks = new ObjectArrayList<Object>(storage.size());
+            for (int i = 0; i < storage.size(); ++i) {
+                ItemStack stack = ItemUtil.getStack(storage, i);
                 if (!stack.isEmpty()) {
                     stacks.add(stack);
                 }
@@ -116,8 +118,8 @@ public class DummyRecipeUtils {
         @Override
         public double getTotalContentAmount() {
             long amount = 0;
-            for (int i = 0; i < storage.getSlots(); ++i) {
-                ItemStack stack = storage.getStackInSlot(i);
+            for (int i = 0; i < storage.size(); ++i) {
+                ItemStack stack = ItemUtil.getStack(storage, i);
                 if (!stack.isEmpty()) {
                     amount += stack.getCount();
                 }

@@ -17,7 +17,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
@@ -79,7 +79,7 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
 
     public static AdjacentFluidCondition fromTags(Collection<TagKey<Fluid>> tags) {
         return new AdjacentFluidCondition(tags.stream()
-                .<HolderSet<Fluid>>map(BuiltInRegistries.FLUID::getOrCreateTag)
+                .<HolderSet<Fluid>>map(BuiltInRegistries.FLUID::getOrThrow)
                 .toList());
     }
 
@@ -143,12 +143,12 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
             this.resolvedFluids.clear();
 
             Fluid fluidA = BuiltInRegistries.FLUID
-                    .get(ResourceLocation.parse(RecipeData.getString(data, "fluidA")));
+                    .getValue(Identifier.parse(RecipeData.getString(data, "fluidA")));
             if (!fluidA.defaultFluidState().isEmpty()) {
                 this.resolvedFluids.add(HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(fluidA)));
             }
             Fluid fluidB = BuiltInRegistries.FLUID
-                    .get(ResourceLocation.parse(RecipeData.getString(data, "fluidB")));
+                    .getValue(Identifier.parse(RecipeData.getString(data, "fluidB")));
             if (!fluidB.defaultFluidState().isEmpty()) {
                 this.resolvedFluids.add(HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(fluidB)));
             }
