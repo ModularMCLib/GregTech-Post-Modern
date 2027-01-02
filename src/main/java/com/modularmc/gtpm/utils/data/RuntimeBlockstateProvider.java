@@ -1,65 +1,73 @@
 package com.modularmc.gtpm.utils.data;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
-import com.modularmc.gtpm.common.registry.GTRegistration;
+import com.modularmc.gtpm.client.model.item.GTItemTintSource;
 import com.modularmc.gtpm.data.pack.GTDynamicResourcePack;
 
-import com.modularmc.registrate.AbstractRegistrate;
-
+import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator;
+import net.minecraft.client.data.models.model.DelegatedModel;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelInstance;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
+import net.minecraft.client.renderer.item.ClientItem;
+import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.model.generators.*;
+import net.minecraft.resources.Identifier;
 
 import com.google.gson.JsonElement;
+import com.mojang.serialization.JsonOps;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-public class RuntimeBlockstateProvider extends GTBlockstateProvider {
+public final class RuntimeBlockstateProvider extends GTBlockstateProvider {
 
-    // Fake a data provider for the GT model builders so we don't need to handle this ourselves in any way :3
-    public static final RuntimeBlockstateProvider INSTANCE = new RuntimeBlockstateProvider(
-            GTRegistration.REGISTRATE, new PackOutput(GTPM.GTCEU_FOLDER),
-            (loc, json) -> {
-                if (!loc.getPath().endsWith(".json")) {
-                    loc = loc.withSuffix(".json");
-                }
-                GTDynamicResourcePack.addResource(loc, json);
-            });
+    public static final RuntimeBlockstateProvider INSTANCE = new RuntimeBlockstateProvider(GTDynamicResourcePack::addResource);
 
-    protected final BiConsumer<ResourceLocation, JsonElement> consumer;
+    private final Output output;
+    private final BiConsumer<Identifier, JsonElement> consumer;
 
-    public RuntimeBlockstateProvider(AbstractRegistrate<?> parent, PackOutput packOutput,
-                                     BiConsumer<ResourceLocation, JsonElement> consumer) {
-        super(parent, packOutput, RuntimeExistingFileHelper.INSTANCE);
+    public RuntimeBlockstateProvider(BiConsumer<Identifier, JsonElement> consumer) {
+        this(new Output(), consumer);
+    }
+
+    private RuntimeBlockstateProvider(Output output, BiConsumer<Identifier, JsonElement> consumer) {
+        super(output.models::put, state -> output.states.put(BuiltInRegistries.BLOCK.getKey(state.block()), state),
+                (item, model) -> output.items.put(BuiltInRegistries.ITEM.getKey(item), model));
+        this.output = output;
         this.consumer = consumer;
     }
 
-    @Override
-    protected void registerStatesAndModels() {}
-
-    public void run() {
-        processModelProvider(models());
-        processModelProvider(itemModels());
-
-        for (Map.Entry<Block, IGeneratedBlockState> entry : registeredBlocks.entrySet()) {
-            ResourceLocation loc = GTDynamicResourcePack.BLOCKSTATE_ID_CONVERTER
-                    .idToFile(BuiltInRegistries.BLOCK.getKey(entry.getKey()));
-            this.consumer.accept(loc, entry.getValue().toJson());
-        }
-        // only clear the data *after* saving so we can keep track of it during the KJS event
-        models().generatedModels.clear();
-        itemModels().generatedModels.clear();
-        registeredBlocks.clear();
+    /** Keep the item's named geometry available to resource packs and supply both material tint layers. */
+    public void materialBlock(BlockModelDefinitionGenerator generator, Identifier model) {
+        state(generator);
+        var item = generator.block().asItem();
+        var itemId = BuiltInRegistries.ITEM.getKey(item).withPrefix("item/");
+        modelOutput().accept(itemId, new DelegatedModel(model));
+        item(item, ItemModelUtils.tintedModel(itemId, new GTItemTintSource(0), new GTItemTintSource(1)));
     }
 
-    public <T extends ModelBuilder<T>> void processModelProvider(ModelProvider<T> provider) {
-        for (T model : provider.generatedModels.values()) {
-            ResourceLocation loc = model.getLocation().withPrefix("models/");
-            this.consumer.accept(loc, model.toJson());
+    public void run() {
+        try {
+            output.models.forEach((id, model) -> consumer.accept(GTDynamicResourcePack.MODEL_ID_CONVERTER.idToFile(id),
+                    model.get()));
+            output.states.forEach((id, state) -> consumer.accept(GTDynamicResourcePack.BLOCKSTATE_ID_CONVERTER.idToFile(id),
+                    BlockStateModelDispatcher.CODEC.encodeStart(JsonOps.INSTANCE, state.create()).getOrThrow()));
+            output.items.forEach((id, model) -> consumer.accept(GTDynamicResourcePack.ITEM_ID_CONVERTER.idToFile(id),
+                    ClientItem.CODEC.encodeStart(JsonOps.INSTANCE, new ClientItem(model, ClientItem.Properties.DEFAULT))
+                            .getOrThrow()));
+        } finally {
+            output.models.clear();
+            output.states.clear();
+            output.items.clear();
         }
+    }
+
+    private static final class Output {
+
+        private final Map<Identifier, ModelInstance> models = new Object2ObjectLinkedOpenHashMap<>();
+        private final Map<Identifier, BlockModelDefinitionGenerator> states = new Object2ObjectLinkedOpenHashMap<>();
+        private final Map<Identifier, ItemModel.Unbaked> items = new Object2ObjectLinkedOpenHashMap<>();
     }
 }

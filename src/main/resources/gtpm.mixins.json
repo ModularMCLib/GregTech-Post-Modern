@@ -76,8 +76,6 @@
 		"TagLoaderMixin",
 		"emi.FillRecipePacketMixin",
 		"emi.FluidEmiStackMixin",
-		"neoforge.ConfiguredModelBuilderAccessor",
-		"neoforge.ConfiguredModelListAccessor",
 		"neoforge.GameDataMixin",
 		"multiblock.LevelChunkMixin"
 	],
