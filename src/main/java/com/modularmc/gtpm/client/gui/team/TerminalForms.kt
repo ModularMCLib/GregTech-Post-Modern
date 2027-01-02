@@ -16,7 +16,7 @@ import com.modularmc.gtpm.common.team.valueLabel
 
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import java.time.Duration
 
@@ -54,9 +54,9 @@ private class Input(val label: FormLabel, var value: String = "", val source: Lo
 			ARGUMENTS -> true
 			PLAYER, TEAM -> value.uuidOrNull() != null
 			TARGET -> value.substringBefore(':') in listOf("team", "player") && value.substringAfter(':').uuidOrNull() != null
-			PERMISSIONS -> value.split(',').all { it.isNotEmpty() && ResourceLocation.tryParse(it)?.path?.isNotEmpty() == true }
-			PERMISSION, ALLIANCE -> ResourceLocation.tryParse(value)?.path?.isNotEmpty() == true
-			ROLE -> ResourceLocation.isValidPath(value)
+			PERMISSIONS -> value.split(',').all { it.isNotEmpty() && Identifier.tryParse(it)?.path?.isNotEmpty() == true }
+			PERMISSION, ALLIANCE -> Identifier.tryParse(value)?.path?.isNotEmpty() == true
+			ROLE -> Identifier.isValidPath(value)
 			QUORUM -> value.toIntOrNull() in 1..16
 			UNTIL -> value.toLongOrNull()?.let { it == 0L || it > System.currentTimeMillis() } == true
 			CATEGORY -> value.length <= 32 && !value.any(Char::isWhitespace)

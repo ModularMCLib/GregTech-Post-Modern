@@ -563,7 +563,7 @@ object GTTooltips {
 
 	@JvmStatic
 	fun fluidHatch(description: TipSpec, tier: Int, initialCapacity: Int, tanks: Int): TipSpec = TipSpec.builder().include(description)
-		.include(fluidStorage(tanks, FluidHatchPartMachine.getTankCapacity(initialCapacity, tier).toLong()))
+		.include(fluidStorage(tanks, FluidHatchPartMachine.getTankCapacity(initialCapacity.toLong(), tier)))
 		.include(SHARED).build()
 
 	@JvmStatic
@@ -583,7 +583,7 @@ object GTTooltips {
 			.include(
 				fluidStorage(
 					tanks,
-					DualHatchPartMachine.getTankCapacity(DualHatchPartMachine.INITIAL_TANK_CAPACITY, tier).toLong(),
+					DualHatchPartMachine.getTankCapacity(DualHatchPartMachine.INITIAL_TANK_CAPACITY.toLong(), tier),
 				),
 			)
 			.include(SHARED).build()

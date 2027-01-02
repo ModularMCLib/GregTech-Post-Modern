@@ -1,10 +1,7 @@
 package com.modularmc.gtpm.api.gui.texture;
 
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
-
-import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 
 import java.awt.Color;
 
@@ -49,24 +46,22 @@ public class ColorBorderTexture extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                                float height, float partialTicks) {
+    protected void drawInternal(GUIContext context, float x, float y, float width, float height) {
         if (width <= 0 || height <= 0) {
             return;
         }
         if (border >= 0) {
-            DrawerHelper.drawSolidRect(graphics, x - border, y + height, width + 2 * border, border, color);
-            DrawerHelper.drawSolidRect(graphics, x - border, y, border, height, color);
-            DrawerHelper.drawSolidRect(graphics, x + width, y, border, height, color);
-            DrawerHelper.drawSolidRect(graphics, x - border, y - border, width + 2 * border, border, color);
+            DrawerHelperClient.drawSolidRect(context, x - border, y + height, width + 2 * border, border, color);
+            DrawerHelperClient.drawSolidRect(context, x - border, y, border, height, color);
+            DrawerHelperClient.drawSolidRect(context, x + width, y, border, height, color);
+            DrawerHelperClient.drawSolidRect(context, x - border, y - border, width + 2 * border, border, color);
             return;
         }
         float absBorder = Math.abs(border);
-        DrawerHelper.drawSolidRect(graphics, x, y, width - absBorder, absBorder, color);
-        DrawerHelper.drawSolidRect(graphics, x, y + absBorder, absBorder, height - absBorder, color);
-        DrawerHelper.drawSolidRect(graphics, x + absBorder, y + height - absBorder, width - absBorder, absBorder,
+        DrawerHelperClient.drawSolidRect(context, x, y, width - absBorder, absBorder, color);
+        DrawerHelperClient.drawSolidRect(context, x, y + absBorder, absBorder, height - absBorder, color);
+        DrawerHelperClient.drawSolidRect(context, x + absBorder, y + height - absBorder, width - absBorder, absBorder,
                 color);
-        DrawerHelper.drawSolidRect(graphics, x + width - absBorder, y, absBorder, height - absBorder, color);
+        DrawerHelperClient.drawSolidRect(context, x + width - absBorder, y, absBorder, height - absBorder, color);
     }
 }

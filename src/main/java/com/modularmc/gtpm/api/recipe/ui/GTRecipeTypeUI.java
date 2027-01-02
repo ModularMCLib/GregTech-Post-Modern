@@ -38,7 +38,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import com.google.common.collect.Table;
@@ -127,7 +127,7 @@ public class GTRecipeTypeUI {
     public UI createCustomUI() {
         String xml = getCustomUIXml();
         if (xml == null) {
-            ResourceLocation location = getCustomUILocation();
+            Identifier location = getCustomUILocation();
             GTPM.LOGGER.error("Cannot create custom LDLib2 recipe type UI because {} does not exist", location);
             throw new IllegalStateException("Custom LDLib2 recipe type UI does not exist: " + location);
         }
@@ -157,7 +157,7 @@ public class GTRecipeTypeUI {
         if (!this.customUICacheLoaded) {
             ResourceManager resourceManager = getResourceManager();
             if (resourceManager == null) {
-                ResourceLocation location = getCustomUILocation();
+                Identifier location = getCustomUILocation();
                 GTPM.LOGGER.error("Cannot load LDLib2 recipe type UI {} without an active resource manager",
                         location);
                 throw new IllegalStateException("Cannot load LDLib2 recipe type UI without a resource manager: " +
@@ -169,7 +169,7 @@ public class GTRecipeTypeUI {
         return this.customUICache;
     }
 
-    private ResourceLocation getCustomUILocation() {
+    private Identifier getCustomUILocation() {
         return GTUIXmlTarget.recipeType(recipeType.registryName).xmlLocation();
     }
 
@@ -325,8 +325,7 @@ public class GTRecipeTypeUI {
         });
         button.setButtonTexture(IGuiTexture.EMPTY);
         button.setOnClick(event -> showRecipeViewerCategory());
-        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
-                List.of(Component.translatable("gtpm.recipe_type.show_recipes")), null, null, null));
+        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = HoverTooltips.create(Component.translatable("gtpm.recipe_type.show_recipes")));
         progress.addChild(button);
     }
 
@@ -335,7 +334,7 @@ public class GTRecipeTypeUI {
 //            EmiApi.displayRecipeCategory(GTRecipeEMICategory.machineCategory(recipeType.getCategory()));
 //        } else
         if (GTPM.MODS.isJEILoaded()) {
-            GTJEIPlugin.jeiRuntime.getGuiRuntime().getRecipesGui().showTypes(
+            GTJEIPlugin.jeiRuntime.getRecipesGui().showTypes(
                     recipeType.getClientCategories().stream()
                             .filter(GTRecipeCategory::isXEIVisible)
                             .map(GTRecipeJEICategory::machineType)

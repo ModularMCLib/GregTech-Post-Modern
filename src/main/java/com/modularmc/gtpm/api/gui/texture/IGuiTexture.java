@@ -2,12 +2,8 @@ package com.modularmc.gtpm.api.gui.texture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
 /**
- * GTM texture facade that keeps the old pixel-oriented draw contract while remaining usable by LDLib2.
+ * GT textures use LDLib2's client renderer and normalized UV coordinates for partial progress fills.
  */
 public interface IGuiTexture extends GTGuiTexture {
 
@@ -38,18 +34,11 @@ public interface IGuiTexture extends GTGuiTexture {
         return this;
     }
 
-    @OnlyIn(Dist.CLIENT)
-    default void draw(GuiGraphics graphics, int mouseX, int mouseY, float x, float y, int width, int height) {
-        draw(graphics, mouseX, mouseY, x, y, width, height, 0);
-    }
-
-    @OnlyIn(Dist.CLIENT)
     default void updateTick() {}
 
-    @OnlyIn(Dist.CLIENT)
-    default void drawSubArea(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
+    default void drawSubArea(GUIContext context, float x, float y, float width, float height, float drawnU,
                              float drawnV, float drawnWidth, float drawnHeight) {
-        draw(graphics, 0, 0, x, y, (int) width, (int) height);
+        draw(context, x, y, width, height);
     }
 
     final class EmptyTexture implements IGuiTexture {
@@ -60,12 +49,6 @@ public interface IGuiTexture extends GTGuiTexture {
         }
 
         @Override
-        @OnlyIn(Dist.CLIENT)
-        public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                         float height, float partialTicks) {}
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
         public void draw(GUIContext context, float x, float y, float width, float height) {}
     }
 }

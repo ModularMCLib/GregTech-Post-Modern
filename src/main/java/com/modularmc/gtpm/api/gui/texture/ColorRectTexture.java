@@ -1,10 +1,7 @@
 package com.modularmc.gtpm.api.gui.texture;
 
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
-
-import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 
 import java.awt.Color;
 
@@ -81,14 +78,12 @@ public class ColorRectTexture extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                                float height, float partialTicks) {
+    protected void drawInternal(GUIContext context, float x, float y, float width, float height) {
         if (width <= 0 || height <= 0) {
             return;
         }
         if (radiusLT <= 0 && radiusLB <= 0 && radiusRT <= 0 && radiusRB <= 0) {
-            DrawerHelper.drawSolidRect(graphics, x, y, width, height, color);
+            DrawerHelperClient.drawSolidRect(context, x, y, width, height, color);
             return;
         }
 
@@ -96,12 +91,12 @@ public class ColorRectTexture extends TransformTexture {
         float right = Math.max(radiusRT, radiusRB);
         float top = Math.max(radiusLT, radiusRT);
         float bottom = Math.max(radiusLB, radiusRB);
-        DrawerHelper.drawSolidRect(graphics, x + left, y, Math.max(0, width - left - right), height, color);
-        DrawerHelper.drawSolidRect(graphics, x, y + top, left, Math.max(0, height - top - bottom), color);
-        DrawerHelper.drawSolidRect(graphics, x + width - right, y + top, right, Math.max(0, height - top - bottom),
+        DrawerHelperClient.drawSolidRect(context, x + left, y, Math.max(0, width - left - right), height, color);
+        DrawerHelperClient.drawSolidRect(context, x, y + top, left, Math.max(0, height - top - bottom), color);
+        DrawerHelperClient.drawSolidRect(context, x + width - right, y + top, right, Math.max(0, height - top - bottom),
                 color);
-        DrawerHelper.drawSolidRect(graphics, x + left, y, Math.max(0, width - left - right), top, color);
-        DrawerHelper.drawSolidRect(graphics, x + left, y + height - bottom, Math.max(0, width - left - right), bottom,
+        DrawerHelperClient.drawSolidRect(context, x + left, y, Math.max(0, width - left - right), top, color);
+        DrawerHelperClient.drawSolidRect(context, x + left, y + height - bottom, Math.max(0, width - left - right), bottom,
                 color);
     }
 }

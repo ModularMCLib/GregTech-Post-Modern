@@ -3,21 +3,16 @@ package com.modularmc.gtpm.client.tooltip;
 import com.modularmc.gtpm.api.tooltip.TipMeter;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.client.util.RenderUtil;
-import com.modularmc.gtpm.core.mixins.client.GuiGraphicsAccessor;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.joml.Matrix4f;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -26,7 +21,6 @@ public final class ClientTipLine implements ClientTooltipComponent {
     private static final int LINE_HEIGHT = 10;
     private static final int BAR_HEIGHT = 4;
     private static final int BAR_MAX_WIDTH = 114;
-    private static final int LIGHT = 0xF000F0;
     private static final int INDENT = 11;
     private static final Style BODY = Style.EMPTY.withColor(0xAAAAAA);
     private static final Style HEADING = Style.EMPTY.withColor(0xFFAA00);
@@ -78,7 +72,7 @@ public final class ClientTipLine implements ClientTooltipComponent {
     }
 
     @Override
-    public int getHeight() {
+    public int getHeight(Font font) {
         return row.topPadding() + text.size() * LINE_HEIGHT + (row.line().meter() == null ? 0 : BAR_HEIGHT + 2);
     }
 
@@ -88,33 +82,30 @@ public final class ClientTipLine implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderText(Font font, int x, int y, Matrix4f matrix, MultiBufferSource.BufferSource buffer) {
+    public void extractText(GuiGraphicsExtractor graphics, Font font, int x, int y) {
         int top = y + row.topPadding();
         for (FormattedCharSequence line : text) {
-            font.drawInBatch(line, x + indent, top, 0xFFFFFFFF, true, matrix, buffer,
-                    Font.DisplayMode.NORMAL, 0, LIGHT);
+            graphics.text(font, line, x + indent, top, 0xFFFFFFFF, true);
             top += LINE_HEIGHT;
         }
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
+    public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor graphics) {
         Marker marker = marker(row.line().role());
         TipMeter meter = row.line().meter();
         if (marker == Marker.NONE && meter == null) return;
 
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
         int top = y + row.topPadding();
         if (marker != Marker.NONE) {
-            drawMarker(graphics, buffer, x + 2, top + 4, marker);
+            drawMarker(graphics, x + 2, top + 4, marker);
         }
         if (meter != null) {
-            drawMeter(graphics, buffer, x + indent, top + text.size() * LINE_HEIGHT, meterWidth, meter);
+            drawMeter(graphics, x + indent, top + text.size() * LINE_HEIGHT, meterWidth, meter);
         }
-        ((GuiGraphicsAccessor) graphics).callFlushIfUnmanaged();
     }
 
-    private static void drawMarker(GuiGraphics graphics, VertexConsumer buffer, int x, int centerY, Marker marker) {
+    private static void drawMarker(GuiGraphicsExtractor graphics, int x, int centerY, Marker marker) {
         int top = centerY - marker.rows.length / 2;
         for (int row = 0; row < marker.rows.length; row++) {
             String pixels = marker.rows[row];
@@ -125,17 +116,16 @@ public final class ClientTipLine implements ClientTooltipComponent {
                 while (end < pixels.length() && pixels.charAt(end) == ink) end++;
                 if (ink != '.') {
                     int color = ink == '+' ? 0xFFFFFF55 : marker.color;
-                    RenderUtil.fillHorizontalGradient(graphics, buffer, left + start, top + row, left + end,
-                            top + row + 1, 0, color, color);
+                    graphics.fill(left + start, top + row, left + end, top + row + 1, color);
                 }
                 start = end;
             }
         }
     }
 
-    private static void drawMeter(GuiGraphics graphics, VertexConsumer buffer, int x, int y, int width,
+    private static void drawMeter(GuiGraphicsExtractor graphics, int x, int y, int width,
                                   TipMeter meter) {
-        RenderUtil.fillHorizontalGradient(graphics, buffer, x, y, x + width, y + BAR_HEIGHT, 0,
+        RenderUtil.fillHorizontalGradient(graphics, x, y, x + width, y + BAR_HEIGHT,
                 0xFF211C29, 0xFF2C2C39);
         int innerWidth = width - 2;
         if (innerWidth <= 0) return;
@@ -145,8 +135,8 @@ public final class ClientTipLine implements ClientTooltipComponent {
             total = Math.clamp(total + Math.max(0.0, meter.fraction(i)), 0.0, 1.0);
             int end = (int) Math.round(total * innerWidth);
             if (end > offset) {
-                RenderUtil.fillHorizontalGradient(graphics, buffer, x + 1 + offset, y + 1, x + 1 + end,
-                        y + BAR_HEIGHT - 1, 0, meter.start(i), meter.end(i));
+                RenderUtil.fillHorizontalGradient(graphics, x + 1 + offset, y + 1, x + 1 + end,
+                        y + BAR_HEIGHT - 1, meter.start(i), meter.end(i));
                 offset = end;
             }
         }

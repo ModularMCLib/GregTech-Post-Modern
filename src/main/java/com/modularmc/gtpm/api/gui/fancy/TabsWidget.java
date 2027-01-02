@@ -14,21 +14,17 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -64,21 +60,18 @@ public class TabsWidget extends UIElement {
         }
 
         @Override
-        @OnlyIn(Dist.CLIENT)
-        protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y,
-                                    float width, float height, float partialTicks) {
-            super.drawInternal(graphics, mouseX, mouseY, x, y, width, height, partialTicks);
-            face.draw(graphics, mouseX, mouseY, x + 2, y + 2, selected ? width : width - 2, TAB_SIZE - 4, partialTicks);
+        protected void drawInternal(GUIContext context, float x, float y, float width, float height) {
+            super.drawInternal(context, x, y, width, height);
+            context.drawTexture(face, x + 2, y + 2, selected ? width : width - 2, TAB_SIZE - 4);
         }
 
         @Override
-        @OnlyIn(Dist.CLIENT)
-        protected void emitQuads(VertexConsumer buffer, Matrix4f matrix, int color, float x, float y,
+        protected void emitQuads(GUIContext context, Identifier location, int color, float x, float y,
                                  float width, float height, float u, float v, float uw, float vh) {
             // Carry the window's left highlight around the open tab. The next tab owns the shared outline.
-            int rim = FastColor.ARGB32.multiply(color, MachineUIStyles.palette().frameTint());
-            super.emitQuads(buffer, matrix, color, x, y, width, height, 0.5f, 0.5f * PIXEL, 0, 0);
-            super.emitQuads(buffer, matrix, rim, x + 1, y + 1, selected ? width + 1 : width - 1, TAB_SIZE - 2,
+            int rim = ARGB.multiply(color, MachineUIStyles.palette().frameTint());
+            super.emitQuads(context, location, color, x, y, width, height, 0.5f, 0.5f * PIXEL, 0, 0);
+            super.emitQuads(context, location, rim, x + 1, y + 1, selected ? width + 1 : width - 1, TAB_SIZE - 2,
                     1.5f * PIXEL, 0.5f, 0, 0);
         }
     }
@@ -91,7 +84,7 @@ public class TabsWidget extends UIElement {
     private MachineUIHolder holder;
     private final boolean vertical;
     private final List<IFancyUIProvider> subTabs = new ArrayList<>();
-    private final Map<IFancyUIProvider, Map<ResourceLocation, IFancyUIProvider>> subTabCache = new IdentityHashMap<>();
+    private final Map<IFancyUIProvider, Map<Identifier, IFancyUIProvider>> subTabCache = new IdentityHashMap<>();
 
     @Nullable
     private IFancyUIProvider mainTab;
@@ -114,7 +107,7 @@ public class TabsWidget extends UIElement {
         sideTabHover = new SideTab(Sprite.SIDE_TAB_HOVER, tint);
         sideTabSelected = new SideTab(Sprite.SIDE_TAB_SELECTED, tint);
         UITemplate.setBounds(this, x, y, width, height);
-        style(style -> style.overflowVisible(true));
+        setOverflowVisible(true);
     }
 
     public TabsWidget setTabTexture(IGuiTexture tabTexture) {
@@ -163,14 +156,14 @@ public class TabsWidget extends UIElement {
      * @return the provider created for this home page and key, or the previously cached instance.
      */
     public IFancyUIProvider attachCachedSubTab(
-                                               ResourceLocation key,
+                                               Identifier key,
                                                Supplier<? extends IFancyUIProvider> factory) {
         IFancyUIProvider homeTab = mainTab;
         if (homeTab == null) {
             throw new IllegalStateException("Cannot cache a Fancy sub-tab before setting the main tab.");
         }
 
-        Map<ResourceLocation, IFancyUIProvider> homeCache = subTabCache.computeIfAbsent(homeTab,
+        Map<Identifier, IFancyUIProvider> homeCache = subTabCache.computeIfAbsent(homeTab,
                 ignored -> new HashMap<>());
         IFancyUIProvider subTab = homeCache.get(key);
         if (subTab == null) {
@@ -250,7 +243,7 @@ public class TabsWidget extends UIElement {
         List<Component> tooltips = tab.getTabTooltips();
         var tooltipComponent = tab.getTabTooltipComponent();
         if (!tooltips.isEmpty() || tooltipComponent != null) {
-            event.hoverTooltips = new HoverTooltips(tooltips, tooltipComponent, null, ItemStack.EMPTY);
+            event.hoverTooltips = HoverTooltips.create(tooltips.toArray()).append(tooltipComponent).stack(ItemStack.EMPTY);
         }
     }
 }

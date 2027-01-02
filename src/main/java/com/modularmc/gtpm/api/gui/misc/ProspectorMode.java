@@ -24,9 +24,9 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
@@ -35,15 +35,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.mojang.serialization.Codec;
@@ -78,7 +76,7 @@ public abstract class ProspectorMode<T> {
             var oreTag = TagUtil.createBlockTag("ores");
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
-                    for (int y = chunk.getMaxBuildHeight() - 1; y >= chunk.getMinBuildHeight(); y--) {
+                    for (int y = chunk.getMaxY(); y >= chunk.getMinY(); y--) {
                         pos.set(x, y, z);
                         var state = chunk.getBlockState(pos);
                         if (state.is(oreTag)) {
@@ -105,7 +103,7 @@ public abstract class ProspectorMode<T> {
                     return mat.getMaterialRGB();
                 }
             }
-            return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(item)).defaultMapColor().col;
+            return BuiltInRegistries.BLOCK.getValue(Identifier.parse(item)).defaultMapColor().col;
         }
 
         @Override
@@ -123,7 +121,7 @@ public abstract class ProspectorMode<T> {
                         return GuiTextures.itemStack(list.toArray(ItemStack[]::new)).scale(0.8f);
                     }
                 }
-                return GuiTextures.itemStack(new ItemStack(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(name))))
+                return GuiTextures.itemStack(new ItemStack(BuiltInRegistries.BLOCK.getValue(Identifier.parse(name))))
                         .scale(0.8f);
             });
         }
@@ -136,7 +134,7 @@ public abstract class ProspectorMode<T> {
                     return mat.getLocalizedName();
                 }
             }
-            return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(item)).getName();
+            return BuiltInRegistries.BLOCK.getValue(Identifier.parse(item)).getName();
         }
 
         @Override
@@ -216,7 +214,7 @@ public abstract class ProspectorMode<T> {
         public void scan(FluidInfo[][][] storage, LevelChunk chunk) {
             if (chunk.getLevel() instanceof ServerLevel serverLevel) {
                 var fluidVein = BedrockFluidVeinSavedData.getOrCreate(serverLevel)
-                        .getFluidVeinWorldEntry(chunk.getPos().x, chunk.getPos().z);
+                        .getFluidVeinWorldEntry(chunk.getPos().x(), chunk.getPos().z());
                 if (fluidVein.getDefinition() != null) {
                     storage[0][0] = new FluidInfo[] {
                             FluidInfo.fromVeinWorldEntry(fluidVein)
@@ -274,8 +272,7 @@ public abstract class ProspectorMode<T> {
         }
 
         @Override
-        @OnlyIn(Dist.CLIENT)
-        public void drawSpecialGrid(GuiGraphics graphics, FluidInfo[] items, int x, int y, int width, int height) {
+        public void drawSpecialGrid(GUIContext context, FluidInfo[] items, int x, int y, int width, int height) {
             if (items.length > 0) {
                 var item = items[0];
                 double progress = item.left * 1.0 / Math.max(Math.min(item.left, 100), 1);
@@ -283,7 +280,7 @@ public abstract class ProspectorMode<T> {
                 float drawnV = (float) ProgressTexture.FillDirection.DOWN_TO_UP.getDrawnV(progress);
                 float drawnWidth = (float) ProgressTexture.FillDirection.DOWN_TO_UP.getDrawnWidth(progress);
                 float drawnHeight = (float) ProgressTexture.FillDirection.DOWN_TO_UP.getDrawnHeight(progress);
-                DrawerHelper.drawFluidForGui(graphics, new FluidStack(item.fluid(), item.left),
+                DrawerHelperClient.drawFluidForGui(context, new FluidStack(item.fluid(), item.left),
                         (int) (x + drawnU * width), (int) (y + drawnV * height), ((int) (width * drawnWidth)),
                         ((int) (height * drawnHeight)), -1);
             }
@@ -300,8 +297,8 @@ public abstract class ProspectorMode<T> {
         @Override
         public void scan(OreInfo[][][] storage, LevelChunk chunk) {
             if (chunk.getLevel() instanceof ServerLevel serverLevel) {
-                var oreVein = BedrockOreVeinSavedData.getOrCreate(serverLevel).getOreVeinWorldEntry(chunk.getPos().x,
-                        chunk.getPos().z);
+                var oreVein = BedrockOreVeinSavedData.getOrCreate(serverLevel).getOreVeinWorldEntry(chunk.getPos().x(),
+                        chunk.getPos().z());
                 if (oreVein.getDefinition() != null) {
                     var left = 100 * oreVein.getOperationsRemaining() / BedrockOreVeinSavedData.MAXIMUM_VEIN_OPERATIONS;
                     for (var entry : oreVein.getDefinition().value().materials()) {
@@ -342,7 +339,7 @@ public abstract class ProspectorMode<T> {
 
         @Override
         public void serialize(OreInfo item, FriendlyByteBuf buf) {
-            buf.writeResourceLocation(item.material.getResourceLocation());
+            buf.writeIdentifier(item.material.getResourceLocation());
             buf.writeVarInt(item.weight);
             buf.writeVarInt(item.left);
             buf.writeVarInt(item.yield);
@@ -350,7 +347,7 @@ public abstract class ProspectorMode<T> {
 
         @Override
         public OreInfo deserialize(FriendlyByteBuf buf) {
-            ResourceLocation materialId = buf.readResourceLocation();
+            Identifier materialId = buf.readIdentifier();
             return new OreInfo(
                     GTRegistries.MATERIALS.getMaterial(materialId),
                     buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
@@ -424,6 +421,5 @@ public abstract class ProspectorMode<T> {
 
     public abstract void appendTooltips(List<T[]> items, List<Component> tooltips, String selected);
 
-    @OnlyIn(Dist.CLIENT)
-    public void drawSpecialGrid(GuiGraphics graphics, T[] items, int x, int y, int width, int height) {}
+    public void drawSpecialGrid(GUIContext context, T[] items, int x, int y, int width, int height) {}
 }

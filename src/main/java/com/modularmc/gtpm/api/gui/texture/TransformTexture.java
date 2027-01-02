@@ -1,10 +1,6 @@
 package com.modularmc.gtpm.api.gui.texture;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-import org.joml.Quaternionf;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 
 /**
  * Pixel-oriented transform base used by GTM textures during the LDLib2 UI migration.
@@ -46,46 +42,52 @@ public abstract class TransformTexture implements IGuiTexture {
         this.rotation = texture.rotation;
     }
 
-    @OnlyIn(Dist.CLIENT)
-    protected void preDraw(GuiGraphics graphics, float x, float y, float width, float height) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(xOffset, yOffset, 0);
-        graphics.pose().translate(x + width / 2f, y + height / 2f, 0);
-        graphics.pose().scale(scale, scale, 1);
-        graphics.pose().mulPose(new Quaternionf().rotationXYZ(0, 0, (float) Math.toRadians(rotation)));
-        graphics.pose().translate(-x - width / 2f, -y - height / 2f, 0);
+    protected void preDraw(GUIContext context, float x, float y, float width, float height) {
+        context.pose.pushPose();
+        context.currentPose().translate(xOffset + x + width / 2f, yOffset + y + height / 2f)
+                .scale(scale, scale)
+                .rotate((float) Math.toRadians(rotation))
+                .translate(-x - width / 2f, -y - height / 2f);
+        context.refreshLocalMouse();
     }
 
-    @OnlyIn(Dist.CLIENT)
-    protected void postDraw(GuiGraphics graphics) {
-        graphics.pose().popPose();
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public final void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                           float height, float partialTicks) {
-        preDraw(graphics, x, y, width, height);
-        drawInternal(graphics, mouseX, mouseY, x, y, width, height, partialTicks);
-        postDraw(graphics);
+    protected void postDraw(GUIContext context) {
+        context.pose.popPose();
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public final void drawSubArea(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
+    public final void draw(GUIContext context, float x, float y, float width, float height) {
+        if (scale == 1 && rotation == 0 && xOffset == 0 && yOffset == 0) {
+            drawInternal(context, x, y, width, height);
+            return;
+        }
+        preDraw(context, x, y, width, height);
+        try {
+            drawInternal(context, x, y, width, height);
+        } finally {
+            postDraw(context);
+        }
+    }
+
+    @Override
+    public final void drawSubArea(GUIContext context, float x, float y, float width, float height, float drawnU,
                                   float drawnV, float drawnWidth, float drawnHeight) {
-        preDraw(graphics, x, y, width, height);
-        drawSubAreaInternal(graphics, x, y, width, height, drawnU, drawnV, drawnWidth, drawnHeight);
-        postDraw(graphics);
+        if (scale == 1 && rotation == 0 && xOffset == 0 && yOffset == 0) {
+            drawSubAreaInternal(context, x, y, width, height, drawnU, drawnV, drawnWidth, drawnHeight);
+            return;
+        }
+        preDraw(context, x, y, width, height);
+        try {
+            drawSubAreaInternal(context, x, y, width, height, drawnU, drawnV, drawnWidth, drawnHeight);
+        } finally {
+            postDraw(context);
+        }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    protected abstract void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y,
-                                         float width, float height, float partialTicks);
+    protected abstract void drawInternal(GUIContext context, float x, float y, float width, float height);
 
-    @OnlyIn(Dist.CLIENT)
-    protected void drawSubAreaInternal(GuiGraphics graphics, float x, float y, float width, float height, float drawnU,
+    protected void drawSubAreaInternal(GUIContext context, float x, float y, float width, float height, float drawnU,
                                        float drawnV, float drawnWidth, float drawnHeight) {
-        drawInternal(graphics, 0, 0, x, y, width, height, 0);
+        drawInternal(context, x, y, width, height);
     }
 }

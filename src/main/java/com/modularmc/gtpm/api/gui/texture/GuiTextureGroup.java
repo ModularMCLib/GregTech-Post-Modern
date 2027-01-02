@@ -1,8 +1,6 @@
 package com.modularmc.gtpm.api.gui.texture;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
 
 /**
  * Draws multiple textures in declaration order.
@@ -39,7 +37,6 @@ public class GuiTextureGroup extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void updateTick() {
         for (IGuiTexture texture : textures) {
             texture.updateTick();
@@ -47,11 +44,9 @@ public class GuiTextureGroup extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                                float height, float partialTicks) {
+    protected void drawInternal(GUIContext context, float x, float y, float width, float height) {
         for (IGuiTexture texture : textures) {
-            texture.draw(graphics, mouseX, mouseY, x, y, width, height, partialTicks);
+            context.drawTexture(texture, x, y, width, height);
         }
     }
 }

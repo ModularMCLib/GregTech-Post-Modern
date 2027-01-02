@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.style.UIStyle.Sprite;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.NullMarked;
 
@@ -34,19 +34,19 @@ public final class GuiTextureMetadata {
     }
 
     /** Returns metadata for a recipe texture resource. */
-    public static String recipeTexture(ResourceLocation source) {
+    public static String recipeTexture(Identifier source) {
         return RECIPE_TEXTURE_PREFIX + recipeName(source);
     }
 
     /** Resolves a recipe texture name relative to the GUI texture root. */
-    public static ResourceLocation recipeLocation(String name) {
+    public static Identifier recipeLocation(String name) {
         try {
             var normalized = name.trim().replace('\\', '/');
             int separator = normalized.indexOf(':');
             String namespace = separator < 0 ? GTPM.MOD_ID : normalized.substring(0, separator);
             String relativeName = separator < 0 ? normalized : normalized.substring(separator + 1);
             if (namespace.isEmpty()) throw new IllegalArgumentException("Recipe texture namespace is empty");
-            return ResourceLocation.fromNamespaceAndPath(
+            return Identifier.fromNamespaceAndPath(
                     namespace, GUI_TEXTURE_PATH + normalizeRecipeName(relativeName) + ".png");
         } catch (RuntimeException e) {
             throw invalid("Invalid GTM recipe texture name", name);
@@ -118,7 +118,7 @@ public final class GuiTextureMetadata {
         };
     }
 
-    private static ResourceTexture recipeArtwork(ResourceLocation source) {
+    private static ResourceTexture recipeArtwork(Identifier source) {
         // The generator stretches the steel frame to 18 x 60. Keep its one-pixel edges intact.
         var texture = source.equals(GuiTextures.ENERGY_BAR_BACKGROUND.imageLocation) ?
                 GuiTextures.ENERGY_BAR_BACKGROUND.copy() : ResourceTexture.recipe(source);
@@ -126,7 +126,7 @@ public final class GuiTextureMetadata {
         return texture;
     }
 
-    private static ResourceLocation parseRecipeLocation(String value, String metadata) {
+    private static Identifier parseRecipeLocation(String value, String metadata) {
         try {
             return recipeLocation(value);
         } catch (RuntimeException e) {
@@ -134,7 +134,7 @@ public final class GuiTextureMetadata {
         }
     }
 
-    private static String recipeName(ResourceLocation source) {
+    private static String recipeName(Identifier source) {
         String path = source.getPath();
         if (!path.startsWith(GUI_TEXTURE_PATH)) {
             throw invalid("Recipe texture is outside the GUI texture root", source.toString());
@@ -156,7 +156,7 @@ public final class GuiTextureMetadata {
         return name.endsWith(".png") ? name.substring(0, name.length() - 4) : name;
     }
 
-    private static boolean isRecipeArtwork(ResourceLocation source) {
+    private static boolean isRecipeArtwork(Identifier source) {
         if (!source.getNamespace().equals(GTPM.MOD_ID)) return false;
         String path = source.getPath();
         return path.startsWith("textures/gui/progress_bar/") || path.startsWith("textures/gui/overlay/");

@@ -1,9 +1,8 @@
 package com.modularmc.gtpm.api.gui.texture;
 
-import net.minecraft.client.gui.GuiGraphics;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * Progress bar texture with the LDLib1 fill-direction contract preserved for GTM widgets.
@@ -71,7 +70,6 @@ public class ProgressTexture extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void updateTick() {
         if (emptyBarArea != null) {
             emptyBarArea.updateTick();
@@ -85,11 +83,9 @@ public class ProgressTexture extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                                float height, float partialTicks) {
+    protected void drawInternal(GUIContext context, float x, float y, float width, float height) {
         if (emptyBarArea != null) {
-            emptyBarArea.draw(graphics, mouseX, mouseY, x, y, width, height, partialTicks);
+            context.drawTexture(emptyBarArea, x, y, width, height);
         }
         if (filledBarArea == null) {
             return;
@@ -98,7 +94,7 @@ public class ProgressTexture extends TransformTexture {
         float drawnV = (float) fillDirection.getDrawnV(progress);
         float drawnWidth = (float) fillDirection.getDrawnWidth(progress);
         float drawnHeight = (float) fillDirection.getDrawnHeight(progress);
-        filledBarArea.drawSubArea(graphics, x + drawnU * width, y + drawnV * height, width * drawnWidth,
+        filledBarArea.drawSubArea(context, x + drawnU * width, y + drawnV * height, width * drawnWidth,
                 height * drawnHeight, drawnU, drawnV, drawnWidth, drawnHeight);
     }
 

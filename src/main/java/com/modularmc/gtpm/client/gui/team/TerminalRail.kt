@@ -8,10 +8,10 @@ import com.modularmc.gtpm.common.team.terminal.RecordLabel
 import com.modularmc.gtpm.common.team.terminal.TerminalTab
 import com.modularmc.gtpm.common.team.terminal.TerminalText
 
-import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 
 /** Same artwork and 20 px overhang as the machine tabs, without a machine holder. */
@@ -24,10 +24,10 @@ internal object TerminalRail {
 
 	// Preserve the two corner pixels of the window highlight. Only the open edge covers the rim.
 	private val selected = object : ResourceTexture(Sprite.SIDE_TAB_SELECTED) {
-		override fun drawInternal(graphics: GuiGraphics, mouseX: Float, mouseY: Float, x: Float, y: Float, width: Float, height: Float, partialTicks: Float) {
+		override fun drawInternal(context: GUIContext, x: Float, y: Float, width: Float, height: Float) {
 			val u = OVERHANG.toFloat() / SIZE
-			drawSubAreaInternal(graphics, x, y, OVERHANG.toFloat(), height, 0f, 0f, u, 1f)
-			drawSubAreaInternal(graphics, x + OVERHANG, y + 1, 2f, height - 2, u, 1f / SIZE, 2f / SIZE, 22f / SIZE)
+			drawSubAreaInternal(context, x, y, OVERHANG.toFloat(), height, 0f, 0f, u, 1f)
+			drawSubAreaInternal(context, x + OVERHANG, y + 1, 2f, height - 2, u, 1f / SIZE, 2f / SIZE, 22f / SIZE)
 		}
 	}
 

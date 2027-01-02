@@ -12,6 +12,7 @@ import com.modularmc.gtpm.api.machine.fancyconfigurator.CombinedDirectionalFancy
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUIClientAccess;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -105,7 +106,7 @@ public class FancyMachineUIWidget extends UIElement {
         this.contextualSubTabs = List.copyOf(contextualSubTabs);
         UITemplate.setBounds(this, 0, 0, width, height);
         UITemplate.setBackgroundTexture(this, GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint()));
-        style(style -> style.overflowVisible(true));
+        setOverflowVisible(true);
 
         this.pageContainer = UITemplate.setBounds(new UIElement(), 0, 0, width, height);
         addChild(pageContainer);
@@ -372,9 +373,9 @@ public class FancyMachineUIWidget extends UIElement {
             cornerPanel.setActive(true);
         }
 
-        if (openingPlayer.level().isClientSide) {
+        if (openingPlayer.level().isClientSide()) {
             ModularUI modularUI = getModularUI();
-            if (modularUI != null && modularUI.getScreen() instanceof ModularUIContainerScreen screen) {
+            if (modularUI != null && ModularUIClientAccess.getScreen(modularUI) instanceof ModularUIContainerScreen screen) {
                 modularUI.init(screen.width, screen.height);
                 screen.init();
             }

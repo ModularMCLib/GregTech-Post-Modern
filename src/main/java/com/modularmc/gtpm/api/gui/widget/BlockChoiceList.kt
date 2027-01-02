@@ -7,7 +7,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
@@ -16,11 +16,11 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 import java.util.function.BiConsumer
 
 /** One tier selector shared by the 3D context menu and the explicit block button.  */
-class BlockChoiceList(preview: ClientMultiblockPreviewElement, private val button: GTButtonElement, private val select: BiConsumer<String, ResourceLocation>) {
-	private var choices: Object2ObjectMap<String, ObjectList<ResourceLocation>> =
-		Object2ObjectMaps.emptyMap<String, ObjectList<ResourceLocation>>()
-	private var selections: Object2ObjectMap<String, ResourceLocation> =
-		Object2ObjectMaps.emptyMap<String, ResourceLocation>()
+class BlockChoiceList(preview: ClientMultiblockPreviewElement, private val button: GTButtonElement, private val select: BiConsumer<String, Identifier>) {
+	private var choices: Object2ObjectMap<String, ObjectList<Identifier>> =
+		Object2ObjectMaps.emptyMap<String, ObjectList<Identifier>>()
+	private var selections: Object2ObjectMap<String, Identifier> =
+		Object2ObjectMaps.emptyMap<String, Identifier>()
 
 	init {
 		button.setOnClick { event ->
@@ -29,7 +29,7 @@ class BlockChoiceList(preview: ClientMultiblockPreviewElement, private val butto
 		}
 	}
 
-	fun configure(choices: Object2ObjectMap<String, ObjectList<ResourceLocation>>, selections: Object2ObjectMap<String, ResourceLocation>) {
+	fun configure(choices: Object2ObjectMap<String, ObjectList<Identifier>>, selections: Object2ObjectMap<String, Identifier>) {
 		this.choices = choices
 		this.selections = selections
 		button.setDisplay(!choices.isEmpty())
@@ -51,7 +51,7 @@ class BlockChoiceList(preview: ClientMultiblockPreviewElement, private val butto
 		val values = choices.getValue(key)
 		val current = selections[key] ?: values.first()
 		for (id in values) {
-			menu.item(BuiltInRegistries.BLOCK.get(id).name, id, id == current) {
+			menu.item(BuiltInRegistries.BLOCK.getValue(id).name, id, id == current) {
 				if (id != current) select.accept(key, id)
 			}
 		}

@@ -2,26 +2,26 @@ package com.modularmc.gtpm.core.mixins.client;
 
 import com.modularmc.gtpm.client.util.RenderUtil;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin(GuiGraphics.class)
+@Mixin(GuiGraphicsExtractor.class)
 public class GuiGraphicsMixin {
 
-    @WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V")
+    @WrapMethod(method = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V")
     private void gtceu$renderResearchItemContent(@Nullable LivingEntity entity, @Nullable Level level,
-                                                 ItemStack stack, int x, int y, int seed, int z,
+                                                 ItemStack stack, int x, int y, int seed,
                                                  Operation<Void> original) {
-        if (!RenderUtil.renderResearchItemContent((GuiGraphics) (Object) this, original,
-                entity, level, stack, x, y, z, seed)) {
-            original.call(entity, level, stack, x, y, seed, z);
+        if (!RenderUtil.renderResearchItemContent((GuiGraphicsExtractor) (Object) this, original,
+                entity, level, stack, x, y, seed)) {
+            original.call(entity, level, stack, x, y, seed);
         }
     }
 }

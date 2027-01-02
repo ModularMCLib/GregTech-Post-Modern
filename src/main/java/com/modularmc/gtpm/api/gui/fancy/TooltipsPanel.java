@@ -71,7 +71,7 @@ public class TooltipsPanel extends UIElement {
     }
 
     private static void applyTooltip(UIEvent event, IFancyTooltip tooltip) {
-        event.hoverTooltips = new HoverTooltips(tooltip.getFancyTooltip(), tooltip.getFancyComponent(), null,
-                ItemStack.EMPTY);
+        event.hoverTooltips = HoverTooltips.create(tooltip.getFancyTooltip().toArray()).append(tooltip.getFancyComponent())
+                .stack(ItemStack.EMPTY);
     }
 }

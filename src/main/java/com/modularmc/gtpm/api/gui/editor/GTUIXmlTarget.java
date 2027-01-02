@@ -8,7 +8,7 @@ import com.lowdragmc.lowdraglib2.utils.AssetFiles;
 import com.lowdragmc.lowdraglib2.utils.AssetMounts;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import org.jspecify.annotations.Nullable;
@@ -25,7 +25,7 @@ import java.util.IdentityHashMap;
 import java.util.Optional;
 import java.util.Set;
 
-public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
+public record GTUIXmlTarget(Kind kind, Identifier location) {
 
     public enum Kind {
 
@@ -43,11 +43,11 @@ public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
         }
     }
 
-    public static GTUIXmlTarget machine(ResourceLocation location) {
+    public static GTUIXmlTarget machine(Identifier location) {
         return new GTUIXmlTarget(Kind.MACHINE, location);
     }
 
-    public static GTUIXmlTarget recipeType(ResourceLocation location) {
+    public static GTUIXmlTarget recipeType(Identifier location) {
         return new GTUIXmlTarget(Kind.RECIPE_TYPE, location);
     }
 
@@ -69,7 +69,7 @@ public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
         return target;
     }
 
-    public ResourceLocation xmlLocation() {
+    public Identifier xmlLocation() {
         return location.withPath("ui/" + kind.directory() + "/" + location.getPath() + ".xml");
     }
 
@@ -134,7 +134,7 @@ public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
                 resourcePath.append(segment);
             }
 
-            ResourceLocation location = ResourceLocation.tryBuild(
+            Identifier location = Identifier.tryBuild(
                     normalized.getName(assetsIndex + 1).toString(), resourcePath.toString());
             if (location != null) {
                 return Optional.of(new GTUIXmlTarget(kind, location));
@@ -173,7 +173,7 @@ public record GTUIXmlTarget(Kind kind, ResourceLocation location) {
     }
 
     private void reloadRecipeTypeRuntime() {
-        var recipeType = BuiltInRegistries.RECIPE_TYPE.get(location);
+        var recipeType = BuiltInRegistries.RECIPE_TYPE.getValue(location);
         if (recipeType instanceof GTRecipeType gtRecipeType) {
             gtRecipeType.getRecipeUI().reloadCustomUI();
         } else {

@@ -2,7 +2,7 @@ package com.modularmc.gtpm.api.gui.style;
 
 import com.modularmc.gtpm.api.GTValues;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.google.common.primitives.ImmutableIntArray;
 import lombok.Builder;
@@ -15,13 +15,13 @@ import org.jspecify.annotations.NullMarked;
  */
 @NullMarked
 @Builder(toBuilder = true, builderMethodName = "")
-public record UIPalette(ResourceLocation textureRoot, int surfaceTint, int accentTint, int textColor,
+public record UIPalette(Identifier textureRoot, int surfaceTint, int accentTint, int textColor,
                         int frameTint, int slotBorderTint, int recipeBackground, int sceneBackground, int recessTint,
                         int hoverColor, int selectionBorder, int gearTint, int itemLabel, int fluidLabel,
                         int successColor, int dangerColor, int errorColor, ImmutableIntArray tierColors) {
 
     public static final UIPalette LIGHT = new UIPaletteBuilder()
-            .textureRoot(ResourceLocation.parse("gtpm:textures/gui/ore/light"))
+            .textureRoot(Identifier.parse("gtpm:textures/gui/ore/light"))
             .surfaceTint(-1).accentTint(-1).textColor(0xFF202020)
             .frameTint(-1).slotBorderTint(-1)
             .recipeBackground(0xFFC6C6C6).sceneBackground(0xFFB4B4B4).recessTint(-1)
@@ -33,7 +33,7 @@ public record UIPalette(ResourceLocation textureRoot, int surfaceTint, int accen
                     0x006869, 0x77131B, 0x1D6723, 0x16531C, 0x856000, 0x2049A0, 0xA31D1D))
             .build();
     public static final UIPalette DARK = new UIPaletteBuilder()
-            .textureRoot(ResourceLocation.parse("gtpm:textures/gui/ore/dark"))
+            .textureRoot(Identifier.parse("gtpm:textures/gui/ore/dark"))
             .surfaceTint(-1).accentTint(-1).textColor(0xFFE4E8EB)
             .frameTint(0xFF68737E).slotBorderTint(0xFFADB9C0)
             .recipeBackground(0xFF282F3C).sceneBackground(0xFF202A30).recessTint(0xFF8195A8)

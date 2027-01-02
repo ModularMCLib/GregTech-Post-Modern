@@ -5,10 +5,8 @@ import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.OreSprites;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -59,7 +57,7 @@ public interface UIStyle {
         FLUID_MODES(shared("ore/icon/fluid_modes")),
         COVER_SLOT(shared("icon/io_config/cover_slot_overlay")),
         COVER_SETTINGS(shared("icon/io_config/cover_settings")),
-        SETTINGS(ResourceLocation.parse("gtpm:textures/item/material_sets/dull/gear.png")),
+        SETTINGS(Identifier.parse("gtpm:textures/item/material_sets/dull/gear.png")),
         CONFIGURATOR_BUTTON("configurator_button"),
         AUTO_PULL(shared("ore/icon/auto_pull")),
         REFUND(shared("ore/icon/refund")),
@@ -71,7 +69,7 @@ public interface UIStyle {
         LEFT(shared("widget/left")),
         RIGHT(shared("widget/right"));
 
-        private final ResourceLocation defaultLocation;
+        private final Identifier defaultLocation;
         private final @Nullable String relativePath;
 
         private Sprite(String name) {
@@ -79,33 +77,33 @@ public interface UIStyle {
             defaultLocation = UIPalette.LIGHT.textureRoot().withSuffix(relativePath);
         }
 
-        private Sprite(ResourceLocation shared) {
+        private Sprite(Identifier shared) {
             defaultLocation = shared;
             relativePath = null;
         }
 
-        private static ResourceLocation shared(String name) {
-            return ResourceLocation.parse("gtpm:textures/gui/" + name + ".png");
+        private static Identifier shared(String name) {
+            return Identifier.parse("gtpm:textures/gui/" + name + ".png");
         }
 
         /** Stable resource ID for textures without a legacy XML alias. */
-        public ResourceLocation defaultLocation() {
+        public Identifier defaultLocation() {
             return defaultLocation;
         }
 
-        private ResourceLocation location(UIPalette palette) {
+        private Identifier location(UIPalette palette) {
             return relativePath == null ? defaultLocation : palette.textureRoot().withSuffix(relativePath);
         }
     }
 
     /** Texture resource and multiplicative ARGB tint. Preserve the role's slice margins and icon frames. */
-    record Texture(ResourceLocation location, int tint) {
+    record Texture(Identifier location, int tint) {
 
         public Texture {
             Objects.requireNonNull(location, "location");
         }
 
-        public Texture(ResourceLocation location) {
+        public Texture(Identifier location) {
             this(location, -1);
         }
     }
@@ -116,8 +114,8 @@ public interface UIStyle {
             int accent = palette.accentTint();
             if (accent != -1) {
                 int tint = switch (sprite) {
-                    case SELECTED_HOVER -> FastColor.ARGB32.lerp(0.15f, accent, -1);
-                    case SELECTED_DOWN -> FastColor.ARGB32.multiply(accent, 0xFFE0E0E0);
+                    case SELECTED_HOVER -> ARGB.srgbLerp(0.15f, accent, -1);
+                    case SELECTED_DOWN -> ARGB.multiply(accent, 0xFFE0E0E0);
                     default -> accent;
                 };
                 return new Texture(Sprite.BUTTON_DOWN.location(palette), tint);
@@ -137,7 +135,7 @@ public interface UIStyle {
      * Called once per registered palette at client setup. Unlisted images retain their original artwork.
      * Replacements must preserve the source dimensions and frame order for cropped textures.
      */
-    default Map<ResourceLocation, Texture> recipeTextures(UIPalette palette) {
+    default Map<Identifier, Texture> recipeTextures(UIPalette palette) {
         return Map.of();
     }
 
@@ -147,7 +145,6 @@ public interface UIStyle {
     }
 
     /** Client-side action face. Keep destructive actions distinct even when the palette replaces the accent. */
-    @OnlyIn(Dist.CLIENT)
     default IGuiTexture actionButton(UIPalette palette, boolean destructive, boolean enabled, boolean pressed) {
         if (!enabled) return tinted(OreSprites.BTN_DISABLED, palette.recessTint());
         if (destructive) {
@@ -160,30 +157,25 @@ public interface UIStyle {
     }
 
     /** Client-side switch artwork occupies the lower ten rows of a 24 by 14 track. */
-    @OnlyIn(Dist.CLIENT)
     default IGuiTexture switchTrack(UIPalette palette, boolean on) {
         return tinted(on ? OreSprites.SWITCH_ON : OreSprites.SWITCH_OFF, palette.surfaceTint());
     }
 
     /** Client-side ten-pixel thumb. Its position is controlled by the switch state. */
-    @OnlyIn(Dist.CLIENT)
     default IGuiTexture switchThumb(UIPalette palette, boolean on) {
         return tinted(on ? OreSprites.BTN_PRESSED_SMALL : OreSprites.BTN_DEFAULT_SMALL, palette.recessTint());
     }
 
-    @OnlyIn(Dist.CLIENT)
     private static IGuiTexture tinted(IGuiTexture texture, int tint) {
         return tint == -1 ? texture : texture.copy().setColor(tint);
     }
 
     /** Called on the client when creating a text or numeric input field. */
-    @OnlyIn(Dist.CLIENT)
     default IGuiTexture fieldBackground(UIPalette palette) {
         return tinted(OreSprites.RECT2, palette.recessTint());
     }
 
     /** Called on the client when creating a field's focus overlay. */
-    @OnlyIn(Dist.CLIENT)
     default IGuiTexture fieldFocus(UIPalette palette) {
         return tinted(OreSprites.WHITE_BORDER, palette.accentTint());
     }

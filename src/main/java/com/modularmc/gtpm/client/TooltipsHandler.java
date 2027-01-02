@@ -9,6 +9,12 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.fluids.FluidConstants;
 import com.modularmc.gtpm.api.fluids.FluidState;
 import com.modularmc.gtpm.api.fluids.GTFluid;
+import com.modularmc.gtpm.api.item.IComponentItem;
+import com.modularmc.gtpm.api.item.IGTTool;
+import com.modularmc.gtpm.api.item.MaterialBlockItem;
+import com.modularmc.gtpm.api.item.MetaMachineItem;
+import com.modularmc.gtpm.api.item.TagPrefixItem;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.tooltip.ItemTooltipRegistry;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.common.data.GTFluids;
@@ -28,8 +34,6 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.material.EmptyFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -71,7 +75,6 @@ import java.util.function.Consumer;
 @VariantZhCN(id = "fluid.temperature", value = "§c温度：%s")
 @VariantEnUS(id = "fluid.temperature.cryogenic", value = "§bCryogenic! Handle with care!")
 @VariantZhCN(id = "fluid.temperature.cryogenic", value = "§b低温流体！轻拿轻放！")
-@OnlyIn(Dist.CLIENT)
 public class TooltipsHandler {
 
     private static final String ITEM_PREFIX = "item." + GTPM.MOD_ID;
@@ -79,24 +82,47 @@ public class TooltipsHandler {
 
     public static void appendTooltips(ItemStack stack, TooltipFlag flag, List<Component> tooltips,
                                       Item.TooltipContext context) {
+        var item = stack.getItem();
+        // Insert item details before vanilla attributes and lore, after the stack name.
+        int start = Math.min(1, tooltips.size());
+        var details = tooltips.subList(start, start);
+        if (item instanceof BlockItem block && block.getBlock() instanceof IAddInformation info) {
+            info.appendHoverText(stack, context, details, flag);
+        }
+        if (item instanceof IComponentItem componentItem) {
+            for (var component : componentItem.getComponents()) {
+                if (component instanceof IAddInformation info) info.appendHoverText(stack, context, details, flag);
+            }
+        } else if (item instanceof IGTTool tool) {
+            tool.definition$appendHoverText(stack, context, details, flag);
+        } else if (item instanceof IAddInformation info) {
+            info.appendHoverText(stack, context, details, flag);
+        } else if (item instanceof MetaMachineItem machine) {
+            machine.getDefinition().appendTooltips(new TipSpec.Context(stack, null, GTUtil.isShiftDown()), tooltips);
+        }
+
         // Formula
-        var materialEntry = ChemicalHelper.getMaterialEntry(stack.getItem());
+        var materialEntry = ChemicalHelper.getMaterialEntry(item);
         if (!materialEntry.isEmpty()) {
             Component formula = chemicalFormula(materialEntry.material());
             if (formula != null) tooltips.add(1, formula);
         }
-        if (stack.getItem() instanceof BucketItem bucket) {
+        if (item instanceof BucketItem bucket) {
             var fluid = bucket.content;
             if (!(fluid instanceof EmptyFluid)) {
                 appendFluidTooltips(new FluidStack(fluid, FluidType.BUCKET_VOLUME), tooltips::add, flag, context);
             }
-        } else if (stack.getItem() instanceof MilkBucketItem) {
+        } else if (stack.is(Items.MILK_BUCKET)) {
             appendFluidTooltips(GTMaterials.Milk.getFluid(FluidType.BUCKET_VOLUME), tooltips::add, flag, context);
         }
 
         // Block/Item custom tooltips
-        String translationKey = stack.getDescriptionId();
-        TipSpec spec = ItemTooltipRegistry.get(stack.getItem());
+        String translationKey = switch (item) {
+            case TagPrefixItem prefix -> prefix.tagPrefix.getUnlocalizedName(prefix.material);
+            case MaterialBlockItem material -> material.tagPrefix.getUnlocalizedName(material.material);
+            default -> item.getDescriptionId();
+        };
+        TipSpec spec = ItemTooltipRegistry.get(item);
         if (spec != TipSpec.EMPTY) {
             var lines = new ObjectArrayList<Component>();
             spec.append(stack, lines);

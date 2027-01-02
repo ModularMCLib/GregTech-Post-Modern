@@ -52,7 +52,7 @@ public class TitleBarWidget extends UIElement {
     public TitleBarWidget(int parentWidth, Consumer<UIEvent> onBackClicked,
                           Consumer<UIEvent> onMenuClicked) {
         UITemplate.setBounds(this, HORIZONTAL_MARGIN, -HEIGHT, parentWidth, HEIGHT);
-        style(style -> style.overflowVisible(true));
+        setOverflowVisible(true);
         this.width = parentWidth - 2 * HORIZONTAL_MARGIN;
 
         this.buttonGroup = UITemplate.setBounds(new UIElement(), 0, BORDER_SIZE, width, innerHeight);

@@ -31,23 +31,18 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.client.Minecraft
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIScreen
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.math.Size
-import com.mojang.blaze3d.systems.RenderSystem
 import dev.vfyjxf.taffy.style.TaffyPosition
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.objects.*
 
 /** A recipe-viewer page owns its local choices, controls and client scene.  */
 @TransPrefix(valuePrefix = "gtpm.multiblock.configuration")
-@OnlyIn(Dist.CLIENT)
 class PatternPreviewWidget private constructor(private val info: MultiblockInfo, private val expanded: Boolean) : UIElement() {
 	@field:VariantEnUS("flip_name", "Flip")
 	@field:VariantZhCN("flip_name", "翻转")
@@ -420,11 +415,6 @@ class PatternPreviewWidget private constructor(private val info: MultiblockInfo,
 				showFailure(exception)
 			}
 		}
-	}
-
-	override fun drawBackgroundAdditional(context: GUIContext) {
-		RenderSystem.enableBlend()
-		super.drawBackgroundAdditional(context)
 	}
 
 	companion object {
