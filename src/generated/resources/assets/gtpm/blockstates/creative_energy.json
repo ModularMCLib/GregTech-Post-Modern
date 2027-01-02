@@ -1,6 +1,7 @@
 {
     "variants": {
         "": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/creative_energy"
         }
     }
