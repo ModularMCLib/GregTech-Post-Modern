@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "minecraft:model",
+        "model": "gtpm:item/iron_minecart_wheels"
+    }
+}

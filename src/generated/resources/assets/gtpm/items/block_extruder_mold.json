@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "minecraft:model",
+        "model": "gtpm:item/block_extruder_mold"
+    }
+}

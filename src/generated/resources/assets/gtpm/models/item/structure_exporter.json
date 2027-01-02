@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "gtpm:item/terminal"
+        "layer0": "minecraft:block/structure_block_save"
     }
 }

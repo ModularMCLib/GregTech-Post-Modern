@@ -1,0 +1,12 @@
+{
+    "model": {
+        "type": "minecraft:model",
+        "model": "gtpm:item/turbine_rotor",
+        "tints": [
+            {
+                "type": "gtpm:item_tint",
+                "index": 0
+            }
+        ]
+    }
+}
