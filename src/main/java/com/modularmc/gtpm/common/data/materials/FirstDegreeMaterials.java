@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.ArmorProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.BlastProperty.GasTier;
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.FluidState;
@@ -893,6 +894,7 @@ public class FirstDegreeMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(2011))
                 .color(0xbcbcbc).secondaryColor(0x521c0b).iconSet(METALLIC)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .appendFlags(EXT_METAL, GENERATE_GEAR, GENERATE_FOIL, MORTAR_GRINDABLE, GENERATE_RING,
                         GENERATE_LONG_ROD, GENERATE_BOLT_SCREW, DISABLE_DECOMPOSITION, BLAST_FURNACE_CALCITE_TRIPLE)
                 .components(Iron, 1)
@@ -978,6 +980,7 @@ public class FirstDegreeMaterials {
                         .translation(MinecraftLocale.ZH_CN, "石墨烯"))
                 .dust().ingot()
                 .color(0x808080).secondaryColor(0x3d3838).iconSet(SHINY)
+                .surface(SurfaceProperty.CRYSTAL)
                 .flags(DISABLE_DECOMPOSITION, GENERATE_FOIL)
                 .components(Carbon, 1)
                 .cableProperties(V[IV], 1, 1)
@@ -1046,6 +1049,7 @@ public class FirstDegreeMaterials {
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(1511))
                 .color(0x938fff).secondaryColor(0x8c548c)
+                .surface(SurfaceProperty.CRYSTAL)
                 .appendFlags(STD_METAL, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Arsenic, 1, Gallium, 1)
                 .blast(b -> b.temp(1200, GasTier.LOW)
@@ -1074,6 +1078,7 @@ public class FirstDegreeMaterials {
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(350))
                 .color(0xa77bd7).secondaryColor(0x4e546b)
+                .surface(SurfaceProperty.CRYSTAL)
                 .appendFlags(STD_METAL, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Indium, 1, Gallium, 1, Phosphorus, 1)
                 .register();
@@ -1084,6 +1089,7 @@ public class FirstDegreeMaterials {
                 .ingot(0)
                 .liquid(new FluidBuilder().temperature(1410))
                 .color(0x3f2821).secondaryColor(0x2c2725)
+                .surface(SurfaceProperty.STONE)
                 .flags(GENERATE_RING)
                 .components(Nickel, 1, Zinc, 1, Iron, 4, Oxygen, 8)
                 .register();
@@ -1726,6 +1732,7 @@ public class FirstDegreeMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1347))
                 .color(0x850e85).secondaryColor(0x332f33).iconSet(SHINY)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .flags(DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Samarium, 1, Iron, 1, Arsenic, 1, Oxygen, 1)
                 .cableProperties(V[IV], 6, 0, true, 30)

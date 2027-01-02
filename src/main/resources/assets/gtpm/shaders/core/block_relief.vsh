@@ -30,6 +30,6 @@ void main() {
     lighting = vec2(float(UV2.y) / 240.0, dot(light.rgb, vec3(0.2126, 0.7152, 0.0722)));
     distanceToCamera = fog_distance(worldPosition, FogShape);
     texCoord = UV0;
-    // 普通三分量法线的 w 默认为 1，混合透明区段的非目标面显式写入负值。
+    // 第四分量为归一化有符号字节。透明层里非目标面使用负值。
     normalMask = Normal.w;
 }

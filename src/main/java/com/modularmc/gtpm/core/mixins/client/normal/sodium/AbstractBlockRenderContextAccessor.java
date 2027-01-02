@@ -1,4 +1,4 @@
-package com.modularmc.gtpm.core.mixins.client.bloom.normal.sodium;
+package com.modularmc.gtpm.core.mixins.client.normal.sodium;
 
 import net.caffeinemc.mods.sodium.client.model.light.data.QuadLightData;
 import net.caffeinemc.mods.sodium.client.render.frapi.render.AbstractBlockRenderContext;
@@ -15,7 +15,7 @@ public interface AbstractBlockRenderContextAccessor {
     @Accessor("quadLightData")
     QuadLightData gtpm$getQuadLightData();
 
-    /** 当前方块状态，用于区分主动关闭泛光的灯。 */
+    /** 当前方块状态，供材质和泛光判断使用。 */
     @Accessor("state")
     BlockState gtpm$getState();
 }

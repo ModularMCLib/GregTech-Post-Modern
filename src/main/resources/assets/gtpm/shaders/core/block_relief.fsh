@@ -4,7 +4,6 @@
 #moj_import <gtpm:block_relief.glsl>
 
 uniform sampler2D Sampler0;
-uniform sampler2D NormalAtlas;
 uniform vec4 ColorModulator;
 uniform vec2 CutoffAndBias;
 uniform vec4 FogColor;
@@ -26,8 +25,8 @@ void main() {
         fragColor = linear_fog(color, distanceToCamera, FogStart, FogEnd, FogColor);
         return;
     }
-    vec3 data = texture(NormalAtlas, texCoord, CutoffAndBias.y).rgb;
-    color.rgb = blockRelief(color.rgb, worldPosition, texCoord, data, lighting);
+    color = blockRelief(Sampler0, color, vertexColor * ColorModulator, worldPosition, texCoord, lighting,
+                        CutoffAndBias.y, int(round(normalMask * 127.0)));
     if (color.a < CutoffAndBias.x) discard;
     fragColor = linear_fog(color, distanceToCamera, FogStart, FogEnd, FogColor);
 }

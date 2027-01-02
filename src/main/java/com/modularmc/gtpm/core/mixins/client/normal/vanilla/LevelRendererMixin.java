@@ -3,7 +3,7 @@ package com.modularmc.gtpm.core.mixins.client.normal.vanilla;
 import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.normal.NormalAtlas;
 import com.modularmc.gtpm.client.renderer.normal.NormalLighting;
-import com.modularmc.gtpm.client.renderer.normal.TranslucentBuffer;
+import com.modularmc.gtpm.client.renderer.normal.NormalMesh;
 
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -30,8 +30,12 @@ public abstract class LevelRendererMixin {
     private void gtpm$drawSorted(VertexBuffer buffer, Operation<Void> original, RenderType layer,
                                  double x, double y, double z, Matrix4f view, Matrix4f projection,
                                  @Local ShaderInstance shader, @Local BlockPos origin) {
-        if (buffer instanceof TranslucentBuffer sorted && sorted.drawNormals(shader, view, projection, origin, x, y, z))
-            return;
+        if (layer == RenderType.translucent() && buffer instanceof NormalMesh.Owner owner) {
+            var mesh = owner.gtpm$normalMesh();
+            if (mesh != null &&
+                    mesh.drawNormals(shader, view, projection, origin, x, y, z, () -> original.call(buffer)))
+                return;
+        }
         original.call(buffer);
     }
 

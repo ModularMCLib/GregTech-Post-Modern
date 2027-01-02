@@ -582,6 +582,19 @@ public class Material {
         properties.verify();
     }
 
+    /** 显式表面优先。未声明时从已有材料属性和图标集推导，聚合物也有锭，不能先判定金属。 */
+    public SurfaceProperty getSurface() {
+        var surface = getProperty(PropertyKey.SURFACE);
+        if (surface != null) return surface;
+        if (hasProperty(PropertyKey.WOOD)) return SurfaceProperty.WOOD;
+        if (hasProperty(PropertyKey.POLYMER)) return SurfaceProperty.POLYMER;
+        var iconSet = getMaterialIconSet();
+        if (iconSet == MaterialIconSet.GLASS) return SurfaceProperty.GLASS;
+        if (hasProperty(PropertyKey.GEM)) return SurfaceProperty.CRYSTAL;
+        if (!hasProperty(PropertyKey.INGOT)) return SurfaceProperty.STONE;
+        return iconSet == MaterialIconSet.BRIGHT ? SurfaceProperty.MIRROR_METAL : SurfaceProperty.METAL;
+    }
+
     public boolean isSolid() {
         return hasProperty(PropertyKey.INGOT) || hasProperty(PropertyKey.GEM);
     }
@@ -1210,6 +1223,12 @@ public class Material {
          */
         public Builder iconSet(MaterialIconSet iconSet) {
             materialInfo.iconSet = iconSet;
+            return this;
+        }
+
+        /** 仅在加工形态无法表达真实表面时指定，例如有锭形态的硼硅玻璃。 */
+        public Builder surface(SurfaceProperty surface) {
+            properties.setProperty(PropertyKey.SURFACE, surface);
             return this;
         }
 

@@ -2,6 +2,7 @@ package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.integration.iris.IrisAlbedo;
 import com.modularmc.gtpm.integration.iris.IrisBloom;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
@@ -31,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class NormalAtlas {
 
-    private static final int MAX_PENDING = 64;
+    private static final int MAX_PENDING = 192;
     private static final int MAX_PENDING_PIXELS = 1024 * 1024;
     private static @Nullable NormalAtlas current;
     private static volatile boolean routing;
@@ -56,7 +57,7 @@ public final class NormalAtlas {
 
     private NormalAtlas(TextureAtlas blocks) {
         for (var sprite : blocks.getTextures().values()) {
-            if (!BlockNormals.accepts(sprite.contents().name())) continue;
+            if (!BlockNormals.needsNormals(sprite.contents().name())) continue;
             if (!visible(sprite)) hidden.add(sprite);
             else waiting.add(sprite);
         }
@@ -205,6 +206,7 @@ public final class NormalAtlas {
             supplyIris = provideNormals();
             if (shaderPackActive()) client.reloadResourcePacks();
         }
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.update(client, supplyIris && shaderPackActive());
 
         boolean previous = routing;
         if (!enabled || failed) {
@@ -224,18 +226,23 @@ public final class NormalAtlas {
                 disable(error);
             }
         }
-        if (previous != routing) {
-            // 不清空旧缓冲。重编译期间专属层仍绘制已有网格，缺少图集时使用普通地形程序。
-            if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
-            else if (client.levelRenderer.viewArea != null) {
-                for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
-            }
+        if (previous != routing) rebuildTerrain();
+    }
+
+    /** 开关或材质标签改变后，在客户端线程重编译现有区段，保留旧网格直到替换完成。 */
+    public static void rebuildTerrain() {
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
+        if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
+        else if (client.levelRenderer.viewArea != null) {
+            for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
         }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ClientLevel) {
+            if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.update(Minecraft.getInstance(), false);
             release();
             hasNormalLayers = false;
             routing = !failed && enabled();
@@ -244,10 +251,12 @@ public final class NormalAtlas {
 
     @SubscribeEvent
     public static void shutdown(GameShuttingDownEvent event) {
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.clear();
         release();
     }
 
     public static void clear() {
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.clear();
         release();
         routing = false;
         tiles = null;

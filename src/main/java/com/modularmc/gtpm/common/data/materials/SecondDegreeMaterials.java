@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.data.materials;
 import com.modularmc.gtpm.api.data.chemical.material.properties.BlastProperty.GasTier;
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.attribute.FluidAttributes;
@@ -141,6 +142,7 @@ public class SecondDegreeMaterials {
                         .translation(MinecraftLocale.ZH_CN, "黑钢"))
                 .ingot().fluid()
                 .color(0x666666).secondaryColor(0x1a120e).iconSet(METALLIC)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .appendFlags(EXT_METAL, GENERATE_FINE_WIRE, GENERATE_GEAR, GENERATE_FRAME)
                 .components(Nickel, 1, BlackBronze, 1, Steel, 3)
                 .cableProperties(V[EV], 3, 2)
@@ -399,6 +401,7 @@ public class SecondDegreeMaterials {
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(1921))
                 .color(0xFAFAFA).secondaryColor(0xfaf5c0).iconSet(SHINY)
+                .surface(SurfaceProperty.GLASS)
                 .flags(GENERATE_FINE_WIRE, GENERATE_PLATE)
                 .components(Boron, 1, SiliconDioxide, 7)
                 .register();
@@ -611,6 +614,7 @@ public class SecondDegreeMaterials {
                         .translation(MinecraftLocale.ZH_CN, "镀铑钯"))
                 .ingot().fluid()
                 .color(0xd1d1d1).secondaryColor(0x000000).iconSet(SHINY)
+                .surface(SurfaceProperty.MIRROR_METAL)
                 .appendFlags(EXT2_METAL, GENERATE_ROTOR, GENERATE_DENSE, GENERATE_SMALL_GEAR)
                 .components(Palladium, 3, Rhodium, 1)
                 .rotorStats(130, 155, 3.0f, 1024)

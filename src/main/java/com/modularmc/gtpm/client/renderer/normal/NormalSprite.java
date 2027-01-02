@@ -2,6 +2,8 @@ package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
 
+import com.modularmc.mmclutils.client.texture.TextureMetadata;
+
 import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -22,7 +24,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.lwjgl.opengl.GL12C.*;
 
-/** 只保留原尺寸法线像素。动画按图集时钟直接定位，跳过不可见期间的中间帧。 */
+/** 法线与可选高光图共用动画时钟，重新可见时直接定位当前帧。 */
 @NullMarked
 public final class NormalSprite {
 
@@ -39,7 +41,8 @@ public final class NormalSprite {
     private final int width;
     private final int height;
     private final int stride;
-    private final int[] pixels;
+    private final int[] normals;
+    private final int @Nullable [] specular;
     private final ObjectArrayList<Frame> sequence = new ObjectArrayList<>();
     private final boolean interpolate;
     private long duration;
@@ -83,13 +86,13 @@ public final class NormalSprite {
 
     private static NormalSprite load(Source source, Sheet base, ResourceManager resources) throws IOException {
         var id = source.id;
-        var manual = resources.getResource(id.withPath("textures/" + id.getPath() + "_n.png"));
+        var manualNormal = resources.getResource(TextureMetadata.textureFile(id.withSuffix("_n")));
         var size = source.size;
         var animation = source.animation;
         int w = base.width, h = base.height;
-        int[] pixels;
-        if (manual.isPresent()) {
-            var resource = manual.get();
+        int[] normals;
+        if (manualNormal.isPresent()) {
+            var resource = manualNormal.get();
             try (var stream = resource.open(); var image = NativeImage.read(stream)) {
                 var metadata = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
                 if (metadata.isPresent()) {
@@ -107,22 +110,106 @@ public final class NormalSprite {
                     h = size.height();
                     animation = AnimationMetadataSection.EMPTY;
                 }
-                pixels = resize(image, w, h);
+                normals = resize(image, w, h);
             }
         } else {
+            var file = TextureMetadata.textureFile(id);
             if (base.pixels != null) {
-                pixels = base.pixels;
+                normals = base.pixels;
             } else {
-                var file = id.withPath("textures/" + id.getPath() + ".png");
-                try (var stream = resources.open(file); var image = NativeImage.read(stream)) {
+                var diffuse = resources.getResource(file);
+                try (var stream = diffuse.orElseThrow(() -> new IOException("Missing block texture " + file)).open();
+                        var image = NativeImage.read(stream)) {
                     w = image.getWidth();
                     h = image.getHeight();
-                    pixels = image.getPixelsRGBA();
+                    normals = image.getPixelsRGBA();
                 }
             }
-            NormalMap.generate(id.getPath(), pixels, w, h, size.width(), size.height());
         }
-        return new NormalSprite(source, pixels, w, h, animation);
+
+        int[] specular = loadSpecular(resources, id, w, h, size);
+        var albedo = manualNormal.isPresent() ? null : NormalMap.separateAlbedo(id, normals, w, h, size, specular);
+        if (manualNormal.isEmpty()) NormalMap.generateNormal(id, normals, w, h, size, specular);
+        if (albedo != null) NormalMap.generateNormal(id, albedo.pixels(), w, h, size, specular);
+        specular = packSurface(normals, specular, albedo);
+        NormalMap.boundHeight(id, normals, w, h, size, false);
+        return new NormalSprite(source, normals, specular, w, h, animation);
+    }
+
+    /**
+     * 仅内置图集复用第二平面。混合图保留 RG，B 为增益（零表示未校正），A 为零。没有高光图时保留原法线，
+     * 第二平面改存金属法线、AO 和增益。副色蒙版复用第二套 AO 的位置，第一平面的 A 始终保留高度。
+     */
+    private static int @Nullable [] packSurface(int[] normals, int @Nullable [] specular,
+                                                MetalAlbedo.@Nullable Correction albedo) {
+        if (specular != null) {
+            for (int i = 0; i < specular.length; i++) {
+                int pixel = specular[i];
+                if (albedo != null && MetalAlbedo.nonEmissiveMetal(pixel)) normals[i] = albedo.pixels()[i];
+                int gain = albedo == null || pixel >>> 24 != 255 ? 0 : albedo.gain()[i] & 255;
+                specular[i] = pixel & 0xffff | gain << 16;
+            }
+            return specular;
+        }
+        if (albedo == null) return null;
+        int[] metal = albedo.pixels();
+        boolean tint = false;
+        for (byte shift : albedo.tintShift()) {
+            if (shift != 0) {
+                tint = true;
+                break;
+            }
+        }
+        for (int i = 0; i < metal.length; i++) {
+            normals[i] = normals[i] & 0xffffff | metal[i] & 0xff000000;
+            // 增益 80..192 无损平移到 1..113。高位在整张精灵内一致，生成 mip 时不会混淆布局。
+            int gain = (albedo.gain()[i] & 255) - 79;
+            int blue = tint ? 128 + albedo.tintShift()[i] : metal[i] >>> 16 & 255;
+            metal[i] = metal[i] & 0xffff | blue << 16 | (tint ? gain | 128 : gain) << 24;
+        }
+        return metal;
+    }
+
+    /** 两套渲染器共用帧布局。单帧掩码在每帧重复，不能把一帧拉伸到整条动画上。 */
+    public static int @Nullable [] loadSpecular(ResourceManager resources, ResourceLocation id, int width, int height,
+                                                FrameSize frame) {
+        var file = TextureMetadata.textureFile(id.withSuffix("_s"));
+        var specular = resources.getResource(file);
+        if (specular.isEmpty()) return null;
+        var resource = specular.get();
+        try (var stream = resource.open(); var image = NativeImage.read(stream)) {
+            int w = image.getWidth(), h = image.getHeight();
+            var timing = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
+            if (timing.isEmpty() && (long) w * height == (long) h * width) return resize(image, width, height);
+            var size = timing.orElse(AnimationMetadataSection.EMPTY).calculateFrameSize(w, h);
+            if (size.width() <= 0 || size.height() <= 0 || w % size.width() != 0 || h % size.height() != 0) {
+                throw new IOException("Invalid specular frame size for " + file);
+            }
+            int columns = w / size.width(), rows = h / size.height();
+            int targets = width / frame.width() * (height / frame.height());
+            if (columns * rows != 1 && columns * rows != targets) {
+                throw new IOException("Specular frame count does not match " + id);
+            }
+            if (columns * frame.width() == width && rows * frame.height() == height) {
+                return resize(image, width, height);
+            }
+            int[] data = new int[Math.multiplyExact(width, height)];
+            for (int index = 0; index < targets; index++) {
+                int x = index % (width / frame.width()) * frame.width();
+                int y = index / (width / frame.width()) * frame.height();
+                int sx = index % columns * size.width(), sy = index / columns % rows * size.height();
+                for (int dy = 0; dy < frame.height(); dy++) {
+                    for (int dx = 0; dx < frame.width(); dx++) {
+                        data[(y + dy) * width + x + dx] = image.getPixelRGBA(sx + dx * size.width() / frame.width(),
+                                sy + dy * size.height() / frame.height());
+                    }
+                }
+            }
+            return data;
+        } catch (IOException error) {
+            GTPM.LOGGER.warn("Ignoring invalid LabPBR specular texture {}", file, error);
+            return null;
+        }
     }
 
     private static int[] resize(NativeImage image, int width, int height) {
@@ -137,13 +224,15 @@ public final class NormalSprite {
         return result;
     }
 
-    private NormalSprite(Source source, int[] pixels, int w, int h, AnimationMetadataSection animation) {
+    private NormalSprite(Source source, int[] normals, int @Nullable [] specular, int w, int h,
+                         AnimationMetadataSection animation) {
         x = source.x;
         y = source.y;
         width = source.size.width();
         height = source.size.height();
         stride = w;
-        this.pixels = pixels;
+        this.normals = normals;
+        this.specular = specular;
         if (w == width && h == height) {
             interpolate = false;
             return;
@@ -199,18 +288,23 @@ public final class NormalSprite {
     }
 
     /** 缓冲区从零开始，容量至少为单帧像素数。每级上传完成后覆盖前一级，无需保存整套 mip。 */
-    public void write(IntBuffer buffer, int levels) {
+    public void write(IntBuffer buffer, int levels, int specularX, int specularY) {
+        writePlane(buffer, levels, normals, x, y);
+        if (specular != null) writePlane(buffer, levels, specular, x + specularX, y + specularY);
+    }
+
+    private void writePlane(IntBuffer buffer, int levels, int[] data, int left, int top) {
         if (mix == 0 && stride == width) {
-            buffer.put(0, pixels, offset, pixelCount());
+            buffer.put(0, data, offset, pixelCount());
         } else {
             for (int row = 0; row < height; row++) {
                 int pos = row * stride;
                 if (mix == 0) {
-                    buffer.put(row * width, pixels, offset + pos, width);
+                    buffer.put(row * width, data, offset + pos, width);
                     continue;
                 }
                 for (int col = 0; col < width; col++) {
-                    int a = pixels[offset + pos + col], b = pixels[next + pos + col];
+                    int a = data[offset + pos + col], b = data[next + pos + col];
                     buffer.put(row * width + col, blend(a, b, mix) | blend(a >>> 8, b >>> 8, mix) << 8);
                 }
             }
@@ -218,7 +312,7 @@ public final class NormalSprite {
         for (int level = 0; level <= levels; level++) {
             int w = width >> level, h = height >> level;
             if (level > 0) downsample(buffer, w, h, width >> (level - 1));
-            glTexSubImage2D(GL_TEXTURE_2D, level, x >> level, y >> level, w, h,
+            glTexSubImage2D(GL_TEXTURE_2D, level, left >> level, top >> level, w, h,
                     GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
         }
     }
