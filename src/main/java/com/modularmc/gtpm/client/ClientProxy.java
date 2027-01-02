@@ -8,19 +8,22 @@ import com.modularmc.gtpm.api.gui.factory.UIRegistry;
 import com.modularmc.gtpm.api.gui.style.MachineUIStyles;
 import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.api.item.IGTTool;
+import com.modularmc.gtpm.client.gui.GTElementRenderers;
 import com.modularmc.gtpm.client.gui.GTMachineContainerScreen;
+import com.modularmc.gtpm.client.model.BasicUnbakedModel;
+import com.modularmc.gtpm.client.model.ItemBakedModel;
 import com.modularmc.gtpm.client.model.item.FacadeUnbakedModel;
+import com.modularmc.gtpm.client.model.item.GTItemProperty;
+import com.modularmc.gtpm.client.model.item.GTItemTintSource;
 import com.modularmc.gtpm.client.model.machine.MachineModelLoader;
 import com.modularmc.gtpm.client.model.pipe.PipeModel;
 import com.modularmc.gtpm.client.model.pipe.PipeModelLoader;
 import com.modularmc.gtpm.client.particle.HazardParticle;
 import com.modularmc.gtpm.client.particle.MufflerParticle;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
-import com.modularmc.gtpm.client.renderer.block.LampItemRendererHelper;
 import com.modularmc.gtpm.client.renderer.block.MaterialBlockRenderer;
 import com.modularmc.gtpm.client.renderer.block.OreBlockRenderer;
 import com.modularmc.gtpm.client.renderer.block.SurfaceRockRenderer;
-import com.modularmc.gtpm.client.renderer.entity.GTExplosiveRenderer;
 import com.modularmc.gtpm.client.renderer.item.ArmorItemRenderer;
 import com.modularmc.gtpm.client.renderer.item.TagPrefixItemRenderer;
 import com.modularmc.gtpm.client.renderer.item.ToolItemRenderer;
@@ -33,7 +36,6 @@ import com.modularmc.gtpm.client.renderer.machine.impl.*;
 import com.modularmc.gtpm.client.renderer.machine.impl.BoilerMultiPartRender;
 import com.modularmc.gtpm.client.tooltip.ClientTipLine;
 import com.modularmc.gtpm.client.tooltip.TooltipLayout;
-import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.common.CommonEventListener;
 import com.modularmc.gtpm.common.data.GTEntityTypes;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
@@ -58,7 +60,11 @@ import com.modularmc.gtpm.utils.input.SyncedKeyMapping;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen;
 
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.object.boat.BoatModel;
+import net.minecraft.client.renderer.entity.BoatRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.TntRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.EventPriority;
@@ -67,9 +73,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 public class ClientProxy {
+
+    private static final ModelLayerLocation RUBBER_BOAT = new ModelLayerLocation(GTPM.id("boat/rubber"), "main");
+    private static final ModelLayerLocation RUBBER_CHEST_BOAT = new ModelLayerLocation(GTPM.id("chest_boat/rubber"), "main");
+    private static final ModelLayerLocation TREATED_WOOD_BOAT = new ModelLayerLocation(GTPM.id("boat/treated_wood"), "main");
+    private static final ModelLayerLocation TREATED_WOOD_CHEST_BOAT = new ModelLayerLocation(GTPM.id("chest_boat/treated_wood"), "main");
 
     @SubscribeEvent
     public static void registerTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
@@ -86,7 +96,6 @@ public class ClientProxy {
         }
         initializeDynamicRenders();
         StructurePatternRegistry.addReloadListener(MultiblockInWorldRenderer::cleanPreview);
-        ModelEventHelper.initInternalAssetReloadListeners();
     }
 
     @SubscribeEvent
@@ -98,10 +107,22 @@ public class ClientProxy {
     }
 
     @SubscribeEvent
+    public static void onRegisterBoatLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(RUBBER_BOAT, BoatModel::createBoatModel);
+        event.registerLayerDefinition(RUBBER_CHEST_BOAT, BoatModel::createChestBoatModel);
+        event.registerLayerDefinition(TREATED_WOOD_BOAT, BoatModel::createBoatModel);
+        event.registerLayerDefinition(TREATED_WOOD_CHEST_BOAT, BoatModel::createChestBoatModel);
+    }
+
+    @SubscribeEvent
     public static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(GTEntityTypes.RUBBER_BOAT.get(), ctx -> new BoatRenderer(ctx, RUBBER_BOAT));
+        event.registerEntityRenderer(GTEntityTypes.RUBBER_CHEST_BOAT.get(), ctx -> new BoatRenderer(ctx, RUBBER_CHEST_BOAT));
+        event.registerEntityRenderer(GTEntityTypes.TREATED_WOOD_BOAT.get(), ctx -> new BoatRenderer(ctx, TREATED_WOOD_BOAT));
+        event.registerEntityRenderer(GTEntityTypes.TREATED_WOOD_CHEST_BOAT.get(), ctx -> new BoatRenderer(ctx, TREATED_WOOD_CHEST_BOAT));
         event.registerEntityRenderer(GTEntityTypes.DYNAMITE.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(GTEntityTypes.POWDERBARREL.get(), GTExplosiveRenderer::new);
-        event.registerEntityRenderer(GTEntityTypes.INDUSTRIAL_TNT.get(), GTExplosiveRenderer::new);
+        event.registerEntityRenderer(GTEntityTypes.POWDERBARREL.get(), TntRenderer::new);
+        event.registerEntityRenderer(GTEntityTypes.INDUSTRIAL_TNT.get(), TntRenderer::new);
     }
 
     @SubscribeEvent
@@ -143,7 +164,10 @@ public class ClientProxy {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(MachineUIStyles::init);
+        event.enqueueWork(() -> {
+            MachineUIStyles.init();
+            GTElementRenderers.register();
+        });
         if (GTPMConfigHolder.INSTANCE.compat.minimap.toggle.ftbChunksIntegration &&
                 GTPM.isModLoaded(GTValues.MODID_FTB_CHUNKS)) {
             FTBChunksPlugin.addEventListeners();
@@ -164,20 +188,31 @@ public class ClientProxy {
     }
 
     @SubscribeEvent
-    public static void registerModelLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        event.register(MachineModelLoader.ID, MachineModelLoader.INSTANCE);
-        event.register(PipeModelLoader.ID, PipeModelLoader.INSTANCE);
-        event.register(GTPM.id("facade"), FacadeUnbakedModel.Loader.INSTANCE);
+    public static void registerBlockStateModels(RegisterBlockStateModels event) {
+        event.registerModel(GTPM.id("dynamic"), BasicUnbakedModel.CODEC);
     }
 
     @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        for (Item item : BuiltInRegistries.ITEM) {
-            if (item instanceof LampBlockItem lampItem) {
-                event.registerItem(LampItemRendererHelper.CLIENT_EXTENSIONS, lampItem);
-                LampItemRendererHelper.registerModelBakeListener(lampItem);
-            }
-        }
+    public static void registerItemModels(RegisterItemModelsEvent event) {
+        event.register(GTPM.id("machine"), ItemBakedModel.Unbaked.CODEC);
+        event.register(GTPM.id("facade"), FacadeUnbakedModel.Item.CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerItemTints(RegisterColorHandlersEvent.ItemTintSources event) {
+        event.register(GTPM.id("item_tint"), GTItemTintSource.CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerItemProperties(RegisterRangeSelectItemModelPropertyEvent event) {
+        event.register(GTPM.id("item_property"), GTItemProperty.CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerModelLoaders(ModelEvent.RegisterLoaders event) {
+        event.register(MachineModelLoader.ID, MachineModelLoader.INSTANCE);
+        event.register(PipeModelLoader.ID, PipeModelLoader.INSTANCE);
+        event.register(GTPM.id("facade"), FacadeUnbakedModel.Loader.INSTANCE);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

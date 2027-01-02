@@ -3,74 +3,68 @@ package com.modularmc.gtpm.client;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.cosmetics.CapeRegistry;
-import com.modularmc.gtpm.api.item.tool.ToolHelper;
-import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.item.armor.ArmorComponentItem;
+import com.modularmc.gtpm.api.item.datacomponents.GTArmor;
 import com.modularmc.gtpm.client.renderer.BlockHighlightRenderer;
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer;
 import com.modularmc.gtpm.client.renderer.cover.FacadeCoverRenderer;
 import com.modularmc.gtpm.client.util.TooltipHelper;
 import com.modularmc.gtpm.common.commands.GTClientCommands;
 import com.modularmc.gtpm.common.data.GTAttributeModifierIds;
+import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTMobEffects;
-import com.modularmc.gtpm.core.mixins.client.AbstractClientPlayerAccessor;
-import com.modularmc.gtpm.core.mixins.client.PlayerSkinAccessor;
+import com.modularmc.gtpm.common.item.armor.IJetpack;
+import com.modularmc.gtpm.common.item.armor.QuarkTechSuite;
 import com.modularmc.gtpm.data.recipe.CustomTags;
 import com.modularmc.gtpm.integration.map.ClientCacheManager;
 import com.modularmc.gtpm.integration.xei.RecipeDisplayReload;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.event.entity.player.PlayerHeartTypeEvent;
+import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
+import net.neoforged.neoforge.event.entity.player.FluidTooltipEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-
-import com.mojang.blaze3d.vertex.PoseStack;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.apache.commons.lang3.mutable.MutableInt;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
-@OnlyIn(Dist.CLIENT)
 public class ClientEventListener {
 
     @SubscribeEvent
-    public static void onRenderLevelStageEvent(RenderLevelStageEvent event) {
-        Camera camera = event.getCamera();
-        PoseStack poseStack = event.getPoseStack();
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+    public static void onRenderLevelStageEvent(RenderLevelStageEvent.AfterOpaqueFeatures event) {
+        // Draw the preview before translucent blocks so it remains visible through glass.
+        MultiblockInWorldRenderer.renderInWorldPreview(event.getPoseStack(), event.getLevelRenderState().cameraRenderState,
+                Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
 
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-            // to render the preview after block entities, before the translucent. so it can be seen through the
-            // transparent blocks.
-            MultiblockInWorldRenderer.renderInWorldPreview(event.getPoseStack(), event.getCamera(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        }
+    @SubscribeEvent
+    public static void onFluidTooltip(FluidTooltipEvent event) {
+        TooltipsHandler.appendFluidTooltips(event.getFluidStack(), event.getToolTip()::add, event.getFlags(),
+                event.getContext());
     }
 
     @SubscribeEvent
@@ -78,26 +72,20 @@ public class ClientEventListener {
         FacadeCoverRenderer.clearItemModelCache();
     }
 
-    private static final Map<UUID, ResourceLocation> DEFAULT_CAPES = new Object2ObjectOpenHashMap<>();
-
     @SubscribeEvent
-    public static void onPlayerRender(RenderPlayerEvent.Pre event) {
-        Player player = event.getEntity();
-        AbstractClientPlayerAccessor clientPlayer = (AbstractClientPlayerAccessor) player;
-        if (clientPlayer.gtceu$getPlayerInfo() != null) {
-            PlayerSkin playerSkin = clientPlayer.gtceu$getPlayerInfo().getSkin();
+    public static void registerCapeModifier(RegisterRenderStateModifiersEvent event) {
+        event.registerAvatarEntityModifier(new AvatarRenderStateModifier() {
 
-            UUID uuid = player.getUUID();
-            ResourceLocation defaultPlayerCape;
-            if (!DEFAULT_CAPES.containsKey(uuid)) {
-                defaultPlayerCape = playerSkin.capeTexture();
-                DEFAULT_CAPES.put(uuid, defaultPlayerCape);
-            } else {
-                defaultPlayerCape = DEFAULT_CAPES.get(uuid);
+            @Override
+            public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
+                Identifier cape = CapeRegistry.getPlayerCapeTexture(avatar.getUUID());
+                if (cape == null) return;
+
+                PlayerSkin skin = state.skin;
+                state.skin = new PlayerSkin(skin.body(), new ClientAsset.ResourceTexture(cape, cape),
+                        skin.elytra(), skin.model(), skin.secure());
             }
-            ResourceLocation cape = CapeRegistry.getPlayerCapeTexture(uuid);
-            ((PlayerSkinAccessor) (Object) playerSkin).gtceu$setCapeTexture(cape == null ? defaultPlayerCape : cape);
-        }
+        });
     }
 
     @SubscribeEvent
@@ -150,15 +138,35 @@ public class ClientEventListener {
     }
 
     @SubscribeEvent
-    public static void onBlockHighlightEvent(RenderHighlightEvent.Block event) {
-        BlockHighlightRenderer.renderBlockHighlight(event.getPoseStack(), event.getCamera(), event.getTarget(),
-                event.getMultiBufferSource(), event.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    public static void onBlockHighlightEvent(ExtractBlockOutlineRenderStateEvent event) {
+        BlockHighlightRenderer.extractBlockHighlight(event);
     }
 
     @SubscribeEvent
     public static void onRenderPlayerHearts(PlayerHeartTypeEvent event) {
         if (event.getEntity().hasEffect(GTMobEffects.WEAK_POISON)) {
             event.setType(Gui.HeartType.POISIONED);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLocalArmorTick(PlayerTickEvent.Post event) {
+        var player = event.getEntity();
+        if (!player.isLocalPlayer()) return;
+
+        // Item.inventoryTick is server-only. Predict movement here without ticking equipment or spending energy.
+        for (var slot : EquipmentSlot.VALUES) {
+            if (slot != EquipmentSlot.CHEST && slot != EquipmentSlot.LEGS && slot != EquipmentSlot.FEET) continue;
+            var stack = player.getItemBySlot(slot);
+            if (!(stack.getItem() instanceof ArmorComponentItem armor)) continue;
+            var logic = armor.getArmorLogic();
+            if (logic.getArmorType().getSlot() != slot) continue;
+            if (logic instanceof IJetpack jetpack) {
+                var data = stack.getOrDefault(GTDataComponents.ARMOR_DATA, GTArmor.EMPTY);
+                jetpack.performFlying(player, data.enabled(), data.hover(), stack);
+            } else if (logic instanceof QuarkTechSuite suit) {
+                suit.tickLocalMovement(player, stack);
+            }
         }
     }
 
@@ -173,57 +181,6 @@ public class ClientEventListener {
     @SubscribeEvent
     public static void onLevelUnloadEvent(LevelEvent.Unload event) {
         FacadeCoverRenderer.clearItemModelCache();
-    }
-
-    private static final String BLOCK_INFO_LINE_START = ChatFormatting.UNDERLINE + "Targeted Block: ";
-
-    @SubscribeEvent
-    public static void onDebugTextEvent(CustomizeGuiOverlayEvent.DebugText event) {
-        Minecraft mc = Minecraft.getInstance();
-        // don't render machine state information if F3 screen isn't up or reduced debug info is enabled
-        if (!mc.getDebugOverlay().showDebugScreen() || mc.showOnlyReducedInfo()) return;
-        Entity cameraEntity = mc.getCameraEntity();
-        if (cameraEntity == null || mc.level == null) return;
-
-        BlockHitResult hit = ToolHelper.entityPickBlock(cameraEntity, 20.0, 0, false);
-        if (hit.getType() == HitResult.Type.MISS) return;
-        BlockPos hitPos = hit.getBlockPos();
-        BlockEntity blockEntity = mc.level.getBlockEntity(hitPos);
-        // only try to find the correct location if we have a valid machine
-        if (!(blockEntity instanceof MetaMachine machineBE)) return;
-
-        final List<String> rightLines = event.getRight();
-        int lineCount = rightLines.size();
-
-        // look for the empty line after the "Targeted Block" section
-        // and default to the end if there isn't anything after it
-        int targetedBlockLine = -1;
-        int afterBlockSection = lineCount - 1;
-        for (int i = 0; i < lineCount; i++) {
-            String line = rightLines.get(i);
-            // this is formatted like this so we don't need to check targetedBlockLine == -1 twice
-            if (targetedBlockLine == -1) {
-                if (line.startsWith(BLOCK_INFO_LINE_START)) {
-                    targetedBlockLine = i;
-                }
-            } else {
-                if (line.isBlank()) {
-                    afterBlockSection = i;
-                    // we can break here because targetedBlockLine must be not -1 for this branch to be reached
-                    break;
-                }
-            }
-        }
-        if (targetedBlockLine == -1) {
-            // couldn't find the start of the targeted block info, exit
-            return;
-        }
-
-        // actually add the text lines
-        MutableInt index = new MutableInt(afterBlockSection);
-
-        rightLines.add(index.getAndIncrement(), "");
-        machineBE.addDebugOverlayText(line -> rightLines.add(index.getAndIncrement(), line));
     }
 
     @SubscribeEvent
@@ -242,7 +199,7 @@ public class ClientEventListener {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void recipesSynced(RecipesUpdatedEvent event) {
-        RecipeDisplayReload.replaceRecipes(event.getRecipeManager(), BuiltInRegistries.RECIPE_TYPE);
+    public static void recipesSynced(RecipesReceivedEvent event) {
+        RecipeDisplayReload.replaceRecipes(event.getRecipeMap(), BuiltInRegistries.RECIPE_TYPE);
     }
 }

@@ -5,6 +5,7 @@
 	"plugin": "com.modularmc.gtpm.core.mixins.GTMixinPlugin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"client.DebugEntryLookingAtMixin",
 		"client.BakedQuadMixin",
 		"client.BiomeColorsMixin",
 		"client.BlockModelMixin",
