@@ -1,17 +1,21 @@
 {
     "variants": {
         "facing=east": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/luv_compressor",
             "y": 90
         },
         "facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/luv_compressor"
         },
         "facing=south": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/luv_compressor",
             "y": 180
         },
         "facing=west": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/luv_compressor",
             "y": 270
         }
