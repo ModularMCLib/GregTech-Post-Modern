@@ -23,7 +23,6 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -41,22 +40,20 @@ import it.unimi.dsi.fastutil.objects.Object2BooleanFunction;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 @TransPrefix(valuePrefix = "gtpm.machine.world_accelerator")
 @VariantEnUS(id = "mode_entity", value = "Random Tick Mode")
 @VariantZhCN(id = "mode_entity", value = "随机刻模式")
 @VariantEnUS(id = "mode_tile", value = "Block Entity Mode")
 @VariantZhCN(id = "mode_tile", value = "方块实体模式")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class WorldAcceleratorMachine extends TieredEnergyMachine implements IControllable {
 
     private static final Map<String, Class<?>> blacklistedClasses = new Object2ObjectOpenHashMap<>();
@@ -135,8 +132,8 @@ public class WorldAcceleratorMachine extends TieredEnergyMachine implements ICon
                         GTValues.RNG.nextInt(randRange),
                         GTValues.RNG.nextInt(randRange),
                         GTValues.RNG.nextInt(randRange));
-                if (randomPos.getY() > getLevel().getMaxBuildHeight() ||
-                        randomPos.getY() < getLevel().getMinBuildHeight() || !getLevel().isLoaded(randomPos) ||
+                if (randomPos.getY() > getLevel().getMaxY() ||
+                        randomPos.getY() < getLevel().getMinY() || !getLevel().isLoaded(randomPos) ||
                         randomPos.equals(getBlockPos()))
                     continue;
                 if (getLevel().getBlockState(randomPos).isRandomlyTicking()) {

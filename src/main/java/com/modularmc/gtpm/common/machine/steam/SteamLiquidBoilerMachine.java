@@ -4,8 +4,10 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.steam.SteamBoilerMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
@@ -22,12 +24,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Arrays;
 import java.util.Collections;
 
 @TransKey("block.gtpm.steam_liquid_boiler.bronze")
@@ -45,10 +47,10 @@ public class SteamLiquidBoilerMachine extends SteamBoilerMachine {
         this.fuelTank = attachTrait(new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN));
         fuelTank.setFilter(fluid -> FUEL_CACHE.computeIfAbsent(fluid.getFluid(), f -> {
             if (isRemote()) return true;
-            return recipeLogic.getRecipeManager().getAllRecipesFor(getRecipeType()).stream().anyMatch(recipe -> {
+            return recipeLogic.getRecipeManager().recipeMap().byType(getRecipeType()).stream().anyMatch(recipe -> {
                 var list = recipe.value().inputs.getOrDefault(FluidRecipeCapability.CAP, Collections.emptyList());
                 if (!list.isEmpty()) {
-                    return Arrays.stream(FluidRecipeCapability.CAP.of(list.getFirst().content).getFluids())
+                    return RecipeHelper.fluidStacks(FluidRecipeCapability.CAP.of(list.getFirst().content).ingredient())
                             .anyMatch(stack -> stack.getFluid() == f);
                 }
                 return false;
@@ -73,9 +75,9 @@ public class SteamLiquidBoilerMachine extends SteamBoilerMachine {
     }
 
     @Override
-    protected FluidClickTarget getFluidClickTarget(int fluidSlot) {
+    protected @Nullable FluidContainerSlotInteraction getFluidClickTarget(int fluidSlot) {
         if (fluidSlot == FUEL_FLUID_SLOT) {
-            return createFluidClickTarget(fuelTank.getStorages()[0], true, true);
+            return new FluidContainerSlotInteraction(fuelTank.getStorages()[0], true, true);
         }
         return super.getFluidClickTarget(fluidSlot);
     }
@@ -93,7 +95,8 @@ public class SteamLiquidBoilerMachine extends SteamBoilerMachine {
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
         if (!isRemote()) {
-            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), fuelTank)) {
+            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(),
+                    context.getClickedPos(), fuelTank, null)) {
                 return InteractionResult.SUCCESS;
             }
         }

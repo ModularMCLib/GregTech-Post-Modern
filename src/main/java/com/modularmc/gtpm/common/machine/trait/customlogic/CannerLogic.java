@@ -5,12 +5,19 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
 
+import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import org.jspecify.annotations.Nullable;
 
@@ -24,31 +31,41 @@ public enum CannerLogic implements GTRecipeType.ICustomRecipeLogic {
     @Override
     public @Nullable GTRecipe createCustomRecipe(InputRoute.Materials inputs) {
         for (var stack : inputs.items()) {
-            // The container capability mutates its owner. Touch only one detached container during discovery.
-            var handler = FluidUtil.getFluidHandler(stack.copyWithCount(1)).orElse(null);
+            // Recipe discovery must allow the container to change item type without mutating the machine.
+            var container = stack.copyWithCount(1);
+            var slot = new ItemStacksResourceHandler(NonNullList.of(ItemStack.EMPTY, container.copy()));
+            var handler = ItemAccess.forHandlerIndexStrict(slot, 0).getCapability(Capabilities.Fluid.ITEM);
             if (handler == null) continue;
-            var drained = handler.drain(Integer.MAX_VALUE, FluidAction.EXECUTE);
-            if (!drained.isEmpty()) {
-                return GTRecipeTypes.CANNER_RECIPES.recipeBuilder("drain_fluid")
-                        .inputItems(stack.copyWithCount(1))
-                        .outputItems(handler.getContainer())
-                        .outputFluids(drained)
-                        .duration(Math.max(16, drained.getAmount() / 64))
-                        .EUt(4)
-                        .build();
+            for (int tank = 0; tank < handler.size(); tank++) {
+                var fluid = handler.getResource(tank);
+                if (fluid.isEmpty()) continue;
+                try (var transaction = Transaction.openRoot()) {
+                    long drained = GTTransferUtils.extract(handler, tank, fluid, handler.getAmountAsLong(tank),
+                            transaction);
+                    if (drained == 0) continue;
+                    return containerRecipe(container, ItemUtil.getStack(slot, 0), fluid, drained, true);
+                }
             }
-            for (var fluid : inputs.fluids()) {
-                int filled = handler.fill(fluid, FluidAction.EXECUTE);
-                if (filled == 0) continue;
-                return GTRecipeTypes.CANNER_RECIPES.recipeBuilder("fill_fluid")
-                        .inputItems(stack.copyWithCount(1))
-                        .inputFluids(fluid.copyWithAmount(filled))
-                        .outputItems(handler.getContainer())
-                        .duration(Math.max(16, filled / 64))
-                        .EUt(4)
-                        .build();
+            for (var input : inputs.fluids()) {
+                try (var transaction = Transaction.openRoot()) {
+                    long filled = GTTransferUtils.insert(handler, input.resource(), input.amount(), transaction);
+                    if (filled == 0) continue;
+                    return containerRecipe(container, ItemUtil.getStack(slot, 0), input.resource(), filled, false);
+                }
             }
         }
         return null;
+    }
+
+    private static GTRecipe containerRecipe(ItemStack input, ItemStack output, FluidResource fluid, long amount,
+                                            boolean drain) {
+        var recipe = GTRecipeTypes.CANNER_RECIPES.recipeBuilder(drain ? "drain_fluid" : "fill_fluid")
+                .inputItems(input)
+                .duration(Math.clamp(amount / 64, 16, Integer.MAX_VALUE))
+                .EUt(4);
+        if (!output.isEmpty()) recipe.outputItems(output);
+        if (drain) recipe.outputFluids(fluid, amount);
+        else recipe.inputFluids(fluid, amount);
+        return recipe.build();
     }
 }

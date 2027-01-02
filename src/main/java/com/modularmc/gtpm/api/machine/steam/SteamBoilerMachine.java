@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTProgressBarElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
@@ -22,6 +23,7 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
+import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.common.item.behavior.PortableScannerBehavior;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -45,27 +47,24 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidActionResult;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.world.level.redstone.Orientation;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -140,8 +139,8 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
     //////////////////////////////////////
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
         updateAutoOutputSubscription();
     }
 
@@ -201,12 +200,14 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         if (getOffsetTimer() % 10 == 0) {
             if (currentTemperature >= 100) {
                 int fillAmount = (int) getTotalSteamOutput();
-                boolean hasDrainedWater = !waterTank.drainInternal(1, FluidAction.EXECUTE).isEmpty();
-                var filledSteam = 0L;
-                if (hasDrainedWater) {
-                    filledSteam = steamTank.fillInternal(
-                            GTMaterials.Steam.getFluid(fillAmount),
-                            FluidAction.EXECUTE);
+                boolean hasDrainedWater;
+                int filledSteam;
+                try (var transaction = Transaction.openRoot()) {
+                    hasDrainedWater = ResourceHandlerUtil.extractFirst(waterTank.storage, fluid -> true,
+                            1, transaction) != null;
+                    filledSteam = hasDrainedWater ? steamTank.storage.insert(
+                            FluidResource.of(GTMaterials.Steam.getFluid()), fillAmount, transaction) : 0;
+                    transaction.commit();
                 }
                 if (this.hasNoWater && hasDrainedWater) {
                     GTUtil.doExplosion(getLevel(), getBlockPos(), 2.0f);
@@ -231,7 +232,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
                     }
 
                     // bypass capability check for special case behavior
-                    steamTank.drainInternal(FluidType.BUCKET_VOLUME * 4, FluidAction.EXECUTE);
+                    ResourceHandlerUtil.extractFirst(steamTank.storage, fluid -> true, FluidType.BUCKET_VOLUME * 4, null);
                 }
             } else {
                 this.hasNoWater = false;
@@ -313,7 +314,8 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
         if (!isRemote()) {
-            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), waterTank)) {
+            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(),
+                    context.getClickedPos(), waterTank, null)) {
                 return InteractionResult.SUCCESS;
             }
         }
@@ -367,14 +369,13 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         GTProgressBarElement progressBar = new GTProgressBarElement(this::getTemperaturePercent)
                 .setProgressTexture(progressTexture.getEmptyBarArea(), progressTexture.getFilledBarArea())
                 .setFillDirection(FillDirection.DOWN_TO_UP);
-        progressBar.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
-                List.of(Component.translatable("gtpm.multiblock.large_boiler.temperature",
-                        currentTemperature + 274, getMaxTemperature() + 274)),
-                null, null, null));
+        progressBar.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = HoverTooltips.create(
+                Component.translatable("gtpm.multiblock.large_boiler.temperature",
+                        currentTemperature + 274, getMaxTemperature() + 274)));
         return UITemplate.setBounds(progressBar, 96, 26, 10, 54);
     }
 
-    protected GTFluidSlotElement createFluidSlot(Player player, MachineUIHolder holder, IFluidHandler storage,
+    protected GTFluidSlotElement createFluidSlot(Player player, MachineUIHolder holder, ResourceHandler<FluidResource> storage,
                                                  int x, int y, int fluidSlot, boolean allowClickFilled,
                                                  boolean allowClickDrained) {
         GTFluidSlotElement tank = new GTFluidSlotElement()
@@ -386,7 +387,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         if (allowClickFilled || allowClickDrained) {
             tank.addEventListener(UIEvents.MOUSE_DOWN, event -> {
                 if (event.button == 0 && player.level().isClientSide() &&
-                        FluidUtil.getFluidHandler(player.containerMenu.getCarried()).isPresent()) {
+                        FluidContainerSlotInteraction.hasFluidContainer(player.containerMenu.getCarried())) {
                     holder.getMachine().rpcToServer("clickSteamBoilerFluidSlot", fluidSlot, GTUtil.isShiftDown());
                     event.stopImmediatePropagation();
                     event.hasHandler = true;
@@ -396,127 +397,20 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         return UITemplate.setBounds(tank, x, y, 10, 54);
     }
 
-    protected @Nullable FluidClickTarget getFluidClickTarget(int fluidSlot) {
+    protected @Nullable FluidContainerSlotInteraction getFluidClickTarget(int fluidSlot) {
         return switch (fluidSlot) {
-            case WATER_FLUID_SLOT -> createFluidClickTarget(waterTank.getStorages()[0], false, true);
-            case STEAM_FLUID_SLOT -> createFluidClickTarget(steamTank.getStorages()[0], true, false);
+            case WATER_FLUID_SLOT -> new FluidContainerSlotInteraction(waterTank.getStorages()[0], false, true);
+            case STEAM_FLUID_SLOT -> new FluidContainerSlotInteraction(steamTank.getStorages()[0], true, false);
             default -> null;
         };
     }
 
-    protected FluidClickTarget createFluidClickTarget(IFluidHandler fluidTank, boolean allowClickFilled,
-                                                      boolean allowClickDrained) {
-        return new FluidClickTarget(fluidTank, allowClickFilled, allowClickDrained);
-    }
-
     @RPCMethod
     @ApiStatus.Internal
-    public void clickSteamBoilerFluidSlot(@NotNull ServerPlayer player, int fluidSlot, boolean shiftDown) {
-        getFluidClickTarget(fluidSlot).click(player, shiftDown);
-    }
-
-    protected record FluidClickTarget(IFluidHandler fluidTank, boolean allowClickFilled,
-                                      boolean allowClickDrained) {
-
-        private void click(ServerPlayer player, boolean shiftDown) {
-            ItemStack currentStack = player.containerMenu.getCarried();
-            var handler = FluidUtil.getFluidHandler(currentStack).orElse(null);
-            if (handler == null) {
-                return;
-            }
-            int maxAttempts = shiftDown ? currentStack.getCount() : 1;
-            FluidStack initialFluid = fluidTank.getFluidInTank(0).copy();
-            if (allowClickFilled && initialFluid.getAmount() > 0 && fillContainer(player, currentStack,
-                    maxAttempts, initialFluid)) {
-                return;
-            }
-            if (allowClickDrained) {
-                emptyContainer(player, currentStack, maxAttempts);
-            }
-        }
-
-        private boolean fillContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts,
-                                      FluidStack initialFluid) {
-            boolean performedFill = false;
-            ItemStack filledResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                FluidActionResult result = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, true).getResult();
-                performedFill = true;
-                currentStack.shrink(1);
-                filledResult = mergeOrStoreResult(player, filledResult, remainingStack);
-            }
-            if (!performedFill) {
-                return false;
-            }
-            SoundEvent sound = initialFluid.getFluid().getFluidType().getSound(initialFluid,
-                    SoundActions.BUCKET_FILL);
-            if (sound == null) {
-                sound = SoundEvents.BUCKET_FILL;
-            }
-            player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            finishContainerClick(player, currentStack, filledResult);
-            return true;
-        }
-
-        private void emptyContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts) {
-            boolean performedEmptying = false;
-            ItemStack drainedResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                int remainingCapacity = fluidTank.getTankCapacity(0) - fluidTank.getFluidInTank(0).getAmount();
-                FluidActionResult result = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, true).getResult();
-                performedEmptying = true;
-                currentStack.shrink(1);
-                drainedResult = mergeOrStoreResult(player, drainedResult, remainingStack);
-            }
-            FluidStack filledFluid = fluidTank.getFluidInTank(0);
-            if (performedEmptying) {
-                SoundEvent sound = filledFluid.getFluid().getFluidType().getSound(filledFluid,
-                        SoundActions.BUCKET_EMPTY);
-                if (sound == null) {
-                    sound = SoundEvents.BUCKET_EMPTY;
-                }
-                player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-                finishContainerClick(player, currentStack, drainedResult);
-            }
-        }
-
-        private ItemStack mergeOrStoreResult(ServerPlayer player, ItemStack storedResult, ItemStack remainingStack) {
-            if (storedResult.isEmpty()) {
-                return remainingStack.copy();
-            }
-            if (ItemStack.isSameItemSameComponents(storedResult, remainingStack)) {
-                if (storedResult.getCount() < storedResult.getMaxStackSize()) {
-                    storedResult.grow(1);
-                } else {
-                    player.getInventory().placeItemBackInInventory(remainingStack);
-                }
-                return storedResult;
-            }
-            player.getInventory().placeItemBackInInventory(storedResult);
-            return remainingStack.copy();
-        }
-
-        private void finishContainerClick(ServerPlayer player, ItemStack currentStack, ItemStack resultStack) {
-            if (currentStack.isEmpty()) {
-                player.containerMenu.setCarried(resultStack);
-            } else {
-                player.containerMenu.setCarried(currentStack);
-                player.getInventory().placeItemBackInInventory(resultStack);
-            }
-            player.containerMenu.broadcastChanges();
-        }
+    public void clickSteamBoilerFluidSlot(RPCSender sender, int fluidSlot, boolean shiftDown) {
+        var player = sender.asPlayer();
+        var target = getFluidClickTarget(fluidSlot);
+        if (player != null && target != null) target.click(player, shiftDown);
     }
 
     //////////////////////////////////////
@@ -524,7 +418,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
     //////////////////////////////////////
 
     @Override
-    public void animateTick(@NotNull RandomSource random) {
+    public void animateTick(@NonNull RandomSource random) {
         if (isActive()) {
             final BlockPos pos = getBlockPos();
             float x = pos.getX() + 0.5F;
@@ -552,7 +446,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         getLevel().addParticle(ParticleTypes.FLAME, x, y, z, 0, 0, 0);
     }
 
-    @NotNull
+    @NonNull
     @Override
     public List<Component> getDataInfo(PortableScannerBehavior.DisplayMode mode) {
         if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||

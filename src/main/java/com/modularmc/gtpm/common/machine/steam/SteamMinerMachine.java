@@ -34,33 +34,29 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraft.world.level.redstone.Orientation;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 @TransPrefix(valuePrefix = "gtpm.multiblock.large_miner")
 @VariantEnUS(id = "steam", value = "Needs Steam!")
 @VariantZhCN(id = "steam", value = "需要蒸汽！")
 @VariantEnUS(id = "vent", value = "Venting Blocked!")
 @VariantZhCN(id = "vent", value = "排气口受阻！")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class SteamMinerMachine extends SteamWorkableMachine implements IControllable,
                                IUIMachine, IDataInfoProvider, IMiner {
 
@@ -105,8 +101,8 @@ public class SteamMinerMachine extends SteamWorkableMachine implements IControll
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
         updateAutoOutputSubscription();
         getRecipeLogic().updateTickSubscription();
     }
@@ -264,16 +260,17 @@ public class SteamMinerMachine extends SteamWorkableMachine implements IControll
 
     @Override
     public boolean drainInput(boolean simulate) {
-        long resultSteam = steamTank.getFluidInTank(0).getAmount() - energyPerTick;
-        if (!exhaustVentTrait.isVentingBlocked() && resultSteam >= 0L && resultSteam <= steamTank.getTankCapacity(0)) {
-            if (!simulate)
-                steamTank.drainInternal(energyPerTick, IFluidHandler.FluidAction.EXECUTE);
+        if (exhaustVentTrait.isVentingBlocked()) return false;
+        var tank = steamTank.getStorages()[0];
+        var steam = tank.getResource(0);
+        if (steam.isEmpty()) return false;
+        try (var transaction = Transaction.openRoot()) {
+            if (tank.extract(0, steam, energyPerTick, transaction) != energyPerTick) return false;
+            if (!simulate) transaction.commit();
             return true;
         }
-        return false;
     }
 
-    @NotNull
     @Override
     public List<Component> getDataInfo(PortableScannerBehavior.DisplayMode mode) {
         if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||

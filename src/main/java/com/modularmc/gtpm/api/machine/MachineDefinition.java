@@ -20,7 +20,7 @@ import com.lowdragmc.lowdraglib2.utils.ShapeUtils;
 import net.minecraft.core.Direction;
 import net.minecraft.core.IdMapper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -48,7 +48,7 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
 
     public static final IdMapper<MachineRenderState> RENDER_STATE_REGISTRY = new IdMapper<>(512);
 
-    private final ResourceLocation id;
+    private final Identifier id;
     // This is only stored here for KJS use.
     @Getter
     @Setter
@@ -68,6 +68,9 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
     @Getter
     @Setter
     private int defaultPaintingColor;
+    @Getter
+    @Setter
+    private BiFunction<ItemStack, Integer, Integer> itemColor;
     @Getter
     @Setter
     private RecipeModifier recipeModifier;
@@ -145,7 +148,7 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
         return recipeLogicFactory.get();
     }
 
-    public MachineDefinition(ResourceLocation id) {
+    public MachineDefinition(Identifier id) {
         this.id = id;
     }
 
@@ -163,7 +166,7 @@ public class MachineDefinition implements Supplier<MetaMachineBlock> {
      *
      * @return the machine identifier
      */
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return id;
     }
 

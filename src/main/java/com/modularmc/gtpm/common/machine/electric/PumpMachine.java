@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.gui.element.GTImageElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
+import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.TieredEnergyMachine;
 import com.modularmc.gtpm.api.machine.feature.IUIMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
@@ -27,38 +28,28 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidActionResult;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.fluids.capability.wrappers.BucketPickupHandlerWrapper;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -67,10 +58,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
 
     public static final int BASE_PUMP_RADIUS = 16;
@@ -202,21 +190,9 @@ public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
             checked.add(check);
 
             BlockState state = level.getBlockState(check);
-            FluidState fluidState;
-
-            // If it's not a fluid of the right type, we stop
-            if ((fluidState = state.getFluidState()).getFluidType() == fluidType &&
-                    state.getBlock() instanceof LiquidBlock liquidBlock) {
-                // Remember all the sources we find
-                boolean isSource = fluidState.isSource();
-                if (isSource) {
-                    var fluidHandler = new BucketPickupHandlerWrapper(null, liquidBlock, level, check);
-                    FluidStack drainStack = fluidHandler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-                    if (!drainStack.isEmpty()) {
-                        return new SearchResult(check, true);
-                    }
-                }
-                return new SearchResult(check, false);
+            var fluidState = state.getFluidState();
+            if (fluidState.getFluidType() == fluidType && state.getBlock() instanceof LiquidBlock) {
+                return new SearchResult(check, fluidState.isSource());
             }
         }
 
@@ -452,24 +428,17 @@ public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
                 if (sourceState != null && pos.equals(sourceState.pos())) {
                     states.removeLast();
                     FluidState fluidState = sourceState.state().getFluidState();
-                    if (sourceState.state().getBlock() instanceof LiquidBlock liquidBlock && fluidState.isSource()) {
-                        var fluidHandler = new BucketPickupHandlerWrapper(null, liquidBlock, getLevel(), pos);
-                        FluidStack drainStack = fluidHandler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-                        if (!drainStack.isEmpty() &&
-                                cache.fillInternal(drainStack, FluidAction.SIMULATE) == drainStack.getAmount()) {
-                            cache.fillInternal(drainStack, FluidAction.EXECUTE);
-                            fluidHandler.drain(drainStack, FluidAction.EXECUTE);
-                            getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                    if (sourceState.state().getBlock() instanceof LiquidBlock && fluidState.isSource()) {
+                        var tank = cache.getStorages()[0];
+                        var extracted = FluidUtil.tryPickupFluid(tank, null, getLevel(), pos, (TransactionContext) null);
+                        if (!extracted.isEmpty()) {
                             pumped = true;
                             pumps--;
-                        } else if (!drainStack.isEmpty()) {
-                            // In this case we just couldn't fill the internal tank, it's most likely full
-                            // So we add back to the pump path and return
+                        } else if (getLevel().getFluidState(pos).isSource() &&
+                                tank.getCapacityAsLong(0, FluidResource.EMPTY) - tank.getAmountAsLong(0) < FluidType.BUCKET_VOLUME) {
                             pumpPath.add(pos);
                             return;
                         } else {
-                            // drain stack is empty even though it's a fluid source, probably something went wrong
-                            // ignore block for a while
                             forbiddenBlocks.add(pos);
                             return;
                         }
@@ -611,7 +580,7 @@ public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
     }
 
     private String getFluidAmountText() {
-        return String.valueOf(cache.getFluidInTank(0).getAmount());
+        return String.valueOf(cache.getAmountAsLong(0));
     }
 
     private GTFluidSlotElement createFluidSlot(Player player, MachineUIHolder holder) {
@@ -623,7 +592,7 @@ public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
                 .setBackgroundTexture(GuiTextures.FLUID_SLOT);
         fluidSlot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             if (event.button == 0 && player.level().isClientSide() &&
-                    FluidUtil.getFluidHandler(player.containerMenu.getCarried()).isPresent()) {
+                    FluidContainerSlotInteraction.hasFluidContainer(player.containerMenu.getCarried())) {
                 boolean shiftDown = GTUtil.isShiftDown();
                 holder.getMachine().rpcToServer("clickPumpFluidSlot", shiftDown);
                 event.stopImmediatePropagation();
@@ -636,110 +605,6 @@ public class PumpMachine extends TieredEnergyMachine implements IUIMachine {
     @RPCMethod
     public void clickPumpFluidSlot(RPCSender sender, boolean shiftDown) {
         var player = sender.asPlayer();
-        new FluidClickTarget(cache.getStorages()[0], true, true).click(player, shiftDown);
-    }
-
-    private record FluidClickTarget(IFluidHandler fluidTank, boolean allowClickFilled,
-                                    boolean allowClickDrained) {
-
-        private void click(ServerPlayer player, boolean shiftDown) {
-            ItemStack currentStack = player.containerMenu.getCarried();
-            var handler = FluidUtil.getFluidHandler(currentStack).orElse(null);
-            if (handler == null) {
-                return;
-            }
-            int maxAttempts = shiftDown ? currentStack.getCount() : 1;
-            FluidStack initialFluid = fluidTank.getFluidInTank(0).copy();
-            if (allowClickFilled && initialFluid.getAmount() > 0 && fillContainer(player, currentStack,
-                    maxAttempts, initialFluid)) {
-                return;
-            }
-            if (allowClickDrained) {
-                emptyContainer(player, currentStack, maxAttempts);
-            }
-        }
-
-        private boolean fillContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts,
-                                      FluidStack initialFluid) {
-            boolean performedFill = false;
-            ItemStack filledResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                FluidActionResult result = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, true).getResult();
-                performedFill = true;
-                currentStack.shrink(1);
-                filledResult = mergeOrStoreResult(player, filledResult, remainingStack);
-            }
-            if (!performedFill) {
-                return false;
-            }
-            SoundEvent sound = initialFluid.getFluid().getFluidType().getSound(initialFluid,
-                    SoundActions.BUCKET_FILL);
-            if (sound == null) {
-                sound = SoundEvents.BUCKET_FILL;
-            }
-            player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            finishContainerClick(player, currentStack, filledResult);
-            return true;
-        }
-
-        private void emptyContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts) {
-            boolean performedEmptying = false;
-            ItemStack drainedResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                int remainingCapacity = fluidTank.getTankCapacity(0) - fluidTank.getFluidInTank(0).getAmount();
-                FluidActionResult result = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, true).getResult();
-                performedEmptying = true;
-                currentStack.shrink(1);
-                drainedResult = mergeOrStoreResult(player, drainedResult, remainingStack);
-            }
-            FluidStack filledFluid = fluidTank.getFluidInTank(0);
-            if (performedEmptying) {
-                SoundEvent sound = filledFluid.getFluid().getFluidType().getSound(filledFluid,
-                        SoundActions.BUCKET_EMPTY);
-                if (sound == null) {
-                    sound = SoundEvents.BUCKET_EMPTY;
-                }
-                player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-                finishContainerClick(player, currentStack, drainedResult);
-            }
-        }
-
-        private ItemStack mergeOrStoreResult(ServerPlayer player, ItemStack storedResult, ItemStack remainingStack) {
-            if (storedResult.isEmpty()) {
-                return remainingStack.copy();
-            }
-            if (ItemStack.isSameItemSameComponents(storedResult, remainingStack)) {
-                if (storedResult.getCount() < storedResult.getMaxStackSize()) {
-                    storedResult.grow(1);
-                } else {
-                    player.getInventory().placeItemBackInInventory(remainingStack);
-                }
-                return storedResult;
-            }
-            player.getInventory().placeItemBackInInventory(storedResult);
-            return remainingStack.copy();
-        }
-
-        private void finishContainerClick(ServerPlayer player, ItemStack currentStack, ItemStack resultStack) {
-            if (currentStack.isEmpty()) {
-                player.containerMenu.setCarried(resultStack);
-            } else {
-                player.containerMenu.setCarried(currentStack);
-                player.getInventory().placeItemBackInInventory(resultStack);
-            }
-            player.containerMenu.broadcastChanges();
-        }
+        if (player != null) new FluidContainerSlotInteraction(cache.getStorages()[0], true, true).click(player, shiftDown);
     }
 }

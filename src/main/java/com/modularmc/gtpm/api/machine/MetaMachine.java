@@ -24,6 +24,7 @@ import com.modularmc.gtpm.api.item.tool.ToolHelper;
 import com.modularmc.gtpm.api.machine.feature.*;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.property.GTMachineModelProperties;
+import com.modularmc.gtpm.api.machine.trait.ICapabilityTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitHolder;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
@@ -41,7 +42,8 @@ import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncBlockEntity;
 import com.modularmc.gtpm.api.sync_system.rpc.ManagedRPC;
 import com.modularmc.gtpm.api.team.OwnerRef;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
+import com.modularmc.gtpm.api.transfer.SidedResourceHandler;
+import com.modularmc.gtpm.client.model.GTModelProperties;
 import com.modularmc.gtpm.client.model.IBlockEntityRendererBakedModel;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.common.cover.FluidFilterCover;
@@ -61,7 +63,6 @@ import com.modularmc.gtpm.common.team.TeamDirectory;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.GTStringUtils;
 import com.modularmc.gtpm.utils.GTUtil;
-import com.modularmc.gtpm.utils.data.TagCompatibilityFixer;
 
 import com.modularmc.mmclutils.client.model.ModelUtils;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
@@ -71,12 +72,11 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.lowdragmc.lowdraglib2.utils.virtuallevel.DummyWorld;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
@@ -87,21 +87,22 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -213,7 +214,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     @Override
     public ChunkPos getTrackingPos() {
-        return new ChunkPos(getBlockPos());
+        return ChunkPos.containing(getBlockPos());
     }
 
     //////////////////////////////////////
@@ -221,9 +222,9 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     //////////////////////////////////////
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        TagCompatibilityFixer.fixMachineAutoOutputTag(tag);
-        super.loadAdditional(tag, registries);
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onMachineDestroyed();
+        super.preRemoveSideEffects(pos, state);
     }
 
     /**
@@ -259,7 +260,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      */
     public final void scheduleForNextServerTick(Runnable runnable) {
         if (getLevel() instanceof ServerLevel serverLevel) {
-            serverLevel.getServer().tell(new TickTask(0, runnable));
+            serverLevel.getServer().schedule(new TickTask(0, runnable));
         }
     }
 
@@ -288,7 +289,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
         if (player instanceof ServerPlayer sPlayer) {
-            ownerRef = TeamDirectory.get(sPlayer.getServer()).defaultOwner(sPlayer.getUUID());
+            ownerRef = TeamDirectory.get(sPlayer.level().getServer()).defaultOwner(sPlayer.getUUID());
             assetInstanceId = UUID.randomUUID();
             refreshTeamAsset();
         }
@@ -318,7 +319,8 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      *
      * @param componentInput Component Input
      */
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         if (getLevel() == null) return;
 
         SyncFieldData itemData = componentInput.get(GTDataComponents.ITEM_DATA);
@@ -332,6 +334,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      *
      * @param components Component Builder
      */
+    @Override
     public void collectImplicitComponents(DataComponentMap.Builder components) {
         if (getLevel() == null) return;
 
@@ -376,7 +379,6 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public boolean isFirstDummyWorldTick = true;
 
-    @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         if (getLevel() instanceof DummyWorld) {
             if (isFirstDummyWorldTick) {
@@ -524,7 +526,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
             if (toolType.contains(GTToolType.CROWBAR)) {
                 getCoverContainer().removeCover(context.getGridSide(), player);
-                return Pair.of(GTToolType.CROWBAR, InteractionResult.sidedSuccess(isRemote()));
+                return Pair.of(GTToolType.CROWBAR, isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
 
@@ -562,7 +564,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
                 context.getPlayer().sendSystemMessage(Component.translatable(mufflableMachine.isMuffled() ?
                         "gtpm.machine.muffle.on" : "gtpm.machine.muffle.off"));
             }
-            return InteractionResult.sidedSuccess(isRemote());
+            return isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }
@@ -577,14 +579,14 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
         if (gridSide == getFrontFacing() && allowExtendedFacing()) {
             setUpwardsFacing(player.isShiftKeyDown() ? getUpwardsFacing().getCounterClockWise() :
                     getUpwardsFacing().getClockWise());
-            return InteractionResult.sidedSuccess(isRemote());
+            return isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         if (player.isShiftKeyDown()) {
             if (gridSide == getFrontFacing() || !isFacingValid(gridSide)) {
                 return InteractionResult.FAIL;
             }
             setFrontFacing(gridSide);
-            return InteractionResult.sidedSuccess(isRemote());
+            return isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }
@@ -600,7 +602,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             context.getPlayer().sendSystemMessage(Component.translatable(controllable.isWorkingEnabled() ?
                     "behaviour.soft_hammer.enabled" : "behaviour.soft_hammer.disabled_cycle"));
         }
-        return InteractionResult.sidedSuccess(getLevel().isClientSide);
+        return getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     protected InteractionResult onScrewdriverClick(ExtendedUseOnContext context) {
@@ -681,7 +683,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     @Override
     public boolean triggerEvent(int id, int para) {
         if (id == 1) { // chunk re render
-            if (level != null && level.isClientSide) {
+            if (level != null && level.isClientSide()) {
                 scheduleRenderUpdate();
             }
             return true;
@@ -691,7 +693,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public void setRenderState(MachineRenderState renderState) {
         this.renderState = renderState;
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             syncDataHolder.markClientSyncFieldDirty("renderState");
         }
         scheduleRenderUpdate();
@@ -766,9 +768,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
         // add render state info
         MachineRenderState renderState = this.getRenderState();
-        for (var property : renderState.getValues().entrySet()) {
-            lines.accept(GTStringUtils.getPropertyValueString(property));
-        }
+        renderState.getValues().map(GTStringUtils::getPropertyValueString).forEach(lines);
     }
 
     public MachineDefinition getDefinition() {
@@ -830,7 +830,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             getLevel().setBlockAndUpdate(getBlockPos(), blockState.setValue(getRotationState().property, facing));
         }
 
-        if (getLevel() != null && !getLevel().isClientSide) {
+        if (getLevel() != null && !getLevel().isClientSide()) {
             notifyBlockUpdate();
         }
     }
@@ -846,7 +846,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     public ModelData getModelData() {
         ModelData.Builder data = super.getModelData().derive();
         updateModelData(data);
-        return data.build();
+        return GTModelProperties.capture(this, data).build();
     }
 
     public Direction getUpwardsFacing() {
@@ -867,7 +867,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
                 blockState.getValue(GTBlockStateProperties.UPWARDS_FACING) != upwardsFacing) {
             getLevel().setBlockAndUpdate(getBlockPos(),
                     blockState.setValue(GTBlockStateProperties.UPWARDS_FACING, upwardsFacing));
-            if (getLevel() != null && !getLevel().isClientSide) {
+            if (getLevel() != null && !getLevel().isClientSide()) {
                 notifyBlockUpdate();
             }
         }
@@ -887,13 +887,13 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
         return -1;
     }
 
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        getAllTraits().forEach(t -> t.onMachineNeighborChanged(block, fromPos, isMoving));
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        getAllTraits().forEach(t -> t.onMachineNeighborChanged(block, orientation, isMoving));
     }
 
     public void animateTick(RandomSource random) {}
 
-    public BlockState getBlockAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getBlockAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                          @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
         var appearance = getCoverContainer().getBlockAppearance(state, level, pos, side, sourceState, sourcePos);
         if (appearance != null) return appearance;
@@ -1002,11 +1002,11 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     @Nullable
-    public IItemHandlerModifiable getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public ResourceHandler<ItemResource> getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         var list = getAllTraits().stream()
-                .filter(IItemHandlerModifiable.class::isInstance)
+                .filter(ICapabilityTrait.Items.class::isInstance)
                 .filter(t -> t.hasCapability(side))
-                .map(IItemHandlerModifiable.class::cast)
+                .map(ICapabilityTrait.Items.class::cast)
                 .toList();
 
         if (list.isEmpty()) return null;
@@ -1018,8 +1018,10 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             io = IO.OUT;
         }
 
-        IOFilteredInvWrapper handlerList = new IOFilteredInvWrapper(list, io,
-                getItemCapFilter(side, IO.IN), getItemCapFilter(side, IO.OUT));
+        var input = getItemCapFilter(side, IO.IN);
+        var output = getItemCapFilter(side, IO.OUT);
+        var handlerList = new SidedResourceHandler<ItemResource>(list, io,
+                resource -> resource.test(input), resource -> resource.test(output));
         if (!useCoverCapability || side == null) return handlerList;
 
         CoverBehavior cover = getCoverContainer().getCoverAtSide(side);
@@ -1027,11 +1029,11 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     @Nullable
-    public IFluidHandlerModifiable getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public ResourceHandler<FluidResource> getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         var list = getAllTraits().stream()
-                .filter(IFluidHandler.class::isInstance)
+                .filter(ICapabilityTrait.Fluids.class::isInstance)
                 .filter(t -> t.hasCapability(side))
-                .map(IFluidHandler.class::cast)
+                .map(ICapabilityTrait.Fluids.class::cast)
                 .toList();
 
         if (list.isEmpty()) return null;
@@ -1043,8 +1045,10 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             io = IO.OUT;
         }
 
-        IOFluidHandlerList handlerList = new IOFluidHandlerList(list, io, getFluidCapFilter(side, IO.IN),
-                getFluidCapFilter(side, IO.OUT));
+        var input = getFluidCapFilter(side, IO.IN);
+        var output = getFluidCapFilter(side, IO.OUT);
+        var handlerList = new SidedResourceHandler<FluidResource>(list, io,
+                resource -> resource.test(input), resource -> resource.test(output));
         if (!useCoverCapability || side == null) return handlerList;
 
         CoverBehavior cover = getCoverContainer().getCoverAtSide(side);
@@ -1082,9 +1086,8 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     @SuppressWarnings("unchecked")
-    @OnlyIn(Dist.CLIENT)
     public AABB getRenderBoundingBox() {
-        BakedModel model = ModelUtils.block(this.getBlockState());
+        var model = ModelUtils.block(this.getBlockState());
 
         if (model instanceof IBlockEntityRendererBakedModel<?> modelWithBER) {
             if (modelWithBER.getBlockEntityType() == this.getType()) {
@@ -1143,7 +1146,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
         if (this instanceof IHasCircuitSlot circuitMachine) {
             var circuit = IntCircuitBehaviour
-                    .getCircuitConfiguration(circuitMachine.getCircuitInventory().getStackInSlot(0));
+                    .getCircuitConfiguration(ItemUtil.getStack(circuitMachine.getCircuitInventory(), 0));
             if (circuitMachine.isCircuitSlotEnabled() && circuit != 0) {
                 config = ConfigCopyHelper.withFields(config, fields -> fields
                         .put(SyncFieldData.key(CIRCUIT),
@@ -1194,8 +1197,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
         }
 
         if (this instanceof IHasCircuitSlot circuitMachine && ConfigCopyHelper.contains(config, CIRCUIT)) {
-            circuitMachine.getCircuitInventory().setStackInSlot(0,
-                    IntCircuitBehaviour.stack(ConfigCopyHelper.getInt(config, CIRCUIT)));
+            circuitMachine.getCircuitInventory().storage.set(0, IntCircuitBehaviour.stack(ConfigCopyHelper.getInt(config, CIRCUIT)));
         }
 
         getCoverContainer().pasteConfig(player, registries, config);

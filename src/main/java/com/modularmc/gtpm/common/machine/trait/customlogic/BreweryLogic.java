@@ -10,7 +10,7 @@ import com.modularmc.gtpm.common.fluid.potion.PotionFluidHelper;
 import com.modularmc.gtpm.core.mixins.PotionBrewingAccessor;
 import com.modularmc.gtpm.utils.TagUtil;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -60,7 +60,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                 if (!mix.ingredient().test(item)) continue;
                 var from = MIX_INPUTS.apply(mix);
                 for (var fluid : fluids) {
-                    if (testMixFluid(fluid, from)) return vanillaPotionRecipe(mix, from);
+                    if (fluid.resource().test(stack -> testMixFluid(stack, from))) return vanillaPotionRecipe(mix, from);
                 }
                 break;
             }
@@ -71,7 +71,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                 if (!brew.isIngredient(item)) continue;
                 var from = BREW_INGREDIENTS.apply(brew);
                 for (var fluid : fluids) {
-                    if (!from.test(fluid)) continue;
+                    if (fluid.amount() < from.amount() || !fluid.resource().test(from.ingredient())) continue;
                     var to = PotionFluidHelper.getFluidFromPotionItem(brew.getOutput(),
                             PotionFluidHelper.MB_PER_RECIPE);
                     if (!to.isEmpty()) return forgePotionRecipe(brew, from, to);
@@ -92,7 +92,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
     private static @NotNull GTRecipe forgePotionRecipe(BrewingRecipe brew, SizedFluidIngredient fromFluid,
                                                        FluidStack toFluid) {
         PotionContents output = brew.getOutput().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-        String name = Potion.getName(output.potion(), "");
+        String name = output.potion().map(holder -> holder.value().name()).orElse("empty");
         return GTRecipeTypes.BREWING_RECIPES.recipeBuilder("potion_forge_" + name)
                 .inputItems(brew.getIngredient())
                 .inputFluids(fromFluid)
@@ -105,7 +105,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
     private static @NotNull GTRecipe vanillaPotionRecipe(PotionBrewing.Mix<Potion> mix, FluidStack fromFluid) {
         FluidStack toFluid = PotionFluidHelper.getFluidFromPotion(mix.to(), PotionFluidHelper.MB_PER_RECIPE);
         return GTRecipeTypes.BREWING_RECIPES
-                .recipeBuilder("potion_vanilla_" + Potion.getName(Optional.of(mix.to()), ""))
+                .recipeBuilder("potion_vanilla_" + mix.to().value().name())
                 .inputItems(mix.ingredient())
                 .inputFluids(fromFluid)
                 .outputFluids(toFluid)
@@ -123,7 +123,7 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
             FluidStack toFluid = PotionFluidHelper.getFluidFromPotion(mix.to(), PotionFluidHelper.MB_PER_RECIPE);
 
             var recipe = GTRecipeTypes.BREWING_RECIPES
-                    .recipeBuilder("potion_vanilla_" + Potion.getName(Optional.of(mix.to()), "") + "_" + index++)
+                    .recipeBuilder("potion_vanilla_" + mix.to().value().name() + "_" + index++)
                     .inputItems(mix.ingredient())
                     .inputFluids(fromFluid)
                     .outputFluids(toFluid)
@@ -145,15 +145,15 @@ public enum BreweryLogic implements GTRecipeType.ICustomRecipeLogic {
                     PotionFluidHelper.MB_PER_RECIPE);
             FluidStack toFluid = PotionFluidHelper.getFluidFromPotionItem(impl.getOutput(),
                     PotionFluidHelper.MB_PER_RECIPE);
-            if (fromFluid.ingredient().hasNoFluids() || toFluid.isEmpty()) continue;
+            if (fromFluid.ingredient().fluids().isEmpty() || toFluid.isEmpty()) continue;
 
-            String name = BuiltInRegistries.FLUID.getResourceKey(toFluid.getFluid()).orElseThrow().location().getPath();
+            String name = BuiltInRegistries.FLUID.getResourceKey(toFluid.getFluid()).orElseThrow().identifier().getPath();
 
             Optional<Holder<Potion>> potion = impl.getOutput()
                     .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
                     .potion();
             if (potion.isPresent()) {
-                name = Potion.getName(potion, "");
+                name = potion.get().value().name();
             }
 
             var recipe = GTRecipeTypes.BREWING_RECIPES.recipeBuilder("potion_forge_" + name + "_" + index++)

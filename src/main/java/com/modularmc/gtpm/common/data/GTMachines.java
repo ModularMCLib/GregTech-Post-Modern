@@ -22,7 +22,6 @@ import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderHelper;
 import com.modularmc.gtpm.common.data.machines.*;
-import com.modularmc.gtpm.common.data.models.GTModels;
 import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.machine.electric.*;
 import com.modularmc.gtpm.common.machine.multiblock.part.*;
@@ -775,7 +774,7 @@ public class GTMachines {
                     .source("Creative Energy")
                     .translation(MinecraftLocale.ZH_CN, "创造模式能量单元"))
             .rotationState(RotationState.NONE)
-            .model(createSingleOverlayTieredHullMachineModel(GTModels.BLANK_TEXTURE,
+            .model(createSingleOverlayTieredHullMachineModel(BLANK_TEXTURE,
                     GTPM.id("block/overlay/machine/overlay_energy_emitter")))
             .tips(CREATIVE_TOOLTIPS)
             .tier(MAX)
@@ -1429,6 +1428,6 @@ public class GTMachines {
     }
 
     public static MachineDefinition get(String name) {
-        return GTRegistries.MACHINES.get(GTPM.id(name));
+        return GTRegistries.MACHINES.getValue(GTPM.id(name));
     }
 }

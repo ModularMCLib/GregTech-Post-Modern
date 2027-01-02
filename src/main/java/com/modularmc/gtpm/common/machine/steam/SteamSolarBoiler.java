@@ -13,17 +13,12 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
+import org.jspecify.annotations.NullMarked;
 
-import org.jetbrains.annotations.NotNull;
-
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class SteamSolarBoiler extends SteamBoilerMachine {
 
     public SteamSolarBoiler(BlockEntityCreationInfo info, boolean isHighPressure) {
@@ -31,7 +26,7 @@ public class SteamSolarBoiler extends SteamBoilerMachine {
     }
 
     @Override
-    public @NotNull Direction getFrontFacing() {
+    public Direction getFrontFacing() {
         return Direction.UP;
     }
 

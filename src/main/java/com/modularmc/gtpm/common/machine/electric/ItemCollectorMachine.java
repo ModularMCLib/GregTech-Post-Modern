@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -219,8 +220,8 @@ public class ItemCollectorMachine extends TieredEnergyMachine
 
     public void moveItemsInRange() {
         ItemFilter filter = null;
-        if (!filterInventory.getStackInSlot(0).isEmpty())
-            filter = ItemFilter.loadFilter(filterInventory.getStackInSlot(0));
+        if (!ItemUtil.getStack(filterInventory, 0).isEmpty())
+            filter = ItemFilter.loadFilter(ItemUtil.getStack(filterInventory, 0));
         BlockPos centerPos = self().getBlockPos().above();
 
         List<ItemEntity> itemEntities = getLevel().getEntitiesOfClass(ItemEntity.class, aabb);
@@ -241,33 +242,13 @@ public class ItemCollectorMachine extends TieredEnergyMachine
                 itemEntity.setPickUpDelay(1);
             } else {
                 ItemStack stack = itemEntity.getItem();
-                if (!canFillOutput(stack)) continue;
-
-                ItemStack remainder = fillOutput(stack);
+                ItemStack remainder = ItemUtil.insertItemReturnRemaining(output.storage, stack, false, null);
                 if (remainder.isEmpty())
-                    itemEntity.kill();
+                    itemEntity.discard();
                 else if (stack.getCount() > remainder.getCount())
                     itemEntity.setItem(remainder);
             }
         }
-    }
-
-    private boolean canFillOutput(ItemStack stack) {
-        for (int i = 0; i < output.getSlots(); i++) {
-            if (output.insertItemInternal(i, stack, true).getCount() < stack.getCount())
-                return true;
-        }
-
-        return false;
-    }
-
-    private ItemStack fillOutput(ItemStack stack) {
-        for (int i = 0; i < output.getSlots(); i++) {
-            if (output.insertItemInternal(i, stack, true).getCount() < stack.getCount())
-                return output.insertItemInternal(i, stack, false);
-        }
-
-        return ItemStack.EMPTY;
     }
 
     public boolean drainEnergy(boolean simulate) {
