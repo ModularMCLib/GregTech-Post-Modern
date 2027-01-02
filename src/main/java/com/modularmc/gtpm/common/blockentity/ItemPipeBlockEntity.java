@@ -69,7 +69,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<ItemPipeType, ItemPipeP
             transferred.putAll(previous);
         }
     };
-    private long timer = 0;
+    private long windowStart;
+    private long unusedWindows;
 
     public ItemPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -77,6 +78,14 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<ItemPipeType, ItemPipeP
 
     public long getLevelTime() {
         return hasLevel() ? getLevel().getGameTime() : 0L;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        windowStart = getLevelTime();
+        unusedWindows = 0;
+        transferredItems = 0;
     }
 
     public void ensureHandlersInitialized() {
@@ -136,26 +145,27 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<ItemPipeType, ItemPipeP
         transferred.clear();
     }
 
-    /**
-     * every time the transferred variable is accessed this method should be called
-     * if 20 ticks passed since the last access it will reset it
-     * this method is equal to
-     *
-     * @code {
-     *       if (++time % 20 == 0) {
-     *       this.transferredItems = 0;
-     *       }
-     *       }
-     *       <p/>
-     *       if it was in a ticking TileEntity
-     */
+    // Advance by elapsed windows, independently of how often a route is probed or rolled back.
     private void updateTransferredState() {
-        long currentTime = getLevelTime();
-        long dif = currentTime - this.timer;
-        if (dif >= 20 || dif < 0) {
-            this.transferredItems = 0;
-            this.timer = currentTime;
+        long now = getLevelTime();
+        long elapsed = now - windowStart;
+        if (elapsed < 0) {
+            windowStart = now;
+            unusedWindows = 0;
+            transferredItems = 0;
+        } else if (elapsed >= 20) {
+            long windows = elapsed / 20;
+            unusedWindows = transferredItems == 0 ? unusedWindows + windows : windows - 1;
+            windowStart += windows * 20;
+            transferredItems = 0;
         }
+    }
+
+    /** Only an indivisible batch can use idle windows, and only before this window has been charged. */
+    public int getTransferAllowance(int limit, boolean exact) {
+        int used = getTransferredItems();
+        if (exact && used == 0) return (int) Math.min(Integer.MAX_VALUE, (unusedWindows + 1) * limit);
+        return limit - used;
     }
 
     public void addTransferredItems(int amount, TransactionContext transaction) {

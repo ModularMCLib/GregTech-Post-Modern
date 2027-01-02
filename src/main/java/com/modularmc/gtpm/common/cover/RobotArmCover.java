@@ -34,7 +34,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
@@ -73,18 +72,6 @@ public class RobotArmCover extends ConveyorCover {
     @Getter
     protected int globalTransferLimit;
     private int itemsTransferBuffered;
-    private final SnapshotJournal<Integer> quota = new SnapshotJournal<>() {
-
-        @Override
-        protected Integer createSnapshot() {
-            return itemsTransferBuffered;
-        }
-
-        @Override
-        protected void revertToSnapshot(Integer previous) {
-            itemsTransferBuffered = previous;
-        }
-    };
 
     private @Nullable GTIntInputElement stackSizeInput;
 
@@ -168,7 +155,7 @@ public class RobotArmCover extends ConveyorCover {
         return filter.supportsAmounts() ? filter.testItemCount(itemStack) : globalTransferLimit;
     }
 
-    /** Apply this endpoint's quota to one routed offer, including any previously banked allowance. */
+    /** Routed transfers spend the pipe's allowance independently of this cover's active transfer budget. */
     public int insertFromPipe(ResourceHandler<ItemResource> handler, ItemResource resource, int amount,
                               int allowance, TransactionContext transaction) {
         int batch = getFilteredItemAmount(resource.toStack(amount));
@@ -187,17 +174,9 @@ public class RobotArmCover extends ConveyorCover {
                         (int) Math.min(remaining, allowance), transaction) : 0;
             }
             case TRANSFER_EXACT -> {
-                if (batch <= 0 || amount < batch) yield 0;
-                int needed = batch - Math.min(batch, itemsTransferBuffered);
-                if (allowance < needed) {
-                    quota.updateSnapshots(transaction);
-                    itemsTransferBuffered += allowance;
-                    yield 0;
-                }
+                if (batch <= 0 || allowance < batch) yield 0;
                 try (var offer = Transaction.open(transaction)) {
                     if (ResourceHandlerUtil.insertStacking(handler, resource, batch, offer) != batch) yield 0;
-                    quota.updateSnapshots(offer);
-                    itemsTransferBuffered -= batch - needed;
                     offer.commit();
                     yield batch;
                 }

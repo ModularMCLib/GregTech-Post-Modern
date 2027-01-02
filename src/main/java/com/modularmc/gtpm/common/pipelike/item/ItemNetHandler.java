@@ -9,6 +9,7 @@ import com.modularmc.gtpm.common.cover.ConveyorCover;
 import com.modularmc.gtpm.common.cover.ItemFilterCover;
 import com.modularmc.gtpm.common.cover.RobotArmCover;
 import com.modularmc.gtpm.common.cover.data.DistributionMode;
+import com.modularmc.gtpm.common.cover.data.TransferMode;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -168,16 +169,20 @@ public class ItemNetHandler implements ResourceHandler<ItemResource> {
 
     private int insertIntoTarget(ItemRoutePath route, ItemResource resource, int amount,
                                  TransactionContext transaction, boolean estimateCapacity) {
-        int allowance = amount;
-        if (!estimateCapacity) {
-            int limit = Math.round(route.getProperties().getTransferRate() * 64);
-            allowance = Math.min(amount, limit - pipe.getTransferredItems());
-        }
-        if (allowance <= 0 || !route.matchesFilters(resource.toStack(amount))) return 0;
-
         var targetPipe = route.getTargetPipe();
         var side = route.getTargetFacing();
         var pipeCover = targetPipe.getCoverContainer().getCoverAtSide(side);
+        var tileCover = getCoverOnNeighbour(targetPipe.getBlockPos(), side);
+        var arm = pipeCover instanceof RobotArmCover output && output.getIo() == IO.OUT ? output :
+                tileCover instanceof RobotArmCover input && input.getIo() == IO.IN ? input : null;
+        int allowance = amount;
+        if (!estimateCapacity) {
+            int limit = Math.round(route.getProperties().getTransferRate() * 64);
+            boolean exact = arm != null && arm.getTransferMode() == TransferMode.TRANSFER_EXACT;
+            allowance = Math.min(amount, pipe.getTransferAllowance(limit, exact));
+        }
+        if (allowance <= 0 || !route.matchesFilters(resource.toStack(amount))) return 0;
+
         if (pipeCover != null) {
             var offer = new ItemStacksResourceHandler(1);
             offer.set(0, resource, amount);
@@ -193,15 +198,8 @@ public class ItemNetHandler implements ResourceHandler<ItemResource> {
 
         var handler = route.getHandler(network.getLevel());
         if (handler == null) return 0;
-        var tileCover = getCoverOnNeighbour(targetPipe.getBlockPos(), side);
-        int inserted;
-        if (pipeCover instanceof RobotArmCover arm && arm.getIo() == IO.OUT) {
-            inserted = arm.insertFromPipe(handler, resource, amount, allowance, transaction);
-        } else if (tileCover instanceof RobotArmCover arm && arm.getIo() == IO.IN) {
-            inserted = arm.insertFromPipe(handler, resource, amount, allowance, transaction);
-        } else {
-            inserted = ResourceHandlerUtil.insertStacking(handler, resource, allowance, transaction);
-        }
+        int inserted = arm == null ? ResourceHandlerUtil.insertStacking(handler, resource, allowance, transaction) :
+                arm.insertFromPipe(handler, resource, amount, allowance, transaction);
         if (!estimateCapacity && inserted > 0) pipe.addTransferredItems(inserted, transaction);
         return inserted;
     }
